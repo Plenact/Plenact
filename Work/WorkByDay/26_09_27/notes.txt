@@ -5,6 +5,7 @@
 
 
 @section 	Ideas
+
 	I’d make the main screen a calm Today view, not a dashboard trying to show every feature at once. The app has a lot of useful 
 	jobs; the home screen should answer one question first: “What do I need to focus on now?”
 

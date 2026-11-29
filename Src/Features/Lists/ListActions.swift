@@ -31,6 +31,16 @@ import UniformTypeIdentifiers
 ///
 struct KanbanListActionsSheet: View
 {
+    @State private var showsHistory = false
+    @Environment(\.planningCalendarAccess) private var historyAccess
+    @Environment(\.cardMovementSource) private var historyOwner
+
+    private var historyOwnerID: UUID?
+    {
+        historyOwner ?? historyAccess?.document.weeks.first
+            { $0.startKey == historyAccess?.document.currentWeekKey }?.id
+    }
+
     @State private var confirmsCheckmarkReset = false           /* Confirms checkmark reset                                                   */
     @Binding var checkmarkReset: ListCheckmarkReset?            /* Checkmark reset                                                            */
     let onUpdateCard:            (KanbanCard) -> Void           /* Update card callback                                                       */
@@ -241,6 +251,9 @@ struct KanbanListActionsSheet: View
 
                 Section
                 {
+                    Button("History", systemImage: "clock.arrow.circlepath") { showsHistory = true }
+                        .accessibilityLabel("View List History")
+                        .disabled(historyOwnerID == nil)
                     HStack(alignment: .top, spacing: 8)
                     {
                         Button
@@ -376,6 +389,14 @@ struct KanbanListActionsSheet: View
         }
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(28)
+        .sheet(isPresented: $showsHistory)
+        {
+            if let owner = historyOwnerID
+            {
+                DayListHistorySheet(ownerID: owner, dayKey: nil, title: list.title, listID: list.id)
+                    .presentationDetents([.large])
+            }
+        }
         .sheet(isPresented: $isEditingList)
         {
             if let onEditList

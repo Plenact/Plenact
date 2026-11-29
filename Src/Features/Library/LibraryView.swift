@@ -64,6 +64,16 @@ struct BoardListsView: View
     @State private var archivingCollection:         PersonalCollection?                                         /* Collection awaiting archive confirmation            */
     @State private var showsRecentShelf                                                           =             /* Recent Shelf visibility                             */
         false
+    @State private var openedPlateWeekCard: PlanningSearchResult?
+
+    private var plateCollections: [PersonalCollection]
+    {
+        let weeks = planningAccess?.document.weeks.map(\.collection) ?? []
+        let weekIDs = Set(weeks.map(\.id))
+        return collections.filter { !weekIDs.contains($0.id) } + weeks
+    }
+
+    @State private var plateShelfVisit = UUID()    /* Fresh scroll identity per Library visit */
     @State private var isPlateShelfCollapsed = false                                                            /* Coming Soon disclosure state                        */
     @State private var plateOverflowNudge = false                                                               /* Chevron animation trigger                           */
     @AppStorage("com.plenact.tips.comingSoonOverflowSeen") private var hasSeenPlateOverflow = false             /* Device tutorial state                               */
@@ -1216,11 +1226,6 @@ struct BoardListsView: View
         (try? JSONDecoder().decode([LibraryRecentItem].self, from: importantData)) ?? []
     }
 
-    private var plateItems: [LibraryPlateItem]          /* Plate items */
-    {
-        LibraryPlateSelection.items(in: collections, important: importantItems)
-    }
-
     private var showsPlateShelf: Bool           /* Plate Shelf visibility */
     {
         browseFilter.browsesCollections && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1230,44 +1235,36 @@ struct BoardListsView: View
 
     private var plateSection: some View         /* Plate section */
     {
-        VStack(alignment: .leading, spacing: 10)
+        // Capture live workspace inputs outside the clock's retained content closure.
+        let owners = plateCollections
+        let importance = importantItems
+        return TimelineView(.everyMinute)
         {
-            TimelineView(.everyMinute)
+            context in
+            let items = LibraryPlateSelection.items(
+                in: owners, important: importance, now: context.date, limit: 10)
+            VStack(alignment: .leading, spacing: 10)
             {
-                context in
-                plateHeader(dueTodayCount: isPlateShelfCollapsed ? plateDueTodayCount(at: context.date) : 0)
-            }
-            .padding(.horizontal, 28)
+                plateHeader(dueTodayCount: isPlateShelfCollapsed
+                    ? LibraryPlateSelection.items(
+                        in: owners, important: importance, now: context.date, limit: nil)
+                        .filter { Calendar.current.isDate($0.date, inSameDayAs: context.date) }.count
+                    : 0)
+                    .padding(.horizontal, 28)
 
-            if !isPlateShelfCollapsed
-            {
-                plateShelfContent
-                // Match the grouped List's outer gutter and its collection row inset
-                .padding(.horizontal, 20 + collectionRowInset)
+                if !isPlateShelfCollapsed
+                {
+                    plateShelfContent(items: items)
+                        .id(plateShelfVisit)
+                        // Match the grouped List's outer gutter and its collection row inset.
+                        .padding(.horizontal, 20 + collectionRowInset)
+                }
             }
+            .padding(.top, 10)
+            .padding(.bottom, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.top, 10)
-        .padding(.bottom, 5)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-
-    /// @fcn        BoardListsView.plateDueTodayCount(at:)
-    /// @brief      Count eligible On the Table items due on the local day
-    /// @details    Uses the current local calendar to inspect the eligible On the Table records
-    ///
-    /// @param[in]  date  Date represented by this operation
-    ///
-    /// @return     (Int) result produced from the current inputs and state
-    ///
-    private func plateDueTodayCount(at date: Date) -> Int
-    {
-        let calendar = Calendar.autoupdatingCurrent     /* Local day boundary */
-        let items = LibraryPlateSelection.items(
-            in: collections, important: importantItems, now: date, calendar: calendar, limit: nil)
-        return items.lazy.filter { calendar.isDate($0.date, inSameDayAs: date) }.count
-    }
-
 
     /// @fcn        BoardListsView.plateHeader(dueTodayCount:)
     /// @brief      Build the collapsible On the Table heading with its due count
@@ -1293,7 +1290,7 @@ struct BoardListsView: View
                 Text("Coming Soon")
                 if dueTodayCount > 0
                 {
-                    Text("· \(dueTodayCount) due today")
+                    Text("· \(dueTodayCount) today")
                 }
                 Spacer(minLength: 0)
                 Image(systemName: isPlateShelfCollapsed ? "chevron.down" : "chevron.up")
@@ -1319,19 +1316,19 @@ struct BoardListsView: View
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isHeader)
         .accessibilityLabel(isPlateShelfCollapsed ? "Expand Coming Soon" : "Collapse Coming Soon")
-        .accessibilityValue(dueTodayCount > 0 ? "\(dueTodayCount) due today" : "")
+        .accessibilityValue(dueTodayCount > 0 ? "\(dueTodayCount) today" : "")
     }
 
 
     @ViewBuilder
-    private var plateShelfContent: some View    /* Coming Soon cards or empty state */
+    private func plateShelfContent(items: [LibraryPlateItem]) -> some View
     {
-        if plateItems.isEmpty
+        if items.isEmpty
         {
             Text(
                 """
-                Nothing urgent right now. Mark an item important from its menu or add a due date \
-                to bring it here.
+                Nothing urgent right now. Mark a Card or Note important, or give it a start or end \
+                date within the next seven days, to bring it here.
                 """
             )
             .font(.subheadline).foregroundStyle(.secondary)
@@ -1345,14 +1342,25 @@ struct BoardListsView: View
             {
                 HStack(alignment: .top, spacing: 10)
                 {
-                    ForEach(plateItems)
+                    ForEach(items)
                     {
                         item in
                         Button
                         {
-                            boardTargetListID = item.list.id
-                            boardTargetCardID = item.card.id
-                            openedCollection = item.collection
+                            if let week = planningAccess?.document.weeks.first(where:
+                                { $0.id == item.collection.id })
+                            {
+                                openedPlateWeekCard = PlanningSearchResult(
+                                    weekKey: week.startKey, collectionID: week.id,
+                                    collectionTitle: week.collection.title, listID: item.list.id,
+                                    listTitle: item.list.title, card: item.card)
+                            }
+                            else
+                            {
+                                boardTargetListID = item.list.id
+                                boardTargetCardID = item.card.id
+                                openedCollection = item.collection
+                            }
                         }
                         label:
                         {
@@ -1386,6 +1394,7 @@ struct BoardListsView: View
                     }
                 }
             }
+            .defaultScrollAnchor(.leading)
             .coordinateSpace(.named("comingSoonViewport"))
             .contentMargins(.vertical, 0, for: .scrollContent)
             .frame(height: plateTileHeight + 8)
@@ -2681,7 +2690,27 @@ struct BoardListsView: View
                 .databaseActivityOverlay()
             }
 
-            .fullScreenCover(item: $openedCollection, onDismiss: registerDirectoryNewNote)
+            .fullScreenCover(item: $openedPlateWeekCard, onDismiss:
+            {
+                plateShelfVisit = UUID()
+                registerDirectoryNewNote()
+            })
+            {
+                result in
+                if let week = planningAccess?.document.weeks.first(where:
+                    { $0.id == result.collectionID })
+                {
+                    PlanningCalendarWeekView(
+                        week: week, initialDayID: result.listID, initialCardID: result.card.id,
+                        onLeaveForHome: { openedPlateWeekCard = nil })
+                }
+            }
+
+            .fullScreenCover(item: $openedCollection, onDismiss:
+            {
+                plateShelfVisit = UUID()
+                registerDirectoryNewNote()
+            })
             {
                 collection in
                 Group
@@ -2808,6 +2837,7 @@ struct BoardListsView: View
         {
             _, _ in
 
+            plateShelfVisit = UUID()
             browseFilter = .all
             searchText = ""
             showsSharedSearch = false
@@ -2852,6 +2882,7 @@ struct BoardListsView: View
         }
         .onAppear
         {
+            plateShelfVisit = UUID()
             recentItems = LibraryRecentStore.load()
 
             registerDirectoryNewNote()

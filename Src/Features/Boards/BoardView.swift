@@ -243,6 +243,16 @@ struct ContentView: View
     }
 
     @State var pastDayCompletion: PastDayCompletionRequest?
+    @State private var presentedHistory: WorkspaceHistoryScope?
+
+    private var workspaceHistoryScope: WorkspaceHistoryScope?
+    {
+        WorkspaceHistoryScope.resolve(
+            collectionID: personalCollectionID, weekKey: displayedWeekKey,
+            document: planningCalendarAccess?.document,
+            library: planningCalendarAccess?.library ?? [])
+    }
+
     @State var showsSharedSearch = false                                /* Shared Search visibility                  */
     @State var showsWeekSelector = false                                /* Week Selector visibility                  */
     @State var showsCalendar     = false                                /* Calendar sheet presentation state         */
@@ -668,6 +678,10 @@ struct ContentView: View
                                 isGallery = false;
                                 standaloneListActionsRequest += 1
                             } : nil,
+                            onHistory: workspaceHistoryScope == nil ? nil :
+                            {
+                                presentedHistory = workspaceHistoryScope
+                            },
                             onSearch:
                             {
                                 showsSharedSearch = true
@@ -1866,6 +1880,12 @@ struct ContentView: View
                 }
             }
 
+            .sheet(item: $presentedHistory)
+            {
+                scope in
+                DayListHistorySheet(ownerID: scope.ownerID, dayKey: nil, title: scope.title,
+                                    listTitles: scope.listTitles, showsListContext: true)
+            }
             .sheet(isPresented: $showsArchivedLists)
             {
                 ArchivedListsView(

@@ -545,11 +545,14 @@ struct TodayListDetailView: View
         }
         .sheet(isPresented: $showsDayHistory)
         {
-            if let day = representedDate,
-               let owner = planningCalendarAccess?.document.week(for: day)?.id ?? dayMovementSource
+            if let owner = representedDate.flatMap({ planningCalendarAccess?.document.week(for: $0)?.id })
+                ?? dayMovementSource
             {
-                DayListHistorySheet(ownerID: owner, dayKey: PlanningDate.key(day),
-                                    title: focusedList?.title ?? "Day", onRestore: restoreDayHistory)
+                DayListHistorySheet(
+                    ownerID: owner,
+                    dayKey: representedDate.map { PlanningDate.key($0) },
+                    title: focusedList?.title ?? "List", listID: listID,
+                    onRestore: representedDate == nil ? nil : restoreDayHistory)
             }
             else
             {
@@ -1493,11 +1496,11 @@ struct TodayListDetailView: View
                         .accessibilityLabel("Open this week")
                         Menu
                         {
-                            if representedDate != nil
+                            Button("History", systemImage: "clock.arrow.circlepath")
                             {
-                                Button("History", systemImage: "clock.arrow.circlepath") { showsDayHistory = true }
-                                Divider()
+                                showsDayHistory = true
                             }
+                            Divider()
                             Picker(
                                 "View as",
                                 selection: Binding(

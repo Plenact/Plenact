@@ -60,14 +60,7 @@ enum PersonalCollectionStore
     ///
     static func save(_ collections: [PersonalCollection], to defaults: UserDefaults = .standard)
     {
-        guard let data = try? JSONEncoder().encode(collections)
-        else
-        {               /* Encoded collection snapshot ready for storage */
-            return
-        }
-
-
-        defaults.set(data, forKey: key)
+        try? saveChecked(collections, to: defaults)
     }
 
 
@@ -86,7 +79,16 @@ enum PersonalCollectionStore
     ///
     static func saveChecked(_ collections: [PersonalCollection], to defaults: UserDefaults = .standard) throws
     {
-        defaults.set(try JSONEncoder().encode(collections), forKey: key)
+        let data = try JSONEncoder().encode(collections)
+        let previous = try defaults.data(forKey: key).map
+        {
+            try JSONDecoder().decode([PersonalCollection].self, from: $0)
+        }
+        let history = try DayListHistoryStore.recordingLists(
+            from: previous, to: collections, defaults: defaults)
+        // Prepare both encodings before publishing; existing owner transactions retain both keys.
+        defaults.set(history, forKey: DayListHistoryStore.key)
+        defaults.set(data, forKey: key)
     }
 
 

@@ -214,6 +214,7 @@ struct BoardHeader: View
         nil
     var onListActions:   (() -> Void)?                                            =     /* Open List actions              */
         nil
+    var onHistory: (() -> Void)? = nil
     var onSearch:        (() -> Void)?                                            =     /* Open search                    */
         nil
     var onToggleZoom:    (() -> Void)?                                            =     /* Toggle Board zoom              */
@@ -280,6 +281,8 @@ struct BoardHeader: View
             onAppearance?()
         case .listActions:
             onListActions?()
+        case .history:
+            onHistory?()
         case .settings:
 
             showingSettings = true
@@ -465,7 +468,8 @@ struct BoardHeader: View
                     canJumpLast: onJumpToLastList != nil, hasAppearance: onAppearance != nil,
                     canArchive: onArchiveBoard != nil, canDelete: onDeleteBoard != nil,
                     deleteTitle: deleteBoardTitle, hasGallery: onToggleGallery != nil, isGallery: isGallery,
-                    canResetZoom: onResetZoom != nil, hasListActions: onListActions != nil, listViewMode: listViewMode
+                    canResetZoom: onResetZoom != nil, hasListActions: onListActions != nil,
+                    hasHistory: onHistory != nil, listViewMode: listViewMode
                 )
                 {
                     action in
@@ -934,7 +938,8 @@ struct MemberColorEditorSheet: View
 ///
 enum BoardOptionsAction
 {
-    case first, last, gallery, resetZoom, appearance, listActions, settings, archived, archive, delete
+    case first, last, gallery, resetZoom, appearance, listActions, history
+    case settings, archived, archive, delete
 }
 
 
@@ -958,6 +963,7 @@ struct BoardOptionsPopover: View
     var isGallery                                  = false              /* Gallery state             */
     var canResetZoom                               = false              /* Reset Zoom availability   */
     var hasListActions                             = false              /* List Actions availability */
+    var hasHistory = false
     var listViewMode: Binding<SingleListViewMode>? = nil                /* List view mode            */
     let onAction:     (BoardOptionsAction) -> Void                      /* Action callback           */
 
@@ -1069,6 +1075,18 @@ struct BoardOptionsPopover: View
                     Label("List actions", systemImage: "list.bullet.rectangle")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 } .padding(.horizontal, 8)
+            }
+
+            if hasHistory
+            {
+                Button { onAction(.history) }
+                label:
+                {
+                    Label("History", systemImage: "clock.arrow.circlepath")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .padding(.horizontal, 8)
+                .accessibilityIdentifier("board.history")
             }
 
             if hasAppearance

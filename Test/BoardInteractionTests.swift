@@ -2550,3 +2550,22 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(Array(footerStates.suffix(3)), [true, true, true])
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testSloganArtworkCoversCatalogAndMelodyDecodes() throws
+    {
+        XCTAssertEqual(TodaySloganArtwork.symbols.count, TodaySloganCatalog.slogans.count)
+        for slogan in TodaySloganCatalog.slogans
+        {
+            let artwork = TodaySloganArtwork.forSlogan(slogan)
+            XCTAssertNotNil(UIImage(systemName: artwork.symbol), artwork.symbol)
+            XCTAssertFalse(artwork.caption.isEmpty)
+        }
+        let player = try AVAudioPlayer(data: TodaySloganMelody.phrase())
+        XCTAssertEqual(player.duration, 6, accuracy: 0.01)
+        XCTAssertEqual(player.numberOfChannels, 1)
+    }
+}

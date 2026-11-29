@@ -372,6 +372,13 @@ struct LibraryPlateTile: View
             }
 
             Text(item.card.word).completedItemTitle(item.card.isTitleChecked, font: .subheadline.weight(.semibold), color: .primary).lineLimit(3)
+            ForEach(Array(item.card.scheduleBadges(on: nil).enumerated()), id: \.offset)
+            {
+                _, badge in
+                Text(badge.label)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer(minLength: 4)
         }
         .padding(12)

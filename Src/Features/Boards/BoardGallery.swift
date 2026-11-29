@@ -237,9 +237,12 @@ struct BoardGalleryTile: View
                     Image(systemName: "checklist").accessibilityLabel("Has checklist")
                 }
             } .font(.caption).foregroundStyle(.secondary)
-            if card.showsDueDateInList && card.dueDate != nil
+            ForEach(Array(card.scheduleBadges(on: nil).enumerated()), id: \.offset)
             {
-                Text(card.dueDateLabel).font(.caption).foregroundStyle(.secondary)
+                _, badge in
+                Label(badge.label, systemImage: badge.systemImage)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12).frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)

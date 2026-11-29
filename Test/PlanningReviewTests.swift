@@ -946,7 +946,8 @@ extension PlenactBoardDocumentTests
 
         table.lists[0].cards = [
             KanbanCard(id: 0, word: "Keep", listTitle: table.title, checklists: []),
-            KanbanCard(id: 1, word: "Reference", listTitle: table.title, checklists: [], labelIDs: ["reference"]),
+            KanbanCard(id: 1, word: "Reference", listTitle: table.title, checklists: [], labelIDs: [
+                "reference"]),
             KanbanCard(id: 2, word: "Finished", listTitle: table.title, isTitleChecked: true, checklists: [])
         ]
 
@@ -1000,7 +1001,9 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(try DailyPlanStore.load(from: defaults).plans[plan.id]?.eveningReview, review)
         XCTAssertTrue(TodayReviewSelection.pending(items, review: review).isEmpty)
-        XCTAssertEqual(access.library[0].lists[0].cards.count, 3, "Leaving in place does not delete source content")
+        XCTAssertEqual(access.library[0].lists[0].cards.count, 3,
+            "Leaving in place does not delete source content"
+        )
 
         var invalid = saved;    /* Input expected to be rejected */
 
@@ -1040,7 +1043,8 @@ extension PlenactBoardDocumentTests
 
         week.collection.lists[index].cards = [
             KanbanCard(id: 0, word: "Day priority", listTitle: "Renamed day", checklists: []),
-            KanbanCard(id: 1, word: "Reference", listTitle: "Renamed day", checklists: [], labelIDs: ["reference"]),
+            KanbanCard(id: 1, word: "Reference", listTitle: "Renamed day", checklists: [], labelIDs: [
+                "reference"]),
             KanbanCard(id: 2, word: "Already finished", listTitle: "Renamed day", isTitleChecked: true, checklists: [])
         ]
 
@@ -1235,14 +1239,16 @@ extension PlenactBoardDocumentTests
         let card = KanbanCard(                          /* Synthetic card fixture          */
             id: 5, word: "A useful priority", listTitle: "Before", createdAt: Date(timeIntervalSince1970: 123))
         let source = PlanningSearchResult(              /* Source value for this operation */
-            weekKey: nil, collectionID: first, collectionTitle: "Projects", listID: 1, listTitle: "Before", card: card)
+            weekKey: nil, collectionID: first, collectionTitle: "Projects", listID: 1, listTitle:
+                "Before", card: card)
         let reference = DailyPlanPriority(source)       /* Qualified record reference      */
 
         XCTAssertEqual(reference.title, card.word)
         XCTAssertNil(reference.resolve(in: []))
 
         let wrong = PlanningSearchResult(       /* Wrong comparison fixture */
-            weekKey: nil, collectionID: other, collectionTitle: "Other", listID: 1, listTitle: "Before", card: card)
+            weekKey: nil, collectionID: other, collectionTitle: "Other", listID: 1, listTitle:
+                "Before", card: card)
 
         XCTAssertNil(reference.resolve(in: [wrong]))
 
@@ -1251,7 +1257,8 @@ extension PlenactBoardDocumentTests
         updated.isTitleChecked = true
 
         let moved = PlanningSearchResult(       /* Item after transfer */
-            weekKey: nil, collectionID: first, collectionTitle: "Projects", listID: 7, listTitle: "After", card: updated
+            weekKey: nil, collectionID: first, collectionTitle: "Projects", listID: 7, listTitle:
+                "After", card: updated
         )
 
         XCTAssertEqual(reference.resolve(in: [wrong, moved])?.listID, 7)
@@ -1261,7 +1268,8 @@ extension PlenactBoardDocumentTests
         let reused = KanbanCard(                        /* Reused Card example          */
             id: card.id, word: card.word, listTitle: card.listTitle, createdAt: Date(timeIntervalSince1970: 456))
         let replacement = PlanningSearchResult(         /* Replacement content or state */
-            weekKey: nil, collectionID: first, collectionTitle: "Projects", listID: 1, listTitle: "Before", card: reused
+            weekKey: nil, collectionID: first, collectionTitle: "Projects", listID: 1, listTitle:
+                "Before", card: reused
         )
 
         XCTAssertNil(reference.resolve(in: [replacement]))
@@ -1407,7 +1415,9 @@ extension PlenactBoardDocumentTests
         let keyWindow = scene.windows.first(where: \.isKeyWindow)               /* Key window                   */
         let presenter = TransferConfirmationPresenter.shared                    /* Presenter comparison fixture */
 
-        presenter.show(TransferConfirmation(title: "Sketch a garden path", destination: "Garden seasons / Ideas"))
+        presenter.show(TransferConfirmation(title: "Sketch a garden path", destination:
+            "Garden seasons / Ideas"
+        ))
         defer
         {
             presenter.dismiss()
@@ -1436,7 +1446,9 @@ extension PlenactBoardDocumentTests
         }
 
         let path =      /* Filesystem or navigation path */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-transfer-toast-preview.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-transfer-toast-preview.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: path)
         print("Transfer preview: " + path.path)
@@ -1509,7 +1521,9 @@ extension PlenactBoardDocumentTests
         requestedFocus = false
 
         try await Task.sleep(for: .milliseconds(100))
-        XCTAssertFalse(textView.isFirstResponder, "An obsolete description-focus request must not steal title focus")
+        XCTAssertFalse(textView.isFirstResponder,
+            "An obsolete description-focus request must not steal title focus"
+        )
         for _ in 0 ..< 3
         {
             requestedFocus = true
@@ -1947,7 +1961,9 @@ extension PlenactBoardDocumentTests
         }
 
         try XCTUnwrap(image.pngData()).write(
-            to: FileManager.default.temporaryDirectory.appendingPathComponent("plenact-focus-filter-summary.png"))
+            to: FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-focus-filter-summary.png"
+            ))
         try await Task.sleep(for: .seconds(3.8))
         XCTAssertLessThan(try XCTUnwrap(heights.last), expanded)
     }
@@ -2052,11 +2068,14 @@ extension PlenactBoardDocumentTests
         document.weeks[0].collection.savedCardIDs = []
         try PlanningCalendarStore.save(document, to: defaults)
         let reopened = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let deletion = try XCTUnwrap(DayListHistoryStore.load(from: reopened).first(where: { $0.action == "Deleted" }))
+        let deletion = try XCTUnwrap(DayListHistoryStore.load(from: reopened).first(where: { $0.action ==
+            "Deleted"
+         }))
         XCTAssertEqual(deletion.ownerID, week.id)
         XCTAssertEqual(deletion.dayKey, dayKey)
         XCTAssertEqual(deletion.deletedCard?.attachments, deleted.attachments)
-        XCTAssertEqual(try DayListHistoryStore.retainedFiles(from: reopened), ["day-history-synthetic.txt"])
+        XCTAssertEqual(try DayListHistoryStore.retainedFiles(from: reopened), [
+            "day-history-synthetic.txt"])
         let (restored, bookmarks) = try XCTUnwrap(deletion.restoring(in: document.weeks[0].collection.lists, bookmarks: []))
         XCTAssertEqual(restored[index].cards.map(\.id), [101, 102, 103])
         XCTAssertEqual(bookmarks, [102])
@@ -2106,7 +2125,9 @@ extension PlenactBoardDocumentTests
         var week = DatedPlanningWeek.make(for: .now)
         let listID = try XCTUnwrap(week.dayListIDs.values.first)
         let index = try XCTUnwrap(week.collection.lists.firstIndex(where: { $0.id == listID }))
-        week.collection.lists[index].cards = [week.collection.lists[index].makeItem(id: 301, title: "Keep me")]
+        week.collection.lists[index].cards = [week.collection.lists[index].makeItem(id: 301, title:
+            "Keep me"
+        )]
         let original = PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week])
         try PlanningCalendarStore.save(original, to: defaults)
         var deleted = original

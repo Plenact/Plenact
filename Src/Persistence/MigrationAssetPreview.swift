@@ -108,7 +108,8 @@ enum MigrationAssetPreview
             let path   = entry["path"] as! String       /* Filesystem or navigation path */
             let digest = entry["sha256"] as! String     /* Verified content hash         */
             let id     =                                /* Record or view identity       */
-                try journal.resolve(MigrationSourceIdentity(recordType: "asset", owner: "owned_media",
+                try journal.resolve(MigrationSourceIdentity(recordType: "asset", owner:
+                    "owned_media",
                     legacyID: path, discriminator: digest)).uuidString.lowercased()
 
             paths[id] = path
@@ -117,7 +118,9 @@ enum MigrationAssetPreview
 
         let unavailableTargets = records.compactMap { record -> String? in      /* Unavailable targets */
             guard record["record_type"] as? String == "unavailable_reference",
-                  let payload = record["payload"] as? [String: Any], payload["target_type"] as? String == "asset" else
+                  let payload = record["payload"] as? [String: Any], payload["target_type"] as? String ==
+                      "asset"
+                   else
             {
                 return nil
             }
@@ -128,7 +131,9 @@ enum MigrationAssetPreview
         {
             guard let source = journal.entries.first(where: { $0.target.uuidString.lowercased() == target })?.source,
                   source.recordType == "asset", source.owner == "owned_media",
-                  LegacyWorkspaceExport.mediaRoots.contains(where: { source.legacyID.hasPrefix($0 + "/") }) else
+                  LegacyWorkspaceExport.mediaRoots.contains(where: { source.legacyID.hasPrefix($0 +
+                      "/"
+                  ) }) else
             {
                 throw MigrationBackupReader.Failure.invalidBackup
             }
@@ -146,7 +151,8 @@ enum MigrationAssetPreview
         {
             if let object = value as? [String: Any]
             {
-                if let image = object["asset_id"] as? String, let drawing = object["drawing_asset_id"] as? String
+                if let image = object["asset_id"] as? String, let drawing = object[
+                    "drawing_asset_id"] as? String
                 {
                     parents[image, default: []].insert(drawing)
                 }
@@ -162,7 +168,8 @@ enum MigrationAssetPreview
                             (key == "photo_asset_id" ? "appearance_photo" :
                                 (key == "avatar_asset_id" ? "profile_avatar" : "attachment_original"))
 
-                        usages[asset, default: []].append(["record_id": record, "field_path": next, "role": role])
+                        usages[asset, default: []].append(["record_id": record, "field_path": next,
+                            "role": role])
                         if role == "drawing_original"
                         {
                             roles[asset, default: []].insert("drawing_original")
@@ -261,13 +268,16 @@ enum MigrationAssetPreview
             let kind = drawing ? "drawing_original" : detected.0        /* Content kind discriminator */
 
             entries.append(["asset_id": id, "source_path": path, "kind": kind, "mime_type": detected.1,
-                "original_name": filename, "content_state": stored == nil ? "unavailable" : "described",
+                "original_name": filename, "content_state": stored == nil ? "unavailable" :
+                    "described",
                 "byte_length": bytes.map { String($0.count) } as Any? ?? NSNull(),
                 "sha256": bytes.map(MigrationBackupReader.digest) as Any? ?? NSNull(),
                 "source_format": drawing ? "pencilkit" as Any : NSNull(),
                 "derived_from_asset_id": derivations[id] as Any? ?? NSNull(),
                 "source_created_at_utc": NSNull(), "attribution": NSNull(),
-                "type_evidence": drawing ? "source_role" : (detected.0 == "binary" ? "unknown" : "signature_hint"),
+                "type_evidence": drawing ? "source_role" : (detected.0 == "binary" ? "unknown" :
+                    "signature_hint"
+                ),
                 "references": usages[id] ?? []])
         }
 

@@ -24,7 +24,9 @@ extension MigrationStudioTests
         try retainedTemplateFixture { backup, url in
 
             let preview       =                                                                 /* Prepared template preview   */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package       =                                                                 /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let originalFiles =                                                                 /* Original files              */
@@ -130,7 +132,8 @@ extension MigrationStudioTests
             let actualContent =                                                                         /* Actual content              */
                 (actualBase["planning"] as! [String: Any])["content"] as! [String: Any]
             let additions     =                                                                         /* Filtered additions entries  */
-                (actualContent["cards"] as! [[String: Any]]).filter { [cardTarget, noteTarget].contains($0["id"] as! String) }
+                (actualContent["cards"] as! [[String: Any]]).filter { [cardTarget, noteTarget].contains($0[
+                    "id"] as! String) }
 
             XCTAssertEqual(additions.count, 2)
             XCTAssertFalse((actualContent["cards"] as! [[String: Any]]).contains { $0["id"] as? String == cancelledTarget })
@@ -169,7 +172,8 @@ extension MigrationStudioTests
                 try JSONDecoder().decode(PlanningRoutineLibrary.self, from: XCTUnwrap(rebuilt.values[key] as? Data))
             let restoredItems = restored.templates[0].collection.lists[0].cards                         /* Restored items               */
 
-            XCTAssertEqual(restoredItems.suffix(2).map(\.word), ["New retained template Card", "New retained template Note"])
+            XCTAssertEqual(restoredItems.suffix(2).map(\.word), ["New retained template Card",
+                "New retained template Note"])
             XCTAssertEqual(restoredItems.suffix(2).map(\.presentation), [.card, .note])
             XCTAssertEqual(rebuilt.media.files, candidate.media.files)
 
@@ -216,7 +220,9 @@ extension MigrationStudioTests
                 ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
             })
             let blobs =         /* Verified original file blobs */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             blobs.name = "TemplateItemCreationPackage-Blobs.json"
             blobs.lifetime = .keepAlways
@@ -235,7 +241,9 @@ extension MigrationStudioTests
         try retainedTemplateFixture { backup, url in
 
             let preview        =                                                                /* Prepared template preview  */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package        =                                                                /* Portable package contents  */
                 try MigrationTestPackage.prepare(preview)
             let originalFiles  =                                                                /* Original files             */
@@ -271,7 +279,8 @@ extension MigrationStudioTests
                     var payload   =                                             /* Canonical record payload    */
                         templates[index]["payload"] as! [String: Any]
 
-                    payload["example_focus"] = ["important": [String](), "bookmarked": [target], "all_day": [String]()]
+                    payload["example_focus"] = ["important": [String](), "bookmarked": [target],
+                        "all_day": [String]()]
                     templates[index]["payload"] = payload
                     planning["templates"] = templates
                     base["planning"] = planning
@@ -289,7 +298,9 @@ extension MigrationStudioTests
                 let root     =                                                  /* Synthetic workspace root           */
                     url.deletingLastPathComponent().appendingPathComponent("TemplateItemDeletion" + suffix)
                 let stage    =                                                  /* Isolated staging workspace         */
-                    url.deletingLastPathComponent().appendingPathComponent("TemplateItemDeletionStage" + suffix)
+                    url.deletingLastPathComponent().appendingPathComponent(
+                        "TemplateItemDeletionStage"
+                     + suffix)
                 let domain   =                                                  /* Lookup or storage namespace        */
                     "Plenact.TemplateItemDeletionTests." + UUID().uuidString
                 let defaults =                                                  /* Preference store under test        */
@@ -329,7 +340,8 @@ extension MigrationStudioTests
                 let bytes  =                                                                            /* Serialized or original bytes */
                     try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: output)
 
-                XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: PortableEditedExport.prepare(frozen)))
+                XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                    "PortableTestPackage/Assembly.json", in: PortableEditedExport.prepare(frozen)))
                 XCTAssertTrue(NSDictionary(dictionary: source).isEqual(to: try XCTUnwrap(defaults.persistentDomain(forName: domain))))
                 XCTAssertEqual(runtime, try PortableRuntimeEvidence.capture(root: root))
                 XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: frozen.files),
@@ -362,11 +374,14 @@ extension MigrationStudioTests
                     try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files:
                     XCTUnwrap(output.fileWrappers?["PortableTestPackage"])))
                 let freshStage =                                                                /* New isolated staging workspace */
-                    url.deletingLastPathComponent().appendingPathComponent("TemplateItemDeletionFresh")
+                    url.deletingLastPathComponent().appendingPathComponent(
+                        "TemplateItemDeletionFresh"
+                    )
 
                 try fresh.stage(at: freshStage)
                 try fresh.install(from: freshStage, root: root, defaults: defaults, domain: domain)
-                XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in:
+                XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                    "PortableTestPackage/Assembly.json", in:
                     PortableEditedExport.prepare(LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root))))
                 for name in ["Assembly.json", "Manifest.json"]
                 {
@@ -381,14 +396,17 @@ extension MigrationStudioTests
                 }
 
                 let wrappers  =                                                         /* Package file wrappers   */
-                    try XCTUnwrap(output.fileWrappers?["PortableTestPackage"]?.fileWrappers?["Originals"]?.fileWrappers)
+                    try XCTUnwrap(output.fileWrappers?["PortableTestPackage"]?.fileWrappers?[
+                        "Originals"]?.fileWrappers)
                 let originals =                                                         /* Retained original files */
                     try Dictionary(uniqueKeysWithValues: wrappers.map { name, file in
 
                     ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
                 })
                 let blobs =     /* Verified original file blobs */
-                    XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                    XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                        "public.json"
+                    )
 
                 blobs.name = "TemplateItemDeletionPackage-Blobs.json"
                 blobs.lifetime = .keepAlways
@@ -428,14 +446,18 @@ extension MigrationStudioTests
         try retainedTemplateFixture { backup, url in
 
             let preview   =                                                                             /* Prepared template preview   */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                             /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let candidate =                                                                             /* Candidate under validation  */
                 try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files:
                 XCTUnwrap(package.fileWrappers?["PortableTestPackage"])))
             let root     =                                                                              /* Synthetic workspace root    */
-                url.deletingLastPathComponent().appendingPathComponent("RolloverReplacementContainer")
+                url.deletingLastPathComponent().appendingPathComponent(
+                    "RolloverReplacementContainer"
+                )
             let stage    =                                                                              /* Isolated staging workspace  */
                 url.deletingLastPathComponent().appendingPathComponent("RolloverReplacementStage")
             let domain   =                                                                              /* Lookup or storage namespace */
@@ -471,7 +493,8 @@ extension MigrationStudioTests
             let linked =        /* Value linked to another owner */
                 KanbanChecklistItem(title: "Follow copied target", content: .linkedCard(cardID: targetID))
 
-            template.collection.lists[0].cards[0].checklists.append(KanbanChecklist(title: "Copied references", items: [linked]))
+            template.collection.lists[0].cards[0].checklists.append(KanbanChecklist(title:
+                "Copied references", items: [linked]))
 
             template.exampleFocus = PlanningExampleFocus(important: [templateID], bookmarked: [templateID], allDay: [])
 
@@ -648,20 +671,24 @@ extension MigrationStudioTests
             var week     = document.weeks[0]                                            /* Synthetic week fixture    */
             let activeID = week.collection.lists[0].cards[0].id                         /* Active ID                 */
 
-            week.collection.lists[0].archivedCards = [KanbanCard(id: 2, word: "Retained archived task", listTitle: "Monday", checklists: [])]
+            week.collection.lists[0].archivedCards = [KanbanCard(id: 2, word:
+                "Retained archived task", listTitle:
+                "Monday", checklists: [])]
 
             let listID =                                                /* Owner-local List identifier */
                 (week.collection.lists.map(\.id).max() ?? 0) + 1
 
             week.collection.lists.append(KanbanList(id: listID, title: "Retained undated work",
-                cards: [KanbanCard(id: 3, word: "Retained undated task", listTitle: "Retained undated work", checklists: [])]))
+                cards: [KanbanCard(id: 3, word: "Retained undated task", listTitle:
+                    "Retained undated work", checklists: [])]))
 
             week.collection.lists[1].cards = [KanbanCard(id: 4, word: "Retained Tuesday task",
                 listTitle: week.collection.lists[1].title, checklists: [])]
 
             if day
             {
-                week.collection.lists[1].archivedCards = [KanbanCard(id: 5, word: "Retained Tuesday archive",
+                week.collection.lists[1].archivedCards = [KanbanCard(id: 5, word:
+                    "Retained Tuesday archive",
                     listTitle: week.collection.lists[1].title, checklists: [])]
             }
 
@@ -673,7 +700,9 @@ extension MigrationStudioTests
         }) { backup, url in
 
             let preview       =                                                                         /* Prepared template preview   */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package       =                                                                         /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             var originalFiles =                                                                         /* Original files              */
@@ -681,7 +710,9 @@ extension MigrationStudioTests
             var candidate     =                                                                         /* Candidate under validation  */
                 try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: originalFiles))
             let root          =                                                                         /* Synthetic workspace root    */
-                url.deletingLastPathComponent().appendingPathComponent("TemplateApplicationContainer")
+                url.deletingLastPathComponent().appendingPathComponent(
+                    "TemplateApplicationContainer"
+                )
             let stage         =                                                                         /* Isolated staging workspace  */
                 url.deletingLastPathComponent().appendingPathComponent("TemplateApplicationStage")
             let domain        =                                                                         /* Lookup or storage namespace */
@@ -733,7 +764,8 @@ extension MigrationStudioTests
                 (template.collection.lists.flatMap(\.allCards).map(\.id).max() ?? 0) + 1
 
             // Keep this isolated export fixture independent of device-local Note photo defaults
-            template.collection.lists[0].cards.append(KanbanCard(id: linkID, word: "Applied link target",
+            template.collection.lists[0].cards.append(KanbanCard(id: linkID, word:
+                "Applied link target",
                 listTitle: "Monday", presentation: .note, appearance: ItemAppearance(studioSurface: StudioSurface(material: .plain))))
 
             var linkedItem =                                                                            /* Linked item */
@@ -741,7 +773,8 @@ extension MigrationStudioTests
 
             linkedItem.linkedCollectionID = template.collection.id
 
-            template.collection.lists[0].cards[0].checklists.append(KanbanChecklist(title: "Copied link", items: [linkedItem]))
+            template.collection.lists[0].cards[0].checklists.append(KanbanChecklist(title:
+                "Copied link", items: [linkedItem]))
 
             template.exampleFocus = PlanningExampleFocus(important: [sourceID, linkID], bookmarked: [sourceID], allDay: [])
 
@@ -785,7 +818,9 @@ extension MigrationStudioTests
                 XCTAssertEqual(linked.checklists.last?.items.first?.content, .linkedCard(cardID: target.id))
 
                 let preparedCard =      /* Prepared card */
-                    try XCTUnwrap(applied.collection.lists.flatMap(\.cards).last { $0.word == "Retained template task" })
+                    try XCTUnwrap(applied.collection.lists.flatMap(\.cards).last { $0.word ==
+                        "Retained template task"
+                     })
 
                 XCTAssertEqual(linked.checklists.first?.id, preparedCard.checklists.first?.id)
                 XCTAssertEqual(linked.createdAt, preparedCard.createdAt)
@@ -801,8 +836,12 @@ extension MigrationStudioTests
 
                 document.upsert(current)
                 try PlanningCalendarStore.save(document, to: defaults)
-                defaults.set(try JSONEncoder().encode(current.collection.lists), forKey: "Plenact.Board.v1")
-                defaults.set(current.collection.savedCardIDs.sorted(), forKey: "Plenact.SavedCardIDs.v1")
+                defaults.set(try JSONEncoder().encode(current.collection.lists), forKey:
+                    "Plenact.Board.v1"
+                )
+                defaults.set(current.collection.savedCardIDs.sorted(), forKey:
+                    "Plenact.SavedCardIDs.v1"
+                )
 
                 var importance =                                                        /* Owner-qualified importance state */
                     try PortableTemplateApplication.importanceForSavedWeek(current,
@@ -867,8 +906,12 @@ extension MigrationStudioTests
                 XCTAssertTrue(NSDictionary(dictionary: oldWeek).isEqual(to:
                     try XCTUnwrap(newWeeks.first { $0["id"] as? String == oldWeek["id"] as? String })))
             }
-            XCTAssertTrue(NSDictionary(dictionary: ["v": oldPlanning["templates"]!]).isEqual(to: ["v": newPlanning["templates"]!]))
-            XCTAssertTrue(NSDictionary(dictionary: ["v": oldPlanning["template_libraries"]!]).isEqual(to: ["v": newPlanning["template_libraries"]!]))
+            XCTAssertTrue(NSDictionary(dictionary: ["v": oldPlanning["templates"]!]).isEqual(to: [
+                "v": newPlanning[
+                "templates"]!]))
+            XCTAssertTrue(NSDictionary(dictionary: ["v": oldPlanning["template_libraries"]!]).isEqual(to: [
+                "v": newPlanning[
+                "template_libraries"]!]))
 
             let oldCards =                                                              /* Old cards */
                 (oldPlanning["content"] as! [String: Any])["cards"] as! [[String: Any]]
@@ -878,11 +921,14 @@ extension MigrationStudioTests
             XCTAssertEqual(newCards.count, oldCards.count + (mode == .add ? 4 : 2))
             for card in oldCards
             {
-                XCTAssertTrue(NSDictionary(dictionary: card).isEqual(to: try XCTUnwrap(newCards.first { $0["id"] as? String == card["id"] as? String })))
+                XCTAssertTrue(NSDictionary(dictionary: card).isEqual(to: try XCTUnwrap(newCards.first { $0[
+                    "id"] as? String == card[
+                    "id"] as? String })))
             }
 
             let aliases =                                                                               /* Local-to-portable identities */
-                (try JSONSerialization.jsonObject(with: XCTUnwrap(runtime["IdentityAliases.json"])) as! [String: Any])["numeric_ids"] as! [String: Int]
+                (try JSONSerialization.jsonObject(with: XCTUnwrap(runtime["IdentityAliases.json"])) as! [String: Any])[
+                    "numeric_ids"] as! [String: Int]
             let rebuilt =                                                                               /* Reconstructed output value   */
                 try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files:
                 XCTUnwrap(output.fileWrappers?["PortableTestPackage"])), retainedAliases: aliases)
@@ -999,13 +1045,17 @@ extension MigrationStudioTests
             try validAliases.write(to: runtimeURL)
 
             let prefix =        /* Leading lookup or display text */
-                day ? (mode == .add ? "DayTemplateApplicationPackage-" : "DayTemplateReplacementPackage-")
+                day ? (mode == .add ? "DayTemplateApplicationPackage-" :
+                    "DayTemplateReplacementPackage-"
+                )
                 : (mode == .add ? "TemplateApplicationPackage-" : "TemplateReplacementPackage-")
 
             for name in ["Assembly.json", "Manifest.json"]
             {
                 let attachment =        /* Synthetic test evidence */
-                    XCTAttachment(data: try MigrationBackupReader.file("PortableTestPackage/" + name, in: output), uniformTypeIdentifier: "public.json")
+                    XCTAttachment(data: try MigrationBackupReader.file("PortableTestPackage/" + name, in: output), uniformTypeIdentifier:
+                        "public.json"
+                    )
 
                 attachment.name = prefix + name
                 attachment.lifetime = .keepAlways
@@ -1021,7 +1071,9 @@ extension MigrationStudioTests
                 ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
             })
             let blobs =         /* Verified original file blobs */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             blobs.name = prefix + "Blobs.json"
             blobs.lifetime = .keepAlways

@@ -13,12 +13,79 @@ import Foundation
 extension MigrationContentValues
 {
     static let appearanceFields: [String: [String: String]] = [         /* Appearance fields */
-        "item_appearance": ["accent": "accent", "icon": "icon", "background": "background", "listBackground": "list_background", "cardBackground": "card_background", "cardTitleColor": "card_title_color", "cardTextColor": "card_text_color", "addItemTextColor": "add_item_text_color", "sectionCollapsed": "section_collapsed", "hideEmptySubtitle": "hide_empty_subtitle", "studioSurface": "studio_surface", "studioCardSurface": "studio_card_surface", "subtitleItalic": "subtitle_italic", "cardDetail": "card_detail", "listViewMode": "list_view_mode", "iconColor": "icon_color", "showsIconInHeader": "shows_icon_in_header", "listBackgroundOpacity": "list_background_opacity"],
-        "board_appearance": ["bannerBackground": "banner_background", "listBackground": "list_background", "cardBackground": "card_background", "cardDetail": "card_detail", "collectionBackground": "collection_background", "cardTitleColor": "card_title_color", "cardTextColor": "card_text_color", "addItemTextColor": "add_item_text_color", "studioSurface": "studio_surface", "studioCardSurface": "studio_card_surface", "subtitleItalic": "subtitle_italic"],
-        "surface": ["material": "material", "color": "color", "secondaryColor": "secondary_color", "strength": "strength", "readability": "readability", "verticalPosition": "vertical_position", "zoom": "zoom", "showsInPreviews": "shows_in_previews", "photoFileName": "photo_asset_id", "remotePhoto": "remote_photo"],
+        "item_appearance": ["accent": "accent", "icon": "icon", "background": "background",
+            "listBackground":
+            "list_background",
+            "cardBackground":
+            "card_background",
+            "cardTitleColor":
+            "card_title_color",
+            "cardTextColor":
+            "card_text_color",
+            "addItemTextColor":
+            "add_item_text_color",
+            "sectionCollapsed":
+            "section_collapsed",
+            "hideEmptySubtitle":
+            "hide_empty_subtitle",
+            "studioSurface":
+            "studio_surface",
+            "studioCardSurface":
+            "studio_card_surface",
+            "subtitleItalic":
+            "subtitle_italic",
+            "cardDetail":
+            "card_detail",
+            "listViewMode":
+            "list_view_mode",
+            "iconColor":
+            "icon_color",
+            "showsIconInHeader":
+            "shows_icon_in_header",
+            "listBackgroundOpacity":
+            "list_background_opacity"],
+        "board_appearance": ["bannerBackground": "banner_background", "listBackground":
+            "list_background",
+            "cardBackground":
+            "card_background",
+            "cardDetail":
+            "card_detail",
+            "collectionBackground":
+            "collection_background",
+            "cardTitleColor":
+            "card_title_color",
+            "cardTextColor":
+            "card_text_color",
+            "addItemTextColor":
+            "add_item_text_color",
+            "studioSurface":
+            "studio_surface",
+            "studioCardSurface":
+            "studio_card_surface",
+            "subtitleItalic":
+            "subtitle_italic"],
+        "surface": ["material": "material", "color": "color", "secondaryColor": "secondary_color",
+            "strength":
+            "strength",
+            "readability":
+            "readability",
+            "verticalPosition":
+            "vertical_position",
+            "zoom":
+            "zoom",
+            "showsInPreviews":
+            "shows_in_previews",
+            "photoFileName":
+            "photo_asset_id",
+            "remotePhoto":
+            "remote_photo"],
         "color": ["red": "red", "green": "green", "blue": "blue", "legacyToken": "legacy_token"],
         "collection_background": ["preset": "preset", "photoFileName": "photo_asset_id"],
-        "remote_photo": ["id": "id", "imageURL": "image_url", "photographer": "photographer", "profileURL": "profile_url", "downloadURL": "download_url"]
+        "remote_photo": ["id": "id", "imageURL": "image_url", "photographer": "photographer",
+            "profileURL":
+            "profile_url",
+            "downloadURL":
+            "download_url"]
     ]
 
 
@@ -79,7 +146,9 @@ extension MigrationContentValues
             case "photoFileName":
 
                 item = try asset(source[key], area: kind == "collection_background"
-                ? "Library/Application Support/PlenactCollectionBackgrounds" : "Library/Application Support/PlenactStudioArtwork")
+                ? "Library/Application Support/PlenactCollectionBackgrounds" :
+                    "Library/Application Support/PlenactStudioArtwork"
+                )
 
             case "preset":
                 if let token = item as? String
@@ -93,7 +162,8 @@ extension MigrationContentValues
                 }
             default: break
             }
-            if ["red", "green", "blue", "strength", "readability", "verticalPosition", "listBackgroundOpacity"].contains(key), let number = item as? NSNumber,
+            if ["red", "green", "blue", "strength", "readability", "verticalPosition",
+                "listBackgroundOpacity"].contains(key), let number = item as? NSNumber,
                !number.doubleValue.isFinite || !(0...1).contains(number.doubleValue)
             {
                 throw Failure.invalid("appearance_range")

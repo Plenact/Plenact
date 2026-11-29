@@ -16,14 +16,23 @@ enum MigrationSettingsPreview
 {
     static let fields: [String: String] = [                                                     /* Record fields under review */
         "defaultListID": "default_list_id", "usesReducedContent": "uses_reduced_content",
-        "scrollsOverflowingTitles": "scrolls_overflowing_titles", "importanceStarStyle": "importance_star_style",
-        "enablesLowerCornerBack": "enables_lower_corner_back", "usesLargeControls": "uses_large_controls",
-        "randomizesNewCardHeaders": "randomizes_new_card_headers", "randomizesNewCardBackgrounds": "randomizes_new_card_backgrounds",
-        "showsDueDatesOnNewCards": "shows_due_dates_on_new_cards", "preferredMapsApp": "preferred_maps_app",
-        "keepsDayListsInTimeOrder": "keeps_day_lists_in_time_order", "todayFocusOrder": "today_focus_order",
-        "todayFocusGroupsBySection": "today_focus_groups_by_section", "todayFocusIncludesUpNext": "today_focus_includes_up_next",
-        "todayFocusIncludesImportant": "today_focus_includes_important", "todayFocusIncludesBookmarked": "today_focus_includes_bookmarked",
-        "todayFocusHidesCompleted": "today_focus_hides_completed", "todayFocusItemCount": "today_focus_item_count",
+        "scrollsOverflowingTitles": "scrolls_overflowing_titles", "importanceStarStyle":
+            "importance_star_style",
+        "enablesLowerCornerBack": "enables_lower_corner_back", "usesLargeControls":
+            "uses_large_controls",
+        "randomizesNewCardHeaders": "randomizes_new_card_headers", "randomizesNewCardBackgrounds":
+            "randomizes_new_card_backgrounds",
+        "showsDueDatesOnNewCards": "shows_due_dates_on_new_cards", "preferredMapsApp":
+            "preferred_maps_app",
+        "keepsDayListsInTimeOrder": "keeps_day_lists_in_time_order", "todayFocusOrder":
+            "today_focus_order",
+        "todayFocusGroupsBySection": "today_focus_groups_by_section", "todayFocusIncludesUpNext":
+            "today_focus_includes_up_next",
+        "todayFocusIncludesImportant": "today_focus_includes_important",
+            "todayFocusIncludesBookmarked":
+            "today_focus_includes_bookmarked",
+        "todayFocusHidesCompleted": "today_focus_hides_completed", "todayFocusItemCount":
+            "today_focus_item_count",
         "showsNavigationLabels": "shows_navigation_labels"
     ]
 
@@ -143,8 +152,10 @@ enum MigrationSettingsPreview
 
         if let value = values["Plenact.LocalProfile.v1"]
         {
-            rawProfile = try object(value, allowed: ["id", "createdAt", "displayName", "email", "context",
-                "avatarColor", "avatarIcon", "avatarForegroundColor", "avatarPhotoFileName", "preferences"])
+            rawProfile = try object(value, allowed: ["id", "createdAt", "displayName", "email",
+                "context",
+                "avatarColor", "avatarIcon", "avatarForegroundColor", "avatarPhotoFileName",
+                    "preferences"])
 
             guard let saved = rawProfile["preferences"] as? [String: Any] else
             {
@@ -195,7 +206,8 @@ enum MigrationSettingsPreview
             mapped[target] = encoded[source] ?? NSNull()
         }
 
-        mapped["today_focus_order"] = effective.todayFocusOrder == .dayList ? "day_list" : "chronological"
+        mapped["today_focus_order"] = effective.todayFocusOrder == .dayList ? "day_list" :
+            "chronological"
 
         var issues: [String]       = []                 /* Validation findings */
         var unresolvedDefault: Any = NSNull()           /* Unresolved default  */
@@ -226,7 +238,9 @@ enum MigrationSettingsPreview
         }
 
         let preferencesID                   =                           /* Preferences ID    */
-            try context.id("user_preferences", owner: "workspace_metadata", legacy: "effective_user_preferences")
+            try context.id("user_preferences", owner: "workspace_metadata", legacy:
+                "effective_user_preferences"
+            )
         let preferencesDraft: [String: Any] =                           /* Preferences draft */
             ["id": preferencesID, "payload": ["preferences": mapped]]
         var profileDraft: Any               = NSNull()                  /* Profile draft     */
@@ -242,11 +256,15 @@ enum MigrationSettingsPreview
                 try context.asset(profile.avatarPhotoFileName, area: "Documents/ProfileAvatars")
             let payload: [String: Any] =                                                                /* Canonical record payload */
                 ["source_profile_id": profile.id.uuidString.lowercased(),
-                "source_created_at_utc": try context.utc(raw["createdAt"]!, path: id + "/profile-created"),
+                "source_created_at_utc": try context.utc(raw["createdAt"]!, path: id +
+                    "/profile-created"
+                ),
                 "display_name": profile.displayName, "email": profile.email, "context": profile.context,
                 "avatar_color": try context.appearance(raw["avatarColor"], kind: "color"),
                 "avatar_icon": profile.avatarIcon.rawValue,
-                "avatar_foreground_color": try context.appearance(raw["avatarForegroundColor"], kind: "color"),
+                "avatar_foreground_color": try context.appearance(raw["avatarForegroundColor"], kind:
+                    "color"
+                ),
                 "avatar_asset_id": avatar]
 
             profileDraft = ["id": id, "payload": payload]
@@ -281,13 +299,17 @@ enum MigrationSettingsPreview
                 guard let target = list(owner: pin.ownerID.uuidString.lowercased(), id: pin.listID,
                     journal: context.journal, records: records) else
                 {
-                    throw MigrationContentValues.Failure.invalid("settings_shortcut_owner_requires_review")
+                    throw MigrationContentValues.Failure.invalid(
+                        "settings_shortcut_owner_requires_review"
+                    )
                 }
                 items.append(["collection_id": target.0, "list_id": target.1])
             }
 
             let id =    /* Portable record identity */
-                try context.id("today_shortcuts", owner: "workspace_metadata", legacy: "Plenact.TodayListShortcuts.v1")
+                try context.id("today_shortcuts", owner: "workspace_metadata", legacy:
+                    "Plenact.TodayListShortcuts.v1"
+                )
 
             converted.append(context.document("today_shortcuts", id: id, payload: ["items": items]))
 

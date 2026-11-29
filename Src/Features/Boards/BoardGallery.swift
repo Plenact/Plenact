@@ -227,7 +227,9 @@ struct BoardGalleryTile: View
                 Label(card.displayFormat.title, systemImage: card.displayFormat.symbol)
                 if card.isTitleChecked
                 {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Completed")
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(
+                        "Completed"
+                    )
                 }
 
                 if !card.checklists.isEmpty

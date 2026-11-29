@@ -325,7 +325,9 @@ struct BoardHeader: View
                 )
                 .font(inheritedSubtitleItalic ? .subheadline.italic() : .subheadline)
                 .foregroundStyle(.white.opacity(0.75))
-                .accessibilityIdentifier(onSubtitleTap == nil ? "board.subtitle" : "board.weekSelector")
+                .accessibilityIdentifier(onSubtitleTap == nil ? "board.subtitle" :
+                    "board.weekSelector"
+                )
                 .onDisappear
                 {
                     subtitleOverflows = false
@@ -359,7 +361,11 @@ struct BoardHeader: View
             ? "Slide long text to read it. Board options has first and last list actions."
             : onJumpToFirstList == nil
             ? ""
-            : "Swipe left to jump to the last list, or right to the first list. Board options also has these actions."
+            :
+                """
+                Swipe left to jump to the last list, or right to the first list. Board options \
+                also has these actions.
+                """
         )
     }
 
@@ -417,15 +423,21 @@ struct BoardHeader: View
                 {
                     WorkspaceHeaderIcon(
                         systemName: isPanoramic
-                        ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"
+                        ? "arrow.down.right.and.arrow.up.left" :
+                            "arrow.up.left.and.arrow.down.right"
                     )
                     .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(isPanoramic ? "Reset to Normal zoom" : "Reset to Panoramic zoom")
-                .accessibilityValue("\(isPanoramic ? "Panoramic" : "Normal"), \(zoomPercentage) percent")
+                .accessibilityValue(
+                    "\(isPanoramic ? "Panoramic" : "Normal"), \(zoomPercentage) percent"
+                )
                 .accessibilityHint(
-                    "Pinch the board to adjust zoom. Tap to reset to the other zoom preset, or adjust this control."
+                    """
+                    Pinch the board to adjust zoom. Tap to reset to the other zoom preset, or \
+                    adjust this control.
+                    """
                 )
                 .accessibilityAdjustableAction
                 {
@@ -502,7 +514,10 @@ struct BoardHeader: View
         message:
         {
             Text(
-                "Removes all active and archived lists, cards, and bookmarks in this board. Other boards and retained archive copies are unchanged."
+                """
+                Removes all active and archived lists, cards, and bookmarks in this board. Other \
+                boards and retained archive copies are unchanged.
+                """
             )
         }
 
@@ -600,7 +615,10 @@ struct BoardSettingsView: View
                 footer:
                 {
                     Text(
-                        "Applies to Board and Today card rows on this device. Turning this off keeps every cover selection and attachment."
+                        """
+                        Applies to Board and Today card rows on this device. Turning this off \
+                        keeps every cover selection and attachment.
+                        """
                     )
                 }
 
@@ -758,7 +776,11 @@ struct BoardSettingsView: View
             }
             message:
             {
-                Text("This removes the member from all card assignments. Existing comments are kept.")
+                Text(
+                    """
+                    This removes the member from all card assignments. Existing comments are kept.
+                    """
+                )
             }
 
             .sheet(item: $selectedMemberColor)

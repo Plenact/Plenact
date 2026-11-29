@@ -115,7 +115,8 @@ final class MigrationContentValues
                 try id("unavailable_reference", owner: "unavailable", legacy: type + ":" + target)
 
             unavailable[target] = document("unavailable_reference", id: record,
-                payload: ["target_type": type, "target_id": target, "reason": "legacy_unresolved", "display_text": NSNull()])
+                payload: ["target_type": type, "target_id": target, "reason": "legacy_unresolved",
+                    "display_text": NSNull()])
         }
         return target
     }
@@ -194,7 +195,8 @@ final class MigrationContentValues
         if abs(epoch - milliseconds / 1000) > 0.000_000_1
         {
             precisionEvidence.append(["path": path, "source_epoch_seconds": epoch,
-                "wire_epoch_milliseconds": milliseconds, "source_format": "native_date_seconds_since_1970"])
+                "wire_epoch_milliseconds": milliseconds, "source_format":
+                    "native_date_seconds_since_1970"])
         }
 
         let formatter = DateFormatter()         /* Date or value formatter */

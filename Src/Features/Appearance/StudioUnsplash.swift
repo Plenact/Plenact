@@ -126,7 +126,9 @@ enum StudioUnsplash
         var url =                                                               /* Resource location */
             URLComponents(string: "https://api.unsplash.com/search/photos")!
 
-        url.queryItems = [URLQueryItem(name: "query", value: query), URLQueryItem(name: "per_page", value: "20")]
+        url.queryItems = [URLQueryItem(name: "query", value: query), URLQueryItem(name: "per_page", value:
+            "20"
+        )]
 
         let data   = try await request(url.url!)                                /* Encoded or loaded bytes */
         let object =                                                            /* Decoded JSON object     */
@@ -137,12 +139,16 @@ enum StudioUnsplash
         photo in
             guard let id = photo["id"] as? String,
             let urls = photo["urls"] as? [String: String], let imageText = urls["regular"],
-            let image = URL(string: imageText), image.scheme == "https", image.host == "images.unsplash.com",
-            let links = photo["links"] as? [String: String], let downloadText = links["download_location"],
-            let download = URL(string: downloadText), download.host == "api.unsplash.com", download.scheme == "https",
+            let image = URL(string: imageText), image.scheme == "https", image.host ==
+                "images.unsplash.com",
+            let links = photo["links"] as? [String: String], let downloadText = links[
+                "download_location"],
+            let download = URL(string: downloadText), download.host == "api.unsplash.com", download.scheme ==
+                "https",
             let user = photo["user"] as? [String: Any], let name = user["name"] as? String,
             let userLinks = user["links"] as? [String: String], let profileText = userLinks["html"],
-            var profile = URLComponents(string: profileText), profile.host == "unsplash.com", profile.scheme == "https"
+            var profile = URLComponents(string: profileText), profile.host == "unsplash.com", profile.scheme ==
+                "https"
             else
             {
                 return nil
@@ -209,8 +215,15 @@ struct StudioUnsplashPicker: View
                         }
                     }
 
-                    Link("Create an Unsplash developer application", destination: URL(string: "https://unsplash.com/developers")!)
-                    Text("Online photos retain linked photographer credits. Configure your application's access key to enable search.")
+                    Link("Create an Unsplash developer application", destination: URL(string:
+                        "https://unsplash.com/developers"
+                    )!)
+                    Text(
+                        """
+                        Online photos retain linked photographer credits. Configure your \
+                        application's access key to enable search.
+                        """
+                    )
                     .font(.caption)
                 }
 
@@ -241,7 +254,10 @@ struct StudioUnsplashPicker: View
 
                             catch
                             {
-                                self.error = "Search failed. Check the access key, connection, and API quota."
+                                self.error =
+                                    """
+                                    Search failed. Check the access key, connection, and API quota.
+                                    """
                             }
                         }
                     }
@@ -276,7 +292,9 @@ struct StudioUnsplashPicker: View
                         HStack
                         {
                             Link(photo.photographer, destination: photo.profileURL)
-                            Link("on Unsplash", destination: URL(string: "https://unsplash.com/?utm_source=plenact&utm_medium=referral")!)
+                            Link("on Unsplash", destination: URL(string:
+                                "https://unsplash.com/?utm_source=plenact&utm_medium=referral"
+                            )!)
                         }
                         .font(.caption)
                         Button("Use this photo")

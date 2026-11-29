@@ -14,19 +14,52 @@ import Foundation
 enum MigrationPlanningPreview
 {
     static let stores                        =          /* Native persistence stores  */
-        ["Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1", "Plenact.PeriodicReviews.v1", "Plenact.ReviewRhythm.v1"]
+        ["Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1", "Plenact.PeriodicReviews.v1",
+            "Plenact.ReviewRhythm.v1"]
     static let fields: [String: Set<String>] = [        /* Record fields under review */
-        "daily": ["id", "timeZoneID", "intention", "constraints", "concerns", "priorities", "updatedAt", "checkIn", "checkIns", "eveningReview", "visionStep", "visionCompletedAt"],
-        "weekly": ["id", "startKey", "timeZoneID", "firstWeekday", "step", "highlights", "learned", "direction", "constraints", "risks", "priorities", "decisions", "updatedAt", "completedAt"],
-        "periodic": ["id", "title", "startKey", "endKey", "timeZoneID", "step", "highlights", "learned", "direction", "risks", "startingObjectives", "objectives", "priorities", "updatedAt", "completedAt"],
+        "daily": ["id", "timeZoneID", "intention", "constraints", "concerns", "priorities",
+            "updatedAt",
+            "checkIn",
+            "checkIns",
+            "eveningReview",
+            "visionStep",
+            "visionCompletedAt"],
+        "weekly": ["id", "startKey", "timeZoneID", "firstWeekday", "step", "highlights", "learned",
+            "direction",
+            "constraints",
+            "risks",
+            "priorities",
+            "decisions",
+            "updatedAt",
+            "completedAt"],
+        "periodic": ["id", "title", "startKey", "endKey", "timeZoneID", "step", "highlights",
+            "learned",
+            "direction",
+            "risks",
+            "startingObjectives",
+            "objectives",
+            "priorities",
+            "updatedAt",
+            "completedAt"],
         "priority": ["ownerID", "cardID", "title", "location", "sourceCreatedAt"],
         "checkIn": ["focus", "changed", "savedAt"],
-        "checkIns": ["id", "savedAt", "changed", "focus", "intention", "constraints", "concerns", "priorities", "completedTasks", "totalTasks", "notes", "unavailable", "legacy", "mood"],
+        "checkIns": ["id", "savedAt", "changed", "focus", "intention", "constraints", "concerns",
+            "priorities",
+            "completedTasks",
+            "totalTasks",
+            "notes",
+            "unavailable",
+            "legacy",
+            "mood"],
         "mood": ["emoji", "label"],
-        "eveningReview": ["step", "completedAt", "helped", "difficult", "tomorrow", "decisions", "achievements"],
+        "eveningReview": ["step", "completedAt", "helped", "difficult", "tomorrow", "decisions",
+            "achievements"],
         "decision": ["id", "source", "result", "action", "recordedAt"],
         "objective": ["id", "title", "status", "progress", "nextStep"],
-        "rhythm": ["dailyInvitations", "weeklyInvitations", "dailyMinutes", "weeklyMinutes", "weeklyWeekday", "dailyNotifications", "weeklyNotifications"]]
+        "rhythm": ["dailyInvitations", "weeklyInvitations", "dailyMinutes", "weeklyMinutes",
+            "weeklyWeekday",
+            "dailyNotifications",
+            "weeklyNotifications"]]
 
 
     /// Canonical history records and explicit local source/precision evidence
@@ -64,9 +97,13 @@ enum MigrationPlanningPreview
         }
 
         let children =          /* Nested view or record values */
-            ["priorities": "priority", "focus": "priority", "source": "priority", "result": "priority",
-            "checkIn": "checkIn", "checkIns": "checkIns", "eveningReview": "eveningReview", "mood": "mood",
-            "decisions": "decision", "achievements": "priority", "startingObjectives": "objective", "objectives": "objective"]
+            ["priorities": "priority", "focus": "priority", "source": "priority", "result":
+                "priority",
+            "checkIn": "checkIn", "checkIns": "checkIns", "eveningReview": "eveningReview", "mood":
+                "mood",
+            "decisions": "decision", "achievements": "priority", "startingObjectives": "objective",
+                "objectives":
+                "objective"]
 
         for (key, child) in raw where !(child is NSNull)
         {
@@ -78,7 +115,8 @@ enum MigrationPlanningPreview
         if let action = raw["action"]
         {
             guard let object = action as? [String: Any], object.count == 1, let kind = object.keys.first,
-                  ["keep", "keepTomorrow", "table", "complete", "archive", "queue", "tomorrow", "date"].contains(kind),
+                  ["keep", "keepTomorrow", "table", "complete", "archive", "queue", "tomorrow",
+                      "date"].contains(kind),
                   let argument = object[kind] as? [String: Any],
                   Set(argument.keys) == (kind == "date" ? ["_0"] : []) else
             {
@@ -160,7 +198,9 @@ enum MigrationPlanningPreview
         if let value = values[stores[0]]
         {
             let document =                                              /* Daily-plan store snapshot    */
-                try load(value, as: DailyPlanStore.Document.self, family: "daily", container: "plans")
+                try load(value, as: DailyPlanStore.Document.self, family: "daily", container:
+                    "plans"
+                )
             let plans    = document["plans"] as! [String: Any]          /* Saved daily planning records */
 
             for key in plans.keys.sorted()
@@ -174,13 +214,20 @@ enum MigrationPlanningPreview
                 try mapper.dateAndZone(key, zone: source["timeZoneID"] as! String)
 
                 let id                     =                            /* Portable record identity */
-                    try context.id("daily_plan", owner: stores[0], legacy: key, discriminator: source["timeZoneID"] as? String)
+                    try context.id("daily_plan", owner: stores[0], legacy: key, discriminator: source[
+                        "timeZoneID"] as? String)
                 var payload: [String: Any] =                            /* Canonical record payload */
                     ["date": key, "time_zone": source["timeZoneID"]!,
-                    "intention": source["intention"]!, "constraints": source["constraints"]!, "concerns": source["concerns"]!,
+                    "intention": source["intention"]!, "constraints": source["constraints"]!,
+                        "concerns": source[
+                        "concerns"]!,
                     "priorities": try mapper.priorities(source["priorities"]!),
-                    "updated_at_utc": try mapper.timestamp(source["updatedAt"], path: id + "/updated"),
-                    "vision_completed_at_utc": try mapper.timestamp(source["visionCompletedAt"], path: id + "/vision"),
+                    "updated_at_utc": try mapper.timestamp(source["updatedAt"], path: id +
+                        "/updated"
+                    ),
+                    "vision_completed_at_utc": try mapper.timestamp(source["visionCompletedAt"], path: id +
+                        "/vision"
+                    ),
                     "vision_step": try mapper.step(source["visionStep"], optional: true)]
 
                 payload["check_in"] = try (source["checkIn"] as? [String: Any]).map { try mapper.checkIn($0, path: id) } as Any? ?? NSNull()
@@ -194,7 +241,9 @@ enum MigrationPlanningPreview
         if let value = values[stores[1]]
         {
             let document =                                              /* Source document snapshot */
-                try load(value, as: WeeklyReviewStore.Document.self, family: "weekly", container: "records")
+                try load(value, as: WeeklyReviewStore.Document.self, family: "weekly", container:
+                    "records"
+                )
             let entries  = document["records"] as! [String: Any]        /* Entries being processed  */
 
             for key in entries.keys.sorted()
@@ -234,7 +283,9 @@ enum MigrationPlanningPreview
         if let value = values[stores[2]]
         {
             let document =                                              /* Source document snapshot */
-                try load(value, as: PeriodicReviewStore.Document.self, family: "periodic", container: "records")
+                try load(value, as: PeriodicReviewStore.Document.self, family: "periodic", container:
+                    "records"
+                )
             let entries  = document["records"] as! [String: Any]        /* Entries being processed  */
 
             for key in entries.keys.sorted()
@@ -284,9 +335,11 @@ enum MigrationPlanningPreview
                 try context.id("review_rhythm", owner: "workspace_metadata", legacy: stores[3])
 
             output.append(context.document("review_rhythm", id: id, payload: [
-                "daily_invitations": source["dailyInvitations"]!, "weekly_invitations": source["weeklyInvitations"]!,
+                "daily_invitations": source["dailyInvitations"]!, "weekly_invitations": source[
+                    "weeklyInvitations"]!,
                 "daily_minutes": daily, "weekly_minutes": weekly, "weekly_weekday": weekday,
-                "daily_notifications": source["dailyNotifications"]!, "weekly_notifications": source["weeklyNotifications"]!]))
+                "daily_notifications": source["dailyNotifications"]!, "weekly_notifications": source[
+                    "weeklyNotifications"]!]))
             converted.append(stores[3])
         }
 

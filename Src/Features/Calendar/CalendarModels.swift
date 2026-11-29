@@ -196,7 +196,10 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
         }
 
         return
-                        "\(first.formatted(.dateTime.month(.abbreviated).day())) – \(last.formatted(.dateTime.month(.abbreviated).day().year()))"
+                        """
+                        \(first.formatted(.dateTime.month(.abbreviated).day())) – \
+                        \(last.formatted(.dateTime.month(.abbreviated).day().year()))
+                        """
     }
 
     var compactRangeTitle: String       /* Condensed Week date range   */
@@ -219,7 +222,11 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
 
         if firstYear != lastYear
         {
-            return "\(firstLabel) '\(String(format: "%02d", firstYear % 100))-\(lastLabel) '\(yearSuffix)"
+            return
+                """
+                \(firstLabel) '\(String(format: "%02d", firstYear % 100))-\(lastLabel) \
+                '\(yearSuffix)
+                """
         }
 
         if calendar.component(.month, from: first) == calendar.component(.month, from: last)

@@ -194,7 +194,8 @@ struct TodaySearchView: View
                 .padding(.top)
                 Text(
                     resultProvider == nil
-                    ? "Your Week · Cards, notes, and lists" : "Your Plenact · Today, Week, and Plans"
+                    ? "Your Week · Cards, notes, and lists" :
+                        "Your Plenact · Today, Week, and Plans"
                 )
                 .font(.caption).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,7 +290,8 @@ struct TodaySearchView: View
                         .modifier(
                             SharedSearchLifecycleActions(
                                 enabled: resultProvider == nil,
-                                title: result.cardTitle, kind: result.cardID == nil ? "List" : "Card",
+                                title: result.cardTitle, kind: result.cardID == nil ? "List" :
+                                    "Card",
                                 onArchive:
                                 {
                                     if let id = result.cardID

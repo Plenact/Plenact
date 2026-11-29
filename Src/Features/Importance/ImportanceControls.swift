@@ -158,7 +158,9 @@ struct ImportantItemIndicator: View
                     }
                 }
             )
-            .accessibilityHint("Tap to increase importance. Touch and hold to decrease it by one star.")
+            .accessibilityHint(
+                "Tap to increase importance. Touch and hold to decrease it by one star."
+            )
             .accessibilityLabel(level == 5 ? "Maximum importance" : "Increase importance")
             .accessibilityValue("\(level) of five")
             .accessibilityIdentifier("item.important")

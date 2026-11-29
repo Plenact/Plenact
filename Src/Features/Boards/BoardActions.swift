@@ -61,7 +61,11 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not save Board Appearance: \(error.localizedDescription). Existing settings have been retained.")
+                """
+                Could not save Board Appearance: \(error.localizedDescription). Existing settings \
+                have been retained.
+                """
+                )
             return false
         }
     }
@@ -487,7 +491,9 @@ extension ContentView
         }
         catch
         {
-            DatabaseActivity.shared.report("The new List identity could not be reserved. Please try again.")
+            DatabaseActivity.shared.report(
+                "The new List identity could not be reserved. Please try again."
+            )
             return
         }
 
@@ -551,7 +557,9 @@ extension ContentView
         }
         catch
         {
-            DatabaseActivity.shared.report("The new Card identities could not be reserved. Your draft is unchanged.")
+            DatabaseActivity.shared.report(
+                "The new Card identities could not be reserved. Your draft is unchanged."
+            )
             return false
         }
         guard
@@ -1386,7 +1394,9 @@ extension ContentView
         }
         catch
         {
-            DatabaseActivity.shared.report("Unused media was retained because calendar data could not be read.");
+            DatabaseActivity.shared.report(
+                "Unused media was retained because calendar data could not be read."
+            );
             return
         }
 
@@ -1445,7 +1455,11 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not move this card: \(error.localizedDescription) Its content has been retained.")
+                """
+                Could not move this card: \(error.localizedDescription) Its content has been \
+                retained.
+                """
+                )
         }
     }
 
@@ -1554,7 +1568,11 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not move this card: \(error.localizedDescription) Its content has been retained.")
+                """
+                Could not move this card: \(error.localizedDescription) Its content has been \
+                retained.
+                """
+                )
 
             return false
         }

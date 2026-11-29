@@ -96,8 +96,11 @@ extension PortableEditableContent
             try owned(document, kind: "user_profile", accountID: accountID)
         var raw     =                                                                                   /* Unprocessed source value */
             try mapped(payload, fields: ["account_id": "_account", "source_profile_id": "_source",
-            "source_created_at_utc": "createdAt", "display_name": "displayName", "email": "email", "context": "context",
-            "avatar_color": "avatarColor", "avatar_icon": "avatarIcon", "avatar_foreground_color": "avatarForegroundColor",
+            "source_created_at_utc": "createdAt", "display_name": "displayName", "email": "email",
+                "context":
+                "context",
+            "avatar_color": "avatarColor", "avatar_icon": "avatarIcon", "avatar_foreground_color":
+                "avatarForegroundColor",
             "avatar_asset_id": "avatarPhotoFileName"])
 
         raw.removeValue(forKey: "_account")
@@ -106,7 +109,9 @@ extension PortableEditableContent
         raw["id"] = id
         raw["createdAt"] = try timestamp(payload["source_created_at_utc"])
         raw["avatarColor"] = try appearance(payload["avatar_color"], kind: "color")
-        raw["avatarForegroundColor"] = try appearance(payload["avatar_foreground_color"], kind: "color")
+        raw["avatarForegroundColor"] = try appearance(payload["avatar_foreground_color"], kind:
+            "color"
+        )
         raw["avatarPhotoFileName"] = try file(payload["avatar_asset_id"])
         raw["preferences"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(preferences))
 
@@ -147,7 +152,8 @@ extension PortableEditableContent
             }
 
             var raw =           /* Unprocessed source value */
-                try mapped(body, fields: ["name": "name", "category_id": "categoryID", "color": "color"])
+                try mapped(body, fields: ["name": "name", "category_id": "categoryID", "color":
+                    "color"])
 
             raw["id"] = record["id"]
 
@@ -217,7 +223,8 @@ extension PortableEditableContent
 
             guard Set(value.keys) == ["account_id", "card_id", "bookmarked", "importance"],
                   let cardID = value["card_id"] as? String, seen.insert(cardID).inserted,
-                  let level = value["importance"] as? Int, (0...5).contains(level), value["bookmarked"] is Bool,
+                  let level = value["importance"] as? Int, (0...5).contains(level), value[
+                      "bookmarked"] is Bool,
                   let numericID = numericIDs[cardID] else
             {
                 throw Failure.invalid
@@ -271,8 +278,14 @@ extension PortableEditableContent
         let payload =                                                           /* Canonical record payload */
             try owned(document, kind: "studio_settings", accountID: accountID)
         var raw     =                                                           /* Unprocessed source value */
-            try mapped(payload, fields: ["account_id": "_account", "views": "views", "default_card_surface": "defaultCardSurface",
-            "default_note_surface": "defaultNoteSurface", "varies_new_surfaces": "variesNewSurfaces", "varies_new_headers": "variesNewHeaders", "palette": "palette"])
+            try mapped(payload, fields: ["account_id": "_account", "views": "views",
+                "default_card_surface":
+                "defaultCardSurface",
+            "default_note_surface": "defaultNoteSurface", "varies_new_surfaces": "variesNewSurfaces",
+                "varies_new_headers":
+                "variesNewHeaders",
+                "palette":
+                "palette"])
 
         raw.removeValue(forKey: "_account")
 
@@ -318,7 +331,9 @@ extension PortableEditableContent
             }
             return nil
         }
-        guard library["record_type"] as? String == "artwork_library", library["user_data_model_version"] as? String == "1.1",
+        guard library["record_type"] as? String == "artwork_library", library[
+            "user_data_model_version"] as? String ==
+            "1.1",
               library["workspace_id"] as? String == records.first?["workspace_id"] as? String,
               let body = library["payload"] as? [String: Any], Set(body.keys) == ["artwork_ids"],
               let ids = body["artwork_ids"] as? [String], Set(ids).count == ids.count,
@@ -336,8 +351,10 @@ extension PortableEditableContent
             }
 
             var raw =           /* Unprocessed source value */
-                try mapped(payload, fields: ["name": "name", "surface": "surface", "header": "header",
-                "italic_subtitle": "italicSubtitle", "title_color": "titleColor", "text_color": "textColor"])
+                try mapped(payload, fields: ["name": "name", "surface": "surface", "header":
+                    "header",
+                "italic_subtitle": "italicSubtitle", "title_color": "titleColor", "text_color":
+                    "textColor"])
 
             raw["id"] = id
             raw["surface"] = try appearance(payload["surface"], kind: "surface")
@@ -358,9 +375,12 @@ extension PortableEditableContent
         {
             return nil
         }
-        guard document["record_type"] as? String == "workspace_appearance", document["user_data_model_version"] as? String == "1.1",
+        guard document["record_type"] as? String == "workspace_appearance", document[
+            "user_data_model_version"] as? String ==
+            "1.1",
               document["workspace_id"] as? String == records.first?["workspace_id"] as? String,
-              let payload = document["payload"] as? [String: Any], Set(payload.keys) == ["week_board_defaults"] else
+              let payload = document["payload"] as? [String: Any], Set(payload.keys) == [
+                  "week_board_defaults"] else
         {
             throw Failure.invalid
         }

@@ -376,7 +376,11 @@ struct PlanningCalendarView: View
                             .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(
-                            "Open \(isCurrent ? "this week" : rowWeek.rangeTitle)\(rowWeek.hasContent ? ", saved content" : ", empty week")"
+                            """
+                            Open \(isCurrent ? "this week" : rowWeek.rangeTitle)\(
+                                rowWeek.hasContent ? ", saved content" : ", empty week"
+                            )
+                            """
                         )
                     }
 
@@ -857,9 +861,17 @@ struct PlanningWeekSelector: View
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel(
-                                        "\(date.formatted(.dateTime.weekday(.wide).month(.wide).day().year())), \(count) items"
+                                        """
+                                        \(
+                                            date.formatted(
+                                                .dateTime.weekday(.wide).month(.wide).day()
+                                                    .year())
+                                        ), \(count) items
+                                        """
                                     )
-                                    .accessibilityHint(opensDay ? "Show this day" : "Show the week containing this day")
+                                    .accessibilityHint(opensDay ? "Show this day" :
+                                        "Show the week containing this day"
+                                    )
                                     .accessibilityAddTraits(selected ? .isSelected : [])
                                 }
                             }
@@ -875,7 +887,9 @@ struct PlanningWeekSelector: View
                         Text("Items planned or scheduled").font(.caption).foregroundStyle(.secondary)
                     }
 
-                    Text(opensDay ? "Tap any date to show its day." : "Tap any day to show its week.").font(.footnote).foregroundStyle(.secondary)
+                    Text(opensDay ? "Tap any date to show its day." :
+                        "Tap any day to show its week."
+                    ).font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)

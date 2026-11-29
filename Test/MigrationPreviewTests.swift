@@ -43,7 +43,9 @@ final class MigrationPreviewTests: XCTestCase
         let backup =                                                                            /* Recoverable native snapshot */
             try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root)
 
-        try body(backup, root.appendingPathComponent("Library/Application Support/PlenactMigration/source-identities-v1.json"))
+        try body(backup, root.appendingPathComponent(
+            "Library/Application Support/PlenactMigration/source-identities-v1.json"
+        ))
     }
 
 
@@ -56,7 +58,8 @@ final class MigrationPreviewTests: XCTestCase
     {
         try JSONSerialization.data(withJSONObject: [
             "categories": [["id": "same", "name": "  Personal 🪴  "]],
-            "labels": [["id": "same", "name": "Quiet attention", "categoryID": category, "color": "green"]]
+            "labels": [["id": "same", "name": "Quiet attention", "categoryID": category, "color":
+                "green"]]
         ])
     }
 
@@ -95,7 +98,9 @@ final class MigrationPreviewTests: XCTestCase
         for other in [
             MigrationSourceIdentity(recordType: "card", owner: "collection-B", legacyID: "7", discriminator: nil),
             MigrationSourceIdentity(recordType: "list", owner: "collection-A", legacyID: "7", discriminator: nil),
-            MigrationSourceIdentity(recordType: "card", owner: "collection-A", legacyID: "7", discriminator: "source-created-2")
+            MigrationSourceIdentity(recordType: "card", owner: "collection-A", legacyID: "7", discriminator:
+                "source-created-2"
+            )
         ]
         {
             XCTAssertNotEqual(try reopened.resolve(other), identity)
@@ -113,7 +118,8 @@ final class MigrationPreviewTests: XCTestCase
 
         var journal = MigrationIdentityJournal()        /* Migration identity journal */
 
-        _ = try journal.resolve(MigrationSourceIdentity(recordType: "label", owner: "labels", legacyID: "one", discriminator: nil))
+        _ = try journal.resolve(MigrationSourceIdentity(recordType: "label", owner: "labels", legacyID:
+            "one", discriminator: nil))
 
         var object =                                                                                    /* Decoded JSON object */
             try XCTUnwrap(JSONSerialization.jsonObject(with: journal.encoded()) as? [String: Any])
@@ -225,7 +231,8 @@ final class MigrationPreviewTests: XCTestCase
         try fixture(["Plenact.CardCovers.enabled": false, "Plenact.ActivityShowsCovers": true]) { backup, url in
 
             let payload =       /* Canonical record payload */
-                try XCTUnwrap(records(MigrationPreview.prepare(backup: backup, journalURL: url)).first?["payload"] as? [String: Any])
+                try XCTUnwrap(records(MigrationPreview.prepare(backup: backup, journalURL: url)).first?[
+                    "payload"] as? [String: Any])
 
             XCTAssertEqual(payload["card_covers_enabled"] as? Bool, false)
             XCTAssertEqual(payload["activity_shows_covers"] as? Bool, true)
@@ -249,7 +256,8 @@ final class MigrationPreviewTests: XCTestCase
             XCTAssertEqual(result.recordCount, 0)
 
             let report =        /* Validation findings */
-                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file("MigrationPreview/Report.json", in: result.files)) as? [String: Any])
+                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                    "MigrationPreview/Report.json", in: result.files)) as? [String: Any])
 
             XCTAssertEqual(report["portable_conversion_complete"] as? Bool, false)
             XCTAssertEqual(report["cloud_account_linked"] as? Bool, false)
@@ -304,7 +312,9 @@ final class MigrationPreviewTests: XCTestCase
     /// @throws Fixture errors
     func testWrongNativePreferenceTypesAreNotCoerced() throws
     {
-        for values: [String: Any] in [["Plenact.CardCovers.enabled": 1], ["Plenact.BoardPresentation.v1": "future"]]
+        for values: [String: Any] in [["Plenact.CardCovers.enabled": 1], [
+            "Plenact.BoardPresentation.v1":
+            "future"]]
         {
             try fixture(values) { backup, url in
                 XCTAssertThrowsError(try MigrationPreview.prepare(backup: backup, journalURL: url))
@@ -328,7 +338,8 @@ final class MigrationPreviewTests: XCTestCase
             backup.files.removeFileWrapper(original)
 
             let changed =       /* Value with requested edits */
-                FileWrapper(regularFileWithContents: try PropertyListSerialization.data(fromPropertyList: ["changed": true], format: .binary, options: 0))
+                FileWrapper(regularFileWithContents: try PropertyListSerialization.data(fromPropertyList: [
+                    "changed": true], format: .binary, options: 0))
 
             changed.preferredFilename = "Preferences.plist"
 
@@ -358,7 +369,9 @@ final class MigrationPreviewTests: XCTestCase
     /// @throws Fixture or report errors
     func testDeviceAndRecoveryStateAreNotListedAsSyncWork() throws
     {
-        try fixture(["Plenact.ActivityRecents.v1": Data("[]".utf8), "Plenact.ExampleLoadUndo.v1": Data("old-source".utf8),
+        try fixture(["Plenact.ActivityRecents.v1": Data("[]".utf8), "Plenact.ExampleLoadUndo.v1": Data(
+            "old-source"
+        .utf8),
             "Plenact.SavedCardIDs.v1": [7]]) { backup, url in
 
             let result =                                                        /* Result being assembled */
@@ -367,10 +380,13 @@ final class MigrationPreviewTests: XCTestCase
             XCTAssertEqual(result.remainingStores, ["Plenact.SavedCardIDs.v1"])
 
             let report =        /* Validation findings */
-                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file("MigrationPreview/Report.json", in: result.files)) as? [String: Any])
+                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                    "MigrationPreview/Report.json", in: result.files)) as? [String: Any])
 
-            XCTAssertEqual(report["device_local_stores_preserved"] as? [String], ["Plenact.ActivityRecents.v1"])
-            XCTAssertEqual(report["recovery_stores_preserved"] as? [String], ["Plenact.ExampleLoadUndo.v1"])
+            XCTAssertEqual(report["device_local_stores_preserved"] as? [String], [
+                "Plenact.ActivityRecents.v1"])
+            XCTAssertEqual(report["recovery_stores_preserved"] as? [String], [
+                "Plenact.ExampleLoadUndo.v1"])
         }
     }
 

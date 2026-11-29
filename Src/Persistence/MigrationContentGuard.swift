@@ -14,28 +14,92 @@ import Foundation
 enum MigrationContentGuard
 {
     static let fields: [String: Set<String>] = [        /* Record fields under review */
-        "KanbanCard": ["id", "editHistory", "word", "listTitle", "isDivider", "isTitleChecked", "editingLocked", "members", "labelIDs", "startDate", "location", "dueDate", "createdAt", "descriptionOverride", "startDateKind", "dueDateKind", "showsDueDateInList", "sectionLayout", "todayFocusTitle", "subtitleOverride", "checklists", "showsReactionsInPreviews", "reactions", "comments", "attachments", "coverAttachmentID", "appearance", "dismissedActivityIDs", "listDisplayFormat", "itemPresentation"],
-        "KanbanList": ["id", "title", "subtitleOverride", "cards", "archivedCards", "isArchived", "appearance", "defaultItemPresentation"],
-        "PersonalCollection": ["id", "title", "kind", "icon", "color", "lists", "savedCardIDs", "isArchived", "boardAppearance", "collectionDescription"],
-        "PlanningCalendarDocument": ["version", "currentWeekKey", "firstWeekday", "weeks", "checklistLinkWeeks"],
+        "KanbanCard": ["id", "editHistory", "word", "listTitle", "isDivider", "isTitleChecked",
+            "editingLocked",
+            "members",
+            "labelIDs",
+            "startDate",
+            "location",
+            "dueDate",
+            "createdAt",
+            "descriptionOverride",
+            "startDateKind",
+            "dueDateKind",
+            "showsDueDateInList",
+            "sectionLayout",
+            "todayFocusTitle",
+            "subtitleOverride",
+            "checklists",
+            "showsReactionsInPreviews",
+            "reactions",
+            "comments",
+            "attachments",
+            "coverAttachmentID",
+            "appearance",
+            "dismissedActivityIDs",
+            "listDisplayFormat",
+            "itemPresentation"],
+        "KanbanList": ["id", "title", "subtitleOverride", "cards", "archivedCards", "isArchived",
+            "appearance",
+            "defaultItemPresentation"],
+        "PersonalCollection": ["id", "title", "kind", "icon", "color", "lists", "savedCardIDs",
+            "isArchived",
+            "boardAppearance",
+            "collectionDescription"],
+        "PlanningCalendarDocument": ["version", "currentWeekKey", "firstWeekday", "weeks",
+            "checklistLinkWeeks"],
         "DatedPlanningWeek": ["startKey", "collection", "dayListIDs", "explicitlySaved"],
         "PlanningRoutineLibrary": ["version", "templates", "defaultWeekID", "bundledRoutineRevision"],
-        "PlanningRoutineTemplate": ["id", "name", "kind", "anchorKey", "timeZoneID", "firstWeekday", "collection", "weekdays", "exampleFocus"],
+        "PlanningRoutineTemplate": ["id", "name", "kind", "anchorKey", "timeZoneID", "firstWeekday",
+            "collection",
+            "weekdays",
+            "exampleFocus"],
         "PlanningExampleFocus": ["important", "bookmarked", "allDay"],
         "KanbanChecklist": ["id", "title", "items", "completedItemIndices"],
-        "KanbanChecklistItem": ["id", "title", "isCompleted", "content", "retainedDetail", "retainedCardID", "retainedURL", "linkedCollectionID"],
+        "KanbanChecklistItem": ["id", "title", "isCompleted", "content", "retainedDetail",
+            "retainedCardID",
+            "retainedURL",
+            "linkedCollectionID"],
         "KanbanChecklistActionDetail": ["id", "description", "checklists", "comments"],
         "CardAssignee": ["id", "kind", "userID", "displayName"],
         "KanbanComment": ["id", "author", "body", "createdAt"],
         "ItemEmojiReaction": ["id", "emoji", "authorID", "createdAt"],
-        "KanbanAttachment": ["id", "fileName", "url", "mediaKind", "addedAt", "exampleImage", "drawingFileName", "caption"],
+        "KanbanAttachment": ["id", "fileName", "url", "mediaKind", "addedAt", "exampleImage",
+            "drawingFileName",
+            "caption"],
         "CardSectionLayout": ["order", "hidden"],
         "CardEditRecord": ["id", "timestamp", "changes"],
         "CardEditChange": ["field", "previousValue", "newValue"],
         "CustomItemIcon": ["id", "title", "imageData"],
-        "ItemAppearance": ["customIcon", "accent", "icon", "background", "listBackground", "cardBackground", "cardTitleColor", "cardTextColor", "addItemTextColor", "sectionCollapsed", "hideEmptySubtitle", "studioSurface", "studioCardSurface", "subtitleItalic", "cardDetail", "listViewMode", "iconColor", "showsIconInHeader", "listBackgroundOpacity"],
-        "BoardAppearance": ["bannerBackground", "listBackground", "cardBackground", "cardDetail", "collectionBackground", "cardTitleColor", "cardTextColor", "addItemTextColor", "studioSurface", "studioCardSurface", "subtitleItalic"],
-        "StudioSurface": ["material", "color", "secondaryColor", "strength", "readability", "verticalPosition", "zoom", "showsInPreviews", "photoFileName", "remotePhoto"],
+        "ItemAppearance": ["customIcon", "accent", "icon", "background", "listBackground",
+            "cardBackground",
+            "cardTitleColor",
+            "cardTextColor",
+            "addItemTextColor",
+            "sectionCollapsed",
+            "hideEmptySubtitle",
+            "studioSurface",
+            "studioCardSurface",
+            "subtitleItalic",
+            "cardDetail",
+            "listViewMode",
+            "iconColor",
+            "showsIconInHeader",
+            "listBackgroundOpacity"],
+        "BoardAppearance": ["bannerBackground", "listBackground", "cardBackground", "cardDetail",
+            "collectionBackground",
+            "cardTitleColor",
+            "cardTextColor",
+            "addItemTextColor",
+            "studioSurface",
+            "studioCardSurface",
+            "subtitleItalic"],
+        "StudioSurface": ["material", "color", "secondaryColor", "strength", "readability",
+            "verticalPosition",
+            "zoom",
+            "showsInPreviews",
+            "photoFileName",
+            "remotePhoto"],
         "StudioRemotePhoto": ["id", "imageURL", "photographer", "profileURL", "downloadURL"],
         "CollectionBackground": ["preset", "photoFileName"],
         "ProfileColor": ["red", "green", "blue"]
@@ -63,7 +127,8 @@ enum MigrationContentGuard
         }
         for run in runs
         {
-            guard Set(run.keys).isSubset(of: ["text", "bold", "italic", "color", "fontName", "fontSize"]),
+            guard Set(run.keys).isSubset(of: ["text", "bold", "italic", "color", "fontName",
+                "fontSize"]),
                   run["text"] is String else
             {
                 throw MigrationContentValues.Failure.invalid("unsupported_rich_text")
@@ -110,7 +175,10 @@ enum MigrationContentGuard
         {
             let normalized = try array.map { try comparable($0) }       /* Comparison-normalized value */
 
-            if ["dismissedActivityIDs", "hidden", "savedCardIDs", "completedItemIndices", "important", "bookmarked", "allDay"].contains(key)
+            if ["dismissedActivityIDs", "hidden", "savedCardIDs", "completedItemIndices",
+                "important",
+                "bookmarked",
+                "allDay"].contains(key)
             {
                 return try normalized.map { try JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys, .fragmentsAllowed]) }
                     .sorted { $0.lexicographicallyPrecedes($1) }.map { try JSONSerialization.jsonObject(with: $0, options: .fragmentsAllowed) }
@@ -144,11 +212,16 @@ enum MigrationContentGuard
         }
         if type == "KanbanCard", !(object["checklists"] is [Any])
         {
-            throw MigrationContentValues.Failure.invalid("missing_source_checklists_would_seed_examples")
+            throw MigrationContentValues.Failure.invalid(
+                "missing_source_checklists_would_seed_examples"
+            )
         }
         if type == "KanbanChecklistItem", let content = object["content"] as? [String: Any]
         {
-            for (active, retained) in [("detail", "retainedDetail"), ("cardID", "retainedCardID"), ("url", "retainedURL")]
+            for (active, retained) in [("detail", "retainedDetail"), ("cardID", "retainedCardID"), (
+                "url",
+                "retainedURL"
+            )]
             {
                 if let original = content[active], let mirror = object[retained], !(mirror is NSNull)
                 {
@@ -164,7 +237,8 @@ enum MigrationContentGuard
                 }
             }
         }
-        if type == "KanbanChecklist", let indices = object["completedItemIndices"] as? [Int], let items = object["items"] as? [Any],
+        if type == "KanbanChecklist", let indices = object["completedItemIndices"] as? [Int], let items = object[
+            "items"] as? [Any],
            indices.contains(where: { !items.indices.contains($0) })
         {
             throw MigrationContentValues.Failure.invalid("legacy_completion_index")
@@ -204,15 +278,26 @@ enum MigrationContentGuard
         }
 
         let children: [String: String] =                                                /* Nested view or record values */
-            ["customIcon": "CustomItemIcon", "collections": "PersonalCollection", "collection": "PersonalCollection",
-            "weeks": "DatedPlanningWeek", "templates": "PlanningRoutineTemplate", "exampleFocus": "PlanningExampleFocus",
-            "lists": "KanbanList", "cards": "KanbanCard", "archivedCards": "KanbanCard", "checklists": "KanbanChecklist",
-            "items": "KanbanChecklistItem", "content": "action_content", "detail": "KanbanChecklistActionDetail",
-            "retainedDetail": "KanbanChecklistActionDetail", "members": "CardAssignee", "comments": "KanbanComment",
-            "reactions": "ItemEmojiReaction", "attachments": "KanbanAttachment", "sectionLayout": "CardSectionLayout",
-            "editHistory": "CardEditRecord", "changes": "CardEditChange", "boardAppearance": "BoardAppearance",
-            "collectionBackground": "CollectionBackground", "studioSurface": "StudioSurface", "studioCardSurface": "StudioSurface",
-            "remotePhoto": "StudioRemotePhoto", "iconColor": "ProfileColor", "addItemTextColor": "ProfileColor"]
+            ["customIcon": "CustomItemIcon", "collections": "PersonalCollection", "collection":
+                "PersonalCollection",
+            "weeks": "DatedPlanningWeek", "templates": "PlanningRoutineTemplate", "exampleFocus":
+                "PlanningExampleFocus",
+            "lists": "KanbanList", "cards": "KanbanCard", "archivedCards": "KanbanCard",
+                "checklists":
+                "KanbanChecklist",
+            "items": "KanbanChecklistItem", "content": "action_content", "detail":
+                "KanbanChecklistActionDetail",
+            "retainedDetail": "KanbanChecklistActionDetail", "members": "CardAssignee", "comments":
+                "KanbanComment",
+            "reactions": "ItemEmojiReaction", "attachments": "KanbanAttachment", "sectionLayout":
+                "CardSectionLayout",
+            "editHistory": "CardEditRecord", "changes": "CardEditChange", "boardAppearance":
+                "BoardAppearance",
+            "collectionBackground": "CollectionBackground", "studioSurface": "StudioSurface",
+                "studioCardSurface":
+                "StudioSurface",
+            "remotePhoto": "StudioRemotePhoto", "iconColor": "ProfileColor", "addItemTextColor":
+                "ProfileColor"]
 
         for (key, child) in object where !(child is NSNull)
         {
@@ -240,7 +325,10 @@ enum MigrationContentGuard
                     try check(child, type: childType)
                 }
             }
-            if ["dismissedActivityIDs", "hidden", "order", "completedItemIndices", "savedCardIDs", "important", "bookmarked", "allDay"].contains(key), let array = child as? [Any]
+            if ["dismissedActivityIDs", "hidden", "order", "completedItemIndices", "savedCardIDs",
+                "important",
+                "bookmarked",
+                "allDay"].contains(key), let array = child as? [Any]
             {
                 let encoded =           /* Serialized representation */
                     try array.map { try JSONSerialization.data(withJSONObject: $0, options: [.fragmentsAllowed, .sortedKeys]) }

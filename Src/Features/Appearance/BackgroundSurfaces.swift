@@ -286,7 +286,9 @@ struct ItemPicturePreview: View
             else
             {
                 Label(
-                    attachment == nil ? "Choose picture" : (unavailable ? "Picture unavailable" : "Loading picture…"),
+                    attachment == nil ? "Choose picture" : (unavailable ? "Picture unavailable" :
+                        "Loading picture…"
+                    ),
                     systemImage: "photo"
                 )
                 .font(.subheadline)
@@ -298,7 +300,10 @@ struct ItemPicturePreview: View
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibleDescription)
-        .accessibilityValue(attachment == nil ? "Choose picture" : (unavailable ? "Picture unavailable" : ""))
+        .accessibilityValue(attachment == nil ? "Choose picture" : (unavailable ?
+            "Picture unavailable" :
+            ""
+        ))
         .accessibilityAddTraits(.isImage)
         .task(id: attachment)
         {

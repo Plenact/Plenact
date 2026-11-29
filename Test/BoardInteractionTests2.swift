@@ -40,7 +40,8 @@ extension PlenactBoardDocumentTests
 
         owner.lists = (0 ..< 6).map
         {
-            KanbanList(id: $0, title: ["On the Table", "Garden", "Shopping", "Reading", "Ideas", "Home"] [$0], cards: [])
+            KanbanList(id: $0, title: ["On the Table", "Garden", "Shopping", "Reading", "Ideas",
+                "Home"] [$0], cards: [])
         }
 
         let scene =                                                             /* Owning window scene    */
@@ -82,7 +83,9 @@ extension PlenactBoardDocumentTests
         }
 
         let path =      /* Filesystem or navigation path */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-shortcuts-preview.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-shortcuts-preview.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: path)
         print("Shortcuts preview: " + path.path)
@@ -206,7 +209,9 @@ extension PlenactBoardDocumentTests
 
         let data = try XCTUnwrap(image.pngData())       /* Encoded or loaded bytes       */
         let path =                                      /* Filesystem or navigation path */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-loading-preview.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-loading-preview.png"
+            )
 
         try data.write(to: path)
         print("Loading preview: " + path.path)
@@ -337,7 +342,9 @@ extension PlenactBoardDocumentTests
         }
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-week-today-highlight.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-week-today-highlight.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: url)
         print("TODAY_HIGHLIGHT_RENDER=\(url.path)")
@@ -407,7 +414,9 @@ extension PlenactBoardDocumentTests
         }
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-tablet-board-scale.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-tablet-board-scale.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: url)
         print("TABLET_BOARD_RENDER=\(url.path)")
@@ -778,7 +787,10 @@ extension PlenactBoardDocumentTests
         }
 
         let long =                                      /* Long display text       */
-                        "Make room for today because there is more to this title than fits in the header, and every word should remain readable."
+                        """
+                        Make room for today because there is more to this title than fits in the \
+                        header, and every word should remain readable.
+                        """
         var overflow: [Bool] = []                       /* Overflow lookup entries */
         let host             = UIHostingController(     /* Synthetic SwiftUI host  */
             rootView: VStack(spacing: 20)
@@ -817,7 +829,9 @@ extension PlenactBoardDocumentTests
         scrolling.setContentOffset(CGPoint(x: end, y: 0), animated: false)
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(
-            scrolling.contentOffset.x, end, accuracy: 1, "The full ending is reachable and stays where it was read")
+            scrolling.contentOffset.x, end, accuracy: 1,
+                "The full ending is reachable and stays where it was read"
+            )
         XCTAssertFalse(scrolling.showsHorizontalScrollIndicator)
     }
 
@@ -885,7 +899,10 @@ extension PlenactBoardDocumentTests
         let title    =                                                                                  /* User-facing title      */
             "On the Table, and all the meaningful possibilities that I want to make room for today"
         let subtitle =                                                                                  /* Supporting item text   */
-            "Ideas taking shape, plans becoming action, and the rest of this subtitle is readable too"
+            """
+            Ideas taking shape, plans becoming action, and the rest of this subtitle is readable \
+            too
+            """
         var list     = KanbanList(id: 8, title: title, cards: [])                                       /* Synthetic list fixture */
 
         list.subtitleOverride = subtitle
@@ -929,7 +946,8 @@ extension PlenactBoardDocumentTests
                                 AnyView(
                                     TodayListDetailView(
                                         lists: .constant([list]), reservedLists: [], labelLibrary: .constant(.starter),
-                                        savedCardIDs: .constant([]), listID: list.id, currentUserName: "Test", onClose:
+                                        savedCardIDs: .constant([]), listID: list.id, currentUserName:
+                                            "Test", onClose:
                                         {
                                         },
                                         onOpenWeek:
@@ -958,7 +976,9 @@ extension PlenactBoardDocumentTests
                 $0.contentSize.width > $0.bounds.width + 1 && $0.contentSize.height < 70
             }
 
-            XCTAssertGreaterThanOrEqual(readers.count, 2, "Title and subtitle need independent reading positions")
+            XCTAssertGreaterThanOrEqual(readers.count, 2,
+                "Title and subtitle need independent reading positions"
+            )
             for reader in readers
             {
                 XCTAssertTrue(reader.isScrollEnabled)
@@ -1844,7 +1864,9 @@ extension PlenactBoardDocumentTests
                 let size = controller.sizeThatFits(             /* Content or layout size */
                     in: CGSize(width: width, height: 200))      /* Proposed layout dimensions */
 
-                XCTAssertEqual(size.width, width, accuracy: 0.5, "Blank header space must belong to the swipe area")
+                XCTAssertEqual(size.width, width, accuracy: 0.5,
+                    "Blank header space must belong to the swipe area"
+                )
                 XCTAssertGreaterThanOrEqual(size.height, 44)
             }
         }
@@ -2134,15 +2156,21 @@ extension PlenactBoardDocumentTests
             }
 
 
-            XCTAssertEqual(itemCount, 5, "Three content rows, the collapsed guidance placeholder, and Add card")
+            XCTAssertEqual(itemCount, 5,
+                "Three content rows, the collapsed guidance placeholder, and Add card"
+            )
 
             let guidanceFrame = try XCTUnwrap(collection.layoutAttributesForItem(
                 at: IndexPath(item: 0, section: 0))).frame                              /* Hidden guidance row */
             let firstCardFrame = try XCTUnwrap(collection.layoutAttributesForItem(
                 at: IndexPath(item: 1, section: 0))).frame                              /* First visible Card row */
 
-            XCTAssertLessThanOrEqual(guidanceFrame.height, 1, "Hidden guidance must not reserve a row")
-            XCTAssertLessThanOrEqual(firstCardFrame.minY, 6, "Cards should begin at the top of the List content")
+            XCTAssertLessThanOrEqual(guidanceFrame.height, 1,
+                "Hidden guidance must not reserve a row"
+            )
+            XCTAssertLessThanOrEqual(firstCardFrame.minY, 6,
+                "Cards should begin at the top of the List content"
+            )
 
 
             let dragSources = collection.visibleCells.flatMap           /* Drag sources */
@@ -2181,7 +2209,9 @@ extension PlenactBoardDocumentTests
                 try XCTUnwrap(starSource.delegate as? BoardCardDragSource.Coordinator)
 
             XCTAssertFalse(
-                dragOwner.canBegin(at: starPoint, in: starContainer), "Holding the stars must not lift the Card")
+                dragOwner.canBegin(at: starPoint, in: starContainer),
+                    "Holding the stars must not lift the Card"
+                )
             XCTAssertTrue(
                 dragOwner.canBegin(at: CGPoint(x: 12, y: starContainer.bounds.midY), in: starContainer),
                 "The Card body must remain draggable")

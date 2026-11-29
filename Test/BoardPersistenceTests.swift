@@ -160,7 +160,9 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(list.resolvedIconColor(collectionColor: .orange), .orange)
         XCTAssertNotEqual(
-            KanbanList.fixedHeaderIconColor(for: "On the Table"), KanbanList.fixedIconColor(for: "On the Table"))
+            KanbanList.fixedHeaderIconColor(for: "On the Table"), KanbanList.fixedIconColor(for:
+                "On the Table"
+            ))
         for title in ["On the Table", "In the Queue", "Scheduled"]
         {
             var main =                                                  /* Main comparison fixture */
@@ -376,19 +378,25 @@ extension PlenactBoardDocumentTests
         let tomorrow =                                                          /* Following local day */
             try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: start))
 
-        XCTAssertEqual(card.scheduleBadges(on: tomorrow, calendar: calendar).map(\.title), ["Start date", "Due date"])
+        XCTAssertEqual(card.scheduleBadges(on: tomorrow, calendar: calendar).map(\.title), [
+            "Start date",
+            "Due date"])
         XCTAssertEqual(
             card.scheduleBadges(on: nil, calendar: calendar).map(\.value), [card.dueDateLabel],
             "Undated Library previews retain their existing date display")
 
         card.dueDate = tomorrow
 
-        XCTAssertEqual(card.scheduleBadges(on: start, calendar: calendar).map(\.title), ["Start date", "Due date"])
+        XCTAssertEqual(card.scheduleBadges(on: start, calendar: calendar).map(\.title), [
+            "Start date",
+            "Due date"])
 
         card.dueDate = finish
         card.startDateKind = .date
 
-        XCTAssertEqual(card.scheduleBadges(on: start, calendar: calendar).map(\.title), ["Start date", "Due date"])
+        XCTAssertEqual(card.scheduleBadges(on: start, calendar: calendar).map(\.title), [
+            "Start date",
+            "Due date"])
 
         card.startDate = nil
 
@@ -725,7 +733,9 @@ extension PlenactBoardDocumentTests
         let unchangedWeek =                                                             /* Unchanged week */
             await KanbanBoardPersistence.loadListsInBackground(suiteName: suite)
 
-        XCTAssertEqual(unchangedWeek, [week], "Editing Library metadata must not alter the Week store")
+        XCTAssertEqual(unchangedWeek, [week],
+            "Editing Library metadata must not alter the Week store"
+        )
     }
 
 
@@ -812,7 +822,9 @@ extension PlenactBoardDocumentTests
         let legacy =                                                            /* Earlier-format input */
             Data(#"[{"text":"Old writing","bold":true,"italic":false}]"#.utf8)
 
-        XCTAssertEqual(PlanRichText.plain(PlanRichText.prefix + legacy.base64EncodedString()), "Old writing")
+        XCTAssertEqual(PlanRichText.plain(PlanRichText.prefix + legacy.base64EncodedString()),
+            "Old writing"
+        )
     }
 
 
@@ -834,7 +846,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(blank.subtitle, "")
 
         let entered =           /* Entered comparison fixture */
-            list.makeItem(id: 2, title: "New task", description: "Details", subtitle: "  A useful subtitle  ")
+            list.makeItem(id: 2, title: "New task", description: "Details", subtitle:
+                "  A useful subtitle  "
+            )
 
         XCTAssertEqual(entered.subtitle, "A useful subtitle")
         XCTAssertEqual(entered.descriptionOverride, "Details")
@@ -1068,7 +1082,8 @@ extension PlenactBoardDocumentTests
 
         board = try JSONDecoder().decode(PersonalCollection.self, from: JSONEncoder().encode(board))
 
-        board.restore(existingTitles: ["Week Board", "Week Board (Restored)", "week board (restored) (2)"])
+        board.restore(existingTitles: ["Week Board", "Week Board (Restored)",
+            "week board (restored) (2)"])
 
         XCTAssertEqual(board.title, "Week Board (Restored) (3)")
         XCTAssertTrue(board.isActive)
@@ -1164,7 +1179,8 @@ extension PlenactBoardDocumentTests
             lists: decoded.lists, labelLibrary: .starter)       /* Board document under test */
 
         XCTAssertEqual(
-            document.validationMessage, "Archived lists are stored locally and cannot be published to the shared Board."
+            document.validationMessage,
+                "Archived lists are stored locally and cannot be published to the shared Board."
         )
     }
 
@@ -1223,7 +1239,8 @@ extension PlenactBoardDocumentTests
         let document = PlenactBoardDocument(lists: [list], labelLibrary: .starter)      /* Board document under test */
 
         XCTAssertEqual(
-            document.validationMessage, "Archived cards are stored locally and cannot be published to the shared Board."
+            document.validationMessage,
+                "Archived cards are stored locally and cannot be published to the shared Board."
         )
     }
 
@@ -1396,8 +1413,12 @@ extension PlenactBoardDocumentTests
             var other = PersonalCollection(title: "Other", kind: .list)                 /* Unrelated retained owner */
             let added = PersonalCollection(title: "Added later", kind: .list)           /* Intervening creation     */
 
-            owner.lists[0].cards = [KanbanCard(id: 17, word: "Synthetic card", listTitle: "Synthetic")]
-            owner.lists[0].archivedCards = [KanbanCard(id: 18, word: "Archived", listTitle: "Synthetic")]
+            owner.lists[0].cards = [KanbanCard(id: 17, word: "Synthetic card", listTitle:
+                "Synthetic"
+            )]
+            owner.lists[0].archivedCards = [KanbanCard(id: 18, word: "Archived", listTitle:
+                "Synthetic"
+            )]
             owner.savedCardIDs = [17, 18]
             owner.collectionDescription = "Retained metadata"
 

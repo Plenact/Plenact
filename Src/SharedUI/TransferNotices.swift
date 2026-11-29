@@ -157,7 +157,9 @@ final class TransferConfirmationPresenter
         undoOverlay = overlay
         undoHost = host
 
-        UIAccessibility.post(notification: .announcement, argument: confirmation.message + " Undo available.")
+        UIAccessibility.post(notification: .announcement, argument: confirmation.message +
+            " Undo available."
+        )
 
         // UIKit may add a presentation above the root view during navigation.
         // Retain the same panel and bring it above that presentation, without another window

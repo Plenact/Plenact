@@ -62,7 +62,9 @@ struct MigrationPlanningValues
         let zoneContext =                                                                               /* Zone context */
             MigrationContentValues(journal: context.journal, timeZoneID: zone, mediaDigests: [:])
 
-        _ = try MigrationContentDates.convert(1_600_000_000, kind: "date", context: zoneContext, path: "planning-zone")
+        _ = try MigrationContentDates.convert(1_600_000_000, kind: "date", context: zoneContext, path:
+            "planning-zone"
+        )
     }
 
 
@@ -108,8 +110,12 @@ struct MigrationPlanningValues
             try context.id("card", owner: owner, legacy: String(raw["cardID"] as! Int), discriminator: discriminator)
 
         return ["source_collection_id": try context.reference("collection", collection),
-            "card_id": try context.reference("card", card), "title": raw["title"]!, "source_location": raw["location"]!,
-            "source_created_at_utc": try timestamp(raw["sourceCreatedAt"], path: card + "/historical-creation")]
+            "card_id": try context.reference("card", card), "title": raw["title"]!,
+                "source_location": raw[
+                "location"]!,
+            "source_created_at_utc": try timestamp(raw["sourceCreatedAt"], path: card +
+                "/historical-creation"
+            )]
     }
 
 
@@ -146,7 +152,9 @@ struct MigrationPlanningValues
     func checkIn(_ raw: [String: Any], path: String) throws -> [String: Any]
     {
         ["focus": try (raw["focus"] as? [String: Any]).map(priority) as Any? ?? NSNull(),
-            "changed": raw["changed"]!, "saved_at_utc": try timestamp(raw["savedAt"], path: path + "/check-in")]
+            "changed": raw["changed"]!, "saved_at_utc": try timestamp(raw["savedAt"], path: path +
+                "/check-in"
+            )]
     }
 
 
@@ -169,10 +177,20 @@ struct MigrationPlanningValues
             var output: [String: Any] = ["id": id,                                              /* Operation output */
                 "saved_at_utc": try timestamp(item["savedAt"], path: path + "/check-in/" + id),
                 "changed": item["changed"]!, "focus": try (item["focus"] as? [String: Any]).map(priority) as Any? ?? NSNull(),
-                "intention": item["intention"]!, "constraints": item["constraints"]!, "concerns": item["concerns"]!,
-                "priorities": try priorities(item["priorities"]!), "legacy": item["legacy"]!, "mood": item["mood"] ?? NSNull()]
+                "intention": item["intention"]!, "constraints": item["constraints"]!, "concerns": item[
+                    "concerns"]!,
+                "priorities": try priorities(item["priorities"]!), "legacy": item["legacy"]!, "mood": item[
+                    "mood"] ?? NSNull()]
 
-            for (source, target) in [("completedTasks", "completed_tasks"), ("totalTasks", "total_tasks"), ("notes", "notes"), ("unavailable", "unavailable")]
+            for (source, target) in [("completedTasks", "completed_tasks"), ("totalTasks",
+                "total_tasks"
+            ), (
+                "notes",
+                "notes"
+            ), (
+                "unavailable",
+                "unavailable"
+            )]
             {
                 if let number = item[source] as? Int
                 {
@@ -252,9 +270,12 @@ struct MigrationPlanningValues
     /// @throws Invalid progress or nested decisions
     func evening(_ raw: [String: Any], path: String) throws -> [String: Any]
     {
-        ["step": try step(raw["step"]), "completed_at_utc": try timestamp(raw["completedAt"], path: path + "/evening"),
+        ["step": try step(raw["step"]), "completed_at_utc": try timestamp(raw["completedAt"], path: path +
+            "/evening"
+        ),
             "helped": raw["helped"]!, "difficult": raw["difficult"]!, "tomorrow": raw["tomorrow"]!,
-            "decisions": try decisions(raw["decisions"]!, path: path), "achievements": try priorities(raw["achievements"]!)]
+            "decisions": try decisions(raw["decisions"]!, path: path), "achievements": try priorities(raw[
+                "achievements"]!)]
     }
 
 
@@ -267,7 +288,8 @@ struct MigrationPlanningValues
     func review(_ raw: [String: Any], path: String) throws -> [String: Any]
     {
         ["step": try step(raw["step"]), "highlights": raw["highlights"]!, "learned": raw["learned"]!,
-            "direction": raw["direction"]!, "risks": raw["risks"]!, "priorities": try priorities(raw["priorities"]!),
+            "direction": raw["direction"]!, "risks": raw["risks"]!, "priorities": try priorities(raw[
+                "priorities"]!),
             "updated_at_utc": try timestamp(raw["updatedAt"], path: path + "/updated"),
             "completed_at_utc": try timestamp(raw["completedAt"], path: path + "/completed")]
     }
@@ -288,11 +310,17 @@ struct MigrationPlanningValues
 
             guard seen.insert(id).inserted, let title = raw["title"] as? String,
                   !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  let status = ["Active": "active", "Achieved": "achieved", "Paused": "paused", "Let go": "released"][raw["status"] as? String ?? ""] else
+                  let status = ["Active": "active", "Achieved": "achieved", "Paused": "paused",
+                      "Let go":
+                      "released"][raw[
+                      "status"] as? String ??
+                      ""] else
             {
                 throw MigrationContentValues.Failure.invalid("planning_objective")
             }
-            return ["id": id, "title": title, "status": status, "progress": raw["progress"]!, "next_step": raw["nextStep"]!]
+            return ["id": id, "title": title, "status": status, "progress": raw["progress"]!,
+                "next_step": raw[
+                "nextStep"]!]
         }
     }
 }

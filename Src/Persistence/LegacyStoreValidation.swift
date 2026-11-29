@@ -142,7 +142,8 @@ enum LegacyStoreValidation
             let booleans: Set<String> =                                         /* Boolean field names */
                 ["Plenact.CardCovers.enabled", "Plenact.ActivityShowsCovers",
                 "Plenact.ActivityRecentSquareCards", "Plenact.LibraryShowsCollectionPreviews",
-                "Plenact.LibraryScrollsCollectionPreviews", "Plenact.ExampleCardLocations.Applied.v1"]
+                "Plenact.LibraryScrollsCollectionPreviews",
+                    "Plenact.ExampleCardLocations.Applied.v1"]
 
             if booleans.contains(key)
             {

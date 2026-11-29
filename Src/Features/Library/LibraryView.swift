@@ -84,7 +84,9 @@ struct BoardListsView: View
     @ScaledMetric(relativeTo: .body) private var plateTileHeight: CGFloat                         =             /* Plate tile height                                   */
         110
     private let collectionRowInset: CGFloat = 16                                                                /* Row inset inside the grouped List                   */
-    @State var searchText                                                                         = ""          /* Directory search query                              */
+    @State var searchText                                                                         =
+        ""
+              /* Directory search query                              */
     @State private var importanceExampleDrafts: Set<UUID>                                         =             /* Importance example drafts                           */
         []
     @State private var editingCollection:       PersonalCollection?                                             /* Collection draft being edited                       */
@@ -136,7 +138,9 @@ struct BoardListsView: View
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not undo the deletion: \(error.localizedDescription)")
+            DatabaseActivity.shared.report(
+                "Could not undo the deletion: \(error.localizedDescription)"
+            )
         }
     }
 
@@ -722,7 +726,9 @@ struct BoardListsView: View
             })
         else
         {       /* Existing collection to replace after checked persistence */
-            DatabaseActivity.shared.report("\(failureMessage) The collection is no longer available.")
+            DatabaseActivity.shared.report(
+                "\(failureMessage) The collection is no longer available."
+            )
             return false
         }
 
@@ -768,7 +774,9 @@ struct BoardListsView: View
             })
         else
         {       /* Active collection owning the moved Note */
-            DatabaseActivity.shared.report("Could not save the Note edit. Its destination List is unavailable.")
+            DatabaseActivity.shared.report(
+                "Could not save the Note edit. Its destination List is unavailable."
+            )
             return false
         }
 
@@ -790,7 +798,9 @@ struct BoardListsView: View
             })
         else
         {
-            DatabaseActivity.shared.report("Could not save the item edit. It is no longer in its destination List.")
+            DatabaseActivity.shared.report(
+                "Could not save the item edit. It is no longer in its destination List."
+            )
             return false
         }
 
@@ -827,7 +837,9 @@ struct BoardListsView: View
             })
         else
         {       /* Active collection owning the Note to archive */
-            DatabaseActivity.shared.report("Could not archive the Note. Its destination List is unavailable.")
+            DatabaseActivity.shared.report(
+                "Could not archive the Note. Its destination List is unavailable."
+            )
             return false
         }
 
@@ -844,7 +856,9 @@ struct BoardListsView: View
             })
         else
         {
-            DatabaseActivity.shared.report("Could not archive the item. It is no longer in its destination List.")
+            DatabaseActivity.shared.report(
+                "Could not archive the item. It is no longer in its destination List."
+            )
             return false
         }
 
@@ -875,7 +889,9 @@ struct BoardListsView: View
             })
         else
         {       /* Active collection owning the Note to delete */
-            DatabaseActivity.shared.report("Could not delete the Note. Its destination List is unavailable.")
+            DatabaseActivity.shared.report(
+                "Could not delete the Note. Its destination List is unavailable."
+            )
             return false
         }
 
@@ -892,7 +908,9 @@ struct BoardListsView: View
             })
         else
         {
-            DatabaseActivity.shared.report("Could not delete the item. It is no longer in its destination List.")
+            DatabaseActivity.shared.report(
+                "Could not delete the item. It is no longer in its destination List."
+            )
             return false
         }
 
@@ -957,7 +975,9 @@ struct BoardListsView: View
             })
         else
         {
-            DatabaseActivity.shared.report("Could not update the item bookmark. The item is no longer available.")
+            DatabaseActivity.shared.report(
+                "Could not update the item bookmark. The item is no longer available."
+            )
             return false
         }
 
@@ -974,7 +994,9 @@ struct BoardListsView: View
         }
 
 
-        return persistMovedNoteCollection(updated, failureMessage: "Could not update the Note bookmark.")
+        return persistMovedNoteCollection(updated, failureMessage:
+            "Could not update the Note bookmark."
+        )
     }
 
 
@@ -1169,7 +1191,9 @@ struct BoardListsView: View
     ///
     /// @post       Rendering does not change collection state
     ///
-    private func row(title: String, subtitle: String, icon: String, color: Color, count: Int, preview: String = "")
+    private func row(title: String, subtitle: String, icon: String, color: Color, count: Int, preview: String =
+        ""
+    )
     -> some View
     {
         LibraryCollectionRow(
@@ -1305,7 +1329,10 @@ struct BoardListsView: View
         if plateItems.isEmpty
         {
             Text(
-                "Nothing urgent right now. Mark an item important from its menu or add a due date to bring it here."
+                """
+                Nothing urgent right now. Mark an item important from its menu or add a due date \
+                to bring it here.
+                """
             )
             .font(.subheadline).foregroundStyle(.secondary)
             .padding(16)
@@ -1491,7 +1518,12 @@ struct BoardListsView: View
         .textCase(nil)
         .accessibilityLabel("Filter collections")
         .accessibilityValue(browseFilter.rawValue)
-        .accessibilityHint("Choose All, Lists, Boards, Labels, Templates, Examples, or Help. Your search text is kept.")
+        .accessibilityHint(
+            """
+            Choose All, Lists, Boards, Labels, Templates, Examples, or Help. Your search text is \
+            kept.
+            """
+        )
         .accessibilityIdentifier("library.collectionFilter")
     }
 
@@ -1522,8 +1554,10 @@ struct BoardListsView: View
                 Menu
                 {
                     Button(
-                        libraryEditMode == .active ? "Done reordering collections" : "Reorder collections",
-                        systemImage: libraryEditMode == .active ? "checkmark" : "arrow.up.arrow.down"
+                        libraryEditMode == .active ? "Done reordering collections" :
+                            "Reorder collections",
+                        systemImage: libraryEditMode == .active ? "checkmark" :
+                            "arrow.up.arrow.down"
                     )
                     {
                         withAnimation
@@ -1539,7 +1573,9 @@ struct BoardListsView: View
                 }
                 label:
                 {
-                    WorkspaceHeaderIcon(systemName: libraryEditMode == .active ? "checkmark" : "pencil")
+                    WorkspaceHeaderIcon(systemName: libraryEditMode == .active ? "checkmark" :
+                        "pencil"
+                    )
                 }
                 .accessibilityLabel("Plans display and organization")
                 Button(action: onOpenSaved)
@@ -1677,7 +1713,8 @@ struct BoardListsView: View
         Menu("Starter Lists", systemImage: "list.bullet")
         {
             ForEach(
-                ["On the Table", "In the Queue", "Scheduled", "Shopping", "Reminders", "Up for Brew", "Misc"],
+                ["On the Table", "In the Queue", "Scheduled", "Shopping", "Reminders", "Up for Brew",
+                    "Misc"],
                 id: \.self
             )
             {
@@ -1786,7 +1823,11 @@ struct BoardListsView: View
         examplePreview = LibraryExamplePreview(
             title: template.name,
             summary:
-                                "A day organized into colored sections. Collapse, reorder, or move whole sections after applying. Previewing does not change your plans.",
+                                """
+                                A day organized into colored sections. Collapse, reorder, or move \
+                                whole sections after applying. Previewing does not change your \
+                                plans.
+                                """,
             lists: template.collection.lists)
     }
 
@@ -1805,7 +1846,11 @@ struct BoardListsView: View
                     examplePreview = LibraryExamplePreview(
                         title: "A month in motion",
                         summary:
-                                                                    "Fictional plans for this month: fuller days through today, with a few upcoming plans. Previewing does not change your data.",
+
+                                """
+                                Fictional plans for this month: fuller days through today, with a \
+                                few upcoming plans. Previewing does not change your data.
+                                """,
                         lists: example.previewLists)
                 }
 
@@ -1997,7 +2042,10 @@ struct BoardListsView: View
                     }
                     label:
                     {
-                        Label(template.title, systemImage: template.presentation == .note ? "note.text" : "rectangle")
+                        Label(template.title, systemImage: template.presentation == .note ?
+                            "note.text" :
+                            "rectangle"
+                        )
                     }
                 }
             }
@@ -2007,7 +2055,12 @@ struct BoardListsView: View
             }
             footer:
             {
-                Text("Opens an editable draft with a Week list destination. Nothing is added until you tap Add.")
+                Text(
+                    """
+                    Opens an editable draft with a Week list destination. Nothing is added until \
+                    you tap Add.
+                    """
+                )
             }
         }
     }
@@ -2145,7 +2198,11 @@ struct BoardListsView: View
                     examplePreview = LibraryExamplePreview(
                         title: "Example Week",
                         summary:
-                                                                    "Seven dated-day lists from Plenact's original Work Week example. Previewing changes nothing.",
+
+                                """
+                                Seven dated-day lists from Plenact's original Work Week example. \
+                                Previewing changes nothing.
+                                """,
                         lists: SampleData.lists)
                 }
 
@@ -2178,7 +2235,10 @@ struct BoardListsView: View
             footer:
             {
                 Text(
-                    "Use as a new Board creates a draft. Loading into the current Week requires confirmation and retains the previous Week for undo."
+                    """
+                    Use as a new Board creates a draft. Loading into the current Week requires \
+                    confirmation and retains the previous Week for undo.
+                    """
                 )
             }
         }
@@ -2194,7 +2254,11 @@ struct BoardListsView: View
 
                     examplePreview = LibraryExamplePreview(
                         title: "A month in motion",
-                        summary: "Fictional plans across this month. Previewing does not change your data.",
+                        summary:
+                            """
+                            Fictional plans across this month. Previewing does not change your \
+                            data.
+                            """,
                         lists: example.previewLists)
                 }
 
@@ -2215,7 +2279,10 @@ struct BoardListsView: View
             footer:
             {
                 Text(
-                    "Using the example month asks for confirmation and backs up your workspace first. Use Restore User Data to return."
+                    """
+                    Using the example month asks for confirmation and backs up your workspace \
+                    first. Use Restore User Data to return.
+                    """
                 )
             }
         }
@@ -2321,14 +2388,25 @@ struct BoardListsView: View
                                     searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                                     ? (browseFilter == .all
                                         ? "Your own organizing spaces"
-                                        : "No " + browseFilter.rawValue.lowercased() + " yet") : "No Plans matches",
+                                        : "No " + browseFilter.rawValue.lowercased() + " yet") :
+                                            "No Plans matches",
                                     systemImage: "books.vertical"
                                 )
                                 .font(.headline)
                                 Text(
                                     searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                    ? "Keep ideas, projects, and everyday plans together in personal lists and boards."
-                                    : "Nothing in your Plans matches ‘\(searchText.trimmingCharacters(in: .whitespacesAndNewlines))’. Try another word or phrase."
+                                    ?
+                                        """
+                                        Keep ideas, projects, and everyday plans together in \
+                                        personal lists and boards.
+                                        """
+                                    :
+                                        """
+                                        Nothing in your Plans matches ‘\(
+                                            searchText.trimmingCharacters(
+                                                in: .whitespacesAndNewlines)
+                                        )’. Try another word or phrase.
+                                        """
                                 )
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -2504,7 +2582,8 @@ struct BoardListsView: View
                 LibraryQuickTemplateComposer(template: template)
             }
             .confirmationDialog(
-                weekExampleAction == "undo" ? "Restore the previous Week?" : "Load the example Week?",
+                weekExampleAction == "undo" ? "Restore the previous Week?" :
+                    "Load the example Week?",
                 isPresented: Binding(get:
                     {
                         weekExampleAction != nil
@@ -2525,7 +2604,8 @@ struct BoardListsView: View
 
                     if success != true
                     {
-                        libraryStarterError = "The Week could not be updated. Your saved data has been retained."
+                        libraryStarterError =
+                            "The Week could not be updated. Your saved data has been retained."
                     }
 
                     weekExampleAction = nil
@@ -2540,8 +2620,16 @@ struct BoardListsView: View
             {
                 Text(
                     weekExampleAction == "undo"
-                    ? "Replaces current active and archived Week content with the snapshot from before the example load."
-                    : "Replaces current active and archived Week content. The previous Week is retained for Undo Last Load. Personal collections stay unchanged."
+                    ?
+                        """
+                        Replaces current active and archived Week content with the snapshot from \
+                        before the example load.
+                        """
+                    :
+                        """
+                        Replaces current active and archived Week content. The previous Week is \
+                        retained for Undo Last Load. Personal collections stay unchanged.
+                        """
                 )
             }
             .alert(
@@ -2640,7 +2728,11 @@ struct BoardListsView: View
                         catch
                         {
                             DatabaseActivity.shared.report(
-                                "Could not delete the collection: \(error.localizedDescription) It has been retained.")
+                                """
+                                Could not delete the collection: \(error.localizedDescription) It \
+                                has been retained.
+                                """
+                                )
                         }
                     }
 
@@ -2657,7 +2749,11 @@ struct BoardListsView: View
             message:
             {
                 Text(
-                    "Deletes this collection, all active and archived lists/cards, and its bookmarks. Undo is available for four seconds afterward. Your Week board is not affected."
+                    """
+                    Deletes this collection, all active and archived lists/cards, and its \
+                    bookmarks. Undo is available for four seconds afterward. Your Week board is \
+                    not affected.
+                    """
                 )
             }
 
@@ -2806,7 +2902,9 @@ struct BoardListsView: View
         else
         {
             onClearSavedPersonalCardTarget()
-            DatabaseActivity.shared.report("This saved item is no longer available in its collection.")
+            DatabaseActivity.shared.report(
+                "This saved item is no longer available in its collection."
+            )
             return
         }
 

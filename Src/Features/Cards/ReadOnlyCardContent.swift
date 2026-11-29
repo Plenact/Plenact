@@ -90,7 +90,9 @@ struct ReadOnlyCardContent: View
 
                 if let due = card.dueDate
                 {
-                    Label("Due: " + card.dueDateKind.label(for: due), systemImage: "calendar.badge.clock")
+                    Label("Due: " + card.dueDateKind.label(for: due), systemImage:
+                        "calendar.badge.clock"
+                    )
                 }
 
                 if !card.checklists.isEmpty

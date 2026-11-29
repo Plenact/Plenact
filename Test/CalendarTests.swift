@@ -238,7 +238,9 @@ extension PlenactBoardDocumentTests
         }
 
         let store = FullMonthExampleStore(      /* Persistence boundary */
-            root: folder.appendingPathComponent("Backup"), documents: folder.appendingPathComponent("Documents"),
+            root: folder.appendingPathComponent("Backup"), documents: folder.appendingPathComponent(
+                "Documents"
+            ),
             support: folder.appendingPathComponent("Support"), domainName: name)
 
         try FileManager.default.createDirectory(at: store.documents, withIntermediateDirectories: true)
@@ -253,7 +255,8 @@ extension PlenactBoardDocumentTests
         try Data([4, 5, 6]).write(to: background)
 
         let original: [String: Any] = [         /* Baseline before changes */
-                        "Plenact.PersonalCollections.v1": Data([9]), "Plenact.CustomSetting": "original",
+                        "Plenact.PersonalCollections.v1": Data([9]), "Plenact.CustomSetting":
+                            "original",
                         "AnUnknownFutureKey": ["one", "two"]
         ]
 
@@ -410,7 +413,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(card, original, "Preview formatting must retain the editable dates")
         XCTAssertEqual(card.scheduleBadges(on: tomorrow, calendar: calendar).count, 2)
         XCTAssertFalse(
-            card.scheduleBadges(on: nil, calendar: calendar).isEmpty, "Undated Lists still need date context")
+            card.scheduleBadges(on: nil, calendar: calendar).isEmpty,
+                "Undated Lists still need date context"
+            )
 
         card.dueDate = nil
 
@@ -424,7 +429,9 @@ extension PlenactBoardDocumentTests
         card.startDate = day;
         card.dueDate = tomorrow
 
-        XCTAssertEqual(card.scheduleBadges(on: day, calendar: calendar).count, 2, "Cross-day ranges retain their dates")
+        XCTAssertEqual(card.scheduleBadges(on: day, calendar: calendar).count, 2,
+            "Cross-day ranges retain their dates"
+        )
     }
 
 
@@ -678,7 +685,9 @@ extension PlenactBoardDocumentTests
         }
 
         let path =      /* Filesystem or navigation path */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-week-calendar-preview.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-week-calendar-preview.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: path)
         print("Week calendar preview: " + path.path)
@@ -717,7 +726,8 @@ extension PlenactBoardDocumentTests
                 finished.status(for: $0) == .complete
             })
         XCTAssertEqual(
-            PlenactLaunchStage.allCases.map(\.symbol), ["folder", "calendar", "slider.horizontal.3", "sun.max"])
+            PlenactLaunchStage.allCases.map(\.symbol), ["folder", "calendar", "slider.horizontal.3",
+                "sun.max"])
     }
 
 
@@ -1130,7 +1140,9 @@ extension PlenactBoardDocumentTests
             attachment.lifetime = .keepAlways
 
             add(attachment)
-            XCTAssertEqual(saveCount, 0, "Opening and laying out the Calendar must never save a week")
+            XCTAssertEqual(saveCount, 0,
+                "Opening and laying out the Calendar must never save a week"
+            )
             XCTAssertEqual(access.document, original)
         }
     }
@@ -1160,7 +1172,8 @@ extension PlenactBoardDocumentTests
             {
                 PlanningDate.key($0, calendar: calendar)
             },
-            ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"])
+            ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06",
+                "2026-11-07"])
 
         let yearEnd =                                                           /* Year end */
             try XCTUnwrap(PlanningDate.date("2026-12-31", calendar: calendar))
@@ -1207,7 +1220,9 @@ extension PlenactBoardDocumentTests
         try CrossBoardCardMovement.move(
             original, from: nil,
             to: CardMoveDestination(
-                collectionID: future.id, listID: destination.id, title: destination.title, group: "Calendar"),
+                collectionID: future.id, listID: destination.id, title: destination.title, group:
+                    "Calendar"
+                ),
             week: &current, collections: &owners, saved: &saved)
 
         future.collection = owners[0]
@@ -1220,7 +1235,9 @@ extension PlenactBoardDocumentTests
         try CrossBoardCardMovement.move(
             moved, from: future.id,
             to: CardMoveDestination(
-                collectionID: library.id, listID: library.lists[0].id, title: library.title, group: "Library"),
+                collectionID: library.id, listID: library.lists[0].id, title: library.title, group:
+                    "Library"
+                ),
             week: &current, collections: &owners, saved: &saved)
 
         let inLibrary = try XCTUnwrap(owners[1].lists[0].cards.first)           /* In library */
@@ -1229,7 +1246,9 @@ extension PlenactBoardDocumentTests
             inLibrary, from: library.id,
             to: CardMoveDestination(collectionID: nil, listID: 1, title: "Monday", group: "Week"),
             week: &current, collections: &owners, saved: &saved)
-        XCTAssertEqual(current[0].cards.first, original.replacingLocation(id: original.id, listTitle: "Monday"))
+        XCTAssertEqual(current[0].cards.first, original.replacingLocation(id: original.id, listTitle:
+            "Monday"
+        ))
         XCTAssertEqual(saved, [original.id])
         XCTAssertTrue(owners[1].lists[0].cards.isEmpty)
     }
@@ -1311,7 +1330,9 @@ extension PlenactBoardDocumentTests
 
         lists[0].cards.append(note)
         XCTAssertTrue(editBoardList(4, title: "My plans", subtitle: defaultSubtitle, in: &lists))
-        XCTAssertNil(lists[0].subtitleOverride, "Unchanged generated text must keep the legacy optional-field shape")
+        XCTAssertNil(lists[0].subtitleOverride,
+            "Unchanged generated text must keep the legacy optional-field shape"
+        )
         XCTAssertEqual(lists[0].cards[0].id, note.id)
         XCTAssertEqual(lists[0].cards[0].listTitle, "My plans")
 
@@ -1594,12 +1615,16 @@ extension PlenactBoardDocumentTests
             TodayListSelection.currentDayList(in: lists, date: midnight.addingTimeInterval(-1), calendar: calendar)?
             .title, "Monday")
         XCTAssertEqual(
-            TodayListSelection.currentDayList(in: lists, date: midnight, calendar: calendar)?.title, "Tuesday")
+            TodayListSelection.currentDayList(in: lists, date: midnight, calendar: calendar)?.title,
+                "Tuesday"
+            )
 
         calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: -3600))
 
         XCTAssertEqual(
-            TodayListSelection.currentDayList(in: lists, date: midnight, calendar: calendar)?.title, "Monday")
+            TodayListSelection.currentDayList(in: lists, date: midnight, calendar: calendar)?.title,
+                "Monday"
+            )
         XCTAssertEqual(lists, original)
     }
 

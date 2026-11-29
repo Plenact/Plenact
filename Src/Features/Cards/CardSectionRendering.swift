@@ -100,7 +100,10 @@ extension CardDetailView
             }
             .accessibilityLabel("Share Note text")
             .accessibilityHint(
-                "Shares the title, body, and attached web links. Does not include photos, videos, or Details."
+                """
+                Shares the title, body, and attached web links. Does not include photos, videos, \
+                or Details.
+                """
             )
             .accessibilityIdentifier("note.share")
 
@@ -318,7 +321,9 @@ extension CardDetailView
 
                         Spacer()
 
-                        Text(members.isEmpty ? "Add members" : members.map(\.displayName).joined(separator: ", "))
+                        Text(members.isEmpty ? "Add members" : members.map(\.displayName).joined(separator:
+                            ", "
+                        ))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -343,7 +348,8 @@ extension CardDetailView
 
         case .checklists:
             DetailSection(
-                title: "Checklists", collapsible: true, showsBackground: !showsArtworkBehindSections, trailing: "plus",
+                title: "Checklists", collapsible: true, showsBackground: !showsArtworkBehindSections, trailing:
+                    "plus",
                 trailingAction:
                 {
                     addChecklist(using: scrollProxy)

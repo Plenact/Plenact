@@ -122,7 +122,12 @@ struct PlanningTemplateLibraryRows: View
         }
         catch
         {
-            message = "Templates couldn't be saved, or changed elsewhere. Close this draft and retry after reloading.";
+            message =
+                """
+                Templates couldn't be saved, or changed elsewhere. Close this draft and retry \
+                after reloading.
+                """
+            ;
 
             return false
         }
@@ -206,7 +211,10 @@ struct PlanningTemplateLibraryRows: View
                     footer:
                     {
                         Text(
-                            "Applied once when a new week is created. Existing weeks keep their plans. Editing a template affects future applications only."
+                            """
+                            Applied once when a new week is created. Existing weeks keep their \
+                            plans. Editing a template affects future applications only.
+                            """
                         )
                     }
                 }
@@ -238,7 +246,10 @@ struct PlanningTemplateLibraryRows: View
                             {
                                 HStack
                                 {
-                                    Label(template.name, systemImage: template.kind == .week ? "calendar" : "sun.max")
+                                    Label(template.name, systemImage: template.kind == .week ?
+                                        "calendar" :
+                                        "sun.max"
+                                    )
                                     .font(.headline)
                                     Spacer()
                                     if template.id == library.defaultWeekID
@@ -325,7 +336,12 @@ struct PlanningTemplateLibraryRows: View
                             }
                             message:
                             {
-                                Text("Applied days and weeks remain. Deleting the default switches new weeks to Empty week.")
+                                Text(
+                                    """
+                                    Applied days and weeks remain. Deleting the default switches \
+                                    new weeks to Empty week.
+                                    """
+                                )
                             }
                         }
                     }
@@ -369,7 +385,11 @@ struct PlanningTemplateLibraryRows: View
                     footer:
                     {
                         Text(
-                            "Includes active lists, Cards, Notes, checklists and media. New copies start unchecked, with dates shifted to their destination. Archives and activity history are excluded."
+                            """
+                            Includes active lists, Cards, Notes, checklists and media. New copies \
+                            start unchecked, with dates shifted to their destination. Archives and \
+                            activity history are excluded.
+                            """
                         )
                     }
 
@@ -522,7 +542,12 @@ struct PlanningTemplateEditor: View
                 {
                     TextField("Name", text: $template.name).textInputAutocapitalization(.sentences)
                     LabeledContent("Kind", value: template.kind.rawValue)
-                    Text("These are reusable items. Completion and activity history reset when applied.")
+                    Text(
+                        """
+                        These are reusable items. Completion and activity history reset when \
+                        applied.
+                        """
+                    )
                     .font(.footnote).foregroundStyle(.secondary)
                 }
 
@@ -577,7 +602,10 @@ struct PlanningTemplateEditor: View
             message:
             {
                 Text(
-                    "Your draft is still open. Check the template name and retry, or close it and reload Templates if another window made changes."
+                    """
+                    Your draft is still open. Check the template name and retry, or close it and \
+                    reload Templates if another window made changes.
+                    """
                 )
             }
         }
@@ -649,7 +677,12 @@ struct PlanningTemplateListEditor: View
             }
             message:
             {
-                Text("The new item's identity could not be reserved. Your template draft is unchanged. Please retry.")
+                Text(
+                    """
+                    The new item's identity could not be reserved. Your template draft is \
+                    unchanged. Please retry.
+                    """
+                )
             }
         }
     }
@@ -814,7 +847,12 @@ struct PlanningTemplateCardEditor: View
                         displayedComponents: [.date, .hourAndMinute])
                 }
 
-                Text("These dates are relative to the template's source day or week. They shift when applied.").font(
+                Text(
+                    """
+                    These dates are relative to the template's source day or week. They shift when \
+                    applied.
+                    """
+                ).font(
                     .footnote
                 ).foregroundStyle(.secondary)
             }
@@ -1006,7 +1044,12 @@ struct PlanningTemplateApplyView: View
 
         guard access.document.week(for: date) == baseline, persisted?.week(for: date) == baseline else
         {
-            message = "This week changed while you were previewing it. Refresh the preview before applying.";
+            message =
+                """
+                This week changed while you were previewing it. Refresh the preview before \
+                applying.
+                """
+            ;
 
             return
         }
@@ -1020,7 +1063,11 @@ struct PlanningTemplateApplyView: View
         }
         catch
         {
-            message = "The applied items' identities could not be reserved. Your plans have not changed. Your preview is still open."
+            message =
+                """
+                The applied items' identities could not be reserved. Your plans have not changed. \
+                Your preview is still open.
+                """
 
             return
         }
@@ -1042,7 +1089,8 @@ struct PlanningTemplateApplyView: View
         }
         else
         {
-            message = "The template couldn't be applied. Your preview is still open; refresh and retry."
+            message =
+                "The template couldn't be applied. Your preview is still open; refresh and retry."
         }
     }
 
@@ -1058,7 +1106,11 @@ struct PlanningTemplateApplyView: View
                     if template.exampleFocus != nil
                     {
                         Text(
-                            "Includes Important and Bookmarked examples for Today’s Focus. Untimed examples include an all-day item for Up Next. Only content applied to today appears in Today’s Focus."
+                            """
+                            Includes Important and Bookmarked examples for Today’s Focus. Untimed \
+                            examples include an all-day item for Up Next. Only content applied to \
+                            today appears in Today’s Focus.
+                            """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -1081,7 +1133,11 @@ struct PlanningTemplateApplyView: View
                     Text(
                         mode == .add
                         ? "Adds independent, unchecked copies. Existing items are kept."
-                        : "Replaces active items in the selected day or dated week lists. Archives and undated lists are retained."
+                        :
+                            """
+                            Replaces active items in the selected day or dated week lists. \
+                            Archives and undated lists are retained.
+                            """
                     )
                 }
 
@@ -1170,8 +1226,16 @@ struct PlanningTemplateApplyView: View
             {
                 Text(
                     template.kind == .week
-                    ? "Active items in this week's dated lists will be replaced by the preview. Archives and undated lists are kept."
-                    : "Active items in this day will be replaced by the preview. Other days, archives and undated lists are kept."
+                    ?
+                        """
+                        Active items in this week's dated lists will be replaced by the preview. \
+                        Archives and undated lists are kept.
+                        """
+                    :
+                        """
+                        Active items in this day will be replaced by the preview. Other days, \
+                        archives and undated lists are kept.
+                        """
                 )
             }
             .alert("Apply template", isPresented: Binding(get:
@@ -1398,7 +1462,9 @@ struct LibraryQuickTemplateComposer: View
                 {
                     ContentUnavailableView(
                         "No Week destination", systemImage: "calendar",
-                        description: Text("Open your current Week, then try this starting point again.")
+                        description: Text(
+                            "Open your current Week, then try this starting point again."
+                        )
                     )
                     .toolbar
                     {
@@ -1460,7 +1526,8 @@ struct LibraryExampleWeekTemplateButton: View
             }
             catch
             {
-                message = "Saved templates couldn't be read. Your data has been retained; please retry."
+                message =
+                    "Saved templates couldn't be read. Your data has been retained; please retry."
             }
         }
         .sheet(item: $editing)

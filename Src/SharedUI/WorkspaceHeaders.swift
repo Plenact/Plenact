@@ -273,7 +273,10 @@ struct SlideableHeaderText: View
             else
             {
                 readingSurface
-                .accessibilityHint(allowsScrolling && overflows ? "Slide horizontally to read the full text." : "")
+                .accessibilityHint(allowsScrolling && overflows ?
+                    "Slide horizontally to read the full text." :
+                    ""
+                )
             }
         }
         .onChange(of: allowsScrolling, initial: true)

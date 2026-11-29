@@ -32,10 +32,13 @@ struct PortableMediaPlacement
 
         _ = try PortablePackageReview.review(files: snapshot)
 
-        guard let assembly = try JSONSerialization.jsonObject(with: MigrationBackupReader.file("Assembly.json", in: snapshot)) as? [String: Any],
-              let export = assembly["workspace_export"] as? [String: Any], let base = export["base_workspace"] as? [String: Any],
+        guard let assembly = try JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+            "Assembly.json", in: snapshot)) as? [String: Any],
+              let export = assembly["workspace_export"] as? [String: Any], let base = export[
+                  "base_workspace"] as? [String: Any],
               let planning = base["planning"] as? [String: Any], let assets = planning["assets"] as? [[String: Any]],
-              let manifest = try JSONSerialization.jsonObject(with: MigrationBackupReader.file("Manifest.json", in: snapshot)) as? [String: Any],
+              let manifest = try JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                  "Manifest.json", in: snapshot)) as? [String: Any],
               let mappings = manifest["originals"] as? [[String: Any]] else
         {
             throw PortablePackageReview.Failure.invalid
@@ -46,7 +49,9 @@ struct PortableMediaPlacement
         for mapping in mappings
         {
             guard let id = mapping["asset_id"] as? String, let source = mapping["source_path"] as? String,
-                  let area = LegacyWorkspaceExport.mediaRoots.first(where: { source.hasPrefix($0 + "/") }) else
+                  let area = LegacyWorkspaceExport.mediaRoots.first(where: { source.hasPrefix($0 +
+                      "/"
+                  ) }) else
             {
                 throw PortablePackageReview.Failure.invalid
             }
@@ -114,7 +119,11 @@ struct PortableMediaPlacement
             Set(assets.compactMap { $0["id"] as? String })
 
         guard Set(areas.keys).isSubset(of: available), Set(overrides.keys).isSubset(of: available),
-              overrides.values.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("/") && !$0.contains("\\") }) else
+              overrides.values.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains(
+                  "/"
+              ) && !$0.contains(
+                  "\\"
+              ) }) else
         {
             throw PortablePackageReview.Failure.relationships
         }
@@ -181,7 +190,8 @@ struct PortableMediaPlacement
 
             let name = String(path.dropFirst(area.count + 1))           /* Display or lookup name */
 
-            return !name.isEmpty && !name.contains("/") && !name.contains("\\") && name != "." && name != ".."
+            return !name.isEmpty && !name.contains("/") && !name.contains("\\") && name != "." && name !=
+                ".."
         }) else
         {
             throw PortablePackageReview.Failure.invalid

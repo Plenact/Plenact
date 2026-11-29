@@ -251,7 +251,9 @@ extension PlenactBoardDocumentTests
         }
 
         let store = FullMonthExampleStore(      /* Persistence boundary */
-            root: folder.appendingPathComponent("Backup"), documents: folder.appendingPathComponent("Documents"),
+            root: folder.appendingPathComponent("Backup"), documents: folder.appendingPathComponent(
+                "Documents"
+            ),
             support: folder.appendingPathComponent("Support"), domainName: name)
 
         try FileManager.default.createDirectory(at: store.documents, withIntermediateDirectories: true)

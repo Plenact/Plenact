@@ -458,7 +458,12 @@ struct AccountSettingsView: View
                             }
                             footer:
                             {
-                                Text("Removing this profile keeps all Board cards, labels, and attachments.")
+                                Text(
+                                    """
+                                    Removing this profile keeps all Board cards, labels, and \
+                                    attachments.
+                                    """
+                                )
                             }
                         }
                     }
@@ -513,7 +518,13 @@ struct AccountSettingsView: View
                         footer:
                         {
                             Text(
-                                "The week start applies to Week view and Calendar. Existing plans keep their dates. Due date visibility is a default for new cards and can be changed on each card. Cards without a due date show no date. The default Today list is used only when no list has been chosen for that date."
+                                """
+                                The week start applies to Week view and Calendar. Existing plans \
+                                keep their dates. Due date visibility is a default for new cards \
+                                and can be changed on each card. Cards without a due date show no \
+                                date. The default Today list is used only when no list has been \
+                                chosen for that date.
+                                """
                             )
                         }
 
@@ -528,7 +539,9 @@ struct AccountSettingsView: View
 
                         Section("Personalization")
                         {
-                            NavigationLink { StudioSettingsView() } label: { Label("Plenact Studio", systemImage: "paintpalette") }
+                            NavigationLink { StudioSettingsView() } label: { Label("Plenact Studio", systemImage:
+                                "paintpalette"
+                            ) }
                         }
 
                         NewCardColorDefaultsSection(
@@ -550,9 +563,15 @@ struct AccountSettingsView: View
                             ImportanceStarStylePicker(selection: $importanceStarStyle)
                             Toggle("Lower-left corner Back shortcut", isOn: $enablesLowerCornerBack)
                             .accessibilityHint(
-                                "Enable an invisible Back target above the bottom toolbar in supported views")
+                                """
+                                Enable an invisible Back target above the bottom toolbar in \
+                                supported views
+                                """
+                                )
                             Toggle("Scroll overflowing titles and subtitles", isOn: $scrollsOverflowingTitles)
-                            .accessibilityHint("Allow manual horizontal reading in detail and title-bar headers")
+                            .accessibilityHint(
+                                "Allow manual horizontal reading in detail and title-bar headers"
+                            )
                         }
                         header:
                         {
@@ -561,7 +580,11 @@ struct AccountSettingsView: View
                         footer:
                         {
                             Text(
-                                "Navigation labels appear beneath the Today, Week, New, Calendar, and Saved icons. Plenact also follows system Dynamic Type, VoiceOver, contrast, and Reduce Motion settings."
+                                """
+                                Navigation labels appear beneath the Today, Week, New, Calendar, \
+                                and Saved icons. Plenact also follows system Dynamic Type, \
+                                VoiceOver, contrast, and Reduce Motion settings.
+                                """
                             )
                         }
 
@@ -577,7 +600,12 @@ struct AccountSettingsView: View
                             LabeledContent("Online account", value: "None")
                             LabeledContent("Network access", value: "Not used")
 
-                            Text("Profile settings are separate from your Board, labels, and attachments.")
+                            Text(
+                                """
+                                Profile settings are separate from your Board, labels, and \
+                                attachments.
+                                """
+                            )
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         }
@@ -712,7 +740,11 @@ struct NewCardColorDefaultsSection: View
         footer:
         {
             Text(
-                "Give each new Card a saved color from a soft palette. The switches work independently. Existing items, Notes, and section dividers keep their colors. Change or reset an individual Card's colors in Appearance."
+                """
+                Give each new Card a saved color from a soft palette. The switches work \
+                independently. Existing items, Notes, and section dividers keep their colors. \
+                Change or reset an individual Card's colors in Appearance.
+                """
             )
         }
     }
@@ -783,7 +815,20 @@ struct TodayFocusSettingsSection: View
         footer:
         {
             Text(
-                "Focus includes items matching any selected filter. Up Next shows current or upcoming schedules today and skips ended time slots. Important and Bookmarked can also include unscheduled items. With no filters enabled, all today’s items are eligible. Keep Day Lists in time order is on by default and sorts both Day Lists and Focus by a timed start, or a timed due date when no timed start is set. Untimed and date-only items keep their manually chosen positions. Day List section boundaries stay intact. Turn it off to manually arrange timed Cards and choose a separate Focus order. Grouping uses your section headings; separate chronological Focus order uses start dates, then due dates when no start is set. The row count controls how many items fit in the preview at once, not how many match. Scroll inside Focus to reach every additional match. Section headings do not count as items; progress always counts the whole day."
+                """
+                Focus includes items matching any selected filter. Up Next shows current or \
+                upcoming schedules today and skips ended time slots. Important and Bookmarked can \
+                also include unscheduled items. With no filters enabled, all today’s items are \
+                eligible. Keep Day Lists in time order is on by default and sorts both Day Lists \
+                and Focus by a timed start, or a timed due date when no timed start is set. \
+                Untimed and date-only items keep their manually chosen positions. Day List section \
+                boundaries stay intact. Turn it off to manually arrange timed Cards and choose a \
+                separate Focus order. Grouping uses your section headings; separate chronological \
+                Focus order uses start dates, then due dates when no start is set. The row count \
+                controls how many items fit in the preview at once, not how many match. Scroll \
+                inside Focus to reach every additional match. Section headings do not count as \
+                items; progress always counts the whole day.
+                """
             )
         }
     }

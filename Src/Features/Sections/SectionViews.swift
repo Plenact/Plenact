@@ -108,11 +108,15 @@ struct DaySectionRow: View
                 }
                 label:
                 {
-                    Image(systemName: card.appearance?.sectionCollapsed == true ? "chevron.up" : "chevron.down")
+                    Image(systemName: card.appearance?.sectionCollapsed == true ? "chevron.up" :
+                        "chevron.down"
+                    )
                     .frame(width: 44, height: 44)
                 } .buttonStyle(.borderless)
                 .accessibilityLabel(
-                    card.appearance?.sectionCollapsed == true ? "Expand section" : "Collapse section")
+                    card.appearance?.sectionCollapsed == true ? "Expand section" :
+                        "Collapse section"
+                    )
             }
             if card.sectionHeading != nil || onDelete != nil
             {
@@ -174,7 +178,9 @@ struct DaySectionRow: View
                 {
                     Image(systemName: "ellipsis").frame(width: 44, height: 44)
                 }
-                .accessibilityLabel(card.sectionHeading.map { "Section options for " + $0 } ?? "Divider options")
+                .accessibilityLabel(card.sectionHeading.map { "Section options for " + $0 } ??
+                    "Divider options"
+                )
             }
         }
         .confirmationDialog("Delete divider?", isPresented: $confirmsDelete, titleVisibility: .visible)

@@ -660,7 +660,9 @@ final class AppReturnTests: XCTestCase
 
             KanbanList(id: index, title: "Day " + String(index), cards: (0..<30).map
             {
-                KanbanCard(id: index * 100 + $0, word: "Synthetic Card " + String($0), listTitle: "Day " + String(index))
+                KanbanCard(id: index * 100 + $0, word: "Synthetic Card " + String($0), listTitle:
+                    "Day "
+                 + String(index))
             })
         }
         let scene    =                                                  /* Owning window scene    */

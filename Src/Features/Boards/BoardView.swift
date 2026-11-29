@@ -471,7 +471,8 @@ struct ContentView: View
     )
     {
         let memory =    /* Owner-scoped viewport state */
-            BoardViewportMemory(owner: (viewportOwnerID ?? personalCollectionID)?.uuidString ?? "week.current", defaults: viewportDefaults)
+            BoardViewportMemory(owner: (viewportOwnerID ?? personalCollectionID)?.uuidString ??
+                "week.current", defaults: viewportDefaults)
 
         _viewportMemory = State(initialValue: memory)
         _boardScale = State(initialValue: CGFloat(memory.state.scale))
@@ -1009,7 +1010,9 @@ struct ContentView: View
                                                         Color.clear.preference(
                                                             key: BoardListCenterPreferenceKey.self,
                                                             value: [
-                                                                list.id: geometry.frame(in: .named("WeekListsViewport"))
+                                                                list.id: geometry.frame(in: .named(
+                                                                    "WeekListsViewport"
+                                                                ))
                                                                     .midX
                                                             ]
                                                         )
@@ -1328,7 +1331,11 @@ struct ContentView: View
                                         catch
                                         {
                                             DatabaseActivity.shared.report(
-                                                "Could not move the list: \(error.localizedDescription)")
+                                                """
+                                                Could not move the list: \
+                                                \(error.localizedDescription)
+                                                """
+                                                )
                                         }
                                     }
 
@@ -1393,7 +1400,11 @@ struct ContentView: View
                                         catch
                                         {
                                             DatabaseActivity.shared.report(
-                                                "Could not scroll while moving the card: \(error.localizedDescription)")
+                                                """
+                                                Could not scroll while moving the card: \
+                                                \(error.localizedDescription)
+                                                """
+                                                )
                                         }
                                     }
                                     .onDisappear
@@ -1426,7 +1437,8 @@ struct ContentView: View
                 }
             }
 
-            .modifier(ListSwipeUndoBanner(history: $swipeUndo, accessibilityID: "board.item.delete.undo",
+            .modifier(ListSwipeUndoBanner(history: $swipeUndo, accessibilityID:
+                "board.item.delete.undo",
                                           clearsWorkspaceToolbar: true, restore: restoreSwipeDeletion))
             .toolbar(.hidden, for: .navigationBar)
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect())
@@ -1789,7 +1801,10 @@ struct ContentView: View
                     else
                     {
                         DatabaseActivity.shared.report(
-                            "Could not open this Calendar card because it is no longer in the active list. Its retained content has not been changed."
+                            """
+                            Could not open this Calendar card because it is no longer in the \
+                            active list. Its retained content has not been changed.
+                            """
                         )
                         return
                     }

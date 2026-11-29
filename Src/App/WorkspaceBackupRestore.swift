@@ -58,7 +58,11 @@ extension AppRootView
 
             workspaceNotice = undoingNativeRestore
                 ? "The workspace from before the test restore is back."
-                : "Local backup restored. Compare your Week and personal Lists. This was a source recovery test; cloud synchronization is still off."
+                :
+                    """
+                    Local backup restored. Compare your Week and personal Lists. This was a source \
+                    recovery test; cloud synchronization is still off.
+                    """
 
             #endif
         }

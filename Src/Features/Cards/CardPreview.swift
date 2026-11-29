@@ -68,7 +68,9 @@ struct CardVisualCompletion: ViewModifier
             }
             .buttonStyle(.plain)
             .disabled(card.isEditingLocked)
-            .accessibilityLabel(card.isTitleChecked ? "Mark \(card.word) unfinished" : "Mark \(card.word) complete")
+            .accessibilityLabel(card.isTitleChecked ? "Mark \(card.word) unfinished" :
+                "Mark \(card.word) complete"
+            )
             .accessibilityValue(card.isTitleChecked ? "Completed" : "Not completed")
             .accessibilityIdentifier("card.visualCompletion")
         }
@@ -353,14 +355,18 @@ struct KanbanCardView: View
                                 }
                                 label:
                                 {
-                                    Image(systemName: card.isTitleChecked ? "checkmark.square.fill" : "square")
+                                    Image(systemName: card.isTitleChecked ? "checkmark.square.fill" :
+                                        "square"
+                                    )
                                     .font(.headline)
                                     .foregroundStyle(card.isTitleChecked ? .green : .secondary)
                                     .frame(width: 44, height: 44)
                                 }
 
                                 .buttonStyle(.plain)
-                                .accessibilityLabel(card.isTitleChecked ? "Uncheck card title" : "Check card title")
+                                .accessibilityLabel(card.isTitleChecked ? "Uncheck card title" :
+                                    "Check card title"
+                                )
                                 .disabled(card.isEditingLocked)
                             }
 
@@ -722,7 +728,9 @@ struct KanbanCardView: View
 
         if displaySettings.showChecklistProgress && (!compactCards || !card.checklists.isEmpty)
         {
-            Label("\(card.completedChecklistItems)/\(card.checklistItems.count)", systemImage: "checklist")
+            Label("\(card.completedChecklistItems)/\(card.checklistItems.count)", systemImage:
+                "checklist"
+            )
         }
 
 
@@ -829,7 +837,9 @@ struct SingleListNoteRow: View
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(
-                        card.isTitleChecked ? "Mark \(card.word) unfinished" : "Mark \(card.word) complete")
+                        card.isTitleChecked ? "Mark \(card.word) unfinished" :
+                            "Mark \(card.word) complete"
+                        )
                 }
 
                 VStack(alignment: .leading, spacing: 5)

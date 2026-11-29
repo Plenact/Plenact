@@ -148,6 +148,12 @@ for case let file as URL in paths where file.pathExtension == "swift"
 }
 
 let output =    /* Operation output */
-    try JSONSerialization.data(withJSONObject: inventory.sorted { ($0["file"] as! String) < ($1["file"] as! String) }, options: [.sortedKeys])
+    try JSONSerialization.data(
+        withJSONObject: inventory.sorted
+        {
+            ($0["file"] as! String) < ($1["file"] as! String)
+        },
+        options: [.sortedKeys]
+    )
 
 FileHandle.standardOutput.write(output)

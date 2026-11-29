@@ -34,7 +34,9 @@ extension MigrationStudioTests
             backup, url in
 
             let preview   =                                                                     /* Prepared content preview    */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                     /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             var candidate =                                                                     /* Candidate under validation  */
@@ -111,8 +113,12 @@ extension MigrationStudioTests
                     calendar.currentWeekKey = newWeek.startKey
 
                     try PlanningCalendarStore.save(calendar, to: defaults)
-                    defaults.set(try JSONEncoder().encode(newWeek.collection.lists), forKey: "Plenact.Board.v1")
-                    defaults.set(newWeek.collection.savedCardIDs.sorted(), forKey: "Plenact.SavedCardIDs.v1")
+                    defaults.set(try JSONEncoder().encode(newWeek.collection.lists), forKey:
+                        "Plenact.Board.v1"
+                    )
+                    defaults.set(newWeek.collection.savedCardIDs.sorted(), forKey:
+                        "Plenact.SavedCardIDs.v1"
+                    )
 
                     pins = [WorkspaceListReference(ownerID: newWeek.id, listID: newWeek.collection.lists[0].id),
                         personalPin, weekPins[0]]
@@ -130,7 +136,8 @@ extension MigrationStudioTests
                 let bytes    =                                                  /* Serialized or original bytes    */
                     try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: exported)
 
-                XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: PortableEditedExport.prepare(frozen)))
+                XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                    "PortableTestPackage/Assembly.json", in: PortableEditedExport.prepare(frozen)))
                 XCTAssertEqual(runtime, try PortableRuntimeEvidence.capture(root: root))
                 XCTAssertTrue(NSDictionary(dictionary: source).isEqual(to: try XCTUnwrap(defaults.persistentDomain(forName: domain))))
                 XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: frozen.files),
@@ -180,7 +187,9 @@ extension MigrationStudioTests
                             .isEqual(to: ["value": priorBase[$0] ?? NSNull()])
                     }
 
-                    XCTAssertTrue(changedGroups.isEmpty, "Unexpected changed groups: " + changedGroups.sorted().joined(separator: ", "))
+                    XCTAssertTrue(changedGroups.isEmpty, "Unexpected changed groups: " + changedGroups.sorted().joined(separator:
+                        ", "
+                    ))
 
                     let retained =                                                                      /* State retained for recovery */
                         try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files:
@@ -201,7 +210,8 @@ extension MigrationStudioTests
 
                 try fresh.stage(at: freshStage)
                 try fresh.install(from: freshStage, root: root, defaults: defaults, domain: domain)
-                XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in:
+                XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                    "PortableTestPackage/Assembly.json", in:
                     PortableEditedExport.prepare(LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root))))
 
                 candidate = fresh
@@ -265,14 +275,17 @@ extension MigrationStudioTests
             }
 
             let wrappers  =                                                             /* Package file wrappers   */
-                try XCTUnwrap(output?.fileWrappers?["PortableTestPackage"]?.fileWrappers?["Originals"]?.fileWrappers)
+                try XCTUnwrap(output?.fileWrappers?["PortableTestPackage"]?.fileWrappers?[
+                    "Originals"]?.fileWrappers)
             let originals =                                                             /* Retained original files */
                 try Dictionary(uniqueKeysWithValues: wrappers.map { name, file in
 
                 ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
             })
             let blobs =         /* Verified original file blobs */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             blobs.name = "ShortcutsPackage-Blobs.json"
             blobs.lifetime = .keepAlways

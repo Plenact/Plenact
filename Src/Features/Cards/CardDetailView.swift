@@ -374,6 +374,7 @@ struct CardDetailView: View
 
     @Environment(\.dismiss) var dismiss                 /* Dismiss action for the card detail view                    */
     @State var richTextFocusedField: EditableField?     // UIKit editors retain focus independently of SwiftUI text fields
+    @State var pastDayCompletion: PastDayCompletionRequest?
     @State var editingHeaderField:   EditableField?     /* Editing header field                                       */
     @FocusState var focusedField:    EditableField?     /* current focused editable field within the card detail view */
 
@@ -1903,6 +1904,22 @@ struct CardDetailView: View
             message:
             {
                 Text(attachmentNoticeMessage)
+            }
+
+            .alert("Mark this past-day task complete?", isPresented: Binding(
+                get: { pastDayCompletion != nil },
+                set: { if !$0 { pastDayCompletion = nil } }), presenting: pastDayCompletion)
+            {
+                request in
+                Button("Mark Complete") { confirmPastDayCompletion(request) }
+                Button("Cancel", role: .cancel) { pastDayCompletion = nil }
+            }
+            message:
+            {
+                request in
+                Text(PastDayCompletion.message(
+                    day: request.day,
+                    calendar: checklistTypePlanningAccess?.document.calendar ?? .current))
             }
 
             .alert(

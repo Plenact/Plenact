@@ -1105,15 +1105,36 @@ extension CardDetailView
     ///
     /// @post       Other working card fields are preserved
     ///
-    func toggleCardTitle()
+    private var completionDay: Date?
     {
-        let nextChecked = !titleChecked         /* Inverted title completion state */
-
-        titleChecked = nextChecked
-
-        syncCardState(titleChecked: nextChecked)
+        relocatedCard == nil ? listedOnDate : relocatedCard?.day
     }
 
+    func toggleCardTitle()
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
+        if PastDayCompletion.needsConfirmation(
+            day: completionDay, completed: titleChecked, now: .now,
+            calendar: checklistTypePlanningAccess?.document.calendar ?? .current),
+           let day = completionDay
+        {
+            pastDayCompletion = PastDayCompletionRequest(cardID: recordID, listID: nil, day: day)
+            return
+        }
+        let previous = titleChecked
+        titleChecked.toggle()
+        if !syncCardState(titleChecked: titleChecked) { titleChecked = previous }
+    }
+
+    func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
+    {
+        pastDayCompletion = nil
+        guard request.cardID == recordID, request.day == completionDay,
+              !hasDeletedCard, !hasMovedCard, !isEditingLocked, !titleChecked
+        else { return }
+        titleChecked = true
+        if !syncCardState(titleChecked: true) { titleChecked = false }
+    }
 
     ///
     /// @fcn        CardDetailView.toggleSavedCard()

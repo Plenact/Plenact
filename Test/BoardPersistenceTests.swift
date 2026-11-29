@@ -382,8 +382,9 @@ extension PlenactBoardDocumentTests
             "Start date",
             "Due date"])
         XCTAssertEqual(
-            card.scheduleBadges(on: nil, calendar: calendar).map(\.value), [card.dueDateLabel],
-            "Undated Library previews retain their existing date display")
+            card.scheduleBadges(on: nil, calendar: calendar).map(\.value),
+            [card.startDateLabel, card.dueDateLabel],
+            "Undated Library previews retain both assigned dates")
 
         card.dueDate = tomorrow
 

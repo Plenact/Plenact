@@ -1003,23 +1003,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     ///
     /// @return     ([CardScheduleBadge]) applicable start and due badges for the represented list date
     ///
-    /// @note       Presentation-only schedule labels for a card in a dated Day or Week list
+    /// @note       Presentation-only schedule labels for dated and undated List previews
     ///
     func scheduleBadges(on listDate: Date?, calendar: Calendar = .current) -> [CardScheduleBadge]
     {
         guard showsDueDateInList else
         {
             return []
-        }
-
-        guard listDate != nil else
-        {
-            guard let badge = dueDateBadge(on: nil, calendar: calendar) else
-            {
-                return []
-            }
-
-            return [CardScheduleBadge(title: "", value: badge.label, systemImage: badge.systemImage)]
         }
 
         var entries: [(title: String, date: Date, kind: CardDateKind)] =        /* Entries being processed */

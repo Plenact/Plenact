@@ -121,6 +121,7 @@ struct TodayListDetailView: View
     @State private var dayBottomSafeInset: CGFloat = 0
     @State private var cardViewport:     CGRect        = .zero                          /* Card viewport                                     */
 
+    @State private var pastDayCompletion: PastDayCompletionRequest?
     @State private var swipeUndo = ListSwipeUndo()
     @GestureState private var swipeOffset: (id: Int, x: CGFloat)?
     @State private var slidingOutCardID: Int?
@@ -1405,6 +1406,20 @@ struct TodayListDetailView: View
                                 .disabled(planningCalendarAccess == nil && onSelectDay == nil)
                                 .accessibilityHint("Choose the day displayed in this view")
                                 .accessibilityIdentifier("day.dateSelector")
+                                TimelineView(.everyMinute)
+                                {
+                                    context in
+                                    if DayReviewLanguage(
+                                        day: representedDate, now: context.date,
+                                        calendar: planningCalendarAccess?.document.calendar ?? .current
+                                    ).isPast
+                                    {
+                                        Label("Past day", systemImage: "clock.arrow.circlepath")
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(.white.opacity(0.85))
+                                            .accessibilityIdentifier("day.pastDay")
+                                    }
+                                }
                             }
                             else if let subtitle = focusedList?.subtitle, !subtitle.isEmpty
                             {
@@ -1640,6 +1655,20 @@ struct TodayListDetailView: View
                 focusedList?.appearance?.studioCardSurface ?? effectiveBoardAppearance.studioCardSurface)
             .environment(\.inheritedSubtitleItalic,
                 effectiveBoardAppearance.resolvedSubtitleItalic(list: focusedList?.appearance))
+            .alert("Mark this past-day task complete?", isPresented: Binding(
+                get: { pastDayCompletion != nil },
+                set: { if !$0 { pastDayCompletion = nil } }), presenting: pastDayCompletion)
+            {
+                request in
+                Button("Mark Complete") { confirmPastDayCompletion(request) }
+                Button("Cancel", role: .cancel) { pastDayCompletion = nil }
+            }
+            message:
+            {
+                request in
+                Text(PastDayCompletion.message(
+                    day: request.day, calendar: planningCalendarAccess?.document.calendar ?? .current))
+            }
             .onChange(of: labelLibrary)
             {
                 _, updatedLibrary in
@@ -1753,7 +1782,29 @@ struct TodayListDetailView: View
             return
         }
 
+        if PastDayCompletion.needsConfirmation(
+            day: representedDate, completed: lists[listIndex].cards[cardIndex].isTitleChecked,
+            now: .now, calendar: planningCalendarAccess?.document.calendar ?? .current),
+           let day = representedDate
+        {
+            pastDayCompletion = PastDayCompletionRequest(cardID: cardID, listID: listID, day: day)
+            return
+        }
         lists[listIndex].cards[cardIndex].isTitleChecked.toggle()
+    }
+
+    private func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
+    {
+        pastDayCompletion = nil
+        guard request.listID == listID, request.day == representedDate,
+              let owner = lists.firstIndex(where: { $0.id == listID }),
+              let index = lists[owner].cards.firstIndex(where: { $0.id == request.cardID }),
+              !lists[owner].cards[index].isEditingLocked,
+              !lists[owner].cards[index].isSectionDivider,
+              !lists[owner].cards[index].isTitleChecked
+        else { return }
+        // Set true rather than toggle: a concurrent completion must never be undone by confirmation.
+        lists[owner].cards[index].isTitleChecked = true
     }
 
 

@@ -468,7 +468,7 @@ extension ContentView
             return nil
         }
 
-        return PlanningDate.date(key)
+        return PlanningDate.date(key, calendar: document.calendar)
     }
 
 
@@ -1271,12 +1271,28 @@ extension ContentView
             return
         }
 
-        var updatedCard = updatedList.cards[cardIndex]          /* Mutable card copy */
-
+        var updatedCard = updatedList.cards[cardIndex]
+        let day = dayDate(for: updatedList.id)
+        if PastDayCompletion.needsConfirmation(
+            day: day, completed: updatedCard.isTitleChecked, now: .now,
+            calendar: planningCalendarAccess?.document.calendar ?? .current), let day
+        {
+            pastDayCompletion = PastDayCompletionRequest(
+                cardID: cardID, listID: updatedList.id, day: day)
+            return
+        }
         updatedCard.isTitleChecked.toggle()
 
         updatedList.cards[cardIndex] = updatedCard
         lists[listIndex] = updatedList
+    }
+
+
+    func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
+    {
+        pastDayCompletion = nil
+        let day = request.listID.flatMap { dayDate(for: $0) }
+        PastDayCompletion.complete(request, in: &lists, representedDay: day)
     }
 
 

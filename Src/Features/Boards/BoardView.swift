@@ -242,6 +242,7 @@ struct ContentView: View
         return PlanningDate.date(week.startKey) ?? .now
     }
 
+    @State var pastDayCompletion: PastDayCompletionRequest?
     @State var showsSharedSearch = false                                /* Shared Search visibility                  */
     @State var showsWeekSelector = false                                /* Week Selector visibility                  */
     @State var showsCalendar     = false                                /* Calendar sheet presentation state         */
@@ -1510,6 +1511,20 @@ struct ContentView: View
             {
                 swipeUndo.expire()
                 persistViewport()
+            }
+            .alert("Mark this past-day task complete?", isPresented: Binding(
+                get: { pastDayCompletion != nil },
+                set: { if !$0 { pastDayCompletion = nil } }), presenting: pastDayCompletion)
+            {
+                request in
+                Button("Mark Complete") { confirmPastDayCompletion(request) }
+                Button("Cancel", role: .cancel) { pastDayCompletion = nil }
+            }
+            message:
+            {
+                request in
+                Text(PastDayCompletion.message(
+                    day: request.day, calendar: planningCalendarAccess?.document.calendar ?? .current))
             }
             .onChange(of: navigationPath.count)
             {

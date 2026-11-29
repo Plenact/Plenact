@@ -316,15 +316,34 @@ extension PlenactBoardDocumentTests
         }
 
         for (name, items, scheme) in [
-            ("populated", cards, ColorScheme.light), ("empty", [], .light), ("dark", cards, .dark)
+            ("populated", cards, ColorScheme.light), ("empty", [], .light), ("dark", cards, .dark),
+            ("past", cards, .light), ("past-empty", [], .light), ("past-large", cards, .dark)
         ]
         {
+            let renderedItems = items.map
+            {
+                source in
+                var card = source
+                if name.hasPrefix("past")
+                {
+                    card.startDate = source.startDate.flatMap
+                        { calendar.date(byAdding: .day, value: -1, to: $0) }
+                    card.dueDate = source.dueDate.flatMap
+                        { calendar.date(byAdding: .day, value: -1, to: $0) }
+                }
+                return card
+            }
             let host = UIHostingController(     /* Synthetic SwiftUI host */
                 rootView: ScrollView
                 {
-                    DayScheduleOverview(cards: items, labels: LabelLibrary.starter.includingDayAreas, day: day).padding(
-                        16)
-                } .preferredColorScheme(scheme))
+                    DayScheduleOverview(
+                        cards: renderedItems, labels: LabelLibrary.starter.includingDayAreas,
+                        day: name.hasPrefix("past")
+                            ? calendar.date(byAdding: .day, value: -1, to: day)! : day)
+                        .padding(16)
+                }
+                .environment(\.dynamicTypeSize, name == "past-large" ? .accessibility3 : .large)
+                .preferredColorScheme(scheme))
 
             window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
             window.rootViewController = host;
@@ -2567,5 +2586,91 @@ extension PlenactBoardDocumentTests
         let player = try AVAudioPlayer(data: TodaySloganMelody.phrase())
         XCTAssertEqual(player.duration, 6, accuracy: 0.01)
         XCTAssertEqual(player.numberOfChannels, 1)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testPastDayLanguageUsesLocalDayAndNeverAssumesTaskCompletion() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let now = try XCTUnwrap(calendar.date(
+            from: DateComponents(year: 2026, month: 11, day: 29, hour: 0, minute: 5)))
+        let saturday = try XCTUnwrap(calendar.date(byAdding: .minute, value: -10, to: now))
+        let past = DayReviewLanguage(day: saturday, now: now, calendar: calendar)
+        XCTAssertTrue(past.isPast)
+        XCTAssertFalse(past.isToday)
+        XCTAssertEqual(past.heading, "Saturday at a glance")
+        XCTAssertEqual(past.planTitle, "View Saturday’s plan")
+        XCTAssertEqual(past.completion(completed: 2, total: 6), "Completed 2 of 6 tasks")
+        XCTAssertEqual(past.completion(completed: 0, total: 0), "Completed 0 of 0 tasks")
+        let today = DayReviewLanguage(day: now.addingTimeInterval(3600), now: now, calendar: calendar)
+        XCTAssertFalse(today.isPast)
+        XCTAssertTrue(today.isToday)
+        XCTAssertEqual(today.heading, "The day you’re shaping")
+        XCTAssertEqual(today.planTitle, "Open today’s plan")
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: now))
+        let future = DayReviewLanguage(day: tomorrow, now: now, calendar: calendar)
+        XCTAssertFalse(future.isPast)
+        XCTAssertFalse(future.isToday)
+        XCTAssertEqual(future.heading, "Your day at a glance")
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testPastDayCompletionConfirmationUsesListDayAndOnlyNewCompletions() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let now = try XCTUnwrap(calendar.date(
+            from: DateComponents(year: 2026, month: 11, day: 29, hour: 0, minute: 1)))
+        let yesterday = now.addingTimeInterval(-120)
+        XCTAssertTrue(PastDayCompletion.needsConfirmation(
+            day: yesterday, completed: false, now: now, calendar: calendar))
+        XCTAssertFalse(PastDayCompletion.needsConfirmation(
+            day: yesterday, completed: true, now: now, calendar: calendar))
+        for day in [nil, now, now.addingTimeInterval(3600),
+                    calendar.date(byAdding: .day, value: 1, to: now)]
+        {
+            XCTAssertFalse(PastDayCompletion.needsConfirmation(
+                day: day, completed: false, now: now, calendar: calendar))
+        }
+        let message = PastDayCompletion.message(day: yesterday, calendar: calendar)
+        XCTAssertTrue(message.contains("Saturday"))
+        XCTAssertTrue(message.contains("28"))
+        XCTAssertTrue(message.contains("2026"))
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testWeekPastDayConfirmationResolvesOwnerAndDoesNotToggleNewerCompletion() throws
+    {
+        let day = try XCTUnwrap(PlanningDate.date("2026-11-28"))
+        var card = KanbanCard(id: 1, word: "Past task", listTitle: "Saturday")
+        card.isTitleChecked = false
+        var lists = [KanbanList(id: 10, title: "Saturday", cards: [card]),
+                     KanbanList(id: 20, title: "Sunday", cards: [card])]
+        let request = PastDayCompletionRequest(cardID: 1, listID: 10, day: day)
+        lists.reverse()
+        PastDayCompletion.complete(request, in: &lists, representedDay: day)
+        XCTAssertTrue(try XCTUnwrap(lists.first { $0.id == 10 }).cards[0].isTitleChecked)
+        XCTAssertFalse(try XCTUnwrap(lists.first { $0.id == 20 }).cards[0].isTitleChecked)
+        PastDayCompletion.complete(request, in: &lists, representedDay: day)
+        XCTAssertTrue(try XCTUnwrap(lists.first { $0.id == 10 }).cards[0].isTitleChecked)
+        lists[1].cards[0].isTitleChecked = false
+        PastDayCompletion.complete(request, in: &lists, representedDay: nil)
+        XCTAssertFalse(lists[1].cards[0].isTitleChecked)
+        lists[1].cards[0].isEditingLocked = true
+        PastDayCompletion.complete(request, in: &lists, representedDay: day)
+        XCTAssertFalse(lists[1].cards[0].isTitleChecked)
+        lists.removeAll { $0.id == 10 }
+        PastDayCompletion.complete(request, in: &lists, representedDay: day)
+        XCTAssertFalse(lists[0].cards[0].isTitleChecked)
     }
 }

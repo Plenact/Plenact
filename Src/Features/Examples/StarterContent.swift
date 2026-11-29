@@ -355,7 +355,7 @@ enum SampleData
         }
 
 
-        return initializedLists
+        return BuiltInCardSubtitles.lists(initializedLists)
     }()
 }
 
@@ -664,5 +664,111 @@ enum DefaultListTutorial
         }
 
         return collection
+    }
+}
+
+
+/// Authored seed-only copy. Never used by ordinary Card creation or saved workspace loading.
+enum BuiltInCardSubtitles
+{
+    static let authored: [String: String] = [
+        "Wake": "A gentle start to a fresh day",
+        "Morning Starbucks Pow-wow": "Coffee, conversation, and a little direction",
+        "Gym": "Move your body, clear your mind",
+        "Work": "Bring your attention to what matters",
+        "Church": "Make room for faith and community",
+        "Car Wash": "A fresh start for the road ahead",
+        "Sleep": "Wind down and give yourself time to recharge",
+        "Review the week ahead": "See the bigger picture before you begin",
+        "Set three priorities": "Choose a few things worth your attention",
+        "Prepare for focused work": "Clear a little space for your next task",
+        "Laundry session": "A small reset for the clothes you live in",
+        "Take a movement break": "Step away, stretch, and return refreshed",
+        "Evening reset": "Close the day with a little breathing room",
+        "Review today's schedule": "Find a rhythm that leaves room for you",
+        "Focus session": "One task, a clear intention, fewer distractions",
+        "Reply to important messages": "Give the conversations that matter a little care",
+        "Plan groceries": "A thoughtful list for the meals ahead",
+        "Capture a new idea": "Give a passing thought a place to grow",
+        "Prepare for tomorrow": "Make the next morning a little easier",
+        "Midweek check-in": "Notice what is working and adjust with care",
+        "Project work session": "Move one meaningful piece forward",
+        "Review daily finances": "A little clarity for everyday decisions",
+        "Reset the home space": "Make your surroundings feel a little lighter",
+        "Take a walk": "Fresh air and a change of perspective",
+        "Review recent notes": "Reconnect with the ideas you have collected",
+        "Choose today's focus": "Start with the thing that matters most",
+        "Deep work block": "Protect a little uninterrupted thinking time",
+        "Make an important call": "Make space for a useful conversation",
+        "Complete errands": "Gather the small stops into one simple plan",
+        "Make time for creativity": "Follow an idea without rushing the result",
+        "Evening review": "Notice the progress, then let the day rest",
+        "Close weekly priorities": "Bring a few important things to a good stopping point",
+        "Finish the current task": "A little follow-through before the next beginning",
+        "Tidy the workspace": "Leave a clear place for your next idea",
+        "Complete personal admin": "Give life's practical details a little attention",
+        "Plan the weekend": "Leave room for both plans and possibility",
+        "Weekly reflection": "Keep what helped and learn from what changed",
+        "Plan a slower morning": "Begin with a little less hurry",
+        "Work on a home project": "Make one corner of everyday life a little better",
+        "Laundry and linens": "Fresh essentials for the week ahead",
+        "Spend time outdoors": "Step outside and let your perspective widen",
+        "Connect with someone": "A small moment of attention can mean a lot",
+        "Prepare for Sunday": "Make a little room for a quieter day",
+        "Review the upcoming calendar": "Look ahead with curiosity and a little intention",
+        "Plan Monday priorities": "Give the new week a clear starting point",
+        "Prepare meals": "A little care now for easier days ahead",
+        "Rest and recharge": "Time to recover is part of making progress",
+        "Capture notes and ideas": "Keep the thoughts you want to return to",
+        "Enjoy a slower start": "Let the morning unfold at your own pace",
+        "Explore something new": "Follow your curiosity a little further",
+        "Make room to rest": "You do not have to fill every moment"
+    ]
+
+    static func lists(_ source: [KanbanList]) -> [KanbanList]
+    {
+        source.map
+        {
+            source in
+            var list = source
+            list.cards = list.cards.map { enriched($0) }
+            return list
+        }
+    }
+
+    static func collection(_ source: PersonalCollection) -> PersonalCollection
+    {
+        var result = source
+        result.lists = lists(result.lists)
+        return result
+    }
+
+    static func enriched(_ source: KanbanCard) -> KanbanCard
+    {
+        guard !source.isSectionDivider else { return source }
+        let existing = source.subtitleOverride?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard existing.isEmpty || existing == "Example" else { return source }
+        var card = source
+        if let subtitle = authored[card.word]
+        {
+            card.subtitleOverride = subtitle
+        }
+        else
+        {
+            let body = card.descriptionOverride?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let sentence = String(body.split(separator: "\n").first ?? "")
+                .components(separatedBy: ". ").first ?? ""
+            if !sentence.isEmpty && sentence.count <= 100 && !sentence.hasPrefix("An example")
+            {
+                card.subtitleOverride = sentence
+            }
+            else
+            {
+                card.subtitleOverride = card.listTitle + " · Make this idea your own"
+            }
+        }
+        return card
     }
 }

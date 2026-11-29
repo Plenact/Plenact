@@ -374,6 +374,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         template.id = jmrID
 
         template.collection.lists = addingMorningDividers(to: template.collection.lists)
+        template.collection = BuiltInCardSubtitles.collection(template.collection)
         return template.demonstratingFocus()
     }()
     /// Insert an unnamed divider after the morning planning Card in each bundled routine day.
@@ -543,6 +544,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
 
             template.id = id
 
+            template.collection = BuiltInCardSubtitles.collection(template.collection)
             return template.demonstratingFocus()
         }
     }()
@@ -580,8 +582,14 @@ struct PlanningRoutineLibrary: Codable, Equatable
         vacation.weekdays = [2: 0]
 
         return Self(
-            templates: [work.demonstratingFocus(), vacation.demonstratingFocus(), jmr] + sectionExamples,
-            defaultWeekID: jmrID, bundledRoutineRevision: 7)
+            templates: ([work.demonstratingFocus(), vacation.demonstratingFocus(), jmr] + sectionExamples)
+                .map
+                {
+                    var template = $0
+                    template.collection = BuiltInCardSubtitles.collection(template.collection)
+                    return template
+                },
+            defaultWeekID: jmrID, bundledRoutineRevision: 8)
     }()
 }
 
@@ -612,7 +620,7 @@ enum PlanningRoutineStore
     ///
     static func validate(_ value: PlanningRoutineLibrary) throws
     {
-        guard value.version == 1, (0 ... 7).contains(value.bundledRoutineRevision ?? 0),
+        guard value.version == 1, (0 ... 8).contains(value.bundledRoutineRevision ?? 0),
         Set(value.templates.map(\.id)).count == value.templates.count,
         value.defaultWeekID == nil
         || value.templates.contains(where:
@@ -806,6 +814,34 @@ enum PlanningRoutineStore
                 result.templates[index] = PlanningRoutineLibrary.updateRoutineIconsAndSleep(result.templates[index])
             }
             result.bundledRoutineRevision = 7
+        }
+
+        if (result.bundledRoutineRevision ?? 0) < 8
+        {
+            // Seed-only repair in memory; custom copy and scheduled workspace Cards stay intact.
+            let seeds = PlanningRoutineLibrary.seeded.templates
+            for index in result.templates.indices
+            {
+                guard let seed = seeds.first(where:
+                    { $0.id == result.templates[index].id && $0.name == result.templates[index].name })
+                else { continue }
+                let subtitles = Dictionary(grouping: seed.collection.lists.flatMap(\.cards), by: \.word)
+                for listIndex in result.templates[index].collection.lists.indices
+                {
+                    for cardIndex in result.templates[index].collection.lists[listIndex].cards.indices
+                    {
+                        let card = result.templates[index].collection.lists[listIndex].cards[cardIndex]
+                        guard !card.isSectionDivider,
+                              (card.subtitleOverride ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                                .isEmpty,
+                              let subtitle = subtitles[card.word]?.first?.subtitleOverride
+                        else { continue }
+                        result.templates[index].collection.lists[listIndex]
+                            .cards[cardIndex].subtitleOverride = subtitle
+                    }
+                }
+            }
+            result.bundledRoutineRevision = 8
         }
 
         return result

@@ -1295,3 +1295,69 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(Calendar.current.isDate(saved, inSameDayAs: selected))
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testCreationFormsFocusTitlesWithoutReplacingDraftText() async throws
+    {
+        func descendants(_ view: UIView) -> [UIView]
+        {
+            [view] + view.subviews.flatMap(descendants)
+        }
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.rootViewController = nil
+            window.isHidden = true
+            previousWindow?.makeKeyAndVisible()
+        }
+        let lists = [KanbanList(id: 7, title: "Ideas", cards: [])]
+        let forms: [(String, AnyView, String?)] = [
+            ("Card", AnyView(QuickNoteComposer(
+                lists: .constant(lists), initialListID: 7, initialTitle: "Retained card draft",
+                initialPresentation: .card, onSave: { _, _, _, _, _, _ in })),
+             "Retained card draft"),
+            ("Note", AnyView(QuickNoteComposer(
+                lists: .constant(lists), initialListID: 7, initialTitle: "Retained note draft",
+                initialPresentation: .note, onSave: { _, _, _, _, _, _ in })),
+             "Retained note draft"),
+            ("List", AnyView(PersonalCollectionSettingsView(
+                collection: PersonalCollection(title: "New List", kind: .list), isNew: true,
+                onSave: { _ in })), "New List"),
+            ("Board", AnyView(PersonalCollectionSettingsView(
+                collection: PersonalCollection(title: "New Board", kind: .board), isNew: true,
+                onSave: { _ in })), "New Board"),
+            ("Priority", AnyView(NewDailyPriorityView(onCreate: { _ in })), ""),
+            ("Existing collection", AnyView(PersonalCollectionSettingsView(
+                collection: PersonalCollection(title: "Existing", kind: .list), isNew: false,
+                onSave: { _ in })), nil)
+        ]
+        for (name, form, expectedTitle) in forms
+        {
+            window.rootViewController = nil
+            let host = UIHostingController(rootView: form)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(700))
+            let responder = descendants(host.view).first(where: \.isFirstResponder)
+            guard let expectedTitle else
+            {
+                XCTAssertNil(responder, "Editing an existing collection must not raise its keyboard")
+                continue
+            }
+            let input = try XCTUnwrap(responder as? (UIView & UITextInput), name)
+            let text = input.textRange(from: input.beginningOfDocument, to: input.endOfDocument)
+            XCTAssertEqual(text.flatMap { input.text(in: $0) }, expectedTitle, name)
+            let selection = try XCTUnwrap(input.selectedTextRange, name)
+            XCTAssertEqual(input.offset(from: selection.start, to: selection.end), 0, name)
+            XCTAssertEqual(input.offset(from: selection.end, to: input.endOfDocument), 0, name)
+        }
+    }
+}

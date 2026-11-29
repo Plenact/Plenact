@@ -793,6 +793,7 @@ struct FullMonthExample: Sendable
                 week.collection.savedCardIDs.insert(bookmark.id)
             }
 
+            week.collection = BuiltInCardSubtitles.collection(week.collection)
             document.upsert(week)
         }
 

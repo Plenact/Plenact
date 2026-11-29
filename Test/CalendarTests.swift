@@ -735,7 +735,7 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems
     /// @brief      Verify that library Plate Ranks Urgency And Excludes Completed Archived And Undated Items
     /// @details    Exercises `PlanningDate.date`, `LibraryPlateSelection.items`, `selected.map`. Checks
-    ///             `XCTAssertEqual(selected.map(\.card.id), [4, 3, 2, 1])`; `XCTAssertEqual(selected.map(\.rank), [0,
+    ///             `XCTAssertEqual(selected.map(\.card.id), [3, 2, 1])`; `XCTAssertEqual(selected.map(\.rank), [0,
     ///             1, 2, 3])`.
     ///
     /// @return     (Void) no return value
@@ -812,11 +812,11 @@ extension PlenactBoardDocumentTests
         let selected =                                                                  /* Current selection                */
             LibraryPlateSelection.items(in: [collection], important: marked, now: now)
 
-        XCTAssertEqual(selected.map(\.card.id), [4, 3, 2, 1])
-        XCTAssertEqual(selected.map(\.rank), [0, 1, 2, 3])
+        XCTAssertEqual(selected.map(\.card.id), [3, 2, 1])
+        XCTAssertEqual(selected.map(\.rank), [1, 2, 3])
         collection.lists[0].cards.append(task(9, -2))
         XCTAssertEqual(
-            LibraryPlateSelection.items(in: [collection], important: marked, now: now).map(\.card.id), [9, 4, 3, 2])
+            LibraryPlateSelection.items(in: [collection], important: marked, now: now).map(\.card.id), [3, 2, 1])
 
         collection.lists[0].isArchived = true
 
@@ -1677,5 +1677,126 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(existingResult.dayList.id, result.dayList.id)
         XCTAssertEqual(existingResult.lists, result.lists)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit() throws
+    {
+        let now = try XCTUnwrap(PlanningDate.date("2026-11-29"))
+        var week = PersonalCollection(title: "Week", kind: .board)
+        var library = PersonalCollection(title: "Personal notes", kind: .list)
+        week.lists[0].cards = (0..<7).map
+        {
+            id in
+            var card = KanbanCard(id: id, word: "Week \(id)", listTitle: "Week", dueDate: now)
+            card.isTitleChecked = false
+            return card
+        }
+        library.lists[0].cards = (0..<7).map
+        {
+            id in
+            var note = KanbanCard(id: id, word: "Note \(id)", listTitle: "Personal notes")
+            note.presentation = .note
+            note.isTitleChecked = false
+            return note
+        }
+        let important = library.lists[0].cards.map
+        {
+            LibraryRecentItem(collectionID: library.id, cardID: $0.id)
+        }
+        let results = LibraryPlateSelection.items(
+            in: [week, library], important: important, now: now, limit: 10)
+        XCTAssertEqual(results.count, 10)
+        XCTAssertEqual(results.filter { $0.collection.id == week.id }.count, 7)
+        XCTAssertEqual(results.filter { $0.card.presentation == .note }.count, 3)
+        XCTAssertEqual(Set(results.map(\.id)).count, 10)
+        XCTAssertEqual(results.map(\.rank), [1, 1, 1, 1, 1, 1, 1, 3, 3, 3])
+        library.isArchived = true
+        XCTAssertEqual(LibraryPlateSelection.items(
+            in: [week, library], important: important, now: now, limit: 10).count, 7)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testComingSoonUsesEarlierStartOrEndAndListsEachItemOnce() throws
+    {
+        let day = try XCTUnwrap(PlanningDate.date("2026-11-29"))
+        let now = Calendar.current.startOfDay(for: day).addingTimeInterval(12 * 3600)
+        var owner = PersonalCollection(title: "Schedule", kind: .list)
+        let dates: [(Double?, Double?)] = [(-3600, 3600), (3600, 7200),
+                                          (7200, 3600), (nil, 3600), (3600, nil)]
+        owner.lists[0].cards = dates.enumerated().map
+        {
+            index, dates in
+            var card = KanbanCard(id: index, word: "Item \(index)", listTitle: "Schedule")
+            card.isTitleChecked = false
+            card.startDate = dates.0.map { now.addingTimeInterval($0) }
+            card.dueDate = dates.1.map { now.addingTimeInterval($0) }
+            card.startDateKind = .dateAndTime
+            card.dueDateKind = .dateAndTime
+            if index == 4 { card.presentation = .note }
+            return card
+        }
+        let items = LibraryPlateSelection.items(
+            in: [owner], important: [], now: now, limit: 10)
+        XCTAssertEqual(items.count, 5)
+        XCTAssertEqual(Set(items.map(\.id)).count, 5)
+        for item in items
+        {
+            let dates = [item.card.startDate, item.card.dueDate].compactMap { $0 }
+            XCTAssertEqual(item.date, dates.min())
+        }
+        XCTAssertTrue(try XCTUnwrap(items.first { $0.card.id == 0 }).reason.hasPrefix("Started"))
+        XCTAssertTrue(try XCTUnwrap(items.first { $0.card.id == 1 }).reason.hasPrefix("Starts"))
+        XCTAssertTrue(try XCTUnwrap(items.first { $0.card.id == 2 }).reason.hasPrefix("Due"))
+        owner.lists[0].cards[4].startDateKind = .time
+        XCTAssertEqual(LibraryPlateSelection.items(
+            in: [owner], important: [], now: now, limit: 10).count, 4)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testComingSoonFiltersAtLocalMidnightBeforeApplyingLimit() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let midnight = try XCTUnwrap(calendar.date(
+            from: DateComponents(year: 2026, month: 11, day: 29)))
+        let now = midnight.addingTimeInterval(12 * 3600)
+        var owner = PersonalCollection(title: "Midnight boundary", kind: .list)
+        owner.lists[0].cards = (0..<20).map
+        {
+            id in
+            var card = KanbanCard(id: id, word: "Yesterday", listTitle: "List")
+            card.isTitleChecked = false
+            card.startDateKind = .dateAndTime
+            card.startDate = midnight.addingTimeInterval(-1)
+            return card
+        }
+        for (id, offset) in [(20, 0.0), (21, 5 * 3600.0), (22, 13 * 3600.0)]
+        {
+            var card = KanbanCard(id: id, word: "Today", listTitle: "List")
+            card.isTitleChecked = false
+            card.startDateKind = .dateAndTime
+            card.startDate = midnight.addingTimeInterval(offset)
+            owner.lists[0].cards.append(card)
+        }
+        // A past start must not hide an ongoing item's eligible end date.
+        owner.lists[0].cards[0].dueDateKind = .dateAndTime
+        owner.lists[0].cards[0].dueDate = now.addingTimeInterval(7200)
+        let marked = [LibraryRecentItem(collectionID: owner.id, cardID: 1)]
+        let results = LibraryPlateSelection.items(
+            in: [owner], important: marked, now: now, calendar: calendar, limit: 10)
+        XCTAssertEqual(Set(results.map(\.card.id)), Set([0, 20, 21, 22]))
+        XCTAssertTrue(results.allSatisfy { $0.date >= midnight })
+        XCTAssertEqual(try XCTUnwrap(results.first { $0.card.id == 0 }).date,
+                       now.addingTimeInterval(7200))
     }
 }

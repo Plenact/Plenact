@@ -102,25 +102,26 @@ extension CardDetailView
     ///
     func setCover(_ id: UUID?)
     {
-        guard !isEditingLocked else
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else
         {
             return
         }
 
-        var updated = card.replacingLocation(           /* Edited value to publish */
-            id: recordID, listTitle: currentListTitle)          /* Edited record retaining its current location identity */
-
-        updated.attachments = attachments
+        var updated = workingCardSnapshot
 
         do
         {
             try updated.setCover(id)
 
+            let previousCover = coverAttachmentID
+            coverAttachmentID = updated.coverAttachmentID
+            guard syncCardState() else
+            {
+                coverAttachmentID = previousCover
+                return
+            }
             coverImportID = nil
             selectedCoverPhoto = nil
-            coverAttachmentID = updated.coverAttachmentID
-
-            syncCardState()
         }
         catch
         {
@@ -147,21 +148,24 @@ extension CardDetailView
         }
 
 
-        var updated = card      /* Card snapshot receiving the cover change */
-
-        updated.attachments = attachments
+        var updated = workingCardSnapshot
 
         do
         {
             try updated.useLibraryCover(image)
 
+            let previousAttachments = attachments
+            let previousCover = coverAttachmentID
             attachments = updated.attachments ?? []
             coverAttachmentID = updated.coverAttachmentID
+            guard syncCardState() else
+            {
+                attachments = previousAttachments
+                coverAttachmentID = previousCover
+                return false
+            }
             coverImportID = nil
             selectedCoverPhoto = nil
-
-            syncCardState()
-
             return true
         }
         catch

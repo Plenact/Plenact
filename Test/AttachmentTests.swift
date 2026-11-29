@@ -1726,14 +1726,16 @@ extension PlenactBoardDocumentTests
 
 
         let snapshot = card                                                     /* Persisted snapshot under verification */
-        var list     = KanbanList(id: 1, title: "Local", cards: [card])         /* List state under verification         */
+        var list     = KanbanList(id: 1, title: "Local", cards: [card])
+        // List creation captures inherited defaults; archive must preserve that owned value.
+        let ownedSnapshot = try XCTUnwrap(list.cards.first)
 
         list.archiveCard(id: card.id)
 
         let decoded = try JSONDecoder().decode(                 /* Decoded input value */
             KanbanList.self, from: JSONEncoder().encode(list))          /* Decoded List round-trip value */
 
-        XCTAssertEqual(decoded.archivedCards.first, snapshot)
+        XCTAssertEqual(decoded.archivedCards.first, ownedSnapshot)
 
         try card.setCover(nil)
 
@@ -1987,5 +1989,39 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(drafts.flatMap(\.lists).flatMap(\.allCards).compactMap(\.coverAttachment).count, 3)
         XCTAssertTrue(CardAttachmentStore.fileNames(in: drafts.flatMap(\.lists)).isEmpty)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testConvertedDividerEditorCoverUsesCurrentPictureSnapshot() throws
+    {
+        var divider = KanbanCard(id: 903, word: "---", listTitle: "Test", isDivider: true,
+                                 checklists: [], descriptionOverride: "Keep my writing")
+        divider.subtitleOverride = "Keep my caption"
+        let photo = KanbanAttachment(mediaKind: .photo, exampleImage: .garden)
+        divider.attachments = [photo]
+        var picture = divider
+        picture.displayFormat = .picture
+        // Recreate an editor from the converted record, retaining its divider legacy markers.
+        let editor = CardDetailView(card: picture, onTitleToggle: { _ in })
+        var current = editor.workingCardSnapshot
+        XCTAssertTrue(divider.isSectionDivider)
+        XCTAssertFalse(current.isSectionDivider)
+        try current.useLibraryCover(.coding)
+        XCTAssertEqual(current.displayFormat, .picture)
+        XCTAssertEqual(current.word, divider.word)
+        XCTAssertEqual(current.subtitleOverride, divider.subtitleOverride)
+        XCTAssertEqual(current.descriptionOverride, divider.descriptionOverride)
+        XCTAssertTrue(try XCTUnwrap(current.attachments).contains(photo))
+        try current.setCover(photo.id)
+        XCTAssertEqual(current.coverAttachmentID, photo.id)
+        let decoded = try JSONDecoder().decode(KanbanCard.self,
+                                               from: JSONEncoder().encode(current))
+        XCTAssertEqual(decoded.displayFormat, .picture)
+        XCTAssertEqual(decoded.coverAttachmentID, photo.id)
+        XCTAssertThrowsError(try divider.useLibraryCover(.coding))
     }
 }

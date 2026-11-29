@@ -194,9 +194,9 @@ enum LibraryPlateSelection
 {
     ///
     /// @fcn        LibraryPlateSelection.items
-    /// @brief      Rank unfinished Library content for the upcoming-items preview
-    /// @details    Considers date-bearing urgency and explicit importance across active owners and lists while
-    ///             excluding completed cards and section dividers
+    /// @brief      Rank unfinished content by its earlier assigned start or end date
+    /// @details    Chooses the earlier start/end on or after local midnight, plus undated importance.
+    ///             Excludes past-day-only items, completed items, archived sources, and dividers.
     ///
     /// @param[in]  collections  Personal collection values available to the operation
     /// @param[in]  important    Importance selections or the Important filter state
@@ -227,34 +227,44 @@ enum LibraryPlateSelection
                 {
                     let marked =                        /* Owner-qualified importance state */
                         important.contains(LibraryRecentItem(collectionID: collection.id, cardID: card.id))
-                    var due    = card.dueDate           /* Due date or time                 */
-
-                    // A time without a date cannot be assigned an urgency day
-                    if !card.dueDateKind.includesDate
+                    // Time-only fields have no calendar day and cannot enter the dated shelf.
+                    let assignedStart = card.startDateKind.includesDate ? card.startDate : nil
+                    let assignedEnd = card.dueDateKind.includesDate ? card.dueDate : nil
+                    let start = assignedStart.flatMap { $0 >= today ? $0 : nil }
+                    let end = assignedEnd.flatMap { $0 >= today ? $0 : nil }
+                    // Old dates cannot occupy the shelf, even on an important item. An ongoing
+                    // item can still qualify through an end date today or later.
+                    if start == nil && end == nil && (assignedStart != nil || assignedEnd != nil)
                     {
-                        due = nil
+                        continue
                     }
+                    let usesStart = start.map { start in end.map { start < $0 } ?? true } ?? false
+                    let due = usesStart ? start : end
+                    let kind = usesStart ? card.startDateKind : card.dueDateKind
+                    let dateLabel = usesStart ? card.startDateLabel : card.dueDateLabel
 
                     let rank: Int               /* Item sort priority                */
                     let reason: String          /* Validation or failure explanation */
 
-                    if let due, due < today || (card.dueDateKind.includesTime && due < now)
+                    if let due, kind.includesTime && due < now
                     {
                         rank = 0;
-                        reason = "Overdue · " + card.dueDateLabel
+                        reason = (usesStart ? "Started · " : "Overdue · ") + dateLabel
                     }
                     else if let due, calendar.isDate(due, inSameDayAs: now)
                     {
                         rank = 1;
 
                         reason =
-                        card.dueDateKind.includesTime ? "Due at " + CardDateKind.time.label(for: due) :
-                            "Due today"
+                        kind.includesTime
+                            ? (usesStart ? "Starts at " : "Due at ")
+                                + CardDateKind.time.label(for: due)
+                            : (usesStart ? "Starts today" : "Due today")
                     }
                     else if let due, due < horizon
                     {
                         rank = 2;
-                        reason = "Due " + card.dueDateLabel
+                        reason = (usesStart ? "Starts " : "Due ") + dateLabel
                     }
                     else if marked
                     {

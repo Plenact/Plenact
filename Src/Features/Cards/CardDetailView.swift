@@ -1429,6 +1429,19 @@ struct CardDetailView: View
     }
 
 
+    private var isEditingCardHeading: Bool
+    {
+        editingHeaderField == .title || editingHeaderField == .subtitle
+            || focusedField == .title || focusedField == .subtitle
+    }
+
+    private var showsCardHeadingSubtitle: Bool
+    {
+        isEditingCardHeading
+            || (!subtitleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && appearance?.hidesSubtitle(subtitleText) != true)
+    }
+
     private var editableCardHeading: some View
     {
         HStack(alignment: .center, spacing: 12)
@@ -1488,12 +1501,11 @@ struct CardDetailView: View
                 }
 
 
-                if appearance?.hidesSubtitle(subtitleText) != true
-                || editingHeaderField == .subtitle
+                if showsCardHeadingSubtitle
                 {
                     Group
                     {
-                        if editingHeaderField == .subtitle || subtitleText.isEmpty
+                        if isEditingCardHeading
                         {
                             TextField("Card subtitle", text: $subtitleText)
                             .textInputAutocapitalization(.sentences)
@@ -1529,6 +1541,7 @@ struct CardDetailView: View
                             .accessibilityIdentifier("card.readableSubtitle")
                         }
                     }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                     .font((appearance?.subtitleItalic ?? inheritedSubtitleItalic)
                           ? .subheadline.italic() : .subheadline)
                     .foregroundStyle(.secondary)
@@ -1541,6 +1554,8 @@ struct CardDetailView: View
 
         .padding(16)
         .itemBannerBackground(appearance)
+        .animation(reduceToolbarMotion ? nil : .easeInOut(duration: 0.18),
+                   value: showsCardHeadingSubtitle)
     }
 
 
@@ -1816,9 +1831,17 @@ struct CardDetailView: View
                     richTextFocusedField = nil
                 }
 
-                if let editingHeaderField, field != editingHeaderField
+                if editingHeaderField != nil
                 {
-                    self.editingHeaderField = nil
+                    // Keep the header editing session alive while switching between its fields.
+                    if field == .title || field == .subtitle
+                    {
+                        editingHeaderField = field
+                    }
+                    else
+                    {
+                        editingHeaderField = nil
+                    }
                 }
             }
             .onChange(of: selectedCoverPhoto)

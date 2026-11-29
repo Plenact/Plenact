@@ -350,7 +350,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that legacy Bundled Focus Metadata Upgrade Does Not Rewrite Stored Plans Or Custom
     ///             Templates
     /// @details    Exercises `PlanningRoutineStore.load`, `upgraded.templates.dropFirst().allSatisfy`,
-    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 7)`;
+    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 8)`;
     ///             `XCTAssertEqual(upgraded.templates[0], custom)`
     ///
     /// @return     (Void) no return value
@@ -389,7 +389,7 @@ extension PlenactBoardDocumentTests
         let upgraded =                                          /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 7)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 8)
         XCTAssertEqual(upgraded.templates[0], custom)
         XCTAssertNil(upgraded.templates[0].exampleFocus)
         XCTAssertTrue(upgraded.templates.dropFirst().allSatisfy
@@ -914,7 +914,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that planning Templates Seed Store Conflict And Corrupt Data Retention
     /// @details    Exercises `PlanningRoutineStore.load`, `baseline.templates.map`, `PlanningRoutineStore.save`.
     ///             Checks `XCTAssertNil(defaults.data(forKey: PlanningRoutineStore.key))`;
-    ///             `XCTAssertEqual(baseline.templates.map(\.name), ["Work Week", "Vacation Day", "Jmr"])`
+    ///             Verifies bundled routine and section-example names without writing defaults.
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -934,7 +934,9 @@ extension PlenactBoardDocumentTests
             try PlanningRoutineStore.load(from: defaults)
 
         XCTAssertNil(defaults.data(forKey: PlanningRoutineStore.key))
-        XCTAssertEqual(baseline.templates.map(\.name), ["Work Week", "Vacation Day", "Jmr"])
+        XCTAssertEqual(baseline.templates.map(\.name),
+                       ["Work Week", "Vacation Day", "Jmr"]
+                        + PlanningRoutineLibrary.sectionExamples.map(\.name))
         XCTAssertEqual(baseline.defaultWeekID, PlanningRoutineLibrary.jmrID)
         XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), baseline)
 
@@ -1987,7 +1989,8 @@ extension PlenactBoardDocumentTests
                 XCTAssertEqual(card.listTitle, collection.title)
                 XCTAssertFalse(card.word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 XCTAssertFalse(card.descriptionOverride?.isEmpty ?? true)
-                XCTAssertEqual(card.subtitleOverride, "Example")
+                XCTAssertFalse((card.subtitleOverride ?? "").isEmpty)
+                XCTAssertNotEqual(card.subtitleOverride, "Example")
                 XCTAssertFalse(card.isTitleChecked)
                 XCTAssertFalse(card.isSectionDivider)
                 XCTAssertNil(card.startDate)
@@ -2188,5 +2191,77 @@ extension PlenactBoardDocumentTests
                 $0.kind == .registeredUser && $0.userID == jim.userID && $0.displayName == jim.displayName
             })
         XCTAssertEqual(SampleData.lists[0].cards[0].members[0].kind, .manual)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testAllBuiltInCardsHaveAuthoredSubtitles() throws
+    {
+        try PlanningRoutineStore.validate(.seeded)
+        var groups = [SampleData.lists]
+        groups += PlanningRoutineLibrary.seeded.templates.map { $0.collection.lists }
+        groups += PersonalListExample.allCases.map { $0.makeCollection(existingTitles: []).lists }
+        groups += PersonalBoardExample.allCases.map { $0.makeCollection(existingTitles: []).lists }
+        groups += MixedListTemplate.allCases.map { $0.makeCollection(existingTitles: []).lists }
+        let month = FullMonthExample.make()
+        groups += month.document.weeks.map { $0.collection.lists }
+        groups += month.collections.map(\.lists)
+        for lists in groups
+        {
+            for card in lists.flatMap(\.cards) where !card.isSectionDivider
+            {
+                let subtitle = try XCTUnwrap(card.subtitleOverride, card.word)
+                XCTAssertFalse(subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                               card.word)
+                XCTAssertNotEqual(subtitle, "Example", card.word)
+            }
+        }
+        XCTAssertEqual(PlanningRoutineLibrary.jmr.collection.lists.flatMap(\.cards)
+            .first { $0.word == "Gym" }?.subtitleOverride, "Move your body, clear your mind")
+        var custom = KanbanCard(id: 1, word: "Gym", listTitle: "My list")
+        custom.subtitleOverride = "My own words"
+        XCTAssertEqual(BuiltInCardSubtitles.enriched(custom), custom)
+    }
+
+    func testBundledSubtitleUpgradePreservesCustomTemplatesAndStoredData() throws
+    {
+        let suite = "SubtitleUpgrade." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var library = PlanningRoutineLibrary.seeded
+        library.bundledRoutineRevision = 7
+        for index in library.templates.indices
+        {
+            for listIndex in library.templates[index].collection.lists.indices
+            {
+                for cardIndex in library.templates[index].collection.lists[listIndex].cards.indices
+                {
+                    library.templates[index].collection.lists[listIndex]
+                        .cards[cardIndex].subtitleOverride = ""
+                }
+            }
+        }
+        var custom = library.templates[0]
+        custom.id = UUID()
+        custom.name = "My own routine"
+        library.templates.append(custom)
+        library.templates[0].collection.lists[0].cards[0].subtitleOverride = "Keep my subtitle"
+        let original = try JSONEncoder().encode(library)
+        defaults.set(original, forKey: PlanningRoutineStore.key)
+        let calendarBytes = Data("Do not touch my scheduled cards".utf8)
+        defaults.set(calendarBytes, forKey: PlanningCalendarStore.key)
+        let upgraded = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 8)
+        try PlanningRoutineStore.validate(upgraded)
+        XCTAssertEqual(upgraded.templates.last, custom)
+        XCTAssertEqual(upgraded.templates[0].collection.lists[0].cards[0].subtitleOverride,
+                       "Keep my subtitle")
+        XCTAssertTrue(upgraded.templates.dropLast().flatMap { $0.collection.lists }
+            .flatMap(\.cards).filter { !$0.isSectionDivider }
+            .allSatisfy { !($0.subtitleOverride ?? "").isEmpty })
+        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), original)
+        XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), calendarBytes)
     }
 }

@@ -138,7 +138,7 @@ struct TodaySloganView: View
     ///
     /// @fcn        TodaySloganView.sloganContent
     /// @brief      Build the interactive Today slogan reader
-    /// @details    Provides light or dark styling, swipe-reading accessibility guidance, and a full-text alert on
+    /// @details    Provides light or dark styling, swipe-reading accessibility guidance, and an illustrated reader on
     ///             tap
     ///
     /// @param[in]  slogan  Authored slogan text to display
@@ -161,15 +161,9 @@ struct TodaySloganView: View
         .padding(.vertical, 8)
         .accessibilityLabel("Today's slogan. " + slogan)
         .accessibilityHint("Swipe left or right to read. Tap to show the full message.")
-        .alert("Today's slogan", isPresented: $showsFullSlogan)
+        .sheet(isPresented: $showsFullSlogan)
         {
-            Button("Done", role: .cancel)
-            {
-            }
-        }
-        message:
-        {
-            Text(slogan)
+            TodaySloganSheet(slogan: slogan)
         }
     }
 }
@@ -450,5 +444,222 @@ enum TodayFocusPresentation
         }
 
         return selected.joined(separator: " or ") + " · from today’s list"
+    }
+}
+
+
+/// Individual visual direction follows the authored catalog order, keeping the daily cycle intact.
+struct TodaySloganArtwork
+{
+    let symbol: String
+    let caption: String
+    let hue: Double
+    let serif: Bool
+    let melody: Bool
+
+    static let symbols = [
+        "shoeprints.fill", "book.pages", "leaf.fill", "sun.max.fill", "wind",
+        "book.closed.fill", "sparkles", "sunrise.fill", "leaf.circle.fill", "heart.fill",
+        "water.waves", "star.fill", "square.stack.3d.up.fill", "sparkles", "door.left.hand.open",
+        "house.fill", "wind", "calendar", "tortoise.fill", "sun.max.fill",
+        "tree.fill", "moon.stars.fill", "scope", "arrow.up.forward", "mountain.2.fill",
+        "sunrise.fill", "lightbulb.fill", "heart.circle.fill", "water.waves", "hands.sparkles.fill",
+        "arrow.counterclockwise", "sun.horizon.fill", "sparkles",
+        "calendar.badge.plus", "leaf.fill",
+        "square.stack.3d.up.fill", "moon.stars.fill", "scope", "tree.fill",
+        "paintbrush.pointed.fill",
+        "book.pages", "safari.fill", "lightbulb.fill", "door.left.hand.open", "sunrise.fill",
+        "tree.fill", "tortoise.fill", "heart.fill", "sun.max.fill", "mountain.2.fill",
+        "wind", "leaf.circle.fill", "sun.horizon.fill",
+        "point.topleft.down.to.point.bottomright.curvepath",
+        "wind", "shoeprints.fill", "tree.fill", "sunrise.fill",
+        "heart.circle.fill", "moon.stars.fill"
+    ]
+
+    static func forSlogan(_ slogan: String) -> Self
+    {
+        let index = TodaySloganCatalog.slogans.firstIndex(of: slogan) ?? 0
+        let captions = ["A little room to begin", "Something worth growing", "One step is enough",
+                        "A moment to breathe", "Carry a little hope", "At your own pace"]
+        return Self(
+            symbol: symbols[index], caption: captions[index % captions.count],
+            hue: [0.10, 0.36, 0.49, 0.61, 0.04, 0.76][index % 6],
+            serif: index % 3 != 1, melody: [4, 10, 16, 28, 30, 45, 50, 54, 59].contains(index)
+        )
+    }
+}
+
+struct TodaySloganSheet: View
+{
+    let slogan: String
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("today.slogan.soundEnabled") private var soundEnabled = true
+    @StateObject private var melody = TodaySloganMelody()
+    @State private var appeared = false
+
+    private var artwork: TodaySloganArtwork { .forSlogan(slogan) }
+    private var ink: Color { Color(hue: artwork.hue, saturation: 0.45, brightness: 0.35) }
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            ScrollView
+            {
+                VStack(spacing: 30)
+                {
+                    Text("A MOMENT FOR YOU")
+                        .font(.caption.weight(.semibold)).tracking(3)
+                    ZStack
+                    {
+                        Circle().fill(ink.opacity(0.04)).frame(width: 220, height: 220)
+                        Circle().stroke(ink.opacity(0.12), lineWidth: 1)
+                            .frame(width: 190, height: 190)
+                        Ellipse().fill(ink.opacity(0.08))
+                            .frame(width: 160, height: 65).rotationEffect(.degrees(-25))
+                        Image(systemName: artwork.symbol)
+                            .font(.system(size: 76, weight: .ultraLight))
+                            .symbolRenderingMode(.hierarchical)
+                    }
+                    .accessibilityHidden(true)
+                    Text(slogan)
+                        .font(.system(.largeTitle, design: artwork.serif ? .serif : .rounded))
+                        .fontWeight(.medium)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Rectangle().fill(ink.opacity(0.25)).frame(width: 44, height: 1)
+                    Text(artwork.caption)
+                        .font(.subheadline).italic().multilineTextAlignment(.center)
+                    if artwork.melody
+                    {
+                        Button
+                        {
+                            soundEnabled.toggle()
+                        }
+                        label:
+                        {
+                            Label(soundEnabled ? "Sound on" : "Sound off",
+                                  systemImage: soundEnabled ? "speaker.wave.2" : "speaker.slash")
+                                .font(.subheadline)
+                                .padding(.horizontal, 18).padding(.vertical, 12)
+                                .background(ink.opacity(0.06), in: Capsule())
+                        }
+                        .accessibilityHint("Remember this preference for encouragement melodies.")
+                    }
+                }
+                .foregroundStyle(ink)
+                .padding(.horizontal, 30).padding(.top, 28).padding(.bottom, 44)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
+                .opacity(appeared ? 1 : 0)
+                .offset(y: appeared || reduceMotion ? 0 : 10)
+            }
+            .background(
+                LinearGradient(colors: [Color(hue: artwork.hue, saturation: 0.09, brightness: 0.99),
+                                        Color(hue: artwork.hue, saturation: 0.16,
+                                              brightness: 0.94)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .ignoresSafeArea()
+            )
+            .toolbar
+            {
+                ToolbarItem(placement: .confirmationAction)
+                {
+                    Button("Done") { dismiss() }.tint(ink)
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .onAppear
+        {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) { appeared = true }
+            updateSound()
+        }
+        .onChange(of: soundEnabled) { _, _ in updateSound() }
+        .onChange(of: scenePhase) { _, _ in updateSound() }
+        .onDisappear { melody.stop() }
+    }
+
+    private func updateSound()
+    {
+        if artwork.melody && soundEnabled && scenePhase == .active
+        {
+            melody.play()
+        }
+        else { melody.stop() }
+    }
+}
+
+/// A brief original bell phrase, generated locally without downloads or bundled media.
+@MainActor
+final class TodaySloganMelody: ObservableObject
+{
+    private var player: AVAudioPlayer?
+
+    func play()
+    {
+        guard player == nil else { return }
+        do
+        {
+            let session = AVAudioSession.sharedInstance()
+            // Ambient respects the silent switch and mixes with the listener's existing audio.
+            try session.setCategory(.ambient, mode: .default)
+            let next = try AVAudioPlayer(data: Self.phrase())
+            next.volume = 0.12
+            next.prepareToPlay()
+            player = next
+            next.play()
+        }
+        catch { player = nil }
+    }
+
+    func stop()
+    {
+        player?.stop()
+        player = nil
+    }
+
+    static func phrase() -> Data
+    {
+        let rate = 22_050
+        let count = rate * 6
+        let notes: [Double] = [261.63, 329.63, 392.0, 523.25]
+        var samples = Data(capacity: count * 2)
+        for i in 0..<count
+        {
+            let time = Double(i) / Double(rate)
+            var value = 0.0
+            for (n, frequency) in notes.enumerated()
+            {
+                let t = time - Double(n) * 0.85
+                if t >= 0
+                {
+                    let envelope = min(t / 0.035, 1) * exp(-t * 1.7)
+                    value += sin(2 * .pi * frequency * t) * envelope * 0.18
+                }
+            }
+            value *= min((6 - time) / 0.5, 1)
+            var sample = Int16(max(-1, min(1, value)) * 32767).littleEndian
+            withUnsafeBytes(of: &sample) { samples.append(contentsOf: $0) }
+        }
+        var data = Data()
+        func word(_ value: UInt32, bytes: Int)
+        {
+            for n in 0..<bytes { data.append(UInt8((value >> (n * 8)) & 255)) }
+        }
+        data.append(contentsOf: "RIFF".utf8)
+        word(UInt32(36 + samples.count), bytes: 4)
+        data.append(contentsOf: "WAVEfmt ".utf8)
+        word(16, bytes: 4); word(1, bytes: 2); word(1, bytes: 2)
+        word(UInt32(rate), bytes: 4); word(UInt32(rate * 2), bytes: 4)
+        word(2, bytes: 2); word(16, bytes: 2)
+        data.append(contentsOf: "data".utf8)
+        word(UInt32(samples.count), bytes: 4)
+        data.append(samples)
+        return data
     }
 }

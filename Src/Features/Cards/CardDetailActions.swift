@@ -63,6 +63,7 @@ extension CardDetailView
     ///
     func dismissEditing()
     {
+        _ = flushTextEdits()
         richTextFocusedField = nil
         focusedField = nil
         editingHeaderField = nil
@@ -843,8 +844,14 @@ extension CardDetailView
         updatedCard.dueDate = clearDueDate ? nil : (dueDate ?? self.dueDate)
 
         updatedCard = updatedCard.recordingEdits(from: lastSavedHistoryCard)
-
-        return saveEditedSnapshot(updatedCard)
+        if updatedCard == lastSavedHistoryCard
+        {
+            textSaves.cancel()
+            return true
+        }
+        let accepted = saveEditedSnapshot(updatedCard)
+        if accepted { textSaves.cancel() }
+        return accepted
     }
 
 
@@ -1059,6 +1066,8 @@ extension CardDetailView
         }
 
 
+        guard flushTextEdits() else { return }
+        textSaves.cancel()
         hasDeletedCard = true
 
         let deleted: Bool       /* Whether the owning collection accepted permanent deletion */
@@ -1366,6 +1375,7 @@ extension CardDetailView
                 list in
                 Button(list.title)
                 {
+                    guard flushTextEdits() else { return }
                     onMoveToList?(list.id)
                     closeDetail()
                 }
@@ -1456,6 +1466,7 @@ extension CardDetailView
     ///
     func followMovedCard(_ result: CardMoveResult)
     {
+        textSaves.cancel()
         relocatedCard = result
         recordID = result.card.id
         currentListTitle = result.card.listTitle
@@ -1995,7 +2006,7 @@ extension CardDetailView
             completedItemIndices: checklist.completedItemIndices
         )
 
-        syncCardState()
+        scheduleTextSave()
     }
 
 
@@ -2483,5 +2494,116 @@ extension CardDetailView
             showingAttachmentNotice = true
             return nil
         }
+    }
+}
+
+
+/// Keeps typing local, saves after a pause, and bounds the unsaved interval during continuous edits.
+@MainActor
+final class TextEditSaveScheduler: ObservableObject
+{
+    private final class WeakEntry
+    {
+        weak var value: TextEditSaveScheduler?
+        init(_ value: TextEditSaveScheduler) { self.value = value }
+    }
+    private static var active: [UUID: WeakEntry] = [:]
+    private let id = UUID()
+    private let quietDelay: Duration
+    private let maximumDelay: Duration
+    private var quietTask: Task<Void, Never>?
+    private var checkpointTask: Task<Void, Never>?
+    private var pending: (() -> Bool)?
+    private var generation = 0
+    @Published private(set) var hasPending = false
+
+    init(quietDelay: Duration = .milliseconds(650), maximumDelay: Duration = .seconds(2))
+    {
+        self.quietDelay = quietDelay
+        self.maximumDelay = maximumDelay
+    }
+
+    func schedule(_ save: @escaping () -> Bool)
+    {
+        generation += 1
+        pending = save
+        hasPending = true
+        Self.active[id] = WeakEntry(self)
+        quietTask?.cancel()
+        let version = generation
+        quietTask = Task { [weak self, quietDelay] in
+            do { try await Task.sleep(for: quietDelay) } catch { return }
+            guard let self, self.generation == version else { return }
+            _ = self.flush()
+        }
+        if checkpointTask == nil
+        {
+            checkpointTask = Task { [weak self, maximumDelay] in
+                do { try await Task.sleep(for: maximumDelay) } catch { return }
+                guard !Task.isCancelled, let self else { return }
+                _ = self.flush()
+            }
+        }
+    }
+
+    @discardableResult
+    func flush() -> Bool
+    {
+        quietTask?.cancel(); quietTask = nil
+        checkpointTask?.cancel(); checkpointTask = nil
+        guard let save = pending else { return true }
+        let version = generation
+        guard save() else { return false }
+        if generation == version { cancel() }
+        return true
+    }
+
+    func cancel()
+    {
+        generation += 1
+        quietTask?.cancel(); quietTask = nil
+        checkpointTask?.cancel(); checkpointTask = nil
+        pending = nil
+        hasPending = false
+        Self.active.removeValue(forKey: id)
+    }
+
+    @discardableResult
+    static func flushAll() -> Bool
+    {
+        let schedulers = active.values.compactMap(\.value)
+        var accepted = true
+        for scheduler in schedulers
+        {
+            if !scheduler.flush() { accepted = false }
+        }
+        active = active.filter { $0.value.value != nil }
+        return accepted
+    }
+}
+
+extension CardDetailView
+{
+    func scheduleTextSave()
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
+        textSaves.schedule { syncCardState() }
+    }
+
+    @discardableResult
+    func flushTextEdits() -> Bool
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else
+        {
+            textSaves.cancel()
+            return true
+        }
+        let dirty = titleText != lastSavedHistoryCard.word
+            || subtitleText != lastSavedHistoryCard.subtitle
+            || checklists != lastSavedHistoryCard.checklists
+            || (hasEditedDescription
+                && descriptionText != (lastSavedHistoryCard.descriptionOverride ?? ""))
+        guard dirty else { textSaves.cancel(); return true }
+        return syncCardState()
     }
 }

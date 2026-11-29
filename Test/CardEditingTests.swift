@@ -2422,3 +2422,204 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(editor.selectedRange, selection)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testTextSaveSchedulerFlushCancelAndFailureRetry() async throws
+    {
+        let saves = TextEditSaveScheduler(quietDelay: .seconds(10), maximumDelay: .seconds(20))
+        defer { saves.cancel() }
+        var values: [String] = []
+        saves.schedule { values.append("old"); return true }
+        saves.schedule { values.append("latest"); return true }
+        XCTAssertTrue(values.isEmpty)
+        XCTAssertTrue(saves.flush())
+        XCTAssertEqual(values, ["latest"])
+        XCTAssertFalse(saves.hasPending)
+        saves.schedule { values.append("must not resurrect a deleted item"); return true }
+        saves.cancel()
+        XCTAssertTrue(saves.flush())
+        XCTAssertEqual(values, ["latest"])
+        var accepts = false
+        saves.schedule { if accepts { values.append("retried") }; return accepts }
+        XCTAssertFalse(saves.flush())
+        XCTAssertTrue(saves.hasPending)
+        accepts = true
+        XCTAssertTrue(TextEditSaveScheduler.flushAll())
+        XCTAssertEqual(values, ["latest", "retried"])
+        XCTAssertFalse(saves.hasPending)
+    }
+
+    @MainActor
+    func testTextSaveSchedulerQuietPeriodAndContinuousTypingCheckpoint() async throws
+    {
+        let saves = TextEditSaveScheduler(quietDelay: .milliseconds(100),
+                                         maximumDelay: .milliseconds(250))
+        defer { saves.cancel() }
+        var committed: [Int] = []
+        for value in 0..<3
+        {
+            saves.schedule { committed.append(value); return true }
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        XCTAssertTrue(committed.isEmpty)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(committed, [2])
+        for value in 0..<12
+        {
+            saves.schedule { committed.append(value + 10); return true }
+            try await Task.sleep(for: .milliseconds(35))
+        }
+        XCTAssertGreaterThan(committed.count, 1, "Continuous typing must checkpoint before stopping")
+        XCTAssertTrue(saves.flush())
+        XCTAssertEqual(committed.last, 21)
+        let count = committed.count
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(committed.count, count, "Flushed timers must not publish stale snapshots")
+    }
+
+    @MainActor
+    func testNoteBodyTypingBatchesUpdatesAndFlushesWhenEditorLeaves() async throws
+    {
+        let note = KanbanCard(id: 909, word: "Typing", listTitle: "Test", checklists: [],
+                              descriptionOverride: "", subtitleOverride: "", presentation: .note)
+        var accepted: [KanbanCard] = []
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: AnyView(
+            CardDetailView(card: note, onTitleToggle: { accepted.append($0) })))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        func find(_ view: UIView) -> PlanRichTextView?
+        {
+            if let editor = view as? PlanRichTextView, editor.pasteImages != nil { return editor }
+            return view.subviews.compactMap(find).first
+        }
+        let body = try XCTUnwrap(find(host.view))
+        for text in ["H", "He", "Hello"]
+        {
+            body.attributedText = NSAttributedString(string: text)
+            body.delegate?.textViewDidChange?(body)
+            try await Task.sleep(for: .milliseconds(35))
+        }
+        XCTAssertTrue(accepted.isEmpty, "Typing must not submit full records per character")
+        host.rootView = AnyView(Color.clear)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(accepted.count, 1)
+        XCTAssertEqual(PlanRichText.plain(accepted.last?.descriptionOverride ?? ""), "Hello")
+        try await Task.sleep(for: .milliseconds(800))
+        XCTAssertEqual(accepted.count, 1)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testContinuousTypingCheckpointsShareRevisionWithoutMergingCompletion() throws
+    {
+        let time = Date()
+        var initial = KanbanCard(id: 1, word: "Draft", listTitle: "Test", checklists: [],
+                                 descriptionOverride: "")
+        initial.isTitleChecked = false
+        var first = initial
+        first.descriptionOverride = "First checkpoint"
+        first = first.recordingEdits(from: initial, at: time)
+        var second = first
+        second.descriptionOverride = "Second checkpoint"
+        second = second.recordingEdits(from: first, at: time.addingTimeInterval(2.25))
+        XCTAssertEqual(second.revisions.count, 1)
+        var completed = second
+        completed.isTitleChecked = true
+        completed = completed.recordingEdits(from: second, at: time.addingTimeInterval(2.5))
+        XCTAssertEqual(completed.revisions.count, 2)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testChecklistItemTypingBatchesAndFlushesOnExit() async throws
+    {
+        var card = KanbanCard(id: 910, word: "Checklist typing", listTitle: "Test",
+            checklists: [KanbanChecklist(title: "Steps", items: ["Initial"])],
+            descriptionOverride: "", subtitleOverride: "")
+        card.sectionLayout = CardSectionLayout(order: [.checklists],
+            hidden: [.quickActions, .media, .details, .description, .activity])
+        var accepted: [KanbanCard] = []
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: AnyView(
+            CardDetailView(card: card, onTitleToggle: { accepted.append($0) })))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        try await Task.sleep(for: .milliseconds(250))
+        func find(_ view: UIView) -> UITextField?
+        {
+            if let field = view as? UITextField, field.text == "Initial" { return field }
+            return view.subviews.compactMap(find).first
+        }
+        let field = try XCTUnwrap(find(host.view))
+        for text in ["N", "Ne", "New step"]
+        {
+            field.text = text
+            field.sendActions(for: .editingChanged)
+            try await Task.sleep(for: .milliseconds(35))
+        }
+        XCTAssertTrue(accepted.isEmpty)
+        host.rootView = AnyView(Color.clear)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(accepted.count, 1)
+        XCTAssertEqual(accepted.last?.checklists.first?.items.first?.title, "New step")
+        try await Task.sleep(for: .milliseconds(800))
+        XCTAssertEqual(accepted.count, 1)
+    }
+
+    func testChecklistTypingGroupsRevisionsWithoutGroupingCheckmarks() throws
+    {
+        let now = Date()
+        let initial = KanbanCard(id: 1, word: "List", listTitle: "Test",
+            checklists: [KanbanChecklist(title: "Steps", items: ["Initial"])])
+        func replacing(_ card: KanbanCard, title: String, completed: Bool) -> KanbanCard
+        {
+            var result = card
+            let old = card.checklists[0]
+            var item = old.items[0]
+            item.title = title
+            item.isCompleted = completed
+            result.checklists = [KanbanChecklist(id: old.id, title: old.title, items: [item])]
+            return result
+        }
+        let first = replacing(initial, title: "First", completed: false)
+            .recordingEdits(from: initial, at: now)
+        let second = replacing(first, title: "Second", completed: false)
+            .recordingEdits(from: first, at: now.addingTimeInterval(2.25))
+        XCTAssertTrue(second.hasOnlyWritingChanges(from: first))
+        XCTAssertEqual(second.revisions.count, 1)
+        let checked = replacing(second, title: "Second", completed: true)
+            .recordingEdits(from: second, at: now.addingTimeInterval(2.5))
+        XCTAssertFalse(checked.hasOnlyWritingChanges(from: second))
+        XCTAssertEqual(checked.revisions.count, 2)
+    }
+}

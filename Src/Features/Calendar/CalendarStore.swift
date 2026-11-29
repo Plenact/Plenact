@@ -75,6 +75,7 @@ enum PlanningCalendarStore
     {
         // Retained corrupt or unsupported data must not be silently overwritten
         let previous = try load(from: defaults)
+        if previous == document { return }
         let data = try JSONEncoder().encode(document)
         let history = try DayListHistoryStore.recording(from: previous, to: document, defaults: defaults)
         defaults.set(history, forKey: DayListHistoryStore.key)

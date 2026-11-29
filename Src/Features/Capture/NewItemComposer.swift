@@ -28,6 +28,7 @@ struct QuickNoteComposer: View
     let template:       QuickCaptureTemplate?                                                   /* Reusable planning template */
     let captureAction:  TodayCaptureAction?                                                     /* Capture action             */
     let draftKey:       String?                                                                 /* Draft key                  */
+    @StateObject private var draftSaves = TextEditSaveScheduler()
     @State private var acceptsDraftEdits = true                                                 /* Accepts draft edits        */
     let onSaveCapture:                ((QuickCaptureSubmission) -> Bool)?                       /* Save capture callback      */
     @State private var drawings:      [DrawingCaptureDraft] = []                                /* Editable drawing originals */
@@ -540,6 +541,7 @@ struct QuickNoteComposer: View
     ///
     private func finishDraft()
     {
+        draftSaves.cancel()
         acceptsDraftEdits = false
         PlenactKeyboard.shared.removeContext(keyboardContextID)
         voice.cleanup()
@@ -774,6 +776,8 @@ struct QuickNoteComposer: View
         {
             if !isFullscreen
             {
+                if acceptsDraftEdits { _ = draftSaves.flush() }
+                draftSaves.cancel()
                 PlenactKeyboard.shared.removeContext(keyboardContextID)
                 voice.cleanup()
             }
@@ -972,7 +976,13 @@ struct QuickNoteComposer: View
                 return
             }
 
-            ListCreationDraft(title: title, subtitle: subtitle, description: description).save(key: draftKey)
+            draftSaves.schedule
+            {
+                guard acceptsDraftEdits else { return true }
+                ListCreationDraft(title: title, subtitle: subtitle, description: description)
+                    .save(key: draftKey)
+                return true
+            }
         }
         .task
         {
@@ -1075,6 +1085,7 @@ struct QuickNoteComposer: View
             _, phase in
             if phase != .active
             {
+                if acceptsDraftEdits { _ = draftSaves.flush() }
                 voice.stop()
             }
         }

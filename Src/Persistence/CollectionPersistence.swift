@@ -79,11 +79,12 @@ enum PersonalCollectionStore
     ///
     static func saveChecked(_ collections: [PersonalCollection], to defaults: UserDefaults = .standard) throws
     {
-        let data = try JSONEncoder().encode(collections)
         let previous = try defaults.data(forKey: key).map
         {
             try JSONDecoder().decode([PersonalCollection].self, from: $0)
         }
+        if previous == collections { return }
+        let data = try JSONEncoder().encode(collections)
         let history = try DayListHistoryStore.recordingLists(
             from: previous, to: collections, defaults: defaults)
         // Prepare both encodings before publishing; existing owner transactions retain both keys.

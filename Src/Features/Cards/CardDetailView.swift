@@ -386,6 +386,7 @@ struct CardDetailView: View
     @State var reactionAuthorID = LocalReactionIdentity.current()                       /* Reaction author ID                                           */
     @State private var showsFocusTitleEditor = false
     @State private var focusTitleDraft = ""
+    @StateObject var textSaves = TextEditSaveScheduler()
     @State var titleText:  String                                                       /* Editable card title displayed in the detail header           */
     @State var appearance: ItemAppearance?                                              /* Resolved appearance choices                                  */
     @State var showsAppearanceCover = false                                             /* Appearance Cover visibility                                  */
@@ -801,7 +802,8 @@ struct CardDetailView: View
 
                     closeDetail()
                 }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
-                sourceListID: relocatedCard?.listID, locationTitle: currentListTitle)
+                sourceListID: relocatedCard?.listID, beforeMove: flushTextEdits,
+                locationTitle: currentListTitle)
         }
         else if presentation == .note, onMoveNoteToPersonalList != nil
         {
@@ -874,7 +876,7 @@ struct CardDetailView: View
                             .onChange(of: titleText)
                             {
                                 _, newValue in
-                                syncCardState(title: newValue)
+                                scheduleTextSave()
                             }
                         }
                     }
@@ -910,12 +912,13 @@ struct CardDetailView: View
             RichTextEditor(
                 placeholder: "Start writing...", text: descriptionEditingBinding,
                 focus: richTextFocusBinding(for: .description), minimumHeight: 280,
-                onPasteImages: isEditingLocked ? nil : pasteInlineNoteImages
+                onPasteImages: isEditingLocked ? nil : pasteInlineNoteImages,
+                onCommitEdit: { _ = flushTextEdits() }
             )
             .accessibilityLabel("Note body")
             .onChange(of: descriptionText)
             {
-                syncCardState()
+                scheduleTextSave()
             }
 
 
@@ -1241,6 +1244,8 @@ struct CardDetailView: View
     /// @brief Return through the owning List path or the current presentation
     func closeDetail()
     {
+        guard flushTextEdits() else { return }
+        textSaves.cancel()
         dismissEditing()
         if let back = keyboardNavigation.back
         {
@@ -1481,7 +1486,7 @@ struct CardDetailView: View
                             .onChange(of: titleText)
                             {
                                 _, value in
-                                syncCardState(title: value)
+                                scheduleTextSave()
                             }
                         }
                         else
@@ -1526,7 +1531,7 @@ struct CardDetailView: View
                             .onChange(of: subtitleText)
                             {
                                 _, value in
-                                syncCardState(subtitle: value)
+                                scheduleTextSave()
                             }
                         }
                         else
@@ -1592,7 +1597,7 @@ struct CardDetailView: View
                         .onChange(of: titleText)
                         {
                             _, newValue in
-                            syncCardState(title: newValue)
+                            scheduleTextSave()
                         }
 
                         Text(
@@ -1742,8 +1747,8 @@ struct CardDetailView: View
                         {
                             action in
                             {
+                                guard flushTextEdits() else { return }
                                 dismissEditing();
-                                syncCardState();
                                 action()
                             }
                         },
@@ -1751,8 +1756,8 @@ struct CardDetailView: View
                         {
                             action in
                             {
+                                guard flushTextEdits() else { return }
                                 dismissEditing();
-                                syncCardState();
                                 action()
                             }
                         },
@@ -1785,6 +1790,8 @@ struct CardDetailView: View
             }
             .onDisappear
             {
+                _ = flushTextEdits()
+                textSaves.cancel()
                 PlenactKeyboard.shared.removeContext(keyboardContextID)
             }
             .onAppear
@@ -1832,6 +1839,7 @@ struct CardDetailView: View
                     richTextFocusedField = nil
                 }
 
+                if field == nil { _ = flushTextEdits() }
                 if editingHeaderField != nil
                 {
                     // Keep the header editing session alive while switching between its fields.

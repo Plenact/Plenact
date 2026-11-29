@@ -398,6 +398,7 @@ struct CardDestinationMenu: View
     var sourceOverride: UUID? = nil                             /* Owner after an earlier move in this editor */
     var sourceListID: Int? = nil                                /* Exact current List after an earlier move   */
 
+    var beforeMove: (() -> Bool)? = nil
     var locationTitle: String?          = nil           /* Location title          */
     @State private var showsSectionMove = false         /* Section Move visibility */
     @State private var showsDatePicker  = false         /* Date Picker visibility  */
@@ -506,6 +507,7 @@ struct CardDestinationMenu: View
                             destination in
                             Button(destination.title)
                             {
+                                guard beforeMove?() != false else { return }
                                 if let result = access.move?(card, currentSource, destination)
                                 {
                                     completeMove(result)
@@ -566,6 +568,7 @@ struct CardDestinationMenu: View
                         {
                             Button("Move")
                             {
+                                guard beforeMove?() != false else { return }
                                 if let result = access.moveToDate?(card, currentSource, selectedMoveDate)
                                 {
                                     showsDatePicker = false;

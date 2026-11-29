@@ -866,12 +866,43 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
 ///
 extension KanbanCard
 {
+    /// Normalize writing fields only; completion, structure, media and item types stay distinct.
+    func hasOnlyWritingChanges(from old: KanbanCard) -> Bool
+    {
+        guard old.checklists.count == checklists.count else { return false }
+        var normalized: [KanbanChecklist] = []
+        for index in checklists.indices
+        {
+            let previous = old.checklists[index]
+            let current = checklists[index]
+            guard previous.id == current.id, previous.items.count == current.items.count
+            else { return false }
+            var items = previous.items
+            for item in items.indices
+            {
+                guard items[item].id == current.items[item].id else { return false }
+                items[item].title = current.items[item].title
+            }
+            normalized.append(KanbanChecklist(
+                id: previous.id, title: previous.title, subtitle: previous.subtitle,
+                showsCompletedCount: previous.showsCompletedCount, items: items))
+        }
+        var comparison = old
+        comparison.word = word
+        comparison.subtitleOverride = subtitleOverride
+        comparison.descriptionOverride = descriptionOverride
+        comparison.editHistory = editHistory
+        comparison.checklists = normalized
+        return comparison == self
+    }
+
+
     ///
     /// @fcn        KanbanCard.recordingEdits(from:at:)
     /// @brief      Append one history entry only when editable content changed
     /// @details    Compares encoded fields without history, keeps the owner's existing entries,
     ///             and recognizes an already prepared detail-editor entry to prevent duplication.
-    ///             Consecutive autosaves to the same writing fields within two seconds share one
+    ///             Consecutive autosaves to the same writing fields within three seconds share one
     ///             entry retaining the original value and latest text; other edits stay distinct.
     ///             New insertions and decoding do not call this comparison. Failure to encode
     ///             preserves prior history without preventing the content update
@@ -958,10 +989,11 @@ extension KanbanCard
         else if revision == nil, let last = retained.last,
                 last.context?.undid == nil, last.context?.author == (author ?? .local()),
                 date.timeIntervalSince(last.timestamp) >= 0,
-                date.timeIntervalSince(last.timestamp) <= 2,
+                date.timeIntervalSince(last.timestamp) <= 3,
                 Set(changes.map(\.field)) == Set(last.changes.map(\.field)),
                 Set(changes.map(\.field)).isSubset(of: ["word", "subtitleOverride",
-                    "descriptionOverride"])
+                    "descriptionOverride", "checklists"]),
+                hasOnlyWritingChanges(from: previous)
         {
             // Autosaved typing is one readable update rather than an entry per keystroke
             let merged = changes.map    /* Combined content after */

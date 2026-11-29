@@ -186,6 +186,7 @@ struct AppRootView: View
         .onChange(of: selectedDestination)
         {
             _, destination in
+            _ = TextEditSaveScheduler.flushAll()
             if destination != .board
             {
                 dailyOverview.cancel()
@@ -193,6 +194,7 @@ struct AppRootView: View
         }
         .onDisappear
         {
+            _ = TextEditSaveScheduler.flushAll()
             dailyOverview.cancel()
             dailyOverviewFade.cancel()
         }
@@ -213,20 +215,24 @@ struct AppRootView: View
         .environmentObject(welcomeCue)
         .environment(\.localBackupRestore, LocalBackupRestoreAccess(restore: { backup in
 
+            guard TextEditSaveScheduler.flushAll() else { return }
             pendingNativeRestore = backup
             undoingNativeRestore = false
             isSwitchingWorkspace = true
         }, undo: {
+            guard TextEditSaveScheduler.flushAll() else { return }
             pendingNativeRestore = nil
             undoingNativeRestore = true
             isSwitchingWorkspace = true
         }))
         .environment(\.portableWorkspaceImport, PortableWorkspaceImportAccess(install: { package in
 
+            guard TextEditSaveScheduler.flushAll() else { return }
             pendingPortableImport = package
             undoingPortableImport = false
             isSwitchingWorkspace = true
         }, undo: {
+            guard TextEditSaveScheduler.flushAll() else { return }
             pendingPortableImport = nil
             undoingPortableImport = true
             isSwitchingWorkspace = true
@@ -332,6 +338,21 @@ struct AppRootView: View
             }
             else
             {
+                _ = TextEditSaveScheduler.flushAll()
+                if hasLoadedBoard
+                {
+                    persistCurrentPlanningWeek()
+                    do
+                    {
+                        try PersonalCollectionStore.saveChecked(collections)
+                        try KanbanBoardPersistence.saveListsChecked(lists)
+                    }
+                    catch
+                    {
+                        DatabaseActivity.shared.report(
+                            "Could not finish saving: \(error.localizedDescription)")
+                    }
+                }
                 dailyOverview.cancel()
                 dailyOverviewFade.cancel()
                 welcomeCue.leftForeground()
@@ -857,7 +878,7 @@ struct AppRootView: View
             persistCurrentPlanningWeek()
             KanbanBoardPersistence.enqueueSave(lists, onSuccess:
                 {
-                    cleanDeletedMedia(candidates)
+                    if !candidates.isEmpty { cleanDeletedMedia(candidates) }
                 })
         }
 
@@ -867,9 +888,9 @@ struct AppRootView: View
             do
             {
                 try PersonalCollectionStore.saveChecked(updated)
-                cleanDeletedMedia(
-                    CardAttachmentStore.fileNames(in: old.flatMap(\.lists))
-                    .subtracting(CardAttachmentStore.fileNames(in: updated.flatMap(\.lists))))
+                let removed = CardAttachmentStore.fileNames(in: old.flatMap(\.lists))
+                    .subtracting(CardAttachmentStore.fileNames(in: updated.flatMap(\.lists)))
+                if !removed.isEmpty { cleanDeletedMedia(removed) }
             }
             catch
             {

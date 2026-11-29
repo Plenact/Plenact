@@ -299,6 +299,7 @@ struct RichTextEditor: UIViewRepresentable
     var minimumHeight: CGFloat        = 80      /* Minimum height        */
     var verticalInset: CGFloat        = 6       /* Vertical inset        */
     var onPasteImages: (([UIImage], NSAttributedString, NSRange) -> NSAttributedString?)? = nil
+    var onCommitEdit: (() -> Void)? = nil
 
 
     ///
@@ -555,6 +556,10 @@ struct RichTextEditor: UIViewRepresentable
         func textViewDidChange(_ textView: UITextView)
         {
             parent.text = PlanRichText.encode(textView.attributedText)
+            if textView.undoManager?.isUndoing == true || textView.undoManager?.isRedoing == true
+            {
+                parent.onCommitEdit?()
+            }
             hint?.isHidden = !textView.text.isEmpty
 
             PlenactKeyboard.shared.refreshActive()
@@ -685,6 +690,7 @@ struct RichTextEditor: UIViewRepresentable
             view.selectedRange = selection
 
             textViewDidChange(view)
+            parent.onCommitEdit?()
         }
 
 

@@ -1378,10 +1378,14 @@ extension ContentView
                 return
             }
 
+            let previous = updatedList.cards[cardIndex]
+            guard previous != updatedCard else { return }
+            let oldMedia = Set((previous.attachments ?? []).flatMap(\.storedFileNames))
+            let newMedia = Set((updatedCard.attachments ?? []).flatMap(\.storedFileNames))
             updatedList.cards[cardIndex] = updatedCard
             lists[listIndex] = updatedList
 
-            pruneUnreferencedAttachments()
+            if oldMedia != newMedia { pruneUnreferencedAttachments() }
 
             return
         }

@@ -280,6 +280,7 @@ enum DayListHistoryStore
         var nextID: Int?
         var wasBookmarked = false
         var sourceListTitle: String? = nil
+        var groupsTextEdits: Bool? = nil
 
         func restoring(in lists: [KanbanList], bookmarks: Set<Int>) -> ([KanbanList], Set<Int>)?
         {
@@ -326,6 +327,33 @@ enum DayListHistoryStore
     }
 
     /// Encode activity before either preferences value is written; no events for initial imports.
+    /// Group nearby text checkpoints without hiding completion, media, move, or archive events.
+    static func isTextOnlyChange(from old: KanbanCard, to new: KanbanCard) -> Bool
+    {
+        new.hasOnlyWritingChanges(from: old)
+    }
+
+    private static func append(_ entry: Entry, to entries: inout [Entry], coalescingText: Bool)
+    {
+        let latest = entries.indices.filter
+        {
+            entries[$0].ownerID == entry.ownerID && entries[$0].listID == entry.listID
+                && entries[$0].cardID == entry.cardID && entries[$0].createdAt == entry.createdAt
+        }.max { entries[$0].timestamp < entries[$1].timestamp }
+        var incoming = entry
+        incoming.groupsTextEdits = coalescingText ? true : nil
+        if coalescingText, let latest, entries[latest].action == "Updated",
+           entries[latest].groupsTextEdits == true,
+           entry.timestamp.timeIntervalSince(entries[latest].timestamp) >= 0,
+           entry.timestamp.timeIntervalSince(entries[latest].timestamp) <= 3
+        {
+            var merged = incoming
+            merged.id = entries[latest].id
+            entries[latest] = merged
+        }
+        else { entries.append(incoming) }
+    }
+
     static func recording(from old: PlanningCalendarDocument?, to new: PlanningCalendarDocument,
                           defaults: UserDefaults = .standard, now: Date = .now) throws -> Data
     {
@@ -367,7 +395,9 @@ enum DayListHistoryStore
                             let action = card.isTitleChecked != updated.isTitleChecked
                                 ? (updated.isTitleChecked ? "Completed" : "Marked incomplete") :
                                     "Updated"
-                            entries.append(event(updated, action: action))
+                            append(event(updated, action: action), to: &entries,
+                                   coalescingText: action == "Updated"
+                                    && isTextOnlyChange(from: card, to: updated))
                         }
                         else
                         {
@@ -498,7 +528,9 @@ enum DayListHistoryStore
                         {
                             let action = card.isTitleChecked == updated.isTitleChecked ? "Updated"
                                 : (updated.isTitleChecked ? "Completed" : "Marked incomplete")
-                            entries.append(event(updated, action))
+                            append(event(updated, action), to: &entries,
+                                   coalescingText: action == "Updated"
+                                    && isTextOnlyChange(from: card, to: updated))
                         }
                         else
                         {

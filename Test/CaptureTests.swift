@@ -478,6 +478,7 @@ extension PlenactBoardDocumentTests
         subtitle.sendActions(for: .editingChanged)
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertTrue(subtitle.isFirstResponder)
+        XCTAssertTrue(TextEditSaveScheduler.flushAll())
         XCTAssertEqual(ListCreationDraft.load(key: key).subtitle, "Subtitle")
 
         let description = try XCTUnwrap(        /* Supporting item description */
@@ -494,6 +495,8 @@ extension PlenactBoardDocumentTests
             XCTAssertTrue(description.isFirstResponder)
         }
 
+        XCTAssertTrue(TextEditSaveScheduler.flushAll())
+        XCTAssertTrue(description.isFirstResponder)
         XCTAssertEqual(PlanRichText.plain(ListCreationDraft.load(key: key).description), "ABC")
 
         let restored = ListCreationDraftModel(key: key)         /* Recovered state under review */

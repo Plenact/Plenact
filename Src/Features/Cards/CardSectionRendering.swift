@@ -202,11 +202,12 @@ extension CardDetailView
                 {
                     RichTextEditor(
                         placeholder: "Description", text: descriptionEditingBinding,
-                        focus: richTextFocusBinding(for: .description)
+                        focus: richTextFocusBinding(for: .description),
+                        onCommitEdit: { _ = flushTextEdits() }
                     )
                     .onChange(of: descriptionText)
                     {
-                        syncCardState()
+                        scheduleTextSave()
                     }
                 }
             }

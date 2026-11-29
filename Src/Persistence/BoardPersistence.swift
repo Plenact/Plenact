@@ -26,6 +26,8 @@ enum KanbanBoardPersistence
         label: "Plenact.Board.persistence", qos: .userInitiated)        /* Serial worker for ordered Board persistence */
 
 
+    private static let batches = BoardSaveBatcher()
+
     ///
     /// @fcn        KanbanBoardPersistence.waitForPendingSaves
     /// @brief      Establish a read-only source-export boundary behind earlier Board writes
@@ -36,9 +38,11 @@ enum KanbanBoardPersistence
     @MainActor
     static func waitForPendingSaves()
     {
+        let pending = batches.beginBarrier()
+        defer { if batches.endBarrier() { scheduleDrain() } }
         queue.sync
         {
-            // Waiting behind earlier saves does not enqueue a write
+            for batch in pending { write(batch) }
         }
     }
 
@@ -59,8 +63,11 @@ enum KanbanBoardPersistence
     {
         let data = try JSONEncoder().encode(lists)      /* Encoded Board snapshot for the checked save */
 
+        let pending = batches.beginBarrier()
+        defer { if batches.endBarrier() { scheduleDrain() } }
         try queue.sync
         {
+            for batch in pending { write(batch) }
             let defaults = try persistenceDefaults(     /* Preference storage domain */
                 suiteName: suiteName)                   /* Validated preferences store receiving the Board document */
 
@@ -169,42 +176,41 @@ enum KanbanBoardPersistence
         onSuccess: (@MainActor () -> Void)? = nil
     )
     {
-        let activity  = DatabaseActivity.shared                 /* Shared persistence progress and failure reporter */
-        let operation = activity.begin("Saving Board...")       /* Progress identity for the queued Board save      */
+        let activity = DatabaseActivity.shared
+        let operation = activity.begin("Saving Board...")
+        guard batches.enqueue(lists, suiteName: suiteName, operation: operation,
+                              onSuccess: onSuccess) else { return }
+        scheduleDrain()
+    }
 
-        // A serial queue preserves snapshot order even when edits arrive faster than encoding
+    private static func scheduleDrain()
+    {
         queue.async
         {
-            let result = Result                         /* Result being assembled                                 */
-            {                                           /* Success or failure of the queued persistence operation */
-                let defaults = try persistenceDefaults(         /* Preference storage domain */
-                    suiteName: suiteName)               /* Validated preferences store receiving the Board document */
-                let data = try JSONEncoder().encode(            /* Encoded record bytes      */
-                    lists)                              /* Encoded Board snapshot ready for storage                 */
+            while let batch = batches.take() { write(batch) }
+        }
+    }
 
-                defaults.set(data, forKey: storageKey)
-            }
-
-            Task
+    /// Called only on the serial I/O queue, including explicitly claimed barrier batches.
+    private static func write(_ batch: BoardSaveBatcher.Batch)
+    {
+        let result = Result
+        {
+            let defaults = try persistenceDefaults(suiteName: batch.suiteName)
+            let data = try JSONEncoder().encode(batch.lists)
+            defaults.set(data, forKey: storageKey)
+        }
+        Task { @MainActor in
+            let activity = DatabaseActivity.shared
+            if case .failure(let error) = result
             {
-                @MainActor in
-                if case .failure(let error) = result
-                {                                       /* Save failure surfaced through the activity reporter */
-                    activity.report(
-                        """
-                        Could not save the Board: \(error.localizedDescription) Your latest \
-                        changes are not saved. Please try editing again.
-                        """
-                    )
-                }
-                else
-                {
-                    onSuccess?()
-                }
-
-
-                activity.end(operation)
+                activity.report("Could not save the Board: \(error.localizedDescription)")
             }
+            else
+            {
+                for callback in batch.callbacks { callback() }
+            }
+            for operation in batch.operations { activity.end(operation) }
         }
     }
 
@@ -290,4 +296,74 @@ enum KanbanBoardPersistence
 
         UserDefaults.standard.set(data, forKey: storageKey)
     }
+}
+
+
+/// Pending snapshots are replaceable; in-flight writes and checked save barriers stay ordered.
+final class BoardSaveBatcher: @unchecked Sendable
+{
+    struct Batch: @unchecked Sendable
+    {
+        var lists: [KanbanList]
+        let suiteName: String?
+        var operations: [UUID]
+        var callbacks: [@MainActor () -> Void]
+    }
+    private let lock = NSLock()
+    private var pending: [String: Batch] = [:]
+    private var order: [String] = []
+    private var draining = false
+    private var barriers = 0
+
+    /// Returns true exactly when the caller must schedule a new serial drain.
+    func enqueue(_ lists: [KanbanList], suiteName: String?, operation: UUID,
+                 onSuccess: (@MainActor () -> Void)?) -> Bool
+    {
+        lock.lock(); defer { lock.unlock() }
+        let key = suiteName.map { "suite:" + $0 } ?? "standard"
+        if var batch = pending[key]
+        {
+            batch.lists = lists
+            batch.operations.append(operation)
+            if let onSuccess { batch.callbacks.append(onSuccess) }
+            pending[key] = batch
+        }
+        else
+        {
+            pending[key] = Batch(lists: lists, suiteName: suiteName, operations: [operation],
+                                 callbacks: onSuccess.map { [$0] } ?? [])
+            order.append(key)
+        }
+        guard !draining, barriers == 0 else { return false }
+        draining = true
+        return true
+    }
+
+    func take() -> Batch?
+    {
+        lock.lock(); defer { lock.unlock() }
+        guard barriers == 0, !order.isEmpty else { draining = false; return nil }
+        return pending.removeValue(forKey: order.removeFirst())
+    }
+
+    /// Claim exactly the snapshots submitted before a synchronous write/read boundary.
+    func beginBarrier() -> [Batch]
+    {
+        lock.lock(); defer { lock.unlock() }
+        barriers += 1
+        let captured = order.compactMap { pending.removeValue(forKey: $0) }
+        order.removeAll()
+        return captured
+    }
+
+    /// Later submissions stay pending until the checked operation has finished.
+    func endBarrier() -> Bool
+    {
+        lock.lock(); defer { lock.unlock() }
+        barriers -= 1
+        guard barriers == 0, !order.isEmpty, !draining else { return false }
+        draining = true
+        return true
+    }
+
 }

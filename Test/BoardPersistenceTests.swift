@@ -1598,3 +1598,96 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(decoded.ownerID, board.id)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testBoardSaveBatcherKeepsLatestPerDestinationAndAllSuccessBoundaries() throws
+    {
+        let batcher = BoardSaveBatcher()
+        var callbacks = 0
+        let first = [KanbanList(id: 1, title: "Earlier", cards: [])]
+        let latest = [KanbanList(id: 1, title: "Latest", cards: [])]
+        let one = UUID(), two = UUID(), other = UUID()
+        XCTAssertTrue(batcher.enqueue(first, suiteName: nil, operation: one,
+                                      onSuccess: { callbacks += 1 }))
+        XCTAssertFalse(batcher.enqueue(latest, suiteName: nil, operation: two,
+                                       onSuccess: { callbacks += 1 }))
+        XCTAssertFalse(batcher.enqueue(first, suiteName: "isolated", operation: other, onSuccess: nil))
+        let batch = try XCTUnwrap(batcher.take())
+        XCTAssertEqual(batch.lists, latest)
+        XCTAssertEqual(batch.operations, [one, two])
+        XCTAssertNil(batch.suiteName)
+        XCTAssertEqual(callbacks, 0)
+        for callback in batch.callbacks { callback() }
+        XCTAssertEqual(callbacks, 2)
+        XCTAssertEqual(batcher.take()?.suiteName, "isolated")
+        XCTAssertNil(batcher.take())
+        XCTAssertTrue(batcher.enqueue([], suiteName: nil, operation: UUID(), onSuccess: nil))
+        XCTAssertEqual(batcher.take()?.lists, [])
+        XCTAssertNil(batcher.take())
+    }
+
+    func testTextOnlyHistoryGroupsCheckpointsAndPreservesDiscreteActions() throws
+    {
+        let suite = "TypingHistory." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var owner = PersonalCollection(title: "Writing", kind: .list)
+        var card = KanbanCard(id: 1, word: "Draft", listTitle: "Writing", checklists: [],
+                              descriptionOverride: "", subtitleOverride: "")
+        card.isTitleChecked = false
+        owner.lists[0].cards = [card]
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        for text in ["H", "He", "Hello"]
+        {
+            owner.lists[0].cards[0].descriptionOverride = text
+            try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        }
+        XCTAssertEqual(try DayListHistoryStore.entries(ownerID: owner.id, defaults: defaults).count, 1)
+        let bytes = defaults.data(forKey: DayListHistoryStore.key)
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        XCTAssertEqual(defaults.data(forKey: DayListHistoryStore.key), bytes)
+        owner.lists[0].cards[0].isTitleChecked = true
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        owner.lists[0].cards[0].descriptionOverride = "Next edit"
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        let history = try DayListHistoryStore.entries(ownerID: owner.id, defaults: defaults)
+        XCTAssertEqual(history.count, 3)
+        XCTAssertEqual(history.filter { $0.action == "Completed" }.count, 1)
+        XCTAssertEqual(history.filter { $0.action == "Updated" }.count, 2)
+        owner.lists[0].cards[0].labelIDs = ["another-label"]
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        owner.lists[0].cards[0].descriptionOverride = "Typing after changing labels"
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        let separated = try DayListHistoryStore.entries(ownerID: owner.id, defaults: defaults)
+        XCTAssertEqual(separated.count, 5,
+                       "A text checkpoint must not absorb the preceding label update")
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testBoardSaveBarrierSeparatesEarlierAndLaterSnapshots() throws
+    {
+        let batcher = BoardSaveBatcher()
+        let earlier = [KanbanList(id: 1, title: "Before deletion", cards: [])]
+        let later = [KanbanList(id: 1, title: "Newer edit", cards: [])]
+        let first = UUID(), second = UUID()
+        XCTAssertTrue(batcher.enqueue(earlier, suiteName: nil, operation: first, onSuccess: nil))
+        let claimed = batcher.beginBarrier()
+        XCTAssertEqual(claimed.count, 1)
+        XCTAssertEqual(claimed[0].lists, earlier)
+        XCTAssertFalse(batcher.enqueue(later, suiteName: nil, operation: second, onSuccess: nil))
+        XCTAssertNil(batcher.take(), "An in-flight drain must stop at the checked boundary")
+        XCTAssertEqual(claimed[0].operations, [first])
+        XCTAssertTrue(batcher.endBarrier())
+        let after = try XCTUnwrap(batcher.take())
+        XCTAssertEqual(after.lists, later)
+        XCTAssertEqual(after.operations, [second])
+        XCTAssertNil(batcher.take())
+    }
+}

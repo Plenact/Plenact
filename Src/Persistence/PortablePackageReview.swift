@@ -42,11 +42,23 @@ enum PortablePackageReview
             switch self
             {
             case .invalid:
-                return "Choose the saved portable test folder, or its PortableTestPackage subfolder. Its format must be supported."
+                return
+                    """
+                    Choose the saved portable test folder, or its PortableTestPackage subfolder. \
+                    Its format must be supported.
+                    """
             case .integrity:
-                return "The package files do not match their integrity information. No data was imported."
+                return
+                    """
+                    The package files do not match their integrity information. No data was \
+                    imported.
+                    """
             case .relationships:
-                return "Some portable record identities or references need review. No data was imported."
+                return
+                    """
+                    Some portable record identities or references need review. No data was \
+                    imported.
+                    """
             }
         }
     }
@@ -123,7 +135,9 @@ enum PortablePackageReview
     /// @throws Unsupported or inconsistent package evidence
     static func review(files: FileWrapper) throws -> ReviewedPortablePackage
     {
-        guard files.isDirectory, Set(files.fileWrappers?.keys.map { $0 } ?? []) == ["Manifest.json", "Assembly.json", "Originals"],
+        guard files.isDirectory, Set(files.fileWrappers?.keys.map { $0 } ?? []) == ["Manifest.json",
+            "Assembly.json",
+            "Originals"],
               let originals = files.fileWrappers?["Originals"], originals.isDirectory else
         {
             throw Failure.invalid
@@ -131,10 +145,12 @@ enum PortablePackageReview
 
         let manifest = try object("Manifest.json", files: files)        /* Package inventory and hashes */
 
-        guard Set(manifest.keys) == ["format", "format_version", "user_data_model_version", "ownership_verified",
+        guard Set(manifest.keys) == ["format", "format_version", "user_data_model_version",
+            "ownership_verified",
                 "cloud_upload_allowed", "originals", "files"],
               manifest["format"] as? String == "plenact.synthetic-export-package",
-              integer(manifest["format_version"], equals: 1), manifest["user_data_model_version"] as? String == "1.1",
+              integer(manifest["format_version"], equals: 1), manifest["user_data_model_version"] as? String ==
+                  "1.1",
               isFalse(manifest["ownership_verified"]), isFalse(manifest["cloud_upload_allowed"]),
               let inventory = manifest["files"] as? [[String: Any]],
               let mappings = manifest["originals"] as? [[String: Any]], inventory.count <= 10000 else
@@ -185,7 +201,8 @@ enum PortablePackageReview
               isFalse(assembly["cloud_upload_allowed"]),
               let export = assembly["workspace_export"] as? [String: Any],
               export["user_data_model_version"] as? String == "1.1",
-              let base = export["base_workspace"] as? [String: Any], base["user_data_model_version"] as? String == "1.0",
+              let base = export["base_workspace"] as? [String: Any], base["user_data_model_version"] as? String ==
+                  "1.0",
               let planning = base["planning"] as? [String: Any], let content = planning["content"] as? [String: Any],
               let workspace = planning["workspace_id"] as? String,
               let account = base["account"] as? [String: Any], account["id"] as? String == MigrationTestPackage.accountID,
@@ -200,19 +217,25 @@ enum PortablePackageReview
         let contentGroups  =                                                                            /* Content groups          */
             ["collections": "collection", "lists": "list", "cards": "card"]
         let planningGroups =                                                                            /* Planning groups         */
-            ["calendar_indexes": "calendar_index", "weeks": "calendar_week", "daily_plans": "daily_plan",
-            "weekly_reviews": "weekly_review", "periodic_reviews": "periodic_review", "templates": "planning_template",
-            "template_libraries": "template_library", "review_rhythms": "review_rhythm", "assets": "asset"]
+            ["calendar_indexes": "calendar_index", "weeks": "calendar_week", "daily_plans":
+                "daily_plan",
+            "weekly_reviews": "weekly_review", "periodic_reviews": "periodic_review", "templates":
+                "planning_template",
+            "template_libraries": "template_library", "review_rhythms": "review_rhythm", "assets":
+                "asset"]
         let baseGroups =                                                                                /* Base groups             */
             ["profiles": "user_profile", "label_categories": "label_category", "labels": "label",
-            "artwork": "studio_artwork", "content_selections": "content_selection", "unavailable_references": "unavailable_reference"]
+            "artwork": "studio_artwork", "content_selections": "content_selection",
+                "unavailable_references":
+                "unavailable_reference"]
         var records: [[String: Any]] = []                                                               /* Records being processed */
 
         for (object, groups) in [(content, contentGroups), (planning, planningGroups), (base, baseGroups)]
         {
             for (key, kind) in groups
             {
-                guard let group = object[key] as? [[String: Any]], group.allSatisfy({ $0["record_type"] as? String == kind }) else
+                guard let group = object[key] as? [[String: Any]], group.allSatisfy({ $0[
+                    "record_type"] as? String == kind }) else
                 {
                     throw Failure.relationships
                 }
@@ -220,7 +243,8 @@ enum PortablePackageReview
                 records += group
             }
         }
-        for key in ["account", "workspace", "user_preferences", "studio_settings", "today_shortcuts", "display_preferences"]
+        for key in ["account", "workspace", "user_preferences", "studio_settings", "today_shortcuts",
+            "display_preferences"]
         {
             if let record = base[key] as? [String: Any]
             {
@@ -255,7 +279,9 @@ enum PortablePackageReview
                   identities.insert(id).inserted, record["workspace_id"] as? String == workspace,
                   let payload = record["payload"] as? [String: Any],
                   integer(record["payload_schema_version"], equals: 1),
-                  (["workspace_appearance", "artwork_library"].contains(record["record_type"] as? String ?? "")
+                  (["workspace_appearance", "artwork_library"].contains(record["record_type"] as? String ??
+                      ""
+                  )
                     ? record["user_data_model_version"] as? String == "1.1"
                     : record["user_data_model_version"] as? String == "1.0"),
                   payload["account_id"] == nil || payload["account_id"] as? String == MigrationTestPackage.accountID else
@@ -273,12 +299,20 @@ enum PortablePackageReview
         {
             guard Set(mapping.keys) == ["asset_id", "source_path", "blob"],
                   let id = mapping["asset_id"] as? String, let path = mapping["source_path"] as? String,
-                  let blob = mapping["blob"] as? String, actual.contains(blob), blob.hasPrefix("Originals/"),
+                  let blob = mapping["blob"] as? String, actual.contains(blob), blob.hasPrefix(
+                      "Originals/"
+                  ),
                   seenAssets.insert(id).inserted, seenPaths.insert(path).inserted,
                   LegacyWorkspaceExport.mediaRoots.contains(where: { path.hasPrefix($0 + "/") }),
-                  !path.split(separator: "/", omittingEmptySubsequences: false).contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }),
+                  !path.split(separator: "/", omittingEmptySubsequences: false).contains(where: { $0.isEmpty || $0 ==
+                      "."
+                   || $0 ==
+                      ".."
+                   }),
                   !path.contains("\\"), let asset = assets.first(where: { $0["id"] as? String == id }),
-                  let payload = asset["payload"] as? [String: Any], payload["content_state"] as? String == "described" else
+                  let payload = asset["payload"] as? [String: Any], payload["content_state"] as? String ==
+                      "described"
+                   else
             {
                 throw Failure.relationships
             }
@@ -294,7 +328,8 @@ enum PortablePackageReview
             }
             usedBlobs.insert(blob)
         }
-        guard seenAssets == Set(assets.compactMap { $0["id"] as? String }), usedBlobs == actual.subtracting(["Assembly.json"]) else
+        guard seenAssets == Set(assets.compactMap { $0["id"] as? String }), usedBlobs == actual.subtracting([
+            "Assembly.json"]) else
         {
             throw Failure.integrity
         }
@@ -344,7 +379,9 @@ enum PortablePackageReview
             }
             if kind == "content_selection"
             {
-                guard let card = payload["card_id"] as? String, byID[card]?["record_type"] as? String == "card" else
+                guard let card = payload["card_id"] as? String, byID[card]?["record_type"] as? String ==
+                    "card"
+                 else
                 {
                     throw Failure.relationships
                 }
@@ -352,7 +389,8 @@ enum PortablePackageReview
             if kind == "artwork_library"
             {
                 let expected =          /* Expected operation result */
-                    Set(records.filter { $0["record_type"] as? String == "studio_artwork" }.compactMap { $0["id"] as? String })
+                    Set(records.filter { $0["record_type"] as? String == "studio_artwork" }.compactMap { $0[
+                        "id"] as? String })
 
                 guard let ids = payload["artwork_ids"] as? [String], Set(ids) == expected, Set(ids).count == ids.count else
                 {

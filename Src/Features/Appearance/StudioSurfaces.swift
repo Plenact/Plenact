@@ -254,7 +254,9 @@ struct StudioSurfaceView: View
                     {
                         Link(remote.photographer, destination: remote.profileURL)
                         Text("on")
-                        Link("Unsplash", destination: URL(string: "https://unsplash.com/?utm_source=plenact&utm_medium=referral")!)
+                        Link("Unsplash", destination: URL(string:
+                            "https://unsplash.com/?utm_source=plenact&utm_medium=referral"
+                        )!)
                     }
                     .font(.caption2).padding(4).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
                     .padding(6)

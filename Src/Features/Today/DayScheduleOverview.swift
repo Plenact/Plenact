@@ -69,7 +69,9 @@ struct DayScheduleOverview: View
 
     private var intention: String       /* Saved daily intention */
     {
-        ((try? DailyPlanStore.load().plans[PlanningDate.key(day, calendar: calendar)]?.intention) ?? "")
+        ((try? DailyPlanStore.load().plans[PlanningDate.key(day, calendar: calendar)]?.intention) ??
+            ""
+        )
         .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -172,7 +174,11 @@ struct DayScheduleOverview: View
                             {
                                 Label(segment.title, systemImage: "circle.fill").foregroundStyle(segment.color.color)
                                 Text(
-                                    "\(DayTimeDistribution.durationLabel(segment.planned)) planned · \(DayTimeDistribution.durationLabel(segment.completed)) complete"
+                                    """
+                                    \(DayTimeDistribution.durationLabel(segment.planned)) planned \
+                                    · \(DayTimeDistribution.durationLabel(segment.completed)) \
+                                    complete
+                                    """
                                 )
                                 .font(.subheadline)
                                 ProgressView(value: segment.completed, total: max(segment.planned, 1)).tint(
@@ -182,27 +188,48 @@ struct DayScheduleOverview: View
 
                         if data.segments.isEmpty
                         {
-                            Text("Add start and end times to tasks to see their planned distribution.")
+                            Text(
+                                """
+                                Add start and end times to tasks to see their planned distribution.
+                                """
+                            )
                         }
                     }
 
                     Section("What this means")
                     {
                         Text(
-                            "Completion is the planned duration of tasks you’ve checked off—not time tracked or elapsed."
+                            """
+                            Completion is the planned duration of tasks you’ve checked off—not \
+                            time tracked or elapsed.
+                            """
                         )
                         Text(
-                            "Tasks with multiple tags divide their duration equally. Untagged tasks are Uncategorized. Notes and section headings are excluded."
+                            """
+                            Tasks with multiple tags divide their duration equally. Untagged tasks \
+                            are Uncategorized. Notes and section headings are excluded.
+                            """
                         )
                         Text(
-                            "\(data.untimedCount) tasks have no valid timed interval on this day. They count in task progress, not in the ring."
+                            """
+                            \(data.untimedCount) tasks have no valid timed interval on this day. \
+                            They count in task progress, not in the ring.
+                            """
                         )
                         Text(
-                            "Intervals crossing midnight contribute only the portion on this day. Equal start and end times do not imply 24 hours."
+                            """
+                            Intervals crossing midnight contribute only the portion on this day. \
+                            Equal start and end times do not imply 24 hours.
+                            """
                         )
                         if data.hasOverlaps
                         {
-                            Text("Some tasks overlap. Totals are planned task-hours and may exceed the time available.")
+                            Text(
+                                """
+                                Some tasks overlap. Totals are planned task-hours and may exceed \
+                                the time available.
+                                """
+                            )
                         }
                     }
                 }
@@ -385,7 +412,9 @@ struct DayTimeDistribution
         let minutes = Int((seconds / 60).rounded())             /* Minute count or offset            */
         let hours = minutes / 60, remainder = minutes % 60      /* Whole hours and remaining minutes */
 
-        return hours == 0 ? "\(remainder)m" : (remainder == 0 ? "\(hours)h" : "\(hours)h \(remainder)m")
+        return hours == 0 ? "\(remainder)m" : (remainder == 0 ? "\(hours)h" :
+            "\(hours)h \(remainder)m"
+        )
     }
 
 

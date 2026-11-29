@@ -60,7 +60,8 @@ extension PlenactBoardDocumentTests
 
         try PlanningRoutineStore.save(library, baseline: baseline, to: defaults)
         XCTAssertEqual(
-            try PlanningRoutineStore.retainedFiles(from: defaults), ["routine-preview.png", "routine-strokes.drawing"])
+            try PlanningRoutineStore.retainedFiles(from: defaults), ["routine-preview.png",
+                "routine-strokes.drawing"])
 
         let bytes     =                                                         /* Stored preference bytes   */
             try XCTUnwrap(defaults.data(forKey: PlanningRoutineStore.key))
@@ -212,7 +213,8 @@ extension PlenactBoardDocumentTests
             XCTAssertEqual(card.dueDate, schedule.stop)
             XCTAssertEqual(card.startDateKind, .dateAndTime)
             XCTAssertEqual(card.attachments, [attachment])
-            XCTAssertEqual(card.checklists.flatMap(\.items).map(\.title), presentation == .card ? ["First step"] : [])
+            XCTAssertEqual(card.checklists.flatMap(\.items).map(\.title), presentation == .card ? [
+                "First step"] : [])
         }
 
         let wrongOwner = QuickCaptureSubmission(                                        /* Wrong owner */
@@ -340,7 +342,9 @@ extension PlenactBoardDocumentTests
             draft.sheet = nil
 
             try await Task.sleep(for: .milliseconds(300))
-            XCTAssertEqual(draft.entries.count, 2, "Closing the menu must retain the draft attachments")
+            XCTAssertEqual(draft.entries.count, 2,
+                "Closing the menu must retain the draft attachments"
+            )
 
             window.rootViewController = nil
         }
@@ -372,11 +376,15 @@ extension PlenactBoardDocumentTests
 
         let data = try XCTUnwrap(image.pngData())       /* Encoded or loaded bytes */
 
-        draft.entries = [.init(content: .media(data, .photo, "png")), .init(content: .media(data, .photo, "png"))]
+        draft.entries = [.init(content: .media(data, .photo, "png")), .init(content: .media(data, .photo,
+            "png"
+        ))]
 
         for index in 0 ..< 20
         {
-            draft.entries.append(.init(content: .link(try XCTUnwrap(URL(string: "https://example.com/\(index)")))))
+            draft.entries.append(.init(content: .link(try XCTUnwrap(URL(string:
+                "https://example.com/\(index)"
+            )))))
         }
 
         draft.entries.append(.init(content: .drawing(DrawingCaptureDraft(drawing: drawingFixture()))))
@@ -519,7 +527,9 @@ extension PlenactBoardDocumentTests
     {
         for (title, preset, asset) in [
             ("On the Table", CollectionBackgroundPreset.tabletop, "DefaultListTable"),
-            ("In the Queue", .forestPath, "DefaultListQueue"), ("Scheduled", .sunlitWall, "DefaultListScheduled")
+            ("In the Queue", .forestPath, "DefaultListQueue"), ("Scheduled", .sunlitWall,
+                "DefaultListScheduled"
+            )
         ]
         {
             XCTAssertEqual(CollectionBackground.defaultListBackground(for: title)?.preset, preset)
@@ -611,7 +621,8 @@ extension PlenactBoardDocumentTests
             $0.displayFormat == .picture
         }
 
-        XCTAssertEqual(pictures.map(\.word), ["Capture a new idea", "Take a walk", "Capture notes and ideas"])
+        XCTAssertEqual(pictures.map(\.word), ["Capture a new idea", "Take a walk",
+            "Capture notes and ideas"])
         XCTAssertEqual(pictures.map(\.listTitle), ["Tuesday", "Wednesday", "Sunday"])
         XCTAssertEqual(
             pictures.compactMap
@@ -1085,7 +1096,9 @@ extension PlenactBoardDocumentTests
         XCTAssertGreaterThan(player.duration, 0)
 
         let card = KanbanCard(                                                          /* Synthetic card fixture   */
-            id: 1, word: "Voice", listTitle: "Today", attachments: retained, descriptionOverride: "Reviewed transcript")
+            id: 1, word: "Voice", listTitle: "Today", attachments: retained, descriptionOverride:
+                "Reviewed transcript"
+            )
         let saved =                                                                     /* Saved state under review */
             try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
 
@@ -1396,7 +1409,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(try cornerAlpha(jpeg), 255)
         XCTAssertEqual(drawing.dataRepresentation(), original)
         XCTAssertThrowsError(try DrawingImageExport.data(PKDrawing(), format: .png))
-        XCTAssertEqual(TodayCaptureAction.allCases.map(\.rawValue), ["note", "checklist", "photo", "voice", "drawing"])
+        XCTAssertEqual(TodayCaptureAction.allCases.map(\.rawValue), ["note", "checklist", "photo",
+            "voice",
+            "drawing"])
     }
 
 
@@ -1597,7 +1612,9 @@ extension PlenactBoardDocumentTests
             controller.view.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(200))
 
-            XCTAssertTrue(emitted.isEmpty, "Relocating cover setup must not modify cover or attachments")
+            XCTAssertTrue(emitted.isEmpty,
+                "Relocating cover setup must not modify cover or attachments"
+            )
 
             let image = UIGraphicsImageRenderer(size: size).image       /* Image used by this operation */
             {
@@ -1607,7 +1624,8 @@ extension PlenactBoardDocumentTests
 
             let snapshot = XCTAttachment(image: image)          /* Persisted snapshot under verification */
 
-            snapshot.name = fixture.coverAttachmentID == nil ? "Card-without-cover-setup" : "Card-with-selected-cover"
+            snapshot.name = fixture.coverAttachmentID == nil ? "Card-without-cover-setup" :
+                "Card-with-selected-cover"
             snapshot.lifetime = .keepAlways
 
             add(snapshot)
@@ -1956,7 +1974,9 @@ extension PlenactBoardDocumentTests
 
 
         XCTAssertThrowsError(
-            try CardAttachmentStore.coverThumbnail(for: KanbanAttachment(fileName: "missing-\(UUID()).jpg")))
+            try CardAttachmentStore.coverThumbnail(for: KanbanAttachment(fileName:
+                "missing-\(UUID()).jpg"
+            )))
         XCTAssertEqual(SampleData.lists.flatMap(\.allCards).compactMap(\.coverAttachment).count, 6)
 
         let drafts = PersonalListExample.allCases.map           /* Mapped drafts values */

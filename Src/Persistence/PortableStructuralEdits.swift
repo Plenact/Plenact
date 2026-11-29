@@ -85,13 +85,24 @@ enum PortableCreationIdentity
 enum PortableStructuralEdits
 {
     static let cardFields: [String: String] = [         /* Card fields */
-        "word": "title", "isDivider": "is_divider", "isTitleChecked": "completed", "editingLocked": "editing_locked",
-        "members": "members", "labelIDs": "label_ids", "startDate": "start", "dueDate": "due", "location": "location",
-        "descriptionOverride": "description_override", "startDateKind": "start_kind", "dueDateKind": "due_kind",
-        "showsDueDateInList": "shows_due_date_in_list", "sectionLayout": "section_layout", "subtitleOverride": "subtitle_override",
-        "checklists": "checklists", "showsReactionsInPreviews": "shows_reactions_in_previews", "reactions": "reactions",
-        "comments": "comments", "attachments": "attachments", "coverAttachmentID": "cover_attachment_id",
-        "appearance": "appearance", "dismissedActivityIDs": "dismissed_activity_ids", "listDisplayFormat": "display_format",
+        "word": "title", "isDivider": "is_divider", "isTitleChecked": "completed", "editingLocked":
+            "editing_locked",
+        "members": "members", "labelIDs": "label_ids", "startDate": "start", "dueDate": "due",
+            "location":
+            "location",
+        "descriptionOverride": "description_override", "startDateKind": "start_kind", "dueDateKind":
+            "due_kind",
+        "showsDueDateInList": "shows_due_date_in_list", "sectionLayout": "section_layout",
+            "subtitleOverride":
+            "subtitle_override",
+        "checklists": "checklists", "showsReactionsInPreviews": "shows_reactions_in_previews",
+            "reactions":
+            "reactions",
+        "comments": "comments", "attachments": "attachments", "coverAttachmentID":
+            "cover_attachment_id",
+        "appearance": "appearance", "dismissedActivityIDs": "dismissed_activity_ids",
+            "listDisplayFormat":
+            "display_format",
         "itemPresentation": "presentation", "editHistory": "edit_history"
     ]
 
@@ -457,7 +468,9 @@ enum PortableStructuralEdits
                 try MigrationContentConverter.convert(values: source, timeZoneID: baseline.timeZoneID,
                     mediaDigests: context.mediaDigests, existing: known, journal: stable)
 
-            guard !converted.records.contains(where: { $0["record_type"] as? String == "unavailable_reference" }) else
+            guard !converted.records.contains(where: { $0["record_type"] as? String ==
+                "unavailable_reference"
+             }) else
             {
                 throw PortableEditedExport.Failure.unsupported
             }
@@ -578,10 +591,14 @@ enum PortableStructuralEdits
 
             for (field, kind) in [("collections", "collection"), ("lists", "list"), ("cards", "card")]
             {
-                content[field] = (content[field] as! [[String: Any]]) + converted.records.filter { $0["record_type"] as? String == kind }
+                content[field] = (content[field] as! [[String: Any]]) + converted.records.filter { $0[
+                    "record_type"] as? String == kind }
             }
 
-            planning["weeks"] = (planning["weeks"] as! [[String: Any]]) + converted.records.filter { $0["record_type"] as? String == "calendar_week" }
+            planning["weeks"] = (planning["weeks"] as! [[String: Any]]) + converted.records.filter { $0[
+                "record_type"] as? String ==
+                "calendar_week"
+             }
         }
         if let data = comparison[TodayListPins.key] as? Data
         {
@@ -622,7 +639,8 @@ enum PortableStructuralEdits
 
         payload["current_week_start_date"] = calendar.currentWeekKey
         payload["week_ids"] = try calendar.weeks.map { source -> String in
-            guard let record = weeks.first(where: { ($0["payload"] as? [String: Any])?["collection_id"] as? String == source.collection.id.uuidString.lowercased() }) else
+            guard let record = weeks.first(where: { ($0["payload"] as? [String: Any])?[
+                "collection_id"] as? String == source.collection.id.uuidString.lowercased() }) else
             {
                 throw PortableEditedExport.Failure.inconsistent
             }
@@ -819,7 +837,8 @@ enum PortableStructuralEdits
         }
 
         planning["content"] = content
-        planning["templates"] = (planning["templates"] as! [[String: Any]]).filter { !removedIDs.contains($0["id"] as! String) }
+        planning["templates"] = (planning["templates"] as! [[String: Any]]).filter { !removedIDs.contains($0[
+            "id"] as! String) }
 
         var libraries =                                         /* Libraries operation value */
             planning["template_libraries"] as! [[String: Any]]
@@ -953,7 +972,9 @@ enum PortableStructuralEdits
             let sourceOwner = template.collection.id.uuidString.lowercased()                            /* Source owner                     */
             let scope       = "template:" + id + ":" + sourceOwner                                      /* Owner or search scope            */
             let owner       =                                                                           /* Owning collection or Week        */
-                try PortableRichCardExport.identity(namespace: baseline.workspaceID, name: "template_owner:" + id)
+                try PortableRichCardExport.identity(namespace: baseline.workspaceID, name:
+                    "template_owner:"
+                 + id)
             let context     =                                                                           /* Operation context                */
                 try self.context(workspace: baseline.workspaceID, zone: template.timeZoneID,
                     owner: owner, target: owner, card: nil, base: base, media: baseline.media, cardTargets: [:], values: current)
@@ -1039,7 +1060,9 @@ enum PortableStructuralEdits
                 try MigrationContentConverter.convert(values: source, timeZoneID: template.timeZoneID,
                     mediaDigests: context.mediaDigests, existing: known, journal: stable)
 
-            guard !converted.records.contains(where: { $0["record_type"] as? String == "unavailable_reference" }) else
+            guard !converted.records.contains(where: { $0["record_type"] as? String ==
+                "unavailable_reference"
+             }) else
             {
                 throw PortableEditedExport.Failure.unsupported
             }
@@ -1097,7 +1120,9 @@ enum PortableStructuralEdits
                     }
                     if let cover = object["coverAttachmentID"] as? String
                     {
-                        guard let attachment = stable.entries.first(where: { $0.source.recordType == "nested_attachment" &&
+                        guard let attachment = stable.entries.first(where: { $0.source.recordType ==
+                            "nested_attachment"
+                         &&
                             $0.source.owner == target && $0.source.legacyID == cover.lowercased() }) else
                         {
                             throw PortableEditedExport.Failure.unsupported
@@ -1206,10 +1231,14 @@ enum PortableStructuralEdits
 
             for (field, kind) in [("collections", "collection"), ("lists", "list"), ("cards", "card")]
             {
-                content[field] = (content[field] as! [[String: Any]]) + converted.records.filter { $0["record_type"] as? String == kind }
+                content[field] = (content[field] as! [[String: Any]]) + converted.records.filter { $0[
+                    "record_type"] as? String == kind }
             }
 
-            planning["templates"] = (planning["templates"] as! [[String: Any]]) + converted.records.filter { $0["record_type"] as? String == "planning_template" }
+            planning["templates"] = (planning["templates"] as! [[String: Any]]) + converted.records.filter { $0[
+                "record_type"] as? String ==
+                "planning_template"
+             }
         }
 
         var payload = libraries[0]["payload"] as! [String: Any]         /* Canonical record payload */
@@ -1254,7 +1283,8 @@ enum PortableStructuralEdits
         }
         for (id, name) in baseline.media.filenames
         {
-            for area in ["Documents/ProfileAvatars", "Library/Application Support/PlenactStudioArtwork",
+            for area in ["Documents/ProfileAvatars",
+                "Library/Application Support/PlenactStudioArtwork",
                 "Library/Application Support/PlenactCollectionBackgrounds"]
             {
                 context.assetTargets[area + "/" + name] = id
@@ -1268,8 +1298,10 @@ enum PortableStructuralEdits
             let source  =                                                       /* Source value for this operation */
                 try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
 
-            guard Set(source.keys).isSubset(of: ["id", "createdAt", "displayName", "email", "context",
-                "avatarColor", "avatarIcon", "avatarForegroundColor", "avatarPhotoFileName", "preferences"]) else
+            guard Set(source.keys).isSubset(of: ["id", "createdAt", "displayName", "email",
+                "context",
+                "avatarColor", "avatarIcon", "avatarForegroundColor", "avatarPhotoFileName",
+                    "preferences"]) else
             {
                 throw PortableEditedExport.Failure.unsupported
             }
@@ -1310,20 +1342,24 @@ enum PortableStructuralEdits
             {
                 document = context.document("user_profile", id: id, payload: [:])
                 payload = ["account_id": MigrationTestPackage.accountID, "source_profile_id": id,
-                    "source_created_at_utc": try context.utc(raw["createdAt"]!, path: id + "/profile-created")]
+                    "source_created_at_utc": try context.utc(raw["createdAt"]!, path: id +
+                        "/profile-created"
+                    )]
             }
 
             let profileFields =                                                         /* Profile fields */
                 ["displayName": "display_name", "email": "email", "context": "context",
                 "avatarIcon": "avatar_icon", "avatarColor": "avatar_color",
-                "avatarForegroundColor": "avatar_foreground_color", "avatarPhotoFileName": "avatar_asset_id"]
+                "avatarForegroundColor": "avatar_foreground_color", "avatarPhotoFileName":
+                    "avatar_asset_id"]
 
             for (native, canonical) in profileFields
             {
                 let before = previousRaw[native] ?? NSNull()    /* State before the operation */
                 let after  = raw[native] ?? NSNull()            /* State after the operation  */
 
-                if !profiles.isEmpty && NSDictionary(dictionary: ["value": before]).isEqual(to: ["value": after])
+                if !profiles.isEmpty && NSDictionary(dictionary: ["value": before]).isEqual(to: [
+                    "value": after])
                 {
                     continue
                 }
@@ -1335,7 +1371,9 @@ enum PortableStructuralEdits
 
                 case "avatarPhotoFileName":
 
-                    payload[canonical] = try context.asset(profile.avatarPhotoFileName, area: "Documents/ProfileAvatars")
+                    payload[canonical] = try context.asset(profile.avatarPhotoFileName, area:
+                        "Documents/ProfileAvatars"
+                    )
 
                 default:
 
@@ -1390,7 +1428,8 @@ enum PortableStructuralEdits
             let id =    /* Record or view identity */
                 try retained ?? PortableRichCardExport.identity(namespace: baseline.workspaceID, name: kind)
 
-            entries.append(["source": ["recordType": kind, "owner": owner, "legacyID": legacy], "target": id])
+            entries.append(["source": ["recordType": kind, "owner": owner, "legacyID": legacy],
+                "target": id])
         }
         if let bytes = current[keys[1]] as? Data
         {
@@ -1398,7 +1437,10 @@ enum PortableStructuralEdits
             {
                 let id = item.id.uuidString.lowercased()        /* Record or view identity */
 
-                entries.append(["source": ["recordType": "studio_artwork", "owner": "artwork_library", "legacyID": id], "target": id])
+                entries.append(["source": ["recordType": "studio_artwork", "owner":
+                    "artwork_library",
+                    "legacyID": id],
+                    "target": id])
             }
         }
 
@@ -1415,7 +1457,9 @@ enum PortableStructuralEdits
                 mediaDigests: context.mediaDigests, journal: &seeded, assetTargets: context.assetTargets)
 
         guard result.issueCount == 0,
-              !result.records.contains(where: { $0["record_type"] as? String == "unavailable_reference" }),
+              !result.records.contains(where: { $0["record_type"] as? String ==
+                  "unavailable_reference"
+               }),
               context.unavailable.isEmpty else
         {
             throw PortableEditedExport.Failure.unsupported
@@ -1428,7 +1472,9 @@ enum PortableStructuralEdits
         }
         if changed.contains(keys[1])
         {
-            base["artwork"] = result.records.filter { $0["record_type"] as? String == "studio_artwork" }
+            base["artwork"] = result.records.filter { $0["record_type"] as? String ==
+                "studio_artwork"
+             }
             export["artwork_library"] = result.appearanceDocument["artwork_library"]
         }
         if changed.contains(keys[2])
@@ -1546,7 +1592,8 @@ enum PortableStructuralEdits
                     cardTargets: targets, values: current)
             let ownerFields =                                                                   /* Owner fields  */
                 ["title": "title", "icon": "icon", "color": "color",
-                "collectionDescription": "description", "isArchived": "archived", "boardAppearance": "board_appearance"]
+                "collectionDescription": "description", "isArchived": "archived", "boardAppearance":
+                    "board_appearance"]
 
             for (nativeKey, canonicalKey) in ownerFields
             {
@@ -1559,11 +1606,15 @@ enum PortableStructuralEdits
                     {
                     case "color":
 
-                        ownerPayload[canonicalKey] = try ownerContext.appearance(afterOwner[nativeKey], kind: "color")
+                        ownerPayload[canonicalKey] = try ownerContext.appearance(afterOwner[nativeKey], kind:
+                            "color"
+                        )
 
                     case "boardAppearance":
 
-                        ownerPayload[canonicalKey] = try ownerContext.appearance(afterOwner[nativeKey], kind: "board_appearance")
+                        ownerPayload[canonicalKey] = try ownerContext.appearance(afterOwner[nativeKey], kind:
+                            "board_appearance"
+                        )
 
                     case "isArchived":
 
@@ -1607,7 +1658,9 @@ enum PortableStructuralEdits
                     payload = ["collection_id": owner, "title": list.title,
                         "subtitle_override": raw["subtitleOverride"] ?? NSNull(), "archived": list.isArchived,
                         "default_item_presentation": raw["defaultItemPresentation"] ?? NSNull(),
-                        "appearance": try context.appearance(raw["appearance"], kind: "item_appearance")]
+                        "appearance": try context.appearance(raw["appearance"], kind:
+                            "item_appearance"
+                        )]
 
                     guard context.unavailable.isEmpty else
                     {
@@ -1627,7 +1680,8 @@ enum PortableStructuralEdits
                         try MigrationContentValues.object(list)
                     let fields =                                                                        /* Record fields under review */
                         ["title": "title", "subtitleOverride": "subtitle_override",
-                        "isArchived": "archived", "defaultItemPresentation": "default_item_presentation",
+                        "isArchived": "archived", "defaultItemPresentation":
+                            "default_item_presentation",
                         "appearance": "appearance"]
                     let context =                                                                       /* Operation context          */
                         try self.context(workspace: baseline.workspaceID, zone: baseline.timeZoneID,
@@ -1643,7 +1697,9 @@ enum PortableStructuralEdits
                         {
                             if nativeKey == "appearance"
                             {
-                                payload[canonicalKey] = try context.appearance(after[nativeKey], kind: "item_appearance")
+                                payload[canonicalKey] = try context.appearance(after[nativeKey], kind:
+                                    "item_appearance"
+                                )
                             }
                             else
                             {
@@ -1693,7 +1749,8 @@ enum PortableStructuralEdits
                                 cards[index]["payload"] as! [String: Any]
                             let previousList = body["list_id"] as! String       /* Previous list            */
 
-                            guard (existingLists[previousList]?["payload"] as? [String: Any])?["collection_id"] as? String == owner else
+                            guard (existingLists[previousList]?["payload"] as? [String: Any])?[
+                                "collection_id"] as? String == owner else
                             {
                                 throw PortableEditedExport.Failure.structureChanged
                             }
@@ -1708,7 +1765,8 @@ enum PortableStructuralEdits
                                 try PortableEditedExport.nativeJSON(JSONEncoder().encode(card)) as! [String: Any]
                             var changed =                                       /* Value with requested edits */
                                 Set(before.keys).union(after.keys).filter {
-                                !NSDictionary(dictionary: ["value": before[$0] ?? NSNull()]).isEqual(to: ["value": after[$0] ?? NSNull()])
+                                !NSDictionary(dictionary: ["value": before[$0] ?? NSNull()]).isEqual(to: [
+                                    "value": after[$0] ?? NSNull()])
                             }
 
                             changed.subtract(["id", "listTitle"])
@@ -1716,7 +1774,9 @@ enum PortableStructuralEdits
                             {
                                 throw PortableEditedExport.Failure.inconsistent
                             }
-                            for prefix in ["start", "due"] where changed.contains(prefix + "Date") || changed.contains(prefix + "DateKind")
+                            for prefix in ["start", "due"] where changed.contains(prefix + "Date") || changed.contains(prefix +
+                                "DateKind"
+                            )
                             {
                                 changed.formUnion([prefix + "Date", prefix + "DateKind"])
                             }
@@ -1734,7 +1794,8 @@ enum PortableStructuralEdits
                                     try MigrationContentConverter.convertCard(source, archived: archived,
                                         list: id, owner: owner, context: context)
 
-                                guard context.unavailable.isEmpty, let projected = converted["payload"] as? [String: Any] else
+                                guard context.unavailable.isEmpty, let projected = converted[
+                                    "payload"] as? [String: Any] else
                                 {
                                     throw PortableEditedExport.Failure.unsupported
                                 }
@@ -1762,7 +1823,8 @@ enum PortableStructuralEdits
                                   !existingCards.values.contains(where: { record in
 
                                       let value     =                   /* Value being processed   */
-                                          (record["payload"] as? [String: Any])?["source_created_at_utc"] as? String
+                                          (record["payload"] as? [String: Any])?[
+                                              "source_created_at_utc"] as? String
                                       let formatter =                   /* Date or value formatter */
                                           ISO8601DateFormatter()
 
@@ -1887,7 +1949,8 @@ enum PortableStructuralEdits
                 fields[destination] = raw[source] ?? NSNull()
             }
 
-            fields["today_focus_order"] = preferences.todayFocusOrder == .dayList ? "day_list" : "chronological"
+            fields["today_focus_order"] = preferences.todayFocusOrder == .dayList ? "day_list" :
+                "chronological"
 
             if let number = preferences.defaultListID
             {

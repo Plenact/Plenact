@@ -101,11 +101,14 @@ final class LegacyWorkspaceExportTests: XCTestCase
             let backup =                                                                                /* Recoverable native snapshot */
                 try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root)
             let values =                                                                                /* Values being processed      */
-                try XCTUnwrap(try PropertyListSerialization.propertyList(from: bytes("Preferences.plist", in: backup.files), format: nil) as? [String: Any])
+                try XCTUnwrap(try PropertyListSerialization.propertyList(from: bytes(
+                    "Preferences.plist", in: backup.files), format: nil) as? [String: Any])
 
             XCTAssertEqual(values["Plenact.Board.v1"] as? Data, corrupt)
             XCTAssertTrue(backup.reviewCodes.contains("native_decode_failed: Plenact.Board.v1"))
-            XCTAssertTrue(backup.reviewCodes.contains("pending_recovery_transaction: Plenact.DailyReviewTransaction.v1"))
+            XCTAssertTrue(backup.reviewCodes.contains(
+                "pending_recovery_transaction: Plenact.DailyReviewTransaction.v1"
+            ))
             XCTAssertTrue(NSDictionary(dictionary: before).isEqual(to: defaults.persistentDomain(forName: domain)!))
         }
     }
@@ -188,8 +191,14 @@ final class LegacyWorkspaceExportTests: XCTestCase
     func testNativeDecodersRejectFutureVersionAndWrongType() throws
     {
         XCTAssertNil(LegacyStoreValidation.check(key: "Plenact.Board.v1", value: Data("[]".utf8)))
-        XCTAssertEqual(LegacyStoreValidation.check(key: "Plenact.DailyPlans.v1", value: Data("{\"version\":2,\"plans\":{}}".utf8)), "unsupported_store_version")
-        XCTAssertEqual(LegacyStoreValidation.check(key: "Plenact.CardCovers.enabled", value: NSNumber(value: 1)), "wrong_storage_type")
+        XCTAssertEqual(LegacyStoreValidation.check(key: "Plenact.DailyPlans.v1", value: Data(
+            "{\"version\":2,\"plans\":{}}"
+        .utf8)),
+            "unsupported_store_version"
+        )
+        XCTAssertEqual(LegacyStoreValidation.check(key: "Plenact.CardCovers.enabled", value: NSNumber(value: 1)),
+            "wrong_storage_type"
+        )
         XCTAssertNil(LegacyStoreValidation.check(key: "Plenact.CardCovers.enabled", value: true))
     }
 
@@ -199,8 +208,12 @@ final class LegacyWorkspaceExportTests: XCTestCase
     /// @return Void after checking reference diagnostics
     func testMissingAndUnsafeMediaReferencesRequireReview()
     {
-        XCTAssertEqual(LegacyStoreValidation.mediaIssues(["fileName": "missing.bin"], store: "test", files: []), ["missing_media: test"])
-        XCTAssertEqual(LegacyStoreValidation.mediaIssues(["photoFileName": "../private"], store: "test", files: []), ["unsafe_media_reference: test"])
-        XCTAssertTrue(LegacyStoreValidation.mediaIssues(["fileName": "ok.bin"], store: "test", files: ["Documents/CardAttachments/ok.bin"]).isEmpty)
+        XCTAssertEqual(LegacyStoreValidation.mediaIssues(["fileName": "missing.bin"], store: "test", files: []), [
+            "missing_media: test"])
+        XCTAssertEqual(LegacyStoreValidation.mediaIssues(["photoFileName": "../private"], store:
+            "test", files: []), [
+            "unsafe_media_reference: test"])
+        XCTAssertTrue(LegacyStoreValidation.mediaIssues(["fileName": "ok.bin"], store: "test", files: [
+            "Documents/CardAttachments/ok.bin"]).isEmpty)
     }
 }

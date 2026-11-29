@@ -55,13 +55,24 @@ struct MigrationPreview
         }
         if code.contains("timezone") || code.contains("date_range")
         {
-            return "Some saved dates use a timezone or date range this first converter does not support yet."
+            return
+                """
+                Some saved dates use a timezone or date range this first converter does not \
+                support yet.
+                """
         }
         if code.hasPrefix("unsupported_source_fields:")
         {
-            return "The backup includes fields this converter does not support yet. The originals are preserved."
+            return
+                """
+                The backup includes fields this converter does not support yet. The originals are \
+                preserved.
+                """
         }
-        return "Some content needs review before conversion. The backup and report retain the details."
+        return
+            """
+            Some content needs review before conversion. The backup and report retain the details.
+            """
     }
 
 
@@ -255,7 +266,8 @@ struct MigrationPreview
         // The unsaved catalog is the explicit application fallback, never a recovered user catalog
         let usesDefaultLabels =                                                                 /* Uses default labels     */
             values["Plenact.LabelLibrary.v1"] == nil &&
-            ["Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1", "Plenact.PlanningTemplates.v1"].contains(where: { values[$0] != nil })
+            ["Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1",
+                "Plenact.PlanningTemplates.v1"].contains(where: { values[$0] != nil })
         let defaultCatalog =                                                                    /* Default catalog         */
             usesDefaultLabels ? try JSONEncoder().encode(LabelLibrary.starter.includingDayAreas) : nil
         var records        =                                                                    /* Records being processed */
@@ -266,7 +278,8 @@ struct MigrationPreview
         var content: MigrationContentConverter.Result?          /* Content being processed */
         var blockedContentReason: String?                       /* Blocked content reason  */
         let contentKeys =                                       /* Content keys            */
-            ["Plenact.Board.v1", "Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1", "Plenact.PlanningTemplates.v1"]
+            ["Plenact.Board.v1", "Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1",
+                "Plenact.PlanningTemplates.v1"]
 
         if contentKeys.contains(where: { values[$0] != nil })
         {
@@ -275,7 +288,8 @@ struct MigrationPreview
                 do
                 {
                     let sourceReport              =             /* Source report           */
-                        try JSONSerialization.jsonObject(with: MigrationBackupReader.file("NativePreflight.json", in: backup.files)) as! [String: Any]
+                        try JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                            "NativePreflight.json", in: backup.files)) as! [String: Any]
                     var digests: [String: String] = [:]         /* Expected content hashes */
 
                     for entry in sourceReport["media"] as! [[String: Any]]
@@ -334,7 +348,8 @@ struct MigrationPreview
         do
         {
             let source  =                                                                       /* Source value for this operation */
-                try JSONSerialization.jsonObject(with: MigrationBackupReader.file("NativePreflight.json", in: backup.files)) as! [String: Any]
+                try JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                    "NativePreflight.json", in: backup.files)) as! [String: Any]
             let digests =                                                                       /* Expected content hashes         */
                 Dictionary(uniqueKeysWithValues: (source["media"] as! [[String: Any]]).map {
                 ($0["path"] as! String, $0["sha256"] as! String)
@@ -371,7 +386,8 @@ struct MigrationPreview
         do
         {
             let source  =                                                                       /* Source value for this operation */
-                try JSONSerialization.jsonObject(with: MigrationBackupReader.file("NativePreflight.json", in: backup.files)) as! [String: Any]
+                try JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                    "NativePreflight.json", in: backup.files)) as! [String: Any]
             let digests =                                                                       /* Expected content hashes         */
                 Dictionary(uniqueKeysWithValues: (source["media"] as! [[String: Any]]).map {
                 ($0["path"] as! String, $0["sha256"] as! String)
@@ -450,10 +466,13 @@ struct MigrationPreview
 
         let deviceKeys: Set<String> =                                                   /* Device keys                    */
             ["Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1",
-            "Plenact.RecentSearches.v1", "Plenact.LocalReactionAuthor.v1", "Plenact.LastViewedList.v1",
+            "Plenact.RecentSearches.v1", "Plenact.LocalReactionAuthor.v1",
+                "Plenact.LastViewedList.v1",
             "Plenact.Welcome.lastDeparture.v1", "Plenact.ReviewRhythmDismissals.v1"]
         let local = values.keys.filter {                                                /* Local workspace representation */
-            deviceKeys.contains($0) || $0.hasPrefix("Plenact.BoardViewport.v1.") || $0.hasPrefix("plenact.creationDraft.")
+            deviceKeys.contains($0) || $0.hasPrefix("Plenact.BoardViewport.v1.") || $0.hasPrefix(
+                "plenact.creationDraft."
+            )
         }.sorted()
         let recovery  =                                                                         /* Retained recovery history */
             values.keys.filter { LegacyStoreValidation.recoveryKeys.contains($0) }.sorted()
@@ -466,7 +485,8 @@ struct MigrationPreview
             "cloud_account_linked": false, "workspace_identity_scope": "local_preview",
             "source_installation_id": journal.sourceInstallationID.uuidString.lowercased(),
             "preview_workspace_id": journal.previewWorkspaceID.uuidString.lowercased(),
-            "source_preferences_sha256": MigrationBackupReader.digest(try MigrationBackupReader.file("Preferences.plist", in: backup.files)),
+            "source_preferences_sha256": MigrationBackupReader.digest(try MigrationBackupReader.file(
+                "Preferences.plist", in: backup.files)),
             "converted_record_count": records.count, "remaining_source_stores": remaining,
             "content_record_count": (content?.records.count ?? 0) - (content?.metadataRecordCount ?? 0),
             "calendar_template_record_count": content?.metadataRecordCount ?? 0,
@@ -481,14 +501,19 @@ struct MigrationPreview
             "settings_account_binding_pending": true,
             "studio_prepared_count": studio?.preparedCount ?? 0,
             "appearance_model_record_count": studio?.appearanceRecords.count ?? 0,
-            "supplemental_user_data_model_versions": (studio?.appearanceRecords.isEmpty ?? true) ? [] : ["1.1"],
+            "supplemental_user_data_model_versions": (studio?.appearanceRecords.isEmpty ?? true) ? [] : [
+                "1.1"],
             "studio_artwork_count": studio?.artworkCount ?? 0,
             "appearance_review_item_count": (studio?.issueCount ?? 0) + (studioBlocker == nil ? 0 : 1),
             "studio_blocker": studioBlocker as Any? ?? NSNull(),
             "planning_review_record_count": planning?.recordCount ?? 0,
             "planning_unavailable_reference_count": planning?.unresolvedCount ?? 0,
             "planning_blocker": planningBlocker as Any? ?? NSNull(),
-            "label_catalog_origin": usesDefaultLabels ? "application_default_catalog" : (values["Plenact.LabelLibrary.v1"] == nil ? "absent" : "saved_catalog"),
+            "label_catalog_origin": usesDefaultLabels ? "application_default_catalog" : (values[
+                "Plenact.LabelLibrary.v1"] == nil ?
+                "absent" :
+                "saved_catalog"
+            ),
             "selection_preview_entry_count": content?.selections.entries.count ?? 0,
             "selection_preview_issues": content?.selections.issues ?? [],
             "selection_account_binding_pending": content != nil,
@@ -501,11 +526,14 @@ struct MigrationPreview
             "date_rules_version": content == nil ? NSNull() : "2025b" as Any,
             "source_content_summary": content?.summary ?? [],
             "source_precision_evidence_count": content?.evidence.count ?? 0,
-            "partial_source_stores": content == nil ? [] : contentKeys.filter { values[$0] != nil && $0 != "Plenact.Board.v1" },
+            "partial_source_stores": content == nil ? [] : contentKeys.filter { values[$0] != nil && $0 !=
+                "Plenact.Board.v1"
+             },
             "source_review_codes": backup.reviewCodes,
             "device_local_stores_preserved": local, "recovery_stores_preserved": recovery,
             "converted_record_types": Array(Set(records.compactMap { $0["record_type"] as? String })).sorted(),
-            "blocking_requirements": ["remaining_source_adapters", "verified_account_workspace_binding",
+            "blocking_requirements": ["remaining_source_adapters",
+                "verified_account_workspace_binding",
                 "full_workspace_validation", "recovery_acceptance"]
         ]
         let reportData =                                                                /* Report data */
@@ -525,7 +553,8 @@ struct MigrationPreview
             let file =                                                          /* File being processed */
                 FileWrapper(regularFileWithContents: encodedRecords[index])
 
-            file.preferredFilename = String(format: "%04d", index) + "-" + (record["record_type"] as! String) + ".json"
+            file.preferredFilename = String(format: "%04d", index) + "-" + (record["record_type"] as! String) +
+                ".json"
 
             recordDirectory.addFileWrapper(file)
         }
@@ -619,7 +648,8 @@ struct MigrationPreview
 
         let settingsLabels =                                            /* Settings labels */
             ["saved_planning_preferences": "Saved planning settings",
-            "saved_profile_preferences": "Saved profile settings", "application_defaults": "Application defaults"]
+            "saved_profile_preferences": "Saved profile settings", "application_defaults":
+                "Application defaults"]
         let settingsOrigin =                                            /* Settings origin */
             settings?.document["preferences_origin"] as? String ?? ""
 

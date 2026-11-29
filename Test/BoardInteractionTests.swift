@@ -260,7 +260,9 @@ extension PlenactBoardDocumentTests
             }
 
             let path =          /* Filesystem or navigation path */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-revisit-\(scheme).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-revisit-\(scheme).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: path);
             print("REVISIT_RENDER=" + path.path)
@@ -389,7 +391,8 @@ extension PlenactBoardDocumentTests
             id: 2, title: "Tomorrow",
             cards: [
                 KanbanCard(id: 2, word: "A thoughtful start", listTitle: "Tomorrow", checklists: []),
-                KanbanCard(id: 3, word: "A long walk and a little room to think", listTitle: "Tomorrow", checklists: [])
+                KanbanCard(id: 3, word: "A long walk and a little room to think", listTitle:
+                    "Tomorrow", checklists: [])
             ])
 
         for (name, done, next, scheme, width) in [
@@ -438,7 +441,9 @@ extension PlenactBoardDocumentTests
             }
 
             let path =          /* Filesystem or navigation path */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-perspective-\(name).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-perspective-\(name).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: path)
             print("PERSPECTIVE_RENDER=" + path.path)
@@ -606,7 +611,12 @@ extension PlenactBoardDocumentTests
         list.cards += (1 ... 6).map
         {
             KanbanCard(
-                id: $0, word: "\($0 == 1 ? "Dinner with family" : "Make time for something meaningful")",
+                id: $0, word:
+                    """
+                    \(
+                        $0 == 1 ? "Dinner with family" : "Make time for something meaningful"
+                    )
+                    """,
                 listTitle: "Monday", isTitleChecked: $0 == 2, checklists: [])
         }
 
@@ -681,7 +691,9 @@ extension PlenactBoardDocumentTests
             }
 
             let url =           /* Temporary fixture file URL */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-focus-shape-\(name).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-focus-shape-\(name).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: url)
             print("FOCUS_SHAPE_RENDER=" + url.path)
@@ -762,7 +774,9 @@ extension PlenactBoardDocumentTests
             }
 
             let url =           /* Temporary fixture file URL */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-help-\(index).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-help-\(index).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: url)
             print("HELP_RENDER=\(url.path)")
@@ -852,7 +866,9 @@ extension PlenactBoardDocumentTests
             }
 
             let url =           /* Temporary fixture file URL */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-periodic-\(step).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-periodic-\(step).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: url)
             print("PERIODIC_RENDER=\(url.path)")
@@ -1212,7 +1228,9 @@ extension PlenactBoardDocumentTests
             }
 
             let url =           /* Temporary fixture file URL */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-review-step-\(step).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-review-step-\(step).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: url)
             print("REVIEW_RENDER=\(url.path)")
@@ -1305,7 +1323,9 @@ extension PlenactBoardDocumentTests
             }
 
             let url =           /* Temporary fixture file URL */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-vision-step-\(step).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-vision-step-\(step).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: url)
             print("VISION_RENDER=\(url.path)")
@@ -1426,7 +1446,9 @@ extension PlenactBoardDocumentTests
                 try await Task.sleep(for: .milliseconds(1100))
                 host.view.layoutIfNeeded()
                 XCTAssertGreaterThan(
-                    native.contentOffset.y, 100, "New item must be revealed in \(mode), width \(width)")
+                    native.contentOffset.y, 100,
+                        "New item must be revealed in \(mode), width \(width)"
+                    )
                 XCTAssertLessThan(native.contentSize.height - native.contentOffset.y - native.bounds.height, 220)
                 XCTAssertNil(CreatedContentReveal.shared.target)
 
@@ -1760,7 +1782,9 @@ extension PlenactBoardDocumentTests
         add(attachment)
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-background-presets.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-background-presets.png"
+            )
 
         try image.pngData()?.write(to: url)
         print("BACKGROUND_PRESETS_PATH=\(url.path)")
@@ -1891,7 +1915,8 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(other.state.offsets.isEmpty)
         first.record(510, for: "list:9");
         first.flush()
-        XCTAssertEqual(BoardViewportMemory(owner: "first", defaults: defaults).state.offsets["list:8"], 680)
+        XCTAssertEqual(BoardViewportMemory(owner: "first", defaults: defaults).state.offsets[
+            "list:8"], 680)
         first.record(.infinity, for: "horizontal")
         XCTAssertEqual(first.state.offsets["horizontal"], 430)
     }
@@ -2260,7 +2285,9 @@ extension PlenactBoardDocumentTests
         add(attachment)
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-list-preview-colors.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-list-preview-colors.png"
+            )
 
         try image.pngData()?.write(to: url)
         print("LIST_COLOR_PREVIEW_PATH=\(url.path)")
@@ -2326,7 +2353,9 @@ extension PlenactBoardDocumentTests
             window.isHidden = true
             window.rootViewController = nil
             previous?.makeKey()
-            UserDefaults.standard.removeObject(forKey: BoardViewportMemory.prefix + owner.uuidString + ".focused.4")
+            UserDefaults.standard.removeObject(forKey: BoardViewportMemory.prefix + owner.uuidString +
+                ".focused.4"
+            )
         }
 
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -2486,7 +2515,9 @@ extension PlenactBoardDocumentTests
 
         nextVisit.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(150))
-        XCTAssertEqual(reveals, 2, "The header can show guidance even for a visit that opened nonempty")
+        XCTAssertEqual(reveals, 2,
+            "The header can show guidance even for a visit that opened nonempty"
+        )
 
         nextVisit.rootView = SessionListGuidance(
             list: list, labels: labels, onReveal:

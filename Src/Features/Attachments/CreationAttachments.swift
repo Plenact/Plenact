@@ -213,7 +213,10 @@ final class CreationAttachmentDraft: ObservableObject
                     Entry(
                         content: .media(
                             data, video ? .video : .photo,
-                            item.supportedContentTypes.first?.preferredFilenameExtension ?? (video ? "mov" : "jpg"))))
+                            item.supportedContentTypes.first?.preferredFilenameExtension ?? (video ?
+                                "mov" :
+                                "jpg"
+                            ))))
             }
             catch is CancellationError
             {
@@ -222,7 +225,10 @@ final class CreationAttachmentDraft: ObservableObject
             catch
             {
                 notice =
-                                                "Some attachments couldn't be prepared. Your draft and attachments already added are still here."
+                                                """
+                                                Some attachments couldn't be prepared. Your draft \
+                                                and attachments already added are still here.
+                                                """
             }
         }
     }

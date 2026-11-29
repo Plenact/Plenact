@@ -184,7 +184,12 @@ struct ArchivedCollectionContentsView: View
             }
             message:
             {
-                Text("Permanently deletes this list, all retained cards, and bookmarks. This cannot be undone.")
+                Text(
+                    """
+                    Permanently deletes this list, all retained cards, and bookmarks. This cannot \
+                    be undone.
+                    """
+                )
             }
 
             .confirmationDialog(
@@ -205,7 +210,12 @@ struct ArchivedCollectionContentsView: View
             }
             message:
             {
-                Text("Permanently deletes all content in this retained collection. This cannot be undone.")
+                Text(
+                    """
+                    Permanently deletes all content in this retained collection. This cannot be \
+                    undone.
+                    """
+                )
             }
 
             .confirmationDialog(
@@ -243,7 +253,12 @@ struct ArchivedCollectionContentsView: View
             }
             message:
             {
-                Text("Permanently deletes this card, its details, and its bookmark. This cannot be undone.")
+                Text(
+                    """
+                    Permanently deletes this card, its details, and its bookmark. This cannot be \
+                    undone.
+                    """
+                )
             }
         }
     }
@@ -308,7 +323,10 @@ struct ArchivedListsView: View
 
                             .font(.headline)
                             Text(
-                                "\(list.cards.filter { !$0.isSectionDivider } .count) cards · \(list.archivedCards.count) archived cards"
+                                """
+                                \(list.cards.filter { !$0.isSectionDivider } .count) cards · \
+                                \(list.archivedCards.count) archived cards
+                                """
                             )
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -381,7 +399,10 @@ struct ArchivedListsView: View
             message:
             {
                 Text(
-                    "This permanently deletes the list, all its active and archived cards, and their bookmarks. This cannot be undone."
+                    """
+                    This permanently deletes the list, all its active and archived cards, and \
+                    their bookmarks. This cannot be undone.
+                    """
                 )
             }
             .toolbar
@@ -498,7 +519,12 @@ struct ArchivedListContentsView: View
         }
         message:
         {
-            Text("Permanently deletes this list, all retained cards, and bookmarks. This cannot be undone.")
+            Text(
+                """
+                Permanently deletes this list, all retained cards, and bookmarks. This cannot be \
+                undone.
+                """
+            )
         }
 
         .confirmationDialog(
@@ -536,7 +562,12 @@ struct ArchivedListContentsView: View
         }
         message:
         {
-            Text("Permanently deletes this card, its details, and its bookmark. This cannot be undone.")
+            Text(
+                """
+                Permanently deletes this card, its details, and its bookmark. This cannot be \
+                undone.
+                """
+            )
         }
     }
 }
@@ -591,7 +622,9 @@ struct ArchivedCardInspectionView: View
                     ForEach(checklist.items)
                     {
                         item in
-                        Label(item.title, systemImage: item.isCompleted ? "checkmark.circle.fill" : "circle")
+                        Label(item.title, systemImage: item.isCompleted ? "checkmark.circle.fill" :
+                            "circle"
+                        )
                     }
                 }
             }
@@ -656,7 +689,10 @@ struct ArchivedCardInspectionView: View
         message:
         {
             Text(
-                "Permanently deletes this card, its details, and its bookmark. This cannot be undone. Other retained copies are unchanged."
+                """
+                Permanently deletes this card, its details, and its bookmark. This cannot be \
+                undone. Other retained copies are unchanged.
+                """
             )
         }
     }
@@ -753,7 +789,12 @@ struct ArchivedCardsView: View
             {
                 if !cards.isEmpty
                 {
-                    Text("Restored cards return to the end of this list and keep their completion status.")
+                    Text(
+                        """
+                        Restored cards return to the end of this list and keep their completion \
+                        status.
+                        """
+                    )
                 }
             }
         }
@@ -807,7 +848,12 @@ struct ArchivedCardsView: View
         }
         message:
         {
-            Text("Permanently deletes this card, its details, and its bookmark. This cannot be undone.")
+            Text(
+                """
+                Permanently deletes this card, its details, and its bookmark. This cannot be \
+                undone.
+                """
+            )
         }
     }
 }

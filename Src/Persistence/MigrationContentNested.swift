@@ -43,7 +43,8 @@ extension MigrationContentValues
         try values.map { value in
             ["id": try nested("comment", value["id"], scope: scope),
                 "author": value["author"]!, "body": value["body"]!,
-                "source_created_at_utc": try utc(value["createdAt"]!, path: scope + "/comment/" + (value["id"] as! String)),
+                "source_created_at_utc": try utc(value["createdAt"]!, path: scope + "/comment/" + (value[
+                    "id"] as! String)),
                 "author_account_id": NSNull()]
         }
     }
@@ -58,7 +59,8 @@ extension MigrationContentValues
     /// @throws Nested conversion errors
     func detail(_ value: [String: Any], owner: String, scope: String) throws -> [String: Any]
     {
-        ["id": try nested("action_detail", value["id"], scope: scope), "description": value["description"]!,
+        ["id": try nested("action_detail", value["id"], scope: scope), "description": value[
+            "description"]!,
             "checklists": try checklists(value["checklists"] as! [[String: Any]], owner: owner, scope: scope),
             "comments": try comments(value["comments"] as! [[String: Any]], scope: scope)]
     }
@@ -104,7 +106,8 @@ extension MigrationContentValues
                     }
 
                     let target =        /* Target under consideration */
-                        try collectionTargets[linkedOwner] ?? id("collection", owner: "source_collections", legacy: linkedOwner)
+                        try collectionTargets[linkedOwner] ?? id("collection", owner:
+                            "source_collections", legacy: linkedOwner)
 
                     linkedCollection = try reference("collection", target)
                 }
@@ -200,9 +203,13 @@ extension MigrationContentValues
 
             attachmentTargets[scope + ":" + (try Self.lowerUUID(value["id"]))] = target
 
-            return ["id": target, "kind": value["mediaKind"] ?? (value["url"] == nil ? "photo" : "link"),
+            return ["id": target, "kind": value["mediaKind"] ?? (value["url"] == nil ? "photo" :
+                "link"
+            ),
                 "asset_id": try asset(value["fileName"], area: "Documents/CardAttachments"),
-                "drawing_asset_id": try asset(value["drawingFileName"], area: "Documents/CardAttachments"),
+                "drawing_asset_id": try asset(value["drawingFileName"], area:
+                    "Documents/CardAttachments"
+                ),
                 "url": try value["url"].map(Self.webURL) as Any? ?? NSNull(),
                 "source_added_at_utc": try utc(value["addedAt"]!, path: scope + "/attachment/" + target),
                 "example_image": value["exampleImage"] ?? NSNull(), "caption": value["caption"] ?? NSNull()]
@@ -230,11 +237,17 @@ extension MigrationContentValues
                 var result: [String: Any] =     /* Accumulated output value */
                     ["field": change["field"]!]
 
-                for (source, target) in [("previousValue", "previous_value"), ("newValue", "new_value")]
+                for (source, target) in [("previousValue", "previous_value"), ("newValue",
+                    "new_value"
+                )]
                 {
                     if let data = change[source]
                     {
-                        result[target] = ["encoding": "base64", "source_format": "swift_codable_json", "source_model_version": "local_legacy", "data": data]
+                        result[target] = ["encoding": "base64", "source_format":
+                            "swift_codable_json",
+                            "source_model_version":
+                            "local_legacy",
+                            "data": data]
                     }
                     else
                     {
@@ -245,7 +258,8 @@ extension MigrationContentValues
             }
 
             return ["id": try nested("history", value["id"], scope: scope),
-                "source_timestamp_utc": try utc(value["timestamp"]!, path: scope + "/history"), "changes": changes]
+                "source_timestamp_utc": try utc(value["timestamp"]!, path: scope + "/history"),
+                    "changes": changes]
         }
     }
 }

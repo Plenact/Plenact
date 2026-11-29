@@ -59,7 +59,9 @@ extension AppRootView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not restore the board: \(error.localizedDescription)")
+            DatabaseActivity.shared.report(
+                "Could not restore the board: \(error.localizedDescription)"
+            )
         }
     }
 
@@ -311,7 +313,8 @@ extension AppRootView
             {
                 if UserDefaults.standard.object(forKey: DailyReviewTransaction.key) != nil
                 {
-                    workspaceRecoveryError = "The capture could not be saved. Retry recovery before continuing."
+                    workspaceRecoveryError =
+                        "The capture could not be saved. Retry recovery before continuing."
                 }
 
                 return false

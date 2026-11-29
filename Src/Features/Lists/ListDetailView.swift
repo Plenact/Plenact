@@ -296,7 +296,11 @@ struct TodayListDetailView: View
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not move this card: \(error.localizedDescription) Its content has been retained.")
+                """
+                Could not move this card: \(error.localizedDescription) Its content has been \
+                retained.
+                """
+                )
             return false
         }
     }
@@ -790,7 +794,12 @@ struct TodayListDetailView: View
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Add \(focusedList.newItemPresentation.title.lowercased()) to \(focusedList.title)")
+                .accessibilityLabel(
+                    """
+                    Add \(focusedList.newItemPresentation.title.lowercased()) to \
+                    \(focusedList.title)
+                    """
+                )
                 .accessibilityHint("Opens the full editor with your entered title.")
                 .accessibilityIdentifier("list.inlineCapture.add")
                 .contextMenu
@@ -881,7 +890,9 @@ struct TodayListDetailView: View
                                     .accessibilityLabel(
                                         card.sectionHeading.map
                                         {
-                                                                                    "Edit section heading: " + $0
+
+                                                "Edit section heading: "
+                                             + $0
                                         }
 
                                         ?? "Edit section divider"
@@ -1085,7 +1096,8 @@ struct TodayListDetailView: View
                         // Explicit task focus takes priority over restoring an old viewport
                         .background(
                             BoardViewportScrollProbe(
-                                memory: focusesFirstUncheckedTask ? nil : focusedViewportMemory, key: "vertical",
+                                memory: focusesFirstUncheckedTask ? nil : focusedViewportMemory, key:
+                                    "vertical",
                                 initialScroll: daySummaryScrollID > 0
                                 ? .init(id: daySummaryScrollID, distance: daySummaryHeight,
                                         duration: reduceSummaryMotion ? 0 : 1,
@@ -1109,14 +1121,17 @@ struct TodayListDetailView: View
                                     $0.startKey == planningCalendarAccess?.document.currentWeekKey
                                 }?.id
                                 let owner    =                          /* Normalized owner identifier */
-                                    (dayMovementSource ?? currentWeekID)?.uuidString ?? "week.current"
+                                    (dayMovementSource ?? currentWeekID)?.uuidString ??
+                                        "week.current"
                                 let location = representedDate.map      /* Resolved place metadata     */
                                 {
                                     PlanningDate.key($0)
                                 }
                                 ?? String(listID)
 
-                                focusedViewportMemory = BoardViewportMemory(owner: owner + ".focused." + location)
+                                focusedViewportMemory = BoardViewportMemory(owner: owner +
+                                    ".focused."
+                                 + location)
                             }
                         }
                         .onDisappear
@@ -1266,7 +1281,8 @@ struct TodayListDetailView: View
                 checkmarkReset = nil
                 swipeUndo.expire()
             }
-            .modifier(ListSwipeUndoBanner(history: $swipeUndo, accessibilityID: "day.item.delete.undo", restore: restoreSwipeDeletion))
+            .modifier(ListSwipeUndoBanner(history: $swipeUndo, accessibilityID:
+                "day.item.delete.undo", restore: restoreSwipeDeletion))
             .overlay(alignment: .top)
             {
                 if timeOrderNoticeID != nil
@@ -1811,7 +1827,11 @@ struct TodayListDetailView: View
         {
             withAnimation(.easeInOut(duration: 0.25)) { timeOrderNoticeID = UUID() }
             UIAccessibility.post(notification: .announcement, argument:
-                "Scheduled cards stay in time order. Change this card’s time or turn off time ordering to move it.")
+                """
+                Scheduled cards stay in time order. Change this card’s time or turn off time \
+                ordering to move it.
+                """
+                )
         }
         return ordered
     }

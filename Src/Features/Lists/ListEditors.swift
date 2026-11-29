@@ -432,7 +432,10 @@ struct ListInfoEditorSheet: View
                 footer:
                 {
                     Text(
-                        "Leave empty to hide the subtitle. Renaming a weekday list makes it an ordinary list; Today creates a new weekday list when needed."
+                        """
+                        Leave empty to hide the subtitle. Renaming a weekday list makes it an \
+                        ordinary list; Today creates a new weekday list when needed.
+                        """
                     )
                 }
 

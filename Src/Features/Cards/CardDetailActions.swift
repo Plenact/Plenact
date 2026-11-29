@@ -166,7 +166,9 @@ extension CardDetailView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not select this cover: \(error.localizedDescription)")
+            DatabaseActivity.shared.report(
+                "Could not select this cover: \(error.localizedDescription)"
+            )
 
             return false
         }
@@ -349,7 +351,9 @@ extension CardDetailView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not save this photo caption: \(error.localizedDescription)")
+            DatabaseActivity.shared.report(
+                "Could not save this photo caption: \(error.localizedDescription)"
+            )
             return false
         }
     }
@@ -383,7 +387,9 @@ extension CardDetailView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not arrange these photos: \(error.localizedDescription)")
+            DatabaseActivity.shared.report(
+                "Could not arrange these photos: \(error.localizedDescription)"
+            )
             return false
         }
     }
@@ -526,7 +532,8 @@ extension CardDetailView
 
         if importFailed
         {
-            attachmentNoticeMessage = "One or more selected photos or videos could not be added. Please try again."
+            attachmentNoticeMessage =
+                "One or more selected photos or videos could not be added. Please try again."
             showingAttachmentNotice = true
         }
     }
@@ -637,7 +644,9 @@ extension CardDetailView
                         throw CocoaError(.fileReadCorruptFile)
                     }
 
-                    imported.append(try CardAttachmentStore.saveMedia(data, kind: .photo, fileExtension: "png"))
+                    imported.append(try CardAttachmentStore.saveMedia(data, kind: .photo, fileExtension:
+                        "png"
+                    ))
                 }
 
                 attachments.append(contentsOf: imported)
@@ -1606,7 +1615,8 @@ extension CardDetailView
     ///
     func addChecklist(using scrollProxy: ScrollViewProxy)
     {
-        let checklist = KanbanChecklist(title: "Checklist", showsCompletedCount: appearance?.showsChecklistCompletedCount ?? true, items: [""])        /* New checklist with an initial item */
+        let checklist = KanbanChecklist(title: "Checklist", showsCompletedCount: appearance?.showsChecklistCompletedCount ?? true, items: [
+            ""])        /* New checklist with an initial item */
 
         checklists.append(checklist)
 
@@ -2335,7 +2345,9 @@ extension CardDetailView
                     activeSheet = .reactions
                 }
 
-                Button(workingCardSnapshot.coverAttachment == nil ? "Add cover" : "Change cover", systemImage: "photo")
+                Button(workingCardSnapshot.coverAttachment == nil ? "Add cover" : "Change cover", systemImage:
+                    "photo"
+                )
                 {
                     dismissEditing()
 
@@ -2361,7 +2373,9 @@ extension CardDetailView
             }
             label:
             {
-                Label(startDate == nil ? "Add start date" : "Edit start date", systemImage: "calendar")
+                Label(startDate == nil ? "Add start date" : "Edit start date", systemImage:
+                    "calendar"
+                )
             }
 
             Button
@@ -2370,7 +2384,9 @@ extension CardDetailView
             }
             label:
             {
-                Label(dueDate == nil ? "Add due date" : "Edit due date", systemImage: "calendar.badge.clock")
+                Label(dueDate == nil ? "Add due date" : "Edit due date", systemImage:
+                    "calendar.badge.clock"
+                )
             }
 
             Button
@@ -2412,7 +2428,9 @@ extension CardDetailView
             for image in images
             {
                 guard let bytes = image.pngData() else { throw CocoaError(.fileReadCorruptFile) }
-                let media = try CardAttachmentStore.saveMedia(bytes, kind: .photo, fileExtension: "png")
+                let media = try CardAttachmentStore.saveMedia(bytes, kind: .photo, fileExtension:
+                    "png"
+                )
                 imported.append(media)
                 guard let file = media.fileName else { throw CocoaError(.fileWriteUnknown) }
                 if insertion.length > 0 { insertion.append(NSAttributedString(string: "\n")) }
@@ -2435,7 +2453,8 @@ extension CardDetailView
         {
             try? CardAttachmentStore.removeDeletedFiles(Set(imported.flatMap(\.storedFileNames)),
                                                        keeping: Set(previous.flatMap(\.storedFileNames)))
-            attachmentNoticeMessage = "Could not paste the image. Your Note was retained. Please try again."
+            attachmentNoticeMessage =
+                "Could not paste the image. Your Note was retained. Please try again."
             showingAttachmentNotice = true
             return nil
         }

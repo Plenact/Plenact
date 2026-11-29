@@ -68,7 +68,12 @@ struct QuickCaptureTemplatesView: View
                         templateButton(template)
                     }
 
-                    Text("Templates stay on this device. Nothing is added until you review the draft and tap Add.")
+                    Text(
+                        """
+                        Templates stay on this device. Nothing is added until you review the draft \
+                        and tap Add.
+                        """
+                    )
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
@@ -116,7 +121,9 @@ struct QuickCaptureTemplatesView: View
         {
             VStack(alignment: .leading, spacing: 8)
             {
-                Label(template.title, systemImage: template.presentation == .note ? "note.text" : "rectangle")
+                Label(template.title, systemImage: template.presentation == .note ? "note.text" :
+                    "rectangle"
+                )
                 .font(.headline)
                 Text(template.presentation.title)
                 .font(.caption.weight(.semibold))

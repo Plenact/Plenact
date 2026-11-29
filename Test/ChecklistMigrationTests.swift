@@ -391,7 +391,9 @@ final class ChecklistMigrationTests: XCTestCase
                 let linkedCard = cardsByID[linkedCardID]        /* Resolved sample target          */
 
                 XCTAssertNotNil(linkedCard, "\(card.word) link should resolve")
-                XCTAssertNotEqual(linkedCard?.listTitle, card.listTitle, "\(card.word) should link across lists")
+                XCTAssertNotEqual(linkedCard?.listTitle, card.listTitle,
+                    "\(card.word) should link across lists"
+                )
             }
         }
     }
@@ -515,7 +517,8 @@ extension ChecklistMigrationTests
         let old = try JSONDecoder().decode(KanbanChecklist.self,
             from: JSONSerialization.data(withJSONObject: legacy))
         XCTAssertNil(old.subtitle)
-        let checklist = KanbanChecklist(id: id, title: old.title, subtitle: "  Before leaving home  ", items: old.items)
+        let checklist = KanbanChecklist(id: id, title: old.title, subtitle:
+            "  Before leaving home  ", items: old.items)
         let reopened = try JSONDecoder().decode(KanbanChecklist.self, from: JSONEncoder().encode(checklist))
         XCTAssertEqual(reopened.subtitle, "Before leaving home")
         XCTAssertEqual(reopened.items, old.items)
@@ -550,7 +553,8 @@ extension ChecklistMigrationTests
         var week = DatedPlanningWeek.make(for: date)
         let id = try XCTUnwrap(week.dayListIDs[PlanningDate.key(date)])
         let index = try XCTUnwrap(week.collection.lists.firstIndex(where: { $0.id == id }))
-        let checklist = KanbanChecklist(title: "Prepare", subtitle: "Before the meeting", showsCompletedCount: false, items: ["Agenda"], completed: 1)
+        let checklist = KanbanChecklist(title: "Prepare", subtitle: "Before the meeting", showsCompletedCount: false, items: [
+            "Agenda"], completed: 1)
         week.collection.lists[index].cards = [KanbanCard(id: 43, word: "Meeting", listTitle: "Today", checklists: [checklist])]
         let template = try PlanningRoutineTemplate.capture(name: "My week", week: week, calendar: .current)
         let copied = try XCTUnwrap(template.collection.lists.flatMap(\.cards).first?.checklists.first)
@@ -603,7 +607,8 @@ extension ChecklistMigrationTests
         XCTAssertFalse(appearance.isEmpty)
         let restoredAppearance = try JSONDecoder().decode(ItemAppearance.self, from: JSONEncoder().encode(appearance))
         XCTAssertEqual(restoredAppearance.showsChecklistCompletedCount, false)
-        let checklist = KanbanChecklist(title: "Steps", subtitle: "Context", showsCompletedCount: false, items: ["One"])
+        let checklist = KanbanChecklist(title: "Steps", subtitle: "Context", showsCompletedCount: false, items: [
+            "One"])
         let restoredChecklist = try JSONDecoder().decode(KanbanChecklist.self, from: JSONEncoder().encode(checklist))
         XCTAssertEqual(restoredChecklist.showsCompletedCount, false)
         XCTAssertEqual(restoredChecklist.subtitle, "Context")

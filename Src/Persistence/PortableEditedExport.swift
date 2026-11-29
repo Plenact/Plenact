@@ -15,8 +15,10 @@ enum PortableEditedExport
 {
     static let fields =                                                         /* Record fields under review */
         ["word": "title", "descriptionOverride": "description_override",
-        "subtitleOverride": "subtitle_override", "isTitleChecked": "completed", "editingLocked": "editing_locked",
-        "showsDueDateInList": "shows_due_date_in_list", "showsReactionsInPreviews": "shows_reactions_in_previews"]
+        "subtitleOverride": "subtitle_override", "isTitleChecked": "completed", "editingLocked":
+            "editing_locked",
+        "showsDueDateInList": "shows_due_date_in_list", "showsReactionsInPreviews":
+            "shows_reactions_in_previews"]
 
     static let scheduleFields: Set<String> =                            /* Scheduling field names */
         ["startDate", "dueDate", "startDateKind", "dueDateKind"]
@@ -47,11 +49,33 @@ enum PortableEditedExport
             switch self
             {
             case .unsupported:
-                return "This export supports Board-created Cards and Lists, same-Board movement and reordering, automatic Week rollover, profile and Studio personalization, saved app and review-rhythm preferences, daily-plan writing, check-ins and evening, weekly and periodic-review history, new template Cards and Notes, additive template application to retained Weeks, captured/duplicated templates, retained names and library order/defaults, existing List and Collection metadata and appearance, plus supported Card content, completion, scheduling, deletion and history. Another saved change needs an export adapter. Your local backup can preserve all changes."
+                return
+                    """
+                    This export supports Board-created Cards and Lists, same-Board movement and \
+                    reordering, automatic Week rollover, profile and Studio personalization, saved \
+                    app and review-rhythm preferences, daily-plan writing, check-ins and evening, \
+                    weekly and periodic-review history, new template Cards and Notes, additive \
+                    template application to retained Weeks, captured/duplicated templates, \
+                    retained names and library order/defaults, existing List and Collection \
+                    metadata and appearance, plus supported Card content, completion, scheduling, \
+                    deletion and history. Another saved change needs an export adapter. Your local \
+                    backup can preserve all changes.
+                    """
             case .structureChanged:
-                return "These structural changes cannot yet be exported safely. Creation in Board views, movement within the same Board and reordering are supported; cross-Board transfers and List deletion still need support. Your title, time and other saved changes remain intact; a local backup preserves the complete workspace."
+                return
+                    """
+                    These structural changes cannot yet be exported safely. Creation in Board \
+                    views, movement within the same Board and reordering are supported; \
+                    cross-Board transfers and List deletion still need support. Your title, time \
+                    and other saved changes remain intact; a local backup preserves the complete \
+                    workspace.
+                    """
             case .inconsistent:
-                return "The retained import evidence or saved Card copies disagree. No package was prepared. Your workspace is unchanged."
+                return
+                    """
+                    The retained import evidence or saved Card copies disagree. No package was \
+                    prepared. Your workspace is unchanged.
+                    """
             }
         }
     }
@@ -109,7 +133,9 @@ enum PortableEditedExport
 
             value = profile
         }
-        if ["Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1", "Plenact.PeriodicReviews.v1"].contains(store ?? "")
+        if ["Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1", "Plenact.PeriodicReviews.v1"].contains(store ??
+            ""
+        )
         {
             value = planningTimestampComparison(value)
         }
@@ -235,7 +261,8 @@ enum PortableEditedExport
                 let sameFields  =       /* Same fields  */
                     Set(fields.keys).union(scheduleFields).allSatisfy { equal(before[$0] ?? NSNull(), after[$0] ?? NSNull()) }
                 let sameHistory =       /* Same history */
-                    try equal(history(before["editHistory"] ?? NSNull()), history(after["editHistory"] ?? NSNull()))
+                    try equal(history(before["editHistory"] ?? NSNull()), history(after[
+                        "editHistory"] ?? NSNull()))
 
                 if sameFields && sameHistory
                 {
@@ -334,7 +361,8 @@ enum PortableEditedExport
                 return output
             }
 
-            return ["id": entry.id.uuidString.lowercased(), "source_timestamp_utc": formatter.string(from: Date(timeIntervalSince1970: floor(entry.timestamp.timeIntervalSince1970 * 1000) / 1000)), "changes": changes]
+            return ["id": entry.id.uuidString.lowercased(), "source_timestamp_utc": formatter.string(from: Date(timeIntervalSince1970: floor(entry.timestamp.timeIntervalSince1970 * 1000) / 1000)),
+                "changes": changes]
         }
     }
 
@@ -413,8 +441,10 @@ enum PortableEditedExport
 
         let fields =                                                                                    /* Record fields under review */
             ["dailyInvitations": "daily_invitations", "weeklyInvitations": "weekly_invitations",
-            "dailyMinutes": "daily_minutes", "weeklyMinutes": "weekly_minutes", "weeklyWeekday": "weekly_weekday",
-            "dailyNotifications": "daily_notifications", "weeklyNotifications": "weekly_notifications"]
+            "dailyMinutes": "daily_minutes", "weeklyMinutes": "weekly_minutes", "weeklyWeekday":
+                "weekly_weekday",
+            "dailyNotifications": "daily_notifications", "weeklyNotifications":
+                "weekly_notifications"]
         let raw =                                                                                       /* Unprocessed source value   */
             try JSONSerialization.jsonObject(with: bytes) as? [String: Any]
 
@@ -494,7 +524,9 @@ enum PortableEditedExport
         let weekly        = family == .weekly                                           /* Weekly review state        */
         let periodic      = family == .periodic                                         /* Periodic review state      */
         let key           =                                                             /* Lookup or persistence key  */
-            periodic ? "Plenact.PeriodicReviews.v1" : (weekly ? "Plenact.WeeklyReviews.v1" : "Plenact.DailyPlans.v1")
+            periodic ? "Plenact.PeriodicReviews.v1" : (weekly ? "Plenact.WeeklyReviews.v1" :
+                "Plenact.DailyPlans.v1"
+            )
         let group         =                                                             /* Related operation entries  */
             periodic ? "periodic_reviews" : (weekly ? "weekly_reviews" : "daily_plans")
         let container     = family == .daily ? "plans" : "records"                      /* Decoded field container    */
@@ -673,7 +705,9 @@ enum PortableEditedExport
                 (list["payload"] as! [String: Any])["collection_id"] as! String
 
             historical.append(["source_collection_id": owner, "card_id": card["id"]!,
-                "source_created_at_utc": payload["source_created_at_utc"]!, "title": "", "source_location": ""])
+                "source_created_at_utc": payload["source_created_at_utc"]!, "title": "",
+                    "source_location":
+                    ""])
         }
 
         let converted =         /* Converted portable value */
@@ -690,7 +724,8 @@ enum PortableEditedExport
 
                         if (native["ownerID"] as? String)?.lowercased() == (raw["ownerID"] as? String)?.lowercased(),
                            fields.allSatisfy({ equal(native[$0] ?? NSNull(), raw[$0] ?? NSNull()) }),
-                           equal(planningTimestampComparison(["sourceCreatedAt": native["sourceCreatedAt"] ?? NSNull()]),
+                           equal(planningTimestampComparison(["sourceCreatedAt": native[
+                               "sourceCreatedAt"] ?? NSNull()]),
                                planningTimestampComparison(["sourceCreatedAt": raw["sourceCreatedAt"] ?? NSNull()]))
                         {
                             targets[snapshot["card_id"] as! String] = snapshot
@@ -723,22 +758,37 @@ enum PortableEditedExport
             previousDocument?[container] as? [String: Any] ?? [:]
         var sourceFields     =                                                                          /* Source fields           */
             ["date": "id", "time_zone": "timeZoneID", "intention": "intention",
-            "constraints": "constraints", "concerns": "concerns", "priorities": "priorities", "updated_at_utc": "updatedAt",
-            "vision_completed_at_utc": "visionCompletedAt", "vision_step": "visionStep", "check_in": "checkIn",
+            "constraints": "constraints", "concerns": "concerns", "priorities": "priorities",
+                "updated_at_utc":
+                "updatedAt",
+            "vision_completed_at_utc": "visionCompletedAt", "vision_step": "visionStep", "check_in":
+                "checkIn",
             "check_ins": "checkIns", "evening_review": "eveningReview"]
 
         if weekly
         {
-            sourceFields = ["source_review_key": "id", "start_date": "startKey", "time_zone": "timeZoneID",
-                "first_weekday": "firstWeekday", "step": "step", "highlights": "highlights", "learned": "learned",
-                "direction": "direction", "constraints": "constraints", "risks": "risks", "priorities": "priorities",
-                "decisions": "decisions", "updated_at_utc": "updatedAt", "completed_at_utc": "completedAt"]
+            sourceFields = ["source_review_key": "id", "start_date": "startKey", "time_zone":
+                "timeZoneID",
+                "first_weekday": "firstWeekday", "step": "step", "highlights": "highlights",
+                    "learned":
+                    "learned",
+                "direction": "direction", "constraints": "constraints", "risks": "risks",
+                    "priorities":
+                    "priorities",
+                "decisions": "decisions", "updated_at_utc": "updatedAt", "completed_at_utc":
+                    "completedAt"]
         }
         if periodic
         {
-            sourceFields = ["title": "title", "start_date": "startKey", "end_date": "endKey", "time_zone": "timeZoneID",
-                "step": "step", "highlights": "highlights", "learned": "learned", "direction": "direction", "risks": "risks",
-                "priorities": "priorities", "updated_at_utc": "updatedAt", "completed_at_utc": "completedAt",
+            sourceFields = ["title": "title", "start_date": "startKey", "end_date": "endKey",
+                "time_zone":
+                "timeZoneID",
+                "step": "step", "highlights": "highlights", "learned": "learned", "direction":
+                    "direction",
+                    "risks":
+                    "risks",
+                "priorities": "priorities", "updated_at_utc": "updatedAt", "completed_at_utc":
+                    "completedAt",
                 "starting_objectives": "startingObjectives", "objectives": "objectives"]
         }
 
@@ -1053,10 +1103,19 @@ enum PortableEditedExport
         let retainedRecoveryKeys: Set<String> =                                                         /* Retained recovery keys */
             ["Plenact.ExampleCardLocations.Applied.v1", "Plenact.ExampleCardLocations.Backup.v1"]
         let deviceKeys                        =                                                         /* Device keys            */
-            Set(current.keys.filter { retainedRecoveryKeys.contains($0) || $0.hasPrefix("Plenact.BoardViewport.") ||
-            ["Plenact.ActivityRecents.v1", "Plenact.LibraryRecents.v1", "Plenact.RecentSearches.v1", "Plenact.LocalReactionAuthor.v1", "Plenact.LastViewedList.v1", "Plenact.Welcome.lastDeparture.v1"].contains($0) })
+            Set(current.keys.filter { retainedRecoveryKeys.contains($0) || $0.hasPrefix(
+                "Plenact.BoardViewport."
+            ) ||
+            ["Plenact.ActivityRecents.v1", "Plenact.LibraryRecents.v1", "Plenact.RecentSearches.v1",
+                "Plenact.LocalReactionAuthor.v1",
+                "Plenact.LastViewedList.v1",
+                "Plenact.Welcome.lastDeparture.v1"].contains($0) })
         let newSupportedKeys: Set<String> =                                                             /* New supported keys     */
-            [TodayListPins.key, "Plenact.PeriodicReviews.v1", "Plenact.WeeklyReviews.v1", "Plenact.DailyPlans.v1", "Plenact.ReviewRhythm.v1", "Plenact.LocalProfile.v1", "Plenact.Studio.Settings.v1",
+            [TodayListPins.key, "Plenact.PeriodicReviews.v1", "Plenact.WeeklyReviews.v1",
+                "Plenact.DailyPlans.v1",
+                "Plenact.ReviewRhythm.v1",
+                "Plenact.LocalProfile.v1",
+                "Plenact.Studio.Settings.v1",
             "Plenact.Studio.Artwork.v1", "Plenact.WeekAppearance.v1"]
 
         guard Set(current.keys).subtracting(deviceKeys).subtracting(newSupportedKeys)
@@ -1266,7 +1325,8 @@ enum PortableEditedExport
         }
 
         let folder =    /* Working folder location */
-            FileWrapper(directoryWithFileWrappers: ["PortableTestPackage": output, "EditedNativeBackup": sourceCopy])
+            FileWrapper(directoryWithFileWrappers: ["PortableTestPackage": output,
+                "EditedNativeBackup": sourceCopy])
 
         guard let frozen = folder.serializedRepresentation, frozen.count <= LegacyWorkspaceExport.maximumBytes else
         {

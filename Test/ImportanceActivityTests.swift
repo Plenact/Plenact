@@ -70,7 +70,9 @@ extension PlenactBoardDocumentTests
         }
 
         XCTAssertTrue(LibraryImportanceSelection.cardIDs(collectionID: owner, data: data).isEmpty)
-        XCTAssertEqual(LibraryImportanceSelection.level(cardID: 7, collectionID: owner, data: Data("invalid".utf8)), 0)
+        XCTAssertEqual(LibraryImportanceSelection.level(cardID: 7, collectionID: owner, data: Data(
+            "invalid"
+        .utf8)), 0)
     }
 
 
@@ -208,7 +210,8 @@ extension PlenactBoardDocumentTests
     {
         var first = PersonalCollection(title: "Demo", kind: .list)      /* First comparison value */
 
-        first.lists[0].cards = ["Work", "Gym", "Dinner", "Call Accountant", "Wake", "Morning Starbucks Pow-wow"]
+        first.lists[0].cards = ["Work", "Gym", "Dinner", "Call Accountant", "Wake",
+            "Morning Starbucks Pow-wow"]
         .enumerated().map
         {
             KanbanCard(id: $0.offset, word: $0.element, listTitle: "Today", checklists: [])
@@ -475,7 +478,9 @@ extension PlenactBoardDocumentTests
             }
 
             let url =           /* Temporary fixture file URL */
-                FileManager.default.temporaryDirectory.appendingPathComponent("plenact-weekly-\(step).png")
+                FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "plenact-weekly-\(step).png"
+                )
 
             try XCTUnwrap(image.pngData()).write(to: url)
             print("WEEKLY_RENDER=\(url.path)")
@@ -578,7 +583,9 @@ extension PlenactBoardDocumentTests
         }
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-today-plan-saved.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-today-plan-saved.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: url)
         print("DAILY_PLAN_RENDER=\(url.path)")
@@ -628,7 +635,9 @@ extension PlenactBoardDocumentTests
     func testWholeListMovePreservesContentBookmarksAndCrossBoardLinks() throws
     {
         var first =     /* First comparison value */
-            KanbanCard(id: 1, word: "Garden plan", listTitle: "Ideas", descriptionOverride: "Keep all writing")
+            KanbanCard(id: 1, word: "Garden plan", listTitle: "Ideas", descriptionOverride:
+                "Keep all writing"
+            )
 
         first.displayFormat = .note
         first.checklists = [
@@ -1133,7 +1142,9 @@ extension PlenactBoardDocumentTests
             .linkedCard(cardID: reunited.list(on: today)!.cards[0].id))
         XCTAssertEqual(document.currentWeekKey, "2026-10-11")
         XCTAssertNil(document.checklistLinkWeeks? [link.id])
-        XCTAssertEqual(document.week(for: today)?.list(on: today)?.cards.first?.word, "2026-10-11 Sunday")
+        XCTAssertEqual(document.week(for: today)?.list(on: today)?.cards.first?.word,
+            "2026-10-11 Sunday"
+        )
 
         let encoded = try JSONEncoder().encode(document)        /* Serialized representation */
 
@@ -1288,7 +1299,9 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(completed.cards[0].isTitleChecked)
         XCTAssertEqual(completed.cards[0].dueDate, card.dueDate)
         XCTAssertEqual(completed.cards[0].word, card.word)
-        XCTAssertFalse(original.cards[0].isTitleChecked, "Preparing a save must not mutate the original owner")
+        XCTAssertFalse(original.cards[0].isTitleChecked,
+            "Preparing a save must not mutate the original owner"
+        )
         XCTAssertFalse(ActivityFocusSelection.isDueSoon(completed.cards[0], now: now, calendar: calendar))
 
         completed.cards[0].word = "Edited during Undo window"
@@ -1305,7 +1318,8 @@ extension PlenactBoardDocumentTests
         archived.isArchived = true
         XCTAssertNil(ActivityCardCompletion.updatedList(archived, cardID: 1, checked: true))
         XCTAssertNil(ActivityCardCompletion.updatedList(original, cardID: -1, checked: true))
-        let divider = KanbanList(id: 3, title: "Plans", cards: [KanbanCard(id: 1, word: "---", listTitle: "Plans", isDivider: true)])
+        let divider = KanbanList(id: 3, title: "Plans", cards: [KanbanCard(id: 1, word: "---", listTitle:
+            "Plans", isDivider: true)])
         XCTAssertNil(ActivityCardCompletion.updatedList(divider, cardID: 1, checked: true))
     }
 
@@ -1333,11 +1347,15 @@ extension PlenactBoardDocumentTests
             KanbanCard(id: 1, word: "Garden", listTitle: "Plans", dueDate: yesterday)
 
         XCTAssertTrue(ActivityFocusSelection.isDueSoon(card, now: now, calendar: calendar))
-        XCTAssertTrue(ActivityFocusSelection.dueReason(card, now: now, calendar: calendar).hasPrefix("Overdue"))
+        XCTAssertTrue(ActivityFocusSelection.dueReason(card, now: now, calendar: calendar).hasPrefix(
+            "Overdue"
+        ))
 
         card.dueDate = now
 
-        XCTAssertTrue(ActivityFocusSelection.dueReason(card, now: now, calendar: calendar).hasPrefix("Due today"))
+        XCTAssertTrue(ActivityFocusSelection.dueReason(card, now: now, calendar: calendar).hasPrefix(
+            "Due today"
+        ))
 
         card.dueDate = calendar.date(byAdding: .day, value: 6, to: now)
 
@@ -1395,7 +1413,9 @@ extension PlenactBoardDocumentTests
 
         try CrossBoardCardMovement.move(
             original, from: nil,
-            to: CardMoveDestination(collectionID: library.id, listID: 20, title: "Ideas", group: "Library"),
+            to: CardMoveDestination(collectionID: library.id, listID: 20, title: "Ideas", group:
+                "Library"
+            ),
             week: &week, collections: &collections, saved: &saved)
 
         let moved = try XCTUnwrap(collections[0].lists[0].cards.first)          /* Item after transfer */
@@ -1408,7 +1428,9 @@ extension PlenactBoardDocumentTests
             moved, from: library.id,
             to: CardMoveDestination(collectionID: nil, listID: 10, title: "Monday", group: "Week"),
             week: &week, collections: &collections, saved: &saved)
-        XCTAssertEqual(week[0].cards.first, original.replacingLocation(id: original.id, listTitle: "Monday"))
+        XCTAssertEqual(week[0].cards.first, original.replacingLocation(id: original.id, listTitle:
+            "Monday"
+        ))
         XCTAssertTrue(collections[0].lists[0].cards.isEmpty)
         XCTAssertTrue(collections[0].savedCardIDs.isEmpty)
         XCTAssertTrue(saved.contains(original.id))

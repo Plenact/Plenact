@@ -105,13 +105,17 @@ extension PlenactBoardDocumentTests
             KanbanList(
                 id: 10, title: "Source",
                 cards: [
-                    card(0, "Ungrouped"), heading, member, card(3, "---"), card(4, "Walk"), card(5, "--- Evening"),
+                    card(0, "Ungrouped"), heading, member, card(3, "---"), card(4, "Walk"), card(5,
+                        "--- Evening"
+                    ),
                     card(6, "Dinner")
                 ])
         ]
         source.savedCardIDs = [2, 6]
         target.lists = [
-            KanbanList(id: 20, title: "Target", cards: [card(2, "Existing")], archivedCards: [card(4, "Archived")])
+            KanbanList(id: 20, title: "Target", cards: [card(2, "Existing")], archivedCards: [card(4,
+                "Archived"
+            )])
         ]
         observer.lists = [KanbanList(id: 30, title: "Links", cards: [], archivedCards: [watcher])]
 
@@ -123,7 +127,9 @@ extension PlenactBoardDocumentTests
             destination: WorkspaceListReference(ownerID: target.id, listID: 20), owners: &owners)
 
         XCTAssertEqual(owners[0].lists[0].cards.map(\.id), [0, 5, 6])
-        XCTAssertEqual(owners[1].lists[0].cards.map(\.word), ["Existing", "--- Morning", "Breakfast", "---", "Walk"])
+        XCTAssertEqual(owners[1].lists[0].cards.map(\.word), ["Existing", "--- Morning", "Breakfast",
+            "---",
+            "Walk"])
 
         let relocated =                                         /* Content after changing owner */
             try XCTUnwrap(owners[1].lists[0].cards.first
@@ -250,7 +256,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(calendar.component(.hour, from: try XCTUnwrap(result[1].startDate)), 9)
         XCTAssertEqual(calendar.component(.minute, from: try XCTUnwrap(result[1].startDate)), 15)
         XCTAssertTrue(calendar.isDate(try XCTUnwrap(result[1].startDate), inSameDayAs: toDay))
-        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(result[1].dueDate), calendar: calendar), "2026-11-03")
+        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(result[1].dueDate), calendar: calendar),
+            "2026-11-03"
+        )
         XCTAssertEqual(result[2].startDate, timed.startDate)
         XCTAssertEqual(result[2].dueDate, timed.dueDate)
         XCTAssertEqual(try receipt.undo(in: owners), original)
@@ -313,7 +321,10 @@ extension PlenactBoardDocumentTests
             KanbanCard(id: 1, word: "--- Morning", listTitle: "Monday", checklists: [])
         var moves    = 0                                                                /* Moves comparison fixture         */
         let movement = CardMovementAccess(                                              /* Owner-qualified transfer context */
-            destinations: [CardMoveDestination(collectionID: UUID(), listID: 2, title: "On the Table", group: "Plans")],
+            destinations: [CardMoveDestination(collectionID: UUID(), listID: 2, title:
+                "On the Table", group:
+                "Plans"
+            )],
             moveSection:
             {
                 _, _, _, _ in
@@ -348,14 +359,18 @@ extension PlenactBoardDocumentTests
         }
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-section-move-chooser.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-section-move-chooser.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: url);
         print("SECTION_MOVE_RENDER=" + url.path)
 
         var undoCalls = 0       /* Undo calls */
 
-        TransferConfirmationPresenter.shared.showUndo(TransferConfirmation(title: "Morning", destination: "Thursday"))
+        TransferConfirmationPresenter.shared.showUndo(TransferConfirmation(title: "Morning", destination:
+            "Thursday"
+        ))
         {
             undoCalls += 1;
 
@@ -385,7 +400,9 @@ extension PlenactBoardDocumentTests
         }
 
         XCTAssertFalse(hits.isEmpty, "Undo must receive taps")
-        XCTAssertLessThan(hits.count, Int(notice.bounds.height / 20), "Touches outside the notice pass through")
+        XCTAssertLessThan(hits.count, Int(notice.bounds.height / 20),
+            "Touches outside the notice pass through"
+        )
         XCTAssertEqual(undoCalls, 0)
     }
 
@@ -501,7 +518,9 @@ extension PlenactBoardDocumentTests
 
         let cards = [                                                                   /* Card records under consideration */
             card(0, "Before sections"), morning, card(2, "Breakfast"), card(3, "---"),
-            card(4, "Walk"), card(5, "--- Midday"), card(6, "Work"), card(7, "--- Night"), card(8, "Rest")
+            card(4, "Walk"), card(5, "--- Midday"), card(6, "Work"), card(7, "--- Night"), card(8,
+                "Rest"
+            )
         ]
         let moved = DaySections.moved(cards, sectionID: 1, offset: 1)           /* Item after transfer */
 
@@ -512,7 +531,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(DaySections.reordered(cards, itemID: 1, to: 8).map(\.id), [0, 5, 6, 7, 8, 1, 2, 3, 4])
         XCTAssertEqual(DaySections.reordered(cards, itemID: 7, to: 0).map(\.id), [0, 7, 8, 1, 2, 3, 4, 5, 6])
         XCTAssertEqual(DaySections.moved(cards, sectionID: 7, offset: 1), cards)
-        XCTAssertEqual(DaySections.moved(cards, sectionID: 3, offset: 1), cards, "A plain line is not a section")
+        XCTAssertEqual(DaySections.moved(cards, sectionID: 3, offset: 1), cards,
+            "A plain line is not a section"
+        )
         for item in cards
         {
             XCTAssertEqual(moved.first
@@ -571,7 +592,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(upgraded.defaultWeekID, library.defaultWeekID)
         XCTAssertEqual(upgraded.bundledRoutineRevision, 5)
         XCTAssertEqual(
-            defaults.data(forKey: PlanningRoutineStore.key), bytes, "Loading examples does not write user data")
+            defaults.data(forKey: PlanningRoutineStore.key), bytes,
+                "Loading examples does not write user data"
+            )
         try PlanningRoutineStore.validate(upgraded)
         for example in PlanningRoutineLibrary.sectionExamples
         {
@@ -931,9 +954,12 @@ extension PlenactBoardDocumentTests
     func testLibraryDaySectionExamplesSearchIncludesHeadingsAndMemberItems()
     {
         XCTAssertEqual(LibraryDaySectionExamples.matches(query: "day sections").count, 3)
-        XCTAssertEqual(LibraryDaySectionExamples.matches(query: "morning").map(\.name), ["A day in chapters"])
-        XCTAssertEqual(LibraryDaySectionExamples.matches(query: "tools teardown").map(\.name), ["A build session"])
-        XCTAssertEqual(LibraryDaySectionExamples.matches(query: "headphones home").map(\.name), ["A workout journey"])
+        XCTAssertEqual(LibraryDaySectionExamples.matches(query: "morning").map(\.name), [
+            "A day in chapters"])
+        XCTAssertEqual(LibraryDaySectionExamples.matches(query: "tools teardown").map(\.name), [
+            "A build session"])
+        XCTAssertEqual(LibraryDaySectionExamples.matches(query: "headphones home").map(\.name), [
+            "A workout journey"])
         XCTAssertTrue(LibraryDaySectionExamples.matches(query: "nonexistent example zzz").isEmpty)
     }
 
@@ -1134,7 +1160,8 @@ extension PlenactBoardDocumentTests
         let b       =                                                                                   /* B Card example             */
             KanbanCard(id: 3, word: "B", listTitle: "Today", checklists: [], presentation: .note)
         let lists   = [                                                                                 /* Ordered List records       */
-            KanbanList(id: 1, title: "Today", cards: [a, divider, b]), KanbanList(id: 2, title: "Other", cards: [])
+            KanbanList(id: 1, title: "Today", cards: [a, divider, b]), KanbanList(id: 2, title:
+                "Other", cards: [])
         ]
 
         XCTAssertNil(CardKeyboardNeighbors.resolve(a, in: lists).previous)
@@ -1168,7 +1195,8 @@ extension PlenactBoardDocumentTests
         layout.hidden = [.description, .checklists]
 
         let original = KanbanCard(                                                              /* Baseline before changes */
-            id: 9, word: "Custom", listTitle: "Saturday", descriptionOverride: "Keep this description",
+            id: 9, word: "Custom", listTitle: "Saturday", descriptionOverride:
+                "Keep this description",
             sectionLayout: layout)
         let decoded =                                                                           /* Decoded input value     */
             try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(original))
@@ -1242,11 +1270,15 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(divider.presentation, .card)
         XCTAssertTrue(divider.isSectionDivider)
         XCTAssertEqual(
-            list.makeItem(id: 5, title: "Written", description: "Keep\nspacing").descriptionOverride, "Keep\nspacing")
+            list.makeItem(id: 5, title: "Written", description: "Keep\nspacing").descriptionOverride,
+                "Keep\nspacing"
+            )
 
         list.newItemPresentation = .card
 
-        XCTAssertEqual(note.presentation, .note, "Changing a default must not convert existing Notes")
+        XCTAssertEqual(note.presentation, .note,
+            "Changing a default must not convert existing Notes"
+        )
     }
 
 

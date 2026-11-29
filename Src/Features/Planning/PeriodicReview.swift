@@ -644,7 +644,10 @@ struct PeriodicReviewView: View
                                 if weeks.isEmpty
                                 {
                                     Text(
-                                        "No saved weekly reviews overlap this period. You can reflect and plan without them."
+                                        """
+                                        No saved weekly reviews overlap this period. You can \
+                                        reflect and plan without them.
+                                        """
                                     ).foregroundStyle(.secondary)
                                 }
 
@@ -669,7 +672,9 @@ struct PeriodicReviewView: View
                                             Text("Direction: " + week.direction)
                                         }
 
-                                        Text(week.completedAt == nil ? "Review in progress" : "Reviewed").font(.caption)
+                                        Text(week.completedAt == nil ? "Review in progress" :
+                                            "Reviewed"
+                                        ).font(.caption)
                                         .foregroundStyle(.secondary)
                                     } .padding(.vertical, 4)
                                 }
@@ -681,7 +686,11 @@ struct PeriodicReviewView: View
                             footer:
                             {
                                 Text(
-                                    "Weeks overlapping the chosen dates are included in full. These are current saved weekly reflections, not a frozen historical summary."
+                                    """
+                                    Weeks overlapping the chosen dates are included in full. These \
+                                    are current saved weekly reflections, not a frozen historical \
+                                    summary.
+                                    """
                                 )
                             }
 
@@ -704,7 +713,11 @@ struct PeriodicReviewView: View
                             Section
                             {
                                 Text(
-                                    "Objectives carry forward from the latest saved checkpoint ending before this period. Changes here belong to this checkpoint; earlier reviews keep their original record."
+                                    """
+                                    Objectives carry forward from the latest saved checkpoint \
+                                    ending before this period. Changes here belong to this \
+                                    checkpoint; earlier reviews keep their original record.
+                                    """
                                 ).foregroundStyle(.secondary)
                             }
 
@@ -760,7 +773,10 @@ struct PeriodicReviewView: View
                             footer:
                             {
                                 Text(
-                                    "Pause or let go of an objective when it no longer fits. No objective is required to finish a review."
+                                    """
+                                    Pause or let go of an objective when it no longer fits. No \
+                                    objective is required to finish a review.
+                                    """
                                 )
                             }
                         }
@@ -802,7 +818,11 @@ struct PeriodicReviewView: View
                             footer:
                             {
                                 Text(
-                                    "These links support your direction without moving items or replacing weekly or daily plans. Use Edit to reorder or remove links."
+                                    """
+                                    These links support your direction without moving items or \
+                                    replacing weekly or daily plans. Use Edit to reorder or remove \
+                                    links.
+                                    """
                                 )
                             }
 
@@ -848,7 +868,12 @@ struct PeriodicReviewView: View
                             TextField("Name this checkpoint", text: $title).textInputAutocapitalization(.sentences)
                             DatePicker("From", selection: $start, displayedComponents: .date)
                             DatePicker("Through", selection: $end, displayedComponents: .date)
-                            Text("Use the same date for a single-day checkpoint. The dates stay fixed after you begin.")
+                            Text(
+                                """
+                                Use the same date for a single-day checkpoint. The dates stay \
+                                fixed after you begin.
+                                """
+                            )
                             .font(.footnote).foregroundStyle(.secondary)
                             Button("Begin review", action: begin).disabled(
                                 !loaded || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

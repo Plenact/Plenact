@@ -388,8 +388,16 @@ enum DefaultListTutorial
 
         card.descriptionOverride = card.descriptionOverride?.replacingOccurrences(
             of:
-                                "This welcome card is yours to edit, archive, or delete. It will not return when the List becomes empty.",
-            with: "This guide stays here for this visit. Your Cards and Notes are separate from this guidance.")
+                                """
+                                This welcome card is yours to edit, archive, or delete. It will \
+                                not return when the List becomes empty.
+                                """,
+            with:
+                """
+                This guide stays here for this visit. Your Cards and Notes are separate from this \
+                guidance.
+                """
+            )
         card.presentation = .note
         card.isEditingLocked = true
 
@@ -567,9 +575,22 @@ enum DefaultListTutorial
 
             heading = "Make room for today"
             body =
-                                "This is a place for things you hope to accomplish today, time permitting. Choose what matters most, work through what you can, and let the rest wait without pressure.\n\nAdd a Card for something to do or a Note for something to remember. Move an item here from In the Queue when you are ready to give it attention. Mark tasks complete as you go; move anything that can wait back to In the Queue.\n\nThis welcome card is yours to edit, archive, or delete. It will not return when the List becomes empty."
+                                """
+                                This is a place for things you hope to accomplish today, time \
+                                permitting. Choose what matters most, work through what you can, \
+                                and let the rest wait without pressure.
+
+                                Add a Card for something to do or a Note for something to \
+                                remember. Move an item here from In the Queue when you are ready \
+                                to give it attention. Mark tasks complete as you go; move anything \
+                                that can wait back to In the Queue.
+
+                                This welcome card is yours to edit, archive, or delete. It will \
+                                not return when the List becomes empty.
+                                """
             steps = [
-                                "Add one thing you hope to accomplish today", "Move an item here from In the Queue",
+                                "Add one thing you hope to accomplish today",
+                                    "Move an item here from In the Queue",
                                 "Mark a task complete when it is finished"
             ]
 
@@ -577,9 +598,23 @@ enum DefaultListTutorial
 
             heading = "Keep it for another day"
             body =
-                                "Keep ideas, unfinished tasks, and backburner items here, including things that keep getting delayed. They still matter, even when today has no room for them.\n\nAdd a Card or Note whenever something is worth keeping. Review this List when planning your day, then move an item to On the Table when you are ready to give it attention. If it needs a particular date or time, move it to Scheduled or to a day in your calendar.\n\nThis welcome card is yours to edit, archive, or delete. It will not return when the List becomes empty."
+                                """
+                                Keep ideas, unfinished tasks, and backburner items here, including \
+                                things that keep getting delayed. They still matter, even when \
+                                today has no room for them.
+
+                                Add a Card or Note whenever something is worth keeping. Review \
+                                this List when planning your day, then move an item to On the \
+                                Table when you are ready to give it attention. If it needs a \
+                                particular date or time, move it to Scheduled or to a day in your \
+                                calendar.
+
+                                This welcome card is yours to edit, archive, or delete. It will \
+                                not return when the List becomes empty.
+                                """
             steps = [
-                                "Capture one idea or backburner task", "Move a ready item to On the Table",
+                                "Capture one idea or backburner task",
+                                    "Move a ready item to On the Table",
                                 "Mark a task complete when it is finished"
             ]
 
@@ -587,9 +622,24 @@ enum DefaultListTutorial
 
             heading = "Give it a place in time"
             body =
-                                "Keep commitments and tasks with a planned date or time here. Use this List for things you want to return to at the right moment.\n\nAdd a Card, open it, and set its Start date or Due date in Details. Include a time when it matters. You can also move the item to a specific day in your calendar. Adding an item to this List alone does not assign a date or create a notification.\n\nWhen the time comes, work on the item here or move it to On the Table. Mark it complete when it is finished.\n\nThis welcome card is yours to edit, archive, or delete. It will not return when the List becomes empty."
+                                """
+                                Keep commitments and tasks with a planned date or time here. Use \
+                                this List for things you want to return to at the right moment.
+
+                                Add a Card, open it, and set its Start date or Due date in \
+                                Details. Include a time when it matters. You can also move the \
+                                item to a specific day in your calendar. Adding an item to this \
+                                List alone does not assign a date or create a notification.
+
+                                When the time comes, work on the item here or move it to On the \
+                                Table. Mark it complete when it is finished.
+
+                                This welcome card is yours to edit, archive, or delete. It will \
+                                not return when the List becomes empty.
+                                """
             steps = [
-                                "Add a task and set its Start date or Due date", "Try moving a planned item to a day in your calendar",
+                                "Add a task and set its Start date or Due date",
+                                    "Try moving a planned item to a day in your calendar",
                                 "Mark a task complete when it is finished"
             ]
 

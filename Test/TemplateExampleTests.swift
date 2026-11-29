@@ -328,7 +328,11 @@ extension PlenactBoardDocumentTests
                     importantCardIDs: important, bookmarkedCardIDs: result.collection.savedCardIDs)
 
                 XCTAssertFalse(
-                    entries.isEmpty, "\(template.name), filter mask \(mask) must demonstrate Focus even late in the day"
+                    entries.isEmpty,
+                        """
+                        \(template.name), filter mask \(mask) must demonstrate Focus even late in \
+                        the day
+                        """
                 )
                 XCTAssertTrue(entries.allSatisfy
                     {
@@ -708,10 +712,12 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(LibraryBrowseFilter.boards.includes(board))
         XCTAssertEqual(LibraryBrowseFilter.templates.searchPrompt, "Find in Templates")
         XCTAssertEqual(LibraryBrowseFilter.examples.searchPrompt, "Find in Examples")
-        XCTAssertTrue(LibraryStarterSearch.matches("VACATION day", texts: ["Vacation Day", "Day template"]))
+        XCTAssertTrue(LibraryStarterSearch.matches("VACATION day", texts: ["Vacation Day",
+            "Day template"]))
         XCTAssertFalse(LibraryStarterSearch.matches("vacation nonexistent", texts: ["Vacation Day"]))
         XCTAssertTrue(LibraryStarterSearch.matches("", texts: []))
-        XCTAssertTrue(LibraryStarterSearch.matches("month motion", texts: ["A month in motion", "Full-month example"]))
+        XCTAssertTrue(LibraryStarterSearch.matches("month motion", texts: ["A month in motion",
+            "Full-month example"]))
         XCTAssertFalse(LibraryStarterSearch.matches("private plans", texts: ["A month in motion"]))
     }
 
@@ -820,7 +826,8 @@ extension PlenactBoardDocumentTests
         }
 
         let keys = [    /* Keys used by this operation */
-            PlanningRoutineStore.key, PlanningCalendarStore.key, "Plenact.PersonalCollections.v1", "Plenact.Board.v1"
+            PlanningRoutineStore.key, PlanningCalendarStore.key, "Plenact.PersonalCollections.v1",
+                "Plenact.Board.v1"
         ]
         let before = keys.map           /* State before the operation */
         {
@@ -875,7 +882,18 @@ extension PlenactBoardDocumentTests
 
                 let url =                                                               /* Temporary fixture file URL */
                     FileManager.default.temporaryDirectory.appendingPathComponent(
-                        "plenact-library-\(filter.rawValue)-\(Int(width))-\(query.isEmpty ? "all" : query.replacingOccurrences(of: " ", with: "-")).png"
+                        """
+                        plenact-library-\(filter.rawValue)-\(Int(width))-\(
+                            query.isEmpty
+                                ? "all"
+                                : query.replacingOccurrences(
+                                    of:
+                                        " ",
+                                    with:
+                                        "-"
+                                )
+                        ).png
+                        """
                     )
 
                 try XCTUnwrap(image.pngData()).write(to: url)
@@ -978,7 +996,9 @@ extension PlenactBoardDocumentTests
                 coverAttachmentID: drawing.id, createdAt: sourceDate),
             KanbanCard(id: 20, word: "Supporting note", listTitle: "Monday", checklists: [], presentation: .note)
         ]
-        source.collection.lists[index].archivedCards = [KanbanCard(id: 99, word: "Archive", listTitle: "Monday")]
+        source.collection.lists[index].archivedCards = [KanbanCard(id: 99, word: "Archive", listTitle:
+            "Monday"
+        )]
 
         let template =                                                                          /* Synthetic template fixture */
             try PlanningRoutineTemplate.capture(name: "Work", week: source, calendar: calendar)
@@ -1085,7 +1105,9 @@ extension PlenactBoardDocumentTests
         let copy =                                                                                      /* Independent working copy      */
             try XCTUnwrap(applied.list(on: targetDate)?.cards.first)
 
-        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(copy.startDate), calendar: destinationCalendar), "2026-11-02")
+        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(copy.startDate), calendar: destinationCalendar),
+            "2026-11-02"
+        )
         XCTAssertEqual(destinationCalendar.component(.hour, from: try XCTUnwrap(copy.startDate)), 9)
         XCTAssertEqual(destinationCalendar.component(.minute, from: try XCTUnwrap(copy.startDate)), 30)
 
@@ -1099,8 +1121,12 @@ extension PlenactBoardDocumentTests
             dayTemplate, to: saturdayTarget, date: saturday, calendar: destinationCalendar, mode: .add)
         let dayCopy = try XCTUnwrap(day.list(on: saturday)?.cards.first)                        /* Day copy                    */
 
-        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(dayCopy.startDate), calendar: destinationCalendar), "2026-10-31")
-        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(dayCopy.dueDate), calendar: destinationCalendar), "2026-11-01")
+        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(dayCopy.startDate), calendar: destinationCalendar),
+            "2026-10-31"
+        )
+        XCTAssertEqual(PlanningDate.key(try XCTUnwrap(dayCopy.dueDate), calendar: destinationCalendar),
+            "2026-11-01"
+        )
         XCTAssertEqual(destinationCalendar.component(.hour, from: try XCTUnwrap(dayCopy.dueDate)), 9)
     }
 
@@ -1214,7 +1240,9 @@ extension PlenactBoardDocumentTests
         }
 
         let store = FullMonthExampleStore(                                              /* Persistence boundary  */
-            root: folder.appendingPathComponent("Backup"), documents: folder.appendingPathComponent("Documents"),
+            root: folder.appendingPathComponent("Backup"), documents: folder.appendingPathComponent(
+                "Documents"
+            ),
             support: folder.appendingPathComponent("Support"), domainName: name)
         var plan = DailyPlan(date: .now);                                               /* Daily planning record */
 
@@ -1249,7 +1277,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(defaults.data(forKey: PeriodicReviewStore.key), periodicBytes)
         XCTAssertEqual(defaults.data(forKey: WeeklyReviewStore.key), weeklyBytes)
         XCTAssertEqual(defaults.data(forKey: DailyPlanStore.key), originalBytes)
-        XCTAssertEqual(try DailyPlanStore.load(from: defaults).plans[plan.id]?.intention, "My original plan")
+        XCTAssertEqual(try DailyPlanStore.load(from: defaults).plans[plan.id]?.intention,
+            "My original plan"
+        )
     }
 
 
@@ -1807,7 +1837,9 @@ extension PlenactBoardDocumentTests
 
         for template in [QuickCaptureTemplate.smallPlan, .idea, nil]
         {
-            ListCreationDraft(title: "Older saved title", subtitle: "Retained subtitle", description: "Retained body")
+            ListCreationDraft(title: "Older saved title", subtitle: "Retained subtitle", description:
+                "Retained body"
+            )
             .save(key: draftKey)
 
             let controller = UIHostingController(       /* Native view controller */
@@ -1829,7 +1861,8 @@ extension PlenactBoardDocumentTests
             XCTAssertTrue(
                 fields(in: controller.view).contains
                 {
-                    ($0 as? UITextField)?.text == "Captured thought" || ($0 as? UITextView)?.text == "Captured thought"
+                    ($0 as? UITextField)?.text == "Captured thought" || ($0 as? UITextView)?.text ==
+                        "Captured thought"
                 })
         }
     }
@@ -1928,7 +1961,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(
             PersonalListExample.allCases.map(\.rawValue),
             [
-                                "On the Table", "In the Queue", "Scheduled", "Shopping", "Up for Brew", "Misc"
+                                "On the Table", "In the Queue", "Scheduled", "Shopping",
+                                    "Up for Brew",
+                                    "Misc"
             ])
 
         for example in PersonalListExample.allCases

@@ -388,7 +388,10 @@ struct TodayReviewView: View
                         if achievements.isEmpty
                         {
                             Text(
-                                "Progress isn't always a checked box. Take a moment to notice what you learned or made room for."
+                                """
+                                Progress isn't always a checked box. Take a moment to notice what \
+                                you learned or made room for.
+                                """
                             ).foregroundStyle(.secondary)
                         }
 
@@ -421,7 +424,9 @@ struct TodayReviewView: View
                                     ? "Unavailable · saved context retained"
                                     : (source?.card.presentation == .note
                                         ? "Note"
-                                        : (source?.card.isTitleChecked == true ? "Complete" : "Not complete"))
+                                        : (source?.card.isTitleChecked == true ? "Complete" :
+                                            "Not complete"
+                                        ))
                                 )
                                 .font(.caption).foregroundStyle(.secondary)
                             }
@@ -433,7 +438,10 @@ struct TodayReviewView: View
                     Section
                     {
                         Text(
-                            "Give each item a decision, or leave it for later. Keeping work is a valid outcome; no List has to be empty."
+                            """
+                            Give each item a decision, or leave it for later. Keeping work is a \
+                            valid outcome; no List has to be empty.
+                            """
                         ).foregroundStyle(.secondary)
 
                         let unfinished =                                                        /* Unfinished operation value */
@@ -454,7 +462,9 @@ struct TodayReviewView: View
                                     .secondary)
                                 if let due = source.card.dueDate
                                 {
-                                    Label("Due · " + source.card.dueDateKind.label(for: due), systemImage: "calendar")
+                                    Label("Due · " + source.card.dueDateKind.label(for: due), systemImage:
+                                        "calendar"
+                                    )
                                     .font(.caption).foregroundStyle(.secondary)
                                 }
 
@@ -467,7 +477,8 @@ struct TodayReviewView: View
 
                                     if access?.library.contains(where:
                                         {
-                                            $0.id == source.collectionID && $0.isActive && $0.title == "On the Table"
+                                            $0.id == source.collectionID && $0.isActive && $0.title ==
+                                                "On the Table"
                                         }) == true
                                     {
                                         Button("Keep on the Table for tomorrow")
@@ -573,7 +584,10 @@ struct TodayReviewView: View
                     Button(step == 2 ? "Save today's review" : "Save and continue", action: advance).font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     Text(
-                        "Steps save your progress. Confirmed item actions are immediate and are not undone by leaving the review."
+                        """
+                        Steps save your progress. Confirmed item actions are immediate and are not \
+                        undone by leaving the review.
+                        """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -620,8 +634,18 @@ struct TodayReviewView: View
             {
                 Text(
                     pendingAction == .keepTomorrow
-                    ? "Keeps ‘\(pendingSource?.card.word ?? "")’ on the same Table and records your decision for tomorrow. No copy is created and existing dates are unchanged."
-                    : "Applies this decision to ‘\(pendingSource?.card.word ?? "")’ and saves it in today's review. Moves preserve existing dates and details. Archive retains the item for restoration; nothing is permanently deleted."
+                    ?
+                        """
+                        Keeps ‘\(pendingSource?.card.word ?? "")’ on the same Table and records \
+                        your decision for tomorrow. No copy is created and existing dates are \
+                        unchanged.
+                        """
+                    :
+                        """
+                        Applies this decision to ‘\(pendingSource?.card.word ?? "")’ and saves it \
+                        in today's review. Moves preserve existing dates and details. Archive \
+                        retains the item for restoration; nothing is permanently deleted.
+                        """
                 )
             }
             .sheet(
@@ -676,7 +700,11 @@ struct TodayReviewView: View
             message:
             {
                 Text(
-                    "The item or saved plan may have changed, or saving failed. Your draft is still open. Return to your plan and retry. No successful review decision has been recorded for the failed action."
+                    """
+                    The item or saved plan may have changed, or saving failed. Your draft is still \
+                    open. Return to your plan and retry. No successful review decision has been \
+                    recorded for the failed action.
+                    """
                 )
             }
         }
@@ -1164,7 +1192,10 @@ struct WeeklyReviewView: View
                                 })
                             {
                                 record in
-                                Button(record.startKey + (record.completedAt == nil ? " · In progress" : " · Reviewed"))
+                                Button(record.startKey + (record.completedAt == nil ?
+                                    " · In progress" :
+                                    " · Reviewed"
+                                ))
                                 {
                                     load(record)
                                 }
@@ -1174,7 +1205,10 @@ struct WeeklyReviewView: View
 
                     Text("Week starting \(draft.startKey) · \(draft.step + 1) of 3").font(.headline)
                     Text(
-                        "Save current edits before switching weeks. Reviews follow your calendar's week boundaries; saved weeks retain their original boundaries."
+                        """
+                        Save current edits before switching weeks. Reviews follow your calendar's \
+                        week boundaries; saved weeks retain their original boundaries.
+                        """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
 
@@ -1197,7 +1231,10 @@ struct WeeklyReviewView: View
                         let days = draft.dailyPlans(in: daily)          /* Dates in the selected range */
 
                         Text(
-                            "\(days.count) of 7 days have saved plans. Missing days are welcome; no catching up is required."
+                            """
+                            \(days.count) of 7 days have saved plans. Missing days are welcome; no \
+                            catching up is required.
+                            """
                         ).foregroundStyle(.secondary)
                         ForEach(days)
                         {
@@ -1266,12 +1303,18 @@ struct WeeklyReviewView: View
                     Section("Review In the Queue")
                     {
                         Text(
-                            "Keep worthwhile work for later. The Queue does not have to be empty. These are today's live Queue items, even when reviewing a past week."
+                            """
+                            Keep worthwhile work for later. The Queue does not have to be empty. \
+                            These are today's live Queue items, even when reviewing a past week.
+                            """
                         ).foregroundStyle(.secondary)
                         if queue.isEmpty
                         {
                             Text(
-                                "No unfinished Queue Cards need a decision. Reference Cards and Notes are left in place."
+                                """
+                                No unfinished Queue Cards need a decision. Reference Cards and \
+                                Notes are left in place.
+                                """
                             )
                         }
 
@@ -1283,7 +1326,9 @@ struct WeeklyReviewView: View
                                 Text(source.card.word).completedItemTitle(source.card.isTitleChecked, font: .headline, color: .primary)
                                 if let due = source.card.dueDate
                                 {
-                                    Label("Due · " + source.card.dueDateKind.label(for: due), systemImage: "calendar")
+                                    Label("Due · " + source.card.dueDateKind.label(for: due), systemImage:
+                                        "calendar"
+                                    )
                                     .font(.caption).foregroundStyle(.secondary)
                                 }
 
@@ -1296,7 +1341,8 @@ struct WeeklyReviewView: View
                                     .disabled(
                                         access?.library.contains(where:
                                             {
-                                                $0.isActive && $0.kind == .list && $0.title == "On the Table"
+                                                $0.isActive && $0.kind == .list && $0.title ==
+                                                    "On the Table"
                                                 && $0.lists.contains(where:
                                                     {
                                                         !$0.isArchived
@@ -1376,7 +1422,10 @@ struct WeeklyReviewView: View
                     footer:
                     {
                         Text(
-                            "These links guide next week; they do not automatically move items or replace daily plans. Use Edit to reorder or remove links."
+                            """
+                            These links guide next week; they do not automatically move items or \
+                            replace daily plans. Use Edit to reorder or remove links.
+                            """
                         )
                     }
 
@@ -1423,7 +1472,10 @@ struct WeeklyReviewView: View
                         }
 
                         Text(
-                            "Confirmed item actions save immediately. Other edits save with Save progress or Save and continue."
+                            """
+                            Confirmed item actions save immediately. Other edits save with Save \
+                            progress or Save and continue.
+                            """
                         ).font(.footnote).foregroundStyle(.secondary)
                     } .disabled(!loaded)
                 }
@@ -1506,7 +1558,10 @@ struct WeeklyReviewView: View
             message:
             {
                 Text(
-                    "Applies to ‘\(pending?.card.word ?? "")’ now and saves this review. Moves preserve dates and details. Archive keeps the item recoverable."
+                    """
+                    Applies to ‘\(pending?.card.word ?? "")’ now and saves this review. Moves \
+                    preserve dates and details. Archive keeps the item recoverable.
+                    """
                 )
             }
             .sheet(

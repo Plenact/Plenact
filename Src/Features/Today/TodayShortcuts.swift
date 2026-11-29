@@ -194,7 +194,8 @@ struct TodayShortcutEditor: View
                         {
                             Text(destination?.list.title ?? "Unavailable list")
                             Text(
-                                destination?.owner.title ?? "Archived or removed; remove this shortcut to free a space"
+                                destination?.owner.title ??
+                                    "Archived or removed; remove this shortcut to free a space"
                             )
                             .font(.caption).foregroundStyle(.secondary)
                         }
@@ -248,7 +249,9 @@ struct TodayShortcutEditor: View
                                     Label(
                                         list.title, systemImage: list.appearance?.icon?.rawValue ?? owner.icon.rawValue)
                                     Spacer()
-                                    Image(systemName: pins.contains(reference) ? "checkmark" : "plus.circle")
+                                    Image(systemName: pins.contains(reference) ? "checkmark" :
+                                        "plus.circle"
+                                    )
                                 }
                                 .frame(minHeight: 44)
                             }
@@ -329,7 +332,11 @@ struct TodayShortcutGrid: View
                         Text(destination.list.title).font(.subheadline.weight(.semibold)).lineLimit(2)
                         .foregroundStyle(.primary).multilineTextAlignment(.center)
                         .offset(y: -3)
-                        Text("\(destination.list.cards.filter { !$0.isSectionDivider } .count) cards").font(.caption)
+                        Text(
+                            """
+                            \(destination.list.cards.filter { !$0.isSectionDivider } .count) cards
+                            """
+                        ).font(.caption)
                         .foregroundStyle(.secondary)
                         .offset(y: -9)
                     }

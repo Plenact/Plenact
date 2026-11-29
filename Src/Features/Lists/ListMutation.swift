@@ -39,7 +39,9 @@ func setListAppearance(_ listID: Int, appearance: ItemAppearance?, in lists: ino
         })
     else
     {
-        DatabaseActivity.shared.report("Could not change this List's appearance. Its content has been retained.")
+        DatabaseActivity.shared.report(
+            "Could not change this List's appearance. Its content has been retained."
+        )
         return false
     }
 

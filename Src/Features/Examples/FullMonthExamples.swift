@@ -570,7 +570,9 @@ struct FullMonthExampleStore: Sendable
         {
             try installFiles(from: previous)
             try setDomain(savedDomain(in: previous))
-            try Data("portable_import_undo".utf8).write(to: transition.appendingPathComponent("Committed"), options: .atomic)
+            try Data("portable_import_undo".utf8).write(to: transition.appendingPathComponent(
+                "Committed"
+            ), options: .atomic)
         }
         catch
         {
@@ -636,7 +638,9 @@ struct FullMonthExampleStore: Sendable
         {
             try installFiles(from: previous)
             try setDomain(savedDomain(in: previous))
-            try Data("native_restore_undo".utf8).write(to: transition.appendingPathComponent("Committed"), options: .atomic)
+            try Data("native_restore_undo".utf8).write(to: transition.appendingPathComponent(
+                "Committed"
+            ), options: .atomic)
         }
         catch
         {
@@ -756,13 +760,23 @@ struct FullMonthExample: Sendable
                     ? [
                         KanbanChecklist(
                             title: "Small steps",
-                            items: ["Choose a starting point", "Take the next step", "Review the result"])
+                            items: ["Choose a starting point", "Take the next step",
+                                "Review the result"])
                     ] : [],
                     members: [], labelIDs: [LabelLibrary.starterLabelIDs[item % LabelLibrary.starterLabelIDs.count]],
                     attachments: [],
                     descriptionOverride: note
-                    ? "A little progress, a useful discovery, and room to begin again tomorrow.\n\nThis is fictional example content."
-                    : "One manageable step toward a calmer, more intentional day. Example content you can edit freely.",
+                    ?
+                        """
+                        A little progress, a useful discovery, and room to begin again tomorrow.
+
+                        This is fictional example content.
+                        """
+                    :
+                        """
+                        One manageable step toward a calmer, more intentional day. Example content \
+                        you can edit freely.
+                        """,
                     subtitleOverride: "", presentation: note ? .note : .card, createdAt: date,
                     startDateKind: timed ? .dateAndTime : .date, dueDateKind: timed ? .dateAndTime : .date)
 

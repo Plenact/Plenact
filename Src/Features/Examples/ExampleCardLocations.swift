@@ -101,7 +101,8 @@ enum ExampleCardLocations
                     appearance.icon = nil
                     card.appearance = appearance
                 }
-                if card.word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "morning starbucks pow-wow",
+                if card.word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ==
+                    "morning starbucks pow-wow",
                    !card.isSectionDivider, !card.isEditingLocked
                 {
                     var updated = card

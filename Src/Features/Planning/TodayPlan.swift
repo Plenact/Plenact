@@ -156,13 +156,22 @@ enum DailyPlanStore
             switch self
             {
             case .unsupported:
-                            "This saved plan format needs a newer version of Plenact. Your saved data has been kept."
+                            """
+                            This saved plan format needs a newer version of Plenact. Your saved \
+                            data has been kept.
+                            """
             case .corrupt:
                             "Your saved plans could not be read. They have been kept unchanged."
             case .conflict:
-                                    "This plan changed while it was open. Close and reopen it before saving so the other changes are kept."
+                                    """
+                                    This plan changed while it was open. Close and reopen it \
+                                    before saving so the other changes are kept.
+                                    """
             case .write:
-                            "The plan could not be saved. Your changes are still open; please try again."
+                            """
+                            The plan could not be saved. Your changes are still open; please try \
+                            again.
+                            """
             }
         }
     }
@@ -559,7 +568,10 @@ struct TodayPlanView: View
                     systemName: source == nil
                     ? "link.badge.plus"
                     : (source?.card.presentation == .note
-                        ? "note.text" : (source?.card.isTitleChecked == true ? "checkmark.circle.fill" : "circle"))
+                        ? "note.text" : (source?.card.isTitleChecked == true ?
+                            "checkmark.circle.fill" :
+                            "circle"
+                        ))
                 )
                 .foregroundStyle(source?.card.isTitleChecked == true ? Color.green : Color.secondary)
                 .font(.title3)
@@ -591,7 +603,10 @@ struct TodayPlanView: View
                     else
                     {
                         Text(
-                            "Unavailable: archived, removed, or moved to another Board. Remove this link and choose the item again if needed."
+                            """
+                            Unavailable: archived, removed, or moved to another Board. Remove this \
+                            link and choose the item again if needed.
+                            """
                         )
                         .font(.caption).foregroundStyle(.secondary)
                     }
@@ -608,7 +623,9 @@ struct TodayPlanView: View
         .disabled(source == nil)
         .accessibilityHint(
             source == nil
-            ? "The saved priority remains in your plan" : "Opens the original item; Back returns to this plan")
+            ? "The saved priority remains in your plan" :
+                "Opens the original item; Back returns to this plan"
+            )
     }
 
     private var planForm: some View     /* Plan form */
@@ -637,7 +654,9 @@ struct TodayPlanView: View
                     Label(
                         draft.visionStep != nil
                         ? "Resume today's vision"
-                        : (draft.visionCompletedAt == nil ? "Start today's vision" : "Revisit today's vision"),
+                        : (draft.visionCompletedAt == nil ? "Start today's vision" :
+                            "Revisit today's vision"
+                        ),
                         systemImage: "sunrise"
                     )
                     .font(.headline).frame(minHeight: 44)
@@ -660,7 +679,9 @@ struct TodayPlanView: View
                     Label(
                         draft.eveningReview?.completedAt != nil
                         ? "Revisit today's review"
-                        : (draft.eveningReview == nil ? "Start today's review" : "Resume today's review"),
+                        : (draft.eveningReview == nil ? "Start today's review" :
+                            "Resume today's review"
+                        ),
                         systemImage: "moon.stars"
                     )
                     .font(.headline).frame(minHeight: 44)
@@ -669,7 +690,10 @@ struct TodayPlanView: View
             footer:
             {
                 Text(
-                    "Plan your morning, adjust during the day, and reflect in the evening. Save within each flow to keep your progress."
+                    """
+                    Plan your morning, adjust during the day, and reflect in the evening. Save \
+                    within each flow to keep your progress.
+                    """
                 )
             }
 
@@ -748,7 +772,11 @@ struct TodayPlanView: View
             footer:
             {
                 Text(
-                    "Priorities link to existing items. Choosing, reordering, or removing a priority does not move or delete the original. Swipe to remove a link; use Edit to reorder."
+                    """
+                    Priorities link to existing items. Choosing, reordering, or removing a \
+                    priority does not move or delete the original. Swipe to remove a link; use \
+                    Edit to reorder.
+                    """
                 )
             }
 
@@ -1001,7 +1029,12 @@ struct DailyPriorityPicker: View
             {
                 Section
                 {
-                    Text("Choose existing Cards and Notes. Their locations and contents stay unchanged.").font(
+                    Text(
+                        """
+                        Choose existing Cards and Notes. Their locations and contents stay \
+                        unchanged.
+                        """
+                    ).font(
                         .subheadline
                     ).foregroundStyle(.secondary)
                 }
@@ -1048,7 +1081,9 @@ struct DailyPriorityPicker: View
                             }
 
                             Spacer()
-                            Image(systemName: source.card.presentation == .note ? "note.text" : "rectangle")
+                            Image(systemName: source.card.presentation == .note ? "note.text" :
+                                "rectangle"
+                            )
                             .foregroundStyle(.secondary)
                         } .frame(minHeight: 44)
                     } .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -1245,7 +1280,9 @@ struct NewDailyPriorityView: View
         }
         catch
         {
-            self.error = "Attachments couldn't be saved. Your draft is still here; please try again.";
+            self.error =
+                "Attachments couldn't be saved. Your draft is still here; please try again."
+            ;
 
             return
         }
@@ -1271,7 +1308,8 @@ struct NewDailyPriorityView: View
 
         initialized = true
 
-        for target in destinations where target.owner.kind == .list && target.owner.title == "On the Table"
+        for target in destinations where target.owner.kind == .list && target.owner.title ==
+            "On the Table"
         {
             destination = target.reference
 
@@ -1328,7 +1366,11 @@ struct NewDailyPriorityView: View
                 Section
                 {
                     Text(
-                        "Add saves the original item in this List and selects it in your plan. Tap Save on Today's Plan to keep the priority link. Canceling this composer creates nothing."
+                        """
+                        Add saves the original item in this List and selects it in your plan. Tap \
+                        Save on Today's Plan to keep the priority link. Canceling this composer \
+                        creates nothing.
+                        """
                     )
                     .font(.footnote).foregroundStyle(.secondary)
                 }

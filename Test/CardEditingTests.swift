@@ -286,7 +286,11 @@ extension PlenactBoardDocumentTests
                 try await Task.sleep(for: .milliseconds(150))
                 host.view.layoutIfNeeded()
                 XCTAssertEqual(try topPixels(), baseline,
-                    "\(presentation): body content must not paint in the status area at offset \(offset)")
+                    """
+                    \(presentation): body content must not paint in the status area at offset \
+                    \(offset)
+                    """
+                    )
                 if let canvasPixels
                 {
                     XCTAssertEqual(try pixels(in: host.view, rect: headerSample), canvasPixels,
@@ -542,7 +546,9 @@ extension PlenactBoardDocumentTests
         var week: [KanbanList] = []                     /* Synthetic week fixture        */
         var saved              = Set<Int>()             /* Saved state under review      */
         let destination        =                        /* Destination for the operation */
-            CardMoveDestination(collectionID: table.id, listID: 0, title: table.title, group: "Plans")
+            CardMoveDestination(collectionID: table.id, listID: 0, title: table.title, group:
+                "Plans"
+            )
 
         try CrossBoardCardMovement.move(
             card, from: source.id, to: destination, week: &week, collections: &collections, saved: &saved)
@@ -788,7 +794,9 @@ extension PlenactBoardDocumentTests
                 }
 
                 XCTAssertFalse(
-                    probe.presented, "Back must dismiss the direct result for week=\(usesWeek), note=\(isNote)")
+                    probe.presented,
+                        "Back must dismiss the direct result for week=\(usesWeek), note=\(isNote)"
+                    )
             }
         }
 
@@ -836,7 +844,9 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(noteToolbar.isHidden)
 
         try await Task.sleep(for: .seconds(2))
-        XCTAssertFalse(noteToolbar.isHidden, "The Note toolbar must stay visible so Back is available")
+        XCTAssertFalse(noteToolbar.isHidden,
+            "The Note toolbar must stay visible so Back is available"
+        )
 
         probe.path = []
         for _ in 0 ..< 20 where probe.itemToolbars.active != nil
@@ -922,7 +932,8 @@ extension PlenactBoardDocumentTests
     {
         let url    = try XCTUnwrap(URL(string: "https://example.com/plan"))                             /* Resource location        */
         let detail = KanbanChecklistActionDetail(                                                       /* Owned action detail      */
-            description: "My plan", checklists: [KanbanChecklist(title: "Steps", items: ["First", "Next"])],
+            description: "My plan", checklists: [KanbanChecklist(title: "Steps", items: ["First",
+                "Next"])],
             comments: [])
         var item =                                                                                      /* Item under consideration */
             KanbanChecklistItem(title: "Action", isCompleted: true, content: .actionDetail(detail))
@@ -1107,7 +1118,9 @@ extension PlenactBoardDocumentTests
         add(attachment)
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-profile-preview.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-profile-preview.png"
+            )
 
         try image.pngData()?.write(to: url)
         print("PROFILE_PREVIEW_PATH=\(url.path)")
@@ -1227,7 +1240,9 @@ extension PlenactBoardDocumentTests
 
         try CrossBoardCardMovement.move(
             note, from: library.id,
-            to: CardMoveDestination(collectionID: library.id, listID: 21, title: "Ready", group: "Library"),
+            to: CardMoveDestination(collectionID: library.id, listID: 21, title: "Ready", group:
+                "Library"
+            ),
             week: &week, collections: &collections, saved: &saved)
 
         let moved = try XCTUnwrap(collections[0].lists[1].cards.first)          /* Item after transfer */
@@ -1412,11 +1427,17 @@ extension PlenactBoardDocumentTests
             let card = KanbanCard(                                      /* Synthetic card fixture   */
                 id: 901,
                 word:
-                                            "Make room for today because it is so good, but not enough for me, because of all that it was for you!",
+                                            """
+                                            Make room for today because it is so good, but not \
+                                            enough for me, because of all that it was for you!
+                                            """,
                 listTitle: "On the Table, and more useful thoughts for this particular list",
                 checklists: [], descriptionOverride: "A little space for a meaningful plan.",
                 subtitleOverride:
-                                            "On the Table, a quick guide to this List and what I treasure in the rest of this subtitle.",
+                                            """
+                                            On the Table, a quick guide to this List and what I \
+                                            treasure in the rest of this subtitle.
+                                            """,
                 presentation: presentation)
             var emissions: [KanbanCard] = []                            /* Emissions lookup entries */
             let host                    = UIHostingController(          /* Synthetic SwiftUI host   */
@@ -1597,7 +1618,12 @@ extension PlenactBoardDocumentTests
                 let attachment = XCTAttachment(image: image)    /* Synthetic test evidence */
 
                 attachment.name =
-                                                "Appearance-\(appearance?.accent?.rawValue ?? "none")-\(appearance?.icon?.rawValue ?? "none")-\(textSize)"
+                                                """
+                                                Appearance-\
+                                                \(appearance?.accent?.rawValue ?? "none")-\(
+                                                    appearance?.icon?.rawValue ?? "none"
+                                                )-\(textSize)
+                                                """
                 attachment.lifetime = .keepAlways
 
                 add(attachment)
@@ -1649,12 +1675,14 @@ extension PlenactBoardDocumentTests
         {
             var card = KanbanCard(                                                              /* Synthetic card fixture */
                 id: 6, word: "Protected", listTitle: "Projects", checklists: [],
-                attachments: [KanbanAttachment(exampleImage: .mountains)], descriptionOverride: "Keep this writing",
+                attachments: [KanbanAttachment(exampleImage: .mountains)], descriptionOverride:
+                    "Keep this writing",
                 presentation: presentation, createdAt: Date(timeIntervalSince1970: 1234))
             let legacyData = try JSONEncoder().encode(card)                                     /* Legacy data            */
 
             XCTAssertNil(
-                try XCTUnwrap(JSONSerialization.jsonObject(with: legacyData) as? [String: Any]) ["editingLocked"])
+                try XCTUnwrap(JSONSerialization.jsonObject(with: legacyData) as? [String: Any]) [
+                    "editingLocked"])
             XCTAssertFalse(try JSONDecoder().decode(KanbanCard.self, from: legacyData).isEditingLocked)
 
             card.isEditingLocked = true
@@ -1759,7 +1787,9 @@ extension PlenactBoardDocumentTests
 
         expectedRestored[1].editHistory = clearedList.cards[1].editHistory
 
-        XCTAssertNil(clearedList.cards[0].editHistory, "Locked content must not gain a completion edit")
+        XCTAssertNil(clearedList.cards[0].editHistory,
+            "Locked content must not gain a completion edit"
+        )
         XCTAssertEqual(clearedList.cards[1].editHistory?.count, 1)
         XCTAssertEqual(reset.restoring(clearedList), expectedRestored)
 
@@ -1818,7 +1848,8 @@ extension PlenactBoardDocumentTests
             let card = KanbanCard(                                              /* Synthetic card fixture    */
                 id: 3, word: "Protected writing", listTitle: "Projects",
                 checklists: [KanbanChecklist(title: "Read these steps", items: ["Preserved action"])],
-                attachments: [KanbanAttachment(exampleImage: .mountains)], descriptionOverride: "The retained body",
+                attachments: [KanbanAttachment(exampleImage: .mountains)], descriptionOverride:
+                    "The retained body",
                 presentation: presentation, isEditingLocked: true)
             var saves = 0                                                       /* Number of requested saves */
             let host  = UIHostingController(                                    /* Synthetic SwiftUI host    */
@@ -1988,7 +2019,9 @@ extension PlenactBoardDocumentTests
         let window         = UIWindow(windowScene: scene)                       /* Synthetic scene window */
         let host           = UIHostingController(                               /* Synthetic SwiftUI host */
             rootView: RichTextEditor(
-                placeholder: "Description", text: .constant("A multiline description\nwith a second line")))
+                placeholder: "Description", text: .constant(
+                    "A multiline description\nwith a second line"
+                )))
 
         window.rootViewController = host
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -2060,8 +2093,12 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(
             controls.compactMap(\.accessibilityLabel),
             [
-                                "Return from Card or Note", "Previous item in this list", "Next item in this list", "Undo text edit",
-                                "Redo text edit", "Add attachment", "Add checklist", "Font and formatting", "Hide keyboard"
+                                "Return from Card or Note", "Previous item in this list",
+                                    "Next item in this list",
+                                    "Undo text edit",
+                                "Redo text edit", "Add attachment", "Add checklist",
+                                    "Font and formatting",
+                                    "Hide keyboard"
             ])
         XCTAssertNotNil(controls.first(where:
                 {
@@ -2106,7 +2143,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(stored, "Legacy plain text 😊")
         XCTAssertTrue(
             (view.typingAttributes[.font] as? UIFont)?.fontDescriptor.symbolicTraits.contains(.traitBold) ?? false)
-        XCTAssertEqual(view.typingAttributes[NSAttributedString.Key("PlenactColor")] as? String, "Purple")
+        XCTAssertEqual(view.typingAttributes[NSAttributedString.Key("PlenactColor")] as? String,
+            "Purple"
+        )
         XCTAssertEqual(PlanRichText.encode(PlanRichText.attributed(stored)), stored)
         XCTAssertEqual(PlanRichText.plain("plenact-rich-v1:invalid"), "plenact-rich-v1:invalid")
     }

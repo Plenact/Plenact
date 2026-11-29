@@ -621,7 +621,11 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
 
         let itemComponent = String(format: "%012llX", UInt64(itemIndex))        /* Position suffix */
         let migratedValue =                                                     /* Migrated value  */
-                        "\(components[0])-\(components[1])-\(components[2])-\(components[3])-\(itemComponent)"          /* Migrated UUID text */
+                        """
+                        \(components[0])-\(components[1])-\(components[2])-\(components[3])-\
+                        \(itemComponent)
+                        """
+                                  /* Migrated UUID text */
 
         return UUID(uuidString: migratedValue) ?? UUID()
     }

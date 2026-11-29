@@ -46,8 +46,10 @@ enum LocalBackupRestore
             case .invalid: return "This folder is not a supported, complete native source backup."
             case .unsafe: return "The backup contains an unsafe or unsupported file entry."
             case .tooLarge: return "This backup exceeds the current 256 MB review limit."
-            case .projectionMismatch: return "The saved Board and current Week need reconciliation before restore."
-            case .reviewRequired: return "The backup reports saved data needing review. Restore has not started."
+            case .projectionMismatch: return
+                "The saved Board and current Week need reconciliation before restore."
+            case .reviewRequired: return
+                "The backup reports saved data needing review. Restore has not started."
             }
         }
     }
@@ -145,7 +147,8 @@ enum LocalBackupRestore
         let files     = try readTree(url, remaining: &remaining)        /* Files used by this operation */
 
         guard files.isDirectory,
-              let report = try JSONSerialization.jsonObject(with: MigrationBackupReader.file("NativePreflight.json", in: files)) as? [String: Any],
+              let report = try JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                  "NativePreflight.json", in: files)) as? [String: Any],
               let stores = report["store_count"] as? Int, let media = report["media_count"] as? Int,
               let issues = report["review_codes"] as? [String], issues.isEmpty else
         {
@@ -221,7 +224,8 @@ enum LocalBackupRestore
             let candidate =                                                                             /* Candidate under validation */
                 try MigrationIdentityJournal.decode(data)
 
-            guard let preview = try JSONSerialization.jsonObject(with: MigrationBackupReader.file("MigrationPreview/Report.json", in: files)) as? [String: Any],
+            guard let preview = try JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                "MigrationPreview/Report.json", in: files)) as? [String: Any],
                   preview["source_preferences_sha256"] as? String == MigrationBackupReader.digest(try boardPreferences(files)),
                   preview["source_installation_id"] as? String == candidate.sourceInstallationID.uuidString.lowercased(),
                   preview["preview_workspace_id"] as? String == candidate.previewWorkspaceID.uuidString.lowercased(),

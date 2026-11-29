@@ -114,7 +114,12 @@ struct StudioSettingsView: View
                     showsLibrary = true
                 }
 
-                Text("Reuse a favorite image or complete look across Cards, Notes, Lists, and Boards. Imported artwork stays on this device.")
+                Text(
+                    """
+                    Reuse a favorite image or complete look across Cards, Notes, Lists, and \
+                    Boards. Imported artwork stays on this device.
+                    """
+                )
                 .font(.caption)
             }
 
@@ -124,9 +129,18 @@ struct StudioSettingsView: View
                 {
                     page("New Item Backgrounds")
                     {
-                        StudioSurfaceSettings(surface: $draft.defaultCardSurface, title: "New Card background")
-                        StudioSurfaceSettings(surface: $draft.defaultNoteSurface, title: "New Note background")
-                        Text("With no Note override, new Notes rotate through the background portfolio. Choose Plain for Notes without artwork.")
+                        StudioSurfaceSettings(surface: $draft.defaultCardSurface, title:
+                            "New Card background"
+                        )
+                        StudioSurfaceSettings(surface: $draft.defaultNoteSurface, title:
+                            "New Note background"
+                        )
+                        Text(
+                            """
+                            With no Note override, new Notes rotate through the background \
+                            portfolio. Choose Plain for Notes without artwork.
+                            """
+                        )
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -143,7 +157,12 @@ struct StudioSettingsView: View
                         }
                         footer:
                         {
-                            Text("Colors are chosen once when an item is created. Existing items keep their saved appearance.")
+                            Text(
+                                """
+                                Colors are chosen once when an item is created. Existing items \
+                                keep their saved appearance.
+                                """
+                            )
                         }
                     }
                 }
@@ -163,7 +182,9 @@ struct StudioSettingsView: View
                                 {
                                     page(destination.rawValue + " Wallpaper")
                                     {
-                                        StudioSurfaceSettings(surface: destinationBinding(destination), title: "Wallpaper")
+                                        StudioSurfaceSettings(surface: destinationBinding(destination), title:
+                                            "Wallpaper"
+                                        )
                                     }
                                 }
                             }

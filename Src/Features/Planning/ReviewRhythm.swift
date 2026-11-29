@@ -271,7 +271,9 @@ enum ReviewRhythmStore
             // The date component in each key retains recent periods, including permanent skips
             let keys = values.keys.sorted       /* Keys used by this operation */
             {
-                ($0.split(separator: "|").dropFirst().first ?? "") > ($1.split(separator: "|").dropFirst().first ?? "")
+                ($0.split(separator: "|").dropFirst().first ?? "") > ($1.split(separator: "|").dropFirst().first ??
+                    ""
+                )
             } .prefix(64)
 
             values = values.filter
@@ -728,10 +730,19 @@ struct ReviewRhythmSettingsView: View
                 Section
                 {
                     Text(
-                        "Invitations help you decide; they never move or complete an item. Keep work, choose another day, return it to the Queue, or let it go. Neither list has to be empty."
+                        """
+                        Invitations help you decide; they never move or complete an item. Keep \
+                        work, choose another day, return it to the Queue, or let it go. Neither \
+                        list has to be empty.
+                        """
                     )
                     Text(
-                        "Notifications are optional and use local time. They repeat at your chosen times, even if you already reviewed or skipped the in-app invitation. Later postpones only the invitation on Today. Nothing is sent to another person."
+                        """
+                        Notifications are optional and use local time. They repeat at your chosen \
+                        times, even if you already reviewed or skipped the in-app invitation. \
+                        Later postpones only the invitation on Today. Nothing is sent to another \
+                        person.
+                        """
                     )
                     .foregroundStyle(.secondary)
                 }
@@ -787,13 +798,24 @@ struct ReviewRhythmSettingsView: View
                                 else
                                 {
                                     error =
-                                                                                                            "Your choices are saved. iOS notifications are not allowed; invitations on Today still work. You can allow notifications in iOS Settings or turn the notification switches off."
+
+                                            """
+                                            Your choices are saved. iOS notifications are not \
+                                            allowed; invitations on Today still work. You can \
+                                            allow notifications in iOS Settings or turn the \
+                                            notification switches off.
+                                            """
                                 }
                             }
                             catch
                             {
                                 self.error =
-                                                                                                "Could not finish saving reminders: \(error.localizedDescription). Your Cards and Notes are unchanged."
+
+                                        """
+                                        Could not finish saving reminders: \
+                                        \(error.localizedDescription). Your Cards and Notes are \
+                                        unchanged.
+                                        """
                             }
                         }
                     } .disabled(saving)

@@ -354,7 +354,8 @@ enum DayListHistoryStore
                         if card != updated
                         {
                             let action = card.isTitleChecked != updated.isTitleChecked
-                                ? (updated.isTitleChecked ? "Completed" : "Marked incomplete") : "Updated"
+                                ? (updated.isTitleChecked ? "Completed" : "Marked incomplete") :
+                                    "Updated"
                             entries.append(event(updated, action: action))
                         }
                         else
@@ -399,7 +400,9 @@ enum DayListHistoryStore
                     }
                     for index in recovered { entries[index].restoredAt = now }
                     let action = !recovered.isEmpty ? "Restored"
-                        : (allPreviousCards.contains(where: { matches($0, card) }) ? "Moved in" : "Added")
+                        : (allPreviousCards.contains(where: { matches($0, card) }) ? "Moved in" :
+                            "Added"
+                        )
                     entries.append(event(card, action: action))
                 }
             }
@@ -426,13 +429,20 @@ struct DayListHistorySheet: View
             {
                 Section
                 {
-                    Text("Changes are saved on this device for 30 days. Deleted Cards and Notes can be restored during that time. Recording begins with this update.")
+                    Text(
+                        """
+                        Changes are saved on this device for 30 days. Deleted Cards and Notes can \
+                        be restored during that time. Recording begins with this update.
+                        """
+                    )
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if entries.isEmpty
                 {
                     ContentUnavailableView("No history yet", systemImage: "clock.arrow.circlepath",
-                                           description: Text("Saved changes to this day's list will appear here."))
+                                           description: Text(
+                                               "Saved changes to this day's list will appear here."
+                                           ))
                 }
                 ForEach(entries)
                 {
@@ -455,14 +465,27 @@ struct DayListHistorySheet: View
                                 {
                                     guard onRestore(entry) else
                                     {
-                                        errorMessage = "Could not restore this item. Its list may be unavailable, the item may already exist, its media may be missing, or saving may have failed."
+                                        errorMessage =
+                                            """
+                                            Could not restore this item. Its list may be \
+                                            unavailable, the item may already exist, its media may \
+                                            be missing, or saving may have failed.
+                                            """
                                         return
                                     }
                                     reload()
                                 }
                                 .buttonStyle(.bordered)
                                 .accessibilityIdentifier("day.history.restore.\(entry.id)")
-                                Text("Recoverable until \(entry.timestamp.addingTimeInterval(DayListHistoryStore.retention).formatted(date: .abbreviated, time: .shortened))")
+                                Text(
+                                    """
+                                    Recoverable until \(
+                                        entry.timestamp.addingTimeInterval(
+                                            DayListHistoryStore.retention
+                                        ).formatted(date: .abbreviated, time: .shortened)
+                                    )
+                                    """
+                                )
                                     .font(.caption2).foregroundStyle(.secondary)
                             }
                         }

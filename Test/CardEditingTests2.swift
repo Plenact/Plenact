@@ -143,7 +143,15 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(
             NoteTextSharing.text(for: note),
-            "Synthetic shared note\n\nFirst line\n\nSecond line  \n\nhttps://example.com/synthetic-note"
+            """
+            Synthetic shared note
+
+            First line
+
+            Second line\u{20}\u{20}
+
+            https://example.com/synthetic-note
+            """
         )
         XCTAssertEqual(note, original, "Preparing a share must not change the saved record")
     }
@@ -198,7 +206,9 @@ extension PlenactBoardDocumentTests
         draft.body = "First line\n\nSecond line  "
         draft.destinationID = selected.id
 
-        XCTAssertEqual(collections, [initial, selected], "Selecting a List must not create or move content")
+        XCTAssertEqual(collections, [initial, selected],
+            "Selecting a List must not create or move content"
+        )
         XCTAssertEqual(draft.destination(in: collections), selected)
 
         var saves = 0           /* Save-callback invocation count */
@@ -547,7 +557,9 @@ extension PlenactBoardDocumentTests
 
             try await Task.sleep(for: .milliseconds(150))
 
-            XCTAssertTrue(emitted.isEmpty, "Opening and laying out a Note must not save or rewrite it")
+            XCTAssertTrue(emitted.isEmpty,
+                "Opening and laying out a Note must not save or rewrite it"
+            )
 
             let titleEditor = try XCTUnwrap(            /* Title editor */
                 textViews(in: controller.view).first
@@ -573,7 +585,9 @@ extension PlenactBoardDocumentTests
             expected.editHistory = titleHistory
 
             XCTAssertEqual(
-                emitted.last, expected, "Title edits must not fill an unwritten Note body with generated copy")
+                emitted.last, expected,
+                    "Title edits must not fill an unwritten Note body with generated copy"
+                )
 
             let editor = try XCTUnwrap(                 /* Active editing surface */
                 textViews(in: controller.view).first
@@ -910,7 +924,9 @@ extension PlenactBoardDocumentTests
         _ = currentSource.begin(at: currentCell.convert(CGPoint(x: 30, y: 30), to: window))
 
         currentSource.finish()
-        XCTAssertEqual(lists[0].cards, [divider, card, note], "Cancelled drags retain order and content")
+        XCTAssertEqual(lists[0].cards, [divider, card, note],
+            "Cancelled drags retain order and content"
+        )
 
         let returnItem = UIDragItem(            /* Return item */
             itemProvider: currentSource.begin(
@@ -930,7 +946,9 @@ extension PlenactBoardDocumentTests
 
         XCTAssertTrue(currentReceiver.perform([returnItem], at: firstPoint))
         currentSource.finish()
-        XCTAssertEqual(lists, original, "Dragging before a divider must restore the original complete records")
+        XCTAssertEqual(lists, original,
+            "Dragging before a divider must restore the original complete records"
+        )
 
         try await Task.sleep(for: .milliseconds(150))
 

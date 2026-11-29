@@ -127,7 +127,10 @@ final class LocalProfileStoreTests: XCTestCase
     func testOlderProfilesDefaultToInitialsAvatar() throws
     {
         let legacyProfileJSON = Data(           /* Legacy profile JSON without avatar options */
-            #"{"id":"EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE","createdAt":0,"displayName":"Jamie Rivera","email":"","context":"","avatarColor":"teal","preferences":{}}"#
+            """
+            {\"id\":\"EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE\",\"createdAt\":0,\"displayName\":\"Jami\
+            e Rivera\",\"email\":\"\",\"context\":\"\",\"avatarColor\":\"teal\",\"preferences\":{}}
+            """
             .utf8
         )
 
@@ -152,7 +155,12 @@ final class LocalProfileStoreTests: XCTestCase
     func testLegacyAvatarColorTokensStillDecode() throws
     {
         let legacyProfileJSON = Data(           /* Legacy profile JSON with named-color tokens */
-            #"{"id":"EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE","createdAt":0,"displayName":"Jamie Rivera","email":"","context":"","avatarColor":"teal","avatarIcon":"leaf","avatarForegroundColor":"coral","preferences":{}}"#
+            """
+            {\"id\":\"EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE\",\"createdAt\":0,\"displayName\":\"Jami\
+            e \
+            Rivera\",\"email\":\"\",\"context\":\"\",\"avatarColor\":\"teal\",\"avatarIcon\":\"leaf\
+            \",\"avatarForegroundColor\":\"coral\",\"preferences\":{}}
+            """
             .utf8
         )
 

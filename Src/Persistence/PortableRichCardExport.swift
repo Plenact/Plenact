@@ -134,7 +134,9 @@ enum PortableRichCardExport
 
             payload["account_id"] = MigrationTestPackage.accountID
 
-            assets.append(["user_data_model_version": "1.0", "payload_schema_version": 1, "record_type": "asset",
+            assets.append(["user_data_model_version": "1.0", "payload_schema_version": 1,
+                "record_type":
+                "asset",
                 "id": id, "workspace_id": baseline.workspaceID, "payload": payload])
             external.append(["record_type": "asset", "id": id, "status": "external"])
             entries.append(entry)

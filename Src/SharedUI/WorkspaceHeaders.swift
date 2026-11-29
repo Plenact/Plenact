@@ -467,3 +467,29 @@ struct AdaptiveWorkspaceHeaderLayout: Layout
         }
     }
 }
+
+
+/// Requests the title keyboard once, after a creation form has entered its presentation.
+/// Changing destinations or returning from a picker must not repeatedly steal writing focus.
+struct CreationTitleAutofocus: ViewModifier
+{
+    @FocusState.Binding var focused: Bool
+    var enabled = true
+    @State private var requested = false
+
+    func body(content: Content) -> some View
+    {
+        content.task(id: enabled)
+        {
+            guard enabled, !requested else { return }
+            do
+            {
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            catch { return }
+            guard !Task.isCancelled else { return }
+            requested = true
+            focused = true
+        }
+    }
+}

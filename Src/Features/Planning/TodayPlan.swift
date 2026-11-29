@@ -1222,6 +1222,7 @@ struct NewDailyPriorityView: View
     @StateObject private var attachmentDraft          =                 /* Attachment draft               */
         CreationAttachmentDraft()
     @State private var keyboardContextID              = UUID()          /* Keyboard context ID            */
+    @FocusState private var titleFocused: Bool
     @State private var title                          = ""              /* User-facing title              */
     @State private var bodyText                       = ""              /* Body text                      */
     @State private var presentation: ItemPresentation = .card           /* Current presentation style     */
@@ -1331,6 +1332,7 @@ struct NewDailyPriorityView: View
                         Text("Note").tag(ItemPresentation.note)
                     } .pickerStyle(.segmented)
                     TextField("Title", text: $title, axis: .vertical).textInputAutocapitalization(.sentences)
+                        .focused($titleFocused)
                     TextField(
                         presentation == .note ? "Start writing…" : "Details (optional)", text: $bodyText,
                         axis: .vertical
@@ -1407,6 +1409,7 @@ struct NewDailyPriorityView: View
             .onAppear(perform: initializeDestination)
         }
         .modifier(CreationAttachmentPresentation(draft: attachmentDraft))
+        .modifier(CreationTitleAutofocus(focused: $titleFocused))
         .onAppear
         {
             PlenactKeyboard.shared.setContext(

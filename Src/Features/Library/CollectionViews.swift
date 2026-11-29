@@ -384,6 +384,7 @@ struct PersonalCollectionSettingsView: View
 {
     let isNew:                Bool                              /* Whether this form creates a new collection */
     let onSave:               (PersonalCollection) -> Void      /* Submit the complete collection draft       */
+    @FocusState private var titleFocused: Bool
     @State private var draft: PersonalCollection                /* Isolated editable collection copy          */
     @Environment(\.dismiss) private var dismiss                 /* Close the settings sheet                   */
 
@@ -458,6 +459,7 @@ struct PersonalCollectionSettingsView: View
                 Section
                 {
                     TextField("Name", text: $draft.title).textInputAutocapitalization(.sentences)
+                        .focused($titleFocused)
                     TextField(
                         "Description (optional)",
                         text: Binding(
@@ -692,6 +694,7 @@ struct PersonalCollectionSettingsView: View
             }
         }
 
+        .modifier(CreationTitleAutofocus(focused: $titleFocused, enabled: isNew))
         .presentationDetents([.medium, .large])
     }
 }

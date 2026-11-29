@@ -44,6 +44,41 @@ enum WeekDayHighlight
 }
 
 
+/// Calendar-day language keeps the passage of time separate from task completion.
+struct DayReviewLanguage
+{
+    let day: Date
+    let now: Date
+    let calendar: Calendar
+
+    var isPast: Bool { calendar.startOfDay(for: day) < calendar.startOfDay(for: now) }
+    var isToday: Bool { calendar.isDate(day, inSameDayAs: now) }
+    var weekday: String
+    {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateFormat = "EEEE"
+        return formatter.string(from: day)
+    }
+    var heading: String
+    {
+        isPast ? "\(weekday) at a glance"
+            : (isToday ? "The day you’re shaping" : "Your day at a glance")
+    }
+    var planTitle: String
+    {
+        isPast ? "View \(weekday)’s plan" : (isToday ? "Open today’s plan" : "Open day’s plan")
+    }
+    func completion(completed: Int, total: Int) -> String
+    {
+        isPast ? "Completed \(completed) of \(total) tasks"
+            : "\(completed) of \(total) tasks complete"
+    }
+}
+
+
 ///
 /// Presents a read-only Day schedule overview
 ///
@@ -75,173 +110,184 @@ struct DayScheduleOverview: View
         .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var planTitle: String       /* Plan title */
-    {
-        calendar.isDateInToday(day) ? "Open today’s plan" : "Open day’s plan"
-    }
-
     var body: some View         /* Day Schedule Overview layout */
     {
-        let data = summary      /* Encoded or loaded bytes */
-
-        VStack(alignment: .leading, spacing: 12)
+        // Capture live content outside the clock; only the day context advances with time.
+        let data = summary
+        let savedIntention = intention
+        TimelineView(.everyMinute)
         {
-            Text(calendar.isDateInToday(day) ? "The day you’re shaping" : "Your day at a glance")
-            .font(.headline).accessibilityAddTraits(.isHeader)
-            if !intention.isEmpty
+            context in
+            let language = DayReviewLanguage(day: day, now: context.date, calendar: calendar)
+            VStack(alignment: .leading, spacing: 12)
             {
-                Text(intention).font(.subheadline).lineLimit(3)
-            }
-
-            Button
-            {
-                showsDetails = true
-            }
-            label:
-            {
-                ViewThatFits(in: .horizontal)
+                if language.isPast
                 {
-                    HStack(spacing: 16)
-                    {
-                        chart(data);
-                        legend(data)
-                    }
-
-                    VStack(alignment: .leading, spacing: 12)
-                    {
-                        chart(data);
-                        legend(data)
-                    }
+                    Label("Looking back", systemImage: "clock.arrow.circlepath")
+                        .font(.caption.weight(.medium)).foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Planned time by tag, " + DayTimeDistribution.durationLabel(data.total))
-            .accessibilityHint("Opens time allocation and completion details")
-            if data.total > 0
-            {
-                Text("Outer ring · planned time completed")
-                .font(.caption).foregroundStyle(.secondary)
-            }
-
-            Text("\(data.completedCount) of \(data.taskCount) tasks complete")
-            .font(.subheadline).foregroundStyle(.secondary)
-            HStack
-            {
-                Button(planTitle, systemImage: "arrow.right", action:
-                    {
-                        showsPlan = true
-                    })
-                .font(.subheadline)
-                .frame(minHeight: 44)
-
-                Spacer()
-
-                if let onDismissSummary
+                Text(language.heading)
+                    .font(.headline).accessibilityAddTraits(.isHeader)
+                if language.isPast
                 {
-                    Button(action: onDismissSummary)
-                    {
-                        Image(systemName: "chevron.up")
-                        .font(.footnote.weight(.semibold))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Hide day summary")
+                    Text(day, style: .date).font(.caption).foregroundStyle(.secondary)
                 }
-            }
-        }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .sheet(isPresented: $showsPlan)
-        {
-            TodayPlanView(date: day, calendar: calendar)
-        }
-        .sheet(isPresented: $showsDetails)
-        {
-            NavigationStack
-            {
-                List
+                if !savedIntention.isEmpty
                 {
-                    Section("Planned task-hours by tag")
+                    Text(savedIntention).font(.subheadline).lineLimit(3)
+                }
+
+                Button
+                {
+                    showsDetails = true
+                }
+                label:
+                {
+                    ViewThatFits(in: .horizontal)
                     {
-                        ForEach(data.segments)
+                        HStack(spacing: 16)
                         {
-                            segment in
-                            VStack(alignment: .leading, spacing: 5)
+                            chart(data).saturation(language.isPast ? 0.65 : 1)
+                            legend(data, language: language)
+                        }
+
+                        VStack(alignment: .leading, spacing: 12)
+                        {
+                            chart(data).saturation(language.isPast ? 0.65 : 1)
+                            legend(data, language: language)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Planned time by tag, " + DayTimeDistribution.durationLabel(data.total))
+                .accessibilityHint("Opens time allocation and completion details")
+                if data.total > 0
+                {
+                    Text("Outer ring · planned time completed")
+                    .font(.caption).foregroundStyle(.secondary)
+                }
+
+                Text(language.completion(completed: data.completedCount, total: data.taskCount))
+                .font(.subheadline).foregroundStyle(.secondary)
+                HStack
+                {
+                    Button(language.planTitle, systemImage: "arrow.right", action:
+                        {
+                            showsPlan = true
+                        })
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
+
+                    Spacer()
+
+                    if let onDismissSummary
+                    {
+                        Button(action: onDismissSummary)
+                        {
+                            Image(systemName: "chevron.up")
+                            .font(.footnote.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Hide day summary")
+                    }
+                }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .sheet(isPresented: $showsPlan)
+            {
+                TodayPlanView(date: day, calendar: calendar)
+            }
+            .sheet(isPresented: $showsDetails)
+            {
+                NavigationStack
+                {
+                    List
+                    {
+                        Section("Planned task-hours by tag")
+                        {
+                            ForEach(data.segments)
                             {
-                                Label(segment.title, systemImage: "circle.fill").foregroundStyle(segment.color.color)
+                                segment in
+                                VStack(alignment: .leading, spacing: 5)
+                                {
+                                    Label(segment.title, systemImage: "circle.fill").foregroundStyle(segment.color.color)
+                                    Text(
+                                        """
+                                        \(DayTimeDistribution.durationLabel(segment.planned)) planned \
+                                        · \(DayTimeDistribution.durationLabel(segment.completed)) \
+                                        complete
+                                        """
+                                    )
+                                    .font(.subheadline)
+                                    ProgressView(value: segment.completed, total: max(segment.planned, 1)).tint(
+                                        segment.color.color)
+                                } .padding(.vertical, 4)
+                            }
+
+                            if data.segments.isEmpty
+                            {
                                 Text(
                                     """
-                                    \(DayTimeDistribution.durationLabel(segment.planned)) planned \
-                                    · \(DayTimeDistribution.durationLabel(segment.completed)) \
-                                    complete
+                                    No planned time was recorded. Tasks without timed intervals \
+                                    still count toward completion.
                                     """
                                 )
-                                .font(.subheadline)
-                                ProgressView(value: segment.completed, total: max(segment.planned, 1)).tint(
-                                    segment.color.color)
-                            } .padding(.vertical, 4)
+                            }
                         }
 
-                        if data.segments.isEmpty
+                        Section("What this means")
                         {
                             Text(
                                 """
-                                Add start and end times to tasks to see their planned distribution.
+                                Completion is the planned duration of tasks you’ve checked off—not \
+                                time tracked or elapsed.
                                 """
                             )
-                        }
-                    }
-
-                    Section("What this means")
-                    {
-                        Text(
-                            """
-                            Completion is the planned duration of tasks you’ve checked off—not \
-                            time tracked or elapsed.
-                            """
-                        )
-                        Text(
-                            """
-                            Tasks with multiple tags divide their duration equally. Untagged tasks \
-                            are Uncategorized. Notes and section headings are excluded.
-                            """
-                        )
-                        Text(
-                            """
-                            \(data.untimedCount) tasks have no valid timed interval on this day. \
-                            They count in task progress, not in the ring.
-                            """
-                        )
-                        Text(
-                            """
-                            Intervals crossing midnight contribute only the portion on this day. \
-                            Equal start and end times do not imply 24 hours.
-                            """
-                        )
-                        if data.hasOverlaps
-                        {
                             Text(
                                 """
-                                Some tasks overlap. Totals are planned task-hours and may exceed \
-                                the time available.
+                                Tasks with multiple tags divide their duration equally. Untagged tasks \
+                                are Uncategorized. Notes and section headings are excluded.
                                 """
                             )
+                            Text(
+                                """
+                                \(data.untimedCount) tasks have no valid timed interval on this day. \
+                                They count in task progress, not in the ring.
+                                """
+                            )
+                            Text(
+                                """
+                                Intervals crossing midnight contribute only the portion on this day. \
+                                Equal start and end times do not imply 24 hours.
+                                """
+                            )
+                            if data.hasOverlaps
+                            {
+                                Text(
+                                    """
+                                    Some tasks overlap. Totals are planned task-hours and may exceed \
+                                    the time available.
+                                    """
+                                )
+                            }
                         }
                     }
-                }
-                .navigationTitle("Your planned time")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar
-                {
-                    ToolbarItem(placement: .confirmationAction)
+                    .navigationTitle("Your planned time")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar
                     {
-                        Button("Done")
+                        ToolbarItem(placement: .confirmationAction)
                         {
-                            showsDetails = false
+                            Button("Done")
+                            {
+                                showsDetails = false
+                            }
                         }
                     }
                 }
@@ -316,14 +362,18 @@ struct DayScheduleOverview: View
     ///
     /// @return     (some View) summarize the leading planned-time categories
     ///
-    private func legend(_ data: DayTimeDistribution) -> some View
+    private func legend(_ data: DayTimeDistribution, language: DayReviewLanguage) -> some View
     {
         VStack(alignment: .leading, spacing: 7)
         {
             if data.total == 0
             {
-                Text("Make room for your day").font(.subheadline)
-                Text("Add start and end times to see your planned balance.").font(.caption).foregroundStyle(.secondary)
+                Text(language.isPast ? "No planned time recorded" : "Make room for your day")
+                    .font(.subheadline)
+                Text(language.isPast
+                     ? "Tasks without times still count toward completion."
+                     : "Add start and end times to see your planned balance.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             ForEach(data.segments.prefix(3))
@@ -569,4 +619,47 @@ struct DayTimeDistribution
 
         hasOverlaps = overlap
     }
+}
+
+
+/// Completion confirmation depends on the represented list day, never a task's start/end date.
+enum PastDayCompletion
+{
+    static func needsConfirmation(day: Date?, completed: Bool, now: Date,
+                                  calendar: Calendar) -> Bool
+    {
+        guard !completed, let day else { return false }
+        return DayReviewLanguage(day: day, now: now, calendar: calendar).isPast
+    }
+
+    /// Re-resolve owner and item identities after the user responds; never invert newer state.
+    static func complete(_ request: PastDayCompletionRequest, in lists: inout [KanbanList],
+                         representedDay: Date?)
+    {
+        guard representedDay == request.day,
+              let owner = lists.firstIndex(where: { $0.id == request.listID }),
+              let index = lists[owner].cards.firstIndex(where: { $0.id == request.cardID }),
+              !lists[owner].cards[index].isEditingLocked,
+              !lists[owner].cards[index].isSectionDivider,
+              !lists[owner].cards[index].isTitleChecked
+        else { return }
+        lists[owner].cards[index].isTitleChecked = true
+    }
+
+    static func message(day: Date, calendar: Calendar) -> String
+    {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateStyle = .full
+        return "This task belongs to \(formatter.string(from: day)). Mark it complete for that day?"
+    }
+}
+
+struct PastDayCompletionRequest
+{
+    let cardID: Int
+    let listID: Int?
+    let day: Date
 }

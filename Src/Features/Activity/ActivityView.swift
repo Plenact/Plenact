@@ -1123,7 +1123,7 @@ struct SavedCardsView: View
         {
             VStack(alignment: .leading, spacing: 4)
             {
-                HStack
+                HStack(spacing: 0)
                 {
                     Text("Activity").font(.largeTitle.weight(.bold))
                     Spacer()
@@ -1137,7 +1137,7 @@ struct SavedCardsView: View
                     }
                     label:
                     {
-                        Image(systemName: "magnifyingglass")
+                        WorkspaceHeaderIcon(systemName: "magnifyingglass")
                     }
                     .accessibilityLabel("Search Activity")
                     Menu
@@ -1150,10 +1150,12 @@ struct SavedCardsView: View
                     }
                     label:
                     {
-                        Image(systemName: "ellipsis.circle")
+                        WorkspaceHeaderIcon(systemName: "ellipsis.circle.fill")
                     }
                     .accessibilityLabel("Activity options")
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(.primary)
 
                 if let revisit
                 {

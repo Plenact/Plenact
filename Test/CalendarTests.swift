@@ -1800,3 +1800,35 @@ extension PlenactBoardDocumentTests
                        now.addingTimeInterval(7200))
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testUndatedListScheduleRetainsStartAndFinishWithTheirPrecision() throws
+    {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let finish = start.addingTimeInterval(3_600)
+        var card = KanbanCard(
+            id: 77, word: "Plan", listTitle: "On the Table", startDate: start, dueDate: finish,
+            showsDueDateInList: true, startDateKind: .dateAndTime, dueDateKind: .date)
+        let original = card
+        let badges = card.scheduleBadges(on: nil)
+        XCTAssertEqual(badges.map(\.title), ["Start date", "Due date"])
+        XCTAssertEqual(badges.map(\.value), [card.startDateLabel, card.dueDateLabel])
+        XCTAssertEqual(card, original, "Preview formatting must not modify stored schedules")
+
+        card.dueDate = nil
+        XCTAssertEqual(card.scheduleBadges(on: nil).map(\.value), [card.startDateLabel])
+        card.startDateKind = .time
+        XCTAssertEqual(card.scheduleBadges(on: nil).map(\.value),
+                       [CardDateKind.time.label(for: start)])
+        card.startDate = nil
+        card.dueDate = finish
+        XCTAssertEqual(card.scheduleBadges(on: nil).map(\.value), [card.dueDateLabel])
+        card.showsDueDateInList = false
+        XCTAssertTrue(card.scheduleBadges(on: nil).isEmpty)
+        card.dueDate = nil
+        card.showsDueDateInList = true
+        XCTAssertTrue(card.scheduleBadges(on: nil).isEmpty)
+    }
+}

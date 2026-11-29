@@ -279,6 +279,7 @@ enum DayListHistoryStore
         var previousID: Int?
         var nextID: Int?
         var wasBookmarked = false
+        var sourceListTitle: String? = nil
 
         func restoring(in lists: [KanbanList], bookmarks: Set<Int>) -> ([KanbanList], Set<Int>)?
         {
@@ -306,6 +307,16 @@ enum DayListHistoryStore
         return try JSONDecoder().decode([Entry].self, from: data)
             .filter { now.timeIntervalSince($0.timestamp) < retention }
             .sorted { $0.timestamp == $1.timestamp ? $0.id.uuidString > $1.id.uuidString : $0.timestamp > $1.timestamp }
+    }
+
+    static func entries(ownerID: UUID, listID: Int? = nil, dayKey: String? = nil,
+                        defaults: UserDefaults = .standard) throws -> [Entry]
+    {
+        try load(from: defaults).filter
+        {
+            $0.ownerID == ownerID && (listID == nil || $0.listID == listID)
+                && (dayKey == nil || $0.dayKey == dayKey)
+        }
     }
 
     static func retainedFiles(from defaults: UserDefaults = .standard, now: Date = .now) throws -> Set<String>
@@ -338,7 +349,7 @@ enum DayListHistoryStore
                     Entry(ownerID: week.id, dayKey: dayKey, listID: listID, cardID: card.id,
                           createdAt: card.createdAt, title: card.word,
                           itemKind: card.presentation == .note ? "Note" : "Card", action: action,
-                          timestamp: now)
+                          timestamp: now, sourceListTitle: current.title)
                 }
                 if previous.title != current.title || previous.subtitle != current.subtitle
                     || previous.appearance != current.appearance
@@ -409,14 +420,189 @@ enum DayListHistoryStore
         }
         return try JSONEncoder().encode(entries)
     }
+
+    /// Undated Lists use their stable List identity instead of a fabricated calendar day.
+    static func recordingLists(from old: [PersonalCollection]?, to new: [PersonalCollection],
+                               defaults: UserDefaults = .standard, now: Date = .now) throws -> Data
+    {
+        var entries = try load(from: defaults, now: now)
+        func matches(_ a: KanbanCard, _ b: KanbanCard) -> Bool
+        {
+            a.id == b.id && a.createdAt == b.createdAt
+        }
+        func appearedElsewhere(_ card: KanbanCard, outside ownerID: UUID) -> Bool
+        {
+            new.filter { $0.id != ownerID }.contains
+            {
+                destination in
+                destination.lists.flatMap(\.allCards).contains
+                {
+                    candidate in
+                    candidate.createdAt == card.createdAt && candidate.word == card.word
+                        && !(old?.first { $0.id == destination.id }?.lists.flatMap(\.allCards)
+                            .contains { matches($0, candidate) } ?? false)
+                }
+            }
+        }
+        func disappearedElsewhere(_ card: KanbanCard, outside ownerID: UUID) -> Bool
+        {
+            (old ?? []).filter { $0.id != ownerID }.contains
+            {
+                source in
+                source.lists.flatMap(\.allCards).contains
+                {
+                    candidate in
+                    candidate.createdAt == card.createdAt && candidate.word == card.word
+                        && !(new.first { $0.id == source.id }?.lists.flatMap(\.allCards)
+                            .contains { matches($0, candidate) } ?? false)
+                }
+            }
+        }
+        for owner in new
+        {
+            guard let before = old?.first(where: { $0.id == owner.id }) else { continue }
+            let oldCards = before.lists.flatMap(\.allCards)
+            let newCards = owner.lists.flatMap(\.allCards)
+            for list in owner.lists
+            {
+                func event(_ card: KanbanCard, _ action: String) -> Entry
+                {
+                    Entry(ownerID: owner.id, dayKey: "list:\(list.id)", listID: list.id,
+                          cardID: card.id, createdAt: card.createdAt, title: card.word,
+                          itemKind: card.presentation == .note ? "Note" : "Card",
+                          action: action, timestamp: now, sourceListTitle: list.title)
+                }
+                guard let previous = before.lists.first(where: { $0.id == list.id }) else
+                {
+                    entries += list.cards.filter { !$0.isSectionDivider }.map { event($0, "Added") }
+                    continue
+                }
+                if previous.title != list.title || previous.subtitle != list.subtitle
+                    || previous.appearance != list.appearance || previous.isArchived != list.isArchived
+                {
+                    entries.append(Entry(ownerID: owner.id, dayKey: "list:\(list.id)",
+                        listID: list.id, cardID: -1, createdAt: nil, title: list.title,
+                        itemKind: "List", action: "Updated", timestamp: now))
+                }
+                let oldOrder = previous.cards.filter { source in
+                    list.cards.contains { matches($0, source) }
+                }.map(\.id)
+                let newOrder = list.cards.filter { source in
+                    previous.cards.contains { matches($0, source) }
+                }.map(\.id)
+                for (index, card) in previous.cards.enumerated() where !card.isSectionDivider
+                {
+                    if let updated = list.cards.first(where: { matches($0, card) })
+                    {
+                        if card != updated
+                        {
+                            let action = card.isTitleChecked == updated.isTitleChecked ? "Updated"
+                                : (updated.isTitleChecked ? "Completed" : "Marked incomplete")
+                            entries.append(event(updated, action))
+                        }
+                        else
+                        {
+                            if oldOrder.firstIndex(of: card.id) != newOrder.firstIndex(of: card.id)
+                            { entries.append(event(card, "Reordered")) }
+                        }
+                    }
+                    else if newCards.contains(where: { matches($0, card) })
+                        || appearedElsewhere(card, outside: owner.id)
+                    {
+                        let archived = list.archivedCards.contains { matches($0, card) }
+                        entries.append(event(card, archived ? "Archived" : "Moved out"))
+                    }
+                    else
+                    {
+                        var deletion = event(card, "Deleted")
+                        deletion.deletedCard = card
+                        deletion.index = index
+                        deletion.previousID = index > 0 ? previous.cards[index - 1].id : nil
+                        deletion.nextID = index + 1 < previous.cards.count ? previous.cards[index + 1].id : nil
+                        deletion.wasBookmarked = before.savedCardIDs.contains(card.id)
+                        entries.append(deletion)
+                    }
+                }
+                for card in list.cards where !card.isSectionDivider
+                    && !previous.cards.contains(where: { matches($0, card) })
+                {
+                    let recovered = entries.indices.filter
+                    {
+                        entries[$0].ownerID == owner.id && entries[$0].listID == list.id
+                            && entries[$0].cardID == card.id && entries[$0].createdAt == card.createdAt
+                            && entries[$0].deletedCard != nil && entries[$0].restoredAt == nil
+                    }
+                    for index in recovered { entries[index].restoredAt = now }
+                    let wasArchived = previous.archivedCards.contains { matches($0, card) }
+                    let action = !recovered.isEmpty || wasArchived ? "Restored"
+                        : (oldCards.contains { matches($0, card) }
+                            || disappearedElsewhere(card, outside: owner.id) ? "Moved in" : "Added")
+                    entries.append(event(card, action))
+                }
+            }
+        }
+        return try JSONEncoder().encode(entries)
+    }
+
+}
+
+/// Selects the visible workspace owner; an explicit older Week never falls back to today.
+struct WorkspaceHistoryScope: Identifiable
+{
+    var id: UUID { ownerID }
+    let ownerID: UUID
+    let title: String
+    let listTitles: [Int: String]
+
+    static func resolve(collectionID: UUID?, weekKey: String?,
+                        document: PlanningCalendarDocument?,
+                        library: [PersonalCollection]) -> Self?
+    {
+        let week: DatedPlanningWeek?
+        if let collectionID
+        {
+            week = document?.weeks.first { $0.id == collectionID }
+            if week == nil
+            {
+                guard let owner = library.first(where: { $0.id == collectionID }) else { return nil }
+                return Self(ownerID: owner.id, title: owner.title,
+                            listTitles: Dictionary(owner.lists.map { ($0.id, $0.title) },
+                                                   uniquingKeysWith: { first, _ in first }))
+            }
+        }
+        else
+        {
+            guard let document else { return nil }
+            let selected = weekKey ?? document.currentWeekKey
+            week = document.weeks.first { $0.startKey == selected }
+        }
+        guard let week, let document else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.calendar = document.calendar
+        formatter.timeZone = document.calendar.timeZone
+        formatter.setLocalizedDateFormatFromTemplate("EEEE MMM d")
+        var titles = Dictionary(week.collection.lists.map { ($0.id, $0.title) },
+                                uniquingKeysWith: { first, _ in first })
+        for (key, listID) in week.dayListIDs
+        {
+            if let day = PlanningDate.date(key, calendar: document.calendar)
+            { titles[listID] = formatter.string(from: day) }
+        }
+        return Self(ownerID: week.id, title: week.collection.title, listTitles: titles)
+    }
 }
 
 struct DayListHistorySheet: View
 {
     let ownerID: UUID
-    let dayKey: String
+    let dayKey: String?
     let title: String
-    let onRestore: (DayListHistoryStore.Entry) -> Bool
+    var listID: Int? = nil
+    var listTitles: [Int: String] = [:]
+    var showsListContext = false
+    var onRestore: ((DayListHistoryStore.Entry) -> Bool)? = nil
+    @Environment(\.planningCalendarAccess) private var access
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [DayListHistoryStore.Entry] = []
     @State private var errorMessage: String?
@@ -441,7 +627,7 @@ struct DayListHistorySheet: View
                 {
                     ContentUnavailableView("No history yet", systemImage: "clock.arrow.circlepath",
                                            description: Text(
-                                               "Saved changes to this day's list will appear here."
+                                               "Saved changes to this list will appear here."
                                            ))
                 }
                 ForEach(entries)
@@ -450,6 +636,12 @@ struct DayListHistorySheet: View
                     VStack(alignment: .leading, spacing: 6)
                     {
                         Text("\(entry.action) · \(entry.itemKind)").font(.caption).foregroundStyle(.secondary)
+                        if showsListContext
+                        {
+                            Text(listTitles[entry.listID] ?? entry.sourceListTitle
+                                 ?? "List \(entry.listID)")
+                                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        }
                         Text(entry.title.isEmpty ? "Untitled" : entry.title).font(.headline)
                         Text(entry.timestamp.formatted(date: .abbreviated, time: .shortened))
                             .font(.caption).foregroundStyle(.secondary)
@@ -463,7 +655,7 @@ struct DayListHistorySheet: View
                             {
                                 Button("Undo deletion", systemImage: "arrow.uturn.backward")
                                 {
-                                    guard onRestore(entry) else
+                                    guard restore(entry) else
                                     {
                                         errorMessage =
                                             """
@@ -503,11 +695,44 @@ struct DayListHistorySheet: View
         }
     }
 
+    private func restore(_ entry: DayListHistoryStore.Entry) -> Bool
+    {
+        guard entry.ownerID == ownerID, listID == nil || entry.listID == listID,
+              dayKey == nil || entry.dayKey == dayKey,
+              Date.now.timeIntervalSince(entry.timestamp) < DayListHistoryStore.retention
+        else { return false }
+        if let onRestore { return onRestore(entry) }
+        guard let access else { return false }
+        let media = (entry.deletedCard?.attachments ?? []).flatMap(\.storedFileNames)
+        guard media.allSatisfy({ name in
+            guard let url = CardAttachmentStore.fileURL(for: KanbanAttachment(fileName: name))
+            else { return false }
+            return FileManager.default.fileExists(atPath: url.path)
+        }) else { return false }
+        if var owner = access.library.first(where: { $0.id == ownerID && $0.isActive }),
+           let (lists, bookmarks) = entry.restoring(in: owner.lists, bookmarks: owner.savedCardIDs)
+        {
+            owner.lists = lists
+            owner.savedCardIDs = bookmarks
+            return access.saveLibrary(owner)
+        }
+        if var week = access.document.weeks.first(where: { $0.id == ownerID }),
+           let (lists, bookmarks) = entry.restoring(
+                in: week.collection.lists, bookmarks: week.collection.savedCardIDs)
+        {
+            week.collection.lists = lists
+            week.collection.savedCardIDs = bookmarks
+            return access.saveWeek(week)
+        }
+        return false
+    }
+
     private func reload()
     {
         do
         {
-            entries = try DayListHistoryStore.load().filter { $0.ownerID == ownerID && $0.dayKey == dayKey }
+            entries = try DayListHistoryStore.entries(ownerID: ownerID, listID: listID,
+                                                      dayKey: dayKey)
         }
         catch { errorMessage = "Saved history could not be read. It has been retained." }
     }

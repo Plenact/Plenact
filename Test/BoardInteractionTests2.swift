@@ -490,7 +490,8 @@ extension PlenactBoardDocumentTests
         {
             let menu = BoardOptionsPopover(                                     /* Menu comparison fixture */
                 canJumpFirst: true, canJumpLast: true, hasAppearance: true,
-                canArchive: true, canDelete: true, deleteTitle: "Delete Board", hasGallery: true, canResetZoom: true
+                canArchive: true, canDelete: true, deleteTitle: "Delete Board", hasGallery: true,
+                canResetZoom: true, hasHistory: true
             )
             {
                 _ in

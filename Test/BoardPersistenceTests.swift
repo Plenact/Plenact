@@ -1461,3 +1461,140 @@ extension PlenactBoardDocumentTests
         XCTAssertThrowsError(try LibraryCollectionDeletion(id: UUID(), in: [], at: start))
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testPersonalListHistoryRecordsChangesAndRestoresDeletedNotes() throws
+    {
+        let suite = "ListHistory." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var owner = PersonalCollection(title: "On the Table", kind: .list)
+        var note = KanbanCard(id: 7, word: "My note", listTitle: "On the Table",
+                              checklists: [], descriptionOverride: "Preserve my writing")
+        note.presentation = .note
+        note.isTitleChecked = false
+        owner.lists[0].cards = [note]
+        owner.savedCardIDs = [7]
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        XCTAssertTrue(try DayListHistoryStore.load(from: defaults).isEmpty)
+        owner.lists[0].cards[0].subtitleOverride = "A little context"
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        owner.lists[0].cards[0].isTitleChecked = true
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        owner.lists[0].archiveCard(id: 7)
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        owner.lists[0].restoreArchivedCard(id: 7)
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        let retained = try XCTUnwrap(owner.lists[0].cards.first)
+        owner.lists[0].cards.removeAll()
+        owner.savedCardIDs = []
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        let history = try DayListHistoryStore.load(from: defaults)
+        XCTAssertTrue(Set(["Updated", "Completed", "Archived", "Restored", "Deleted"])
+            .isSubset(of: Set(history.map(\.action))))
+        XCTAssertTrue(history.allSatisfy { $0.ownerID == owner.id && $0.listID == owner.lists[0].id })
+        let deleted = try XCTUnwrap(history.first { $0.action == "Deleted" })
+        let restored = try XCTUnwrap(deleted.restoring(in: owner.lists, bookmarks: owner.savedCardIDs))
+        owner.lists = restored.0
+        owner.savedCardIDs = restored.1
+        try PersonalCollectionStore.saveChecked([owner], to: defaults)
+        XCTAssertEqual(owner.lists[0].cards.first, retained)
+        XCTAssertTrue(owner.savedCardIDs.contains(7))
+        XCTAssertNotNil(try DayListHistoryStore.load(from: defaults)
+            .first { $0.id == deleted.id }?.restoredAt)
+    }
+
+    func testPersonalListHistoryIsolatesOwnersMovesAndCorruptHistory() throws
+    {
+        let suite = "ListHistoryScope." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var first = PersonalCollection(title: "First", kind: .list)
+        var second = PersonalCollection(title: "Second", kind: .list)
+        let card = KanbanCard(id: 1, word: "Source", listTitle: "First", checklists: [])
+        first.lists[0].cards = [card]
+        second.lists[0].cards = [KanbanCard(id: 1, word: "Unrelated", listTitle: "Second")]
+        try PersonalCollectionStore.saveChecked([first, second], to: defaults)
+        first.lists[0].cards = []
+        second.lists[0].cards.append(card.replacingLocation(id: 2, listTitle: "Second"))
+        try PersonalCollectionStore.saveChecked([first, second], to: defaults)
+        let history = try DayListHistoryStore.load(from: defaults)
+        XCTAssertTrue(history.contains { $0.ownerID == first.id && $0.action == "Moved out" })
+        XCTAssertTrue(history.contains { $0.ownerID == second.id && $0.action == "Moved in" })
+        XCTAssertFalse(history.contains { $0.action == "Deleted" })
+        let before = defaults.data(forKey: "Plenact.PersonalCollections.v1")
+        let corrupt = Data("Keep corrupt history".utf8)
+        defaults.set(corrupt, forKey: DayListHistoryStore.key)
+        XCTAssertThrowsError(try PersonalCollectionStore.saveChecked([], to: defaults))
+        XCTAssertEqual(defaults.data(forKey: "Plenact.PersonalCollections.v1"), before)
+        XCTAssertEqual(defaults.data(forKey: DayListHistoryStore.key), corrupt)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testWorkspaceHistorySelectsViewedWeekAndExplicitBoardOwner() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        let past = DatedPlanningWeek.make(
+            for: try XCTUnwrap(PlanningDate.date("2026-11-23")), calendar: calendar)
+        let current = DatedPlanningWeek.make(
+            for: try XCTUnwrap(PlanningDate.date("2026-11-30")), calendar: calendar)
+        let document = PlanningCalendarDocument(currentWeekKey: current.startKey,
+                                                firstWeekday: 2, weeks: [past, current])
+        let board = PersonalCollection(title: "My board", kind: .board)
+        let oldScope = try XCTUnwrap(WorkspaceHistoryScope.resolve(
+            collectionID: nil, weekKey: past.startKey, document: document, library: [board]))
+        XCTAssertEqual(oldScope.ownerID, past.id)
+        XCTAssertEqual(oldScope.title, past.collection.title)
+        XCTAssertEqual(oldScope.listTitles.count, past.collection.lists.count)
+        XCTAssertNotEqual(oldScope.ownerID, current.id)
+        XCTAssertNil(WorkspaceHistoryScope.resolve(collectionID: nil, weekKey: "1900-01-01",
+                                                   document: document, library: [board]))
+        XCTAssertEqual(WorkspaceHistoryScope.resolve(collectionID: nil, weekKey: nil,
+                        document: document, library: [board])?.ownerID, current.id)
+        XCTAssertEqual(WorkspaceHistoryScope.resolve(collectionID: past.id, weekKey: current.startKey,
+                        document: document, library: [board])?.ownerID, past.id)
+        let boardScope = try XCTUnwrap(WorkspaceHistoryScope.resolve(
+            collectionID: board.id, weekKey: past.startKey, document: document, library: [board]))
+        XCTAssertEqual(boardScope.ownerID, board.id)
+        XCTAssertEqual(boardScope.listTitles[board.lists[0].id], board.lists[0].title)
+    }
+
+    func testBoardHistoryCombinesListsAndKeepsOtherOwnersOut() throws
+    {
+        let suite = "BoardHistory." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var board = PersonalCollection(title: "First", kind: .board)
+        var other = PersonalCollection(title: "Other", kind: .board)
+        board.lists[0].cards = [KanbanCard(id: 1, word: "One", listTitle: board.lists[0].title)]
+        board.lists[1].cards = [KanbanCard(id: 2, word: "Two", listTitle: board.lists[1].title)]
+        other.lists[0].cards = [KanbanCard(id: 1, word: "Other", listTitle: other.lists[0].title)]
+        try PersonalCollectionStore.saveChecked([board, other], to: defaults)
+        board.lists[0].cards[0].subtitleOverride = "Changed first"
+        board.lists[1].cards[0].subtitleOverride = "Changed second"
+        other.lists[0].cards[0].subtitleOverride = "Changed unrelated"
+        try PersonalCollectionStore.saveChecked([board, other], to: defaults)
+        let all = try DayListHistoryStore.entries(ownerID: board.id, defaults: defaults)
+        XCTAssertEqual(all.count, 2)
+        XCTAssertEqual(Set(all.map(\.listID)), Set([board.lists[0].id, board.lists[1].id]))
+        XCTAssertTrue(all.allSatisfy { $0.ownerID == board.id && $0.sourceListTitle != nil })
+        let single = try DayListHistoryStore.entries(ownerID: board.id,
+            listID: board.lists[0].id, defaults: defaults)
+        XCTAssertEqual(single.count, 1)
+        XCTAssertEqual(single[0].title, "One")
+        // The context field is additive; old retained history entries still decode.
+        var legacy = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(single[0])) as? [String: Any])
+        legacy.removeValue(forKey: "sourceListTitle")
+        let decoded = try JSONDecoder().decode(DayListHistoryStore.Entry.self,
+            from: JSONSerialization.data(withJSONObject: legacy))
+        XCTAssertNil(decoded.sourceListTitle)
+        XCTAssertEqual(decoded.ownerID, board.id)
+    }
+}

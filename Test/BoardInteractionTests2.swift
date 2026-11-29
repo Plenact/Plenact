@@ -2239,3 +2239,103 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+
+@MainActor
+private final class EmptyPictureDeletionFixture: ObservableObject
+{
+    @Published var lists: [KanbanList]
+    @Published var bookmarks: Set<Int> = [901]
+
+    init(neighbor: Bool)
+    {
+        var picture = KanbanCard(id: 901, word: "Empty picture", listTitle: "Test day",
+                                 checklists: [], attachments: [], descriptionOverride: "Keep this")
+        picture.displayFormat = .picture
+        let cards = neighbor
+            ? [picture, KanbanCard(id: 902, word: "Neighbor", listTitle: "Test day")]
+            : [picture]
+        lists = [KanbanList(id: 9, title: "Test day", cards: cards)]
+    }
+
+    func delete(_ id: Int) -> Bool
+    {
+        BoardContentDeletion.card(id, in: &lists, savedCardIDs: &bookmarks)
+        return !lists.flatMap(\.cards).contains { $0.id == id }
+    }
+}
+
+@MainActor
+private struct EmptyPictureDeletionDayHost: View
+{
+    @ObservedObject var fixture: EmptyPictureDeletionFixture
+    let owner: UUID
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            TodayListDetailView(
+                lists: $fixture.lists, reservedLists: [], labelLibrary: .constant(.starter),
+                savedCardIDs: $fixture.bookmarks, listID: 9, currentUserName: "Test",
+                onClose: {}, onOpenWeek: {}, onPermanentDelete: fixture.delete,
+                representedDate: Calendar.current.startOfDay(for: .now))
+        }
+        .environment(\.cardMovementSource, owner)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testHostedDayEmptyPictureAnimatedDeletionAndUndoRemainResponsive() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for hasNeighbor in [false, true]
+        {
+            let fixture = EmptyPictureDeletionFixture(neighbor: hasNeighbor)
+            let host = UIHostingController(rootView:
+                EmptyPictureDeletionDayHost(fixture: fixture, owner: UUID()))
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(250))
+            var history = ListSwipeUndo()
+            defer { history.expire() }
+            for _ in 0..<5
+            {
+                let list = fixture.lists[0]
+                let card = try XCTUnwrap(list.cards.first { $0.id == 901 })
+                XCTAssertNil(card.coverAttachment)
+                history.delete(card, from: list, bookmarks: fixture.bookmarks,
+                               reduceMotion: false, cleanMedia: nil, save: fixture.delete)
+                try await Task.sleep(for: .milliseconds(400))
+                host.view.layoutIfNeeded()
+                XCTAssertFalse(fixture.lists[0].cards.contains { $0.id == 901 })
+                XCTAssertEqual(fixture.lists[0].cards.count, hasNeighbor ? 1 : 0)
+                let deletion = try XCTUnwrap(history.deletions.last)
+                XCTAssertTrue(deletion.media.isEmpty)
+                history.undo(deletion)
+                {
+                    guard let restored = $0.restoring(in: fixture.lists,
+                                                      bookmarks: fixture.bookmarks) else { return false }
+                    fixture.lists = restored.0
+                    fixture.bookmarks = restored.1
+                    return true
+                }
+                try await Task.sleep(for: .milliseconds(250))
+                XCTAssertEqual(fixture.lists[0].cards.first { $0.id == 901 }, card)
+                XCTAssertTrue(fixture.bookmarks.contains(901))
+            }
+        }
+    }
+}

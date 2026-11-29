@@ -9,6 +9,7 @@ import AVFoundation
 import PhotosUI
 import Speech
 import SwiftUI
+import UIKit
 
 
 ///
@@ -344,6 +345,76 @@ struct TodayShortcutGrid: View
                     .frame(maxWidth: .infinity, minHeight: usesLargeIcons ? 150 : 130, alignment: .top)
                 } .buttonStyle(.plain)
                 .accessibilityHint("Opens " + destination.owner.title + ", " + destination.list.title)
+            }
+        }
+    }
+}
+
+
+/// Holds the outgoing screen over the destination until its first frame is ready to dissolve.
+@MainActor
+enum TodayShortcutTransition
+{
+    static func capture() -> UIImage?
+    {
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+            .flatMap(\.windows)
+        guard let window = windows.first(where: { $0.isKeyWindow }),
+              !window.bounds.isEmpty else { return nil }
+        var rendered = false
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image
+        {
+            _ in
+            rendered = window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+        }
+        return rendered ? image : nil
+    }
+}
+
+struct TodayShortcutFadeCurtain: UIViewRepresentable
+{
+    let image: UIImage
+    let onFinished: () -> Void
+
+    func makeUIView(context: Context) -> CurtainView
+    {
+        let view = CurtainView(image: image)
+        view.contentMode = .scaleToFill
+        view.clipsToBounds = true
+        view.onFinished = onFinished
+        return view
+    }
+
+    func updateUIView(_ uiView: CurtainView, context: Context) {}
+
+    final class CurtainView: UIImageView
+    {
+        var onFinished: (() -> Void)?
+        private var started = false
+
+        override func didMoveToWindow()
+        {
+            super.didMoveToWindow()
+            guard window != nil, !started else { return }
+            started = true
+            // Allow the full-screen destination and its snapshot to reach the display first.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05)
+            {
+                [weak self] in
+                guard let self, self.window != nil else { return }
+                UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut)
+                {
+                    self.alpha = 0
+                }
+                completion:
+                {
+                    [weak self] _ in
+                    guard let self, self.window != nil else { return }
+                    self.image = nil
+                    self.onFinished?()
+                }
             }
         }
     }

@@ -153,6 +153,7 @@ struct TodayHomeView: View
     @State private var showsReviewRhythmSettings           =            /* Reminder editor visibility */
         false
     @AppStorage(TodayListPins.key) private var listPinData = Data()     /* List pin data              */
+    @State private var shortcutSourceImage: UIImage?
     @State private var openedShortcut: WorkspaceListReference?          /* Opened shortcut            */
 
     @State private var quickCaptureTitle                 = ""           /* Draft title for inline card capture       */
@@ -574,7 +575,15 @@ struct TodayHomeView: View
 
         return TodayShortcutGrid(pinned: pinned, onOpen:
             {
-                openedShortcut = $0
+                reference in
+                guard openedShortcut == nil else { return }
+                shortcutSourceImage = reduceWelcomeMotion ? nil : TodayShortcutTransition.capture()
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction)
+                {
+                    openedShortcut = reference
+                }
             })
             .offset(y: -5)
     }
@@ -1204,11 +1213,24 @@ struct TodayHomeView: View
             }
 
             .navigationBarTitleDisplayMode(.inline)
-            .fullScreenCover(item: $openedShortcut)
+            .fullScreenCover(item: $openedShortcut, onDismiss: { shortcutSourceImage = nil })
             {
                 reference in
                 WorkspacePinnedListView(reference: reference)
                 .environment(\.workspaceBottomBarHeight, 0)
+                .overlay
+                {
+                    if let image = shortcutSourceImage
+                    {
+                        TodayShortcutFadeCurtain(image: image)
+                        {
+                            shortcutSourceImage = nil
+                        }
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                    }
+                }
+                .allowsHitTesting(shortcutSourceImage == nil)
             }
             .sheet(item: $reviewRoute)
             {

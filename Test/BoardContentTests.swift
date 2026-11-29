@@ -107,7 +107,8 @@ extension PlenactBoardDocumentTests
         let cards = [           /* Card records under consideration */
             KanbanCard(
                 id: 1, word: "Work", listTitle: "Tuesday", isTitleChecked: true,
-                startDate: date(9), dueDate: date(11), labelIDs: ["day-work", "day-health", "day-work"],
+                startDate: date(9), dueDate: date(11), labelIDs: ["day-work", "day-health",
+                    "day-work"],
                 startDateKind: .dateAndTime, dueDateKind: .dateAndTime),
             KanbanCard(
                 id: 2, word: "Uncategorized", listTitle: "Tuesday", startDate: date(10), dueDate: date(11),
@@ -204,7 +205,8 @@ extension PlenactBoardDocumentTests
         let upgraded =                                          /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.templates[index].collection.lists[0].cards[0].labelIDs, ["custom-tag"])
+        XCTAssertEqual(upgraded.templates[index].collection.lists[0].cards[0].labelIDs, [
+            "custom-tag"])
         XCTAssertFalse(upgraded.templates[index].collection.lists[0].cards[1].labelIDs.isEmpty)
         XCTAssertEqual(upgraded.bundledRoutineRevision, 5)
     }
@@ -816,7 +818,9 @@ extension PlenactBoardDocumentTests
 
         card.labelIDs = [label.id, label.id]
         week.collection.lists[0].cards = [card]
-        week.collection.lists[0].archivedCards = [card.replacingLocation(id: 88, listTitle: "Archive")]
+        week.collection.lists[0].archivedCards = [card.replacingLocation(id: 88, listTitle:
+            "Archive"
+        )]
 
         var library =                                                   /* Retained library contents */
             PersonalCollection(title: "Notes", kind: .list)
@@ -851,7 +855,9 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(usage.matches.count, 2)
         XCTAssertEqual(Set(usage.matches.map(\.collectionID)), [week.id, library.id])
-        XCTAssertEqual(Set(usage.matches.map(\.id)).count, 2, "Identical numeric IDs in different owners stay distinct")
+        XCTAssertEqual(Set(usage.matches.map(\.id)).count, 2,
+            "Identical numeric IDs in different owners stay distinct"
+        )
         XCTAssertEqual(usage.matches.filter
             {
                 $0.card.presentation == .note
@@ -1226,7 +1232,9 @@ extension PlenactBoardDocumentTests
             BoardAppearance.inheritingLists(decoded.lists)
 
         XCTAssertEqual(
-            retained[0].appearance?.cardDetail, .compact, "Applying Board colors must keep List display profiles")
+            retained[0].appearance?.cardDetail, .compact,
+                "Applying Board colors must keep List display profiles"
+            )
     }
 
 
@@ -1326,7 +1334,9 @@ extension PlenactBoardDocumentTests
                 $0.value == current.collection.lists[6].id
             }?.key, "2026-10-18")
         XCTAssertTrue(try XCTUnwrap(current.list(on: nextSunday)).cards.isEmpty)
-        XCTAssertEqual(document.week(for: oldSunday)?.list(on: oldSunday)?.cards.first?.word, "October 11 work")
+        XCTAssertEqual(document.week(for: oldSunday)?.list(on: oldSunday)?.cards.first?.word,
+            "October 11 work"
+        )
         XCTAssertFalse(try document.repairLegacyMondayFirstLayout(now: saturday))
 
         var sundayFirst = PlanningCalendarDocument(                             /* Sunday first               */
@@ -1364,7 +1374,9 @@ extension PlenactBoardDocumentTests
                 $0.id == sundayID
             })
 
-        original.collection.lists[index].cards = [KanbanCard(id: 42, word: "October 11 plans", listTitle: "Sunday")]
+        original.collection.lists[index].cards = [KanbanCard(id: 42, word: "October 11 plans", listTitle:
+            "Sunday"
+        )]
 
         var document =          /* Working calendar document */
             PlanningCalendarDocument(currentWeekKey: original.startKey, firstWeekday: 1, weeks: [original])
@@ -1386,7 +1398,9 @@ extension PlenactBoardDocumentTests
         }
 
         XCTAssertEqual(
-            dates, ["2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-10", "2026-10-11"])
+            dates, ["2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09",
+                "2026-10-10",
+                "2026-10-11"])
         XCTAssertEqual(current.collection.lists.last?.cards.first?.word, "October 11 plans")
 
         let followingSunday = try XCTUnwrap(PlanningDate.date("2026-10-18"))    /* Following sunday             */
@@ -1424,7 +1438,9 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(card.dueDateBadge(on: sameDay))
         XCTAssertEqual(card.dueDateBadge(on: nextWeek)?.label, card.dueDateLabel)
         XCTAssertEqual(
-            card.dueDateBadge(on: nil)?.systemImage, "calendar", "Undated Library lists retain the full date")
+            card.dueDateBadge(on: nil)?.systemImage, "calendar",
+                "Undated Library lists retain the full date"
+            )
 
         card.dueDateKind = .dateAndTime
 
@@ -1432,7 +1448,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(card.dueDateBadge(on: sameDay)?.systemImage, "clock")
         XCTAssertEqual(card.dueDateBadge(on: nextWeek)?.label, card.dueDateLabel)
         XCTAssertEqual(card.dueDateBadge(on: nextWeek)?.systemImage, "calendar")
-        XCTAssertEqual(card.dueDateKind, .dateAndTime, "Compact rendering must retain the saved type")
+        XCTAssertEqual(card.dueDateKind, .dateAndTime,
+            "Compact rendering must retain the saved type"
+        )
         XCTAssertEqual(card.dueDate, due)
 
         card.dueDateKind = .time
@@ -1581,7 +1599,9 @@ extension PlenactBoardDocumentTests
             accessible.sizeThatFits(in: CGSize(width: 300, height: 3000))
 
         XCTAssertLessThan(standardSize.height, 100, "Two-line names must not dominate the directory")
-        XCTAssertGreaterThan(accessibleSize.height, standardSize.height, "Accessibility names retain expanded reading")
+        XCTAssertGreaterThan(accessibleSize.height, standardSize.height,
+            "Accessibility names retain expanded reading"
+        )
     }
 
 
@@ -1673,7 +1693,9 @@ extension PlenactBoardDocumentTests
                     try XCTUnwrap(navigationController(in: controller))
 
                 XCTAssertTrue(
-                    navigation.isNavigationBarHidden, "The custom editor controls must not gain an empty native bar")
+                    navigation.isNavigationBarHidden,
+                        "The custom editor controls must not gain an empty native bar"
+                    )
                 XCTAssertTrue(emitted.isEmpty, "Banner layout must not change the record")
 
                 let image =                                                     /* Image used by this operation */
@@ -1685,7 +1707,12 @@ extension PlenactBoardDocumentTests
 
                 let snapshot = XCTAttachment(image: image)      /* Working state snapshot */
 
-                snapshot.name = "Editor-banner-\(isNote ? "Note" : "Card")-\(background?.rawValue ?? "none")"
+                snapshot.name =
+                    """
+                    Editor-banner-\(isNote ? "Note" : "Card")-\(
+                        background?.rawValue ?? "none"
+                    )
+                    """
                 snapshot.lifetime = .keepAlways
 
                 add(snapshot)
@@ -1798,7 +1825,9 @@ extension PlenactBoardDocumentTests
     func testBoardCardBackgroundIsOptionalAndIndependentOfItemAppearance() throws
     {
         let legacy = try JSONDecoder().decode(          /* Earlier-format input */
-            BoardAppearance.self, from: Data(#"{"bannerBackground":"blue","listBackground":"green"}"#.utf8))
+            BoardAppearance.self, from: Data(
+                #"{"bannerBackground":"blue","listBackground":"green"}"#
+            .utf8))
 
         XCTAssertNil(legacy.cardBackground)
         for tint in KanbanListTint.allCases
@@ -1850,7 +1879,9 @@ extension PlenactBoardDocumentTests
             id: 7, word: "Retained plan", listTitle: "Plans",
             descriptionOverride: "Keep my writing")
         var list = KanbanList(                                  /* Synthetic list fixture */
-            id: 3, title: "Plans", cards: [card], archivedCards: [card.replacingLocation(id: 8, listTitle: "Plans")])
+            id: 3, title: "Plans", cards: [card], archivedCards: [card.replacingLocation(id: 8, listTitle:
+                "Plans"
+            )])
 
         list.appearance = override
         list.newItemPresentation = .note
@@ -1921,7 +1952,9 @@ extension PlenactBoardDocumentTests
 
         XCTAssertFalse(ItemAppearance(listBackground: .blue).isEmpty)
         XCTAssertThrowsError(
-            try JSONDecoder().decode(ItemAppearance.self, from: Data(#"{"listBackground":"invalid"}"#.utf8)))
+            try JSONDecoder().decode(ItemAppearance.self, from: Data(
+                #"{"listBackground":"invalid"}"#
+            .utf8)))
     }
 
 
@@ -1982,9 +2015,13 @@ extension PlenactBoardDocumentTests
     func testOptionalAppearancePreservesLegacyJSONAndRejectsInvalidValues() throws
     {
         let card = try JSONDecoder().decode(    /* Synthetic card fixture */
-            KanbanCard.self, from: Data(#"{"id":1,"word":"Plan","listTitle":"Monday","checklists":[]}"#.utf8))
+            KanbanCard.self, from: Data(
+                #"{"id":1,"word":"Plan","listTitle":"Monday","checklists":[]}"#
+            .utf8))
         let list =                              /* Synthetic list fixture */
-            try JSONDecoder().decode(KanbanList.self, from: Data(#"{"id":0,"title":"Monday","cards":[]}"#.utf8))
+            try JSONDecoder().decode(KanbanList.self, from: Data(
+                #"{"id":0,"title":"Monday","cards":[]}"#
+            .utf8))
 
         XCTAssertNil(card.appearance)
         XCTAssertNil(list.appearance)
@@ -2003,7 +2040,12 @@ extension PlenactBoardDocumentTests
         XCTAssertThrowsError(
             try JSONDecoder().decode(
                 KanbanCard.self,
-                from: Data(#"{"id":1,"word":"Plan","listTitle":"Monday","appearance":{"accent":"invalid"}}"#.utf8)))
+                from: Data(
+                    """
+                    {\"id\":1,\"word\":\"Plan\",\"listTitle\":\"Monday\",\"appearance\":{\"accent\"\
+                    :\"invalid\"}}
+                    """
+                .utf8)))
         XCTAssertThrowsError(
             try JSONDecoder().decode(
                 KanbanList.self,

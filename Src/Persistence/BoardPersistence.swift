@@ -124,7 +124,10 @@ enum KanbanBoardPersistence
         case .failure(let error):       /* Persistence or decoding failure reported to the caller */
 
             activity.report(
-                "Could not load the saved Board: \(error.localizedDescription) The starter Board is displayed; saved data has not been removed."
+                """
+                Could not load the saved Board: \(error.localizedDescription) The starter Board is \
+                displayed; saved data has not been removed.
+                """
             )
 
             return SampleData.lists
@@ -188,7 +191,10 @@ enum KanbanBoardPersistence
                 if case .failure(let error) = result
                 {                                       /* Save failure surfaced through the activity reporter */
                     activity.report(
-                        "Could not save the Board: \(error.localizedDescription) Your latest changes are not saved. Please try editing again."
+                        """
+                        Could not save the Board: \(error.localizedDescription) Your latest \
+                        changes are not saved. Please try editing again.
+                        """
                     )
                 }
                 else

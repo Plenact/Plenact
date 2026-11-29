@@ -270,7 +270,9 @@ extension PlenactBoardDocumentTests
             var source =                                                                        /* Source value for this operation */
                 PersonalCollection(title: title, kind: .board, icon: .home, color: .green)
             var card   = KanbanCard(                                                            /* Synthetic card fixture          */
-                id: 8, word: "Keep this note", listTitle: "Garden", descriptionOverride: "Original writing")
+                id: 8, word: "Keep this note", listTitle: "Garden", descriptionOverride:
+                    "Original writing"
+                )
 
             card.displayFormat = .note
             card.checklists = [
@@ -579,7 +581,9 @@ extension PlenactBoardDocumentTests
             comment.insertText(character)
             try await Task.sleep(for: .milliseconds(80))
             XCTAssertTrue(comment.isFirstResponder, "Comment typing must not dismiss the keyboard")
-            XCTAssertTrue(findComment(host.view) === comment, "The composer must retain its view identity")
+            XCTAssertTrue(findComment(host.view) === comment,
+                "The composer must retain its view identity"
+            )
         }
 
         XCTAssertEqual(comment.text, "Hello")
@@ -782,9 +786,13 @@ extension PlenactBoardDocumentTests
             })
 
         XCTAssertLessThanOrEqual(
-            field.bounds.height, 37, "The title must stay one line instead of expanding the List header")
+            field.bounds.height, 37,
+                "The title must stay one line instead of expanding the List header"
+            )
         XCTAssertLessThan(
-            field.convert(field.bounds, to: host.view).minY, 100, "The title stays at the top of a tall column")
+            field.convert(field.bounds, to: host.view).minY, 100,
+                "The title stays at the top of a tall column"
+            )
         XCTAssertTrue(field.isFirstResponder)
         XCTAssertEqual(field.returnKeyType, .done)
         XCTAssertEqual(field.text(in: try XCTUnwrap(field.selectedTextRange)), "New List 2")
@@ -1032,7 +1040,9 @@ extension PlenactBoardDocumentTests
         let body       = "First paragraph\n\nSecond paragraph  "                /* Note or description text     */
 
         try collection.addNote(
-            title: "A card", body: body, createdAt: createdAt, presentation: .card, subtitle: " Useful context ")
+            title: "A card", body: body, createdAt: createdAt, presentation: .card, subtitle:
+                " Useful context "
+            )
         try collection.addNote(title: "A note", body: body, createdAt: createdAt, presentation: .note)
         XCTAssertEqual(collection.lists[0].newItemPresentation, .note)
 
@@ -1078,7 +1088,9 @@ extension PlenactBoardDocumentTests
         {
             _ in
 
-            XCTAssertEqual(collection, original, "Cancel/invalid Save must not mutate stored content")
+            XCTAssertEqual(collection, original,
+                "Cancel/invalid Save must not mutate stored content"
+            )
         }
 
 

@@ -277,7 +277,9 @@ struct TodayHomeView: View
             }
 
             .buttonStyle(.plain)
-            .accessibilityLabel(profile == nil ? "Create local profile" : "Open Account and Settings")
+            .accessibilityLabel(profile == nil ? "Create local profile" :
+                "Open Account and Settings"
+            )
         }
 
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1265,7 +1267,8 @@ struct TodayHomeView: View
                 card in
                 TodayFocusCardDetailView(
                     card: card, lists: $lists, labelLibrary: $labelLibrary,
-                    savedCardIDs: $savedCardIDs, currentUserName: profile?.displayName ?? "Justin Reina",
+                    savedCardIDs: $savedCardIDs, currentUserName: profile?.displayName ??
+                        "Justin Reina",
                     onDelete: onDeleteCard
                 )
                 .environment(\.workspaceBottomBarHeight, 0)
@@ -1504,7 +1507,8 @@ struct TodayHomeView: View
 
                             .buttonStyle(.plain)
                             .accessibilityHint(
-                                mode == .chooseToday ? "Sets this as today's plan" : "Opens this list on the board"
+                                mode == .chooseToday ? "Sets this as today's plan" :
+                                    "Opens this list on the board"
                             )
                             .modifier(
                                 ContentLifecycleActions(

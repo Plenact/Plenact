@@ -91,7 +91,10 @@ enum MigrationStudioPreview
         {
             guard let data = value as? Data,
                   let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  Set(raw.keys).isSubset(of: ["views", "defaultCardSurface", "defaultNoteSurface", "variesNewSurfaces", "variesNewHeaders", "palette"]),
+                  Set(raw.keys).isSubset(of: ["views", "defaultCardSurface", "defaultNoteSurface",
+                      "variesNewSurfaces",
+                      "variesNewHeaders",
+                      "palette"]),
                   let views = raw["views"] as? [String: Any],
                   Set(views.keys).isSubset(of: Set(StudioDestination.allCases.map(\.rawValue))) else
             {
@@ -131,7 +134,9 @@ enum MigrationStudioPreview
                 "varies_new_surfaces": saved.variesNewSurfaces, "varies_new_headers": saved.variesNewHeaders,
                 "palette": saved.palette]
             let id =                                                    /* Portable record identity */
-                try context.id("studio_settings", owner: "workspace_metadata", legacy: "Plenact.Studio.Settings.v1")
+                try context.id("studio_settings", owner: "workspace_metadata", legacy:
+                    "Plenact.Studio.Settings.v1"
+                )
 
             studio = ["id": id, "payload": payload]
 
@@ -143,7 +148,10 @@ enum MigrationStudioPreview
         {
             guard let data = value as? Data,
                   let raw = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
-                  raw.allSatisfy({ Set($0.keys).isSubset(of: ["id", "name", "surface", "header", "italicSubtitle", "titleColor", "textColor"]) }) else
+                  raw.allSatisfy({ Set($0.keys).isSubset(of: ["id", "name", "surface", "header",
+                      "italicSubtitle",
+                      "titleColor",
+                      "textColor"]) }) else
             {
                 throw MigrationContentValues.Failure.invalid("studio_artwork_fields")
             }
@@ -197,9 +205,14 @@ enum MigrationStudioPreview
             }
 
             let appearance =    /* Resolved appearance choices */
-                try context.appearance(MigrationContentValues.object(saved), kind: "board_appearance")
+                try context.appearance(MigrationContentValues.object(saved), kind:
+                    "board_appearance"
+                )
             let id         =    /* Portable record identity    */
-                try context.id("workspace_display_preferences", owner: "legacy_global_week_appearance", legacy: "Plenact.WeekAppearance.v1")
+                try context.id("workspace_display_preferences", owner:
+                    "legacy_global_week_appearance", legacy:
+                    "Plenact.WeekAppearance.v1"
+                )
 
             week = ["id": id, "appearance": appearance]
 

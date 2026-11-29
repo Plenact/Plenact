@@ -287,7 +287,11 @@ enum PlenactAPIError: LocalizedError
 
             if let revision
             {                   /* Current server revision for the conflict */
-                return "The shared Board changed. Its current revision is \(revision). Refresh before retrying."
+                return
+                    """
+                    The shared Board changed. Its current revision is \(revision). Refresh before \
+                    retrying.
+                    """
             }
 
 

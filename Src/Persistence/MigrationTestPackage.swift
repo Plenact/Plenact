@@ -78,7 +78,8 @@ enum MigrationTestPackage
             ["content_blocker", "settings_blocker", "studio_blocker", "planning_blocker"]
         let counts  =                                                                                   /* Aggregate record counts       */
             ["missing_original_file_count", "asset_review_item_count", "settings_review_item_count",
-            "appearance_review_item_count", "unresolved_label_reference_count", "planning_unavailable_reference_count"]
+            "appearance_review_item_count", "unresolved_label_reference_count",
+                "planning_unavailable_reference_count"]
 
         guard pending.allSatisfy({ report[$0] is NSNull }),
               counts.allSatisfy({ (report[$0] as? Int) == 0 }),
@@ -130,7 +131,8 @@ enum MigrationTestPackage
         let originalRecords        = records    /* Original records     */
         var bound: [[String: Any]] = []         /* Bound lookup entries */
 
-        for (kind, draft) in [("user_preferences", settings["preferences"]), ("user_profile", settings["profile"]),
+        for (kind, draft) in [("user_preferences", settings["preferences"]), ("user_profile", settings[
+            "profile"]),
             ("studio_settings", studio["studio_settings"])]
         {
             if draft is NSNull
@@ -190,7 +192,8 @@ enum MigrationTestPackage
                     + "-" + String(hex[16..<20]) + "-" + String(hex[20..<32])
 
                 bound.append(document("content_selection", id: id, workspace: workspace, payload:
-                    ["account_id": accountID, "card_id": card, "bookmarked": bookmarked, "importance": importance]))
+                    ["account_id": accountID, "card_id": card, "bookmarked": bookmarked,
+                        "importance": importance]))
             }
         }
 
@@ -219,7 +222,8 @@ enum MigrationTestPackage
 
             blobs[hash + ".bin"] = FileWrapper(regularFileWithContents: bytes)
 
-            mappings.append(["asset_id": id, "source_path": path, "blob": "Originals/" + hash + ".bin"])
+            mappings.append(["asset_id": id, "source_path": path, "blob": "Originals/" + hash +
+                ".bin"])
 
             var payload = entry         /* Canonical record payload */
 
@@ -248,7 +252,9 @@ enum MigrationTestPackage
 
             let payload = record["payload"] as? [String: Any]           /* Canonical record payload */
 
-            return record["record_type"] as? String == "unavailable_reference" && payload?["target_type"] as? String == "asset"
+            return record["record_type"] as? String == "unavailable_reference" && payload?[
+                "target_type"] as? String ==
+                "asset"
                 && assetIDs.contains(payload?["target_id"] as? String ?? "")
         }
 
@@ -257,9 +263,15 @@ enum MigrationTestPackage
         records += bound
 
         records.append(document("account", id: accountID, workspace: workspace, payload:
-            ["display_name": "Synthetic migration test owner", "account_kind": "personal", "created_at_utc": "2026-10-25T00:00:00.000Z"]))
+            ["display_name": "Synthetic migration test owner", "account_kind": "personal",
+                "created_at_utc":
+                "2026-10-25T00:00:00.000Z"]))
         records.append(document("workspace", id: workspace, workspace: workspace, payload:
-            ["owner_account_id": accountID, "display_name": "Synthetic migration test workspace", "calendar_system": "gregorian", "state": "active"]))
+            ["owner_account_id": accountID, "display_name": "Synthetic migration test workspace",
+                "calendar_system":
+                "gregorian",
+                "state":
+                "active"]))
 
         let export                  =                                                                   /* Prepared export evidence       */
             try assemble(records, workspace: workspace, appearance: appearance)
@@ -268,7 +280,8 @@ enum MigrationTestPackage
             "assets": assets, "appearance": appearance, "replaced_asset_placeholders": replaced]
         let assembly: [String: Any] =                                                                   /* Assembled portable records     */
             ["format": "plenact.synthetic-assembly-test", "format_version": 1,
-            "ownership_verified": false, "cloud_upload_allowed": false, "workspace_export": export, "evidence": evidence]
+            "ownership_verified": false, "cloud_upload_allowed": false, "workspace_export": export,
+                "evidence": evidence]
         let assemblyData                   = try data(assembly)                                         /* Assembly data                  */
         var manifestFiles: [[String: Any]] =                                                            /* Manifest files                 */
             [["path": "Assembly.json", "byte_length": assemblyData.count,
@@ -284,7 +297,8 @@ enum MigrationTestPackage
         let manifest: [String: Any] =                                           /* Package inventory and hashes */
             ["format": "plenact.synthetic-export-package", "format_version": 1,
             "user_data_model_version": "1.1", "ownership_verified": false, "cloud_upload_allowed": false,
-            "originals": mappings, "files": manifestFiles.sorted { ($0["path"] as! String) < ($1["path"] as! String) }]
+            "originals": mappings, "files": manifestFiles.sorted { ($0["path"] as! String) < ($1[
+                "path"] as! String) }]
         let package =                                                           /* Portable package contents    */
             FileWrapper(directoryWithFileWrappers: ["Manifest.json": FileWrapper(regularFileWithContents: try data(manifest)),
             "Assembly.json": FileWrapper(regularFileWithContents: assemblyData), "Originals": FileWrapper(directoryWithFileWrappers: blobs)])
@@ -329,15 +343,23 @@ enum MigrationTestPackage
         let contentKinds  =                                                                             /* Content kinds             */
             ["collection": "collections", "list": "lists", "card": "cards"]
         let planningKinds =                                                                             /* Planning kinds            */
-            ["calendar_index": "calendar_indexes", "calendar_week": "weeks", "daily_plan": "daily_plans",
-            "weekly_review": "weekly_reviews", "periodic_review": "periodic_reviews", "planning_template": "templates",
-            "template_library": "template_libraries", "review_rhythm": "review_rhythms", "asset": "assets"]
+            ["calendar_index": "calendar_indexes", "calendar_week": "weeks", "daily_plan":
+                "daily_plans",
+            "weekly_review": "weekly_reviews", "periodic_review": "periodic_reviews",
+                "planning_template":
+                "templates",
+            "template_library": "template_libraries", "review_rhythm": "review_rhythms", "asset":
+                "assets"]
         let many =                                                                                      /* Many lookup entries       */
             ["user_profile": "profiles", "label_category": "label_categories", "label": "labels",
-            "studio_artwork": "artwork", "content_selection": "content_selections", "unavailable_reference": "unavailable_references"]
+            "studio_artwork": "artwork", "content_selection": "content_selections",
+                "unavailable_reference":
+                "unavailable_references"]
         let one =                                                                                       /* One lookup entries        */
             ["account": "account", "workspace": "workspace", "user_preferences": "user_preferences",
-            "studio_settings": "studio_settings", "today_shortcuts": "today_shortcuts", "workspace_display_preferences": "display_preferences"]
+            "studio_settings": "studio_settings", "today_shortcuts": "today_shortcuts",
+                "workspace_display_preferences":
+                "display_preferences"]
         var content: [String: Any] =                                                                    /* Content being processed   */
             ["user_data_model_version": "1.0", "payload_schema_version": 1, "workspace_id": workspace]
         var planning               = content                                                            /* Planning store projection */
@@ -410,7 +432,9 @@ enum MigrationTestPackage
             }
             if kind == "unavailable_reference", let payload = record["payload"] as? [String: Any]
             {
-                external.append(["record_type": payload["target_type"]!, "id": payload["target_id"]!, "status": "unavailable"])
+                external.append(["record_type": payload["target_type"]!, "id": payload["target_id"]!,
+                    "status":
+                    "unavailable"])
             }
         }
 

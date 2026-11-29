@@ -75,13 +75,16 @@ extension PortableEditableContent
             return nil
         }
 
-        _ = try mapped(body, fields: ["source_store_version": "version", "first_weekday": "firstWeekday",
-            "current_week_start_date": "currentWeekKey", "week_ids": "weeks", "checklist_link_weeks": "checklistLinkWeeks"])
+        _ = try mapped(body, fields: ["source_store_version": "version", "first_weekday":
+            "firstWeekday",
+            "current_week_start_date": "currentWeekKey", "week_ids": "weeks", "checklist_link_weeks":
+                "checklistLinkWeeks"])
 
         guard body["source_store_version"] as? Int == 1, let firstWeekday = body["first_weekday"] as? Int,
               (1...7).contains(firstWeekday), let current = body["current_week_start_date"] as? String,
               let weekIDs = body["week_ids"] as? [String], Set(weekIDs).count == weekIDs.count,
-              Set(weekIDs) == Set(records.filter { $0["record_type"] as? String == "calendar_week" }.compactMap { $0["id"] as? String }) else
+              Set(weekIDs) == Set(records.filter { $0["record_type"] as? String == "calendar_week" }.compactMap { $0[
+                  "id"] as? String }) else
         {
             throw Failure.invalid
         }
@@ -104,8 +107,12 @@ extension PortableEditableContent
                 throw Failure.invalid
             }
 
-            _ = try mapped(value, fields: ["start_date": "start", "collection_id": "collection", "first_weekday": "weekday",
-                "time_zone": "zone", "time_zone_source": "source", "day_lists": "days", "explicitly_saved": "saved"])
+            _ = try mapped(value, fields: ["start_date": "start", "collection_id": "collection",
+                "first_weekday":
+                "weekday",
+                "time_zone": "zone", "time_zone_source": "source", "day_lists": "days",
+                    "explicitly_saved":
+                    "saved"])
 
             guard let start = value["start_date"] as? String, let owner = value["collection_id"] as? String,
                   usedCollections.insert(owner).inserted, usedDays.insert(start).inserted,
@@ -168,7 +175,8 @@ extension PortableEditableContent
 
         for mapping in try array(body["checklist_link_weeks"])
         {
-            guard Set(mapping.keys) == ["checklist_item_id", "week_id"], let item = mapping["checklist_item_id"] as? String,
+            guard Set(mapping.keys) == ["checklist_item_id", "week_id"], let item = mapping[
+                "checklist_item_id"] as? String,
                   let itemID = UUID(uuidString: item), let weekID = mapping["week_id"] as? String,
                   let owner = metadataOwners[weekID], links[itemID] == nil else
             {
@@ -251,12 +259,14 @@ extension PortableEditableContent
             return nil
         }
 
-        _ = try mapped(value, fields: ["source_store_version": "version", "template_ids": "templates",
+        _ = try mapped(value, fields: ["source_store_version": "version", "template_ids":
+            "templates",
             "default_week_id": "defaultWeekID", "bundled_routine_revision": "bundledRoutineRevision"])
 
         guard value["source_store_version"] as? Int == 1, let ids = value["template_ids"] as? [String],
               Set(ids).count == ids.count,
-              Set(ids) == Set(records.filter { $0["record_type"] as? String == "planning_template" }.compactMap { $0["id"] as? String }) else
+              Set(ids) == Set(records.filter { $0["record_type"] as? String == "planning_template" }.compactMap { $0[
+                  "id"] as? String }) else
         {
             throw Failure.invalid
         }
@@ -273,8 +283,10 @@ extension PortableEditableContent
             }
 
             var raw =           /* Unprocessed source value */
-                try mapped(payload, fields: ["name": "name", "kind": "kind", "anchor_date": "anchorKey",
-                "time_zone": "timeZoneID", "first_weekday": "firstWeekday", "collection_id": "collection",
+                try mapped(payload, fields: ["name": "name", "kind": "kind", "anchor_date":
+                    "anchorKey",
+                "time_zone": "timeZoneID", "first_weekday": "firstWeekday", "collection_id":
+                    "collection",
                 "weekdays": "weekdays", "example_focus": "exampleFocus"])
 
             guard let anchor = payload["anchor_date"] as? String, let zone = payload["time_zone"] as? String,
@@ -341,7 +353,9 @@ extension PortableEditableContent
                 let owned       =                                                               /* Content belonging to this owner */
                     Set(nativeOwner.lists.flatMap { $0.cards + $0.archivedCards }.map(\.id))
                 var mappedFocus =                                                               /* Mapped focus                    */
-                    try mapped(focus, fields: ["important": "important", "bookmarked": "bookmarked", "all_day": "allDay"])
+                    try mapped(focus, fields: ["important": "important", "bookmarked": "bookmarked",
+                        "all_day":
+                        "allDay"])
 
                 for key in mappedFocus.keys
                 {
@@ -375,7 +389,8 @@ extension PortableEditableContent
 
         let raw: [String: Any] = ["version": 1,                                                         /* Unprocessed source value */
             "templates": try JSONSerialization.jsonObject(with: JSONEncoder().encode(templates)),
-            "defaultWeekID": value["default_week_id"] ?? NSNull(), "bundledRoutineRevision": value["bundled_routine_revision"] ?? NSNull()]
+            "defaultWeekID": value["default_week_id"] ?? NSNull(), "bundledRoutineRevision": value[
+                "bundled_routine_revision"] ?? NSNull()]
 
         return try JSONDecoder().decode(PlanningRoutineLibrary.self, from: JSONSerialization.data(withJSONObject: raw))
     }

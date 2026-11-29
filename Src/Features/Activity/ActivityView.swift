@@ -571,7 +571,9 @@ struct SavedCardsView: View
                         }
                         label:
                         {
-                            Label(label.name, systemImage: selectedLabelID == label.id ? "checkmark" : "tag")
+                            Label(label.name, systemImage: selectedLabelID == label.id ? "checkmark" :
+                                "tag"
+                            )
                         }
                     }
                 }
@@ -595,7 +597,9 @@ struct SavedCardsView: View
             }
             else
             {
-                browserCollapsePrompt("Unfinished items that are overdue or due within the next 7 days.")
+                browserCollapsePrompt(
+                    "Unfinished items that are overdue or due within the next 7 days."
+                )
             }
 
             if focusedItems.isEmpty
@@ -633,19 +637,27 @@ struct SavedCardsView: View
                         }
                         label:
                         {
-                            Image(systemName: result.card.isTitleChecked ? "checkmark.square.fill" : "square")
+                            Image(systemName: result.card.isTitleChecked ? "checkmark.square.fill" :
+                                "square"
+                            )
                                 .foregroundStyle(result.card.isTitleChecked ? Color.green : Color.secondary)
                                 .frame(width: 44, height: 44)
                         }
                         .buttonStyle(.plain)
                         .disabled(result.card.isEditingLocked)
-                        .accessibilityLabel(result.card.isTitleChecked ? "Undo checked off: " + result.card.word : "Check off: " + result.card.word)
-                        .accessibilityValue(result.card.isTitleChecked ? "Completed" : "Not completed")
+                        .accessibilityLabel(result.card.isTitleChecked ? "Undo checked off: " + result.card.word :
+                            "Check off: "
+                         + result.card.word)
+                        .accessibilityValue(result.card.isTitleChecked ? "Completed" :
+                            "Not completed"
+                        )
                         .accessibilityIdentifier("activity.dueSoon.check." + result.id)
                     }
                     else
                     {
-                        Image(systemName: result.card.presentation == .note ? "note.text" : "rectangle")
+                        Image(systemName: result.card.presentation == .note ? "note.text" :
+                            "rectangle"
+                        )
                             .foregroundStyle(Color.accentColor)
                     }
 
@@ -838,7 +850,9 @@ struct SavedCardsView: View
             {
                 return ActivityRecentResult(
                     item: item, card: card, list: list,
-                    location: collection.title == list.title ? collection.title : collection.title + " · " + list.title,
+                    location: collection.title == list.title ? collection.title : collection.title +
+                        " · "
+                     + list.title,
                     week: nil, isCurrent: false)
             }
 
@@ -918,7 +932,9 @@ struct SavedCardsView: View
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityLabel("Recent card size")
                     .accessibilityValue(usesSquareRecentCards ? "Square" : "Full size")
-                    .accessibilityHint(usesSquareRecentCards ? "Show full-size recent cards" : "Show square recent cards")
+                    .accessibilityHint(usesSquareRecentCards ? "Show full-size recent cards" :
+                        "Show square recent cards"
+                    )
                     .accessibilityIdentifier("activity.recent.toggleSize")
 
                     Spacer()
@@ -971,7 +987,8 @@ struct SavedCardsView: View
         {
             Text(
                 query.isEmpty
-                ? "Recently opened Cards and Notes will appear here." : "No recent items match your search."
+                ? "Recently opened Cards and Notes will appear here." :
+                    "No recent items match your search."
             )
             .font(.subheadline).foregroundStyle(.secondary)
         }
@@ -1333,7 +1350,11 @@ struct SavedCardsView: View
 
                                 .buttonStyle(.plain)
                                 .accessibilityHint(
-                                    "Opens this item in \(result.collectionTitle), \(result.listTitle).")
+                                    """
+                                    Opens this item in \(result.collectionTitle), \
+                                    \(result.listTitle).
+                                    """
+                                    )
                             }
                         }
                     }
@@ -1368,7 +1389,13 @@ struct SavedCardsView: View
                                 }
                                 .font(.headline)
                                 Text(
-                                    "\(board.lists.count) lists · \(board.lists.flatMap(\.allCards).filter { !$0.isSectionDivider } .count) cards"
+                                    """
+                                    \(board.lists.count) lists · \(
+                                        board.lists.flatMap(\.allCards).filter {
+                                            !$0.isSectionDivider
+                                        }.count
+                                    ) cards
+                                    """
                                 )
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -1396,7 +1423,10 @@ struct SavedCardsView: View
 
 
                     Text(
-                        "Restored boards appear in Plans. Restoring a Week Board creates a separate board and leaves your current Week unchanged."
+                        """
+                        Restored boards appear in Plans. Restoring a Week Board creates a separate \
+                        board and leaves your current Week unchanged.
+                        """
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -1562,7 +1592,12 @@ struct SavedCardsView: View
         }
         message:
         {
-            Text("Removes recent shortcuts from Activity and Plans. Your cards, notes, and Saved items stay intact.")
+            Text(
+                """
+                Removes recent shortcuts from Activity and Plans. Your cards, notes, and Saved \
+                items stay intact.
+                """
+            )
         }
         .fullScreenCover(item: $historicalTarget)
         {
@@ -1626,7 +1661,10 @@ struct SavedCardsView: View
         message:
         {
             Text(
-                "Permanently deletes this retained collection, active and archived lists/cards, and bookmarks. This cannot be undone."
+                """
+                Permanently deletes this retained collection, active and archived lists/cards, and \
+                bookmarks. This cannot be undone.
+                """
             )
         }
 
@@ -1708,7 +1746,10 @@ struct SavedCardsView: View
                         catch
                         {
                             DatabaseActivity.shared.report(
-                                "Could not delete archived content: \(error.localizedDescription) It has been retained."
+                                """
+                                Could not delete archived content: \(error.localizedDescription) \
+                                It has been retained.
+                                """
                             )
                         }
                     }

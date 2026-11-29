@@ -181,7 +181,8 @@ enum MigrationContentConverter
             let library =                                                                               /* Retained library contents */
                 try source(raw, as: PlanningRoutineLibrary.self, shape: "PlanningRoutineLibrary")
 
-            owners += library.templates.map { Owner(collection: $0.collection, origin: "planning_template", timeZoneID: $0.timeZoneID,
+            owners += library.templates.map { Owner(collection: $0.collection, origin:
+                "planning_template", timeZoneID: $0.timeZoneID,
                 namespace: "template:" + $0.id.uuidString.lowercased() + ":" + $0.collection.id.uuidString.lowercased()) }
         }
         // Original optional values remain available even when compatible native constructors normalize them
@@ -206,7 +207,8 @@ enum MigrationContentConverter
                 }
             }
         }
-        for key in ["Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1", "Plenact.PlanningTemplates.v1"]
+        for key in ["Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1",
+            "Plenact.PlanningTemplates.v1"]
         {
             guard let bytes = values[key] as? Data else
             {
@@ -230,7 +232,8 @@ enum MigrationContentConverter
                     {
                         let namespace: String?          /* Owner identity namespace */
 
-                        if key == "Plenact.PlanningTemplates.v1", let template = entry["id"] as? String, let source = collection["id"] as? String
+                        if key == "Plenact.PlanningTemplates.v1", let template = entry["id"] as? String, let source = collection[
+                            "id"] as? String
                         {
                             namespace = "template:" + template.lowercased() + ":" + source.lowercased()
                         }
@@ -321,19 +324,30 @@ enum MigrationContentConverter
                     records.append(try convertCard(card, archived: true, list: listID, owner: origin, context: context))
                 }
                 records.append(context.document("list", id: listID, payload: ["collection_id": collectionID,
-                    "title": list.title, "subtitle_override": rawList["subtitleOverride"] ?? NSNull(), "archived": list.isArchived,
+                    "title": list.title, "subtitle_override": rawList["subtitleOverride"] ?? NSNull(),
+                        "archived": list.isArchived,
                     "default_item_presentation": rawList["defaultItemPresentation"] ?? NSNull(),
-                    "appearance": try context.appearance(rawList["appearance"], kind: "item_appearance"),
+                    "appearance": try context.appearance(rawList["appearance"], kind:
+                        "item_appearance"
+                    ),
                     "card_ids": list.cards.map { context.cardTargets[origin + ":" + String($0.id)]! },
                     "archived_card_ids": list.archivedCards.map { context.cardTargets[origin + ":" + String($0.id)]! }]))
             }
             records.append(context.document("collection", id: collectionID, payload: [
-                "title": owner.collection.title, "kind": owner.collection.kind == .list ? "list" : "board",
-                "icon": owner.collection.icon.rawValue, "color": try context.appearance(raw["color"], kind: "color"),
+                "title": owner.collection.title, "kind": owner.collection.kind == .list ? "list" :
+                    "board",
+                "icon": owner.collection.icon.rawValue, "color": try context.appearance(raw["color"], kind:
+                    "color"
+                ),
                 "description": raw["collectionDescription"] ?? NSNull(), "archived": owner.collection.isArchived == true,
-                "board_appearance": try context.appearance(raw["boardAppearance"], kind: "board_appearance"),
+                "board_appearance": try context.appearance(raw["boardAppearance"], kind:
+                    "board_appearance"
+                ),
                 "preferred_focused_list_id": NSNull(), "list_ids": listIDs]))
-            summary.append(["source_collection_id": owner.collection.id.uuidString.lowercased(), "source_owner_scope": origin, "collection_id": collectionID, "origin": owner.origin,
+            summary.append(["source_collection_id": owner.collection.id.uuidString.lowercased(),
+                "source_owner_scope": origin,
+                "collection_id": collectionID,
+                "origin": owner.origin,
                 "list_count": owner.collection.lists.count, "active_card_count": owner.collection.lists.reduce(0) { $0 + $1.cards.count },
                 "archived_card_count": owner.collection.lists.reduce(0) { $0 + $1.archivedCards.count },
                 "time_zone": owner.timeZoneID, "pending_collection_bookmark_count": owner.collection.savedCardIDs.count])
@@ -355,13 +369,18 @@ enum MigrationContentConverter
             "collections": records.filter { $0["record_type"] as? String == "collection" },
             "lists": records.filter { $0["record_type"] as? String == "list" },
             "cards": records.filter { $0["record_type"] as? String == "card" },
-            "external_references": existing.filter { ["label", "label_category"].contains($0["record_type"] as? String ?? "") }.map {
+            "external_references": existing.filter { ["label", "label_category"].contains($0[
+                "record_type"] as? String ??
+                ""
+            ) }.map {
                 ["record_type": $0["record_type"]!, "id": $0["id"]!, "status": "external"]
             } + unavailable.map { record -> [String: Any] in
 
                 let payload = record["payload"] as! [String: Any]       /* Canonical record payload */
 
-                return ["record_type": payload["target_type"]!, "id": payload["target_id"]!, "status": "unavailable"]
+                return ["record_type": payload["target_type"]!, "id": payload["target_id"]!,
+                    "status":
+                    "unavailable"]
             }]
 
         return Result(records: records + unavailable, evidence: context.precisionEvidence, summary: summary,
@@ -426,16 +445,21 @@ enum MigrationContentConverter
                 member["kind"] as? String == "registeredUser"
 
             return ["id": try context.nested("assignee", member["id"], scope: target),
-                "kind": registered ? "registered_user" : "manual", "display_name": member["displayName"]!,
+                "kind": registered ? "registered_user" : "manual", "display_name": member[
+                    "displayName"]!,
                 "user_id": try registered ? MigrationContentValues.lowerUUID(member["userID"]) as Any : NSNull(),
                 "identity_scope": registered ? "legacy_demo" : "manual"]
         }
         let reactions: Any =                                            /* Stored item reactions */
             try (raw["reactions"] as? [[String: Any]]).map { values in
             try values.map { value -> [String: Any] in
-                ["id": try context.nested("reaction", value["id"], scope: target), "emoji": value["emoji"]!,
+                ["id": try context.nested("reaction", value["id"], scope: target), "emoji": value[
+                    "emoji"]!,
                     "source_author_id": try MigrationContentValues.lowerUUID(value["authorID"]),
-                    "source_created_at_utc": try context.utc(value["createdAt"]!, path: target + "/reaction"), "author_account_id": NSNull()]
+                    "source_created_at_utc": try context.utc(value["createdAt"]!, path: target +
+                        "/reaction"
+                    ),
+                        "author_account_id": NSNull()]
             }
         } as Any? ?? NSNull()
         let labels = try card.labelIDs.map { source -> String in        /* Available label definitions */
@@ -454,7 +478,8 @@ enum MigrationContentConverter
         let layout: Any =                                               /* Resolved layout configuration */
             (raw["sectionLayout"] as? [String: Any]).map { source in
             ["order": (source["order"] as! [String]).map { $0 == "quickActions" ? "quick_actions" : $0 },
-                "hidden": (source["hidden"] as! [String]).map { $0 == "quickActions" ? "quick_actions" : $0 }.sorted()]
+                "hidden": (source["hidden"] as! [String]).map { $0 == "quickActions" ?
+                    "quick_actions" : $0 }.sorted()]
         } as Any? ?? NSNull()
         let startKind              =                                                            /* Start kind               */
             card.startDateKind == .dateAndTime ? "date_and_time" : card.startDateKind.rawValue
@@ -463,18 +488,27 @@ enum MigrationContentConverter
         let payload: [String: Any] =                                                            /* Canonical record payload */
             ["list_id": list, "archived": archived, "title": card.word,
             "is_divider": card.isDivider, "completed": card.isTitleChecked, "editing_locked": card.isEditingLocked,
-            "presentation": raw["itemPresentation"] ?? card.presentation.rawValue, "display_format": raw["listDisplayFormat"] ?? NSNull(),
-            "description_override": raw["descriptionOverride"] ?? NSNull(), "subtitle_override": raw["subtitleOverride"] ?? NSNull(),
+            "presentation": raw["itemPresentation"] ?? card.presentation.rawValue, "display_format": raw[
+                "listDisplayFormat"] ?? NSNull(),
+            "description_override": raw["descriptionOverride"] ?? NSNull(), "subtitle_override": raw[
+                "subtitleOverride"] ?? NSNull(),
             "location": raw["location"] ?? NSNull(), "start_kind": startKind, "due_kind": dueKind,
-            "start": try MigrationContentDates.convert(raw["startDate"], kind: startKind, context: context, path: target + "/start"),
-            "due": try MigrationContentDates.convert(raw["dueDate"], kind: dueKind, context: context, path: target + "/due"),
+            "start": try MigrationContentDates.convert(raw["startDate"], kind: startKind, context: context, path: target +
+                "/start"
+            ),
+            "due": try MigrationContentDates.convert(raw["dueDate"], kind: dueKind, context: context, path: target +
+                "/due"
+            ),
             "shows_due_date_in_list": card.showsDueDateInList,
-            "source_created_at_utc": try raw["createdAt"].map { try context.utc($0, path: target + "/created") } as Any? ?? NSNull(),
+            "source_created_at_utc": try raw["createdAt"].map { try context.utc($0, path: target +
+                "/created"
+            ) } as Any? ?? NSNull(),
             "checklists": try context.checklists(raw["checklists"] as! [[String: Any]], owner: owner, scope: target),
             "members": members, "label_ids": labels, "comments": try context.comments(raw["comments"] as! [[String: Any]], scope: target),
             "reactions": reactions, "shows_reactions_in_previews": raw["showsReactionsInPreviews"] ?? NSNull(),
             "attachments": attachments, "cover_attachment_id": cover, "dismissed_activity_ids": card.dismissedActivityIDs.sorted(),
-            "appearance": try context.appearance(raw["appearance"], kind: "item_appearance"), "section_layout": layout,
+            "appearance": try context.appearance(raw["appearance"], kind: "item_appearance"),
+                "section_layout": layout,
             "edit_history": try context.history(raw["editHistory"] as? [[String: Any]], scope: target)]
 
         return context.document("card", id: target, payload: payload)

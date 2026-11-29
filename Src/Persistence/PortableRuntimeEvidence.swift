@@ -111,7 +111,8 @@ enum PortableRuntimeEvidence
             let bytes =                                                 /* Serialized or original bytes */
                 try MigrationBackupReader.file(name, in: directory)
 
-            guard entry["sha256"] as? String == MigrationBackupReader.digest(bytes), entry["byte_length"] as? Int == bytes.count else
+            guard entry["sha256"] as? String == MigrationBackupReader.digest(bytes), entry[
+                "byte_length"] as? Int == bytes.count else
             {
                 throw PortablePackageReview.Failure.integrity
             }

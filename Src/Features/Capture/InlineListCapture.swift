@@ -272,7 +272,9 @@ struct InlineListCapture: View
         {
             TextField(
                 "Add a \(list.newItemPresentation.title.lowercased()) to \(list.title)…", text: $draft.title,
-                prompt: Text("Add a \(list.newItemPresentation.title.lowercased()) to \(list.title)…").foregroundStyle(
+                prompt: Text(
+                    "Add a \(list.newItemPresentation.title.lowercased()) to \(list.title)…"
+                ).foregroundStyle(
                     textColor)
             )
             .foregroundStyle(textColor)
@@ -299,7 +301,9 @@ struct InlineListCapture: View
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Add \(list.newItemPresentation.title.lowercased()) to \(list.title)")
+            .accessibilityLabel(
+                "Add \(list.newItemPresentation.title.lowercased()) to \(list.title)"
+            )
             .accessibilityHint("Opens the full editor with your entered title.")
             .accessibilityIdentifier("list.inlineCapture.add")
             .anchorPreference(key: InlineCaptureAddButtonBounds.self, value: .bounds)

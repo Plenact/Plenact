@@ -525,7 +525,9 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         }
 
 
-        return trimmedTitle.unicodeScalars.count >= 2 || trimmedTitle.contains("–") || trimmedTitle.contains("—")
+        return trimmedTitle.unicodeScalars.count >= 2 || trimmedTitle.contains("–") || trimmedTitle.contains(
+            "—"
+        )
         || trimmedTitle.contains("―")
     }
 
@@ -650,7 +652,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                             "Celebrate the surprisingly good result"
                 ], completed: id % 4),
             KanbanChecklist(
-                title: "Plan", items: ["Choose the next useful step", "Stop building", "Start producing"],
+                title: "Plan", items: ["Choose the next useful step", "Stop building",
+                    "Start producing"],
                 completed: 1),
             KanbanChecklist(title: "Routine", items: ["Home", "Gym", "Work"])
         ]
@@ -835,8 +838,10 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
         return [
-                        "A small idea with suspiciously large ambitions", "Make progress before the coffee gets cold",
-                        "A practical plan, lightly seasoned with chaos", "One more useful thing for today's board",
+                        "A small idea with suspiciously large ambitions",
+                            "Make progress before the coffee gets cold",
+                        "A practical plan, lightly seasoned with chaos",
+                            "One more useful thing for today's board",
                         "Future success, pending a snack break"
         ] [id % 5]
     }
@@ -1059,7 +1064,9 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             {
                 CardScheduleBadge(
                     title: $0.title == "Start" ? "Start date" : "Due date",
-                    value: $0.kind.label(for: $0.date), systemImage: $0.kind == .time ? "clock" : "calendar")
+                    value: $0.kind.label(for: $0.date), systemImage: $0.kind == .time ? "clock" :
+                        "calendar"
+                    )
             }
         }
 
@@ -1117,43 +1124,84 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         let templates: [(String, String) -> String] = [         /* Generated card-context templates */
             {
                 word, title in
-                                        "Deep within the \(title) list, a \(word) staged a one-creature protest, demanding better lighting and a snack table. Management is 'reviewing the request', which is corporate for 'ignoring it politely'."
+                                        """
+                                        Deep within the \(title) list, a \(word) staged a \
+                                        one-creature protest, demanding better lighting and a \
+                                        snack table. Management is 'reviewing the request', which \
+                                        is corporate for 'ignoring it politely'.
+                                        """
             },
             {
                 word, title in
-                                        "Legend has it that this \(word) was smuggled onto the \(title) board during a coffee run and has since filed three noise complaints against the stapler."
+                                        """
+                                        Legend has it that this \(word) was smuggled onto the \
+                                        \(title) board during a coffee run and has since filed \
+                                        three noise complaints against the stapler.
+                                        """
             },
             {
                 word, title in
-                                        "Nobody remembers hiring the \(word), yet here it sits on the \(title) list, quietly rearranging sticky notes into passive-aggressive haiku."
+                                        """
+                                        Nobody remembers hiring the \(word), yet here it sits on \
+                                        the \(title) list, quietly rearranging sticky notes into \
+                                        passive-aggressive haiku.
+                                        """
             },
             {
                 word, title in
-                                        "According to office folklore, the \(word) on the \(title) list once won a staring contest with the printer and hasn't blinked since."
+                                        """
+                                        According to office folklore, the \(word) on the \(title) \
+                                        list once won a staring contest with the printer and \
+                                        hasn't blinked since.
+                                        """
             },
             {
                 word, title in
-                                        "The \(word) insists it is 'just visiting' the \(title) list, despite having set up a tiny desk, a tinier chair, and a nameplate that reads 'Regional Manager'."
+                                        """
+                                        The \(word) insists it is 'just visiting' the \(title) \
+                                        list, despite having set up a tiny desk, a tinier chair, \
+                                        and a nameplate that reads 'Regional Manager'.
+                                        """
             },
             {
                 word, title in
-                                        "Reports from the \(title) list describe a \(word) attempting to unionize the paperclips, citing 'unbearable working conditions near the shredder'."
+                                        """
+                                        Reports from the \(title) list describe a \(word) \
+                                        attempting to unionize the paperclips, citing 'unbearable \
+                                        working conditions near the shredder'.
+                                        """
             },
             {
                 word, title in
-                                        "This \(word) arrived on the \(title) list via interoffice mail, addressed to 'Whoever Needs the Most Chaos Today', and promptly took over the group chat."
+                                        """
+                                        This \(word) arrived on the \(title) list via interoffice \
+                                        mail, addressed to 'Whoever Needs the Most Chaos Today', \
+                                        and promptly took over the group chat.
+                                        """
             },
             {
                 word, title in
-                                        "Witnesses on the \(title) list swear the \(word) can predict meetings that will run long, mostly because it brings its own pillow."
+                                        """
+                                        Witnesses on the \(title) list swear the \(word) can \
+                                        predict meetings that will run long, mostly because it \
+                                        brings its own pillow.
+                                        """
             },
             {
                 word, title in
-                                        "The \(word) has been spotted on the \(title) list rehearsing an acceptance speech for an award that does not exist, in front of an audience that also does not exist."
+                                        """
+                                        The \(word) has been spotted on the \(title) list \
+                                        rehearsing an acceptance speech for an award that does not \
+                                        exist, in front of an audience that also does not exist.
+                                        """
             },
             {
                 word, title in
-                                        "Somewhere between the third and fourth cup of coffee, a \(word) wandered onto the \(title) list and decided it was now in charge of snack inventory."
+                                        """
+                                        Somewhere between the third and fourth cup of coffee, a \
+                                        \(word) wandered onto the \(title) list and decided it was \
+                                        now in charge of snack inventory.
+                                        """
             }
         ]
 

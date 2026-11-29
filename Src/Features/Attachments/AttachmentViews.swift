@@ -458,7 +458,12 @@ struct CardPhotoGallery: View
         }
         message:
         {
-            Text("Removes the photo and its caption from this item. Photos retained elsewhere are kept.")
+            Text(
+                """
+                Removes the photo and its caption from this item. Photos retained elsewhere are \
+                kept.
+                """
+            )
         }
     }
 
@@ -507,7 +512,9 @@ struct CardPhotoGallery: View
             }
             label:
             {
-                CardCoverPreview(attachment: photo, height: photoHeight, unavailableTitle: "Photo unavailable")
+                CardCoverPreview(attachment: photo, height: photoHeight, unavailableTitle:
+                    "Photo unavailable"
+                )
                 .overlay(alignment: .bottomLeading)
                 {
                     if let caption = photo.caption, !caption.isEmpty
@@ -533,7 +540,10 @@ struct CardPhotoGallery: View
             .accessibilityLabel("Photo \(index + 1)")
             .accessibilityValue(photo.caption ?? "No caption")
             .accessibilityHint(
-                "Opens the full photo. Touch and hold to set it as the cover, or drag it to another gallery position."
+                """
+                Opens the full photo. Touch and hold to set it as the cover, or drag it to another \
+                gallery position.
+                """
             )
             .accessibilityIdentifier("photoGallery.photo.\(photo.id)")
             .accessibilityAction(named: Text("Set as Cover"))
@@ -580,7 +590,9 @@ struct CardPhotoGallery: View
                 Spacer()
                 Menu
                 {
-                    Button(photo.caption == nil ? "Add caption" : "Edit caption", systemImage: "text.bubble")
+                    Button(photo.caption == nil ? "Add caption" : "Edit caption", systemImage:
+                        "text.bubble"
+                    )
                     {
                         captionPhoto = photo
                     }
@@ -683,7 +695,9 @@ struct CardPhotoCaptionSheet: View
             {
                 Section
                 {
-                    CardCoverPreview(attachment: photo, height: 180, unavailableTitle: "Photo unavailable")
+                    CardCoverPreview(attachment: photo, height: 180, unavailableTitle:
+                        "Photo unavailable"
+                    )
                 }
 
                 Section("Caption")
@@ -752,7 +766,9 @@ struct CardPhotoArrangementSheet: View
                         index, photo in
                         HStack(spacing: 12)
                         {
-                            CardCoverPreview(attachment: photo, height: 64, unavailableTitle: "Photo unavailable")
+                            CardCoverPreview(attachment: photo, height: 64, unavailableTitle:
+                                "Photo unavailable"
+                            )
                             .frame(width: 80)
                             Text(photo.caption ?? "Photo \(index + 1)")
                         }
@@ -771,7 +787,10 @@ struct CardPhotoArrangementSheet: View
                 footer:
                 {
                     Text(
-                        "Drag the handles to arrange photos. The cover stays separate. Changes are saved as you move photos."
+                        """
+                        Drag the handles to arrange photos. The cover stays separate. Changes are \
+                        saved as you move photos.
+                        """
                     )
                 }
             }
@@ -1026,7 +1045,9 @@ struct AudioAttachmentPlayer: View
                 playback.stop()
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("Plenact.StopAudioPreview")))
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name(
+            "Plenact.StopAudioPreview"
+        )))
         {
             _ in
             playback.stop()
@@ -1182,7 +1203,11 @@ struct CardAttachmentPreview: View
                 ContentUnavailableView(
                     "Drawing unavailable", systemImage: "pencil.tip",
                     description: Text(
-                        "The image preview is still available, but its editable strokes could not be read."))
+                        """
+                        The image preview is still available, but its editable strokes could not \
+                        be read.
+                        """
+                        ))
             }
         }
         .presentationDetents([.large])

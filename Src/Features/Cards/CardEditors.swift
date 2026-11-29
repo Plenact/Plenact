@@ -328,7 +328,12 @@ struct CardLayoutEditor: View
                 }
                 footer:
                 {
-                    Text("Drag to reorder sections. Turn a section off to hide it. Its content is kept.")
+                    Text(
+                        """
+                        Drag to reorder sections. Turn a section off to hide it. Its content is \
+                        kept.
+                        """
+                    )
                 }
 
                 Button("Reset layout")
@@ -880,14 +885,24 @@ struct CardEditHistorySheet: View
             {
                 Section("Info")
                 {
-                    LabeledContent("Created by", value: card.creationHistory?.context?.author?.label ?? "Unknown")
-                    LabeledContent("Created on", value: timestamp(card.createdAt, fallback: "Unknown"))
-                    LabeledContent("Origin", value: card.creationHistory?.context?.origin?.label ?? "Unknown")
+                    LabeledContent("Created by", value: card.creationHistory?.context?.author?.label ??
+                        "Unknown"
+                    )
+                    LabeledContent("Created on", value: timestamp(card.createdAt, fallback:
+                        "Unknown"
+                    ))
+                    LabeledContent("Origin", value: card.creationHistory?.context?.origin?.label ??
+                        "Unknown"
+                    )
 
                     if let latest = card.lastEditHistory
                     {
-                        LabeledContent("Last edited by", value: latest.context?.author?.label ?? "Unknown")
-                        LabeledContent("Last edited on", value: timestamp(latest.timestamp, fallback: "Unknown"))
+                        LabeledContent("Last edited by", value: latest.context?.author?.label ??
+                            "Unknown"
+                        )
+                        LabeledContent("Last edited on", value: timestamp(latest.timestamp, fallback:
+                            "Unknown"
+                        ))
                     }
                     else
                     {
@@ -938,7 +953,12 @@ struct CardEditHistorySheet: View
             message:
             {
                 _ in
-                Text("This revision includes fields changed again later. Undo will restore their earlier values.")
+                Text(
+                    """
+                    This revision includes fields changed again later. Undo will restore their \
+                    earlier values.
+                    """
+                )
             }
             .confirmationDialog("Clear revision history?", isPresented: $confirmsClear, titleVisibility: .visible)
             {
@@ -950,7 +970,11 @@ struct CardEditHistorySheet: View
             }
             message:
             {
-                Text("This permanently removes saved revisions and their undo actions for this item.")
+                Text(
+                    """
+                    This permanently removes saved revisions and their undo actions for this item.
+                    """
+                )
             }
             .alert("Couldn’t clear revision history", isPresented: $showsClearFailure)
             {
@@ -1105,7 +1129,10 @@ struct CardEditHistorySheet: View
         case "startDateKind", "dueDateKind":
             return (try? decoder.decode(CardDateKind.self, from: value))?.title ?? "Unavailable"
         default:
-            guard let text = try? decoder.decode(String.self, from: value) else { return "Unavailable" }
+            guard let text = try? decoder.decode(String.self, from: value) else
+            {
+                return "Unavailable"
+            }
             return text.isEmpty ? "Empty" : text
         }
     }

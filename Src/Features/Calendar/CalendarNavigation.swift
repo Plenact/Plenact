@@ -384,7 +384,11 @@ struct PlanningCalendarWeekView: View
                 catch
                 {
                     DatabaseActivity.shared.report(
-                        "Could not create this week from its template. Your saved plans were retained.")
+                        """
+                        Could not create this week from its template. Your saved plans were \
+                        retained.
+                        """
+                        )
                     dismiss();
                     return
                 }
@@ -464,7 +468,8 @@ struct PlanningCalendarWeekView: View
                     },
                     lists: $week.collection.lists.activeLists,
                     reservedLists: week.collection.lists.filter(\.isArchived), labelLibrary: $labels,
-                    savedCardIDs: $week.collection.savedCardIDs, listID: dayID, currentUserName: "You",
+                    savedCardIDs: $week.collection.savedCardIDs, listID: dayID, currentUserName:
+                        "You",
                     onClose:
                     {
                         if initialDayID != nil && initialCardID == nil
@@ -507,7 +512,8 @@ struct PlanningCalendarWeekView: View
                         week = next
                         return true
                     }, boardAppearance: week.collection.boardAppearance,
-                    returnDestinationTitle: "Calendar", boardViewActionTitle: "Switch to this week's view",
+                    returnDestinationTitle: "Calendar", boardViewActionTitle:
+                        "Switch to this week's view",
                     representedDate: week.dayListIDs.first(where:
                         {
                             $0.value == dayID
@@ -1024,7 +1030,11 @@ struct PlanningSelectedDayView: View
             catch
             {
                 DatabaseActivity.shared.report(
-                    "Could not create this day from its week template. Your saved plans were retained.")
+                    """
+                    Could not create this day from its week template. Your saved plans were \
+                    retained.
+                    """
+                    )
                 onClose()
             }
         }

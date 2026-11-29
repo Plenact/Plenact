@@ -57,7 +57,10 @@ enum PreferredMapsApp: String, Codable, CaseIterable, Identifiable, Sendable
         ? [URLQueryItem(name: "q", value: query)]
         : [URLQueryItem(name: "api", value: "1"), URLQueryItem(name: "query", value: query)]
         // Preserve literal plus signs when a provider decodes form-style query parameters
-        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of:
+            "+", with:
+            "%2B"
+        )
 
         return components.url
     }

@@ -133,7 +133,9 @@ final class MigrationAssetTests: XCTestCase
         try fixture { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertNil(preview.blockedContentReason)
             XCTAssertEqual(preview.verifiedAssetCount, 9)
@@ -174,7 +176,9 @@ final class MigrationAssetTests: XCTestCase
             XCTAssertEqual(entries.filter { ($0["references"] as? [Any])?.isEmpty == true }.count, 4)
 
             let second =        /* Second comparison value */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(try JSONSerialization.data(withJSONObject: document, options: .sortedKeys),
                 try JSONSerialization.data(withJSONObject: assetDocument(second), options: .sortedKeys))
@@ -187,7 +191,9 @@ final class MigrationAssetTests: XCTestCase
             }
 
             let originalAttachment =    /* Original attachment */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             originalAttachment.name = "Media-Originals.json"
             originalAttachment.lifetime = .keepAlways
@@ -196,7 +202,9 @@ final class MigrationAssetTests: XCTestCase
             for name in ["AssetPreview.json", "ContentGraph.json"]
             {
                 let attachment =        /* Synthetic test evidence */
-                    XCTAttachment(data: try MigrationBackupReader.file("MigrationPreview/" + name, in: preview.files), uniformTypeIdentifier: "public.json")
+                    XCTAttachment(data: try MigrationBackupReader.file("MigrationPreview/" + name, in: preview.files), uniformTypeIdentifier:
+                        "public.json"
+                    )
 
                 attachment.name = "Media-" + name
                 attachment.lifetime = .keepAlways
@@ -205,11 +213,14 @@ final class MigrationAssetTests: XCTestCase
             }
 
             let files      =    /* Files used by this operation */
-                try XCTUnwrap(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?["Records"]?.fileWrappers)
+                try XCTUnwrap(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?[
+                    "Records"]?.fileWrappers)
             let records    =    /* Records being processed      */
                 try files.sorted { $0.key < $1.key }.map { try JSONSerialization.jsonObject(with: XCTUnwrap($0.value.regularFileContents)) }
             let attachment =    /* Synthetic test evidence      */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             attachment.name = "Media-Records.json"
             attachment.lifetime = .keepAlways
@@ -228,7 +239,9 @@ final class MigrationAssetTests: XCTestCase
         try fixture(missing: true) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertNil(preview.blockedContentReason)
             XCTAssertEqual(preview.verifiedAssetCount, 9)
@@ -280,13 +293,17 @@ final class MigrationAssetTests: XCTestCase
                 {
                     let file =                                                                  /* File being processed */
                         variant == 1 ? FileWrapper(regularFileWithContents: Data([9])) :
-                        FileWrapper(symbolicLinkWithDestinationURL: URL(fileURLWithPath: "/private/tmp/unrelated"))
+                        FileWrapper(symbolicLinkWithDestinationURL: URL(fileURLWithPath:
+                            "/private/tmp/unrelated"
+                        ))
 
                     file.preferredFilename = "undeclared.bin"
 
                     media.addFileWrapper(file)
                 }
-                XCTAssertThrowsError(try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago"))
+                XCTAssertThrowsError(try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                ))
                 XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
             }
         }
@@ -301,7 +318,9 @@ final class MigrationAssetTests: XCTestCase
         try fixture(cycle: true) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertNil(preview.blockedContentReason)
             XCTAssertEqual(preview.verifiedAssetCount, 9)
@@ -315,7 +334,10 @@ final class MigrationAssetTests: XCTestCase
             let entries =                                               /* Entries being processed */
                 try XCTUnwrap(document["entries"] as? [[String: Any]])
 
-            for entry in entries where ["sketch.png", "sketch.drawing"].contains(entry["original_name"] as? String ?? "")
+            for entry in entries where ["sketch.png", "sketch.drawing"].contains(entry[
+                "original_name"] as? String ??
+                ""
+            )
             {
                 XCTAssertTrue(entry["derived_from_asset_id"] is NSNull)
             }

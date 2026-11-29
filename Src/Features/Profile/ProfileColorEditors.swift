@@ -459,7 +459,9 @@ struct ProfileAvatarIconPicker: View
                 {
                     PhotosPicker(selection: $selectedPhoto, matching: .images)
                     {
-                        Label(draftPhotoData == nil ? "Choose Photo" : "Replace Photo", systemImage: "photo")
+                        Label(draftPhotoData == nil ? "Choose Photo" : "Replace Photo", systemImage:
+                            "photo"
+                        )
                     }
 
                     .disabled(isLoadingPhoto)
@@ -1735,7 +1737,9 @@ struct ProfileColorMapSurface: View
             )
             .accessibilityElement()
             .accessibilityLabel("Hue and saturation color map")
-            .accessibilityValue("Hue \(Int(hue * 360)) degrees, saturation \(Int(saturation * 100)) percent")
+            .accessibilityValue(
+                "Hue \(Int(hue * 360)) degrees, saturation \(Int(saturation * 100)) percent"
+            )
             .accessibilityAdjustableAction
             {
                 direction in

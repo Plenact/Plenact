@@ -225,7 +225,12 @@ struct QuickNoteComposer: View
                 drawingToEdit = DrawingCaptureDraft()
             }
             .frame(minHeight: 44).disabled(drawings.count >= 6)
-            Text("Drawings stay editable. Tap a preview to edit or export it. They are attached when you tap Add.")
+            Text(
+                """
+                Drawings stay editable. Tap a preview to edit or export it. They are attached when \
+                you tap Add.
+                """
+            )
             .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -273,7 +278,11 @@ struct QuickNoteComposer: View
             }
 
             Toggle("Include times", isOn: $includesDateTime)
-            Text("Both dates are optional. Stop sets the item's due date, so it appears in Calendar.")
+            Text(
+                """
+                Both dates are optional. Stop sets the item's due date, so it appears in Calendar.
+                """
+            )
             .font(.caption).foregroundStyle(.secondary)
             if !schedule.isValid()
             {
@@ -304,7 +313,9 @@ struct QuickNoteComposer: View
             }
             else
             {
-                Button(voice.recordingURL == nil ? "Record a thought" : "Record again", systemImage: "mic")
+                Button(voice.recordingURL == nil ? "Record a thought" : "Record again", systemImage:
+                    "mic"
+                )
                 {
                     if voice.recordingURL != nil
                     {
@@ -365,7 +376,11 @@ struct QuickNoteComposer: View
             }
 
             Text(
-                "Audio keeps the recording; Text adds your reviewed transcript to the item's writing; Both keeps each. Transcription uses Apple’s speech recognition and may need an internet connection. Nothing is added to your List until you tap Add."
+                """
+                Audio keeps the recording; Text adds your reviewed transcript to the item's \
+                writing; Both keeps each. Transcription uses Apple’s speech recognition and may \
+                need an internet connection. Nothing is added to your List until you tap Add.
+                """
             )
             .font(.caption).foregroundStyle(.secondary)
         }
@@ -408,7 +423,12 @@ struct QuickNoteComposer: View
                 showsPhotoSources = true
             }
             .frame(minHeight: 44).disabled(importingPhotos)
-            Text("Photos are attached when you tap Add. Cancelling leaves your original Quick capture title in place.")
+            Text(
+                """
+                Photos are attached when you tap Add. Cancelling leaves your original Quick \
+                capture title in place.
+                """
+            )
             .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -447,7 +467,10 @@ struct QuickNoteComposer: View
         else
         {
             mediaError =
-                                    "Camera access is unavailable. You can allow it in Settings → Plenact, or choose Photo library."
+                                    """
+                                    Camera access is unavailable. You can allow it in Settings → \
+                                    Plenact, or choose Photo library.
+                                    """
         }
     }
 
@@ -487,7 +510,8 @@ struct QuickNoteComposer: View
                 try Task.checkCancellation()
                 photos.append(
                     QuickCapturePhoto(
-                        data: data, fileExtension: item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+                        data: data, fileExtension: item.supportedContentTypes.first?.preferredFilenameExtension ??
+                            "jpg"
                     ))
             }
         }
@@ -497,7 +521,11 @@ struct QuickNoteComposer: View
         }
         catch
         {
-            mediaError = "Some photos couldn't be prepared. Your draft and any photos already added are still here."
+            mediaError =
+                """
+                Some photos couldn't be prepared. Your draft and any photos already added are \
+                still here.
+                """
         }
     }
 
@@ -787,8 +815,12 @@ struct QuickNoteComposer: View
                         isFullscreen = expands
                     }
                     .frame(width: 170, height: 44)
-                        .accessibilityHint(isFullscreen ? "Swipe down to return to the sheet" : "Swipe up for fullscreen")
-                        .accessibilityAction(named: isFullscreen ? "Return to sheet" : "Expand fullscreen")
+                        .accessibilityHint(isFullscreen ? "Swipe down to return to the sheet" :
+                            "Swipe up for fullscreen"
+                        )
+                        .accessibilityAction(named: isFullscreen ? "Return to sheet" :
+                            "Expand fullscreen"
+                        )
                         {
                             isFullscreen.toggle()
                         }
@@ -870,7 +902,12 @@ struct QuickNoteComposer: View
                                 else
                                 {
                                     mediaError =
-                                                                                                            "This capture could not be saved. Your draft is still open; check its List and try again.";
+
+                                            """
+                                            This capture could not be saved. Your draft is still \
+                                            open; check its List and try again.
+                                            """
+                                        ;
 
                                     return
                                 }
@@ -878,7 +915,12 @@ struct QuickNoteComposer: View
                             catch
                             {
                                 mediaError =
-                                                                                                "Your capture couldn't be saved. Your draft is still open; please try again.";
+
+                                        """
+                                        Your capture couldn't be saved. Your draft is still open; \
+                                        please try again.
+                                        """
+                                    ;
 
                                 return
                             }
@@ -887,7 +929,12 @@ struct QuickNoteComposer: View
                         {
                             guard attachmentDraft.entries.isEmpty else
                             {
-                                mediaError = "This destination couldn't save attachments. Your draft is still open.";
+                                mediaError =
+                                    """
+                                    This destination couldn't save attachments. Your draft is \
+                                    still open.
+                                    """
+                                ;
 
                                 return
                             }

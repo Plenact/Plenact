@@ -54,7 +54,9 @@ extension PlenactBoardDocumentTests
         heading.appearance = ItemAppearance(accent: .orange, sectionCollapsed: true)
 
         let cards = [           /* Card records under consideration */
-            card(0, "Before"), heading, card(2, "Hidden"), card(3, "--- Evening"), card(4, "Visible"), card(5, "Last")
+            card(0, "Before"), heading, card(2, "Hidden"), card(3, "--- Evening"), card(4, "Visible"), card(5,
+                "Last"
+            )
         ]
         let move = try XCTUnwrap(       /* Move comparison fixture */
             DaySections.visibleMove(cards, sourceOffsets: IndexSet(integer: 4), destinationOffset: 2))
@@ -210,7 +212,9 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(restored.eveningReview?.decisions.first?.action, .keepTomorrow)
         XCTAssertTrue(TodayReviewSelection.pending(items, review: restored.eveningReview).isEmpty)
-        XCTAssertEqual(TodayReviewSelection.pending(items, review: nil).count, 1, "Tomorrow gets a fresh decision")
+        XCTAssertEqual(TodayReviewSelection.pending(items, review: nil).count, 1,
+            "Tomorrow gets a fresh decision"
+        )
         XCTAssertEqual(access.library[0], table)
         XCTAssertEqual(access.library[0].lists[0].cards[0].dueDate, card.dueDate)
         XCTAssertEqual(
@@ -363,7 +367,9 @@ extension PlenactBoardDocumentTests
         staleAccess.document.weeks = [week]
         savedWeek = nil
 
-        XCTAssertFalse(result.saveChange(using: staleAccess) { _, _, _ in XCTFail("A reused ID must not receive edits") })
+        XCTAssertFalse(result.saveChange(using: staleAccess) { _, _, _ in XCTFail(
+            "A reused ID must not receive edits"
+        ) })
         XCTAssertNil(savedWeek)
     }
 
@@ -389,7 +395,9 @@ extension PlenactBoardDocumentTests
         XCTAssertThrowsError(
             try CrossBoardCardMovement.move(
                 card, from: nil,
-                to: CardMoveDestination(collectionID: UUID(), listID: 20, title: "Missing", group: "Library"),
+                to: CardMoveDestination(collectionID: UUID(), listID: 20, title: "Missing", group:
+                    "Library"
+                ),
                 week: &week, collections: &collections, saved: &saved))
         XCTAssertEqual(week, before)
         XCTAssertEqual(saved, [card.id])
@@ -429,7 +437,9 @@ extension PlenactBoardDocumentTests
 
             var card = KanbanCard(                                                      /* Synthetic card fixture */
                 id: index + 1, word: "Example \(format.title)", listTitle: "Ideas",
-                attachments: [photo], coverAttachmentID: photo.id, descriptionOverride: "Retained body")
+                attachments: [photo], coverAttachmentID: photo.id, descriptionOverride:
+                    "Retained body"
+                )
 
             card.displayFormat = format
 
@@ -476,7 +486,8 @@ extension PlenactBoardDocumentTests
         archivedList.restoreArchivedCard(id: picture.id)
         XCTAssertEqual(archivedList.cards.first?.displayFormat, .picture)
         XCTAssertEqual(archivedList.cards.first?.attachments, [photo])
-        XCTAssertEqual(CardAttachmentStore.fileNames(in: collection.lists), ["mixed-display-example.jpg"])
+        XCTAssertEqual(CardAttachmentStore.fileNames(in: collection.lists), [
+            "mixed-display-example.jpg"])
     }
 
 
@@ -512,7 +523,9 @@ extension PlenactBoardDocumentTests
         source.subtitleOverride = "Subtitle"
 
         let destination = [     /* Destination for the operation */
-            KanbanList(id: 8, title: "Other", cards: [KanbanCard(id: 20, word: "Existing", listTitle: "Other")])
+            KanbanList(id: 8, title: "Other", cards: [KanbanCard(id: 20, word: "Existing", listTitle:
+                "Other"
+            )])
         ]
         let copy =                                                              /* Independent working copy */
             ListCopying.copy(source, into: destination, crossBoard: true)

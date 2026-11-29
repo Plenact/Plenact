@@ -102,7 +102,12 @@ struct PlanSettingsView: View
                 }
                 footer:
                 {
-                    Text("Save applies your Plan Settings changes. Studio, reminders, shortcuts, and templates save in their own editors.")
+                    Text(
+                        """
+                        Save applies your Plan Settings changes. Studio, reminders, shortcuts, and \
+                        templates save in their own editors.
+                        """
+                    )
                 }
             }
             .navigationDestination(for: PlanSettingsPage.self)

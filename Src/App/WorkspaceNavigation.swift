@@ -588,7 +588,8 @@ struct PinnedListDayContent: View
                 collection = updated
                 return true
             }, boardAppearance: collection.boardAppearance, returnDestinationTitle: returnDestinationTitle,
-            boardViewActionTitle: week == nil ? "Back to \(returnDestinationTitle)" : "Switch to Week View",
+            boardViewActionTitle: week == nil ? "Back to \(returnDestinationTitle)" :
+                "Switch to Week View",
             representedDate: date
         )
         .environment(\.cardMovementSource, collection.id)

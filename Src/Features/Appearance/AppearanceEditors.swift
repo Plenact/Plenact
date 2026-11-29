@@ -109,7 +109,9 @@ struct ItemAppearanceSheet: View
                     titleColor: $draft.cardTitleColor, textColor: $draft.cardTextColor)
                 if showsListBackground
                 {
-                    StudioSurfaceSettings(surface: $draft.studioCardSurface, title: "Default Card and Note artwork")
+                    StudioSurfaceSettings(surface: $draft.studioCardSurface, title:
+                        "Default Card and Note artwork"
+                    )
                 }
 
                 if draftDisplay != nil
@@ -137,14 +139,20 @@ struct ItemAppearanceSheet: View
                         }
                         .accessibilityIdentifier("appearance.displayFormat")
                         Text(
-                            "Changes how this item is displayed. Its writing, actions, dates, and photos are retained."
+                            """
+                            Changes how this item is displayed. Its writing, actions, dates, and \
+                            photos are retained.
+                            """
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         if draftDisplay == .picture
                         {
                             Text(
-                                "Picture uses the selected Card Cover. Save this format, then choose a picture in Card Cover if needed."
+                                """
+                                Picture uses the selected Card Cover. Save this format, then \
+                                choose a picture in Card Cover if needed.
+                                """
                             )
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -159,8 +167,17 @@ struct ItemAppearanceSheet: View
                         set: { draft.showsChecklistCompletedCount = $0 }))
                     .accessibilityIdentifier("appearance.checklistCompletedCount")
                     Text(showsListBackground
-                         ? "Used as the initial setting for new Cards and Notes in this List. Existing items keep their own choice."
-                         : "Used as the initial setting for new checklists in this item. Existing checklists keep their own choice.")
+                         ?
+                             """
+                             Used as the initial setting for new Cards and Notes in this List. \
+                             Existing items keep their own choice.
+                             """
+                         :
+                             """
+                             Used as the initial setting for new checklists in this item. Existing \
+                             checklists keep their own choice.
+                             """
+                         )
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -173,7 +190,12 @@ struct ItemAppearanceSheet: View
                         Text("Italic").tag(Optional(true))
                     }
                     .accessibilityIdentifier("appearance.subtitleItalic")
-                    Text("Inherit uses the parent List or Board setting. This also becomes the default for items inside a List.")
+                    Text(
+                        """
+                        Inherit uses the parent List or Board setting. This also becomes the \
+                        default for items inside a List.
+                        """
+                    )
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -196,7 +218,10 @@ struct ItemAppearanceSheet: View
                         )
                         .accessibilityIdentifier("appearance.hideEmptySubtitle")
                         Text(
-                            "Filled subtitles stay visible. Use Add subtitle from the card menu to write one when the empty field is hidden."
+                            """
+                            Filled subtitles stay visible. Use Add subtitle from the card menu to \
+                            write one when the empty field is hidden.
+                            """
                         )
                         .font(.caption).foregroundStyle(.secondary)
                     }
@@ -218,8 +243,16 @@ struct ItemAppearanceSheet: View
                         CardDisplayProfilePicker(selection: $draft.cardDetail)
                         Text(
                             showsListBackground
-                            ? "Unchanged follows the Board or existing layout. Individual items can override this List."
-                            : "Unchanged follows the List, then Board. This changes the list preview; opening the item still shows its full contents."
+                            ?
+                                """
+                                Unchanged follows the Board or existing layout. Individual items \
+                                can override this List.
+                                """
+                            :
+                                """
+                                Unchanged follows the List, then Board. This changes the list \
+                                preview; opening the item still shows its full contents.
+                                """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -230,8 +263,17 @@ struct ItemAppearanceSheet: View
                     PreviewTextColorsSection(
                         titleColor: $draft.cardTitleColor, textColor: $draft.cardTextColor,
                         explanation: showsListBackground
-                        ? "Unchanged follows the Board. Individual Cards and Notes can override this List. Colors affect previews only."
-                        : "Unchanged follows the List, then Board. Colors affect previews only; opened editors, dates, labels, and status indicators keep their own styling."
+                        ?
+                            """
+                            Unchanged follows the Board. Individual Cards and Notes can override \
+                            this List. Colors affect previews only.
+                            """
+                        :
+                            """
+                            Unchanged follows the List, then Board. Colors affect previews only; \
+                            opened editors, dates, labels, and status indicators keep their own \
+                            styling.
+                            """
                     )
                 }
 
@@ -268,7 +310,12 @@ struct ItemAppearanceSheet: View
                                     draft.showsIconInHeader = $0
                                 }
                             ))
-                        Text("Show this List's icon beside its title when opening the List or Day view.")
+                        Text(
+                            """
+                            Show this List's icon beside its title when opening the List or Day \
+                            view.
+                            """
+                        )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -400,11 +447,18 @@ struct ItemAppearanceSheet: View
                                 }
                             ))
                         Text(
-                            "Only the List surface fades. Cards, text and controls stay fully visible. Save applies your choice; Cancel discards it."
+                            """
+                            Only the List surface fades. Cards, text and controls stay fully \
+                            visible. Save applies your choice; Cancel discards it.
+                            """
                         )
                         .font(.caption).foregroundStyle(.secondary)
                         Text(
-                            "A subtle color behind the items in this Board’s list. Use Board default inherits the Board’s choice; Default keeps a neutral background."
+                            """
+                            A subtle color behind the items in this Board’s list. Use Board \
+                            default inherits the Board’s choice; Default keeps a neutral \
+                            background.
+                            """
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -426,7 +480,10 @@ struct ItemAppearanceSheet: View
                         }
                         .accessibilityIdentifier("appearance.cardBackground")
                         Text(
-                            "A soft color behind this item's list and Gallery preview. Default keeps the Card neutral; Use Board default follows its Board."
+                            """
+                            A soft color behind this item's list and Gallery preview. Default \
+                            keeps the Card neutral; Use Board default follows its Board.
+                            """
                         )
                         .font(.caption).foregroundStyle(.secondary)
                     }
@@ -444,7 +501,11 @@ struct ItemAppearanceSheet: View
                         }
                     }
                     .accessibilityIdentifier("appearance.background")
-                    Text("A soft color across the full header and upper bar, independent of the icon.")
+                    Text(
+                        """
+                        A soft color across the full header and upper bar, independent of the icon.
+                        """
+                    )
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
@@ -456,7 +517,10 @@ struct ItemAppearanceSheet: View
                         Button("Card Cover", systemImage: "photo", action: onOpenCover)
                         .accessibilityIdentifier("appearance.cover")
                         Text(
-                            "Choose or remove a cover. Cover changes apply immediately and are separate from saving or canceling the icon and background draft."
+                            """
+                            Choose or remove a cover. Cover changes apply immediately and are \
+                            separate from saving or canceling the icon and background draft.
+                            """
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -471,7 +535,11 @@ struct ItemAppearanceSheet: View
                     }
                     .accessibilityIdentifier("appearance.reset")
                     Text(
-                        "Icon and background are optional and independent. Titles, covers, photos, and other content stay unchanged. Save applies your choices; Cancel discards them."
+                        """
+                        Icon and background are optional and independent. Titles, covers, photos, \
+                        and other content stay unchanged. Save applies your choices; Cancel \
+                        discards them.
+                        """
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -610,7 +678,9 @@ struct BoardAppearanceSheet: View
             {
                 StudioSurfaceSettings(surface: $draft.studioSurface, title: "Board artwork", header: $draft.bannerBackground,
                     italic: $draft.subtitleItalic, titleColor: $draft.cardTitleColor, textColor: $draft.cardTextColor)
-                StudioSurfaceSettings(surface: $draft.studioCardSurface, title: "Default Card and Note artwork")
+                StudioSurfaceSettings(surface: $draft.studioCardSurface, title:
+                    "Default Card and Note artwork"
+                )
 
                 if allowsCollectionBackground
                 {
@@ -650,7 +720,10 @@ struct BoardAppearanceSheet: View
                             tint: listSurface.appearance?.listBackground ?? draft.listBackground ?? .neutral,
                             opacity: $draftSurfaceOpacity)
                         Text(
-                            "Fades only the surface behind this List's cards. Cards and controls stay fully visible. Save applies your choice; Cancel discards it."
+                            """
+                            Fades only the surface behind this List's cards. Cards and controls \
+                            stay fully visible. Save applies your choice; Cancel discards it.
+                            """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -685,7 +758,12 @@ struct BoardAppearanceSheet: View
                         }
                     ))
                     .accessibilityIdentifier("boardAppearance.subtitleItalic")
-                    Text("Sets the default for this Board, its Lists, and their Cards and Notes. Individual items can override it.")
+                    Text(
+                        """
+                        Sets the default for this Board, its Lists, and their Cards and Notes. \
+                        Individual items can override it.
+                        """
+                    )
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -693,7 +771,11 @@ struct BoardAppearanceSheet: View
                 {
                     CardDisplayProfilePicker(selection: $draft.cardDetail)
                     Text(
-                        "Unchanged keeps the existing layout. Compact emphasizes titles and small indicators; Detailed includes supporting content. Lists and individual items can override this choice."
+                        """
+                        Unchanged keeps the existing layout. Compact emphasizes titles and small \
+                        indicators; Detailed includes supporting content. Lists and individual \
+                        items can override this choice.
+                        """
                     )
                     .font(.footnote).foregroundStyle(.secondary)
                 }
@@ -701,7 +783,12 @@ struct BoardAppearanceSheet: View
                 PreviewTextColorsSection(
                     titleColor: $draft.cardTitleColor, textColor: $draft.cardTextColor,
                     explanation:
-                                                        "Unchanged keeps the app defaults. Lists and individual Cards and Notes can override each color independently. Colors affect previews only."
+                                                        """
+                                                        Unchanged keeps the app defaults. Lists \
+                                                        and individual Cards and Notes can \
+                                                        override each color independently. Colors \
+                                                        affect previews only.
+                                                        """
                 )
                 AddItemTextColorSection(
                     selection: $draft.addItemTextColor,
@@ -752,7 +839,10 @@ struct BoardAppearanceSheet: View
                     }
 
                     Text(
-                        "A soft tint for Card and Note rows on this Board. Pictures, Dividers, and individual item banner colors are retained."
+                        """
+                        A soft tint for Card and Note rows on this Board. Pictures, Dividers, and \
+                        individual item banner colors are retained.
+                        """
                     )
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -763,8 +853,16 @@ struct BoardAppearanceSheet: View
                     Toggle("Apply to all Lists", isOn: $applyToAll)
                     Text(
                         applyToAll
-                        ? "Save replaces color overrides in active and archived Lists. Icons and content are retained."
-                        : "New Lists and Lists using Board defaults inherit these colors. Individually chosen List colors are retained."
+                        ?
+                            """
+                            Save replaces color overrides in active and archived Lists. Icons and \
+                            content are retained.
+                            """
+                        :
+                            """
+                            New Lists and Lists using Board defaults inherit these colors. \
+                            Individually chosen List colors are retained.
+                            """
                     )
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -869,7 +967,9 @@ struct BoardAppearanceSheet: View
             .frame(height: 136)
             .overlay(alignment: .bottomLeading)
             {
-                Text((draft.collectionBackground ?? defaultCollectionBackground)?.preset.title ?? "Plenact default")
+                Text((draft.collectionBackground ?? defaultCollectionBackground)?.preset.title ??
+                    "Plenact default"
+                )
                 .font(.headline).foregroundStyle(.white).padding(16)
             }
             .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -929,7 +1029,10 @@ struct BoardAppearanceSheet: View
             }
 
             Text(
-                "A personal background for this Board or List. Photos stay on this device. Week and Day views keep their Plenact background."
+                """
+                A personal background for this Board or List. Photos stay on this device. Week and \
+                Day views keep their Plenact background.
+                """
             )
             .font(.footnote).foregroundStyle(.secondary)
         }
@@ -987,7 +1090,8 @@ struct BoardAppearanceSheet: View
                 CollectionBackgroundPhotoStore.remove(importedName)
             }
 
-            backgroundError = "The background could not be saved. Your current appearance has been kept."
+            backgroundError =
+                "The background could not be saved. Your current appearance has been kept."
         }
     }
 }
@@ -1040,7 +1144,10 @@ struct AddItemTextColorSection: View
             }
             .disabled(selection == nil)
             Text(
-                "Changes the Add Card or Add Note text and its + button in this view. Lists can override their Board's color."
+                """
+                Changes the Add Card or Add Note text and its + button in this view. Lists can \
+                override their Board's color.
+                """
             )
             .font(.footnote).foregroundStyle(.secondary)
         }

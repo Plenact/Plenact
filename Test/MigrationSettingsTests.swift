@@ -112,7 +112,9 @@ final class MigrationSettingsTests: XCTestCase
         try fixture { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(preview.settingsPreparedCount, 2)
             XCTAssertEqual(preview.shortcutItemCount, 2)
@@ -148,14 +150,19 @@ final class MigrationSettingsTests: XCTestCase
                 try MigrationBackupReader.file("Preferences.plist", in: backup.files))
 
             let second =        /* Second comparison value */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(try JSONSerialization.data(withJSONObject: result, options: .sortedKeys),
                 try JSONSerialization.data(withJSONObject: document(second), options: .sortedKeys))
-            for name in ["SettingsPreview.json", "AssetPreview.json", "IdentityJournal.json", "Report.json"]
+            for name in ["SettingsPreview.json", "AssetPreview.json", "IdentityJournal.json",
+                "Report.json"]
             {
                 let attachment =        /* Synthetic test evidence */
-                    XCTAttachment(data: try MigrationBackupReader.file("MigrationPreview/" + name, in: preview.files), uniformTypeIdentifier: "public.json")
+                    XCTAttachment(data: try MigrationBackupReader.file("MigrationPreview/" + name, in: preview.files), uniformTypeIdentifier:
+                        "public.json"
+                    )
 
                 attachment.name = "Settings-" + name
                 attachment.lifetime = .keepAlways
@@ -164,7 +171,8 @@ final class MigrationSettingsTests: XCTestCase
             }
 
             let preflight                   =                           /* Source backup verification report */
-                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file("NativePreflight.json", in: backup.files)) as? [String: Any])
+                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                    "NativePreflight.json", in: backup.files)) as? [String: Any])
             let media                       =                           /* Original media references         */
                 try XCTUnwrap(preflight["media"] as? [[String: Any]])
             var originals: [String: String] = [:]                       /* Retained original files           */
@@ -178,7 +186,9 @@ final class MigrationSettingsTests: XCTestCase
             }
 
             let originalsAttachment =           /* Originals attachment */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             originalsAttachment.name = "Settings-Originals.json"
             originalsAttachment.lifetime = .keepAlways
@@ -195,7 +205,9 @@ final class MigrationSettingsTests: XCTestCase
                 return value
             }
             let sourceAttachment =      /* Source attachment */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: sourceValues, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: sourceValues, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             sourceAttachment.name = "Settings-SourceValues.json"
             sourceAttachment.lifetime = .keepAlways
@@ -203,11 +215,14 @@ final class MigrationSettingsTests: XCTestCase
             add(sourceAttachment)
 
             let records    =    /* Records being processed */
-                try XCTUnwrap(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?["Records"]?.fileWrappers)
+                try XCTUnwrap(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?[
+                    "Records"]?.fileWrappers)
             let output     =    /* Decoded JSON object     */
                 try records.sorted { $0.key < $1.key }.map { try JSONSerialization.jsonObject(with: XCTUnwrap($0.value.regularFileContents)) }
             let attachment =    /* Synthetic test evidence */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: output, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: output, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             attachment.name = "Settings-Records.json"
             attachment.lifetime = .keepAlways
@@ -234,7 +249,9 @@ final class MigrationSettingsTests: XCTestCase
             }) { backup, url in
 
                 let preview =                           /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
                 let result  = try document(preview)     /* Result being assembled      */
 
                 XCTAssertEqual(result["preferences_origin"] as? String,
@@ -262,7 +279,9 @@ final class MigrationSettingsTests: XCTestCase
         }) { backup, url in
 
             let preview  =                                                              /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let result   = try document(preview)                                        /* Result being assembled      */
             let defaults =                                                              /* Preference store under test */
                 try XCTUnwrap(result["defaulted_preference_fields"] as? [String])
@@ -283,14 +302,17 @@ final class MigrationSettingsTests: XCTestCase
         try fixture(edit: { values in
 
             var raw =           /* Unprocessed source value */
-                try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values["Plenact.PlanPreferences.v1"] as? Data)) as? [String: Any])
+                try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values[
+                    "Plenact.PlanPreferences.v1"] as? Data)) as? [String: Any])
 
             raw["defaultListID"] = -999
             values["Plenact.PlanPreferences.v1"] = try JSONSerialization.data(withJSONObject: raw)
         }) { backup, url in
 
             let preview =                               /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let result  = try document(preview)         /* Result being assembled      */
 
             XCTAssertEqual(preview.settingsReviewCount, 1)
@@ -312,15 +334,19 @@ final class MigrationSettingsTests: XCTestCase
                 if variant < 3
                 {
                     var raw =           /* Unprocessed source value */
-                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values["Plenact.PlanPreferences.v1"] as? Data)) as? [String: Any])
+                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values[
+                            "Plenact.PlanPreferences.v1"] as? Data)) as? [String: Any])
 
-                    raw[variant == 0 ? "unknown" : "todayFocusItemCount"] = variant == 1 ? 13 : (variant == 2 ? true : "future") as Any
+                    raw[variant == 0 ? "unknown" : "todayFocusItemCount"] = variant == 1 ? 13 : (variant == 2 ? true :
+                        "future"
+                    ) as Any
                     values["Plenact.PlanPreferences.v1"] = try JSONSerialization.data(withJSONObject: raw)
                 }
                 else if variant < 5
                 {
                     var raw =           /* Unprocessed source value */
-                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values["Plenact.LocalProfile.v1"] as? Data)) as? [String: Any])
+                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values[
+                            "Plenact.LocalProfile.v1"] as? Data)) as? [String: Any])
 
                     if variant == 3
                     {
@@ -336,7 +362,8 @@ final class MigrationSettingsTests: XCTestCase
                 else
                 {
                     var pins =          /* Ordered pinned shortcuts */
-                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values["Plenact.TodayListShortcuts.v1"] as? Data)) as? [[String: Any]])
+                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values[
+                            "Plenact.TodayListShortcuts.v1"] as? Data)) as? [[String: Any]])
 
                     if variant == 5
                     {
@@ -352,13 +379,16 @@ final class MigrationSettingsTests: XCTestCase
             }) { backup, url in
 
                 let preview =           /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
 
                 XCTAssertNil(preview.blockedContentReason)
                 XCTAssertEqual(preview.settingsPreparedCount, 0)
                 XCTAssertEqual(preview.settingsReviewCount, 1)
                 XCTAssertEqual(preview.shortcutItemCount, 0)
-                XCTAssertNil(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?["SettingsPreview.json"])
+                XCTAssertNil(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?[
+                    "SettingsPreview.json"])
                 XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: backup.files),
                     try MigrationBackupReader.file("Preferences.plist", in: preview.files))
             }
@@ -374,10 +404,13 @@ final class MigrationSettingsTests: XCTestCase
         try fixture { backup, url in
 
             let preview  =                                              /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let settings = try document(preview)                        /* Workspace settings snapshot */
             let wrappers =                                              /* Package file wrappers       */
-                try XCTUnwrap(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?["Records"]?.fileWrappers)
+                try XCTUnwrap(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?[
+                    "Records"]?.fileWrappers)
             let records  =                                              /* Records being processed     */
                 try wrappers.sorted { $0.key < $1.key }.map { item in
                 try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(item.value.regularFileContents)) as? [String: Any])
@@ -440,7 +473,9 @@ final class MigrationSettingsTests: XCTestCase
             XCTAssertEqual(profile.id.uuidString.lowercased(), canonical["profile"]?["id"] as? String)
 
             let shortcuts =     /* Shortcuts comparison fixture */
-                try XCTUnwrap(adapter.shortcuts(records.first { $0["record_type"] as? String == "today_shortcuts" }))
+                try XCTUnwrap(adapter.shortcuts(records.first { $0["record_type"] as? String ==
+                    "today_shortcuts"
+                 }))
 
             XCTAssertEqual(shortcuts.count, 2)
             XCTAssertNotEqual(shortcuts[0].ownerID, shortcuts[1].ownerID)

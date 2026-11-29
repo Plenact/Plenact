@@ -42,9 +42,14 @@ struct PortableWorkspaceCandidate
 
         guard let assembly = try JSONSerialization.jsonObject(with: assemblyBytes) as? [String: Any],
               let export = assembly["workspace_export"] as? [String: Any],
-              Set(export.keys).subtracting(["local_card_deletions"]) == ["user_data_model_version", "payload_schema_version", "base_workspace", "workspace_appearance", "artwork_library"],
+              Set(export.keys).subtracting(["local_card_deletions"]) == ["user_data_model_version",
+                  "payload_schema_version",
+                  "base_workspace",
+                  "workspace_appearance",
+                  "artwork_library"],
               let base = export["base_workspace"] as? [String: Any], let planning = base["planning"] as? [String: Any],
-              let content = planning["content"] as? [String: Any], let workspace = planning["workspace_id"] as? String,
+              let content = planning["content"] as? [String: Any], let workspace = planning[
+                  "workspace_id"] as? String,
               let account = base["account"] as? [String: Any], let accountID = account["id"] as? String,
               let tombstones = base["tombstones"] as? [Any], tombstones.isEmpty else
         {
@@ -53,20 +58,38 @@ struct PortableWorkspaceCandidate
 
         let baseMany =                                                                                  /* Base many                        */
             ["profiles": "user_profile", "label_categories": "label_category", "labels": "label",
-            "artwork": "studio_artwork", "content_selections": "content_selection", "unavailable_references": "unavailable_reference"]
+            "artwork": "studio_artwork", "content_selections": "content_selection",
+                "unavailable_references":
+                "unavailable_reference"]
         let planningMany =                                                                              /* Planning many                    */
-            ["calendar_indexes": "calendar_index", "weeks": "calendar_week", "daily_plans": "daily_plan",
-            "weekly_reviews": "weekly_review", "periodic_reviews": "periodic_review", "templates": "planning_template",
-            "template_libraries": "template_library", "review_rhythms": "review_rhythm", "assets": "asset"]
+            ["calendar_indexes": "calendar_index", "weeks": "calendar_week", "daily_plans":
+                "daily_plan",
+            "weekly_reviews": "weekly_review", "periodic_reviews": "periodic_review", "templates":
+                "planning_template",
+            "template_libraries": "template_library", "review_rhythms": "review_rhythm", "assets":
+                "asset"]
         let contentMany =                                                                               /* Content many                     */
             ["collections": "collection", "lists": "list", "cards": "card"]
         let singletons  =                                                                               /* Workspace-wide record identities */
             ["account": "account", "workspace": "workspace", "user_preferences": "user_preferences",
-            "studio_settings": "studio_settings", "today_shortcuts": "today_shortcuts", "display_preferences": "workspace_display_preferences"]
+            "studio_settings": "studio_settings", "today_shortcuts": "today_shortcuts",
+                "display_preferences":
+                "workspace_display_preferences"]
 
-        guard Set(base.keys) == Set(baseMany.keys).union(singletons.keys).union(["user_data_model_version", "payload_schema_version", "planning", "tombstones"]),
-              Set(planning.keys) == Set(planningMany.keys).union(["user_data_model_version", "payload_schema_version", "workspace_id", "account_id", "content"]),
-              Set(content.keys) == Set(contentMany.keys).union(["user_data_model_version", "payload_schema_version", "workspace_id", "external_references"]) else
+        guard Set(base.keys) == Set(baseMany.keys).union(singletons.keys).union([
+            "user_data_model_version",
+            "payload_schema_version",
+            "planning",
+            "tombstones"]),
+              Set(planning.keys) == Set(planningMany.keys).union(["user_data_model_version",
+                  "payload_schema_version",
+                  "workspace_id",
+                  "account_id",
+                  "content"]),
+              Set(content.keys) == Set(contentMany.keys).union(["user_data_model_version",
+                  "payload_schema_version",
+                  "workspace_id",
+                  "external_references"]) else
         {
             throw PortableEditableContent.Failure.unsupported
         }
@@ -77,7 +100,8 @@ struct PortableWorkspaceCandidate
         {
             for (key, kind) in groups
             {
-                guard let items = object[key] as? [[String: Any]], items.allSatisfy({ $0["record_type"] as? String == kind }) else
+                guard let items = object[key] as? [[String: Any]], items.allSatisfy({ $0[
+                    "record_type"] as? String == kind }) else
                 {
                     throw PortableEditableContent.Failure.invalid
                 }
@@ -271,14 +295,16 @@ struct PortableWorkspaceCandidate
         let stores                 =                                                    /* Native persistence stores    */
             try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
         let aliases: [String: Any] =                                                    /* Local-to-portable identities */
-            ["format_version": 1, "workspace_id": workspaceID, "time_zone": timeZoneID, "numeric_ids": numericIDs]
+            ["format_version": 1, "workspace_id": workspaceID, "time_zone": timeZoneID,
+                "numeric_ids": numericIDs]
         let aliasesData            =                                                    /* Aliases data                 */
             try JSONSerialization.data(withJSONObject: aliases, options: .sortedKeys)
         let retained               =                                                    /* State retained for recovery  */
             root.appendingPathComponent("Library/Application Support/PlenactPortableRuntime", isDirectory: true)
 
         try FileManager.default.createDirectory(at: retained, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        for (name, data) in [("NativeStores.plist", stores), ("CanonicalPackage.bin", snapshot), ("IdentityAliases.json", aliasesData)]
+        for (name, data) in [("NativeStores.plist", stores), ("CanonicalPackage.bin", snapshot), (
+            "IdentityAliases.json", aliasesData)]
         {
             let target = retained.appendingPathComponent(name)          /* Target under consideration */
 

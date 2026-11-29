@@ -67,7 +67,10 @@ struct TodayPerspectiveSection: View
                 {
                     heading("Worth noticing", symbol: "leaf")
                     Text(
-                        "\(completed.count) \(completed.count == 1 ? "item is" : "items are") complete on today’s list."
+                        """
+                        \(completed.count) \(completed.count == 1 ? "item is" : "items are") \
+                        complete on today’s list.
+                        """
                     )
                     .font(.subheadline).foregroundStyle(.secondary)
                     ForEach(completed.prefix(2))
@@ -95,13 +98,22 @@ struct TodayPerspectiveSection: View
                 }
                 else if tomorrowItems.isEmpty
                 {
-                    Text("No unfinished items on tomorrow’s Day list. Leave room, or give something a place.")
+                    Text(
+                        """
+                        No unfinished items on tomorrow’s Day list. Leave room, or give something \
+                        a place.
+                        """
+                    )
                     .font(.subheadline).foregroundStyle(.secondary)
                 }
                 else
                 {
                     Text(
-                        "\(tomorrowItems.count) \(tomorrowItems.count == 1 ? "item has" : "items have") a place on tomorrow’s Day list."
+                        """
+                        \(tomorrowItems.count) \(
+                            tomorrowItems.count == 1 ? "item has" : "items have"
+                        ) a place on tomorrow’s Day list.
+                        """
                     )
                     .font(.subheadline).foregroundStyle(.secondary)
                     ForEach(tomorrowItems.prefix(2))

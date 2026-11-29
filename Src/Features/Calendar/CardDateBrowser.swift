@@ -356,7 +356,9 @@ struct TodayCalendarView: View
         }
 
         .buttonStyle(.plain)
-        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(cardCount) dated cards")
+        .accessibilityLabel(
+            "\(date.formatted(date: .complete, time: .omitted)), \(cardCount) dated cards"
+        )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

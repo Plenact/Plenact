@@ -73,7 +73,10 @@ enum PersonalListExample: String, CaseIterable, Identifiable
         case .inTheQueue:
                     "Things you got started with this week but weren’t able to finish yet."
         case .scheduled:
-                    "Something with an assigned date to complete. Add the date that applies to your plan."
+                    """
+                    Something with an assigned date to complete. Add the date that applies to your \
+                    plan.
+                    """
         case .shopping:
                     "Groceries, supplies, and purchases to consider."
         case .upForBrew:
@@ -103,15 +106,23 @@ enum PersonalListExample: String, CaseIterable, Identifiable
                 ("Prepare dinner", "Check what is already in the fridge before choosing a meal."),
                 ("Reply to a friend", "Send the message you have been meaning to write."),
                 ("Tidy the desk", "Put away loose papers and make room for the next task."),
-                ("Choose tomorrow's first step", "Write down one useful starting point, without planning every hour.")
+                ("Choose tomorrow's first step",
+                    "Write down one useful starting point, without planning every hour."
+                )
             ]
         case .inTheQueue:
             [
                 ("Review household accounts", "Gather recent statements and note any questions."),
                 ("Call the accountant", "Prepare a short list of questions before getting in touch."),
-                ("Research a software release", "Read the release notes and compatibility requirements."),
-                ("Update the coding project", "Choose a small change, run tests, and review the result."),
-                ("Book a vehicle service", "Check the maintenance record and compare available appointments."),
+                ("Research a software release",
+                    "Read the release notes and compatibility requirements."
+                ),
+                ("Update the coding project",
+                    "Choose a small change, run tests, and review the result."
+                ),
+                ("Book a vehicle service",
+                    "Check the maintenance record and compare available appointments."
+                ),
                 ("Sort the hallway cupboard", "Start with one shelf and set aside items to donate."),
                 ("Plan meals for the week", "Choose a few flexible meals and check pantry supplies."),
                 ("Return a borrowed book", "Arrange a convenient time with its owner.")
@@ -119,12 +130,20 @@ enum PersonalListExample: String, CaseIterable, Identifiable
         case .scheduled:
             [
                 ("Church this Sunday", "Confirm the service time and travel plan yourself."),
-                ("Prepare to file taxes", "Check applicable deadlines and gather the documents you need."),
-                ("Parents coming into town", "Confirm their travel details and discuss plans together."),
+                ("Prepare to file taxes",
+                    "Check applicable deadlines and gather the documents you need."
+                ),
+                ("Parents coming into town",
+                    "Confirm their travel details and discuss plans together."
+                ),
                 ("Dinner with friends", "Agree on a place, time, and any food preferences."),
-                ("Library workshop", "Check the organizer's current listing and registration details."),
+                ("Library workshop",
+                    "Check the organizer's current listing and registration details."
+                ),
                 ("Home maintenance visit", "Confirm access arrangements with the service provider."),
-                ("Birthday gathering", "Discuss the date and guest plans before making arrangements."),
+                ("Birthday gathering",
+                    "Discuss the date and guest plans before making arrangements."
+                ),
                 ("Community garden session", "Check the group's schedule and what to bring.")
             ]
         case .shopping:
@@ -132,7 +151,9 @@ enum PersonalListExample: String, CaseIterable, Identifiable
                 ("Fresh vegetables", "Choose seasonal vegetables for the meals you plan to cook."),
                 ("Fruit for the week", "Check what is already at home and buy a useful amount."),
                 ("Bread and oats", "Compare pantry supplies before adding quantities."),
-                ("Milk or a preferred alternative", "Choose the type and amount that suits your household."),
+                ("Milk or a preferred alternative",
+                    "Choose the type and amount that suits your household."
+                ),
                 ("Dish soap", "Check whether a refill is available."),
                 ("Light bulbs", "Confirm the fitting and brightness before buying."),
                 ("Charging cable", "Check connector compatibility and the length you need."),
@@ -140,27 +161,52 @@ enum PersonalListExample: String, CaseIterable, Identifiable
             ]
         case .upForBrew:
             [
-                ("Visit Grandma for her birthday", "Explore travel options and ask what she would enjoy."),
-                ("Explore a Tanzania trip", "Research seasons, costs, and official travel guidance before deciding."),
+                ("Visit Grandma for her birthday",
+                    "Explore travel options and ask what she would enjoy."
+                ),
+                ("Explore a Tanzania trip",
+                    "Research seasons, costs, and official travel guidance before deciding."
+                ),
                 ("Plan time together as a couple", "Talk about activities you would both enjoy."),
-                ("Try a new hobby", "Browse a few possibilities without committing to equipment yet."),
-                ("Start a small herb garden", "Consider sunlight, space, and a few easy-to-use herbs."),
-                ("Build a personal coding tool", "Capture the problem it could solve and a small first experiment."),
-                ("Host a neighborhood meal", "Explore interest, venue options, and a manageable format."),
-                ("Learn a new language", "Think about why it interests you and sample an introductory resource.")
+                ("Try a new hobby",
+                    "Browse a few possibilities without committing to equipment yet."
+                ),
+                ("Start a small herb garden",
+                    "Consider sunlight, space, and a few easy-to-use herbs."
+                ),
+                ("Build a personal coding tool",
+                    "Capture the problem it could solve and a small first experiment."
+                ),
+                ("Host a neighborhood meal",
+                    "Explore interest, venue options, and a manageable format."
+                ),
+                ("Learn a new language",
+                    "Think about why it interests you and sample an introductory resource."
+                )
             ]
         case .miscellaneous:
             [
                 ("A friend's favorite band", "Synthetic reference: Derek enjoys Incubus."),
-                ("Museum showtimes", "Keep the official listing link here and check it before a visit."),
+                ("Museum showtimes",
+                    "Keep the official listing link here and check it before a visit."
+                ),
                 (
                                         "Conversation notes from a walk",
-                                        "Example reflection: we talked about gardens and possible weekend plans."
+                                        """
+                                        Example reflection: we talked about gardens and possible \
+                                        weekend plans.
+                                        """
                 ),
-                ("A book recommendation", "Synthetic reference: a friend suggested exploring a local history book."),
-                ("A meal worth making again", "Example: roasted vegetables with rice; add your own recipe details."),
+                ("A book recommendation",
+                    "Synthetic reference: a friend suggested exploring a local history book."
+                ),
+                ("A meal worth making again",
+                    "Example: roasted vegetables with rice; add your own recipe details."
+                ),
                 ("Gift ideas", "Keep possibilities here and check preferences before purchasing."),
-                ("Project reference links", "Collect documentation links and explain why each is useful."),
+                ("Project reference links",
+                    "Collect documentation links and explain why each is useful."
+                ),
                 ("A thought to revisit", "Example: make more room for unhurried afternoons.")
             ]
         }
@@ -282,7 +328,10 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         case .travel:
                     "Dream destinations, research notes, preparations, and memories."
         case .life:
-                        "A rich 12-list board for exploring Normal, Panoramic, and Gallery views. Its busiest lists contain 30, 28, and 26 items."
+                        """
+                        A rich 12-list board for exploring Normal, Panoramic, and Gallery views. \
+                        Its busiest lists contain 30, 28, and 26 items.
+                        """
         }
     }
 
@@ -291,61 +340,89 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         let garden: (String, CoverCategory, [String]) = (       /* Garden operation value */
                         "Garden", .nature,
                         [
-                                            "Plan the herb bed", "Choose pollinator flowers", "Check the soil", "Water the seedlings",
-                                            "Prepare a compost corner", "Sketch a garden path", "Harvest something fresh", "Record what is growing"
+                                            "Plan the herb bed", "Choose pollinator flowers",
+                                                "Check the soil",
+                                                "Water the seedlings",
+                                            "Prepare a compost corner", "Sketch a garden path",
+                                                "Harvest something fresh",
+                                                "Record what is growing"
                         ]
         )
         let home: (String, CoverCategory, [String]) = (         /* Home operation value */
                         "Home", .home,
                         [
-                                            "Refresh the reading corner", "Organize the entryway", "Measure the desk space", "Choose a warm lamp",
-                                            "Clear the kitchen counter", "Make room for plants", "Repair the loose shelf",
+                                            "Refresh the reading corner", "Organize the entryway",
+                                                "Measure the desk space",
+                                                "Choose a warm lamp",
+                                            "Clear the kitchen counter", "Make room for plants",
+                                                "Repair the loose shelf",
                                             "Capture room inspiration"
                         ]
         )
         let travel: (String, CoverCategory, [String]) = (       /* Travel operation value */
                         "Travel", .travel,
                         [
-                                            "Choose a dream destination", "Explore a walking route", "Compare places to stay",
-                                            "Plan a quiet weekend", "Prepare the packing list", "Collect local discoveries", "Map a scenic stop",
+                                            "Choose a dream destination", "Explore a walking route",
+                                                "Compare places to stay",
+                                            "Plan a quiet weekend", "Prepare the packing list",
+                                                "Collect local discoveries",
+                                                "Map a scenic stop",
                                             "Write a travel memory"
                         ]
         )
         let food: (String, CoverCategory, [String]) = (         /* Food operation value */
                         "Kitchen", .food,
                         [
-                                            "Save a seasonal recipe", "Plan a simple dinner", "Prepare a market list", "Try a new breakfast",
-                                            "Share a meal", "Stock the pantry", "Bake something comforting", "Record a favorite flavor"
+                                            "Save a seasonal recipe", "Plan a simple dinner",
+                                                "Prepare a market list",
+                                                "Try a new breakfast",
+                                            "Share a meal", "Stock the pantry",
+                                                "Bake something comforting",
+                                                "Record a favorite flavor"
                         ]
         )
         let learning: (String, CoverCategory, [String]) = (     /* Learning operation value */
                         "Learning", .work,
                         [
-                                            "Choose a useful book", "Explore a new skill", "Collect one reference", "Make a study plan",
-                                            "Practice for twenty minutes", "Organize research notes", "Write down a discovery",
+                                            "Choose a useful book", "Explore a new skill",
+                                                "Collect one reference",
+                                                "Make a study plan",
+                                            "Practice for twenty minutes", "Organize research notes",
+                                                "Write down a discovery",
                                             "Review the next step"
                         ]
         )
         let health: (String, CoverCategory, [String]) = (       /* Health operation value */
                         "Wellbeing", .health,
                         [
-                                            "Take a morning walk", "Prepare for a stretch", "Plan an outdoor break", "Choose a gentle workout",
-                                            "Make time to recharge", "Reflect on energy", "Build a small routine", "Celebrate steady progress"
+                                            "Take a morning walk", "Prepare for a stretch",
+                                                "Plan an outdoor break",
+                                                "Choose a gentle workout",
+                                            "Make time to recharge", "Reflect on energy",
+                                                "Build a small routine",
+                                                "Celebrate steady progress"
                         ]
         )
         let creative: (String, CoverCategory, [String]) = (     /* Creative operation value */
                         "Creative projects", .creativity,
                         [
-                                            "Collect a color palette", "Sketch a small idea", "Capture a photograph", "Write a short story",
-                                            "Make a handmade gift", "Try a creative experiment", "Share a work in progress",
+                                            "Collect a color palette", "Sketch a small idea",
+                                                "Capture a photograph",
+                                                "Write a short story",
+                                            "Make a handmade gift", "Try a creative experiment",
+                                                "Share a work in progress",
                                             "Keep an inspiration note"
                         ]
         )
         let rest: (String, CoverCategory, [String]) = (         /* Rest operation value */
                         "Reflection", .rest,
                         [
-                                            "Notice a small win", "Write a gratitude note", "Make space for quiet", "Reflect on the week",
-                                            "Record a meaningful moment", "Choose what to carry forward", "Let an idea rest",
+                                            "Notice a small win", "Write a gratitude note",
+                                                "Make space for quiet",
+                                                "Reflect on the week",
+                                            "Record a meaningful moment",
+                                                "Choose what to carry forward",
+                                                "Let an idea rest",
                                             "Plan an unhurried evening"
                         ]
         )
@@ -374,7 +451,9 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
                 (
                                         "Family and friends", .creativity,
                                         [
-                                                                    "Plan a birthday visit", "Write a thoughtful message", "Arrange a shared meal",
+                                                                    "Plan a birthday visit",
+                                                "Write a thoughtful message",
+                                                "Arrange a shared meal",
                                                                     "Make a memory together"
                                         ]
                 ),
@@ -454,11 +533,19 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
                 let action = topic.2 [(index - 1) % topic.2.count]      /* Requested user operation       */
                 let prefix =                                            /* Leading lookup or display text */
                 index > topic.2.count
-                ? ["Review: ", "Explore: ", "Reflect: "] [((index - 1) / topic.2.count - 1) % 3] : ""
+                ? ["Review: ", "Explore: ", "Reflect: "] [((index - 1) / topic.2.count - 1) % 3] :
+                    ""
                 var card = KanbanCard(                                                  /* Card under consideration */
                     id: id, word: prefix + action, listTitle: topic.0, checklists: [],
                     descriptionOverride:
-                                                        "An example for your \(topic.0.lowercased()) workspace. Make this idea your own.\n\nNotice what interests you, collect the context, and choose one useful next step.",
+                                                        """
+                                                        An example for your \
+                                                        \(topic.0.lowercased()) workspace. Make \
+                                                        this idea your own.
+
+                                                        Notice what interests you, collect the \
+                                                        context, and choose one useful next step.
+                                                        """,
                     subtitleOverride: "A small step with room to grow", createdAt: now,
                     appearance: ItemAppearance(
                         accent: accents[(listIndex + index) % accents.count], icon: index % 2 == 0 ? .notes : .project))
@@ -517,7 +604,8 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
                     let detail = KanbanChecklistActionDetail(                           /* Owned action detail */
                         description: "Prepare the context before taking this step.",
                         checklists: [
-                            KanbanChecklist(title: "Prepare", items: ["Gather a reference", "Choose the next step"])
+                            KanbanChecklist(title: "Prepare", items: ["Gather a reference",
+                                "Choose the next step"])
                         ],
                         comments: [
                             KanbanComment(
@@ -532,7 +620,9 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
                                 KanbanChecklistItem(title: "Prepare the details", content: .actionDetail(detail)),
                                 KanbanChecklistItem(
                                     title: "Explore a reference",
-                                    content: .webLink(URL(string: "https://en.wikipedia.org/wiki/Gardening")!))
+                                    content: .webLink(URL(string:
+                                        "https://en.wikipedia.org/wiki/Gardening"
+                                    )!))
                             ])
                     ]
                     card.comments = [
@@ -594,7 +684,8 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
 
         var archived = KanbanCard(                                                                      /* Archived records or state */
             id: nextID, word: "An earlier idea kept for reference", listTitle: board.lists[0].title,
-            checklists: [], descriptionOverride: "This example demonstrates restoring an archived card.", createdAt: now
+            checklists: [], descriptionOverride:
+                "This example demonstrates restoring an archived card.", createdAt: now
         )
 
         archived.labelIDs = ["leisure-hobby"]
@@ -670,13 +761,19 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
             [
                 ("Make room for today", "A heading for your day.", .title),
                 (
-                                        "A little inspiration", "Replace this picture with something that sets the tone for your day.",
+                                        "A little inspiration",
+                                            """
+                                            Replace this picture with something that sets the tone \
+                                            for your day.
+                                            """,
                                         .picture
                 ),
-                ("A little space, a clear intention, and one useful next step.", "Set the tone for your day.", .text),
+                ("A little space, a clear intention, and one useful next step.",
+                    "Set the tone for your day.", .text),
                 ("Take action", "Your next steps.", .divider),
                 ("What matters today?", "Write one thing you want to make room for today.", .note),
-                ("Choose your first small step", "Make it something you can begin without extra preparation.", .card),
+                ("Choose your first small step",
+                    "Make it something you can begin without extra preparation.", .card),
                 ("Make time for a pause", "Choose a moment to rest, walk, or reconnect.", .card),
                 ("Reflect", "A place to look back.", .divider),
                 ("What went well?", "Capture a small win or a moment you enjoyed.", .note),
@@ -687,13 +784,18 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
                 ("Something worth exploring", "A heading for your idea.", .title),
                 ("Gather inspiration", "Replace this picture with an image that sparks your idea.", .picture),
                 (
-                                        "Follow your curiosity before deciding what this idea should become.",
+                                        """
+                                        Follow your curiosity before deciding what this idea \
+                                        should become.
+                                        """,
                                         "A little context for your exploration.", .text
                 ),
                 ("Explore", "Questions and experiments.", .divider),
                 ("The idea in a sentence", "What could this be, and why does it interest you?", .note),
-                ("Find one useful reference", "Collect a source, example, or conversation that could help.", .card),
-                ("Try a small experiment", "Choose a quick way to learn something before committing.", .card),
+                ("Find one useful reference",
+                    "Collect a source, example, or conversation that could help.", .card),
+                ("Try a small experiment",
+                    "Choose a quick way to learn something before committing.", .card),
                 ("Keep learning", "Your discoveries and open questions.", .divider),
                 ("Questions to revisit", "What are you curious or uncertain about?", .note),
                 ("What did you discover?", "Keep the parts worth exploring further.", .note)
@@ -702,14 +804,22 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
             [
                 ("Computer Desk", "A heading for your project workspace.", .title),
                 (
-                                        "Picture the outcome", "Replace this picture with a sketch, reference, or vision for your project.",
+                                        "Picture the outcome",
+                                            """
+                                            Replace this picture with a sketch, reference, or \
+                                            vision for your project.
+                                            """,
                                         .picture
                 ),
-                ("Clean office up so we can start the project", "A little context before taking action.", .text),
+                ("Clean office up so we can start the project",
+                    "A little context before taking action.", .text),
                 ("First steps", "Turn your plan into action.", .divider),
-                ("What does success look like?", "Describe the result, who it helps, and what is in scope.", .note),
-                ("Gather what you need", "Identify the resources, references, or people that will help.", .card),
-                ("Complete the first milestone", "Define one small result you can finish and review.", .card),
+                ("What does success look like?",
+                    "Describe the result, who it helps, and what is in scope.", .note),
+                ("Gather what you need",
+                    "Identify the resources, references, or people that will help.", .card),
+                ("Complete the first milestone",
+                    "Define one small result you can finish and review.", .card),
                 ("Project context", "Keep useful details together.", .divider),
                 ("Decisions and references", "Record choices and links with a little context.", .note),
                 ("Progress and next steps", "Capture what changed and where to go next.", .note)

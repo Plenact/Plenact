@@ -77,7 +77,9 @@ struct PortableTestWorkspace
             try Data(contentsOf: folder.appendingPathComponent("snapshot.bin"))
 
         guard bytes.count <= LegacyWorkspaceExport.maximumBytes,
-              let receipt = try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appendingPathComponent("receipt.json"))) as? [String: Any],
+              let receipt = try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appendingPathComponent(
+                  "receipt.json"
+              ))) as? [String: Any],
               Set(receipt.keys) == ["format_version", "sha256"], receipt["format_version"] as? Int == 1,
               receipt["sha256"] as? String == MigrationBackupReader.digest(bytes),
               let files = FileWrapper(serializedRepresentation: bytes) else
@@ -174,7 +176,9 @@ struct PortableTestWorkspace
         let next: [String: Any] =       /* Candidate next state */
             ["format_version": 1, "active": id, "undo": previous["active"] ?? NSNull(), "can_undo": true]
 
-        try JSONSerialization.data(withJSONObject: next, options: .sortedKeys).write(to: root.appendingPathComponent("state.json"), options: .atomic)
+        try JSONSerialization.data(withJSONObject: next, options: .sortedKeys).write(to: root.appendingPathComponent(
+            "state.json"
+        ), options: .atomic)
 
         committed = true
 
@@ -206,7 +210,9 @@ struct PortableTestWorkspace
             ["format_version": 1, "active": current["undo"] ?? NSNull(),
             "undo": current["active"] ?? NSNull(), "can_undo": true]
 
-        try JSONSerialization.data(withJSONObject: next, options: .sortedKeys).write(to: root.appendingPathComponent("state.json"), options: .atomic)
+        try JSONSerialization.data(withJSONObject: next, options: .sortedKeys).write(to: root.appendingPathComponent(
+            "state.json"
+        ), options: .atomic)
         return previous
         #else
         throw PortablePackageReview.Failure.invalid

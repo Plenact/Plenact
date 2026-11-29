@@ -95,13 +95,19 @@ struct PlenactBoardDocument: Codable, Equatable
         {
             guard !list.isArchived else
             {
-                return "Archived lists are stored locally and cannot be published to the shared Board."
+                return
+                    """
+                    Archived lists are stored locally and cannot be published to the shared Board.
+                    """
             }
 
 
             guard list.archivedCards.isEmpty else
             {
-                return "Archived cards are stored locally and cannot be published to the shared Board."
+                return
+                    """
+                    Archived cards are stored locally and cannot be published to the shared Board.
+                    """
             }
 
 
@@ -122,7 +128,11 @@ struct PlenactBoardDocument: Codable, Equatable
                 card.listTitle == list.title
                 else
                 {
-                    return "Each Board card needs a unique nonnegative ID, title, and matching list title."
+                    return
+                        """
+                        Each Board card needs a unique nonnegative ID, title, and matching list \
+                        title.
+                        """
                 }
 
 

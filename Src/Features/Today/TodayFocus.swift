@@ -372,7 +372,9 @@ struct TodayFocusSection: View
     private var filterLabel: String?    /* Filter label */
     {
         let selected = [        /* Current selection */
-            (includesUpNext, "Up Next"), (includesImportant, "Important"), (includesBookmarked, "Bookmarked")
+            (includesUpNext, "Up Next"), (includesImportant, "Important"), (includesBookmarked,
+                "Bookmarked"
+            )
         ]
         .filter
         {
@@ -552,7 +554,9 @@ struct TodayFocusSection: View
                 {
                     if beginsGroup(entry)
                     {
-                        Text(entry.heading ?? (entry.sectionID == nil ? "Before first section" : "Untitled section"))
+                        Text(entry.heading ?? (entry.sectionID == nil ? "Before first section" :
+                            "Untitled section"
+                        ))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -574,7 +578,13 @@ struct TodayFocusSection: View
                         }
 
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Mark \(card.word) \(card.isTitleChecked ? "incomplete" : "complete")")
+                        .accessibilityLabel(
+                            """
+                            Mark \(card.word) \(
+                                card.isTitleChecked ? "incomplete" : "complete"
+                            )
+                            """
+                        )
                         .accessibilityValue(card.isTitleChecked ? "Completed" : "Not completed")
                         .accessibilityIdentifier("today.focus.completion.\(card.id)")
                         .disabled(card.isEditingLocked)
@@ -629,7 +639,9 @@ struct TodayFocusSection: View
                                                 onRemoveBookmark(card.id)
                                             })
                                             .accessibilityLabel("Remove bookmark from \(card.word)")
-                                            .accessibilityIdentifier("today.focus.bookmark.\(card.id)")
+                                            .accessibilityIdentifier(
+                                                "today.focus.bookmark.\(card.id)"
+                                            )
                                         }
 
                                         ImportantItemIndicator(cardID: card.id)

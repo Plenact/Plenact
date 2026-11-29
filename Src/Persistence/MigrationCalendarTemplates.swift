@@ -94,7 +94,9 @@ enum MigrationCalendarTemplates
             let zoneContext =                                                           /* Zone context                    */
                 MigrationContentValues(journal: context.journal, timeZoneID: originalTimeZoneID, mediaDigests: [:])
 
-            _ = try MigrationContentDates.convert(1_600_000_000, kind: "date", context: zoneContext, path: "calendar-zone")
+            _ = try MigrationContentDates.convert(1_600_000_000, kind: "date", context: zoneContext, path:
+                "calendar-zone"
+            )
 
             let raw =                                                           /* Unprocessed source value */
                 try JSONSerialization.jsonObject(with: data) as! [String: Any]
@@ -106,7 +108,9 @@ enum MigrationCalendarTemplates
 
                 guard links.count % 2 == 0, Set(keys).count == keys.count else
                 {
-                    throw MigrationContentValues.Failure.invalid("calendar_duplicate_checklist_mapping")
+                    throw MigrationContentValues.Failure.invalid(
+                        "calendar_duplicate_checklist_mapping"
+                    )
                 }
             }
 
@@ -182,7 +186,9 @@ enum MigrationCalendarTemplates
             }
 
             let index =         /* Element position */
-                try context.id("calendar_index", owner: "workspace_metadata", legacy: "Plenact.CalendarWeeks.v1")
+                try context.id("calendar_index", owner: "workspace_metadata", legacy:
+                    "Plenact.CalendarWeeks.v1"
+                )
 
             records.append(context.document("calendar_index", id: index, payload: [
                 "source_store_version": source.version, "first_weekday": source.firstWeekday,
@@ -226,7 +232,9 @@ enum MigrationCalendarTemplates
                 let zoneContext =       /* Zone context */
                     MigrationContentValues(journal: context.journal, timeZoneID: template.timeZoneID, mediaDigests: [:])
 
-                _ = try MigrationContentDates.convert(1_600_000_000, kind: "date", context: zoneContext, path: "template-zone")
+                _ = try MigrationContentDates.convert(1_600_000_000, kind: "date", context: zoneContext, path:
+                    "template-zone"
+                )
 
                 let id =        /* Portable record identity */
                     try context.id("planning_template", owner: "planning_templates", legacy: template.id.uuidString.lowercased())
@@ -247,7 +255,8 @@ enum MigrationCalendarTemplates
                 {
                     var mapped: [String: Any] = [:]     /* Value after identity translation */
 
-                    for (key, originals) in [("important", source.important), ("bookmarked", source.bookmarked), ("all_day", source.allDay)]
+                    for (key, originals) in [("important", source.important), ("bookmarked", source.bookmarked), (
+                        "all_day", source.allDay)]
                     {
                         var targets: [String] = []      /* Resolved operation targets */
 
@@ -255,7 +264,9 @@ enum MigrationCalendarTemplates
                         {
                             guard let target = context.cardTargets[scope + ":" + String(original)] else
                             {
-                                throw MigrationContentValues.Failure.invalid("template_focus_mapping")
+                                throw MigrationContentValues.Failure.invalid(
+                                    "template_focus_mapping"
+                                )
                             }
                             targets.append(target)
                         }
@@ -285,7 +296,9 @@ enum MigrationCalendarTemplates
             }
 
             let id =    /* Portable record identity */
-                try context.id("template_library", owner: "workspace_metadata", legacy: "Plenact.PlanningTemplates.v1")
+                try context.id("template_library", owner: "workspace_metadata", legacy:
+                    "Plenact.PlanningTemplates.v1"
+                )
 
             records.append(context.document("template_library", id: id, payload: [
                 "source_store_version": library.version, "template_ids": library.templates.map { ids[$0.id]! },

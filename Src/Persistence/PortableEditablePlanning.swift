@@ -33,11 +33,13 @@ extension PortableEditableContent
     {
         var raw =                                                                               /* Unprocessed source value */
             try mapped(value, fields: ["source_collection_id": "ownerID", "card_id": "cardID",
-            "title": "title", "source_location": "location", "source_created_at_utc": "sourceCreatedAt"])
+            "title": "title", "source_location": "location", "source_created_at_utc":
+                "sourceCreatedAt"])
 
         guard let owner = value["source_collection_id"] as? String, UUID(uuidString: owner) != nil,
               records.contains(where: { record in
-                  if record["id"] as? String == owner && record["record_type"] as? String == "collection"
+                  if record["id"] as? String == owner && record["record_type"] as? String ==
+                      "collection"
                   {
                       return true
                   }
@@ -51,10 +53,15 @@ extension PortableEditableContent
             throw Failure.invalid
         }
         if let cardID = value["card_id"] as? String,
-           let card = records.first(where: { $0["id"] as? String == cardID && $0["record_type"] as? String == "card" })
+           let card = records.first(where: { $0["id"] as? String == cardID && $0["record_type"] as? String ==
+               "card"
+            })
         {
             guard let body = card["payload"] as? [String: Any], let listID = body["list_id"] as? String,
-                  let list = records.first(where: { $0["id"] as? String == listID && $0["record_type"] as? String == "list" }),
+                  let list = records.first(where: { $0["id"] as? String == listID && $0[
+                      "record_type"] as? String ==
+                      "list"
+                   }),
                   (list["payload"] as? [String: Any])?["collection_id"] as? String == owner,
                   body["source_created_at_utc"] as? String == value["source_created_at_utc"] as? String else
             {
@@ -127,7 +134,10 @@ extension PortableEditableContent
             }
             else
             {
-                guard Set(action.keys) == ["kind"], ["keep", "keep_tomorrow", "table", "complete", "archive", "queue", "tomorrow"].contains(kind) else
+                guard Set(action.keys) == ["kind"], ["keep", "keep_tomorrow", "table", "complete",
+                    "archive",
+                    "queue",
+                    "tomorrow"].contains(kind) else
                 {
                     throw Failure.unsupported
                 }
@@ -175,7 +185,8 @@ extension PortableEditableContent
             }
 
         var raw =       /* Unprocessed source value */
-            try mapped(value, fields: ["focus": "focus", "changed": "changed", "saved_at_utc": "savedAt"])
+            try mapped(value, fields: ["focus": "focus", "changed": "changed", "saved_at_utc":
+                "savedAt"])
 
         raw["focus"] = try optionalPriority(value["focus"])
         raw["savedAt"] = try timestamp(value["saved_at_utc"])
@@ -201,9 +212,16 @@ extension PortableEditableContent
         return try array(value).map { item -> [String: Any] in
 
             var raw =           /* Unprocessed source value */
-                try mapped(item, fields: ["id": "id", "saved_at_utc": "savedAt", "changed": "changed", "focus": "focus",
-                "intention": "intention", "constraints": "constraints", "concerns": "concerns", "priorities": "priorities",
-                "legacy": "legacy", "mood": "mood", "completed_tasks": "completedTasks", "total_tasks": "totalTasks",
+                try mapped(item, fields: ["id": "id", "saved_at_utc": "savedAt", "changed":
+                    "changed",
+                    "focus":
+                    "focus",
+                "intention": "intention", "constraints": "constraints", "concerns": "concerns",
+                    "priorities":
+                    "priorities",
+                "legacy": "legacy", "mood": "mood", "completed_tasks": "completedTasks",
+                    "total_tasks":
+                    "totalTasks",
                 "notes": "notes", "unavailable": "unavailable"])
 
             guard let id = item["id"] as? String, !id.isEmpty, seen.insert(id).inserted else
@@ -256,8 +274,11 @@ extension PortableEditableContent
             }
 
         var raw =       /* Unprocessed source value */
-            try mapped(value, fields: ["step": "step", "completed_at_utc": "completedAt", "helped": "helped",
-            "difficult": "difficult", "tomorrow": "tomorrow", "decisions": "decisions", "achievements": "achievements"])
+            try mapped(value, fields: ["step": "step", "completed_at_utc": "completedAt", "helped":
+                "helped",
+            "difficult": "difficult", "tomorrow": "tomorrow", "decisions": "decisions",
+                "achievements":
+                "achievements"])
 
         guard let step = value["step"] as? Int, (0...2).contains(step) else
             {
@@ -284,11 +305,17 @@ extension PortableEditableContent
         return try array(value).map { item in
 
             var raw =           /* Unprocessed source value */
-                try mapped(item, fields: ["id": "id", "title": "title", "status": "status", "progress": "progress", "next_step": "nextStep"])
+                try mapped(item, fields: ["id": "id", "title": "title", "status": "status",
+                    "progress":
+                    "progress",
+                    "next_step":
+                    "nextStep"])
 
             guard let id = item["id"] as? String, UUID(uuidString: id) != nil, seen.insert(id).inserted,
                   let token = item["status"] as? String,
-                  let status = ["active": "Active", "achieved": "Achieved", "paused": "Paused", "released": "Let go"][token] else
+                  let status = ["active": "Active", "achieved": "Achieved", "paused": "Paused",
+                      "released":
+                      "Let go"][token] else
             {
                 throw Failure.invalid
             }
@@ -310,8 +337,11 @@ extension PortableEditableContent
         var weekly: [String: Any]   = [:]       /* Weekly review state        */
         var periodic: [String: Any] = [:]       /* Periodic review state      */
         let reflections             =           /* Saved planning reflections */
-            ["step": "step", "highlights": "highlights", "learned": "learned", "direction": "direction",
-            "risks": "risks", "priorities": "priorities", "updated_at_utc": "updatedAt", "completed_at_utc": "completedAt"]
+            ["step": "step", "highlights": "highlights", "learned": "learned", "direction":
+                "direction",
+            "risks": "risks", "priorities": "priorities", "updated_at_utc": "updatedAt",
+                "completed_at_utc":
+                "completedAt"]
 
         for document in records
         {
@@ -327,9 +357,15 @@ extension PortableEditableContent
             if kind == "daily_plan"
             {
                 var raw =       /* Unprocessed source value */
-                    try mapped(payload, fields: ["date": "id", "time_zone": "timeZoneID", "intention": "intention",
-                    "constraints": "constraints", "concerns": "concerns", "priorities": "priorities", "updated_at_utc": "updatedAt",
-                    "vision_completed_at_utc": "visionCompletedAt", "vision_step": "visionStep", "check_in": "checkIn",
+                    try mapped(payload, fields: ["date": "id", "time_zone": "timeZoneID",
+                        "intention":
+                        "intention",
+                    "constraints": "constraints", "concerns": "concerns", "priorities": "priorities",
+                        "updated_at_utc":
+                        "updatedAt",
+                    "vision_completed_at_utc": "visionCompletedAt", "vision_step": "visionStep",
+                        "check_in":
+                        "checkIn",
                     "check_ins": "checkIns", "evening_review": "eveningReview"])
 
                 guard let date = payload["date"] as? String, daily[date] == nil,
@@ -356,9 +392,13 @@ extension PortableEditableContent
             else
             {
                 let extra = kind == "weekly_review"                                                     /* Extra operation value    */
-                    ? ["source_review_key": "id", "start_date": "startKey", "time_zone": "timeZoneID", "first_weekday": "firstWeekday",
+                    ? ["source_review_key": "id", "start_date": "startKey", "time_zone":
+                        "timeZoneID",
+                        "first_weekday":
+                        "firstWeekday",
                        "constraints": "constraints", "decisions": "decisions"]
-                    : ["title": "title", "start_date": "startKey", "end_date": "endKey", "time_zone": "timeZoneID",
+                    : ["title": "title", "start_date": "startKey", "end_date": "endKey", "time_zone":
+                        "timeZoneID",
                        "starting_objectives": "startingObjectives", "objectives": "objectives"]
                 var raw =                                                                               /* Unprocessed source value */
                     try mapped(payload, fields: reflections.merging(extra) { _, latest in latest })
@@ -376,7 +416,8 @@ extension PortableEditableContent
 
                 if kind == "weekly_review"
                 {
-                    guard let key = payload["source_review_key"] as? String, let weekday = payload["first_weekday"] as? Int,
+                    guard let key = payload["source_review_key"] as? String, let weekday = payload[
+                        "first_weekday"] as? Int,
                           (1...7).contains(weekday), key == start + "|" + zone + "|" + String(weekday), weekly[key] == nil else
             {
                 throw Failure.invalid
@@ -387,7 +428,8 @@ extension PortableEditableContent
                 }
                 else
                 {
-                    guard let id = document["id"] as? String, let uuid = UUID(uuidString: id), let end = payload["end_date"] as? String,
+                    guard let id = document["id"] as? String, let uuid = UUID(uuidString: id), let end = payload[
+                        "end_date"] as? String,
                           start <= end, periodic[uuid.uuidString] == nil else
             {
                 throw Failure.invalid
@@ -414,7 +456,8 @@ extension PortableEditableContent
 
         if let document = rhythms.first
         {
-            guard let payload = document["payload"] as? [String: Any], let daily = payload["daily_minutes"] as? Int,
+            guard let payload = document["payload"] as? [String: Any], let daily = payload[
+                "daily_minutes"] as? Int,
                   let weekly = payload["weekly_minutes"] as? Int, let day = payload["weekly_weekday"] as? Int,
                   (0..<1440).contains(daily), (0..<1440).contains(weekly), (1...7).contains(day) else
             {
@@ -422,16 +465,26 @@ extension PortableEditableContent
             }
 
             let raw =           /* Unprocessed source value */
-                try mapped(payload, fields: ["daily_invitations": "dailyInvitations", "weekly_invitations": "weeklyInvitations",
-                "daily_minutes": "dailyMinutes", "weekly_minutes": "weeklyMinutes", "weekly_weekday": "weeklyWeekday",
-                "daily_notifications": "dailyNotifications", "weekly_notifications": "weeklyNotifications"])
+                try mapped(payload, fields: ["daily_invitations": "dailyInvitations",
+                    "weekly_invitations":
+                    "weeklyInvitations",
+                "daily_minutes": "dailyMinutes", "weekly_minutes": "weeklyMinutes", "weekly_weekday":
+                    "weeklyWeekday",
+                "daily_notifications": "dailyNotifications", "weekly_notifications":
+                    "weeklyNotifications"])
 
             rhythm = try JSONDecoder().decode(ReviewRhythmPreferences.self, from: JSONSerialization.data(withJSONObject: raw))
         }
         return PortablePlanningDocuments(
-            daily: try JSONDecoder().decode(DailyPlanStore.Document.self, from: JSONSerialization.data(withJSONObject: ["version": 1, "plans": daily])),
-            weekly: try JSONDecoder().decode(WeeklyReviewStore.Document.self, from: JSONSerialization.data(withJSONObject: ["version": 1, "records": weekly])),
-            periodic: try JSONDecoder().decode(PeriodicReviewStore.Document.self, from: JSONSerialization.data(withJSONObject: ["version": 1, "records": periodic])),
+            daily: try JSONDecoder().decode(DailyPlanStore.Document.self, from: JSONSerialization.data(withJSONObject: [
+                "version": 1,
+                "plans": daily])),
+            weekly: try JSONDecoder().decode(WeeklyReviewStore.Document.self, from: JSONSerialization.data(withJSONObject: [
+                "version": 1,
+                "records": weekly])),
+            periodic: try JSONDecoder().decode(PeriodicReviewStore.Document.self, from: JSONSerialization.data(withJSONObject: [
+                "version": 1,
+                "records": periodic])),
             rhythm: rhythm)
     }
 }

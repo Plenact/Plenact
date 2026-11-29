@@ -248,7 +248,8 @@ enum LibraryPlateSelection
                         rank = 1;
 
                         reason =
-                        card.dueDateKind.includesTime ? "Due at " + CardDateKind.time.label(for: due) : "Due today"
+                        card.dueDateKind.includesTime ? "Due at " + CardDateKind.time.label(for: due) :
+                            "Due today"
                     }
                     else if let due, due < horizon
                     {
@@ -443,7 +444,9 @@ struct LibraryLabelMatchesView: View
                     {
                         HStack(spacing: 12)
                         {
-                            Image(systemName: result.card.presentation == .note ? "note.text" : "rectangle")
+                            Image(systemName: result.card.presentation == .note ? "note.text" :
+                                "rectangle"
+                            )
                             .foregroundStyle(label.color.color)
                             VStack(alignment: .leading, spacing: 4)
                             {

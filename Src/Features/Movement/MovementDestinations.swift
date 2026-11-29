@@ -297,7 +297,12 @@ struct SectionMoveSheet: View
                         Toggle("Shift dates to destination day", isOn: $shiftDates)
                         Text(
                             shiftDates
-                            ? "Dated items move by the same number of days. Time-only schedules keep their clock times. From a general list, the earliest dated item anchors the shift."
+                            ?
+                                """
+                                Dated items move by the same number of days. Time-only schedules \
+                                keep their clock times. From a general list, the earliest dated \
+                                item anchors the shift.
+                                """
                             : "Keep all existing dates and times."
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -306,7 +311,12 @@ struct SectionMoveSheet: View
 
                 Section
                 {
-                    Text("An Undo action remains available after moving, including when you navigate to another view.")
+                    Text(
+                        """
+                        An Undo action remains available after moving, including when you navigate \
+                        to another view.
+                        """
+                    )
                     .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -526,7 +536,9 @@ struct CardDestinationMenu: View
                 }
                 else
                 {
-                    Label("Move \(card.displayFormat.title.lowercased())", systemImage: "arrowshape.turn.up.right")
+                    Label("Move \(card.displayFormat.title.lowercased())", systemImage:
+                        "arrowshape.turn.up.right"
+                    )
                 }
             }
             .sheet(isPresented: $showsDatePicker)

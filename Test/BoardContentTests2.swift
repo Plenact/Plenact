@@ -117,7 +117,9 @@ extension PlenactBoardDocumentTests
         }
 
         let photo     =                                                 /* Photo selection or source    */
-            KanbanAttachment(mediaKind: .photo, exampleImage: .flowerBouquet, caption: "Flowers in the garden")
+            KanbanAttachment(mediaKind: .photo, exampleImage: .flowerBouquet, caption:
+                "Flowers in the garden"
+            )
         let thumbnail =                                                 /* Thumbnail comparison fixture */
             try CardAttachmentStore.coverThumbnail(for: photo)
         let ratio     = thumbnail.size.width / thumbnail.size.height    /* Ratio comparison fixture     */
@@ -171,7 +173,10 @@ extension PlenactBoardDocumentTests
                     XCTAssertEqual(size.width, width, accuracy: 1)
                     XCTAssertEqual(
                         size.height, (width - 8) / ratio, accuracy: 1,
-                        "Only the image and existing outer row margins should determine Picture size")
+                        """
+                        Only the image and existing outer row margins should determine Picture size
+                        """
+                        )
                 }
 
                 let image =                                                     /* Image used by this operation */
@@ -183,7 +188,12 @@ extension PlenactBoardDocumentTests
 
                 let attachment = XCTAttachment(image: image)    /* Synthetic test evidence */
 
-                attachment.name = "Picture-full-row-\(density.rawValue)-\(title.isEmpty ? "blank" : "retained-title")"
+                attachment.name =
+                    """
+                    Picture-full-row-\(density.rawValue)-\(
+                        title.isEmpty ? "blank" : "retained-title"
+                    )
+                    """
                 attachment.lifetime = .keepAlways
 
                 add(attachment)
@@ -205,7 +215,9 @@ extension PlenactBoardDocumentTests
     func testListEditingPreservesRetainedRecordsAndRoundTripsSubtitle() throws
     {
         let card    =                                                                                   /* Synthetic card fixture     */
-            KanbanCard(id: 10, word: "Synthetic", listTitle: "Thursday", descriptionOverride: "Retained body")
+            KanbanCard(id: 10, word: "Synthetic", listTitle: "Thursday", descriptionOverride:
+                "Retained body"
+            )
         let divider =                                                                                   /* Structural section divider */
             KanbanCard(id: 11, word: "---", listTitle: "Thursday", isDivider: true, checklists: [])
         let archive =                                                                                   /* Archive Card example       */
@@ -235,7 +247,9 @@ extension PlenactBoardDocumentTests
 
         try list.edit(title: list.title, subtitle: "")
         XCTAssertEqual(list.subtitle, "")
-        XCTAssertEqual(try JSONDecoder().decode(KanbanList.self, from: JSONEncoder().encode(list)).subtitle, "")
+        XCTAssertEqual(try JSONDecoder().decode(KanbanList.self, from: JSONEncoder().encode(list)).subtitle,
+            ""
+        )
 
         var collection =                                        /* Synthetic collection fixture */
             PersonalCollection(title: "Synthetic", kind: .list)
@@ -272,9 +286,13 @@ extension PlenactBoardDocumentTests
             let body =                                                  /* Note or description text */
                 option.body(existing: rich, transcript: transcript)
 
-            XCTAssertEqual(PlanRichText.plain(body), "Keep this writing\n\nMy reviewed spoken thought")
+            XCTAssertEqual(PlanRichText.plain(body),
+                "Keep this writing\n\nMy reviewed spoken thought"
+            )
             XCTAssertEqual(PlanRichText.runs(body)?.first?.bold, true)
-            XCTAssertEqual(option.body(existing: "", transcript: transcript), "My reviewed spoken thought")
+            XCTAssertEqual(option.body(existing: "", transcript: transcript),
+                "My reviewed spoken thought"
+            )
             XCTAssertEqual(option.body(existing: rich, transcript: "   "), rich)
         }
 
@@ -297,7 +315,11 @@ extension PlenactBoardDocumentTests
     func testLegacyItemsRemainCardsAndRejectInvalidPresentations() throws
     {
         let data = Data(                        /* Encoded or loaded bytes */
-            #"{"id":1,"title":"Legacy","cards":[{"id":2,"word":"Retain","listTitle":"Legacy","checklists":[]}]}"#.utf8)         /* JSON fixture bytes for the compatibility check */
+            """
+            {\"id\":1,\"title\":\"Legacy\",\"cards\":[{\"id\":2,\"word\":\"Retain\",\"listTitle\":\
+            \"Legacy\",\"checklists\":[]}]}
+            """
+            .utf8)         /* JSON fixture bytes for the compatibility check */
         let list = try JSONDecoder().decode(    /* Synthetic list fixture  */
             KanbanList.self, from: data)        /* Decoded List fixture                           */
 
@@ -343,7 +365,9 @@ extension PlenactBoardDocumentTests
 
         let list  = KanbanList(id: 1, title: "Saturday", cards: [])     /* Synthetic list fixture           */
         let cards =                                                     /* Card records under consideration */
-            list.makeItems(startingAt: 20, titles: input, description: "Shared details", subtitle: "Subtitle")
+            list.makeItems(startingAt: 20, titles: input, description: "Shared details", subtitle:
+                "Subtitle"
+            )
 
         XCTAssertEqual(cards.map(\.word), ["A", "B", "C", "D", "A"])
         XCTAssertEqual(cards.map(\.id), [20, 21, 22, 23, 24])
@@ -425,7 +449,9 @@ extension PlenactBoardDocumentTests
 
         XCTAssertNotNil(DatabaseActivity.shared.errorMessage)
         XCTAssertEqual(
-            try JSONDecoder().decode([KanbanList].self, from: XCTUnwrap(defaults.data(forKey: "Plenact.Board.v1"))), [])
+            try JSONDecoder().decode([KanbanList].self, from: XCTUnwrap(defaults.data(forKey:
+                "Plenact.Board.v1"
+            ))), [])
     }
 
 
@@ -977,7 +1003,9 @@ extension PlenactBoardDocumentTests
 
         drop.surface.isEnabled = false
 
-        XCTAssertFalse(drop.accepts([item]), "Explicit native reorder mode must disable the cross-list receiver")
+        XCTAssertFalse(drop.accepts([item]),
+            "Explicit native reorder mode must disable the cross-list receiver"
+        )
 
         drop.surface.isEnabled = true
 
@@ -1148,7 +1176,9 @@ extension PlenactBoardDocumentTests
         var collection = PersonalCollection(title: "Shopping", kind: .list)     /* Collection state under verification */
 
         collection.lists[0].cards = [
-            KanbanCard(id: 9, word: "Eggs", listTitle: "Shopping", checklists: [], descriptionOverride: "Breakfast"),
+            KanbanCard(id: 9, word: "Eggs", listTitle: "Shopping", checklists: [], descriptionOverride:
+                "Breakfast"
+            ),
             KanbanCard(id: 10, word: "Divider", listTitle: "Shopping", isDivider: true)
         ]
 
@@ -1193,7 +1223,9 @@ extension PlenactBoardDocumentTests
             labelLibrary: .starter
         )
 
-        XCTAssertEqual(document.validationMessage, "Registered card assignees need a valid stable user ID.")
+        XCTAssertEqual(document.validationMessage,
+            "Registered card assignees need a valid stable user ID."
+        )
     }
 
 
@@ -1215,7 +1247,9 @@ extension PlenactBoardDocumentTests
             labelLibrary: .starter
         )
 
-        XCTAssertEqual(document.validationMessage, "Manual card assignees cannot contain a registered user ID.")
+        XCTAssertEqual(document.validationMessage,
+            "Manual card assignees cannot contain a registered user ID."
+        )
     }
 
 

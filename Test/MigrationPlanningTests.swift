@@ -89,11 +89,14 @@ final class MigrationPlanningTests: XCTestCase
         plan.visionStep = 2
         plan.visionCompletedAt = instant
         plan.checkIn = DailyCheckIn(focus: original, changed: "Legacy reflection", savedAt: instant)
-        plan.checkIns = [DailyCheckInEntry(id: "retained-history-id", savedAt: instant, changed: "Original check-in",
-            focus: missing, intention: "Earlier intention", constraints: "Earlier constraints", concerns: "Earlier concerns",
+        plan.checkIns = [DailyCheckInEntry(id: "retained-history-id", savedAt: instant, changed:
+            "Original check-in",
+            focus: missing, intention: "Earlier intention", constraints: "Earlier constraints", concerns:
+                "Earlier concerns",
             priorities: [original], completedTasks: 0, totalTasks: 3, notes: 0, unavailable: 1, legacy: false,
             mood: CheckInMood(emoji: "🌱", label: " Unhurried "))]
-        plan.eveningReview = DailyEveningReview(step: 2, completedAt: instant, helped: "What helped", difficult: "",
+        plan.eveningReview = DailyEveningReview(step: 2, completedAt: instant, helped: "What helped", difficult:
+            "",
             tomorrow: "Next", decisions: decisions, achievements: [original])
 
         var legacy =                                                                    /* Earlier-format input */
@@ -138,7 +141,8 @@ final class MigrationPlanningTests: XCTestCase
             ["Plenact.Board.v1": try JSONEncoder().encode(week.collection.lists),
             "Plenact.CalendarWeeks.v1": try JSONEncoder().encode(PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week])),
             "Plenact.DailyPlans.v1": try JSONEncoder().encode(daily), "Plenact.WeeklyReviews.v1": try JSONEncoder().encode(weeks),
-            "Plenact.PeriodicReviews.v1": try JSONEncoder().encode(periods), "Plenact.ReviewRhythm.v1": try JSONEncoder().encode(rhythm)]
+            "Plenact.PeriodicReviews.v1": try JSONEncoder().encode(periods),
+                "Plenact.ReviewRhythm.v1": try JSONEncoder().encode(rhythm)]
 
         try edit?(&values)
         defaults.setPersistentDomain(values, forName: domain)
@@ -175,7 +179,9 @@ final class MigrationPlanningTests: XCTestCase
         try fixture { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             guard preview.planningRecordCount == 5 else
             {
@@ -206,11 +212,14 @@ final class MigrationPlanningTests: XCTestCase
 
             XCTAssertEqual(history.first?["intention"] as? String, "Earlier intention")
             XCTAssertEqual(history.first?["completed_tasks"] as? Int, 0)
-            XCTAssertEqual((history.first?["mood"] as? [String: Any])?["label"] as? String, " Unhurried ")
+            XCTAssertEqual((history.first?["mood"] as? [String: Any])?["label"] as? String,
+                " Unhurried "
+            )
             XCTAssertTrue(daily.contains { ($0["payload"] as? [String: Any])?["check_ins"] is NSNull })
 
             let periodic =                                                              /* Periodic review state       */
-                try XCTUnwrap(output.first { $0["record_type"] as? String == "periodic_review" }?["payload"] as? [String: Any])
+                try XCTUnwrap(output.first { $0["record_type"] as? String == "periodic_review" }?[
+                    "payload"] as? [String: Any])
             let starting =                                                              /* Starting comparison fixture */
                 try XCTUnwrap(periodic["starting_objectives"] as? [[String: Any]])
             let current  =                                                              /* Current operation snapshot  */
@@ -225,11 +234,14 @@ final class MigrationPlanningTests: XCTestCase
                 try XCTUnwrap((payload["evening_review"] as? [String: Any])?["decisions"] as? [[String: Any]])
 
             XCTAssertEqual(decisions.count, 8)
-            XCTAssertNotEqual((decisions.first?["result"] as? [String: Any])?["card_id"] as? String, card["id"] as? String)
+            XCTAssertNotEqual((decisions.first?["result"] as? [String: Any])?["card_id"] as? String, card[
+                "id"] as? String)
             XCTAssertEqual(preview.planningReviewCount, 3)
 
             let second =        /* Second comparison value */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(try JSONSerialization.data(withJSONObject: output, options: .sortedKeys),
                 try JSONSerialization.data(withJSONObject: records(second), options: .sortedKeys))
@@ -238,7 +250,9 @@ final class MigrationPlanningTests: XCTestCase
             for name in ["PlanningPreview.json", "IdentityJournal.json", "Report.json"]
             {
                 let attachment =        /* Synthetic test evidence */
-                    XCTAttachment(data: try MigrationBackupReader.file("MigrationPreview/" + name, in: preview.files), uniformTypeIdentifier: "public.json")
+                    XCTAttachment(data: try MigrationBackupReader.file("MigrationPreview/" + name, in: preview.files), uniformTypeIdentifier:
+                        "public.json"
+                    )
 
                 attachment.name = "Planning-" + name
                 attachment.lifetime = .keepAlways
@@ -258,7 +272,9 @@ final class MigrationPlanningTests: XCTestCase
             for (name, value) in [("Records", output as Any), ("SourceValues", rawSource as Any)]
             {
                 let attachment =        /* Synthetic test evidence */
-                    XCTAttachment(data: try JSONSerialization.data(withJSONObject: value, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                    XCTAttachment(data: try JSONSerialization.data(withJSONObject: value, options: .sortedKeys), uniformTypeIdentifier:
+                        "public.json"
+                    )
 
                 attachment.name = "Planning-" + name + ".json"
                 attachment.lifetime = .keepAlways
@@ -289,14 +305,18 @@ final class MigrationPlanningTests: XCTestCase
             }) { backup, url in
 
                 let preview =           /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
 
                 XCTAssertEqual(preview.planningRecordCount, 0)
 
                 let evidence =          /* Retained verification evidence */
-                    try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file("MigrationPreview/PlanningPreview.json", in: preview.files)) as? [String: Any])
+                    try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                        "MigrationPreview/PlanningPreview.json", in: preview.files)) as? [String: Any])
 
-                XCTAssertEqual(evidence["converted_source_stores"] as? [String], empty ? ["Plenact.DailyPlans.v1"] : [])
+                XCTAssertEqual(evidence["converted_source_stores"] as? [String], empty ? [
+                    "Plenact.DailyPlans.v1"] : [])
             }
         }
     }
@@ -375,12 +395,15 @@ final class MigrationPlanningTests: XCTestCase
             }) { backup, url in
 
                 let preview =           /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
 
                 XCTAssertNil(preview.blockedContentReason)
                 XCTAssertEqual(preview.planningRecordCount, 0)
                 XCTAssertEqual(preview.planningReviewCount, 1)
-                XCTAssertNil(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?["PlanningPreview.json"])
+                XCTAssertNil(preview.files.fileWrappers?["MigrationPreview"]?.fileWrappers?[
+                    "PlanningPreview.json"])
                 XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: backup.files),
                     try MigrationBackupReader.file("Preferences.plist", in: preview.files))
             }
@@ -408,7 +431,9 @@ final class MigrationPlanningTests: XCTestCase
         }) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(preview.planningRecordCount, 5)
 
@@ -448,7 +473,8 @@ final class MigrationPlanningTests: XCTestCase
                 else if variant == 1 || variant == 3
                 {
                     var raw     =                                       /* Unprocessed source value      */
-                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values["Plenact.PeriodicReviews.v1"] as? Data)) as? [String: Any])
+                        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(values[
+                            "Plenact.PeriodicReviews.v1"] as? Data)) as? [String: Any])
                     var entries =                                       /* Entries being processed       */
                         try XCTUnwrap(raw["records"] as? [String: Any])
                     let key     = try XCTUnwrap(entries.keys.first)     /* Lookup or persistence key     */
@@ -487,7 +513,9 @@ final class MigrationPlanningTests: XCTestCase
             }) { backup, url in
 
                 let preview =           /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
 
                 XCTAssertEqual(preview.planningRecordCount, 0)
                 XCTAssertEqual(preview.planningReviewCount, 1)
@@ -505,7 +533,9 @@ final class MigrationPlanningTests: XCTestCase
         try fixture { backup, url in
 
             let preview =                                                       /* Converted migration preview     */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let output  = try records(preview)                                  /* Operation output                */
             let adapter =                                                       /* Store conversion adapter        */
                 try PortableEditableContent(records: output, assetFiles: [:])
@@ -551,7 +581,9 @@ final class MigrationPlanningTests: XCTestCase
             XCTAssertThrowsError(try rejected.planningDocuments())
 
             let attachment =    /* Synthetic test evidence */
-                XCTAttachment(data: try JSONEncoder().encode(native.daily), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONEncoder().encode(native.daily), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             attachment.name = "EditablePlanning-Daily.json"
             attachment.lifetime = .keepAlways
@@ -620,7 +652,8 @@ final class MigrationPlanningTests: XCTestCase
             {
                 values[key] = try JSONSerialization.data(withJSONObject: exact(JSONSerialization.jsonObject(with: values[key] as! Data)))
             }
-            for key in ["Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1", "Plenact.PeriodicReviews.v1"]
+            for key in ["Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1",
+                "Plenact.PeriodicReviews.v1"]
             {
                 values[key] = try JSONSerialization.data(withJSONObject: bind(JSONSerialization.jsonObject(with: values[key] as! Data)))
             }
@@ -635,13 +668,33 @@ final class MigrationPlanningTests: XCTestCase
     func testDailyTimestampComparisonPrecision() throws
     {
         let source   =                                                                  /* Source value for this operation */
-            Data(#"{"updatedAt":814536000.123456,"checkIns":[{"savedAt":814536000.123456,"notes":1,"changed":"Exact reflection"}]}"#.utf8)
+            Data(
+                """
+                {\"updatedAt\":814536000.123456,\"checkIns\":[{\"savedAt\":814536000.123456,\"notes\
+                \":1,\"changed\":\"Exact reflection\"}]}
+                """
+            .utf8)
         let same     =                                                                  /* Same content bytes              */
-            Data(#"{"updatedAt":814536000.123,"checkIns":[{"savedAt":814536000.123,"notes":1,"changed":"Exact reflection"}]}"#.utf8)
+            Data(
+                """
+                {\"updatedAt\":814536000.123,\"checkIns\":[{\"savedAt\":814536000.123,\"notes\":1,\
+                \"changed\":\"Exact reflection\"}]}
+                """
+            .utf8)
         let later    =                                                                  /* Later content bytes             */
-            Data(#"{"updatedAt":814536000.124,"checkIns":[{"savedAt":814536000.123,"notes":1,"changed":"Exact reflection"}]}"#.utf8)
+            Data(
+                """
+                {\"updatedAt\":814536000.124,\"checkIns\":[{\"savedAt\":814536000.123,\"notes\":1,\
+                \"changed\":\"Exact reflection\"}]}
+                """
+            .utf8)
         let changed  =                                                                  /* Value with requested edits      */
-            Data(#"{"updatedAt":814536000.123,"checkIns":[{"savedAt":814536000.123,"notes":2,"changed":"Different reflection"}]}"#.utf8)
+            Data(
+                """
+                {\"updatedAt\":814536000.123,\"checkIns\":[{\"savedAt\":814536000.123,\"notes\":2,\
+                \"changed\":\"Different reflection\"}]}
+                """
+            .utf8)
         let key      = "Plenact.DailyPlans.v1"                                          /* Lookup or persistence key       */
         let baseline =                                                                  /* Original state for comparison   */
             try PortableEditedExport.nativeJSON(source, store: key) as! [String: Any]
@@ -768,7 +821,9 @@ final class MigrationPlanningTests: XCTestCase
         {
             defaults.removePersistentDomain(forName: domain)
         }
-        defaults.set(try JSONEncoder().encode(DailyPlanStore.Document(plans: [plan.id: plan])), forKey: "Plenact.DailyPlans.v1")
+        defaults.set(try JSONEncoder().encode(DailyPlanStore.Document(plans: [plan.id: plan])), forKey:
+            "Plenact.DailyPlans.v1"
+        )
 
         let host =                                                                              /* Synthetic SwiftUI host */
             UIHostingController(rootView: Color.clear.sheet(isPresented: .constant(true))
@@ -835,7 +890,9 @@ final class MigrationPlanningTests: XCTestCase
         try portableFixture { backup, url in
 
             let preview   =                                                                     /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                     /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let candidate =                                                                     /* Candidate under validation  */
@@ -920,7 +977,8 @@ final class MigrationPlanningTests: XCTestCase
 
             let originalAssembly =                                                              /* Assembly before edits       */
                 try JSONSerialization.jsonObject(with:
-                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?["PortableTestPackage"]))) as! [String: Any]
+                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?[
+                    "PortableTestPackage"]))) as! [String: Any]
             let editedAssembly =                                                                /* Assembly after edits        */
                 try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
             var beforeBase     =                                                                /* Before base                 */
@@ -1042,7 +1100,9 @@ final class MigrationPlanningTests: XCTestCase
         try portableFixture { backup, url in
 
             let preview   =                                                                     /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                     /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let candidate =                                                                     /* Candidate under validation  */
@@ -1131,7 +1191,8 @@ final class MigrationPlanningTests: XCTestCase
 
             let originalAssembly =                                                              /* Assembly before edits       */
                 try JSONSerialization.jsonObject(with:
-                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?["PortableTestPackage"]))) as! [String: Any]
+                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?[
+                    "PortableTestPackage"]))) as! [String: Any]
             let editedAssembly =                                                                /* Assembly after edits        */
                 try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
             var beforeBase     =                                                                /* Before base                 */
@@ -1198,7 +1259,9 @@ final class MigrationPlanningTests: XCTestCase
             let valid = try XCTUnwrap(defaults.data(forKey: key))       /* Accepted input value */
 
             for patch: [String: Any] in [["step": 3], ["futureField": true], ["title": " "],
-                ["startKey": "2026-02-30"], ["endKey": "1900-01-01"], ["endKey": "2026-11-30"], ["timeZoneID": "Invalid/Zone"]]
+                ["startKey": "2026-02-30"], ["endKey": "1900-01-01"], ["endKey": "2026-11-30"], [
+                    "timeZoneID":
+                    "Invalid/Zone"]]
             {
                 var raw     =                                                           /* Unprocessed source value */
                     try JSONSerialization.jsonObject(with: valid) as! [String: Any]
@@ -1282,7 +1345,9 @@ final class MigrationPlanningTests: XCTestCase
         try portableFixture { backup, url in
 
             let preview   =                                                                     /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                     /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let candidate =                                                                     /* Candidate under validation  */
@@ -1334,7 +1399,9 @@ final class MigrationPlanningTests: XCTestCase
 
             document.plans[date]?.eveningReview = review
             document.plans[date]?.updatedAt = instant
-            document.plans[other]?.eveningReview = DailyEveningReview(helped: "New evening reflection")
+            document.plans[other]?.eveningReview = DailyEveningReview(helped:
+                "New evening reflection"
+            )
             document.plans[other]?.updatedAt = instant
 
             defaults.set(try JSONEncoder().encode(document), forKey: key)
@@ -1488,11 +1555,14 @@ final class MigrationPlanningTests: XCTestCase
         try portableFixture { backup, url in
 
             let preview   =                                                                     /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                     /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let reviewed  =                                                                     /* Verified operation input    */
-                try PortablePackageReview.review(files: XCTUnwrap(package.fileWrappers?["PortableTestPackage"]))
+                try PortablePackageReview.review(files: XCTUnwrap(package.fileWrappers?[
+                    "PortableTestPackage"]))
             let candidate =                                                                     /* Candidate under validation  */
                 try PortableWorkspaceCandidate.prepare(reviewed)
             let root      =                                                                     /* Synthetic workspace root    */
@@ -1519,7 +1589,8 @@ final class MigrationPlanningTests: XCTestCase
                     defaults: defaults, domain: domain, root: root))
             let originalAssembly =                                              /* Assembly before edits        */
                 try JSONSerialization.jsonObject(with:
-                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?["PortableTestPackage"]))) as! [String: Any]
+                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?[
+                    "PortableTestPackage"]))) as! [String: Any]
             let unchangedAssembly = try JSONSerialization.jsonObject(with:      /* Unchanged assembly           */
                 MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: unchanged)) as! [String: Any]
             let originalBase  =                                                 /* Original base                */
@@ -1647,7 +1718,9 @@ final class MigrationPlanningTests: XCTestCase
                 ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
             })
             let blobs =         /* Verified original file blobs */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             blobs.name = "DailyPlanPackage-Blobs.json"
             blobs.lifetime = .keepAlways
@@ -1711,7 +1784,8 @@ final class MigrationPlanningTests: XCTestCase
                 XCTAssertThrowsError(try PortableEditedExport.prepare(LegacyWorkspaceExport.capture(
                     defaults: defaults, domain: domain, root: root)))
             }
-            for patch: [String: Any] in [["timeZoneID": "Invalid/Zone"], ["id": "2026-02-30"], ["visionStep": 3]]
+            for patch: [String: Any] in [["timeZoneID": "Invalid/Zone"], ["id": "2026-02-30"], [
+                "visionStep": 3]]
             {
                 var invalid =                                                           /* Input expected to be rejected */
                     try JSONSerialization.jsonObject(with: valid) as! [String: Any]
@@ -1781,11 +1855,14 @@ extension MigrationStudioTests
             }) { backup, url in
 
                 let preview   =                                                                 /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
                 let package   =                                                                 /* Portable package contents   */
                     try MigrationTestPackage.prepare(preview)
                 let reviewed  =                                                                 /* Verified operation input    */
-                    try PortablePackageReview.review(files: XCTUnwrap(package.fileWrappers?["PortableTestPackage"]))
+                    try PortablePackageReview.review(files: XCTUnwrap(package.fileWrappers?[
+                        "PortableTestPackage"]))
                 let candidate =                                                                 /* Candidate under validation  */
                     try PortableWorkspaceCandidate.prepare(reviewed)
                 let root      =                                                                 /* Synthetic workspace root    */
@@ -1843,12 +1920,14 @@ extension MigrationStudioTests
                     try PortableEditedExport.prepare(frozen)
 
                 XCTAssertEqual(try PortableRuntimeEvidence.capture(root: root), runtime)
-                XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: repeated))
+                XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                    "PortableTestPackage/Assembly.json", in: repeated))
                 XCTAssertTrue(NSDictionary(dictionary: source).isEqual(to: try XCTUnwrap(defaults.persistentDomain(forName: domain))))
 
                 let originalAssembly =                                                          /* Assembly before edits         */
                     try JSONSerialization.jsonObject(with:
-                    MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?["PortableTestPackage"]))) as! [String: Any]
+                    MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?[
+                        "PortableTestPackage"]))) as! [String: Any]
                 let editedAssembly   =                                                          /* Assembly after edits          */
                     try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
                 var originalExport   =                                                          /* Original export               */
@@ -1900,7 +1979,8 @@ extension MigrationStudioTests
                     try PortableEditedExport.prepare(LegacyWorkspaceExport.capture(
                         defaults: defaults, domain: domain, root: root))
 
-                XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: reexport))
+                XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                    "PortableTestPackage/Assembly.json", in: reexport))
                 for name in ["Assembly.json", "Manifest.json"]
                 {
                     let item =          /* Synthetic test evidence */
@@ -1914,7 +1994,8 @@ extension MigrationStudioTests
                 }
 
                 let originals =                                                         /* Retained original files      */
-                    try XCTUnwrap(output.fileWrappers?["PortableTestPackage"]?.fileWrappers?["Originals"]?.fileWrappers)
+                    try XCTUnwrap(output.fileWrappers?["PortableTestPackage"]?.fileWrappers?[
+                        "Originals"]?.fileWrappers)
                 let blobs     =                                                         /* Verified original file blobs */
                     try Dictionary(uniqueKeysWithValues: originals.map { name, file in
 
@@ -1924,7 +2005,8 @@ extension MigrationStudioTests
                     XCTAttachment(data: try JSONSerialization.data(withJSONObject: blobs, options: .sortedKeys),
                         uniformTypeIdentifier: "public.json")
 
-                attachment.name = (existing ? "RetainedRhythmPackage-" : "NewRhythmPackage-") + "Blobs.json"
+                attachment.name = (existing ? "RetainedRhythmPackage-" : "NewRhythmPackage-") +
+                    "Blobs.json"
                 attachment.lifetime = .keepAlways
 
                 add(attachment)

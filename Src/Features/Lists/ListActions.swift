@@ -106,7 +106,9 @@ struct KanbanListActionsSheet: View
                     }
                     label:
                     {
-                        Label("Add \(list.newItemPresentation.title.lowercased())", systemImage: "plus")
+                        Label("Add \(list.newItemPresentation.title.lowercased())", systemImage:
+                            "plus"
+                        )
                     }
 
 
@@ -133,7 +135,10 @@ struct KanbanListActionsSheet: View
                     }
                     label:
                     {
-                        Label(isWatching ? "Unwatch" : "Watch", systemImage: isWatching ? "eye.slash" : "eye")
+                        Label(isWatching ? "Unwatch" : "Watch", systemImage: isWatching ?
+                            "eye.slash" :
+                            "eye"
+                        )
                     }
                 }
 
@@ -156,7 +161,9 @@ struct KanbanListActionsSheet: View
                     {
                         Label(
                             cardEditMode == .active ? "Done reordering cards" : "Reorder cards",
-                            systemImage: cardEditMode == .active ? "checkmark.circle" : "arrow.up.arrow.down")
+                            systemImage: cardEditMode == .active ? "checkmark.circle" :
+                                "arrow.up.arrow.down"
+                            )
                     }
 
 
@@ -346,7 +353,10 @@ struct KanbanListActionsSheet: View
             message:
             {
                 Text(
-                    "Permanently deletes this list, all active and archived cards, and their bookmarks. This cannot be undone."
+                    """
+                    Permanently deletes this list, all active and archived cards, and their \
+                    bookmarks. This cannot be undone.
+                    """
                 )
             }
         }
@@ -535,7 +545,10 @@ struct CopyListDestinationSheet: View
                     Section
                     {
                         Text(
-                            "Copies cards, archived cards, and list settings. Links to cards outside this list become plain checklist text on another board."
+                            """
+                            Copies cards, archived cards, and list settings. Links to cards \
+                            outside this list become plain checklist text on another board.
+                            """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -657,7 +670,10 @@ struct MoveListDestinationSheet: View
                     Section
                     {
                         Text(
-                            "Moves the list and all its contents. A dated list leaves an empty day in its original week."
+                            """
+                            Moves the list and all its contents. A dated list leaves an empty day \
+                            in its original week.
+                            """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -697,8 +713,10 @@ struct ListCheckmarkResetControl: View
     var body: some View         /* List Checkmark Reset Control layout */
     {
         Button(
-            session?.canRestore(list) == true ? "Restore previous checkmarks" : "Clear all checkmarks…",
-            systemImage: session?.canRestore(list) == true ? "arrow.uturn.backward" : "checkmark.circle"
+            session?.canRestore(list) == true ? "Restore previous checkmarks" :
+                "Clear all checkmarks…",
+            systemImage: session?.canRestore(list) == true ? "arrow.uturn.backward" :
+                "checkmark.circle"
         )
         {
             if let session, let cards = session.restoring(list)
@@ -801,7 +819,10 @@ struct ListCheckmarkResetConfirmation: ViewModifier
         message:
         {
             Text(
-                "This unchecks cards and nested checklist items. You can restore these checkmarks until you change a checkmark or leave this list."
+                """
+                This unchecks cards and nested checklist items. You can restore these checkmarks \
+                until you change a checkmark or leave this list.
+                """
             )
         }
     }

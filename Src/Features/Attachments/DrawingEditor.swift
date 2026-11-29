@@ -673,7 +673,8 @@ struct DrawingCaptureEditor: View
         {
             cleanExport();
 
-            errorMessage = "The image couldn't be exported. Your drawing is still here; please try again."
+            errorMessage =
+                "The image couldn't be exported. Your drawing is still here; please try again."
         }
     }
 
@@ -782,7 +783,11 @@ struct DrawingCaptureEditor: View
                         else
                         {
                             errorMessage =
-                                                                                            "The drawing couldn't be saved. Your changes are still here; please try again."
+
+                                    """
+                                    The drawing couldn't be saved. Your changes are still here; \
+                                    please try again.
+                                    """
                         }
                     } .disabled(!state.hasMarks)
                 }

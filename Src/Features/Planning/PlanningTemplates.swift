@@ -354,7 +354,9 @@ struct PlanningRoutineLibrary: Codable, Equatable
                         : (slot.title == "Gym" || slot.title == "Wake" || slot.title == "Sleep"
                             ? "day-health"
                             : (slot.title == "Church"
-                                ? "day-spirit" : (slot.title == "Car Wash" ? "day-home" : "day-personal")))
+                                ? "day-spirit" : (slot.title == "Car Wash" ? "day-home" :
+                                    "day-personal"
+                                )))
                     ],
                     descriptionOverride: slot.title == "Gym"
                     ? "Choose what fits today: gym, meditation, walking, or massage." : "",
@@ -389,7 +391,9 @@ struct PlanningRoutineLibrary: Codable, Equatable
         var nextID = (lists.flatMap(\.allCards).map(\.id).max() ?? -1) + 1
         for index in lists.indices
         {
-            guard let morning = lists[index].cards.firstIndex(where: { $0.word == "Morning Starbucks Pow-wow" }),
+            guard let morning = lists[index].cards.firstIndex(where: { $0.word ==
+                "Morning Starbucks Pow-wow"
+             }),
                   morning + 1 == lists[index].cards.count || !lists[index].cards[morning + 1].isSectionDivider
             else { continue }
 
@@ -444,7 +448,8 @@ struct PlanningRoutineLibrary: Codable, Equatable
                 id: nextID, word: "Sleep", listTitle: template.collection.lists[index].title,
                 startDate: calendar.date(bySettingHour: 21, minute: 0, second: 0, of: day),
                 dueDate: calendar.date(bySettingHour: 21, minute: 30, second: 0, of: day),
-                checklists: [], labelIDs: ["day-health"], descriptionOverride: "", subtitleOverride: "",
+                checklists: [], labelIDs: ["day-health"], descriptionOverride: "", subtitleOverride:
+                    "",
                 appearance: routineAppearance(for: "Sleep"),
                 showsDueDateInList: true, startDateKind: .dateAndTime, dueDateKind: .dateAndTime))
             nextID += 1
@@ -465,27 +470,38 @@ struct PlanningRoutineLibrary: Codable, Equatable
         let examples: [(String, UUID, [(String, ItemAccent, [String])])] =      /* Seeded demonstration content */
             [
             (
-                                "A day in chapters", UUID(uuidString: "B28FA7CD-1928-44CA-99E0-CDA2EE840011")!,
+                                "A day in chapters", UUID(uuidString:
+                                    "B28FA7CD-1928-44CA-99E0-CDA2EE840011"
+                                )!,
                                 [
-                                    ("Morning", .orange, ["Ease into the day", "Choose what matters today"]),
-                                    ("Midday", .blue, ["Make room for focused work", "Take a lunch break"]),
+                                    ("Morning", .orange, ["Ease into the day",
+                                        "Choose what matters today"]),
+                                    ("Midday", .blue, ["Make room for focused work",
+                                        "Take a lunch break"]),
                                     ("Evening", .purple, ["Dinner and connection", "Close the loop"])
                                 ]
             ),
             (
-                                "A build session", UUID(uuidString: "B28FA7CD-1928-44CA-99E0-CDA2EE840012")!,
+                                "A build session", UUID(uuidString:
+                                    "B28FA7CD-1928-44CA-99E0-CDA2EE840012"
+                                )!,
                                 [
-                                    ("Setup", .teal, ["Gather tools and materials", "Choose the outcome"]),
+                                    ("Setup", .teal, ["Gather tools and materials",
+                                        "Choose the outcome"]),
                                     ("Build", .blue, ["Make the first version", "Try it and adjust"]),
                                     ("Teardown", .orange, ["Put tools away", "Capture the next step"])
                                 ]
             ),
             (
-                                "A workout journey", UUID(uuidString: "B28FA7CD-1928-44CA-99E0-CDA2EE840013")!,
+                                "A workout journey", UUID(uuidString:
+                                    "B28FA7CD-1928-44CA-99E0-CDA2EE840013"
+                                )!,
                                 [
-                                    ("Prepare", .orange, ["Pack water and headphones", "Travel to the gym"]),
+                                    ("Prepare", .orange, ["Pack water and headphones",
+                                        "Travel to the gym"]),
                                     ("Workout", .green, ["Warm up", "Move in a way that fits today"]),
-                                    ("Return home", .purple, ["Cool down and head home", "Refuel and rest"])
+                                    ("Return home", .purple, ["Cool down and head home",
+                                        "Refuel and rest"])
                                 ]
             )
         ]

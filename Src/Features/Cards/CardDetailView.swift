@@ -591,7 +591,9 @@ struct CardDetailView: View
             }
 
 
-            Button(coverAttachmentID == nil ? "Choose Attached Photo" : "Change Cover", systemImage: "photo")
+            Button(coverAttachmentID == nil ? "Choose Attached Photo" : "Change Cover", systemImage:
+                "photo"
+            )
             {
                 showsCoverPicker = true
             }
@@ -622,7 +624,10 @@ struct CardDetailView: View
 
 
             Text(
-                "Covers are optional. Removing a cover keeps its photo attached. Choose an attached photo here or use Set as Cover on a photo's menu."
+                """
+                Covers are optional. Removing a cover keeps its photo attached. Choose an attached \
+                photo here or use Set as Cover on a photo's menu.
+                """
             )
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -1373,7 +1378,8 @@ struct CardDetailView: View
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(
-                        workingCardSnapshot.coverAttachment == nil ? "Choose picture" : "Change picture"
+                        workingCardSnapshot.coverAttachment == nil ? "Choose picture" :
+                            "Change picture"
                     )
                     .disabled(onTitleToggle == nil)
                     .padding(16)
@@ -1574,7 +1580,10 @@ struct CardDetailView: View
                         }
 
                         Text(
-                            "A named section includes everything beneath it until the next named section. Leave the heading blank for a simple line."
+                            """
+                            A named section includes everything beneath it until the next named \
+                            section. Leave the heading blank for a simple line.
+                            """
                         )
                         .font(.subheadline).foregroundStyle(.secondary)
                         if !titleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1855,7 +1864,12 @@ struct CardDetailView: View
             }
             message:
             {
-                Text("Use a shorter title in Today’s Focus. Leave this blank to use the card or note title.")
+                Text(
+                    """
+                    Use a shorter title in Today’s Focus. Leave this blank to use the card or note \
+                    title.
+                    """
+                )
             }
             .alert("Attachment notice", isPresented: $showingAttachmentNotice)
             {
@@ -1880,7 +1894,11 @@ struct CardDetailView: View
             message:
             {
                 Text(
-                    "This permanently deletes this \(displayFormat.title.lowercased()) and its description, checklists, comments, member and label assignments, and attachments. This cannot be undone."
+                    """
+                    This permanently deletes this \(displayFormat.title.lowercased()) and its \
+                    description, checklists, comments, member and label assignments, and \
+                    attachments. This cannot be undone.
+                    """
                 )
             }
 

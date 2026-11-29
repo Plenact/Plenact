@@ -110,7 +110,9 @@ struct PlanSettingsModulePage: View
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showsDefaultCardLayout)
         {
-            CardLayoutEditor(layout: NewCardLayoutStore.load() ?? CardSectionLayout(), title: "Default Card Layout")
+            CardLayoutEditor(layout: NewCardLayoutStore.load() ?? CardSectionLayout(), title:
+                "Default Card Layout"
+            )
             {
                 NewCardLayoutStore.save($0)
             }
@@ -144,7 +146,12 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("Wallpapers, item surfaces, coordinated colors, and saved looks. Studio has its own Save and Cancel.")
+                Text(
+                    """
+                    Wallpapers, item surfaces, coordinated colors, and saved looks. Studio has its \
+                    own Save and Cancel.
+                    """
+                )
             }
             NewCardColorDefaultsSection(headers: $preferences.randomizesNewCardHeaders,
                 backgrounds: $preferences.randomizesNewCardBackgrounds)
@@ -157,7 +164,12 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("Choose which sections new Cards show and in what order. Save applies this default on this device.")
+                Text(
+                    """
+                    Choose which sections new Cards show and in what order. Save applies this \
+                    default on this device.
+                    """
+                )
             }
 
         case .focus:
@@ -198,7 +210,13 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("An item can match any enabled filter. Up Next includes current or upcoming schedules and skips ended time slots. Important and bookmarked items can be unscheduled. With no filters enabled, all today’s items are eligible.")
+                Text(
+                    """
+                    An item can match any enabled filter. Up Next includes current or upcoming \
+                    schedules and skips ended time slots. Important and bookmarked items can be \
+                    unscheduled. With no filters enabled, all today’s items are eligible.
+                    """
+                )
             }
             Section
             {
@@ -221,7 +239,12 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("Existing plans keep their dates. Due date visibility is a default for new Cards and can be changed on each Card.")
+                Text(
+                    """
+                    Existing plans keep their dates. Due date visibility is a default for new \
+                    Cards and can be changed on each Card.
+                    """
+                )
             }
             Section("Checklists")
             {
@@ -229,7 +252,13 @@ struct PlanSettingsModulePage: View
                     get: { preferences.showsChecklistCompletedCount ?? true },
                     set: { preferences.showsChecklistCompletedCount = $0 }))
                     .accessibilityIdentifier("settings.checklistCompletedCount")
-                Text("Initial setting for new Lists. Each List supplies the initial setting for new Cards and Notes, which supply it for new checklists. Existing items keep their saved choices.")
+                Text(
+                    """
+                    Initial setting for new Lists. Each List supplies the initial setting for new \
+                    Cards and Notes, which supply it for new checklists. Existing items keep their \
+                    saved choices.
+                    """
+                )
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section
@@ -238,7 +267,12 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("Choose the default for new weeks or save a layout as a template. Templates have their own save controls.")
+                Text(
+                    """
+                    Choose the default for new weeks or save a layout as a template. Templates \
+                    have their own save controls.
+                    """
+                )
             }
 
         case .navigation:
@@ -248,13 +282,22 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("Choose and reorder pinned shortcuts. Done in that editor saves them independently.")
+                Text(
+                    """
+                    Choose and reorder pinned shortcuts. Done in that editor saves them \
+                    independently.
+                    """
+                )
             }
             Section("Navigation")
             {
                 Toggle("Show navigation labels", isOn: $preferences.showsNavigationLabels)
                 Toggle("Lower-left corner Back shortcut", isOn: $preferences.enablesLowerCornerBack)
-                    .accessibilityHint("Enable an invisible Back target above the bottom toolbar in supported views")
+                    .accessibilityHint(
+                        """
+                        Enable an invisible Back target above the bottom toolbar in supported views
+                        """
+                    )
             }
 
         case .display:
@@ -263,7 +306,9 @@ struct PlanSettingsModulePage: View
                 Toggle("Reduce supporting content", isOn: $preferences.usesReducedContent)
                 Toggle("Use larger primary controls", isOn: $preferences.usesLargeControls)
                 Toggle("Scroll overflowing titles and subtitles", isOn: $preferences.scrollsOverflowingTitles)
-                    .accessibilityHint("Allow manual horizontal reading in detail and title-bar headers")
+                    .accessibilityHint(
+                        "Allow manual horizontal reading in detail and title-bar headers"
+                    )
             }
             Section("Importance")
             {
@@ -330,7 +375,14 @@ struct PlanSettingsModulePage: View
         }
         footer:
         {
-            Text("Rows set preview height; every match remains scrollable. Time ordering uses start, then due times; untimed items keep their manually chosen positions. Day List sections stay intact. Turn time ordering off to manually arrange timed Cards and choose a separate Focus order. Section headings do not count as rows.")
+            Text(
+                """
+                Rows set preview height; every match remains scrollable. Time ordering uses start, \
+                then due times; untimed items keep their manually chosen positions. Day List \
+                sections stay intact. Turn time ordering off to manually arrange timed Cards and \
+                choose a separate Focus order. Section headings do not count as rows.
+                """
+            )
         }
     }
 }

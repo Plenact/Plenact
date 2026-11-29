@@ -445,7 +445,8 @@ enum TodayFocusPresentation
 
         if selected.isEmpty
         {
-            return chronological ? "From today’s list · in time order" : "From today’s list · in your list order"
+            return chronological ? "From today’s list · in time order" :
+                "From today’s list · in your list order"
         }
 
         return selected.joined(separator: " or ") + " · from today’s list"

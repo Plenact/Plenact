@@ -133,7 +133,10 @@ struct ContentLifecycleActions: ViewModifier
         message:
         {
             Text(
-                "Permanently deletes this \(kind.lowercased()) and its contents and bookmarks. This cannot be undone. Other retained copies are unchanged."
+                """
+                Permanently deletes this \(kind.lowercased()) and its contents and bookmarks. This \
+                cannot be undone. Other retained copies are unchanged.
+                """
             )
         }
     }
@@ -258,7 +261,9 @@ struct ListSwipeUndo
         guard deletions.last?.token == deletion.token else { return }
         guard restore(deletion) else
         {
-            DatabaseActivity.shared.report("Could not undo the deletion. Your current content has been retained.")
+            DatabaseActivity.shared.report(
+                "Could not undo the deletion. Your current content has been retained."
+            )
             return
         }
 

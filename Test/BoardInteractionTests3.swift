@@ -122,7 +122,9 @@ extension PlenactBoardDocumentTests
             window.rootViewController = nil
             previous?.makeKey()
             defaults.removePersistentDomain(forName: suite)
-            UserDefaults.standard.removeObject(forKey: BoardViewportMemory.prefix + owner.uuidString + ".focused." + PlanningDate.key(date))
+            UserDefaults.standard.removeObject(forKey: BoardViewportMemory.prefix + owner.uuidString +
+                ".focused."
+             + PlanningDate.key(date))
         }
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 1400)
         window.rootViewController = host
@@ -174,7 +176,9 @@ extension PlenactBoardDocumentTests
         hold.state = .began
         source.handleDirectReorder(.changed, at: end)
         try await Task.sleep(for: .milliseconds(100))
-        XCTAssertTrue(source.isDragging, "A recognized hold must survive the SwiftUI insertion-marker update")
+        XCTAssertTrue(source.isDragging,
+            "A recognized hold must survive the SwiftUI insertion-marker update"
+        )
         XCTAssertNotNil(hold.view, "The active gesture must stay attached until release")
         // Simulate release without usable coordinates; keep the visible insertion position
         source.handleDirectReorder(.ended, at: .zero)
@@ -191,7 +195,9 @@ extension PlenactBoardDocumentTests
         let insertedSources = descendants(native).flatMap(\.interactions).compactMap
             { ($0 as? UIDragInteraction)?.delegate as? BoardCardDragSource.Coordinator }
             .sorted { ($0.container?.convert(.zero, to: window).y ?? 0) < ($1.container?.convert(.zero, to: window).y ?? 0) }
-        XCTAssertEqual(insertedSources.count, 4, "Newly created Day rows must install their drag source")
+        XCTAssertEqual(insertedSources.count, 4,
+            "Newly created Day rows must install their drag source"
+        )
         let insertedSource = try XCTUnwrap(insertedSources.last)
         let insertedContainer = try XCTUnwrap(insertedSource.container)
         let firstContainer = try XCTUnwrap(insertedSources.first?.container)
@@ -202,7 +208,9 @@ extension PlenactBoardDocumentTests
         insertedSource.handleDirectReorder(.changed, at: insertedEnd)
         try await Task.sleep(for: .milliseconds(100))
         insertedSource.handleDirectReorder(.ended, at: insertedEnd)
-        XCTAssertEqual(records[0].cards.first?.id, 3, "A card created in the mounted Day view must retain its new position")
+        XCTAssertEqual(records[0].cards.first?.id, 3,
+            "A card created in the mounted Day view must retain its new position"
+        )
 
         for (id, title) in [(4, "--- Section"), (5, "---")]
         {
@@ -213,7 +221,9 @@ extension PlenactBoardDocumentTests
             let rowSources = descendants(native).flatMap(\.interactions).compactMap
                 { ($0 as? UIDragInteraction)?.delegate as? BoardCardDragSource.Coordinator }
                 .sorted { ($0.container?.convert(.zero, to: window).y ?? 0) < ($1.container?.convert(.zero, to: window).y ?? 0) }
-            XCTAssertEqual(rowSources.count, records[0].cards.count, "Each divider needs a native source")
+            XCTAssertEqual(rowSources.count, records[0].cards.count,
+                "Each divider needs a native source"
+            )
             let dividerSource = try XCTUnwrap(rowSources.last)
             let dividerContainer = try XCTUnwrap(dividerSource.container)
             XCTAssertFalse(dividerContainer.interactions.contains { $0 is UIContextMenuInteraction },
@@ -226,7 +236,9 @@ extension PlenactBoardDocumentTests
             dividerSource.handleDirectReorder(.changed, at: dividerEnd)
             try await Task.sleep(for: .milliseconds(100))
             dividerSource.handleDirectReorder(.ended, at: dividerEnd)
-            XCTAssertEqual(records[0].cards.first?.id, id, "A Day-created divider must retain its dropped position")
+            XCTAssertEqual(records[0].cards.first?.id, id,
+                "A Day-created divider must retain its dropped position"
+            )
         }
 
 
@@ -490,7 +502,9 @@ extension PlenactBoardDocumentTests
 
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(model.selectedResult, place)
-        XCTAssertTrue(selections.isEmpty, "Selecting a result must not accept it until Use this location")
+        XCTAssertTrue(selections.isEmpty,
+            "Selecting a result must not accept it until Use this location"
+        )
 
         let image =                                                     /* Image used by this operation */
             UIGraphicsImageRenderer(bounds: host.view.bounds).image
@@ -500,7 +514,9 @@ extension PlenactBoardDocumentTests
         }
 
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-card-location-map-search.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-card-location-map-search.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: url)
         print("CARD_MAP_SEARCH_RENDER=" + url.path)
@@ -647,7 +663,8 @@ extension PlenactBoardDocumentTests
         {
             XCTAssertNil(provider.placeURL(for: nil))
             XCTAssertNil(provider.placeURL(for: " \n "))
-            for place in ["Café + Tea & Books #2", "123 Main St\nChicago, IL", "https://example.com/?x=1&y=2"]
+            for place in ["Café + Tea & Books #2", "123 Main St\nChicago, IL",
+                "https://example.com/?x=1&y=2"]
             {
                 let url        =                                                                /* Resource location       */
                     try XCTUnwrap(provider.placeURL(for: place))
@@ -655,7 +672,9 @@ extension PlenactBoardDocumentTests
                     try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
 
                 XCTAssertEqual(components.scheme, "https")
-                XCTAssertEqual(components.host, provider == .apple ? "maps.apple.com" : "www.google.com")
+                XCTAssertEqual(components.host, provider == .apple ? "maps.apple.com" :
+                    "www.google.com"
+                )
 
                 let parameters =                                                        /* Requested operation options */
                     Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map
@@ -758,7 +777,9 @@ extension PlenactBoardDocumentTests
         }
 
         let file =      /* File being processed */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-card-location-rows.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-card-location-rows.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: file)
         print("CARD_LOCATION_RENDER=" + file.path)
@@ -980,7 +1001,9 @@ extension PlenactBoardDocumentTests
                 let ordered = DayListTimeOrder.cards(proposed)
                 XCTAssertEqual(ordered[destination].id, movedID,
                     "Untimed and divider rows must retain every requested slot")
-                XCTAssertEqual(Set(ordered), Set(original), "Moving must preserve every complete record")
+                XCTAssertEqual(Set(ordered), Set(original),
+                    "Moving must preserve every complete record"
+                )
                 XCTAssertFalse(DayListTimeOrder.displacesTimedDrop(proposed, ordered: ordered, movedCardID: movedID))
             }
         }
@@ -1308,7 +1331,9 @@ extension PlenactBoardDocumentTests
         host.rootView = makeToday().environmentObject(welcomeCue)
 
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertNotEqual(try rowsImage(), completed, "Saved schedule edits must update Focus metadata")
+        XCTAssertNotEqual(try rowsImage(), completed,
+            "Saved schedule edits must update Focus metadata"
+        )
 
         lists[0].cards.append(KanbanCard(
             id: 765402, word: "Newly added focus card", listTitle: title, checklists: []))
@@ -1340,7 +1365,9 @@ extension PlenactBoardDocumentTests
         host.rootView = makeToday().environmentObject(welcomeCue)
 
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertNil(collection(in: host.view), "Removing the last matching bookmark must clear Focus rows")
+        XCTAssertNil(collection(in: host.view),
+            "Removing the last matching bookmark must clear Focus rows"
+        )
 
         bookmarks.insert(765402)
 
@@ -1432,7 +1459,9 @@ extension PlenactBoardDocumentTests
             host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
         }
         let url =       /* Temporary fixture file URL */
-            FileManager.default.temporaryDirectory.appendingPathComponent("plenact-studio-native-preview.png")
+            FileManager.default.temporaryDirectory.appendingPathComponent(
+                "plenact-studio-native-preview.png"
+            )
 
         try XCTUnwrap(image.pngData()).write(to: url)
         print("Studio review image: " + url.path)
@@ -1830,8 +1859,12 @@ extension PlenactBoardDocumentTests
         let change =                                                    /* Change comparison fixture */
             try XCTUnwrap(burst.editHistory?.first?.changes.first)
 
-        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(change.previousValue)), "A")
-        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(change.newValue)), "ABC")
+        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(change.previousValue)),
+            "A"
+        )
+        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(change.newValue)),
+            "ABC"
+        )
 
         next.word = "Later"
 
@@ -1881,14 +1914,20 @@ extension PlenactBoardDocumentTests
         let title =                                                     /* User-facing title */
             try XCTUnwrap(first.changes.first { $0.field == "word" })
 
-        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(title.previousValue)), "Before")
-        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(title.newValue)), "After")
+        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(title.previousValue)),
+            "Before"
+        )
+        XCTAssertEqual(try JSONDecoder().decode(String.self, from: XCTUnwrap(title.newValue)),
+            "After"
+        )
         XCTAssertNil(first.changes.first { $0.field == "dueDate" }?.previousValue)
         XCTAssertFalse(first.changes.contains { $0.field == "editHistory" })
 
         list.cards[0] = edited
 
-        XCTAssertEqual(list.cards[0].editHistory, [first], "No-op and reconstructed saves retain history")
+        XCTAssertEqual(list.cards[0].editHistory, [first],
+            "No-op and reconstructed saves retain history"
+        )
 
         list.cards[0].isTitleChecked = true
 
@@ -1954,7 +1993,9 @@ extension PlenactBoardDocumentTests
         unlock.editHistory = nil
         unlock.isEditingLocked = false
 
-        XCTAssertTrue(locked.acceptsContentUpdate(unlock), "History metadata must not block an unchanged unlock")
+        XCTAssertTrue(locked.acceptsContentUpdate(unlock),
+            "History metadata must not block an unchanged unlock"
+        )
 
         unlock.word = "Unexpected stale edit"
 
@@ -2150,7 +2191,9 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(coordinator.isDragging)
         XCTAssertEqual(ended, 1, "Drop/cancellation cleanup must not run twice")
         XCTAssertTrue(
-            coordinator.responds(to: NSSelectorFromString("dragInteraction:session:didEndWithOperation:")),
+            coordinator.responds(to: NSSelectorFromString(
+                "dragInteraction:session:didEndWithOperation:"
+            )),
             "UIKit must recognize the real optional session-end callback")
     }
 
@@ -2279,7 +2322,9 @@ extension PlenactBoardDocumentTests
                     let uncovered =                                                             /* Uncovered comparison fixture */
                         bytes[offset] < 25 && bytes[offset + 1] > 230 && bytes[offset + 2] < 25
 
-                    XCTAssertFalse(uncovered, "Toolbar background is missing at y=\(y), bottom inset=\(inset)")
+                    XCTAssertFalse(uncovered,
+                        "Toolbar background is missing at y=\(y), bottom inset=\(inset)"
+                    )
                 }
                 if layout.backgroundTopInset > 0
                 {

@@ -35,7 +35,9 @@ enum MigrationAppearanceModel
         if let globalWeek
         {
             let id =    /* Portable record identity */
-                try context.id("workspace_appearance", owner: "workspace_metadata", legacy: "Plenact.WeekAppearance.v1")
+                try context.id("workspace_appearance", owner: "workspace_metadata", legacy:
+                    "Plenact.WeekAppearance.v1"
+                )
 
             appearance = ["user_data_model_version": "1.1", "payload_schema_version": 1,
                 "record_type": "workspace_appearance", "id": id, "workspace_id": workspace,
@@ -44,7 +46,9 @@ enum MigrationAppearanceModel
         if artworkPresent
         {
             let id =    /* Portable record identity */
-                try context.id("artwork_library", owner: "workspace_metadata", legacy: "Plenact.Studio.Artwork.v1")
+                try context.id("artwork_library", owner: "workspace_metadata", legacy:
+                    "Plenact.Studio.Artwork.v1"
+                )
 
             library = ["user_data_model_version": "1.1", "payload_schema_version": 1,
                 "record_type": "artwork_library", "id": id, "workspace_id": workspace,

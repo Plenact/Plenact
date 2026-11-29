@@ -272,7 +272,11 @@ struct PersonalCollectionBoardView: View
                 catch
                 {
                     DatabaseActivity.shared.report(
-                        "Could not archive the board: \(error.localizedDescription) The board has not been removed.")
+                        """
+                        Could not archive the board: \(error.localizedDescription) The board has \
+                        not been removed.
+                        """
+                        )
                 }
             },
             onDeleteBoard: collection.isPrimaryList ? nil :
@@ -285,7 +289,11 @@ struct PersonalCollectionBoardView: View
                 catch
                 {
                     DatabaseActivity.shared.report(
-                        "Could not delete the collection: \(error.localizedDescription) It has been retained.")
+                        """
+                        Could not delete the collection: \(error.localizedDescription) It has been \
+                        retained.
+                        """
+                        )
                 }
             },
             deleteBoardTitle: "Delete \(collection.kind.rawValue)",
@@ -324,7 +332,10 @@ struct PersonalCollectionBoardView: View
                 catch
                 {
                     DatabaseActivity.shared.report(
-                        "Could not move the Note: \(error.localizedDescription) Its content remains in the current List."
+                        """
+                        Could not move the Note: \(error.localizedDescription) Its content remains \
+                        in the current List.
+                        """
                     )
                     return nil
                 }
@@ -543,7 +554,10 @@ struct PersonalCollectionSettingsView: View
                                 }
                             ))
                         Text(
-                            "Only the surface behind the List's cards fades. Save applies this choice; Cancel keeps the current background."
+                            """
+                            Only the surface behind the List's cards fades. Save applies this \
+                            choice; Cancel keeps the current background.
+                            """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -599,7 +613,12 @@ struct PersonalCollectionSettingsView: View
                             }
                         }
 
-                        Text("Changes only this List's presentation. Cards, Notes and their contents stay the same.")
+                        Text(
+                            """
+                            Changes only this List's presentation. Cards, Notes and their contents \
+                            stay the same.
+                            """
+                        )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -631,7 +650,12 @@ struct PersonalCollectionSettingsView: View
                 {
                     Section("Cards included")
                     {
-                        Text("These example cards will be added only when you save this new personal list.")
+                        Text(
+                            """
+                            These example cards will be added only when you save this new personal \
+                            list.
+                            """
+                        )
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         ForEach(draft.lists.flatMap(\.cards))

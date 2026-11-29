@@ -157,12 +157,16 @@ enum ExampleCoverImage: String, Codable, CaseIterable, Sendable
     case garden, mountains, workspace
     case readingCorner = "reading-corner", tidyHome = "tidy-home", laundryDay = "laundry-day", homeRepairs =
             "home-repairs"
-    case wateringPlants = "watering-plants", forestPath = "forest-path", flowerBouquet = "flower-bouquet", sunrise
-    case studyBooks = "study-books", writingNotes = "writing-notes", projectPlanning = "project-planning", learning
-    case freshProduce = "fresh-produce", cooking, groceryBag = "grocery-bag", coffeeBreak = "coffee-break"
+    case wateringPlants = "watering-plants", forestPath = "forest-path", flowerBouquet =
+        "flower-bouquet", sunrise
+    case studyBooks = "study-books", writingNotes = "writing-notes", projectPlanning =
+        "project-planning", learning
+    case freshProduce = "fresh-produce", cooking, groceryBag = "grocery-bag", coffeeBreak =
+        "coffee-break"
     case camping, coastalWalk = "coastal-walk", cycling, travelBag = "travel-bag"
     case painting, music, conversation, sharedMeal = "shared-meal"
-    case cozySofa = "cozy-sofa", cleanKitchen = "clean-kitchen", petCare = "pet-care", deskLamp = "desk-lamp"
+    case cozySofa = "cozy-sofa", cleanKitchen = "clean-kitchen", petCare = "pet-care", deskLamp =
+        "desk-lamp"
     case herbPots = "herb-pots", rainyDay = "rainy-day", butterfly
     case calendarPlan = "calendar-plan", coding, goalSteps = "goal-steps"
     case baking, breakfast, pantry, market
@@ -728,7 +732,12 @@ struct CardCoverLibrary: View
                         ContentUnavailableView.search(text: query)
                     }
 
-                    Text("Choose an illustration to use as this card's cover. Your existing photos stay attached.")
+                    Text(
+                        """
+                        Choose an illustration to use as this card's cover. Your existing photos \
+                        stay attached.
+                        """
+                    )
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     LazyVGrid(
@@ -757,7 +766,9 @@ struct CardCoverLibrary: View
                                         ), height: 96)
                                     Label(
                                         image.title,
-                                        systemImage: selectedImage == image ? "checkmark.circle.fill" : "photo"
+                                        systemImage: selectedImage == image ?
+                                            "checkmark.circle.fill" :
+                                            "photo"
                                     )
                                     .font(.subheadline)
                                     .foregroundStyle(.primary)
@@ -769,7 +780,10 @@ struct CardCoverLibrary: View
                             }
 
                             .buttonStyle(.plain)
-                            .accessibilityLabel(image.title + (selectedImage == image ? ", current cover" : ""))
+                            .accessibilityLabel(image.title + (selectedImage == image ?
+                                ", current cover" :
+                                ""
+                            ))
                             .accessibilityHint("Use this illustration as the card cover.")
                         }
                     }
@@ -919,12 +933,20 @@ struct CardCoverPicker: View
                             CardCoverPreview(attachment: photo)
                             Label(
                                 "Photo \(index + 1)",
-                                systemImage: selectedID == photo.id ? "checkmark.circle.fill" : "photo")
+                                systemImage: selectedID == photo.id ? "checkmark.circle.fill" :
+                                    "photo"
+                                )
                         }
                     }
 
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Photo \(index + 1)\(selectedID == photo.id ? ", current cover" : "")")
+                    .accessibilityLabel(
+                        """
+                        Photo \(index + 1)\(
+                            selectedID == photo.id ? ", current cover" : ""
+                        )
+                        """
+                    )
                     .accessibilityHint("Use this attached photo as the card cover.")
                 }
             }

@@ -48,7 +48,8 @@ enum MigrationContentDates
         let rules =                                                             /* Validation or conversion rules */
             try JSONDecoder().decode(Rules.self, from: Data(contentsOf: url))
 
-        guard rules.tzdb_version == "2025b", let transitions = rules.zones[["GMT", "UTC", "Etc/GMT"].contains(context.timeZoneID) ? "Etc/UTC" : context.timeZoneID],
+        guard rules.tzdb_version == "2025b", let transitions = rules.zones[["GMT", "UTC", "Etc/GMT"].contains(context.timeZoneID) ?
+            "Etc/UTC" : context.timeZoneID],
               epoch >= Double(rules.start_epoch), epoch < Double(rules.end_epoch),
               let index = transitions.lastIndex(where: { Double($0[0]) <= epoch }) else
         {
@@ -112,6 +113,7 @@ enum MigrationContentDates
         return ["kind": kind, "local_date_time": formatter.string(from: local),
             "time_zone": context.timeZoneID, "tzdb_version": rules.tzdb_version,
             "utc_instant": try context.utc(value, path: path),
-            "utc_offset": String(format: "%@%02d:%02d", sign, minutes / 60, minutes % 60), "occurrence": occurrence]
+            "utc_offset": String(format: "%@%02d:%02d", sign, minutes / 60, minutes % 60),
+                "occurrence": occurrence]
     }
 }

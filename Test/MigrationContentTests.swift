@@ -47,7 +47,9 @@ final class MigrationContentTests: XCTestCase
         var dormant =                                                                           /* Dormant comparison fixture */
             KanbanChecklistItem(title: "Inactive retained detail")
 
-        dormant.retainedDetail = KanbanChecklistActionDetail(description: "Keep this even while inactive")
+        dormant.retainedDetail = KanbanChecklistActionDetail(description:
+            "Keep this even while inactive"
+        )
         dormant.retainedCardID = 999
         dormant.retainedURL = URL(string: "https://example.com/retained")
 
@@ -55,9 +57,13 @@ final class MigrationContentTests: XCTestCase
             [KanbanChecklistItem(title: "Done", isCompleted: true),
             KanbanChecklistItem(title: "Link", content: .linkedCard(cardID: 2)),
             KanbanChecklistItem(title: "Detail", content: .actionDetail(detail)),
-            KanbanChecklistItem(title: "Web", content: .webLink(URL(string: "https://example.com/action")!)), dormant]
+            KanbanChecklistItem(title: "Web", content: .webLink(URL(string:
+                "https://example.com/action"
+            )!)), dormant]
         var attachment =                                                /* Owned attachment content */
-            KanbanAttachment(fileName: "original.bin", mediaKind: .photo, addedAt: instant, caption: "")
+            KanbanAttachment(fileName: "original.bin", mediaKind: .photo, addedAt: instant, caption:
+                ""
+            )
 
         attachment.drawingFileName = "drawing.bin"
 
@@ -74,9 +80,12 @@ final class MigrationContentTests: XCTestCase
                 checklists: [KanbanChecklist(title: "Actions", items: items)],
                 comments: [KanbanComment(author: "Legacy author", body: "Retain discussion", createdAt: instant)],
                 members: [CardAssignee(kind: .manual, displayName: "Manual name"),
-                    CardAssignee(kind: .registeredUser, userID: UUID().uuidString, displayName: "Legacy directory")],
+                    CardAssignee(kind: .registeredUser, userID: UUID().uuidString, displayName:
+                        "Legacy directory"
+                    )],
                 labelIDs: ["saved-label", "unresolved-label"], attachments: [attachment], coverAttachmentID: attachment.id,
-                dismissedActivityIDs: ["event-B", "event-A"], descriptionOverride: "", subtitleOverride: "",
+                dismissedActivityIDs: ["event-B", "event-A"], descriptionOverride: "", subtitleOverride:
+                    "",
                 createdAt: instant, appearance: appearance, sectionLayout: CardSectionLayout(order: [.details, .checklists], hidden: [.media]),
                 startDateKind: .dateAndTime, dueDateKind: .dateAndTime,
                 reactions: [ItemEmojiReaction(emoji: "🌱", authorID: UUID())], showsReactionsInPreviews: false,
@@ -112,7 +121,9 @@ final class MigrationContentTests: XCTestCase
             "Plenact.PlanningTemplates.v1": try JSONEncoder().encode(library),
             "Plenact.LabelLibrary.v1": try JSONSerialization.data(withJSONObject: [
                 "categories": [["id": "category", "name": "Saved"]],
-                "labels": [["id": "saved-label", "name": "Real label", "categoryID": "category", "color": "green"]]])]
+                "labels": [["id": "saved-label", "name": "Real label", "categoryID": "category",
+                    "color":
+                    "green"]]])]
 
         try edit?(&values)
         defaults.setPersistentDomain(values, forName: domain)
@@ -156,7 +167,9 @@ final class MigrationContentTests: XCTestCase
         try fixture { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             guard preview.blockedContentReason == nil else
             {
@@ -169,7 +182,9 @@ final class MigrationContentTests: XCTestCase
             let cards   =                                                       /* Card records under consideration */
                 records.filter { $0["record_type"] as? String == "card" }
             let exact   =                                                       /* Exact expected snapshot          */
-                cards.filter { ($0["payload"] as? [String: Any])?["title"] as? String == "  Exact Card 🪴  " }
+                cards.filter { ($0["payload"] as? [String: Any])?["title"] as? String ==
+                    "  Exact Card 🪴  "
+                 }
 
             guard exact.count == 2 else
             {
@@ -199,7 +214,9 @@ final class MigrationContentTests: XCTestCase
                 try MigrationBackupReader.file("Preferences.plist", in: backup.files))
 
             let again =         /* Again comparison fixture */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(try JSONSerialization.data(withJSONObject: records, options: .sortedKeys),
                 try JSONSerialization.data(withJSONObject: documents(again), options: .sortedKeys))
@@ -207,7 +224,9 @@ final class MigrationContentTests: XCTestCase
             XCTAssertTrue(preview.remainingStores.contains("Plenact.CalendarWeeks.v1"))
 
             let attachment =    /* Synthetic test evidence */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: [.sortedKeys, .prettyPrinted]), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: [.sortedKeys, .prettyPrinted]), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             attachment.name = "native-content-records.json"
             attachment.lifetime = .keepAlways
@@ -215,7 +234,10 @@ final class MigrationContentTests: XCTestCase
             add(attachment)
 
             let graph =         /* Validated reference graph */
-                XCTAttachment(data: try MigrationBackupReader.file("MigrationPreview/ContentGraph.json", in: preview.files), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try MigrationBackupReader.file(
+                    "MigrationPreview/ContentGraph.json", in: preview.files), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             graph.name = "native-content-graph.json"
             graph.lifetime = .keepAlways
@@ -254,7 +276,9 @@ final class MigrationContentTests: XCTestCase
         }) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(preview.blockedContentReason, "board_week_projection_conflict")
             XCTAssertEqual(preview.contentRecordCount, 0)
@@ -285,7 +309,9 @@ final class MigrationContentTests: XCTestCase
         }) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(preview.blockedContentReason, "unsupported_source_fields:KanbanCard")
         }
@@ -298,7 +324,10 @@ final class MigrationContentTests: XCTestCase
     /// @throws Guard errors are expected
     func testMissingChecklistCannotSeedDefaultExampleContent() throws
     {
-        XCTAssertThrowsError(try MigrationContentGuard.check(["id": 1, "word": "Legacy", "listTitle": "Monday"], type: "KanbanCard"))
+        XCTAssertThrowsError(try MigrationContentGuard.check(["id": 1, "word": "Legacy", "listTitle":
+            "Monday"], type:
+            "KanbanCard"
+        ))
         XCTAssertThrowsError(try MigrationContentGuard.check("Legacy name", type: "CardAssignee"))
     }
 
@@ -310,14 +339,21 @@ final class MigrationContentTests: XCTestCase
     func testPinnedDatesResolveFoldOccurrencesAndSpringTransition() throws
     {
         let context                 =                           /* Operation context       */
-            MigrationContentValues(journal: MigrationIdentityJournal(), timeZoneID: "America/Chicago", mediaDigests: [:])
+            MigrationContentValues(journal: MigrationIdentityJournal(), timeZoneID:
+                "America/Chicago", mediaDigests: [:])
         let formatter               = ISO8601DateFormatter()    /* Date or value formatter */
         var values: [[String: Any]] = []                        /* Values being processed  */
 
-        for (instant, occurrence) in [("2026-11-01T06:30:00Z", "first"), ("2026-11-01T07:30:00Z", "second"), ("2026-03-08T08:15:00Z", "unique")]
+        for (instant, occurrence) in [("2026-11-01T06:30:00Z", "first"), ("2026-11-01T07:30:00Z",
+            "second"
+        ), (
+            "2026-03-08T08:15:00Z",
+            "unique"
+        )]
         {
             let value =         /* Value being processed */
-                try MigrationContentDates.convert(NSNumber(value: formatter.date(from: instant)!.timeIntervalSince1970), kind: "date_and_time", context: context, path: instant) as! [String: Any]
+                try MigrationContentDates.convert(NSNumber(value: formatter.date(from: instant)!.timeIntervalSince1970), kind:
+                    "date_and_time", context: context, path: instant) as! [String: Any]
 
             XCTAssertEqual(value["occurrence"] as? String, occurrence)
             values.append(value)
@@ -326,15 +362,29 @@ final class MigrationContentTests: XCTestCase
         let sample =                                                                                    /* Synthetic operation fixture */
             NSNumber(value: formatter.date(from: "2026-10-24T05:30:00Z")!.timeIntervalSince1970)
 
-        XCTAssertEqual((try MigrationContentDates.convert(sample, kind: "date", context: context, path: "date") as? [String: Any])?["date"] as? String, "2026-10-24")
-        XCTAssertEqual((try MigrationContentDates.convert(sample, kind: "time", context: context, path: "time") as? [String: Any])?["time"] as? String, "00:30:00.000")
+        XCTAssertEqual((try MigrationContentDates.convert(sample, kind: "date", context: context, path:
+            "date"
+        ) as? [String: Any])?[
+            "date"] as? String,
+            "2026-10-24"
+        )
+        XCTAssertEqual((try MigrationContentDates.convert(sample, kind: "time", context: context, path:
+            "time"
+        ) as? [String: Any])?[
+            "time"] as? String,
+            "00:30:00.000"
+        )
 
         context.timeZoneID = "unsupported/zone"
 
-        XCTAssertThrowsError(try MigrationContentDates.convert(sample, kind: "date_and_time", context: context, path: "unsupported"))
+        XCTAssertThrowsError(try MigrationContentDates.convert(sample, kind: "date_and_time", context: context, path:
+            "unsupported"
+        ))
 
         let attachment =        /* Synthetic test evidence */
-            XCTAttachment(data: try JSONSerialization.data(withJSONObject: values, options: [.sortedKeys, .prettyPrinted]), uniformTypeIdentifier: "public.json")
+            XCTAttachment(data: try JSONSerialization.data(withJSONObject: values, options: [.sortedKeys, .prettyPrinted]), uniformTypeIdentifier:
+                "public.json"
+            )
 
         attachment.name = "native-content-date-cases.json"
         attachment.lifetime = .keepAlways
@@ -351,7 +401,8 @@ final class MigrationContentTests: XCTestCase
     {
         var original = MigrationIdentityJournal()                                               /* Baseline before changes         */
         let source   =                                                                          /* Source value for this operation */
-            MigrationSourceIdentity(recordType: "label", owner: "workspace_metadata", legacyID: "same", discriminator: nil)
+            MigrationSourceIdentity(recordType: "label", owner: "workspace_metadata", legacyID:
+                "same", discriminator: nil)
         let target   = try original.resolve(source)                                             /* Target under consideration      */
         var object   =                                                                          /* Decoded JSON object             */
             try JSONSerialization.jsonObject(with: original.encoded()) as! [String: Any]
@@ -361,7 +412,8 @@ final class MigrationContentTests: XCTestCase
         var upgraded =                                                                          /* Value in the current format */
             try MigrationIdentityJournal.decode(JSONSerialization.data(withJSONObject: object))
 
-        _ = try upgraded.resolve(MigrationSourceIdentity(recordType: "nested_checklist", owner: "card", legacyID: UUID().uuidString, discriminator: nil))
+        _ = try upgraded.resolve(MigrationSourceIdentity(recordType: "nested_checklist", owner:
+            "card", legacyID: UUID().uuidString, discriminator: nil))
 
         XCTAssertEqual(upgraded.formatVersion, 2)
         XCTAssertEqual(try upgraded.resolve(source), target)
@@ -398,7 +450,9 @@ final class MigrationContentTests: XCTestCase
         }) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertNil(preview.blockedContentReason)
 
@@ -461,9 +515,13 @@ final class MigrationContentTests: XCTestCase
         }) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
-            XCTAssertEqual(preview.blockedContentReason, "content_validation:duplicate_card_identity")
+            XCTAssertEqual(preview.blockedContentReason,
+                "content_validation:duplicate_card_identity"
+            )
             XCTAssertEqual(preview.contentRecordCount, 0)
         }
     }
@@ -492,7 +550,9 @@ final class MigrationContentTests: XCTestCase
         }) { backup, url in
 
             let first =         /* First comparison value */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertNil(first.blockedContentReason)
 
@@ -512,7 +572,9 @@ final class MigrationContentTests: XCTestCase
             XCTAssertEqual(try XCTUnwrap(entries.first)["bookmarked"] as? Bool, true)
 
             let recordAttachment =      /* Record attachment */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             recordAttachment.name = "LabelsAndSelectionsRecords.json"
             recordAttachment.lifetime = .keepAlways
@@ -536,13 +598,18 @@ final class MigrationContentTests: XCTestCase
             XCTAssertTrue(records.contains { $0["record_type"] as? String == "label" })
 
             let report =        /* Validation findings */
-                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file("MigrationPreview/Report.json", in: first.files)) as? [String: Any])
+                try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                    "MigrationPreview/Report.json", in: first.files)) as? [String: Any])
 
             XCTAssertEqual(report["label_catalog_origin"] as? String, "application_default_catalog")
-            XCTAssertTrue(records.contains { ($0["payload"] as? [String: Any])?["target_type"] as? String == "label" })
+            XCTAssertTrue(records.contains { ($0["payload"] as? [String: Any])?["target_type"] as? String ==
+                "label"
+             })
 
             let second =        /* Second comparison value */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(try JSONSerialization.data(withJSONObject: records, options: .sortedKeys),
                 try JSONSerialization.data(withJSONObject: documents(second), options: .sortedKeys))
@@ -560,7 +627,8 @@ final class MigrationContentTests: XCTestCase
     {
         var owner = PersonalCollection(title: "Owner", kind: .board)    /* Owning collection or Week */
 
-        owner.lists = [KanbanList(id: 1, title: "List", cards: [KanbanCard(id: 1, word: "Card", listTitle: "List", checklists: [])])]
+        owner.lists = [KanbanList(id: 1, title: "List", cards: [KanbanCard(id: 1, word: "Card", listTitle:
+            "List", checklists: [])])]
         owner.savedCardIDs = [1, 9]
 
         let other      =                                                                /* Independent comparison value     */
@@ -635,7 +703,9 @@ final class MigrationContentTests: XCTestCase
         try fixture { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertNil(preview.blockedContentReason)
             XCTAssertEqual(preview.metadataRecordCount, 9)
@@ -661,7 +731,8 @@ final class MigrationContentTests: XCTestCase
             let templates =                                                             /* Reusable planning templates */
                 records.filter { $0["record_type"] as? String == "planning_template" }
 
-            XCTAssertEqual(Set(templates.compactMap { ($0["payload"] as? [String: Any])?["collection_id"] as? String }).count, 6)
+            XCTAssertEqual(Set(templates.compactMap { ($0["payload"] as? [String: Any])?[
+                "collection_id"] as? String }).count, 6)
 
             let selected =      /* Current selection */
                 try XCTUnwrap(templates.first { $0["id"] as? String == payload["default_week_id"] as? String })
@@ -669,7 +740,9 @@ final class MigrationContentTests: XCTestCase
             XCTAssertEqual((selected["payload"] as? [String: Any])?["name"] as? String, "Jmr")
 
             let second =        /* Second comparison value */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             XCTAssertEqual(try JSONSerialization.data(withJSONObject: records, options: .sortedKeys),
                 try JSONSerialization.data(withJSONObject: documents(second), options: .sortedKeys))
@@ -725,7 +798,9 @@ final class MigrationContentTests: XCTestCase
             }) { backup, url in
 
                 let preview =           /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
 
                 XCTAssertNotNil(preview.blockedContentReason)
                 XCTAssertEqual(preview.metadataRecordCount, 0)
@@ -784,7 +859,9 @@ final class MigrationContentTests: XCTestCase
             }) { backup, url in
 
                 let preview =           /* Converted migration preview */
-                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                    try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                        "America/Chicago"
+                    )
 
                 XCTAssertNotNil(preview.blockedContentReason)
                 XCTAssertEqual(preview.metadataRecordCount, 0)
@@ -833,7 +910,9 @@ final class MigrationContentTests: XCTestCase
         }) { backup, url in
 
             let preview =       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
 
             guard preview.blockedContentReason == nil else
             {
@@ -843,7 +922,9 @@ final class MigrationContentTests: XCTestCase
 
             let records = try documents(preview)                                                        /* Records being processed     */
             let target  =                                                                               /* Target under consideration  */
-                try XCTUnwrap(records.first { ($0["payload"] as? [String: Any])?["title"] as? String == "Other Week target" })
+                try XCTUnwrap(records.first { ($0["payload"] as? [String: Any])?["title"] as? String ==
+                    "Other Week target"
+                 })
             let index   =                                                                               /* Element position            */
                 try XCTUnwrap(records.first { $0["record_type"] as? String == "calendar_index" })
             let links   =                                                                               /* Resolved content references */
@@ -860,7 +941,8 @@ final class MigrationContentTests: XCTestCase
                 {
                     for item in checklist["items"] as? [[String: Any]] ?? [] where item["id"] as? String == itemID
                     {
-                        XCTAssertEqual((item["content"] as? [String: Any])?["card_id"] as? String, target["id"] as? String)
+                        XCTAssertEqual((item["content"] as? [String: Any])?["card_id"] as? String, target[
+                            "id"] as? String)
 
                         matched = true
                     }
@@ -869,7 +951,9 @@ final class MigrationContentTests: XCTestCase
             XCTAssertTrue(matched)
 
             let attachment =    /* Synthetic test evidence */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: records, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             attachment.name = "CrossWeekMetadataRecords.json"
             attachment.lifetime = .keepAlways
@@ -888,7 +972,9 @@ final class MigrationContentTests: XCTestCase
         try fixture { backup, url in
 
             let preview       =                                                 /* Converted migration preview  */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let records       = try documents(preview)                          /* Records being processed      */
             let assetDocument =                                                 /* Asset document               */
                 try XCTUnwrap(JSONSerialization.jsonObject(with:
@@ -920,7 +1006,9 @@ final class MigrationContentTests: XCTestCase
             }
 
             let exactCard    =                                                                  /* Exact card                 */
-                try XCTUnwrap(records.first { ($0["payload"] as? [String: Any])?["title"] as? String == "  Exact Card 🪴  " })
+                try XCTUnwrap(records.first { ($0["payload"] as? [String: Any])?["title"] as? String ==
+                    "  Exact Card 🪴  "
+                 })
             let owningListID =                                                                  /* Owning list ID             */
                 try XCTUnwrap((exactCard["payload"] as? [String: Any])?["list_id"] as? String)
             let owningList   =                                                                  /* Owning list                */
@@ -946,7 +1034,9 @@ final class MigrationContentTests: XCTestCase
             let lists    =                                                                      /* Ordered List records      */
                 records.filter { $0["record_type"] as? String == "list" }
             let list     =                                                                      /* Synthetic list fixture    */
-                try XCTUnwrap(lists.first { ($0["payload"] as? [String: Any])?["title"] as? String == "Monday" })
+                try XCTUnwrap(lists.first { ($0["payload"] as? [String: Any])?["title"] as? String ==
+                    "Monday"
+                 })
             let imported =                                                                      /* Imported isolated content */
                 try adapter.list(list, timeZoneID: "America/Chicago", civilDate: "2026-10-19")
 
@@ -969,8 +1059,12 @@ final class MigrationContentTests: XCTestCase
             XCTAssertEqual(card.reactions?.first?.emoji, "🌱")
             XCTAssertEqual(card.showsReactionsInPreviews, false)
             XCTAssertEqual(card.checklists.first?.items.count, 5)
-            XCTAssertEqual(card.checklists.first?.items.last?.retainedDetail?.description, "Keep this even while inactive")
-            XCTAssertEqual(card.checklists.first?.items.last?.retainedURL?.absoluteString, "https://example.com/retained")
+            XCTAssertEqual(card.checklists.first?.items.last?.retainedDetail?.description,
+                "Keep this even while inactive"
+            )
+            XCTAssertEqual(card.checklists.first?.items.last?.retainedURL?.absoluteString,
+                "https://example.com/retained"
+            )
             XCTAssertEqual(card.attachments?.first?.fileName, "original.bin")
             XCTAssertEqual(card.attachments?.first?.drawingFileName, "drawing.bin")
             XCTAssertEqual(card.coverAttachmentID, card.attachments?.first?.id)
@@ -979,7 +1073,9 @@ final class MigrationContentTests: XCTestCase
             XCTAssertEqual(card.dismissedActivityIDs, ["event-A", "event-B"])
 
             let duplicateTitles =       /* Duplicate titles   */
-                records.filter { ($0["payload"] as? [String: Any])?["title"] as? String == "  Exact Card 🪴  " }
+                records.filter { ($0["payload"] as? [String: Any])?["title"] as? String ==
+                    "  Exact Card 🪴  "
+                 }
             let ids             =       /* Record identifiers */
                 duplicateTitles.compactMap { ($0["id"] as? String).flatMap { adapter.numericIDs[$0] } }
 
@@ -990,8 +1086,11 @@ final class MigrationContentTests: XCTestCase
                 try XCTUnwrap(exactCard["id"] as? String)
             let selection: [String: Any] =                                      /* Current selection state          */
                 ["user_data_model_version": "1.0", "payload_schema_version": 1,
-                "record_type": "content_selection", "id": UUID().uuidString.lowercased(), "workspace_id": exactCard["workspace_id"]!,
-                "payload": ["account_id": accountID, "card_id": selected, "bookmarked": true, "importance": 4]]
+                "record_type": "content_selection", "id": UUID().uuidString.lowercased(),
+                    "workspace_id": exactCard[
+                    "workspace_id"]!,
+                "payload": ["account_id": accountID, "card_id": selected, "bookmarked": true,
+                    "importance": 4]]
             let importance =                                                    /* Owner-qualified importance state */
                 try adapter.importance([selection], accountID: accountID)
 
@@ -1007,13 +1106,18 @@ final class MigrationContentTests: XCTestCase
 
             let labels = try adapter.labelLibrary()     /* Available label definitions */
 
-            XCTAssertEqual(Set(labels.labels.map(\.id)), Set(records.filter { $0["record_type"] as? String == "label" }.compactMap { $0["id"] as? String }))
+            XCTAssertEqual(Set(labels.labels.map(\.id)), Set(records.filter { $0["record_type"] as? String ==
+                "label"
+             }.compactMap { $0[
+                "id"] as? String }))
 
             let evidence: [String: Any] =                                                               /* Retained verification evidence */
                 ["lists": try JSONSerialization.jsonObject(with: JSONEncoder().encode([imported])),
                 "numeric_ids": adapter.numericIDs]
             let attachment =                                                                            /* Synthetic test evidence        */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: evidence, options: .sortedKeys), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: evidence, options: .sortedKeys), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             attachment.name = "EditableContent-ImportedModels.json"
             attachment.lifetime = .keepAlways
@@ -1032,14 +1136,19 @@ final class MigrationContentTests: XCTestCase
         try fixture { backup, url in
 
             let preview =                                                       /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let records = try documents(preview)                                /* Records being processed     */
             let adapter =                                                       /* Store conversion adapter    */
                 try PortableEditableContent(records: records, assetFiles: [:])
             var card    =                                                       /* Synthetic card fixture      */
-                try XCTUnwrap(records.first { ($0["payload"] as? [String: Any])?["title"] as? String == "  Exact Card 🪴  " })
+                try XCTUnwrap(records.first { ($0["payload"] as? [String: Any])?["title"] as? String ==
+                    "  Exact Card 🪴  "
+                 })
 
-            XCTAssertThrowsError(try adapter.card(card, listTitle: "Monday", timeZoneID: "America/Chicago", civilDate: nil))
+            XCTAssertThrowsError(try adapter.card(card, listTitle: "Monday", timeZoneID:
+                "America/Chicago", civilDate: nil))
 
             var payload =                                               /* Canonical record payload */
                 try XCTUnwrap(card["payload"] as? [String: Any])
@@ -1047,10 +1156,18 @@ final class MigrationContentTests: XCTestCase
             payload["future_authored_value"] = "must not be lost"
             card["payload"] = payload
 
-            XCTAssertThrowsError(try adapter.card(card, listTitle: "Monday", timeZoneID: "America/Chicago", civilDate: nil))
-            XCTAssertThrowsError(try adapter.date(["kind": "time", "time": "01:30:00.000"], timeZoneID: "America/Chicago", civilDate: nil))
-            XCTAssertThrowsError(try adapter.date(["kind": "time", "time": "01:30:00.000"], timeZoneID: "America/Chicago", civilDate: "2026-11-01"))
-            XCTAssertThrowsError(try adapter.date(["kind": "time", "time": "02:30:00.000"], timeZoneID: "America/Chicago", civilDate: "2026-03-08"))
+            XCTAssertThrowsError(try adapter.card(card, listTitle: "Monday", timeZoneID:
+                "America/Chicago", civilDate: nil))
+            XCTAssertThrowsError(try adapter.date(["kind": "time", "time": "01:30:00.000"], timeZoneID:
+                "America/Chicago", civilDate: nil))
+            XCTAssertThrowsError(try adapter.date(["kind": "time", "time": "01:30:00.000"], timeZoneID:
+                "America/Chicago", civilDate:
+                "2026-11-01"
+            ))
+            XCTAssertThrowsError(try adapter.date(["kind": "time", "time": "02:30:00.000"], timeZoneID:
+                "America/Chicago", civilDate:
+                "2026-03-08"
+            ))
         }
     }
 
@@ -1064,7 +1181,9 @@ final class MigrationContentTests: XCTestCase
         try fixture { backup, url in
 
             let preview       =                                                 /* Converted migration preview  */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let records       = try documents(preview)                          /* Records being processed      */
             let assetDocument =                                                 /* Asset document               */
                 try XCTUnwrap(JSONSerialization.jsonObject(with:
@@ -1284,7 +1403,12 @@ extension MigrationStudioTests
 
             let instant = Date(timeIntervalSince1970: 1793016000)       /* Reference timestamp     */
             let week    = DatedPlanningWeek.make(for: instant,          /* Synthetic week fixture  */
-                lists: [KanbanList(id: 1, title: "Monday", cards: [KanbanCard(id: 1, word: "Retained template task", listTitle: "Monday", checklists: [KanbanChecklist(title: "Copied steps", items: ["One", "Two"], completed: 1)])])],
+                lists: [KanbanList(id: 1, title: "Monday", cards: [KanbanCard(id: 1, word:
+                    "Retained template task", listTitle:
+                    "Monday", checklists: [KanbanChecklist(title:
+                    "Copied steps", items: [
+                    "One",
+                    "Two"], completed: 1)])])],
                 calendar: calendar)
             let first  =                                                /* First comparison value  */
                 try PlanningRoutineTemplate.capture(name: "First week", week: week, calendar: calendar)
@@ -1315,7 +1439,9 @@ extension MigrationStudioTests
         try retainedTemplateFixture { backup, url in
 
             let preview   =                                                                     /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                     /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let candidate =                                                                     /* Candidate under validation  */
@@ -1371,14 +1497,16 @@ extension MigrationStudioTests
 
             captured.weekdays = captured.weekdays.mapValues { listMap[$0]! }
 
-            captured.collection.lists[0].cards.append(KanbanCard(id: 2, word: "Template link target", listTitle: "Monday", checklists: []))
+            captured.collection.lists[0].cards.append(KanbanCard(id: 2, word: "Template link target", listTitle:
+                "Monday", checklists: []))
 
             var linked =                                                                        /* Value linked to another owner */
                 KanbanChecklistItem(title: "Copied target", content: .linkedCard(cardID: 2))
 
             linked.linkedCollectionID = captured.collection.id
 
-            captured.collection.lists[0].cards[0].checklists.append(KanbanChecklist(title: "Copied reference", items: [linked]))
+            captured.collection.lists[0].cards[0].checklists.append(KanbanChecklist(title:
+                "Copied reference", items: [linked]))
 
             let photo     =                                                                     /* Photo selection or source */
                 Data([137, 80, 78, 71, 13, 10, 26, 10, 0, 42])
@@ -1390,7 +1518,9 @@ extension MigrationStudioTests
 
             let attachment =                                                            /* Owned attachment content */
                 KanbanAttachment(fileName: "template-photo.png", mediaKind: .photo,
-                    addedAt: Date(timeIntervalSince1970: 1793000000.654321), caption: "Template photo caption")
+                    addedAt: Date(timeIntervalSince1970: 1793000000.654321), caption:
+                        "Template photo caption"
+                    )
 
             captured.collection.lists[0].cards[0].attachments = [attachment]
             captured.collection.lists[0].cards[0].coverAttachmentID = attachment.id
@@ -1453,7 +1583,9 @@ extension MigrationStudioTests
             let card       =                                                            /* Synthetic card fixture     */
                 try XCTUnwrap(restoredCapture.collection.lists.first?.cards.first)
             let target     =                                                            /* Target under consideration */
-                try XCTUnwrap(restoredCapture.collection.lists[0].cards.first { $0.word == "Template link target" })
+                try XCTUnwrap(restoredCapture.collection.lists[0].cards.first { $0.word ==
+                    "Template link target"
+                 })
             let copiedLink = try XCTUnwrap(card.checklists.last?.items.first)           /* Copied link                */
 
             XCTAssertEqual(copiedLink.linkedCollectionID, restoredCapture.collection.id)
@@ -1503,7 +1635,9 @@ extension MigrationStudioTests
             for name in ["Assembly.json", "Manifest.json"]
             {
                 let attachment =        /* Synthetic test evidence */
-                    XCTAttachment(data: try MigrationBackupReader.file("PortableTestPackage/" + name, in: output), uniformTypeIdentifier: "public.json")
+                    XCTAttachment(data: try MigrationBackupReader.file("PortableTestPackage/" + name, in: output), uniformTypeIdentifier:
+                        "public.json"
+                    )
 
                 attachment.name = "NewTemplatePackage-" + name
                 attachment.lifetime = .keepAlways
@@ -1519,7 +1653,9 @@ extension MigrationStudioTests
                 ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
             })
             let blobs =         /* Verified original file blobs */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             blobs.name = "NewTemplatePackage-Blobs.json"
             blobs.lifetime = .keepAlways
@@ -1558,7 +1694,9 @@ extension MigrationStudioTests
         try retainedTemplateFixture { backup, url in
 
             let preview   =                                                                             /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                             /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let candidate =                                                                             /* Candidate under validation  */
@@ -1652,7 +1790,8 @@ extension MigrationStudioTests
                 let bytes   =                                                                           /* Serialized or original bytes    */
                     try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: output)
 
-                XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in: PortableEditedExport.prepare(frozen)))
+                XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                    "PortableTestPackage/Assembly.json", in: PortableEditedExport.prepare(frozen)))
                 XCTAssertTrue(NSDictionary(dictionary: source).isEqual(to: try XCTUnwrap(defaults.persistentDomain(forName: domain))))
                 XCTAssertEqual(runtime, try PortableRuntimeEvidence.capture(root: root))
                 XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: frozen.files),
@@ -1673,7 +1812,9 @@ extension MigrationStudioTests
                     for name in ["Assembly.json", "Manifest.json"]
                     {
                         let attachment =        /* Synthetic test evidence */
-                            XCTAttachment(data: try MigrationBackupReader.file("PortableTestPackage/" + name, in: output),
+                            XCTAttachment(data: try MigrationBackupReader.file(
+                                "PortableTestPackage/"
+                             + name, in: output),
                                 uniformTypeIdentifier: "public.json")
 
                         attachment.name = "DeletedTemplatePackage-" + name
@@ -1683,14 +1824,17 @@ extension MigrationStudioTests
                     }
 
                     let wrappers  =                                                             /* Package file wrappers   */
-                        try XCTUnwrap(output.fileWrappers?["PortableTestPackage"]?.fileWrappers?["Originals"]?.fileWrappers)
+                        try XCTUnwrap(output.fileWrappers?["PortableTestPackage"]?.fileWrappers?[
+                            "Originals"]?.fileWrappers)
                     let originals =                                                             /* Retained original files */
                         try Dictionary(uniqueKeysWithValues: wrappers.map { name, file in
 
                         ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
                     })
                     let blobs =         /* Verified original file blobs */
-                        XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                        XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                            "public.json"
+                        )
 
                     blobs.name = "DeletedTemplatePackage-Blobs.json"
                     blobs.lifetime = .keepAlways
@@ -1701,12 +1845,15 @@ extension MigrationStudioTests
                         try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files:
                         XCTUnwrap(output.fileWrappers?["PortableTestPackage"])))
                     let freshStage =                                                                    /* New isolated staging workspace */
-                        url.deletingLastPathComponent().appendingPathComponent("DeletedTemplateFresh")
+                        url.deletingLastPathComponent().appendingPathComponent(
+                            "DeletedTemplateFresh"
+                        )
 
                     try fresh.stage(at: freshStage)
                     try fresh.install(from: freshStage, root: root, defaults: defaults, domain: domain)
                     XCTAssertTrue(try PlanningRoutineStore.load(from: defaults).templates.isEmpty)
-                    XCTAssertEqual(bytes, try MigrationBackupReader.file("PortableTestPackage/Assembly.json", in:
+                    XCTAssertEqual(bytes, try MigrationBackupReader.file(
+                        "PortableTestPackage/Assembly.json", in:
                         PortableEditedExport.prepare(LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root))))
                 }
             }
@@ -1723,7 +1870,9 @@ extension MigrationStudioTests
         try retainedTemplateFixture { backup, url in
 
             let preview       =                                                 /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package       =                                                 /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let originalFiles =                                                 /* Original files              */
@@ -1731,9 +1880,13 @@ extension MigrationStudioTests
             let candidate     =                                                 /* Candidate under validation  */
                 try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: originalFiles))
             let root          =                                                 /* Synthetic workspace root    */
-                url.deletingLastPathComponent().appendingPathComponent("RetainedTemplateContentContainer")
+                url.deletingLastPathComponent().appendingPathComponent(
+                    "RetainedTemplateContentContainer"
+                )
             let stage         =                                                 /* Isolated staging workspace  */
-                url.deletingLastPathComponent().appendingPathComponent("RetainedTemplateContentStage")
+                url.deletingLastPathComponent().appendingPathComponent(
+                    "RetainedTemplateContentStage"
+                )
             let domain        =                                                 /* Lookup or storage namespace */
                 "Plenact.RetainedTemplateContentTests." + UUID().uuidString
             let defaults      =                                                 /* Preference store under test */
@@ -1759,7 +1912,8 @@ extension MigrationStudioTests
                 try XCTUnwrap(candidate.numericIDs.first { $0.value == number }?.key)
 
             library.templates[0].collection.lists[0].cards[0].word = "Edited retained template task"
-            library.templates[0].collection.lists[0].cards[0].descriptionOverride = "Edited template details"
+            library.templates[0].collection.lists[0].cards[0].descriptionOverride =
+                "Edited template details"
 
             try PlanningRoutineStore.save(library, baseline: previous, to: defaults)
 
@@ -1874,7 +2028,9 @@ extension MigrationStudioTests
                 try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files:
                 XCTUnwrap(output.fileWrappers?["PortableTestPackage"])))
             let freshStage =                                                                    /* New isolated staging workspace */
-                url.deletingLastPathComponent().appendingPathComponent("RetainedTemplateContentFresh")
+                url.deletingLastPathComponent().appendingPathComponent(
+                    "RetainedTemplateContentFresh"
+                )
 
             try fresh.stage(at: freshStage)
             try fresh.install(from: freshStage, root: root, defaults: defaults, domain: domain)
@@ -1900,7 +2056,9 @@ extension MigrationStudioTests
                 ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
             })
             let blobs =         /* Verified original file blobs */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             blobs.name = "RetainedTemplateContentPackage-Blobs.json"
             blobs.lifetime = .keepAlways
@@ -1919,7 +2077,9 @@ extension MigrationStudioTests
         try retainedTemplateFixture { backup, url in
 
             let preview   =                                                                     /* Converted migration preview */
-                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
             let package   =                                                                     /* Portable package contents   */
                 try MigrationTestPackage.prepare(preview)
             let candidate =                                                                     /* Candidate under validation  */
@@ -1970,7 +2130,8 @@ extension MigrationStudioTests
 
             let originalAssembly =                                              /* Assembly before edits */
                 try JSONSerialization.jsonObject(with:
-                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?["PortableTestPackage"]))) as! [String: Any]
+                MigrationBackupReader.file("Assembly.json", in: XCTUnwrap(package.fileWrappers?[
+                    "PortableTestPackage"]))) as! [String: Any]
             let editedAssembly =                                                /* Assembly after edits  */
                 try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
             var beforeBase     =                                                /* Before base           */
@@ -2042,7 +2203,9 @@ extension MigrationStudioTests
                 ("Originals/" + name, try XCTUnwrap(file.regularFileContents).base64EncodedString())
             })
             let blobs =         /* Verified original file blobs */
-                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier: "public.json")
+                XCTAttachment(data: try JSONSerialization.data(withJSONObject: originals), uniformTypeIdentifier:
+                    "public.json"
+                )
 
             blobs.name = "TemplateMetadataPackage-Blobs.json"
             blobs.lifetime = .keepAlways

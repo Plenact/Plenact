@@ -126,8 +126,11 @@ struct MigrationIdentityJournal: Codable
             ["account", "workspace", "collection", "list", "card", "label",
             "label_category", "calendar_week", "calendar_index", "daily_plan", "weekly_review",
             "periodic_review", "planning_template", "template_library", "review_rhythm", "asset",
-            "content_selection", "user_profile", "user_preferences", "studio_settings", "studio_artwork",
-            "today_shortcuts", "workspace_display_preferences", "unavailable_reference", "workspace_appearance", "artwork_library",
+            "content_selection", "user_profile", "user_preferences", "studio_settings",
+                "studio_artwork",
+            "today_shortcuts", "workspace_display_preferences", "unavailable_reference",
+                "workspace_appearance",
+                "artwork_library",
             "nested_checklist", "nested_checklist_item", "nested_action_detail", "nested_comment",
             "nested_reaction", "nested_attachment", "nested_history", "nested_assignee"]
 
@@ -164,11 +167,15 @@ struct MigrationIdentityJournal: Codable
     {
         guard data.count <= 32 * 1024 * 1024,
               let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              Set(object.keys) == ["formatVersion", "targetModelVersion", "sourceInstallationID", "previewWorkspaceID", "entries"] else
+              Set(object.keys) == ["formatVersion", "targetModelVersion", "sourceInstallationID",
+                  "previewWorkspaceID",
+                  "entries"] else
         {
             throw Failure.corrupt
         }
-        guard [1, 2, 3].contains(object["formatVersion"] as? Int ?? 0), object["targetModelVersion"] as? String == "1.0" else
+        guard [1, 2, 3].contains(object["formatVersion"] as? Int ?? 0), object["targetModelVersion"] as? String ==
+            "1.0"
+         else
         {
             throw Failure.unsupported
         }

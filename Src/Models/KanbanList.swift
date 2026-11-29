@@ -820,13 +820,18 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
     var summary: String         /* Aggregate operation results */
     {
         let names = [                                                                                   /* Names used by this operation */
-            "word": "Title", "todayFocusTitle": "Today’s Focus title", "subtitleOverride": "Subtitle", "descriptionOverride": "Description",
+            "word": "Title", "todayFocusTitle": "Today’s Focus title", "subtitleOverride":
+                "Subtitle",
+                "descriptionOverride":
+                "Description",
             "isTitleChecked": "Completion", "startDate": "Start date", "startDateKind": "Start date",
-            "location": "Location", "dueDate": "Due date", "dueDateKind": "Due date", "checklists": "Checklists",
+            "location": "Location", "dueDate": "Due date", "dueDateKind": "Due date", "checklists":
+                "Checklists",
             "members": "Members", "labelIDs": "Labels", "attachments": "Attachments",
             "coverAttachmentID": "Cover image", "editingLocked": "Editing lock",
             "appearance": "Appearance", "reactions": "Reactions",
-            "showsDueDateInList": "Date visibility", "showsReactionsInPreviews": "Reaction visibility",
+            "showsDueDateInList": "Date visibility", "showsReactionsInPreviews":
+                "Reaction visibility",
             "sectionLayout": "Section layout", "itemPresentation": "Card type",
             "listDisplayFormat": "Display format", "isDivider": "Divider",
             "dismissedActivityIDs": "Activity visibility"
@@ -955,7 +960,8 @@ extension KanbanCard
                 date.timeIntervalSince(last.timestamp) >= 0,
                 date.timeIntervalSince(last.timestamp) <= 2,
                 Set(changes.map(\.field)) == Set(last.changes.map(\.field)),
-                Set(changes.map(\.field)).isSubset(of: ["word", "subtitleOverride", "descriptionOverride"])
+                Set(changes.map(\.field)).isSubset(of: ["word", "subtitleOverride",
+                    "descriptionOverride"])
         {
             // Autosaved typing is one readable update rather than an entry per keystroke
             let merged = changes.map    /* Combined content after */
@@ -1062,7 +1068,8 @@ extension CardEditRecord
     {
         changes.filter
         {
-            ["word", "todayFocusTitle", "subtitleOverride", "descriptionOverride", "startDate", "startDateKind",
+            ["word", "todayFocusTitle", "subtitleOverride", "descriptionOverride", "startDate",
+                "startDateKind",
              "dueDate", "dueDateKind"].contains($0.field)
         }
     }

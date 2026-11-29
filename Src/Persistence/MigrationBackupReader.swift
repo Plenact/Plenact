@@ -160,7 +160,9 @@ enum MigrationBackupReader
             {
                 for (name, child) in wrapper.fileWrappers ?? [:]
                 {
-                    guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\\") else
+                    guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains(
+                        "\\"
+                    ) else
                     {
                         throw Failure.invalidBackup
                     }

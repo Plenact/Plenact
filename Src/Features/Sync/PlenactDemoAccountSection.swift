@@ -100,7 +100,10 @@ struct PlenactDemoAccountSection: View
                 LabeledContent("Signed in", value: remoteSession.user.displayName)
                 LabeledContent("Account", value: "@\(remoteSession.user.username)")
                 LabeledContent(
-                    "Access", value: remoteSession.user.accountRole == "board_editor" ? "Board editor" : "Member")
+                    "Access", value: remoteSession.user.accountRole == "board_editor" ?
+                        "Board editor" :
+                        "Member"
+                    )
 
                 Button("Refresh shared directory and Board")
                 {
@@ -130,7 +133,9 @@ struct PlenactDemoAccountSection: View
 
                     if remoteSession.user.accountRole == "board_editor", hasUnsavedRemoteEdits
                     {
-                        Button("Save shared Board changes", systemImage: "arrow.triangle.2.circlepath")
+                        Button("Save shared Board changes", systemImage:
+                            "arrow.triangle.2.circlepath"
+                        )
                         {
                             Task
                             {
@@ -295,7 +300,10 @@ struct PlenactDemoAccountSection: View
         message:
         {
             Text(
-                "Only the app's synthetic weekday SampleData will be uploaded. Your local Board, profile, and attachments will not be changed."
+                """
+                Only the app's synthetic weekday SampleData will be uploaded. Your local Board, \
+                profile, and attachments will not be changed.
+                """
             )
         }
 
@@ -458,7 +466,12 @@ struct PlenactDemoAccountSection: View
 
             await refreshRemoteState()
 
-            present("SampleData is now the shared Board at revision \(response.revision). Local data was not changed.")
+            present(
+                """
+                SampleData is now the shared Board at revision \(response.revision). Local data \
+                was not changed.
+                """
+            )
         }
         catch
         {
@@ -664,7 +677,9 @@ struct PlenactDemoAccountSection: View
                         }
 
 
-                        Button(assigned ? "Remove \(user.displayName)" : "Assign \(user.displayName)")
+                        Button(assigned ? "Remove \(user.displayName)" :
+                            "Assign \(user.displayName)"
+                        )
                         {
                             Task
                             {
@@ -691,7 +706,9 @@ struct PlenactDemoAccountSection: View
                 {
                     Task
                     {
-                        await changeOwnAssignment(cardID: card.id, action: isAssigned ? "unassign" : "assign")
+                        await changeOwnAssignment(cardID: card.id, action: isAssigned ? "unassign" :
+                            "assign"
+                        )
                     }
                 }
 

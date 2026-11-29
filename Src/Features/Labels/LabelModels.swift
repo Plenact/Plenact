@@ -186,7 +186,10 @@ struct LabelLibrary: Hashable, Codable
 
     private static let starterCategories = [            /* Starter categories */
         KanbanLabelCategory(id: "work", name: "Work"),
-        KanbanLabelCategory(id: "health", name: "Health & Fitness"), KanbanLabelCategory(id: "casual", name: "Casual"),
+        KanbanLabelCategory(id: "health", name: "Health & Fitness"), KanbanLabelCategory(id:
+            "casual", name:
+            "Casual"
+        ),
         KanbanLabelCategory(id: "home", name: "Home")
     ]
     static let referenceCategory =                                                                      /* Reference category */

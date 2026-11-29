@@ -20,7 +20,8 @@ enum DailyReviewTransaction
 {
     static let key  = "Plenact.DailyReviewTransaction.v1"       /* Lookup or persistence key   */
     static let keys = [                                         /* Keys used by this operation */
-        PlanningCalendarStore.key, "Plenact.Board.v1", "Plenact.PersonalCollections.v1", "Plenact.SavedCardIDs.v1",
+        PlanningCalendarStore.key, "Plenact.Board.v1", "Plenact.PersonalCollections.v1",
+            "Plenact.SavedCardIDs.v1",
         DailyPlanStore.key, WeeklyReviewStore.key, DayListHistoryStore.key
     ]
 

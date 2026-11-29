@@ -97,7 +97,9 @@ func glyph(_ name: String, rect: CGRect, colors: [NSColor]) throws
         }
 
         colors[1].setFill()
-        NSBezierPath(roundedRect: CGRect(x: rect.midX - 12, y: rect.midY - 90, width: 24, height: name == "dragonfly" ? 220 : 180), xRadius: 12, yRadius: 12).fill()
+        NSBezierPath(roundedRect: CGRect(x: rect.midX - 12, y: rect.midY - 90, width: 24, height: name ==
+            "dragonfly"
+         ? 220 : 180), xRadius: 12, yRadius: 12).fill()
         return
     }
 
@@ -180,7 +182,8 @@ func glyph(_ name: String, rect: CGRect, colors: [NSColor]) throws
 
     guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil) else
     {
-        throw NSError(domain: "CoverGenerator", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unavailable symbol: \(name)"])
+        throw NSError(domain: "CoverGenerator", code: 1, userInfo: [NSLocalizedDescriptionKey:
+            "Unavailable symbol: \(name)"])
     }
 
     let configuration =                                                         /* Resolved operation options */

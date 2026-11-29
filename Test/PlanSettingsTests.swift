@@ -181,7 +181,9 @@ final class PlanSettingsTests: XCTestCase
         let window                     = UIWindow(windowScene: scene)           /* Synthetic scene window       */
         let original                   = PlanPreferencesStore.load()            /* Baseline before changes      */
         let views: [(String, AnyView)] = [                                      /* Rendered or configured views */
-            ("menu", AnyView(PlanSettingsView(lists: [], onSaveProfile: { _ in XCTFail("Rendering must not save") }))),
+            ("menu", AnyView(PlanSettingsView(lists: [], onSaveProfile: { _ in XCTFail(
+                "Rendering must not save"
+            ) }))),
             ("studio", AnyView(NavigationStack { StudioSettingsView() })),
             ("review", AnyView(ReviewRhythmSettingsView()))
         ]

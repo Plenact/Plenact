@@ -284,7 +284,13 @@ struct ItemReactionStrip: View
                             mine ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.1), in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(emoji), \(matching.count) reaction\(matching.count == 1 ? "" : "s")")
+                    .accessibilityLabel(
+                        """
+                        \(emoji), \(matching.count) reaction\(
+                            matching.count == 1 ? "" : "s"
+                        )
+                        """
+                    )
                     .accessibilityHint(mine ? "Remove your reaction" : "Add your reaction")
                 }
 
@@ -316,7 +322,14 @@ struct ItemReactionPicker: View
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
     @State private var custom = ""                      /* User-defined configuration     */
     private let choices       = [                       /* Available user selections      */
-            "❤️", "👍", "🎉", "😊", "✨", "💪", "🔥", "🙌", "🤔", "🙏", "👏", "😂", "😍", "🥰", "🌱", "☀️", "😅", "😮", "😔", "💡", "🎯", "🫶",
+            "❤️", "👍", "🎉", "😊", "✨", "💪", "🔥", "🙌", "🤔", "🙏", "👏", "😂", "😍", "🥰", "🌱",
+                "☀️",
+                "😅",
+                "😮",
+                "😔",
+                "💡",
+                "🎯",
+                "🫶",
             "😎", "✅"
     ]
 
@@ -363,14 +376,19 @@ struct ItemReactionPicker: View
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(emoji)
-                            .accessibilityHint(selected.contains(emoji) ? "Remove your reaction" : "Add your reaction")
+                            .accessibilityHint(selected.contains(emoji) ? "Remove your reaction" :
+                                "Add your reaction"
+                            )
                         }
                     }
                 }
                 footer:
                 {
                     Text(
-                        "Choose what feels right. Tap one of your reactions again to remove it. Reactions do not change importance, bookmarks, or completion."
+                        """
+                        Choose what feels right. Tap one of your reactions again to remove it. \
+                        Reactions do not change importance, bookmarks, or completion.
+                        """
                     )
                 }
 
@@ -443,7 +461,13 @@ struct ItemReactionPreview: View
                 + emojis.map
                 {
                     emoji in
-                                                        "\(emoji), \(card.previewReactions.filter { $0.emoji == emoji } .count)"
+                                                        """
+                                                        \(emoji), \(
+                                                            card.previewReactions.filter {
+                                                                $0.emoji == emoji
+                                                            }.count
+                                                        )
+                                                        """
                 } .joined(separator: ", "))
         }
     }

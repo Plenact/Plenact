@@ -267,12 +267,18 @@ struct TodayVisionView: View
                     Section
                     {
                         Text(
-                            "A look at today's Day List and items with a start or due date today. Nothing moves unless you confirm it."
+                            """
+                            A look at today's Day List and items with a start or due date today. \
+                            Nothing moves unless you confirm it.
+                            """
                         ).foregroundStyle(.secondary)
                         if candidates.isEmpty
                         {
                             Text(
-                                "Nothing dated for today needs attention. You can choose any priorities in the next step."
+                                """
+                                Nothing dated for today needs attention. You can choose any \
+                                priorities in the next step.
+                                """
                             )
                         }
 
@@ -315,7 +321,12 @@ struct TodayVisionView: View
 
                     if table == nil
                     {
-                        Text("On the Table isn't available. You can still plan using items in their current locations.")
+                        Text(
+                            """
+                            On the Table isn't available. You can still plan using items in their \
+                            current locations.
+                            """
+                        )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -365,7 +376,12 @@ struct TodayVisionView: View
                     }
                     footer:
                     {
-                        Text("Use Edit to reorder or remove links. The original items stay where they are.")
+                        Text(
+                            """
+                            Use Edit to reorder or remove links. The original items stay where \
+                            they are.
+                            """
+                        )
                     }
                 }
                 else
@@ -391,7 +407,12 @@ struct TodayVisionView: View
 
                     Section
                     {
-                        Text("These reflections are optional. Choose a plan that fits the day you have.")
+                        Text(
+                            """
+                            These reflections are optional. Choose a plan that fits the day you \
+                            have.
+                            """
+                        )
                         .foregroundStyle(.secondary)
                     }
                 }
@@ -409,7 +430,10 @@ struct TodayVisionView: View
                     Button(step == 2 ? "Save today's vision" : "Save and continue", action: advance)
                     .font(.headline).frame(maxWidth: .infinity, minHeight: 44).disabled(saving)
                     Text(
-                        "Each step saves your plan so you can return later. Confirmed moves are saved immediately and are not undone by leaving this flow."
+                        """
+                        Each step saves your plan so you can return later. Confirmed moves are \
+                        saved immediately and are not undone by leaving this flow.
+                        """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -505,7 +529,11 @@ struct TodayVisionView: View
             message:
             {
                 Text(
-                    "Moves ‘\(transfer?.card.word ?? "")’ from Scheduled to On the Table and selects it for today. Dates, times, and details are retained. This does not create a second item."
+                    """
+                    Moves ‘\(transfer?.card.word ?? "")’ from Scheduled to On the Table and \
+                    selects it for today. Dates, times, and details are retained. This does not \
+                    create a second item.
+                    """
                 )
             }
             .alert("Plan not saved", isPresented: $planSaveFailed)
@@ -517,7 +545,11 @@ struct TodayVisionView: View
             message:
             {
                 Text(
-                    "Your draft is still open. The saved plan may have changed, or saving failed. Return to your plan to review it and retry. Any confirmed item moves remain saved."
+                    """
+                    Your draft is still open. The saved plan may have changed, or saving failed. \
+                    Return to your plan to review it and retry. Any confirmed item moves remain \
+                    saved.
+                    """
                 )
             }
             .alert("Item wasn't moved", isPresented: $transferError)
@@ -529,7 +561,10 @@ struct TodayVisionView: View
             message:
             {
                 Text(
-                    "The source or destination may have changed, or saving failed. Your original item has been retained. Please try again."
+                    """
+                    The source or destination may have changed, or saving failed. Your original \
+                    item has been retained. Please try again.
+                    """
                 )
             }
         }
@@ -887,7 +922,12 @@ struct DailyHistoryReviewView: View
                 Section
                 {
                     DatePicker("Review day", selection: $date, displayedComponents: .date)
-                    Text("Saved records only. Save an open Check-in or plan before reviewing its changes here.").font(
+                    Text(
+                        """
+                        Saved records only. Save an open Check-in or plan before reviewing its \
+                        changes here.
+                        """
+                    ).font(
                         .caption
                     ).foregroundStyle(.secondary)
                     Menu("Saved days")
@@ -954,7 +994,12 @@ struct DailyHistoryReviewView: View
 
                         if !isToday
                         {
-                            Text("Saved priorities are context; completion at each Check-in is recorded below.").font(
+                            Text(
+                                """
+                                Saved priorities are context; completion at each Check-in is \
+                                recorded below.
+                                """
+                            ).font(
                                 .caption
                             ).foregroundStyle(.secondary)
                         }
@@ -994,9 +1039,19 @@ struct DailyHistoryReviewView: View
 
                                 if let completed = entry.completedTasks, let total = entry.totalTasks
                                 {
-                                    Text("\(completed) of \(total) priority tasks complete at this Check-in").font(
+                                    Text(
+                                        """
+                                        \(completed) of \(total) priority tasks complete at this \
+                                        Check-in
+                                        """
+                                    ).font(
                                         .subheadline)
-                                    Text("\(entry.notes ?? 0) Notes · \(entry.unavailable ?? 0) unavailable links")
+                                    Text(
+                                        """
+                                        \(entry.notes ?? 0) Notes · \(entry.unavailable ?? 0) \
+                                        unavailable links
+                                        """
+                                    )
                                     .font(.caption).foregroundStyle(.secondary)
                                 }
 
@@ -1008,7 +1063,10 @@ struct DailyHistoryReviewView: View
                                 if entry.legacy
                                 {
                                     Text(
-                                        "Retained from the original Check-in. A plan and progress snapshot was not recorded at that time."
+                                        """
+                                        Retained from the original Check-in. A plan and progress \
+                                        snapshot was not recorded at that time.
+                                        """
                                     ).font(.caption).foregroundStyle(.secondary)
                                 }
                                 else
@@ -1365,7 +1423,9 @@ struct TodayCheckInView: View
                                 ? "link.badge.plus"
                                 : (source?.card.presentation == .note
                                     ? "note.text"
-                                    : (source?.card.isTitleChecked == true ? "checkmark.circle.fill" : "circle"))
+                                    : (source?.card.isTitleChecked == true ? "checkmark.circle.fill" :
+                                        "circle"
+                                    ))
                             )
                             .foregroundStyle(source?.card.isTitleChecked == true ? Color.green : Color.secondary)
                             VStack(alignment: .leading, spacing: 5)
@@ -1373,10 +1433,16 @@ struct TodayCheckInView: View
                                 Text(source?.card.word ?? priority.title).completedItemTitle(source?.card.isTitleChecked == true, font: .headline, color: .primary)
                                 Text(
                                     source == nil
-                                    ? "Unavailable · remove this link and choose the item again if needed"
+                                    ?
+                                        """
+                                        Unavailable · remove this link and choose the item again \
+                                        if needed
+                                        """
                                     : (source?.card.presentation == .note
                                         ? "Note"
-                                        : (source?.card.isTitleChecked == true ? "Complete" : "Not complete"))
+                                        : (source?.card.isTitleChecked == true ? "Complete" :
+                                            "Not complete"
+                                        ))
                                 ).font(.caption).foregroundStyle(.secondary)
                                 if let source, source.card.presentation == .note || !source.card.isTitleChecked
                                 {
@@ -1418,7 +1484,10 @@ struct TodayCheckInView: View
                 footer:
                 {
                     Text(
-                        "Use Edit to reorder or set a priority aside. Removing a link keeps the original item in place. Your next focus is optional."
+                        """
+                        Use Edit to reorder or set a priority aside. Removing a link keeps the \
+                        original item in place. Your next focus is optional.
+                        """
                     )
                 }
 
@@ -1498,7 +1567,11 @@ struct TodayCheckInView: View
                     }
 
                     Text(
-                        "Each Save adds a timestamped entry to Daily review and updates your shared daily plan. Plan adjustments stay open when returning to Plan; an unsaved Check-in note or mood must be saved here."
+                        """
+                        Each Save adds a timestamped entry to Daily review and updates your shared \
+                        daily plan. Plan adjustments stay open when returning to Plan; an unsaved \
+                        Check-in note or mood must be saved here.
+                        """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -1569,7 +1642,10 @@ struct TodayCheckInView: View
             message:
             {
                 Text(
-                    "Your edits are still open. The saved plan may have changed, or saving failed. Return to Plan to save or reopen it before retrying."
+                    """
+                    Your edits are still open. The saved plan may have changed, or saving failed. \
+                    Return to Plan to save or reopen it before retrying.
+                    """
                 )
             }
         }
@@ -1675,7 +1751,10 @@ struct TodayPlanSummaryPanel: View
             if readFailed
             {
                 Text(
-                    "Your saved plan couldn't be read. Open Today's Plan to review the issue. Your records have been kept unchanged."
+                    """
+                    Your saved plan couldn't be read. Open Today's Plan to review the issue. Your \
+                    records have been kept unchanged.
+                    """
                 ).foregroundStyle(.secondary)
             }
             else if let plan
@@ -1696,7 +1775,10 @@ struct TodayPlanSummaryPanel: View
                 if plan.priorities.isEmpty
                 {
                     Text(
-                        "What deserves your attention today? Choose a Card or Note, or add a new priority in your plan."
+                        """
+                        What deserves your attention today? Choose a Card or Note, or add a new \
+                        priority in your plan.
+                        """
                     ).foregroundStyle(.secondary)
                 }
                 else
@@ -1716,7 +1798,9 @@ struct TodayPlanSummaryPanel: View
                                 ? "link.badge.plus"
                                 : (source?.card.presentation == .note
                                     ? "note.text"
-                                    : (source?.card.isTitleChecked == true ? "checkmark.circle.fill" : "circle"))
+                                    : (source?.card.isTitleChecked == true ? "checkmark.circle.fill" :
+                                        "circle"
+                                    ))
                             )
                             .foregroundStyle(source?.card.isTitleChecked == true ? Color.green : Color.secondary)
                             VStack(alignment: .leading, spacing: 4)
@@ -1727,7 +1811,9 @@ struct TodayPlanSummaryPanel: View
                                     ? "Unavailable · saved context retained"
                                     : (source?.card.presentation == .note
                                         ? "Note"
-                                        : (source?.card.isTitleChecked == true ? "Complete" : "Not complete"))
+                                        : (source?.card.isTitleChecked == true ? "Complete" :
+                                            "Not complete"
+                                        ))
                                 )
                                 .font(.caption).foregroundStyle(.secondary)
                             }
@@ -1747,13 +1833,18 @@ struct TodayPlanSummaryPanel: View
             {
                 Text("What would make today meaningful?").font(.system(size: subtitleSize, weight: .semibold))
                 Text(
-                    "Choose a few priorities, leave room for real life, and take one useful step. Your morning vision, check-in, and evening review all connect here."
+                    """
+                    Choose a few priorities, leave room for real life, and take one useful step. \
+                    Your morning vision, check-in, and evening review all connect here.
+                    """
                 ).foregroundStyle(.secondary)
             }
 
             Button(action: onOpen)
             {
-                Label(plan == nil && !readFailed ? "Plan today" : "Open today's plan", systemImage: "arrow.up.right")
+                Label(plan == nil && !readFailed ? "Plan today" : "Open today's plan", systemImage:
+                    "arrow.up.right"
+                )
                 .frame(minHeight: 44, alignment: .leading)
             } .buttonStyle(.plain).foregroundStyle(.blue)
             .accessibilityHint("Opens Today's Plan and the Planning Rhythm reviews")

@@ -71,7 +71,8 @@ extension AppRootView
                 try store.undoPortableWorkspace()
                 try reloadWorkspaceFromStorage()
 
-                workspaceNotice = "Your workspace from before the editable portable import is restored."
+                workspaceNotice =
+                    "Your workspace from before the editable portable import is restored."
             }
             else if let package = pendingPortableImport, let domain = Bundle.main.bundleIdentifier
             {
@@ -104,7 +105,11 @@ extension AppRootView
                     try reloadWorkspaceFromStorage()
                 }
 
-                workspaceNotice = "Portable data loaded into your editable Simulator workspace. The previous workspace is retained for undo. Cloud synchronization is off."
+                workspaceNotice =
+                    """
+                    Portable data loaded into your editable Simulator workspace. The previous \
+                    workspace is retained for undo. Cloud synchronization is off.
+                    """
             }
             else
             {
@@ -123,7 +128,12 @@ extension AppRootView
                 try? reloadWorkspaceFromStorage()
             }
 
-            workspaceNotice = "The editable portable switch did not finish. The original package is unchanged, and recovery files are retained when needed. " + error.localizedDescription
+            workspaceNotice =
+                """
+                The editable portable switch did not finish. The original package is unchanged, \
+                and recovery files are retained when needed.\u{20}
+                """
+             + error.localizedDescription
         }
     }
 }

@@ -40,7 +40,9 @@ struct StudioSurfaceSettings: View
 
             label:
             {
-                Label(surface?.material.title ?? "Inherit existing appearance", systemImage: "paintpalette")
+                Label(surface?.material.title ?? "Inherit existing appearance", systemImage:
+                    "paintpalette"
+                )
             }
             .accessibilityIdentifier("studio.surfaceEditor")
             if surface != nil
@@ -186,7 +188,8 @@ struct StudioSurfaceEditor: View
         var saved =     /* Saved state under review */
             libraryData.isEmpty ? [] : try JSONDecoder().decode([StudioArtwork].self, from: libraryData)
 
-        saved.append(StudioArtwork(name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "My look" : name,
+        saved.append(StudioArtwork(name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?
+            "My look" : name,
             surface: surface, header: draftHeader, italicSubtitle: draftItalic,
             titleColor: draftTitleColor, textColor: draftTextColor))
 
@@ -242,7 +245,8 @@ struct StudioSurfaceEditor: View
 
             catch
             {
-                self.error = "Artwork could not be applied. Check the connection and Unsplash access key."
+                self.error =
+                    "Artwork could not be applied. Check the connection and Unsplash access key."
             }
         }
     }
@@ -375,7 +379,8 @@ struct StudioSurfaceEditor: View
                             }
                             catch
                             {
-                                self.error = "This background could not be opened. Please try again."
+                                self.error =
+                                    "This background could not be opened. Please try again."
                             }
                         }
                         label:
@@ -390,11 +395,18 @@ struct StudioSurfaceEditor: View
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Use " + CardBackgroundPortfolio.titles[index] + " background")
+                        .accessibilityLabel("Use " + CardBackgroundPortfolio.titles[index] +
+                            " background"
+                        )
                     }
                 }
 
-                Text("Choose a photo for this background. New Notes rotate through this collection unless you choose a creation default.")
+                Text(
+                    """
+                    Choose a photo for this background. New Notes rotate through this collection \
+                    unless you choose a creation default.
+                    """
+                )
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -424,7 +436,12 @@ struct StudioSurfaceEditor: View
                 {
                     Label("Saved to My art", systemImage: "checkmark.circle").foregroundStyle(.secondary)
                 }
-                Text("Imported images remain in My art. Done applies this look to the appearance draft.")
+                Text(
+                    """
+                    Imported images remain in My art. Done applies this look to the appearance \
+                    draft.
+                    """
+                )
                     .font(.caption).foregroundStyle(.secondary)
                 TextField("Name this look", text: $artworkName)
                 Button("Save this look to My art", systemImage: "bookmark")

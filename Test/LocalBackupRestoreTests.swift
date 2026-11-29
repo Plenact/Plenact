@@ -61,7 +61,9 @@ final class LocalBackupRestoreTests: XCTestCase
         let backup   =                                                                                  /* Recoverable native snapshot */
             try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: sourceRoot)
         let preview  =                                                                                  /* Prepared content preview    */
-            try MigrationPreview.prepare(backup: backup, journalURL: root.appendingPathComponent("SourceJournal/identities.json"))
+            try MigrationPreview.prepare(backup: backup, journalURL: root.appendingPathComponent(
+                "SourceJournal/identities.json"
+            ))
         let exported = root.appendingPathComponent("backup")                                            /* Prepared portable export    */
 
         try preview.files.write(to: exported, options: .atomic, originalContentsURL: nil)
@@ -124,11 +126,14 @@ final class LocalBackupRestoreTests: XCTestCase
             {
                 try LocalBackupRestore.install(review, root: destination, defaults: defaults, domain: domain)
             }
-            XCTAssertEqual(defaults.data(forKey: "Plenact.Board.v1"), review.values["Plenact.Board.v1"] as? Data)
+            XCTAssertEqual(defaults.data(forKey: "Plenact.Board.v1"), review.values[
+                "Plenact.Board.v1"] as? Data)
             XCTAssertEqual(defaults.string(forKey: "destinationOnly"), "retained")
             XCTAssertFalse(FileManager.default.fileExists(atPath: oldMedia.path))
             XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("original.bin")), Data([7, 8, 9]))
-            XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("Library/Application Support/PlenactMigration/source-identities-v1.json")), review.journal)
+            XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent(
+                "Library/Application Support/PlenactMigration/source-identities-v1.json"
+            )), review.journal)
             XCTAssertTrue(store.hasNativeRestoreBackup)
             XCTAssertFalse(store.needsRecovery)
             try store.undoNativeSource()
@@ -152,12 +157,16 @@ final class LocalBackupRestoreTests: XCTestCase
             XCTAssertThrowsError(try store.installNativeSource
             {
                 defaults.set("partial", forKey: "Plenact.Partial")
-                try FileManager.default.createDirectory(at: destination.appendingPathComponent("Documents"), withIntermediateDirectories: true)
+                try FileManager.default.createDirectory(at: destination.appendingPathComponent(
+                    "Documents"
+                ), withIntermediateDirectories: true)
                 try Data([9]).write(to: destination.appendingPathComponent("Documents/partial.bin"))
                 throw CocoaError(.fileWriteUnknown)
             })
             XCTAssertTrue(NSDictionary(dictionary: original).isEqual(to: defaults.persistentDomain(forName: domain)!))
-            XCTAssertFalse(FileManager.default.fileExists(atPath: destination.appendingPathComponent("Documents/partial.bin").path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: destination.appendingPathComponent(
+                "Documents/partial.bin"
+            ).path))
             XCTAssertFalse(store.needsRecovery)
         }
     }
@@ -195,7 +204,9 @@ final class LocalBackupRestoreTests: XCTestCase
             try Data([7]).write(to: file)
             XCTAssertThrowsError(try LocalBackupRestore.review(at: source))
             try FileManager.default.removeItem(at: directory)
-            try FileManager.default.createSymbolicLink(at: source.appendingPathComponent("alias"), withDestinationURL: source.appendingPathComponent("Preferences.plist"))
+            try FileManager.default.createSymbolicLink(at: source.appendingPathComponent("alias"), withDestinationURL: source.appendingPathComponent(
+                "Preferences.plist"
+            ))
             XCTAssertThrowsError(try LocalBackupRestore.review(at: source))
         }
     }

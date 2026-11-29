@@ -262,7 +262,9 @@ struct KanbanListView: View
     private var listReorderGesture: some Gesture                        /* List reorder gesture                                   */
     {                                                                   /* Long-press then drag sequence for reordering this list */
         LongPressGesture(minimumDuration: 0.45, maximumDistance: 12)
-        .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named("WeekListsViewport")))
+        .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(
+            "WeekListsViewport"
+        )))
         .updating($isHoldingList)
         {
             value, state, _ in
@@ -476,9 +478,22 @@ struct KanbanListView: View
                 .accessibilityHint(
                     canOpenFocusedList
                     ? (canOpenDatedDay
-                        ? "Opens this day. Back returns to this Week. Touch and hold to drag this list instead."
-                        : "Opens this list. Back returns to this Board. Touch and hold to drag this list instead.")
-                    : "Touch and hold to drag this list. Keep holding near either screen edge to move across the board."
+                        ?
+                            """
+                            Opens this day. Back returns to this Week. Touch and hold to drag this \
+                            list instead.
+                            """
+                        :
+                            """
+                            Opens this list. Back returns to this Board. Touch and hold to drag \
+                            this list instead.
+                            """
+                        )
+                    :
+                        """
+                        Touch and hold to drag this list. Keep holding near either screen edge to \
+                        move across the board.
+                        """
                 )
                 .accessibilityAction(named: "Move earlier")
                 {
@@ -997,7 +1012,12 @@ struct KanbanListView: View
         }
         message:
         {
-            Text("Permanently deletes this item, its details, and its bookmark. This cannot be undone.")
+            Text(
+                """
+                Permanently deletes this item, its details, and its bookmark. This cannot be \
+                undone.
+                """
+            )
         }
 
         .onChange(of: listActionsRequest, initial: true)

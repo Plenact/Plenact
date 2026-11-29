@@ -183,14 +183,17 @@ struct ChecklistActionDetailView: View
                             {
                                 Label(
                                     item.title,
-                                    systemImage: item.isCompleted ? "checkmark.square.fill" : "square"
+                                    systemImage: item.isCompleted ? "checkmark.square.fill" :
+                                        "square"
                                 )
                                 .foregroundStyle(item.isCompleted ? .secondary : .primary)
                             }
 
                             .buttonStyle(.plain)
                             .accessibilityLabel(
-                                item.isCompleted ? "Mark \(item.title) incomplete" : "Mark \(item.title) complete")
+                                item.isCompleted ? "Mark \(item.title) incomplete" :
+                                    "Mark \(item.title) complete"
+                                )
                         }
                     }
                 }
@@ -733,7 +736,9 @@ struct ChecklistBlock: View
                                 label:
                                 {
                                     Label(
-                                        type.title, systemImage: type == entry.element.type ? "checkmark" : "circle"
+                                        type.title, systemImage: type == entry.element.type ?
+                                            "checkmark" :
+                                            "circle"
                                     )
                                 }
                             }

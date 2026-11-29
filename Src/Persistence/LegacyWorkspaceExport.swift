@@ -49,9 +49,15 @@ enum LegacyWorkspaceExport
         {
             switch self
             {
-            case .unsafeFile: return "A media file could not be safely included. Your saved data is unchanged."
-            case .changedSource: return "Saved data changed during backup. Please try again after imports finish."
-            case .tooLarge: return "This backup exceeds the current 256 MB export limit. Nothing was removed or truncated."
+            case .unsafeFile: return
+                "A media file could not be safely included. Your saved data is unchanged."
+            case .changedSource: return
+                "Saved data changed during backup. Please try again after imports finish."
+            case .tooLarge: return
+                """
+                This backup exceeds the current 256 MB export limit. Nothing was removed or \
+                truncated.
+                """
             case .missingDomain: return "The app’s saved preference domain could not be identified."
             }
         }
@@ -230,7 +236,9 @@ enum LegacyWorkspaceExport
         KanbanBoardPersistence.waitForPendingSaves()
 
         let migrationURL = root.resolvingSymlinksInPath()               /* Migration URL                */
-            .appendingPathComponent("Library/Application Support/PlenactMigration/source-identities-v1.json")
+            .appendingPathComponent(
+                "Library/Application Support/PlenactMigration/source-identities-v1.json"
+            )
         let migrationJournal =                                          /* Migration journal            */
             try MigrationIdentityStore.read(at: migrationURL)
         let portableRuntime  =                                          /* Portable runtime             */

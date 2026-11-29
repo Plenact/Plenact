@@ -246,7 +246,11 @@ struct AppRootView: View
         message:
         {
             Text(
-                "Your current Plenact data and local files will first be copied to an offline backup. The example month will replace your active plans. To return, choose Library + → Examples → Restore User Data. An existing original backup will be kept."
+                """
+                Your current Plenact data and local files will first be copied to an offline \
+                backup. The example month will replace your active plans. To return, choose \
+                Library + → Examples → Restore User Data. An existing original backup will be kept.
+                """
             )
         }
         .confirmationDialog(
@@ -265,7 +269,10 @@ struct AppRootView: View
         message:
         {
             Text(
-                "Restores the complete offline copy saved before the example month. Changes made in the example workspace will be replaced."
+                """
+                Restores the complete offline copy saved before the example month. Changes made in \
+                the example workspace will be replaced.
+                """
             )
         }
         .alert(
@@ -441,7 +448,10 @@ struct AppRootView: View
                 lists = legacy
 
                 DatabaseActivity.shared.report(
-                    "Could not open your calendar weeks: \(error.localizedDescription) Your saved data has been retained."
+                    """
+                    Could not open your calendar weeks: \(error.localizedDescription) Your saved \
+                    data has been retained.
+                    """
                 )
             }
 
@@ -478,7 +488,10 @@ struct AppRootView: View
                     lists = legacy
 
                     DatabaseActivity.shared.report(
-                        "Could not open your calendar weeks: \(error.localizedDescription) Your saved data has been retained."
+                        """
+                        Could not open your calendar weeks: \(error.localizedDescription) Your \
+                        saved data has been retained.
+                        """
                     )
                 }
             }
@@ -488,7 +501,10 @@ struct AppRootView: View
             do { try captureChecklistCountCreationDefaults() }
             catch
             {
-                workspaceRecoveryError = "Could not preserve checklist count settings. Your saved data has been retained."
+                workspaceRecoveryError =
+                    """
+                    Could not preserve checklist count settings. Your saved data has been retained.
+                    """
                 return
             }
 
@@ -857,7 +873,9 @@ struct AppRootView: View
             }
             catch
             {
-                DatabaseActivity.shared.report("Could not save your boards: \(error.localizedDescription)")
+                DatabaseActivity.shared.report(
+                    "Could not save your boards: \(error.localizedDescription)"
+                )
             }
         }
 
@@ -1033,7 +1051,8 @@ struct AppRootView: View
             } .map
             {
                 CardMoveDestination(
-                    collectionID: week.id, listID: $0.id, title: "\(week.rangeTitle) / \($0.title)", group: "Calendar",
+                    collectionID: week.id, listID: $0.id, title: "\(week.rangeTitle) / \($0.title)", group:
+                        "Calendar",
                     columnTitle: $0.title)
             }
         }
@@ -1048,7 +1067,8 @@ struct AppRootView: View
             {
                 CardMoveDestination(
                     collectionID: collection.id, listID: $0.id,
-                    title: collection.kind == .list ? collection.title : "\(collection.title) / \($0.title)",
+                    title: collection.kind == .list ? collection.title :
+                        "\(collection.title) / \($0.title)",
                     group: "Plans", columnTitle: $0.title)
             }
         }
@@ -1084,7 +1104,8 @@ struct AppRootView: View
                 return movePlanningCardWithResult(
                     card, source: source,
                     destination: CardMoveDestination(
-                        collectionID: week.id, listID: list.id, title: "\(week.rangeTitle) / \(list.title)",
+                        collectionID: week.id, listID: list.id, title:
+                            "\(week.rangeTitle) / \(list.title)",
                         group: "Calendar"),
                     documentOverride: document)
             },
@@ -1257,8 +1278,14 @@ struct AppRootView: View
                         openToolbarCollection(.board)
                     }
                 }
-                .accessibilityLabel(selectedDestination == .lists ? "Create a new List" : "Create a new Card")
-                .accessibilityHint("Tap for contextual creation. Touch and hold for New Note, Card, List, or Board.")
+                .accessibilityLabel(selectedDestination == .lists ? "Create a new List" :
+                    "Create a new Card"
+                )
+                .accessibilityHint(
+                    """
+                    Tap for contextual creation. Touch and hold for New Note, Card, List, or Board.
+                    """
+                )
                 .accessibilityIdentifier("toolbar.new")
 
                 if PlanPreferencesStore.load().showsNavigationLabels

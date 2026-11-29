@@ -34,7 +34,10 @@ struct PortableWorkspaceInspector: View
 
         if var planning = base["planning"] as? [String: Any], var content = planning["content"] as? [String: Any]
         {
-            content["cards"] = (content["cards"] as? [[String: Any]] ?? []).filter { !deleted.contains($0["id"] as? String ?? "") }
+            content["cards"] = (content["cards"] as? [[String: Any]] ?? []).filter { !deleted.contains($0[
+                "id"] as? String ??
+                ""
+            ) }
             content["lists"] = (content["lists"] as? [[String: Any]] ?? []).map { record in
 
                 var record = record     /* Record being processed */
@@ -113,24 +116,36 @@ struct PortableWorkspaceInspector: View
                                     {
                                         Form
                                         {
-                                            LabeledContent("Completed", value: detail["completed"] as? Bool == true ? "Yes" : "No")
+                                            LabeledContent("Completed", value: detail["completed"] as? Bool == true ?
+                                                "Yes" :
+                                                "No"
+                                            )
                                             if let selected = selections.first(where: {
                                                 ($0["payload"] as? [String: Any])?["card_id"] as? String == id
                                             }), let saved = selected["payload"] as? [String: Any]
                                             {
-                                                LabeledContent("Bookmarked", value: saved["bookmarked"] as? Bool == true ? "Yes" : "No")
-                                                LabeledContent("Importance", value: String(saved["importance"] as? Int ?? 0))
+                                                LabeledContent("Bookmarked", value: saved[
+                                                    "bookmarked"] as? Bool == true ?
+                                                    "Yes" :
+                                                    "No"
+                                                )
+                                                LabeledContent("Importance", value: String(saved[
+                                                    "importance"] as? Int ?? 0))
                                             }
-                                            ForEach(["subtitle_override", "description_override", "location"], id: \.self)
+                                            ForEach(["subtitle_override", "description_override",
+                                                "location"], id: \.self)
                                             { key in
                                                 if let text = detail[key] as? String, !text.isEmpty
                                                 {
                                                     Text(text)
                                                 }
                                             }
-                                            LabeledContent("Checklists", value: String((detail["checklists"] as? [Any])?.count ?? 0))
-                                            LabeledContent("Attachments", value: String((detail["attachments"] as? [Any])?.count ?? 0))
-                                            LabeledContent("History entries", value: String((detail["edit_history"] as? [Any])?.count ?? 0))
+                                            LabeledContent("Checklists", value: String((detail[
+                                                "checklists"] as? [Any])?.count ?? 0))
+                                            LabeledContent("Attachments", value: String((detail[
+                                                "attachments"] as? [Any])?.count ?? 0))
+                                            LabeledContent("History entries", value: String((detail[
+                                                "edit_history"] as? [Any])?.count ?? 0))
                                         }
                                         .navigationTitle(detail["title"] as? String ?? "Card")
                                     }
@@ -145,7 +160,9 @@ struct PortableWorkspaceInspector: View
             {
                 ForEach(artwork.indices, id: \.self)
                 { index in
-                    Text((artwork[index]["payload"] as? [String: Any])?["name"] as? String ?? "Artwork")
+                    Text((artwork[index]["payload"] as? [String: Any])?["name"] as? String ??
+                        "Artwork"
+                    )
                 }
             }
             Section("Daily plans")
@@ -163,7 +180,10 @@ struct PortableWorkspaceInspector: View
                 LabeledContent("Personal selections", value: String((base["content_selections"] as? [Any])?.count ?? 0))
                 LabeledContent("Saved artwork", value: String((base["artwork"] as? [Any])?.count ?? 0))
                 LabeledContent("Daily plans", value: String((planning["daily_plans"] as? [Any])?.count ?? 0))
-                LabeledContent("Preferences retained", value: base["user_preferences"] is [String: Any] ? "Yes" : "No")
+                LabeledContent("Preferences retained", value: base["user_preferences"] is [String: Any] ?
+                    "Yes" :
+                    "No"
+                )
             }
         }
         .navigationTitle("Portable test workspace")

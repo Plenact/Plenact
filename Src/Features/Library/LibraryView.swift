@@ -73,6 +73,7 @@ struct BoardListsView: View
         return collections.filter { !weekIDs.contains($0.id) } + weeks
     }
 
+    @State private var automaticallyCollapsedEmptyPlate = false
     @State private var plateShelfVisit = UUID()    /* Fresh scroll identity per Library visit */
     @State private var isPlateShelfCollapsed = false                                                            /* Coming Soon disclosure state                        */
     @State private var plateOverflowNudge = false                                                               /* Chevron animation trigger                           */
@@ -1260,6 +1261,18 @@ struct BoardListsView: View
                         .padding(.horizontal, 20 + collectionRowInset)
                 }
             }
+            .onChange(of: items.isEmpty)
+            {
+                _, isEmpty in
+                if !isEmpty && automaticallyCollapsedEmptyPlate
+                {
+                    automaticallyCollapsedEmptyPlate = false
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3))
+                    {
+                        isPlateShelfCollapsed = false
+                    }
+                }
+            }
             .padding(.top, 10)
             .padding(.bottom, 5)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1278,6 +1291,7 @@ struct BoardListsView: View
     {
         Button
         {
+            automaticallyCollapsedEmptyPlate = false
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2))
             {
                 isPlateShelfCollapsed.toggle()
@@ -1335,6 +1349,18 @@ struct BoardListsView: View
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+            .task
+            {
+                do { try await Task.sleep(for: .seconds(2.5)) }
+                catch { return }
+                guard !Task.isCancelled else { return }
+                automaticallyCollapsedEmptyPlate = true
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.7))
+                {
+                    isPlateShelfCollapsed = true
+                }
+            }
         }
         else
         {

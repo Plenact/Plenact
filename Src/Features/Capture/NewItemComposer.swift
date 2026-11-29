@@ -20,6 +20,7 @@ import SwiftUI
 ///
 struct QuickNoteComposer: View
 {
+    @FocusState private var titleFocused: Bool
     @State private var isFullscreen = false
     @State private var keyboardContextID     = UUID()                                           /* Keyboard context ID        */
     @StateObject private var attachmentDraft = CreationAttachmentDraft()                        /* Attachment draft           */
@@ -600,6 +601,7 @@ struct QuickNoteComposer: View
                 HStack(alignment: .firstTextBaseline, spacing: 12)
                 {
                     TextField("Note title", text: $title, axis: .vertical)
+                        .focused($titleFocused)
                         .textInputAutocapitalization(.sentences)
                         .font(.largeTitle.weight(.bold))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -653,6 +655,7 @@ struct QuickNoteComposer: View
             Section(presentation.title)
             {
                 TextField("Title", text: $title, axis: .vertical).textInputAutocapitalization(.sentences)
+                    .focused($titleFocused)
                 .lineLimit(1 ... 6)
                 TextField("Subtitle (optional)", text: $subtitle).textInputAutocapitalization(.sentences)
                 RichTextEditor(placeholder: "Details (optional)", text: $description)
@@ -964,6 +967,12 @@ struct QuickNoteComposer: View
         }
 
         .modifier(CreationAttachmentPresentation(draft: attachmentDraft))
+        .modifier(CreationTitleAutofocus(
+            focused: $titleFocused,
+            enabled: (captureAction != .drawing || offeredDrawing)
+                && (captureAction != .photo || offeredPhotoSources)
+                && drawingToEdit == nil && !showsPhotoSources && !showsPhotoLibrary && !showsCamera
+                && !importingPhotos))
         .onAppear
         {
             registerKeyboardDraft()

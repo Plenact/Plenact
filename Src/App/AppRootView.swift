@@ -89,6 +89,7 @@ struct AppRootView: View
     @State var appReturnWindow                   = AppReturnWindow()            /* App return window                                   */
     @State var appReturnProtectionIDs: Set<UUID> = []                           /* App return protection i ds                          */
     @State var weekReturnTargetListID: Int?                                     /* Week return target list ID                          */
+    @State var weekOpenVisibleDayRequest = 0
     @State var weekReturnResetRequest     = 0                                   /* Week return reset request                           */
     @State var libraryReturnResetRequest  = 0                                   /* Library return reset request                        */
     @State var activityReturnResetRequest = 0                                   /* Activity return reset request                       */
@@ -711,6 +712,7 @@ struct AppRootView: View
                     }
                 }
             }
+            .environment(\.weekOpenVisibleDayRequest, weekOpenVisibleDayRequest)
             .environment(\.appReturnResetRequest, weekReturnResetRequest)
             .environment(\.appReturnTargetListID, weekReturnTargetListID)
             .background(DailyOverviewProbe(armed: dailyOverview.id != nil,

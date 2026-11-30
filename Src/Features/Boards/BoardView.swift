@@ -216,6 +216,7 @@ struct ContentView: View
     let onToggleMovedNoteBookmark:                      /* Toggle moved note bookmark callback                       */
     ((UUID, Int, Bool) -> Bool)?                        /* Persists a relocated Note's collection-local saved state  */
     /// Controls presentation of the calendar sheet
+    @Environment(\.weekOpenVisibleDayRequest) var weekOpenVisibleDayRequest
     @Environment(\.appReturnResetRequest) var appReturnResetRequest             /* App return reset request  */
     @Environment(\.appReturnTargetListID) var appReturnTargetListID             /* App return target list ID */
     @Environment(\.planningCalendarAccess) var planningCalendarAccess           /* Planning calendar access  */
@@ -1549,6 +1550,14 @@ struct ContentView: View
 
                     directItemReturn?()
                 }
+            }
+            .onChange(of: weekOpenVisibleDayRequest)
+            {
+                _, _ in
+                guard navigationPath.isEmpty, focusedDayListID == nil,
+                      let listID = visibleListID ?? lists.first?.id,
+                      lists.contains(where: { $0.id == listID }) else { return }
+                focusedDayListID = listID
             }
             .onChange(of: appReturnResetRequest)
             {

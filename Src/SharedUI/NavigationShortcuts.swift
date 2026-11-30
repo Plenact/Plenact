@@ -62,6 +62,7 @@ struct LowerCornerBackShortcut: ViewModifier
 {
     let action: (() -> Void)?                                                           /* Requested user operation */
     var reservesSpace = true
+    var trailingAction: (() -> Void)? = nil
     @AppStorage(PlanPreferencesStore.key) private var preferencesData =                 /* Preferences data         */
         Data()
     @AppStorage(LocalProfileStore.storageKey) private var profileData = Data()          /* Profile data             */
@@ -93,14 +94,13 @@ struct LowerCornerBackShortcut: ViewModifier
             {
                 content.safeAreaInset(edge: .bottom, spacing: 0)
                 {
-                    if enabled, !keyboardVisible, let action
+                    if !keyboardVisible, (enabled && action != nil) || trailingAction != nil
                     {
                         GeometryReader
                         {
                             geometry in
                             let bottomExtension = toolbarHeight > 0 ? 0 : geometry.safeAreaInsets.bottom
-                            backTarget(height: 44 + bottomExtension, action: action)
-                            .frame(maxWidth: .infinity, alignment: layoutDirection == .leftToRight ? .leading : .trailing)
+                            cornerTargets(height: 44 + bottomExtension)
                         }
                         .frame(height: 44)
                         .padding(.bottom, max(0, toolbarHeight))
@@ -111,9 +111,9 @@ struct LowerCornerBackShortcut: ViewModifier
             {
                 content.overlay(alignment: layoutDirection == .leftToRight ? .bottomLeading : .bottomTrailing)
                 {
-                    if enabled, !keyboardVisible, let action
+                    if !keyboardVisible, (enabled && action != nil) || trailingAction != nil
                     {
-                        backTarget(height: 44, action: action)
+                        cornerTargets(height: 44)
                     }
                 }
             }
@@ -132,6 +132,26 @@ struct LowerCornerBackShortcut: ViewModifier
         }
     }
 
+    private func cornerTargets(height: CGFloat) -> some View
+    {
+        ZStack
+        {
+            if enabled, let action
+            {
+                backTarget(height: height, action: action)
+                    .frame(maxWidth: .infinity,
+                           alignment: layoutDirection == .leftToRight ? .leading : .trailing)
+            }
+            if let trailingAction
+            {
+                backTarget(height: height, action: trailingAction,
+                           label: "Open On the Table", identifier: "navigation.lowerCornerOnTheTable")
+                    .frame(maxWidth: .infinity,
+                           alignment: layoutDirection == .leftToRight ? .trailing : .leading)
+            }
+        }
+    }
+
     /// @fcn        LowerCornerBackShortcut.backTarget(height:action:)
     /// @brief      Build the lower-corner Back touch target
     /// @details    Build the lower-corner Back touch target
@@ -141,19 +161,22 @@ struct LowerCornerBackShortcut: ViewModifier
     ///
     /// @return     (some View) view displaying the current content and controls
     ///
-    private func backTarget(height: CGFloat, action: @escaping () -> Void) -> some View
+    private func backTarget(
+        height: CGFloat, action: @escaping () -> Void,
+        label: String = "Back", identifier: String = "navigation.lowerCornerBack"
+    ) -> some View
     {
         Color.clear
         .frame(width: 88, height: height)
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
         .accessibilityElement()
-        .accessibilityLabel("Back")
+        .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction
         {
             action()
         }
-        .accessibilityIdentifier("navigation.lowerCornerBack")
+        .accessibilityIdentifier(identifier)
     }
 }

@@ -336,9 +336,10 @@ extension PlenactBoardDocumentTests
         var heights: [String: CGFloat] = [:]    /* Heights lookup entries         */
         var activations                = 0      /* Activations comparison fixture */
 
-        for (name, enabled, hasBack, toolbar) in [
-            ("off", false, true, CGFloat(0)), ("on", true, true, 0),
-            ("root", true, false, 0), ("toolbar", true, true, 56)
+        for (name, enabled, hasBack, toolbar, hasTrailing) in [
+            ("off", false, true, CGFloat(0), false), ("on", true, true, 0, false),
+            ("root", true, false, 0, false), ("toolbar", true, true, 56, false),
+            ("both", true, true, 0, true), ("trailingOnly", false, false, 0, true)
         ]
         {
             var preferences = LocalProfilePreferences()         /* Planning and display choices */
@@ -361,7 +362,7 @@ extension PlenactBoardDocumentTests
                 .modifier(LowerCornerBackShortcut(action: hasBack ?
                         {
                             activations += 1
-                        } : nil))
+                        } : nil, trailingAction: hasTrailing ? { activations += 1 } : nil))
                 .environment(\.workspaceBottomBarHeight, toolbar)
                 .defaultAppStorage(defaults))
 
@@ -378,6 +379,9 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(try XCTUnwrap(heights["off"]) - XCTUnwrap(heights["on"]), 44, accuracy: 1)
         XCTAssertEqual(heights["root"], heights["off"])
         XCTAssertEqual(try XCTUnwrap(heights["on"]) - XCTUnwrap(heights["toolbar"]), 56, accuracy: 1)
+        XCTAssertEqual(heights["both"], heights["on"], "Both corners share one reserved strip")
+        XCTAssertEqual(heights["trailingOnly"], heights["on"],
+                       "The right shortcut remains usable when the Back preference is disabled")
         XCTAssertEqual(activations, 0)
     }
 

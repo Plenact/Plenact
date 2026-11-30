@@ -40,6 +40,17 @@ struct TodayListDetailView: View
     @Environment(\.cardMovementSource) private var dayMovementSource                    /* Day movement source      */
     @Environment(\.planningCalendarAccess) private var planningCalendarAccess           /* Planning calendar access */
     @Environment(\.planningHomeExit) private var planningHomeExit                       /* Planning home exit       */
+    @State private var openedCornerList: WorkspaceListReference?
+    private var onTheTableCornerAction: (() -> Void)?
+    {
+        guard representedDate != nil,
+              let collection = planningCalendarAccess?.library.first(where:
+                { $0.isActive && $0.kind == .list && $0.title == "On the Table" }),
+              let list = collection.lists.first(where: { !$0.isArchived }) else { return nil }
+        let reference = WorkspaceListReference(ownerID: collection.id, listID: list.id)
+        return { openedCornerList = reference }
+    }
+
     @State private var showsDaySearch                 = false                           /* Day Search visibility    */
     @State private var guidanceToggleRequest          = 0                               /* Guidance toggle request  */
     @State private var showsDaySelector               = false                           /* Day Selector visibility  */
@@ -1593,7 +1604,14 @@ struct TodayListDetailView: View
                 }
             }
 
-            .modifier(LowerCornerBackShortcut(action: onClose))
+            .modifier(LowerCornerBackShortcut(
+                action: onClose, trailingAction: onTheTableCornerAction))
+            .fullScreenCover(item: $openedCornerList)
+            {
+                reference in
+                WorkspacePinnedListView(reference: reference, returnDestinationTitle: "Day")
+                    .environment(\.workspaceBottomBarHeight, 0)
+            }
             .background
             {
                 if representedDate != nil

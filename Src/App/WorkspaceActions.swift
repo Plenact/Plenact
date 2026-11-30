@@ -2051,8 +2051,8 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.selectToolbarDestination
     /// @brief      Select a lower-toolbar destination and prepare its context
-    /// @details    Clears stale Revisit selection for Activity; Week selection ensures today's list, clears its card
-    ///             target, and increments the request that returns navigation to the week root
+    /// @details    A repeated Week tap opens its visible Day. Entering Week from another tab ensures today's
+    ///             List and returns navigation to the Week root; Activity clears stale Revisit selection.
     ///
     /// @param[in]  destination  Lower-toolbar destination to select
     ///
@@ -2060,6 +2060,12 @@ extension AppRootView
     ///
     func selectToolbarDestination(_ destination: AppDestination)
     {
+        if destination == .board && selectedDestination == .board
+        {
+            weekOpenVisibleDayRequest += 1
+            return
+        }
+
         if destination == .saved
         {
             activityRevisitDestination = nil

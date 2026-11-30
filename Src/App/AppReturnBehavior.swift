@@ -426,3 +426,19 @@ extension AppRootView
         manualWeekNotice = opening.title
     }
 }
+
+
+/// Scoped to the Week tab so personal Boards never respond to its toolbar shortcut.
+private struct WeekOpenVisibleDayRequestKey: EnvironmentKey
+{
+    static let defaultValue = 0
+}
+
+extension EnvironmentValues
+{
+    var weekOpenVisibleDayRequest: Int
+    {
+        get { self[WeekOpenVisibleDayRequestKey.self] }
+        set { self[WeekOpenVisibleDayRequestKey.self] = newValue }
+    }
+}

@@ -1288,6 +1288,13 @@ extension ContentView
     }
 
 
+    /// @fcn        ContentView.confirmPastDayCompletion
+    /// @brief      Clear the pending prompt and apply completion only to the still-matching
+    ///             past-day item.
+    ///
+    /// @param[in] request Previously captured completion request.
+    ///
+    /// @return     (Void) No return value.
     func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil

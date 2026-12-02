@@ -103,6 +103,8 @@ struct TodayFocusSection: View
     var visibleItemCount:  Int = 4              /* Visible item count                                     */
     let chronological:     Bool                 /* Time-ordered entries                                   */
 
+    /// @section Purpose
+    ///     Retain the Focus row, original position, and token while its completion animates.
     private struct CompletingRow
     {
         let entry: TodayFocusEntry

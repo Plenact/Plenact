@@ -1334,6 +1334,8 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover distinct built-in List subtitles independently of overlapping owner-local IDs.
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testBuiltInListSubtitlesUseDistinctConciseDefaults

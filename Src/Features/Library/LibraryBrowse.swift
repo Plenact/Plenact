@@ -530,19 +530,35 @@ struct LibraryLabelMatchesView: View
 }
 
 
-/// Upward intent is locked at gesture recognition so horizontal browsing never becomes Delete.
+/// @section Purpose
+///     Upward intent is locked at gesture recognition so horizontal browsing never becomes Delete.
 enum LibraryPlateSwipe
 {
+    /// @fcn        LibraryPlateSwipe.isUpward
+    /// @brief      Recognize upward intent only when vertical movement clearly exceeds horizontal
+    ///             movement.
+    ///
+    /// @param[in] translation Gesture translation measured in points.
+    ///
+    /// @return     (Bool) True when the translation expresses predominantly upward movement.
     static func isUpward(_ translation: CGSize) -> Bool
     {
         translation.height < 0 && -translation.height > abs(translation.width) * 1.5
     }
+    /// @fcn        LibraryPlateSwipe.commits
+    /// @brief      Require upward intent and at least 64 points of travel before committing Delete.
+    ///
+    /// @param[in] translation Gesture translation measured in points.
+    ///
+    /// @return     (Bool) True when upward movement reaches the deletion threshold.
     static func commits(_ translation: CGSize) -> Bool
     {
         isUpward(translation) && translation.height <= -64
     }
 }
 
+/// @section Purpose
+///     Separate Coming Soon tap navigation from upward deletion using mutually exclusive gestures.
 struct LibraryPlateSwipeButton: View
 {
     let item: LibraryPlateItem
@@ -603,9 +619,19 @@ struct LibraryPlateSwipeButton: View
     }
 }
 
-/// Validates owner-qualified shelf references against the latest source before deleting.
+/// @section Purpose
+///     Validates owner-qualified shelf references against the latest source before deleting.
 enum LibraryPlateLifecycle
 {
+    /// @fcn        LibraryPlateLifecycle.deleting
+    /// @brief      Build a deletion snapshot from a matching active owner and unlocked, non-divider
+    ///             item.
+    ///
+    /// @param[in] item Owner-qualified Coming Soon item.
+    /// @param[in] owner Current collection snapshot.
+    ///
+    /// @return     (PersonalCollection?) Updated owner snapshot, or nil when deletion is no longer
+    ///             eligible.
     static func deleting(_ item: LibraryPlateItem, from owner: PersonalCollection) -> PersonalCollection?
     {
         guard owner.id == item.collection.id, owner.isActive,

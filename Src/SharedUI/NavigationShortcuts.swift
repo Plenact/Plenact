@@ -132,6 +132,13 @@ struct LowerCornerBackShortcut: ViewModifier
         }
     }
 
+    /// @fcn        LowerCornerBackShortcut.cornerTargets
+    /// @brief      Position Back and On the Table targets at the lower logical corners for the
+    ///             layout direction.
+    ///
+    /// @param[in] height Height available to the lower-corner targets.
+    ///
+    /// @return     (some View) View containing the requested workspace controls.
     private func cornerTargets(height: CGFloat) -> some View
     {
         ZStack

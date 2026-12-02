@@ -567,9 +567,21 @@ struct CardScheduleBadge: Equatable
 }
 
 
-/// Compares only the precision the user assigned; time-only values share a civil day.
+/// @section Purpose
+///     Compares only the precision the user assigned; time-only values share a civil day.
 enum CardScheduleRules
 {
+    /// @fcn        CardScheduleRules.isValid
+    /// @brief      Validate Start and Finish ordering at their assigned date and time precision.
+    ///
+    /// @param[in] start Optional Start endpoint.
+    /// @param[in] startKind Precision assigned to Start.
+    /// @param[in] finish Optional Finish endpoint.
+    /// @param[in] finishKind Precision assigned to Finish.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (Bool) True when the entered endpoints satisfy their precision-specific ordering
+    ///             rules.
     static func isValid(start: Date?, startKind: CardDateKind, finish: Date?,
                         finishKind: CardDateKind, calendar: Calendar = .current) -> Bool
     {
@@ -577,6 +589,14 @@ enum CardScheduleRules
         guard start.timeIntervalSinceReferenceDate.isFinite,
               finish.timeIntervalSinceReferenceDate.isFinite else { return false }
         let day = startKind.includesDate ? start : (finishKind.includesDate ? finish : start)
+        /// @fcn        CardScheduleRules.anchored
+        /// @brief      Anchor a time-only value to the shared comparison day without changing dated
+        ///             values.
+        ///
+        /// @param[in] value Endpoint whose time-only value needs a common day.
+        /// @param[in] kind Date and time precision assigned to the value.
+        ///
+        /// @return     (Date?) Comparable date, or nil when the calendar cannot construct it.
         func anchored(_ value: Date, kind: CardDateKind) -> Date?
         {
             guard kind == .time else { return value }
@@ -593,12 +613,29 @@ enum CardScheduleRules
         return to > from
     }
 
+    /// @fcn        CardScheduleRules.isValid
+    /// @brief      Validate Start and Finish ordering at their assigned date and time precision.
+    ///
+    /// @param[in] card Complete Card or Note record.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (Bool) True when the entered endpoints satisfy their precision-specific ordering
+    ///             rules.
     static func isValid(_ card: KanbanCard, calendar: Calendar = .current) -> Bool
     {
         isValid(start: card.startDate, startKind: card.startDateKind, finish: card.dueDate,
                 finishKind: card.dueDateKind, calendar: calendar)
     }
 
+    /// @fcn        CardScheduleRules.shifting
+    /// @brief      Shift dated endpoints by calendar days while preserving a fully timed block's
+    ///             duration.
+    ///
+    /// @param[in] card Complete Card or Note record.
+    /// @param[in] days Number of calendar days to shift.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (KanbanCard) Shifted Card preserving the duration of a fully timed block.
     static func shifting(_ card: KanbanCard, byDays days: Int,
                          calendar: Calendar = .current) -> KanbanCard
     {

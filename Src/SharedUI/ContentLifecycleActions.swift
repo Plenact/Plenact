@@ -143,11 +143,14 @@ struct ContentLifecycleActions: ViewModifier
 }
 
 
-/// Retains deleted list items and their media for newest-first Undo.
+/// @section Purpose
+///     Retains deleted list items and their media for newest-first Undo.
 struct ListSwipeUndo
 {
     private(set) var deletions: [Deletion] = []
 
+    /// @section Purpose
+    ///     Retain the deleted Card, List position, adjacent identities, bookmark, and Undo token.
     struct Deletion
     {
         let token = UUID()
@@ -298,6 +301,8 @@ struct ListSwipeUndo
 
 }
 
+/// @section Purpose
+///     Present shared deletion Undo feedback and restore through the owner's checked callback.
 struct ListSwipeUndoBanner: ViewModifier
 {
     @Binding var history: ListSwipeUndo

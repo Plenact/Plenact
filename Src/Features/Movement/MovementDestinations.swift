@@ -10,7 +10,8 @@ import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
 
 
-/// Carries the destination identity of a saved move back to the open editor
+/// @section Purpose
+///     Carries the destination identity of a saved move back to the open editor
 struct CardMoveResult
 {
     let card: KanbanCard        /* Persisted destination record   */

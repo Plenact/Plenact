@@ -11,7 +11,8 @@ import Speech
 import SwiftUI
 
 
-/// Softens the edges of a horizontal card shelf beyond its resting content margins
+/// @section Purpose
+///     Softens the edges of a horizontal card shelf beyond its resting content margins
 struct CardShelfEdgeFade: ViewModifier
 {
     static let edgeWidth: CGFloat = 16          /* Width of each fade */

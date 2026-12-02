@@ -335,6 +335,8 @@ extension AppRootView
 }
 
 
+/// @section Purpose
+///     Resolve Week toolbar date context and save a draft into its chosen destination.
 extension AppRootView
 {
     var centerNewWeek: DatedPlanningWeek?
@@ -342,6 +344,12 @@ extension AppRootView
         calendarDocument?.weeks.first(where: { $0.id == centerNewWeekID })
     }
 
+    /// @fcn        AppRootView.centerNewDay
+    /// @brief      Resolve the selected List's date within the toolbar creation Week.
+    ///
+    /// @param[in] listID Owner-local List identifier.
+    ///
+    /// @return     (Date?) Focused List date, or nil when the creation Week has no matching day.
     func centerNewDay(_ listID: Int) -> Date?
     {
         guard let week = centerNewWeek,
@@ -349,6 +357,13 @@ extension AppRootView
         return PlanningDate.date(key, calendar: calendarDocument?.calendar ?? .current)
     }
 
+    /// @fcn        AppRootView.saveToolbarCapture
+    /// @brief      Save a toolbar draft to its chosen Week and reveal the saved List only after
+    ///             acceptance.
+    ///
+    /// @param[in] capture Complete unsaved Card or Note submission.
+    ///
+    /// @return     (Bool) True only after creation is saved and its destination revealed.
     func saveToolbarCapture(_ capture: QuickCaptureSubmission) -> Bool
     {
         guard let source = centerNewWeek else

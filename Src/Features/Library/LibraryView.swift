@@ -1336,12 +1336,26 @@ struct BoardListsView: View
     }
 
 
+    /// @fcn        BoardListsView.livePlateOwner
+    /// @brief      Resolve a Coming Soon item's current calendar or active personal collection
+    ///             owner.
+    ///
+    /// @param[in] id Fixture or owner identifier selected by the operation.
+    ///
+    /// @return     (PersonalCollection?) Live collection snapshot, or nil when its owner is
+    ///             unavailable.
     private func livePlateOwner(_ id: UUID) -> PersonalCollection?
     {
         planningAccess?.document.weeks.first(where: { $0.id == id })?.collection
             ?? planningAccess?.library.first(where: { $0.id == id && $0.isActive })
     }
 
+    /// @fcn        BoardListsView.savePlateOwner
+    /// @brief      Save the updated Coming Soon owner through its checked Week or library boundary.
+    ///
+    /// @param[in] owner Current collection snapshot.
+    ///
+    /// @return     (Bool) True only after the owner save is accepted.
     private func savePlateOwner(_ owner: PersonalCollection) -> Bool
     {
         guard let access = planningAccess else { return false }
@@ -1353,6 +1367,12 @@ struct BoardListsView: View
         return access.saveLibrary(owner)
     }
 
+    /// @fcn        BoardListsView.deletePlateItem
+    /// @brief      Delete a Coming Soon item through shared Undo handling and remember its owner.
+    ///
+    /// @param[in] item Owner-qualified Coming Soon item.
+    ///
+    /// @return     (Void) No return value.
     private func deletePlateItem(_ item: LibraryPlateItem)
     {
         guard let owner = livePlateOwner(item.collection.id),
@@ -1368,6 +1388,12 @@ struct BoardListsView: View
         }
     }
 
+    /// @fcn        BoardListsView.restorePlateItem
+    /// @brief      Merge a shelf deletion into its current owner and submit the restored snapshot.
+    ///
+    /// @param[in] deletion Retained deletion snapshot and its restoration metadata.
+    ///
+    /// @return     (Bool) True only after the merged restoration is saved.
     private func restorePlateItem(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
         guard let ownerID = plateUndoOwners[deletion.token],
@@ -1379,6 +1405,13 @@ struct BoardListsView: View
         return savePlateOwner(owner)
     }
 
+    /// @fcn        BoardListsView.plateShelfContent
+    /// @brief      Render the Coming Soon tiles or an empty notice that gently collapses after its
+    ///             delay.
+    ///
+    /// @param[in] items Coming Soon items to display.
+    ///
+    /// @return     (some View) View containing the requested workspace controls.
     @ViewBuilder
     private func plateShelfContent(items: [LibraryPlateItem]) -> some View
     {

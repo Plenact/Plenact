@@ -12,9 +12,12 @@ import Speech
 import SwiftUI
 
 
-/// Retains only identities and completion state for newest-first Focus Undo.
+/// @section Purpose
+///     Retains only identities and completion state for newest-first Focus Undo.
 struct FocusCompletionUndoHistory
 {
+    /// @section Purpose
+    ///     Retain only the identity and presentation needed to undo a Focus completion.
     struct Entry
     {
         let token = UUID()
@@ -307,6 +310,13 @@ struct TodayHomeView: View
                                  cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: onDeleteCard)
     }
 
+    /// @fcn        TodayHomeView.restoreFocusDeletion
+    /// @brief      Merge a Focus deletion with current Lists and bookmarks before requesting
+    ///             checked restoration.
+    ///
+    /// @param[in] deletion Retained deletion snapshot and its restoration metadata.
+    ///
+    /// @return     (Bool) True only when the owner callback accepts the restoration.
     private func restoreFocusDeletion(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
         guard let restore = onRestoreDeletedCard,

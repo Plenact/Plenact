@@ -154,7 +154,8 @@ enum ActivityFocusSelection
 }
 
 
-/// Updates only the completion field of a live, editable Activity item.
+/// @section Purpose
+///     Updates only the completion field of a live, editable Activity item.
 enum ActivityCardCompletion
 {
     /// @fcn        ActivityCardCompletion.updatedList(_:cardID:checked:)

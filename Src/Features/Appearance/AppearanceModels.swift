@@ -554,7 +554,8 @@ enum NewCardAppearanceDefaults
 }
 
 
-/// A self-contained image icon retained with each item that uses it.
+/// @section Purpose
+///     A self-contained image icon retained with each item that uses it.
 struct CustomItemIcon: Codable, Hashable, Identifiable, Sendable
 {
     let id: UUID
@@ -562,7 +563,8 @@ struct CustomItemIcon: Codable, Hashable, Identifiable, Sendable
     let imageData: Data
 }
 
-/// Stores reusable image icons and the bundled routine choices.
+/// @section Purpose
+///     Stores reusable image icons and the bundled routine choices.
 enum CustomItemIconLibrary
 {
     static let key = "Plenact.CustomItemIcons.v1"

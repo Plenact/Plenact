@@ -469,14 +469,22 @@ struct AdaptiveWorkspaceHeaderLayout: Layout
 }
 
 
-/// Requests the title keyboard once, after a creation form has entered its presentation.
-/// Changing destinations or returning from a picker must not repeatedly steal writing focus.
+/// @section Purpose
+///     Requests the title keyboard once, after a creation form has entered its presentation.
+///     Changing destinations or returning from a picker must not repeatedly steal writing focus.
 struct CreationTitleAutofocus: ViewModifier
 {
     @FocusState.Binding var focused: Bool
     var enabled = true
     @State private var requested = false
 
+    /// @fcn        CreationTitleAutofocus.body
+    /// @brief      Focus a creation title once after a short delay, canceling the request if its
+    ///             task ends.
+    ///
+    /// @param[in] content View receiving delayed creation-title focus.
+    ///
+    /// @return     (some View) Content with a one-shot delayed title-focus request.
     func body(content: Content) -> some View
     {
         content.task(id: enabled)

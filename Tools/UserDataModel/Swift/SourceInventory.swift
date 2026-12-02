@@ -8,7 +8,8 @@ import Foundation
 import SwiftParser
 import SwiftSyntax
 
-/// Traverses source syntax without executing app code or reading user data
+/// @section Purpose
+///     Traverses source syntax without executing app code or reading user data
 final class Inventory: SyntaxVisitor
 {
     var models: [[String: Any]] = []    /* Models lookup entries       */

@@ -1393,6 +1393,8 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries.
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testLibraryDeletionUndoRestoresOwnersWithoutOverwritingEdits
@@ -1464,8 +1466,15 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testPersonalListHistoryRecordsChangesAndRestoresDeletedNotes
+    /// @brief      Verify personal-List changes are recorded and deleted Notes can be restored.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testPersonalListHistoryRecordsChangesAndRestoresDeletedNotes() throws
     {
         let suite = "ListHistory." + UUID().uuidString
@@ -1507,6 +1516,12 @@ extension PlenactBoardDocumentTests
             .first { $0.id == deleted.id }?.restoredAt)
     }
 
+    /// @fcn        testPersonalListHistoryIsolatesOwnersMovesAndCorruptHistory
+    /// @brief      Verify history distinguishes owner-scoped moves and retains corrupt history on
+    ///             failure.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testPersonalListHistoryIsolatesOwnersMovesAndCorruptHistory() throws
     {
         let suite = "ListHistoryScope." + UUID().uuidString
@@ -1535,8 +1550,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testWorkspaceHistorySelectsViewedWeekAndExplicitBoardOwner
+    /// @brief      Verify History resolves the viewed Week or explicit personal owner instead of
+    ///             today's fallback.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testWorkspaceHistorySelectsViewedWeekAndExplicitBoardOwner() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1566,6 +1589,12 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(boardScope.listTitles[board.lists[0].id], board.lists[0].title)
     }
 
+    /// @fcn        PlenactBoardDocumentTests.testBoardHistoryCombinesListsAndKeepsOtherOwnersOut
+    /// @brief      Verify Board history combines its Lists while excluding events from unrelated
+    ///             owners.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testBoardHistoryCombinesListsAndKeepsOtherOwnersOut() throws
     {
         let suite = "BoardHistory." + UUID().uuidString
@@ -1601,8 +1630,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testBoardSaveBatcherKeepsLatestPerDestinationAndAllSuccessBoundaries
+    /// @brief      Verify batching keeps the latest domain snapshot and every accepted-save
+    ///             completion boundary.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testBoardSaveBatcherKeepsLatestPerDestinationAndAllSuccessBoundaries() throws
     {
@@ -1630,6 +1667,11 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(batcher.take())
     }
 
+    /// @fcn        testTextOnlyHistoryGroupsCheckpointsAndPreservesDiscreteActions
+    /// @brief      Verify writing checkpoints coalesce without merging separate completion actions.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testTextOnlyHistoryGroupsCheckpointsAndPreservesDiscreteActions() throws
     {
         let suite = "TypingHistory." + UUID().uuidString
@@ -1669,8 +1711,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        PlenactBoardDocumentTests.testBoardSaveBarrierSeparatesEarlierAndLaterSnapshots
+    /// @brief      Verify checked-save barriers keep earlier queued snapshots separate from later
+    ///             submissions.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testBoardSaveBarrierSeparatesEarlierAndLaterSnapshots() throws
     {

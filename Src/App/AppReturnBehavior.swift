@@ -110,6 +110,8 @@ private struct AppReturnTargetKey: EnvironmentKey
 }
 
 
+/// @section Purpose
+///     Expose root workspace return actions through the view environment.
 extension EnvironmentValues
 {
     var appReturnTargetListID: Int?     /* App return target list ID */
@@ -184,6 +186,8 @@ private struct AppReturnProtection: ViewModifier
 }
 
 
+/// @section Purpose
+///     Protect interactive content from automatic workspace return navigation.
 extension View
 {
     /// Mark an open item or unfinished editor as protected from automatic return resets
@@ -275,6 +279,8 @@ struct AppReturnWindowProbe: UIViewRepresentable
 }
 
 
+/// @section Purpose
+///     Coordinate return behavior across saved navigation and the visible workspace.
 extension AppRootView
 {
     var hasProtectedAppReturnContext: Bool      /* Protected App Return Context */
@@ -395,6 +401,8 @@ struct ManualWeekOpening
 }
 
 
+/// @section Purpose
+///     Open the centered Week List as a Day when the Week toolbar button is tapped again.
 extension AppRootView
 {
     /// @fcn AppRootView.completeManualWeek
@@ -428,12 +436,15 @@ extension AppRootView
 }
 
 
-/// Scoped to the Week tab so personal Boards never respond to its toolbar shortcut.
+/// @section Purpose
+///     Scoped to the Week tab so personal Boards never respond to its toolbar shortcut.
 private struct WeekOpenVisibleDayRequestKey: EnvironmentKey
 {
     static let defaultValue = 0
 }
 
+/// @section Purpose
+///     Pass requests to open the currently visible Week day through the environment.
 extension EnvironmentValues
 {
     var weekOpenVisibleDayRequest: Int
@@ -444,11 +455,15 @@ extension EnvironmentValues
 }
 
 
+/// @section Purpose
+///     Report the viewed Week owner and List identity to toolbar creation context.
 private struct WeekToolbarListViewedKey: EnvironmentKey
 {
     static let defaultValue: (UUID, Int) -> Void = { _, _ in }
 }
 
+/// @section Purpose
+///     Report the currently viewed Week List for contextual toolbar creation.
 extension EnvironmentValues
 {
     var weekToolbarListViewed: (UUID, Int) -> Void

@@ -110,7 +110,13 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
         NSHashTable<BoardCardSwipeZone.Marker>.weakObjects()
     private let observedRowPans = NSHashTable<UIPanGestureRecognizer>.weakObjects()
 
-    /// Observe native row-action intent without replacing its delegate or gesture behavior.
+    /// @fcn        BoardCardSwipeGate.observeNativeRowPan
+    /// @brief      Report a predominantly leftward native row pan without replacing its recognizer
+    ///             delegate.
+    ///
+    /// @param[in] pan Observed native pan recognizer.
+    ///
+    /// @return     (Void) No return value.
     @objc func observeNativeRowPan(_ pan: UIPanGestureRecognizer)
     {
         guard pan.state == .began || pan.state == .ended else { return }
@@ -332,6 +338,11 @@ struct BoardCardSwipeZone: UIViewRepresentable
             registerWhenReady()
         }
 
+        /// @fcn        BoardCardSwipeZone.Marker.registerWhenReady
+        /// @brief      Retry swipe-marker registration briefly while its attached view hierarchy is
+        ///             becoming ready.
+        ///
+        /// @return     (Void) No return value.
         func registerWhenReady()
         {
             registrationTask?.cancel()
@@ -1596,11 +1607,15 @@ struct BoardListCenterPreferenceKey: PreferenceKey
 }
 
 
+/// @section Purpose
+///     Provide a List-local native swipe reset generation through the view environment.
 private struct BoardSwipeDismissalGenerationKey: EnvironmentKey
 {
     static let defaultValue = 0
 }
 
+/// @section Purpose
+///     Pass the current List's native swipe reset generation into its row subtree.
 extension EnvironmentValues
 {
     var boardSwipeDismissalGeneration: Int
@@ -1611,17 +1626,38 @@ extension EnvironmentValues
 }
 
 
-/// Retains swipe cleanup requests without changing the destination List's native identity.
+/// @section Purpose
+///     Retains swipe cleanup requests without changing the destination List's native identity.
 struct BoardSwipeDismissalState
 {
     private(set) var generations: [Int: Int] = [:]
     private(set) var pending: Set<Int> = []
     private(set) var potentiallyExposed: Set<Int> = []
 
+    /// @fcn        BoardSwipeDismissalState.exposed
+    /// @brief      Mark a List as potentially containing an exposed native Delete action.
+    ///
+    /// @param[in] listID Owner-local List identifier.
+    ///
+    /// @return     (Void) No return value.
     mutating func exposed(_ listID: Int) { potentiallyExposed.insert(listID) }
 
+    /// @fcn        BoardSwipeDismissalState.generation
+    /// @brief      Read the List-specific reset generation without changing its native identity.
+    ///
+    /// @param[in] listID Owner-local List identifier.
+    ///
+    /// @return     (Int) Current reset generation for the specified List.
     func generation(for listID: Int) -> Int { generations[listID, default: 0] }
 
+    /// @fcn        BoardSwipeDismissalState.left
+    /// @brief      Queue cleanup for a departed List only when it may have an exposed Delete
+    ///             action.
+    ///
+    /// @param[in] listID Owner-local List identifier.
+    /// @param[in] destination Newly selected owner-local List identifier.
+    ///
+    /// @return     (Void) No return value.
     mutating func left(_ listID: Int?, for destination: Int)
     {
         guard let listID, listID != destination,
@@ -1629,6 +1665,12 @@ struct BoardSwipeDismissalState
         pending.insert(listID)
     }
 
+    /// @fcn        BoardSwipeDismissalState.settle
+    /// @brief      Advance queued cleanup generations after horizontal scrolling has fully settled.
+    ///
+    /// @param[in] isScrolling Whether dragging, tracking, or deceleration is still active.
+    ///
+    /// @return     (Void) No return value.
     mutating func settle(isScrolling: Bool)
     {
         guard !isScrolling else { return }
@@ -1642,11 +1684,15 @@ struct BoardSwipeDismissalState
 }
 
 
+/// @section Purpose
+///     Expose the callback that records a potentially revealed native row Delete action.
 private struct BoardRowSwipeObservedKey: EnvironmentKey
 {
     static let defaultValue: () -> Void = {}
 }
 
+/// @section Purpose
+///     Pass native row-swipe observations from Cards back to their Board owner.
 extension EnvironmentValues
 {
     var boardRowSwipeObserved: () -> Void

@@ -646,6 +646,8 @@ private struct OpenTemplateLibraryKey: EnvironmentKey
 }
 
 
+/// @section Purpose
+///     Expose the action that opens Library with its Templates filter selected.
 extension EnvironmentValues
 {
     /// Optional workspace action for opening Library with its Templates filter selected

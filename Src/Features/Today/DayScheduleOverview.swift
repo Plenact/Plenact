@@ -44,7 +44,8 @@ enum WeekDayHighlight
 }
 
 
-/// Calendar-day language keeps the passage of time separate from task completion.
+/// @section Purpose
+///     Calendar-day language keeps the passage of time separate from task completion.
 struct DayReviewLanguage
 {
     let day: Date
@@ -71,6 +72,14 @@ struct DayReviewLanguage
     {
         isPast ? "View \(weekday)’s plan" : (isToday ? "Open today’s plan" : "Open day’s plan")
     }
+    /// @fcn        DayReviewLanguage.completion
+    /// @brief      Describe task counts using past-day or current-day language without changing
+    ///             completion state.
+    ///
+    /// @param[in] completed Current completion state or completed-task count.
+    /// @param[in] total Total number of tasks.
+    ///
+    /// @return     (String) Completion-count text appropriate to the represented day.
     func completion(completed: Int, total: Int) -> String
     {
         isPast ? "Completed \(completed) of \(total) tasks"
@@ -622,9 +631,20 @@ struct DayTimeDistribution
 }
 
 
-/// Completion confirmation depends on the represented list day, never a task's start/end date.
+/// @section Purpose
+///     Completion confirmation depends on the represented list day, never a task's start/end date.
 enum PastDayCompletion
 {
+    /// @fcn        PastDayCompletion.needsConfirmation
+    /// @brief      Require confirmation only for a new completion belonging to a previous local
+    ///             day.
+    ///
+    /// @param[in] day Represented local day.
+    /// @param[in] completed Current completion state or completed-task count.
+    /// @param[in] now Clock used for retention or local-day calculations.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (Bool) True only for a new completion on a previous local day.
     static func needsConfirmation(day: Date?, completed: Bool, now: Date,
                                   calendar: Calendar) -> Bool
     {
@@ -632,7 +652,15 @@ enum PastDayCompletion
         return DayReviewLanguage(day: day, now: now, calendar: calendar).isPast
     }
 
-    /// Re-resolve owner and item identities after the user responds; never invert newer state.
+    /// @fcn        PastDayCompletion.complete
+    /// @brief      Complete the still-matching unlocked item without undoing an intervening
+    ///             completion.
+    ///
+    /// @param[in] request Previously captured completion request.
+    /// @param[in,out] lists Current destination Lists.
+    /// @param[in] representedDay Day currently represented by the destination Lists.
+    ///
+    /// @return     (Void) No return value.
     static func complete(_ request: PastDayCompletionRequest, in lists: inout [KanbanList],
                          representedDay: Date?)
     {
@@ -646,6 +674,14 @@ enum PastDayCompletion
         lists[owner].cards[index].isTitleChecked = true
     }
 
+    /// @fcn        PastDayCompletion.message
+    /// @brief      Format the represented day in the confirmation prompt using the planning
+    ///             calendar.
+    ///
+    /// @param[in] day Represented local day.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (String) Localized-day confirmation text.
     static func message(day: Date, calendar: Calendar) -> String
     {
         let formatter = DateFormatter()
@@ -657,6 +693,8 @@ enum PastDayCompletion
     }
 }
 
+/// @section Purpose
+///     Retain the requested Card, owner-local List, and represented day until confirmation.
 struct PastDayCompletionRequest
 {
     let cardID: Int

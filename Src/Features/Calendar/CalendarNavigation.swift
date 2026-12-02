@@ -210,6 +210,9 @@ struct PlanningCalendarWeekView: View
     @Environment(\.workspaceBottomBarTopInset) private var workspaceBottomBarTopInset
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
+    /// @section Purpose
+    ///     Remember whether Day navigation should return to Calendar or a particular Week
+    ///     selection.
     private enum DayExit
     {
         case calendar

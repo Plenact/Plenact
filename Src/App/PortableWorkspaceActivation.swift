@@ -26,6 +26,8 @@ private struct PortableWorkspaceImportKey: EnvironmentKey
 }
 
 
+/// @section Purpose
+///     Expose root-owned portable workspace activation requests through the view environment.
 extension EnvironmentValues
 {
     /// @fcn EnvironmentValues.portableWorkspaceImport
@@ -45,6 +47,8 @@ extension EnvironmentValues
 }
 
 
+/// @section Purpose
+///     Coordinate portable workspace activation after the previous navigation tree is removed.
 extension AppRootView
 {
     /// @fcn AppRootView.performPortableWorkspaceImport

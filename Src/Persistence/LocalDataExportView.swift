@@ -927,9 +927,19 @@ struct LocalDataExportView: View
 }
 
 
-/// Creates a shareable ZIP containing the unchanged native backup directory.
+/// @section Purpose
+///     Creates a shareable ZIP containing the unchanged native backup directory.
 enum UserDataExportArchive
 {
+    /// @fcn        UserDataExportArchive.create
+    /// @brief      Coordinate a ZIP of the native backup directory and copy it to the chosen
+    ///             temporary URL.
+    ///
+    /// @param[in] directory Frozen native backup directory to archive.
+    /// @param[in] destination Temporary ZIP file URL to create.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Archive coordination or file copying fails, or no ZIP is produced.
     static func create(directory: URL, destination: URL) throws
     {
         var coordinationError: NSError?
@@ -959,7 +969,8 @@ enum UserDataExportArchive
 }
 
 
-/// Presents the saved-data export without exposing migration controls.
+/// @section Purpose
+///     Presents the saved-data export without exposing migration controls.
 struct UserDataExportView: View
 {
     @State private var preparation: Task<Void, Never>?
@@ -1053,6 +1064,11 @@ struct UserDataExportView: View
         }
     }
 
+    /// @fcn        UserDataExportView.prepare
+    /// @brief      Capture saved data and build a shareable ZIP, cleaning up on cancellation or
+    ///             failure.
+    ///
+    /// @return     (Void) No return value.
     @MainActor
     private func prepare()
     {
@@ -1103,6 +1119,10 @@ struct UserDataExportView: View
         }
     }
 
+    /// @fcn        UserDataExportView.removeTemporaryFiles
+    /// @brief      Remove this export session's temporary directory and clear its share URL.
+    ///
+    /// @return     (Void) No return value.
     private func removeTemporaryFiles()
     {
         if let temporaryRoot { try? FileManager.default.removeItem(at: temporaryRoot) }

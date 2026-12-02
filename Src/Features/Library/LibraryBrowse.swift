@@ -195,8 +195,9 @@ enum LibraryPlateSelection
     ///
     /// @fcn        LibraryPlateSelection.items
     /// @brief      Rank unfinished content by its earlier assigned start or end date
-    /// @details    Chooses the earlier start/end on or after local midnight, plus undated importance.
-    ///             Excludes past-day-only items, completed items, archived sources, and dividers.
+    /// @details    Chooses the earlier start/end falling on the current local day. Only when no
+    ///             incomplete items qualify today does undated Important content become eligible.
+    ///             Excludes other dated days, completed items, archived sources, and dividers.
     ///
     /// @param[in]  collections  Personal collection values available to the operation
     /// @param[in]  important    Importance selections or the Important filter state
@@ -215,8 +216,7 @@ enum LibraryPlateSelection
     ) -> [LibraryPlateItem]
     {
         let today                     = calendar.startOfDay(for: now)           /* Current local day      */
-        let horizon                   =                                         /* Visible schedule range */
-            calendar.date(byAdding: .day, value: 7, to: today) ?? today
+        var fallback: [LibraryPlateItem] = []
         var items: [LibraryPlateItem] = []                                      /* Items being processed  */
 
         for collection in collections where collection.isActive
@@ -230,10 +230,15 @@ enum LibraryPlateSelection
                     // Time-only fields have no calendar day and cannot enter the dated shelf.
                     let assignedStart = card.startDateKind.includesDate ? card.startDate : nil
                     let assignedEnd = card.dueDateKind.includesDate ? card.dueDate : nil
-                    let start = assignedStart.flatMap { $0 >= today ? $0 : nil }
-                    let end = assignedEnd.flatMap { $0 >= today ? $0 : nil }
-                    // Old dates cannot occupy the shelf, even on an important item. An ongoing
-                    // item can still qualify through an end date today or later.
+                    let start = assignedStart.flatMap
+                    {
+                        calendar.isDate($0, inSameDayAs: today) ? $0 : nil
+                    }
+                    let end = assignedEnd.flatMap
+                    {
+                        calendar.isDate($0, inSameDayAs: today) ? $0 : nil
+                    }
+                    // Dated items outside today are never treated as undated priorities.
                     if start == nil && end == nil && (assignedStart != nil || assignedEnd != nil)
                     {
                         continue
@@ -261,11 +266,6 @@ enum LibraryPlateSelection
                                 + CardDateKind.time.label(for: due)
                             : (usesStart ? "Starts today" : "Due today")
                     }
-                    else if let due, due < horizon
-                    {
-                        rank = 2;
-                        reason = (usesStart ? "Starts " : "Due ") + dateLabel
-                    }
                     else if marked
                     {
                         rank = 3;
@@ -276,14 +276,16 @@ enum LibraryPlateSelection
                         continue
                     }
 
-                    items.append(
-                        LibraryPlateItem(
-                            collection: collection, list: list, card: card, reason: reason, rank: rank,
-                            date: due ?? .distantFuture))
+                    let item = LibraryPlateItem(
+                        collection: collection, list: list, card: card, reason: reason, rank: rank,
+                        date: due ?? .distantFuture)
+                    if due == nil { fallback.append(item) }
+                    else { items.append(item) }
                 }
             }
         }
 
+        if items.isEmpty { items = fallback }
         return Array(
             items.sorted
             {

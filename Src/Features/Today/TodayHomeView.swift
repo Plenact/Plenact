@@ -1355,6 +1355,7 @@ struct TodayHomeView: View
                         template: composerTemplate,
                         captureAction: captureAction,
                         initialPresentation: composerInitialPresentation,
+                        onCreated: { quickComposerInitialTitle = "" },
                         onSaveCapture:
                         {
                             capture in

@@ -925,3 +925,188 @@ struct LocalDataExportView: View
         }
     }
 }
+
+
+/// Creates a shareable ZIP containing the unchanged native backup directory.
+enum UserDataExportArchive
+{
+    static func create(directory: URL, destination: URL) throws
+    {
+        var coordinationError: NSError?
+        var archiveError: Error?
+        NSFileCoordinator().coordinate(readingItemAt: directory, options: .forUploading,
+            error: &coordinationError)
+        { archive in
+            do
+            {
+                try FileManager.default.copyItem(at: archive, to: destination)
+            }
+            catch
+            {
+                archiveError = error
+            }
+        }
+        if let error = coordinationError ?? archiveError as NSError?
+        {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
+        guard FileManager.default.fileExists(atPath: destination.path) else
+        {
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+}
+
+
+/// Presents the saved-data export without exposing migration controls.
+struct UserDataExportView: View
+{
+    @State private var preparation: Task<Void, Never>?
+    @State private var preparing = false
+    @State private var exportURL: URL?
+    @State private var temporaryRoot: URL?
+    @State private var errorMessage: String?
+    @State private var reviewCount = 0
+    @State private var showsShare = false
+
+    var body: some View
+    {
+        Form
+        {
+            Section
+            {
+                Text("Save or share a copy of your saved Plenact data.")
+                Text(
+                    """
+                    Includes Cards, Notes, Lists, Boards, templates, history, saved settings, \
+                    profile information, and original attachments. Save any open edits before \
+                    creating your export.
+                    """
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            Section
+            {
+                Button(action: prepare)
+                {
+                    Label(preparing ? "Creating export…" : "Create Export",
+                        systemImage: "square.and.arrow.up")
+                }
+                .disabled(preparing)
+                .accessibilityIdentifier("account.createExport")
+                if preparing { ProgressView() }
+                if let exportURL
+                {
+                    Button("Save or Share Export…") { showsShare = true }
+                    Text(exportURL.lastPathComponent).font(.caption).foregroundStyle(.secondary)
+                }
+                if reviewCount > 0
+                {
+                    Text(
+                        """
+                        Your saved source data is preserved. The included report identifies \
+                        items needing review; this export is not a verified complete recovery copy.
+                        """
+                    )
+                    .font(.footnote)
+                }
+                if let errorMessage
+                {
+                    Text(errorMessage).foregroundStyle(.red)
+                }
+            }
+            Section
+            {
+                Text(
+                    """
+                    The ZIP may contain private writing, locations, and photos. It is not \
+                    password protected. Passwords and login credentials are not included. \
+                    Nothing is uploaded unless you choose a sharing destination.
+                    """
+                )
+                Text(
+                    """
+                    This is a native Plenact data export, not a portable interchange file. \
+                    In-app restore on iPhone is not available yet. Exports currently support \
+                    up to 256 MB of source data; larger exports stop without truncating data.
+                    """
+                )
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .navigationTitle("Export User Data")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showsShare)
+        {
+            if let exportURL { DrawingShareSheet(url: exportURL) }
+        }
+        .onDisappear
+        {
+            if !showsShare
+            {
+                preparation?.cancel()
+                if !preparing { removeTemporaryFiles() }
+            }
+        }
+    }
+
+    @MainActor
+    private func prepare()
+    {
+        removeTemporaryFiles()
+        errorMessage = nil
+        reviewCount = 0
+        preparing = true
+        preparation = Task { @MainActor in
+            await Task.yield()
+            defer { preparing = false }
+            do
+            {
+                try Task.checkCancellation()
+                guard let domain = Bundle.main.bundleIdentifier else
+                {
+                    throw LegacyWorkspaceExport.Failure.missingDomain
+                }
+                let backup = try LegacyWorkspaceExport.capture(defaults: .standard, domain: domain,
+                    root: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true))
+                let root = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("PlenactExport-" + UUID().uuidString)
+                temporaryRoot = root
+                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+                let source = root.appendingPathComponent("Plenact User Data")
+                try backup.files.write(to: source, options: .atomic, originalContentsURL: nil)
+                let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(
+                    of: ":", with: "-")
+                let destination = root.appendingPathComponent("Plenact-User-Data-" + stamp + ".zip")
+                try await Task.detached(priority: .userInitiated)
+                {
+                    try UserDataExportArchive.create(directory: source, destination: destination)
+                }.value
+                try Task.checkCancellation()
+                reviewCount = backup.reviewCodes.count
+                exportURL = destination
+                showsShare = true
+            }
+            catch is CancellationError
+            {
+                removeTemporaryFiles()
+            }
+            catch
+            {
+                removeTemporaryFiles()
+                errorMessage = (error as? LegacyWorkspaceExport.Failure)?.errorDescription
+                    ?? "The export could not be created. Your saved data is unchanged. Try again."
+            }
+        }
+    }
+
+    private func removeTemporaryFiles()
+    {
+        if let temporaryRoot { try? FileManager.default.removeItem(at: temporaryRoot) }
+        temporaryRoot = nil
+        exportURL = nil
+    }
+}

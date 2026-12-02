@@ -440,6 +440,20 @@ struct AccountSettingsView: View
                         }
 
 
+                        Section("Your Data")
+                        {
+                            NavigationLink
+                            {
+                                UserDataExportView()
+                            }
+                            label:
+                            {
+                                Label("Export User Data", systemImage: "square.and.arrow.up")
+                            }
+                            .accessibilityIdentifier("account.exportUserData")
+                        }
+
+
                         if let profile
                         {               /* Existing profile being edited */
                             Section

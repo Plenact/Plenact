@@ -2020,6 +2020,26 @@ extension AppRootView
             return
         }
 
+        centerNewWeekID = nil
+        centerNewScheduleDay = nil
+        if selectedDestination == .board, let document = calendarDocument
+        {
+            let week = displayedPlanningWeek
+                ?? document.weeks.first(where: { $0.startKey == document.currentWeekKey })
+            if let week
+            {
+                centerNewWeekID = week.id
+                let remembered = BoardViewportMemory(owner: week.id.uuidString).state.visibleListID
+                let visible = weekToolbarViewedOwnerID == week.id ? weekToolbarViewedListID : remembered
+                centerNewListID = week.collection.lists.first(where:
+                    { !$0.isArchived && $0.id == visible })?.id
+                    ?? week.collection.lists.first(where: { !$0.isArchived })?.id
+                centerNewPresentation = presentation
+                showsCenterNewCardSheet = true
+                return
+            }
+        }
+
         centerNewListID =
         selectedDestination == .today
         ? TodayListSelection.currentDayList(in: lists.filter

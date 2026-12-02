@@ -442,3 +442,18 @@ extension EnvironmentValues
         set { self[WeekOpenVisibleDayRequestKey.self] = newValue }
     }
 }
+
+
+private struct WeekToolbarListViewedKey: EnvironmentKey
+{
+    static let defaultValue: (UUID, Int) -> Void = { _, _ in }
+}
+
+extension EnvironmentValues
+{
+    var weekToolbarListViewed: (UUID, Int) -> Void
+    {
+        get { self[WeekToolbarListViewedKey.self] }
+        set { self[WeekToolbarListViewedKey.self] = newValue }
+    }
+}

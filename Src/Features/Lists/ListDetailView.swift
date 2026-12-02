@@ -20,6 +20,8 @@ struct TodayListDetailView: View
 {
     @Environment(\.accessibilityReduceMotion) private var reduceSummaryMotion
     @State private var timeOrderNoticeID: UUID?
+    @State private var pendingDayReschedule: DayDropReschedule?
+    @State private var dayRescheduleFailure: String?
     @State private var daySummaryScrollID = 0
     @State private var canDismissPartiallyVisibleSummary = false
     @State private var daySummaryHeight: CGFloat = 0
@@ -301,7 +303,9 @@ struct TodayListDetailView: View
             var proposedLists = lists
             let moved = try BoardCardMovement.move(cardID, to: listID, before: target.beforeCardID, in: &proposedLists)
             guard moved, let index = proposedLists.firstIndex(where: { $0.id == listID }) else { return false }
-            proposedLists[index].cards = resolveDayDrop(proposedLists[index].cards, movedCardID: cardID)
+            guard let resolved = resolveDayDrop(proposedLists[index].cards, movedCardID: cardID)
+            else { return false }
+            proposedLists[index].cards = resolved
             lists = proposedLists
             return true
         }
@@ -552,6 +556,13 @@ struct TodayListDetailView: View
             else
             {
                 dayContent
+            }
+        }
+        .sheet(item: $pendingDayReschedule)
+        { request in
+            DayDropRescheduleSheet(request: request, failureMessage: $dayRescheduleFailure)
+            { start, finish in
+                saveDayReschedule(request, start: start, finish: finish)
             }
         }
         .sheet(isPresented: $showsDayHistory)
@@ -1295,6 +1306,7 @@ struct TodayListDetailView: View
                 _, _ in
 
                 timeOrderNoticeID = nil
+                pendingDayReschedule = nil
                 checkmarkReset = nil
                 slidingOutCardID = nil
                 swipeUndo.expire()
@@ -1889,7 +1901,8 @@ struct TodayListDetailView: View
             return
         }
 
-        cards = resolveDayDrop(reordered, movedCardID: cardID)
+        guard let resolved = resolveDayDrop(reordered, movedCardID: cardID) else { return }
+        cards = resolved
 
         DaySections.reveal(cardID, in: &cards)
 
@@ -1902,16 +1915,28 @@ struct TodayListDetailView: View
 
     ///
     /// @fcn        TodayListDetailView.resolveDayDrop(_:movedCardID:)
-    /// @brief      Apply enabled Day time ordering and explain a displaced drop
+    /// @brief      Apply Day time ordering or offer rescheduling for a conflicting timed drop
     /// @details    Untimed items, manual ordering, and drops retaining their requested slot stay quiet
     /// @param[in]  proposed     Requested card arrangement
     /// @param[in]  movedCardID  Identity of the card released by the user
-    /// @return     ([KanbanCard]) canonical arrangement under the active ordering preference
+    /// @return     ([KanbanCard]?) resolved arrangement, or nil while rescheduling awaits
+    ///             confirmation
     ///
-    private func resolveDayDrop(_ proposed: [KanbanCard], movedCardID: Int) -> [KanbanCard]
+    private func resolveDayDrop(_ proposed: [KanbanCard], movedCardID: Int) -> [KanbanCard]?
     {
         guard representedDate != nil, PlanPreferencesStore.load().keepsDayListsInTimeOrder else { return proposed }
-        let ordered = DayListTimeOrder.cards(proposed)
+        let calendar = planningCalendarAccess?.document.calendar ?? .current
+        let ordered = DayListTimeOrder.cards(proposed, calendar: calendar)
+        if let source = focusedList?.cards, let day = representedDate,
+           let owner = dayMovementSource ?? planningCalendarAccess?.document.week(for: day)?.id,
+           let request = DayDropReschedule(
+                source: source, proposed: proposed, movedCardID: movedCardID,
+                ownerID: owner, listID: listID, day: day, calendar: calendar)
+        {
+            dayRescheduleFailure = nil
+            pendingDayReschedule = request
+            return nil
+        }
         if DayListTimeOrder.displacesTimedDrop(proposed, ordered: ordered, movedCardID: movedCardID)
         {
             withAnimation(.easeInOut(duration: 0.25)) { timeOrderNoticeID = UUID() }
@@ -1923,6 +1948,47 @@ struct TodayListDetailView: View
                 )
         }
         return ordered
+    }
+
+
+    /// @fcn TodayListDetailView.saveDayReschedule
+    /// @brief Save the live Week snapshot before publishing a confirmed timed-drop edit.
+    /// @return True only when owner, day, item identity, and the checked save still match.
+    private func saveDayReschedule(
+        _ request: DayDropReschedule, start: Date?, finish: Date?
+    ) -> Bool
+    {
+        guard request.matches(representedDay: representedDate, listID: listID),
+              let access = planningCalendarAccess else
+        {
+            dayRescheduleFailure = DayDropReschedule.Failure.destination.localizedDescription
+            return false
+        }
+        let week: DatedPlanningWeek?
+        if let resolve = access.resolveWeek { week = resolve(request.ownerID) }
+        else { week = access.document.weeks.first(where: { $0.id == request.ownerID }) }
+        guard let week else
+        {
+            dayRescheduleFailure = DayDropReschedule.Failure.owner.localizedDescription
+            return false
+        }
+        if let failure = request.validationFailure(in: week, start: start, finish: finish)
+        {
+            dayRescheduleFailure = failure.localizedDescription
+            return false
+        }
+        guard let saved = request.saving(
+                in: week, start: start, finish: finish, save: access.saveWeek),
+              let updated = saved.collection.lists.first(where: { $0.id == listID }) else
+        {
+            dayRescheduleFailure = DayDropReschedule.Failure.rejectedSave.localizedDescription
+            return false
+        }
+        if let local = lists.firstIndex(where: { $0.id == listID })
+        {
+            lists[local] = updated
+        }
+        return true
     }
 
 
@@ -2274,5 +2340,147 @@ struct TodayListDetailView: View
         }
 
         return true
+    }
+}
+
+
+/// @section Purpose
+///     Edit a conflicting timed drop locally and commit only after explicit Reschedule.
+private struct DayDropRescheduleSheet: View
+{
+    let request: DayDropReschedule
+    let onSave: (Date?, Date?) -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var start: Date
+    @State private var finish: Date
+    @State private var usesStart: Bool
+    @State private var usesFinish: Bool
+    @Binding var failureMessage: String?
+
+    /// @fcn DayDropRescheduleSheet.init
+    /// @brief Seed local endpoint controls without changing the underlying Card or List.
+    /// @return Isolated rescheduling editor retaining its checked-save callback.
+    init(request: DayDropReschedule, failureMessage: Binding<String?>,
+         onSave: @escaping (Date?, Date?) -> Bool)
+    {
+        self.request = request
+        _failureMessage = failureMessage
+        self.onSave = onSave
+        _start = State(initialValue: request.initialStart)
+        _finish = State(initialValue: request.initialFinish)
+        _usesStart = State(initialValue: request.original.startDate != nil
+            && request.original.startDateKind.includesTime)
+        _usesFinish = State(initialValue: request.original.dueDate != nil
+            && request.original.dueDateKind.includesTime)
+    }
+
+    private var isValid: Bool
+    {
+        request.updatedCard(
+            start: usesStart ? start : nil, finish: usesFinish ? finish : nil) != nil
+    }
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            Form
+            {
+                Section
+                {
+                    Text(request.original.word).font(.headline)
+                    Text(request.day.formatted(date: .complete, time: .omitted))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    if let start = request.original.startDate
+                    {
+                        LabeledContent("Current Start",
+                            value: request.original.startDateKind.label(for: start))
+                    }
+                    if let finish = request.original.dueDate
+                    {
+                        LabeledContent("Current Finish",
+                            value: request.original.dueDateKind.label(for: finish))
+                    }
+                    Text(
+                        """
+                        This item stays in this Day List. Its new time determines its position \
+                        within the chosen section.
+                        """
+                    ).font(.footnote).foregroundStyle(.secondary)
+                    if request.suggestedTime == nil
+                    {
+                        Text(
+                            """
+                            There is no five-minute time gap at that position. Choose a time; \
+                            automatic ordering may place the Card elsewhere in the section.
+                            """
+                        ).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Section("New schedule")
+                {
+                    Toggle("Start time", isOn: $usesStart)
+                    if usesStart
+                    {
+                        FiveMinuteDatePicker(selection: $start, label: "Start")
+                            .accessibilityIdentifier("day.reschedule.start")
+                    }
+                    Toggle("Finish time", isOn: $usesFinish)
+                    if usesFinish
+                    {
+                        FiveMinuteDatePicker(selection: $finish, label: "Finish")
+                            .accessibilityIdentifier("day.reschedule.finish")
+                    }
+                    Text(
+                        """
+                        With both times enabled, changing Start moves Finish to preserve duration. \
+                        Finish can be adjusted separately.
+                        """
+                    )
+                        .font(.footnote).foregroundStyle(.secondary)
+                    if !isValid
+                    {
+                        Text(
+                            """
+                            Keep at least one time. Finish must be after Start when both are timed.
+                            """
+                        )
+                            .font(.footnote).foregroundStyle(.red)
+                    }
+                    if let failureMessage
+                    {
+                        Text(failureMessage).font(.footnote).foregroundStyle(.red)
+                    }
+                }
+            }
+            .navigationTitle(
+                request.original.presentation == .note ? "Reschedule Note" : "Reschedule Card")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction)
+                {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction)
+                {
+                    Button("Reschedule")
+                    {
+                        if onSave(usesStart ? start : nil, usesFinish ? finish : nil) { dismiss() }
+                    }
+                    .disabled(!isValid)
+                    .accessibilityIdentifier("day.reschedule.save")
+                }
+            }
+            .onChange(of: start)
+            { previous, next in
+                guard usesStart, usesFinish, finish > previous else { return }
+                finish = next.addingTimeInterval(finish.timeIntervalSince(previous))
+            }
+        }
+        .environment(\.calendar, request.calendar)
+        .environment(\.timeZone, request.calendar.timeZone)
+        .presentationDetents([.large])
+        .interactiveDismissDisabled()
     }
 }

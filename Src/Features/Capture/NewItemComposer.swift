@@ -20,6 +20,52 @@ import SwiftUI
 ///
 struct QuickNoteComposer: View
 {
+    @Environment(\.planningCalendarAccess) private var planningAccess
+    @State private var selectedPersonalID: UUID?
+    var includesSchedulingLists = true
+
+    private var personalDestinations: [PersonalCollection]
+    {
+        includesSchedulingLists
+            ? SchedulingCaptureDestination.choices(in: planningAccess?.library ?? []) : []
+    }
+
+    private var destinationIsAvailable: Bool
+    {
+        if let selectedPersonalID
+        {
+            return personalDestinations.contains { $0.id == selectedPersonalID }
+        }
+        return lists.contains { $0.id == selectedListID && !$0.isArchived }
+    }
+
+    private var destinationSelection: Binding<SchedulingCaptureDestination.Selection?>
+    {
+        Binding(get: {
+            selectedPersonalID.map { .personal($0) } ?? selectedListID.map { .list($0) }
+        }, set: { selection in
+            switch selection
+            {
+            case .personal(let id): selectedPersonalID = id; selectedListID = nil
+            case .list(let id): selectedListID = id; selectedPersonalID = nil
+            case nil: selectedListID = nil; selectedPersonalID = nil
+            }
+        })
+    }
+
+    private func saveCapture(_ capture: QuickCaptureSubmission) -> Bool
+    {
+        guard let selectedPersonalID else { return onSaveCapture?(capture) == true }
+        guard let access = planningAccess else { return false }
+        do
+        {
+            let owner = try SchedulingCaptureDestination.add(capture, to: selectedPersonalID,
+                library: access.library, calendar: creationCalendar)
+            return access.saveLibrary(owner)
+        }
+        catch { return false }
+    }
+
     @FocusState private var titleFocused: Bool
     @State private var isFullscreen = false
     @State private var keyboardContextID     = UUID()                                           /* Keyboard context ID        */
@@ -37,6 +83,7 @@ struct QuickNoteComposer: View
     let draftKey:       String?                                                                 /* Draft key                  */
     @StateObject private var draftSaves = TextEditSaveScheduler()
     @State private var acceptsDraftEdits = true                                                 /* Accepts draft edits        */
+    let onCreated: () -> Void
     let onSaveCapture:                ((QuickCaptureSubmission) -> Bool)?                       /* Save capture callback      */
     @State private var drawings:      [DrawingCaptureDraft] = []                                /* Editable drawing originals */
     @State private var offeredDrawing                       = false                             /* Offered drawing            */
@@ -116,6 +163,7 @@ struct QuickNoteComposer: View
     init(
         lists:               Binding<[KanbanList]>,
         initialListID:       Int?,
+        includesSchedulingLists: Bool = true,
         initialTitle:        String                = "",
         draftKey:            String?               = nil,
         template:            QuickCaptureTemplate? = nil,
@@ -125,10 +173,12 @@ struct QuickNoteComposer: View
         creationCalendar: Calendar = .current,
         scheduleDayForList: ((Int) -> Date?)? = nil,
         onChooseScheduleDay: ((Date?) -> Void)? = nil,
+        onCreated: @escaping () -> Void = {},
         onSaveCapture:       ((QuickCaptureSubmission)                                             -> Bool)? = nil,
         onSave:              @escaping (Int, String, String, String, ItemPresentation?, [String]?) -> Void
     )
     {
+        self.includesSchedulingLists = includesSchedulingLists
         _lists = lists
         self.draftKey = draftKey
         self.creationCalendar = creationCalendar
@@ -170,6 +220,7 @@ struct QuickNoteComposer: View
         _selectedListID = State(initialValue: initialListID)
         self.template = template
         self.captureAction = captureAction
+        self.onCreated = onCreated
         self.onSaveCapture = onSaveCapture
         self.onSave = onSave
     }
@@ -206,11 +257,7 @@ struct QuickNoteComposer: View
 
     private func commitCreation()
     {
-        guard let selectedListID,       /* Chosen Week destination identity */
-        lists.contains(where:
-            {
-                $0.id == selectedListID
-            })
+        guard destinationIsAvailable
         else
         {
             return
@@ -235,7 +282,7 @@ struct QuickNoteComposer: View
         template != nil || captureAction == .checklist || !editedActions.isEmpty
         ? editedActions : nil
 
-        if let onSaveCapture
+        if onSaveCapture != nil || selectedPersonalID != nil
         {
             guard voiceReady, schedule.isValid(calendar: creationCalendar) else
             {
@@ -256,9 +303,9 @@ struct QuickNoteComposer: View
                             commit:
                             {
                                 attachments in
-                                onSaveCapture(
+                                saveCapture(
                                     QuickCaptureSubmission(
-                                        listID: selectedListID, title: trimmedTitle, body: body,
+                                        listID: selectedListID ?? 0, title: trimmedTitle, body: body,
                                         subtitle: subtitle.trimmingCharacters(
                                             in: .whitespacesAndNewlines), presentation: presentation,
                                         actions: actionTitles, attachments: attachments + additional,
@@ -307,11 +354,12 @@ struct QuickNoteComposer: View
             }
 
             onSave(
-                selectedListID, trimmedTitle, body,
+                selectedListID ?? 0, trimmedTitle, body,
                 subtitle.trimmingCharacters(in: .whitespacesAndNewlines), presentation, actionTitles)
         }
 
         finishDraft()
+        onCreated()
         dismiss()
     }
 
@@ -328,15 +376,24 @@ struct QuickNoteComposer: View
     ///
     private var destinationPicker: some View    /* Destination picker */
     {
-        Picker("List", selection: $selectedListID)
+        Picker("List", selection: destinationSelection)
         {
-            Text("Choose a list").tag(nil as Int?)
-            ForEach(lists)
+            Text("Choose a list").tag(nil as SchedulingCaptureDestination.Selection?)
+            if !personalDestinations.isEmpty
             {
-                list in
-                Text(list.title).tag(Optional(list.id))
+                ForEach(personalDestinations)
+                { owner in
+                    Text(owner.title).tag(Optional(
+                        SchedulingCaptureDestination.Selection.personal(owner.id)))
+                }
+                Divider()
             }
-        } .pickerStyle(.menu)
+            ForEach(lists.filter { !$0.isArchived })
+            { list in
+                Text(list.title).tag(Optional(SchedulingCaptureDestination.Selection.list(list.id)))
+            }
+        }
+        .pickerStyle(.menu)
     }
 
 
@@ -774,7 +831,7 @@ struct QuickNoteComposer: View
                     drawingControls
                 }
 
-                if onSaveCapture != nil
+                if onSaveCapture != nil || selectedPersonalID != nil
                 {
                     DisclosureGroup("Start and stop dates")
                     {
@@ -859,7 +916,7 @@ struct QuickNoteComposer: View
                 }
             }
 
-            if onSaveCapture != nil
+            if onSaveCapture != nil || selectedPersonalID != nil
             {
                 Section("Dates")
                 {
@@ -873,24 +930,14 @@ struct QuickNoteComposer: View
 
             Section("Add to")
             {
-                if lists.isEmpty
+                if lists.isEmpty && personalDestinations.isEmpty
                 {
                     Text("Create a list in Week before adding a card.")
                     .foregroundStyle(.secondary)
                 }
                 else
                 {
-                    Picker("List", selection: $selectedListID)
-                    {
-                        Text("Choose a list").tag(nil as Int?)
-                        ForEach(lists)
-                        {
-                            list in
-                            Text(list.title).tag(Optional(list.id))
-                        }
-                    }
-
-                    .pickerStyle(.menu)
+                    destinationPicker
                 }
             }
         }
@@ -997,11 +1044,7 @@ struct QuickNoteComposer: View
 
                     .disabled(
                         importingPhotos || attachmentDraft.isImporting || !voiceReady || !schedule.isValid(calendar: creationCalendar)
-                        || trimmedTitle.isEmpty || selectedListID == nil
-                        || !lists.contains(where:
-                            {
-                                $0.id == selectedListID
-                            }))
+                        || trimmedTitle.isEmpty || !destinationIsAvailable)
                 }
             }
         }
@@ -1312,6 +1355,7 @@ struct NewPersonalNoteComposer: View
     {
         QuickNoteComposer(
             lists: .constant(destinations), initialListID: destinationIDs.firstIndex(of: initialCollectionID),
+            includesSchedulingLists: false,
             initialPresentation: .note, onSaveCapture: save
         )
         {

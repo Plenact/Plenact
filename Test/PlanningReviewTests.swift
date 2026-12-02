@@ -2166,3 +2166,52 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.data(forKey: DailyReviewTransaction.key))
     }
 }
+
+
+@MainActor
+private final class JournalPreparationTestDefaults: UserDefaults
+{
+    var acceptsSynchronization = true
+    override func synchronize() -> Bool
+    {
+        acceptsSynchronization && super.synchronize()
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testFailedJournalPreparationRetainsContentAndIdentifiesRecoveryBeforeRetry() throws
+    {
+        let suite = "Plenact.JournalPreparation." + UUID().uuidString
+        let defaults = try XCTUnwrap(JournalPreparationTestDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let original = Data("synthetic content".utf8)
+        defaults.set(original, forKey: PlanningCalendarStore.key)
+        defaults.acceptsSynchronization = false
+        var attemptedDeletion = false
+        XCTAssertThrowsError(try DailyReviewTransaction.perform(in: defaults)
+        {
+            attemptedDeletion = true
+            defaults.removeObject(forKey: PlanningCalendarStore.key)
+        })
+        {
+            XCTAssertEqual($0 as? DailyReviewTransaction.SaveFailure, .prepareRecovery,
+                           String(describing: $0))
+        }
+        XCTAssertFalse(attemptedDeletion)
+        XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), original)
+        XCTAssertNotNil(defaults.data(forKey: DailyReviewTransaction.key))
+
+        defaults.acceptsSynchronization = true
+        XCTAssertThrowsError(try DailyReviewTransaction.perform(in: defaults) { attemptedDeletion = true })
+        {
+            XCTAssertEqual($0 as? DailyReviewTransaction.SaveFailure, .pendingRecovery)
+        }
+        XCTAssertFalse(attemptedDeletion)
+        try DailyReviewTransaction.recover(in: defaults)
+        XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), original)
+        XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
+        XCTAssertNoThrow(try DailyReviewTransaction.perform(in: defaults) {})
+    }
+}

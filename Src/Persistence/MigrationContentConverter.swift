@@ -404,6 +404,12 @@ enum MigrationContentConverter
         owner:    String,
         context:  MigrationContentValues) throws -> [String: Any]
     {
+        // Model 1.0 has only an active location. Reject a lossy conversion; native backups
+        // retain the complete source until the portable contract gains location alternatives.
+        if card.locationOptions?.isEmpty == false
+        {
+            throw MigrationContentValues.Failure.unsupportedField("card.locationOptions")
+        }
         var raw = try MigrationContentValues.object(card)       /* Unprocessed source value */
 
         if let source = context.originalCards[owner + ":" + String(card.id)]

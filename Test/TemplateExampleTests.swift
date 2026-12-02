@@ -350,7 +350,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that legacy Bundled Focus Metadata Upgrade Does Not Rewrite Stored Plans Or Custom
     ///             Templates
     /// @details    Exercises `PlanningRoutineStore.load`, `upgraded.templates.dropFirst().allSatisfy`,
-    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 8)`;
+    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 9)`;
     ///             `XCTAssertEqual(upgraded.templates[0], custom)`
     ///
     /// @return     (Void) no return value
@@ -389,7 +389,7 @@ extension PlenactBoardDocumentTests
         let upgraded =                                          /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 8)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 9)
         XCTAssertEqual(upgraded.templates[0], custom)
         XCTAssertNil(upgraded.templates[0].exampleFocus)
         XCTAssertTrue(upgraded.templates.dropFirst().allSatisfy
@@ -2253,7 +2253,7 @@ extension PlenactBoardDocumentTests
         let calendarBytes = Data("Do not touch my scheduled cards".utf8)
         defaults.set(calendarBytes, forKey: PlanningCalendarStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 8)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 9)
         try PlanningRoutineStore.validate(upgraded)
         XCTAssertEqual(upgraded.templates.last, custom)
         XCTAssertEqual(upgraded.templates[0].collection.lists[0].cards[0].subtitleOverride,
@@ -2263,5 +2263,47 @@ extension PlenactBoardDocumentTests
             .allSatisfy { !($0.subtitleOverride ?? "").isEmpty })
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), original)
         XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), calendarBytes)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testBundledJmrLocationChoicesPreserveCustomTemplatesDuringUpgrade() throws
+    {
+        var library = PlanningRoutineLibrary.seeded
+        let candidates = library.templates.enumerated().flatMap
+        {
+            index, template in
+            template.collection.lists.flatMap(\.cards).filter
+                { $0.word == "Morning Starbucks Pow-wow" }.map { (index, $0) }
+        }
+        XCTAssertFalse(candidates.isEmpty)
+        for (_, card) in candidates
+        {
+            XCTAssertEqual(card.location, ExampleCardLocations.starbucks)
+            XCTAssertEqual(card.locationOptions, ExampleCardLocations.morningLocationOptions)
+        }
+        let index = try XCTUnwrap(candidates.first?.0)
+        library.bundledRoutineRevision = 8
+        for list in library.templates[index].collection.lists.indices
+        {
+            for item in library.templates[index].collection.lists[list].cards.indices
+            {
+                library.templates[index].collection.lists[list].cards[item].locationOptions = nil
+            }
+        }
+        let suite = "Plenact.LocationTemplateUpgrade." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let bytes = try JSONEncoder().encode(library)
+        defaults.set(bytes, forKey: PlanningRoutineStore.key)
+        let upgraded = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 9)
+        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes,
+                       "Loading must not rewrite saved templates")
+        XCTAssertTrue(upgraded.templates[index].collection.lists.flatMap(\.cards)
+            .filter { $0.word == "Morning Starbucks Pow-wow" }
+            .allSatisfy { $0.locationOptions == ExampleCardLocations.morningLocationOptions })
     }
 }

@@ -51,6 +51,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var labelIDs: [String]              /* Stable IDs of labels assigned to the card */
 
     var startDate:           Date?                      /* Optional start date for the card                                */
+    var locationOptions: [String]?
     var location:            String?                    /* Optional place name or address opened in the preferred maps app */
     var dueDate:             Date?                      /* Optional due date for the card                                  */
     let createdAt:           Date?                      /* Unknown for records created before timestamp support            */
@@ -191,7 +192,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             showsReactionsInPreviews: showsReactionsInPreviews,
             isEditingLocked: isEditingLocked,
             editHistory: editHistory,
-            location: location
+            location: location, locationOptions: locationOptions
         )
     }
 
@@ -606,11 +607,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         showsReactionsInPreviews: Bool?                = nil,
         isEditingLocked:          Bool                 = false,
         editHistory:              [CardEditRecord]?    = nil,
-        location:                 String?              = nil
+        location:                 String?              = nil,
+        locationOptions:          [String]?            = nil
     )
     {
         self.editHistory = editHistory
         self.location = CardLocation.normalized(location)
+        let choices = CardLocationChoices.values(active: location, alternatives: locationOptions ?? [])
+        self.locationOptions = choices.count > 1 ? choices : nil
         self.editingLocked = isEditingLocked ? true : nil
         self.showsReactionsInPreviews = showsReactionsInPreviews
         self.reactions = reactions?.isEmpty == true ? nil : reactions
@@ -718,7 +722,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             reactions: try container.decodeIfPresent([ItemEmojiReaction].self, forKey: .reactions),
             showsReactionsInPreviews: try container.decodeIfPresent(Bool.self, forKey: .showsReactionsInPreviews),
             isEditingLocked: try container.decodeIfPresent(Bool.self, forKey: .editingLocked) ?? false,
-            location: try container.decodeIfPresent(String.self, forKey: .location)
+            location: try container.decodeIfPresent(String.self, forKey: .location),
+            locationOptions: try container.decodeIfPresent([String].self, forKey: .locationOptions)
         )
 
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
@@ -742,6 +747,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         case startDate
         case dueDate
         case location
+        case locationOptions
         case showsDueDateInList
         case startDateKind
         case dueDateKind

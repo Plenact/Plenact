@@ -30,6 +30,8 @@ struct BoardListsView: View
     @Environment(\.appReturnResetRequest) private var appReturnResetRequest     /* App return reset request */
     @State private var libraryEditMode: EditMode = .inactive                    /* Library edit mode        */
 
+    @State private var plateItemUndo = ListSwipeUndo()
+    @State private var plateUndoOwners: [UUID: UUID] = [:]
     @State private var collectionDeletions: [LibraryCollectionDeletion] = []    /* Pending deletion Undo */
 
     @State private var showsSharedSearch = false        /* Shared Search visibility */
@@ -1334,6 +1336,49 @@ struct BoardListsView: View
     }
 
 
+    private func livePlateOwner(_ id: UUID) -> PersonalCollection?
+    {
+        planningAccess?.document.weeks.first(where: { $0.id == id })?.collection
+            ?? planningAccess?.library.first(where: { $0.id == id && $0.isActive })
+    }
+
+    private func savePlateOwner(_ owner: PersonalCollection) -> Bool
+    {
+        guard let access = planningAccess else { return false }
+        if var week = access.document.weeks.first(where: { $0.id == owner.id })
+        {
+            week.collection = owner
+            return access.saveWeek(week)
+        }
+        return access.saveLibrary(owner)
+    }
+
+    private func deletePlateItem(_ item: LibraryPlateItem)
+    {
+        guard let owner = livePlateOwner(item.collection.id),
+              let next = LibraryPlateLifecycle.deleting(item, from: owner),
+              let list = owner.lists.first(where: { $0.id == item.list.id }) else { return }
+        let previousToken = plateItemUndo.deletions.last?.token
+        plateItemUndo.delete(item.card, from: list, bookmarks: owner.savedCardIDs,
+            reduceMotion: reduceMotion, cleanMedia: planningAccess?.cleanDeletedMedia,
+            save: { _ in savePlateOwner(next) })
+        if let token = plateItemUndo.deletions.last?.token, token != previousToken
+        {
+            plateUndoOwners[token] = owner.id
+        }
+    }
+
+    private func restorePlateItem(_ deletion: ListSwipeUndo.Deletion) -> Bool
+    {
+        guard let ownerID = plateUndoOwners[deletion.token],
+              var owner = livePlateOwner(ownerID), owner.isActive,
+              let restored = deletion.restoring(in: owner.lists, bookmarks: owner.savedCardIDs)
+        else { return false }
+        owner.lists = restored.0
+        owner.savedCardIDs = restored.1
+        return savePlateOwner(owner)
+    }
+
     @ViewBuilder
     private func plateShelfContent(items: [LibraryPlateItem]) -> some View
     {
@@ -1371,7 +1416,7 @@ struct BoardListsView: View
                     ForEach(items)
                     {
                         item in
-                        Button
+                        LibraryPlateSwipeButton(item: item, onOpen:
                         {
                             if let week = planningAccess?.document.weeks.first(where:
                                 { $0.id == item.collection.id })
@@ -1387,14 +1432,8 @@ struct BoardListsView: View
                                 boardTargetCardID = item.card.id
                                 openedCollection = item.collection
                             }
-                        }
-                        label:
-                        {
-                            LibraryPlateTile(item: item)
-                            .frame(height: plateTileHeight)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Opens this item directly")
+                        }, onDelete: { deletePlateItem(item) })
+                        .frame(height: plateTileHeight)
                     }
                 }
                 .padding(.vertical, 4)
@@ -2536,6 +2575,14 @@ struct BoardListsView: View
             .background
             {
                 TodayPaperBackground().overlay { StudioWorkspaceBackground(destination: .plans) }
+            }
+            .modifier(ListSwipeUndoBanner(history: $plateItemUndo,
+                accessibilityID: "library.comingSoon.delete.undo", clearsWorkspaceToolbar: true,
+                restore: restorePlateItem))
+            .onChange(of: plateItemUndo.deletions.map(\.token))
+            {
+                _, tokens in
+                plateUndoOwners = plateUndoOwners.filter { tokens.contains($0.key) }
             }
             .overlay(alignment: .bottom)
             {

@@ -528,3 +528,93 @@ struct LibraryLabelMatchesView: View
         }
     }
 }
+
+
+/// Upward intent is locked at gesture recognition so horizontal browsing never becomes Delete.
+enum LibraryPlateSwipe
+{
+    static func isUpward(_ translation: CGSize) -> Bool
+    {
+        translation.height < 0 && -translation.height > abs(translation.width) * 1.5
+    }
+    static func commits(_ translation: CGSize) -> Bool
+    {
+        isUpward(translation) && translation.height <= -64
+    }
+}
+
+struct LibraryPlateSwipeButton: View
+{
+    let item: LibraryPlateItem
+    let onOpen: () -> Void
+    let onDelete: () -> Void
+    @GestureState private var gestureActive = false
+    @State private var upwardIntent: Bool?
+    @State private var lift: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View
+    {
+        LibraryPlateTile(item: item)
+        .offset(y: reduceMotion ? 0 : lift)
+        .contentShape(Rectangle())
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onOpen() }
+        .accessibilityHint(item.card.isEditingLocked
+            ? "Opens this item directly" : "Opens this item. Swipe up to delete, with Undo available.")
+        .accessibilityAction(named: "Delete")
+        {
+            if !item.card.isEditingLocked { onDelete() }
+        }
+        .onChange(of: gestureActive)
+        {
+            _, active in
+            if !active
+            {
+                upwardIntent = nil
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { lift = 0 }
+            }
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: 20)
+            .updating($gestureActive) { _, active, _ in active = true }
+            .onChanged
+            {
+                value in
+                guard !item.card.isEditingLocked else { return }
+                if upwardIntent == nil { upwardIntent = LibraryPlateSwipe.isUpward(value.translation) }
+                if upwardIntent == true { lift = max(-80, min(0, value.translation.height)) }
+            }
+            // Tap cannot succeed after the drag has recognized, even if deletion removes the tile.
+            .exclusively(before: TapGesture())
+            .onEnded
+            {
+                result in
+                switch result
+                {
+                case .first(let value):
+                    let commit = upwardIntent == true && LibraryPlateSwipe.commits(value.translation)
+                    upwardIntent = nil
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { lift = 0 }
+                    if commit && !item.card.isEditingLocked { onDelete() }
+                case .second:
+                    onOpen()
+                }
+            })
+    }
+}
+
+/// Validates owner-qualified shelf references against the latest source before deleting.
+enum LibraryPlateLifecycle
+{
+    static func deleting(_ item: LibraryPlateItem, from owner: PersonalCollection) -> PersonalCollection?
+    {
+        guard owner.id == item.collection.id, owner.isActive,
+              let list = owner.lists.first(where: { $0.id == item.list.id && !$0.isArchived }),
+              let card = list.cards.first(where:
+                { $0.id == item.card.id && $0.createdAt == item.card.createdAt }),
+              !card.isEditingLocked, !card.isSectionDivider else { return nil }
+        var next = owner
+        BoardContentDeletion.card(card.id, in: &next.lists, savedCardIDs: &next.savedCardIDs)
+        return next
+    }
+}

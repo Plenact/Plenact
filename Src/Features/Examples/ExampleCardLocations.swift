@@ -18,6 +18,9 @@ import Foundation
 enum ExampleCardLocations
 {
     static let starbucks = "Starbucks, 240 W Murdock Ave, Oshkosh, WI 54901"
+    static let morningLocationOptions = [starbucks,
+        "Dunkin Donuts, 1650 Oshkosh Ave, Oshkosh, WI 54902",
+        "Home, 754 Mt Vernon St, Oshkosh, WI 54901"]
     static let morningFocusTitle = "Pow-wow"
 
     static let gym                    =                                                 /* Workout Card fixture */
@@ -108,6 +111,7 @@ enum ExampleCardLocations
                     var updated = card
                     updated.todayFocusTitle = morningFocusTitle
                     updated.location = starbucks
+                    updated.locationOptions = morningLocationOptions
                     return updated
                 }
 

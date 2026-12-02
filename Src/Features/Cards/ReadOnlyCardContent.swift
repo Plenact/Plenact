@@ -81,7 +81,9 @@ struct ReadOnlyCardContent: View
                     Text(PlanRichText.display(body)).textSelection(.enabled)
                 }
 
-                CardLocationRow(location: card.location)
+                CardLocationRow(location: card.location,
+                    optionCount: CardLocationChoices.values(active: card.location,
+                        alternatives: card.locationOptions ?? []).count)
 
                 if let start = card.startDate
                 {

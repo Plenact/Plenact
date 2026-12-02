@@ -107,6 +107,7 @@ enum CardLocation
 struct CardLocationRow: View
 {
     let location: String?               /* Resolved place metadata */
+    var optionCount = 1
     var canEdit            = false      /* Edit availability       */
     var onEdit: () -> Void =            /* Edit callback           */
     {
@@ -138,16 +139,34 @@ struct CardLocationRow: View
                 .foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 3)
                 {
-                    Text("Location")
+                    Text(optionCount > 1 ? "Location · \(optionCount) options" : "Location")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    Link(location, destination: url)
-                    .lineLimit(3)
-                    .accessibilityHint("Opens in \(maps.title)")
-                    .accessibilityIdentifier("card.location.open")
+                    if optionCount > 1 && canEdit
+                    {
+                        Button(action: onEdit) { Text(location).lineLimit(3) }
+                            .buttonStyle(.plain).foregroundStyle(.blue)
+                            .accessibilityLabel("Choose location, active: " + location)
+                            .accessibilityIdentifier("card.location.choose")
+                    }
+                    else
+                    {
+                        Link(location, destination: url)
+                        .lineLimit(3)
+                        .accessibilityHint("Opens in \(maps.title)")
+                        .accessibilityIdentifier("card.location.open")
+                    }
                 }
 
                 Spacer(minLength: 0)
+                if optionCount > 1, canEdit
+                {
+                    Link(destination: url)
+                    {
+                        Image(systemName: "map").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Open active location in " + maps.title)
+                }
                 if canEdit
                 {
                     Button(action: onEdit)
@@ -349,3 +368,142 @@ struct MapsAppSettingsSection: View
     }
 }
 
+
+
+/// One active place remains the map destination; alternatives are normalized and deduplicated.
+enum CardLocationChoices
+{
+    static func values(active: String?, alternatives: [String]) -> [String]
+    {
+        var result: [String] = []
+        for value in ([active].compactMap { $0 } + alternatives)
+        {
+            guard let value = CardLocation.normalized(value),
+                  !result.contains(where: { $0.caseInsensitiveCompare(value) == .orderedSame })
+            else { continue }
+            result.append(value)
+        }
+        return result
+    }
+}
+
+struct CardLocationOptionsSheet: View
+{
+    let onSave: (String?, [String]) -> Bool
+    @State private var active: String?
+    @State private var options: [String]
+    @State private var editing: LocationDraft?
+    @State private var failed = false
+    @Environment(\.dismiss) private var dismiss
+
+    private struct LocationDraft: Identifiable
+    {
+        let id = UUID()
+        let original: String?
+    }
+
+    init(location: String?, options: [String], onSave: @escaping (String?, [String]) -> Bool)
+    {
+        self.onSave = onSave
+        _active = State(initialValue: CardLocation.normalized(location))
+        _options = State(initialValue: CardLocationChoices.values(active: location, alternatives: options))
+    }
+
+    private func save()
+    {
+        guard options.isEmpty || active != nil else { return }
+        if onSave(active, options) { dismiss() }
+        else { failed = true }
+    }
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            List
+            {
+                Section("Choose where")
+                {
+                    ForEach(options, id: \.self)
+                    {
+                        option in
+                        HStack
+                        {
+                            Button
+                            {
+                                active = option
+                                save()
+                            }
+                            label:
+                            {
+                                HStack
+                                {
+                                    Image(systemName: option == active ? "checkmark.circle.fill" : "circle")
+                                    Text(option).foregroundStyle(.primary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Use " + option)
+                            Button { editing = LocationDraft(original: option) }
+                            label: { Image(systemName: "pencil").frame(width: 44, height: 44) }
+                            .buttonStyle(.plain).accessibilityLabel("Edit " + option)
+                        }
+                    }
+                    .onDelete
+                    {
+                        indices in
+                        if indices.contains(where: { options[$0] == active }) { active = nil }
+                        options.remove(atOffsets: indices)
+                    }
+                    Button("Add location option", systemImage: "plus")
+                    {
+                        editing = LocationDraft(original: nil)
+                    }
+                }
+                if !options.isEmpty && active == nil
+                {
+                    Text("Choose a replacement for the location you removed.")
+                        .foregroundStyle(.secondary)
+                }
+                Text("Swipe left on an option to remove it. Only the active location is used for maps.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if failed
+                {
+                    Text("The location could not be saved. Your choices are still here.")
+                        .foregroundStyle(.red)
+                }
+            }
+            .navigationTitle("Locations")
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction)
+                {
+                    Button("Save", action: save).disabled(!options.isEmpty && active == nil)
+                }
+            }
+        }
+        .sheet(item: $editing)
+        {
+            draft in
+            CardLocationEditorSheet(location: draft.original)
+            {
+                value in
+                let value = CardLocation.normalized(value)
+                if let original = draft.original
+                {
+                    options.removeAll { $0 == original }
+                    if active == original { active = value }
+                }
+                if let value
+                {
+                    let wasEmpty = options.isEmpty
+                    options = CardLocationChoices.values(active: nil, alternatives: options + [value])
+                    if wasEmpty && active == nil { active = value }
+                }
+                return true
+            }
+        }
+    }
+}

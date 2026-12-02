@@ -222,7 +222,9 @@ extension CardDetailView
         case .details:
             DetailSection(title: "Details", collapsible: true, showsBackground: !showsArtworkBehindSections)
             {
-                CardLocationRow(location: location, canEdit: !isEditingLocked)
+                CardLocationRow(location: location,
+                    optionCount: CardLocationChoices.values(active: location, alternatives: locationOptions).count,
+                    canEdit: !isEditingLocked)
                 {
                     activeSheet = .location
                 }

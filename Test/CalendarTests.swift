@@ -2073,3 +2073,259 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(LibraryPlateLifecycle.deleting(item, from: archived))
     }
 }
+
+
+/// @section Purpose
+///     Cover uncommitted timed drops, section placement, endpoint validation, and stale edits.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn testTimedDropRescheduleSuggestsGapAndPreservesDurationAndMetadata
+    /// @brief Verify a conflicting drop suggests a gap without changing data until applied.
+    /// @throws Fixture dates or expected draft records cannot be constructed.
+    func testTimedDropRescheduleSuggestsGapAndPreservesDurationAndMetadata() throws
+    {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-02", calendar: calendar))
+        let source = (1...5).map { index -> KanbanCard in
+            var card = KanbanCard(id: index, word: "Card \(index)", listTitle: "Wednesday",
+                                  checklists: [], descriptionOverride: "Keep writing")
+            card.startDate = calendar.date(bySettingHour: 12 + index, minute: 0, second: 0, of: day)
+            card.startDateKind = .dateAndTime
+            card.subtitleOverride = "Keep subtitle"
+            return card
+        }
+        var baseline = source
+        baseline[1].dueDate = baseline[1].startDate?.addingTimeInterval(2700)
+        baseline[1].dueDateKind = .dateAndTime
+        baseline[1].location = "Cafe"
+        let proposed = [baseline[0], baseline[2], baseline[3], baseline[1], baseline[4]]
+        let request = try XCTUnwrap(DayDropReschedule(source: baseline, proposed: proposed,
+            movedCardID: 2, ownerID: UUID(), listID: 9, day: day, calendar: calendar))
+        XCTAssertEqual(baseline.map(\.id), [1, 2, 3, 4, 5],
+            "Opening or canceling the draft does not move data")
+        XCTAssertEqual(calendar.component(.hour, from: request.initialStart), 16)
+        XCTAssertEqual(calendar.component(.minute, from: request.initialStart), 30)
+        XCTAssertEqual(request.initialFinish.timeIntervalSince(request.initialStart), 2700)
+        let applied = try XCTUnwrap(request.applying(to: baseline, start: request.initialStart,
+                                                   finish: request.initialFinish))
+        XCTAssertEqual(applied.map(\.id), [1, 3, 4, 2, 5])
+        let updated = try XCTUnwrap(applied.first { $0.id == 2 })
+        XCTAssertEqual(updated.location, "Cafe")
+        XCTAssertEqual(updated.subtitleOverride, "Keep subtitle")
+        XCTAssertEqual(updated.descriptionOverride, "Keep writing")
+        XCTAssertFalse(updated.revisions.isEmpty)
+        XCTAssertNil(request.updatedCard(start: request.initialStart, finish: request.initialStart))
+        XCTAssertNil(request.updatedCard(start: nil, finish: nil))
+        var stale = baseline
+        stale[1].startDate = request.initialStart
+        XCTAssertNil(request.applying(to: stale,
+            start: request.initialStart, finish: request.initialFinish))
+        XCTAssertNil(request.applying(to: Array(baseline.dropLast()), start: request.initialStart,
+                                     finish: request.initialFinish))
+    }
+
+    /// @fcn testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems
+    /// @brief Verify impossible gaps are explicit and finish-only schedules remain supported.
+    /// @throws Fixture dates or draft records cannot be constructed.
+    func testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems() throws
+    {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-02", calendar: calendar))
+        var source = (1...5).map { index -> KanbanCard in
+            var card = KanbanCard(id: index, word: "Card \(index)", listTitle: "Wednesday")
+            card.dueDate = calendar.date(bySettingHour: index >= 4 ? 13 : 12 + index,
+                                        minute: 0, second: 0, of: day)
+            card.dueDateKind = .dateAndTime
+            return card
+        }
+        let proposed = [source[0], source[2], source[1], source[3], source[4]]
+        let request = try XCTUnwrap(DayDropReschedule(source: source, proposed: proposed,
+            movedCardID: 2, ownerID: UUID(), listID: 9, day: day, calendar: calendar))
+        XCTAssertNil(request.suggestedTime, "A 3pm to 1pm gap has no chronological suggestion")
+        let result = try XCTUnwrap(request.updatedCard(start: nil, finish: request.initialFinish))
+        XCTAssertNil(result.startDate)
+        XCTAssertNotNil(result.dueDate)
+        source[1].dueDate = nil
+        XCTAssertNil(DayDropReschedule(source: source, proposed: source, movedCardID: 2,
+            ownerID: UUID(), listID: 9, day: day, calendar: calendar))
+        source[1] = proposed[2]
+        source[1].isEditingLocked = true
+        var lockedProposal = proposed
+        lockedProposal[2] = source[1]
+        XCTAssertNil(DayDropReschedule(source: source, proposed: lockedProposal, movedCardID: 2,
+            ownerID: UUID(), listID: 9, day: day, calendar: calendar))
+    }
+
+    /// @fcn testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates
+    /// @brief Verify time-only storage dates do not accidentally create a multi-day duration.
+    /// @throws Fixture dates or the pending rescheduling draft cannot be constructed.
+    func testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates() throws
+    {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-02", calendar: calendar))
+        let otherDay = try XCTUnwrap(calendar.date(byAdding: .day, value: 10, to: day))
+        var card = KanbanCard(id: 1, word: "Time only", listTitle: "Wednesday")
+        card.startDate = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)
+        card.dueDate = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: otherDay)
+        card.startDateKind = .time
+        card.dueDateKind = .time
+        var later = KanbanCard(id: 2, word: "Later", listTitle: "Wednesday")
+        later.startDate = calendar.date(bySettingHour: 11, minute: 0, second: 0, of: day)
+        later.startDateKind = .dateAndTime
+        let request = try XCTUnwrap(DayDropReschedule(
+            source: [card, later], proposed: [later, card],
+            movedCardID: 1, ownerID: UUID(), listID: 9, day: day, calendar: calendar))
+        XCTAssertEqual(request.initialFinish.timeIntervalSince(request.initialStart), 3600)
+    }
+    /// @fcn testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves
+    /// @brief Verify section placement is saved atomically and rejects stale or failed owners.
+    /// @throws Fixture dates, Week mapping, or rescheduling drafts cannot be constructed.
+    func testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves() throws
+    {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-02", calendar: calendar))
+        var week = DatedPlanningWeek.make(for: day, calendar: calendar)
+        let listID = week.prepareDay(day)
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == listID })
+        let first = KanbanCard(id: 1, word: "Morning", listTitle: "Wednesday", isDivider: true)
+        let second = KanbanCard(id: 2, word: "Afternoon", listTitle: "Wednesday", isDivider: true)
+        var moving = KanbanCard(id: 3, word: "Move", listTitle: "Wednesday")
+        moving.startDate = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)
+        moving.startDateKind = .dateAndTime
+        var lower = KanbanCard(id: 4, word: "Lower", listTitle: "Wednesday")
+        lower.startDate = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: day)
+        lower.startDateKind = .dateAndTime
+        var upper = KanbanCard(id: 5, word: "Upper", listTitle: "Wednesday")
+        upper.startDate = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: day)
+        upper.startDateKind = .dateAndTime
+        week.collection.lists[index].cards = [first, moving, second, lower, upper]
+        let baseline = week
+        let request = try XCTUnwrap(DayDropReschedule(source: week.collection.lists[index].cards,
+            proposed: [first, second, lower, moving, upper], movedCardID: 3,
+            ownerID: week.id, listID: listID, day: day, calendar: calendar))
+        var calls = 0
+        let rejected = request.saving(in: week, start: request.initialStart, finish: nil)
+        { candidate in
+            calls += 1
+            XCTAssertEqual(candidate.collection.lists[index].cards.map(\.id), [1, 2, 4, 3, 5])
+            return false
+        }
+        XCTAssertNil(rejected)
+        XCTAssertEqual(week, baseline,
+            "Rejected saves and canceled drafts retain the original Week")
+        XCTAssertEqual(calls, 1)
+        let accepted = try XCTUnwrap(request.saving(in: week, start: request.initialStart,
+                                                  finish: nil, save: { _ in true }))
+        XCTAssertEqual(accepted.collection.lists[index].cards.map(\.id), [1, 2, 4, 3, 5])
+        var wrongOwner = week
+        wrongOwner.collection = PersonalCollection(title: "Another Week", kind: .board)
+        XCTAssertNil(request.saving(in: wrongOwner, start: request.initialStart, finish: nil)
+        { _ in XCTFail("Wrong owner must never reach persistence"); return true })
+    }
+
+    /// @fcn testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits
+    /// @brief Reproduce metadata changes after a presentation captured its Week snapshot.
+    /// @throws Fixture dates, live Week resolution, or the saved result cannot be constructed.
+    func testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits() throws
+    {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-02", calendar: calendar))
+        var baseline = DatedPlanningWeek.make(for: day, calendar: calendar)
+        let listID = baseline.prepareDay(day)
+        let index = try XCTUnwrap(baseline.collection.lists.firstIndex { $0.id == listID })
+        var early = KanbanCard(id: 1, word: "Earlier", listTitle: "Wednesday")
+        early.startDate = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)
+        early.startDateKind = .dateAndTime
+        var later = KanbanCard(id: 2, word: "Later", listTitle: "Wednesday")
+        later.startDate = calendar.date(bySettingHour: 11, minute: 0, second: 0, of: day)
+        later.startDateKind = .dateAndTime
+        baseline.collection.lists[index].cards = [early, later]
+        let request = try XCTUnwrap(DayDropReschedule(
+            source: baseline.collection.lists[index].cards,
+            proposed: [later, early], movedCardID: 1, ownerID: baseline.id,
+            listID: listID, day: day, calendar: calendar))
+        var live = baseline
+        let frozen = PlanningCalendarDocument(currentWeekKey: baseline.startKey, weeks: [baseline])
+        let access = PlanningCalendarAccess(document: frozen, library: [],
+            saveWeek: { live = $0; return true }, openCurrentWeek: {}, openToday: {},
+            openLibraryCard: { _ in }, saveLibrary: { _ in false },
+            resolveWeek: { id in live.id == id ? live : nil })
+        live.collection.lists[index].cards[0].subtitleOverride = "Retain the live subtitle"
+        live.collection.lists[index].cards[0].location = "Live location"
+        live.collection.lists[index].cards[0].locationOptions = ["Live location", "Alternative"]
+        XCTAssertNotEqual(live.collection.lists[index].cards[0], request.original,
+            "Unrelated edits and generated history make whole-Card equality too strict")
+        XCTAssertEqual(access.document.weeks[0], baseline, "The presentation snapshot is older")
+        let resolved = try XCTUnwrap(access.resolveWeek?(request.ownerID))
+        let saved = try XCTUnwrap(request.saving(in: resolved, start: request.initialStart,
+            finish: nil, save: access.saveWeek))
+        let edited = try XCTUnwrap(saved.collection.lists[index].cards.first { $0.id == 1 })
+        XCTAssertEqual(edited.subtitleOverride, "Retain the live subtitle")
+        XCTAssertEqual(edited.locationOptions, ["Live location", "Alternative"])
+        XCTAssertEqual(saved.collection.lists[index].cards.map(\.id), [2, 1])
+        XCTAssertEqual(live, saved)
+        var conflicting = baseline
+        conflicting.collection.lists[index].cards[0].startDate = request.initialStart
+        XCTAssertEqual(request.validationFailure(in: conflicting,
+            start: request.initialStart, finish: nil), .schedule)
+        conflicting = baseline
+        conflicting.collection.lists[index].cards[0].isEditingLocked = true
+        XCTAssertEqual(request.validationFailure(in: conflicting,
+            start: request.initialStart, finish: nil), .schedule)
+        XCTAssertNil(access.resolveWeek?(UUID()),
+            "A removed owner cannot fall back to the old snapshot")
+    }
+
+    /// @fcn testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay
+    /// @brief Reproduce Today's Date.now entry path across redraws while preserving Day isolation.
+    /// @throws Fixture dates or the rescheduling draft cannot be constructed.
+    func testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let weekDay = try XCTUnwrap(PlanningDate.date("2026-12-02", calendar: calendar))
+        let midnight = calendar.startOfDay(for: weekDay)
+        let openedAt = midnight.addingTimeInterval(6 * 3600 + 55 * 60)
+        let redrawnAt = openedAt.addingTimeInterval(0.25)
+        var week = DatedPlanningWeek.make(for: openedAt, calendar: calendar)
+        let listID = week.prepareDay(openedAt)
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == listID })
+        var sleep = KanbanCard(id: 1, word: "Sleep", listTitle: "Wednesday")
+        sleep.startDate = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: openedAt)
+        sleep.dueDate = calendar.date(bySettingHour: 21, minute: 30, second: 0, of: openedAt)
+        sleep.startDateKind = .dateAndTime
+        sleep.dueDateKind = .dateAndTime
+        var gym = KanbanCard(id: 2, word: "Gym", listTitle: "Wednesday")
+        gym.startDate = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: openedAt)
+        gym.startDateKind = .dateAndTime
+        week.collection.lists[index].cards = [gym, sleep]
+        let request = try XCTUnwrap(DayDropReschedule(
+            source: week.collection.lists[index].cards, proposed: [sleep, gym], movedCardID: 1,
+            ownerID: week.id, listID: listID, day: openedAt, calendar: calendar))
+        XCTAssertNotEqual(openedAt, redrawnAt, "Exact timestamp equality rejects a normal redraw")
+        XCTAssertEqual(request.day, midnight, "Requests retain a stable local-day identity")
+        XCTAssertTrue(request.matches(representedDay: redrawnAt, listID: listID))
+        XCTAssertTrue(request.matches(representedDay: midnight, listID: listID))
+        XCTAssertTrue(request.matches(representedDay: weekDay, listID: listID),
+            "Week navigation uses a local-noon date for the same Day")
+        XCTAssertFalse(request.matches(
+            representedDay: midnight.addingTimeInterval(-1), listID: listID))
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: midnight))
+        XCTAssertFalse(request.matches(representedDay: tomorrow, listID: listID))
+        XCTAssertFalse(request.matches(representedDay: redrawnAt, listID: listID + 1))
+        XCTAssertFalse(request.matches(representedDay: nil, listID: listID))
+        let start = try XCTUnwrap(calendar.date(
+            bySettingHour: 16, minute: 0, second: 0, of: openedAt))
+        let finish = start.addingTimeInterval(15 * 60)
+        var saved: DatedPlanningWeek?
+        if request.matches(representedDay: redrawnAt, listID: listID)
+        {
+            saved = request.saving(in: week, start: start, finish: finish, save: { _ in true })
+        }
+        let result = try XCTUnwrap(saved?.collection.lists[index].cards.first { $0.id == sleep.id })
+        XCTAssertEqual(result.startDate, start)
+        XCTAssertEqual(result.dueDate, finish)
+        XCTAssertEqual(saved?.collection.lists[index].cards.map(\.id), [1, 2])
+    }
+
+}

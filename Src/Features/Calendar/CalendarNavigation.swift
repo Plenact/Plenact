@@ -25,6 +25,9 @@ struct PlanningCalendarAccess
     var openToday:       ()                        -> Void      /* Open today callback          */
     var openLibraryCard: (PersonalSavedCardTarget) -> Void      /* Open library card callback   */
     var saveLibrary:     (PersonalCollection)      -> Bool      /* Save library callback        */
+    /// Resolve current root state when a presented editor outlives its environment snapshot.
+    var resolveWeek: ((UUID) -> DatedPlanningWeek?)? = nil
+
     var applyWeeklyReview:                                      /* Apply weekly review callback */
     ((PlanningSearchResult, DailyReviewAction, WeeklyReviewRecord, WeeklyReviewRecord?) -> WeeklyReviewRecord?)? =
     nil

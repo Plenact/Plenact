@@ -379,6 +379,21 @@ struct CardLayoutEditor: View
 ///
 struct CardDateEditorSheet: View
 {
+    let oppositeDate: Date?
+    let oppositeKind: CardDateKind
+    let isStart: Bool
+    @Environment(\.calendar) private var calendar
+
+    private var validSchedule: Bool
+    {
+        let value = kind.normalized(date, calendar: calendar)
+        return CardScheduleRules.isValid(
+            start: isStart ? value : oppositeDate,
+            startKind: isStart ? kind : oppositeKind,
+            finish: isStart ? oppositeDate : value,
+            finishKind: isStart ? oppositeKind : kind, calendar: calendar)
+    }
+
     let title:            String                                /* User-facing title              */
     let hasExistingValue: Bool                                  /* Existing Value availability    */
     let onSave:           (Date?, CardDateKind) -> Bool         /* Persist the edited value       */
@@ -400,8 +415,13 @@ struct CardDateEditorSheet: View
     ///
     /// @return     (CardDateEditorSheet) initialized instance
     ///
-    init(title: String, date: Date?, kind: CardDateKind, onSave: @escaping (Date?, CardDateKind) -> Bool)
+    init(title: String, date: Date?, kind: CardDateKind,
+         oppositeDate: Date? = nil, oppositeKind: CardDateKind = .date, isStart: Bool = true,
+         onSave: @escaping (Date?, CardDateKind) -> Bool)
     {
+        self.oppositeDate = oppositeDate
+        self.oppositeKind = oppositeKind
+        self.isStart = isStart
         self.title = title
         self.hasExistingValue = date != nil
         self.onSave = onSave
@@ -443,6 +463,17 @@ struct CardDateEditorSheet: View
                         .frame(maxHeight: 180)
                     }
 
+                    if !validSchedule
+                    {
+                        Text(
+                            """
+                            Finish must be after Start when both include times. For date-only \
+                            values, Finish can be on the same day as Start or later.
+                            """
+                        )
+                            .font(.footnote).foregroundStyle(.red)
+                    }
+
                     if hasExistingValue
                     {
                         Button("Remove", role: .destructive)
@@ -471,11 +502,12 @@ struct CardDateEditorSheet: View
                 {
                     Button("Save")
                     {
-                        if onSave(kind.normalized(date), kind)
+                        if validSchedule && onSave(kind.normalized(date, calendar: calendar), kind)
                         {
                             dismiss()
                         }
                     }
+                    .disabled(!validSchedule)
                 }
             }
         }
@@ -827,7 +859,9 @@ struct CardPreviewDateEditor: ViewModifier
             CardDateEditorSheet(
                 title: isStart ? "Start date" : "Due date",
                 date: isStart ? card.startDate : card.dueDate,
-                kind: isStart ? card.startDateKind : card.dueDateKind
+                kind: isStart ? card.startDateKind : card.dueDateKind,
+                oppositeDate: isStart ? card.dueDate : card.startDate,
+                oppositeKind: isStart ? card.dueDateKind : card.startDateKind, isStart: isStart
             )
             {
                 value, kind in
@@ -849,6 +883,7 @@ struct CardPreviewDateEditor: ViewModifier
                     updated.dueDateKind = value == nil ? .date : kind
                 }
 
+                guard CardScheduleRules.isValid(updated) else { return false }
                 onUpdate(updated)
                 return true
             }

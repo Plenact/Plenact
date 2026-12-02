@@ -800,6 +800,8 @@ final class AppReturnTests: XCTestCase
 }
 
 
+/// @section Purpose
+///     Cover workspace return and navigation behavior with isolated fixtures.
 extension AppReturnTests
 {
     /// @fcn AppReturnTests.testLongAbsenceOverridesDailyWeekOnlyBeyondEightHours

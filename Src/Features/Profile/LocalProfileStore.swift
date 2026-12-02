@@ -283,7 +283,8 @@ enum PlanPreferencesStore
 }
 
 
-/// Stores the layout copied into new Cards on this device
+/// @section Purpose
+///     Stores the layout copied into new Cards on this device
 enum NewCardLayoutStore
 {
     private static let key = "Plenact.NewCardLayout.v1"         /* Device preference key */

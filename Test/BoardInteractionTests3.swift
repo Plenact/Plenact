@@ -2341,8 +2341,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover saved location alternatives, movement copies, and revision Undo.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testLocationAlternativesPersistMoveAndKeepLegacySingleLocation
+    /// @brief      Verify location alternatives survive encoding and movement while legacy single
+    ///             locations stay compact.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Template loading or transactional persistence fails.
     func testLocationAlternativesPersistMoveAndKeepLegacySingleLocation() throws
     {
         let choices = ["Cafe, Example Street", "Dunkin Donuts, Sample Ave", "Home, Sample Street"]
@@ -2362,6 +2370,12 @@ extension PlenactBoardDocumentTests
                        ["Cafe"])
     }
 
+    /// @fcn        PlenactBoardDocumentTests.testLocationAlternativeChangesCanBeUndoneTogether
+    /// @brief      Verify that active-location and alternative-choice edits can be undone in one
+    ///             revision.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Template loading or transactional persistence fails.
     func testLocationAlternativeChangesCanBeUndoneTogether() throws
     {
         let original = KanbanCard(id: 77, word: "Routine", listTitle: "Monday", location: "Cafe")

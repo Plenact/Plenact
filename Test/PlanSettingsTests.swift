@@ -65,6 +65,9 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
+    /// @section Purpose
+    ///     Share synthetic planning preferences, weekday selection, and save counts across test
+    ///     pages.
     private final class Draft: ObservableObject
     {
         @Published var preferences = LocalProfilePreferences()          /* Planning and display choices */
@@ -73,7 +76,8 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
-    /// Binds the same synthetic draft into each focused page
+    /// @section Purpose
+    ///     Binds the same synthetic draft into each focused page
     private struct Page: View
     {
         @ObservedObject var draft: Draft        /* Local editing draft          */

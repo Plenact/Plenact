@@ -829,11 +829,19 @@ struct RichTextEditor: UIViewRepresentable
 }
 
 
-/// A stable body reference to media owned by the Note's attachment collection.
+/// @section Purpose
+///     A stable body reference to media owned by the Note's attachment collection.
 final class PlanInlineImageAttachment: NSTextAttachment
 {
     let fileName: String
 
+    /// @fcn        PlanInlineImageAttachment.init
+    /// @brief      Load an owned inline image by safe filename, using a placeholder when the
+    ///             original is unavailable.
+    ///
+    /// @param[in] fileName Owned image filename without directory components.
+    ///
+    /// @return     (PlanInlineImageAttachment) Initialized PlanInlineImageAttachment.
     init(fileName: String)
     {
         self.fileName = fileName
@@ -847,18 +855,37 @@ final class PlanInlineImageAttachment: NSTextAttachment
         fit(width: 280)
     }
 
+    /// @fcn        PlanInlineImageAttachment.init
+    /// @brief      Decode the retained image filename and inherited text-attachment state.
+    ///
+    /// @param[in] coder Archive coder retaining image-attachment state.
+    ///
+    /// @return     (PlanInlineImageAttachment?) Initialized PlanInlineImageAttachment.
     required init?(coder: NSCoder)
     {
         fileName = coder.decodeObject(forKey: "PlenactImageFileName") as? String ?? ""
         super.init(coder: coder)
     }
 
+    /// @fcn        PlanInlineImageAttachment.encode
+    /// @brief      Archive the original image filename alongside the inherited text-attachment
+    ///             data.
+    ///
+    /// @param[in] coder Archive coder retaining image-attachment state.
+    ///
+    /// @return     (Void) No return value.
     override func encode(with coder: NSCoder)
     {
         super.encode(with: coder)
         coder.encode(fileName, forKey: "PlenactImageFileName")
     }
 
+    /// @fcn        PlanInlineImageAttachment.fit
+    /// @brief      Fit the inline image to the available width while preserving its aspect ratio.
+    ///
+    /// @param[in] width Available image width in points.
+    ///
+    /// @return     (Void) No return value.
     func fit(width: CGFloat)
     {
         guard let image, image.size.width > 0 else { return }
@@ -867,12 +894,21 @@ final class PlanInlineImageAttachment: NSTextAttachment
     }
 }
 
-/// Uses the system Paste command; clipboard bytes are read only after the user requests Paste.
+/// @section Purpose
+///     Uses the system Paste command; clipboard bytes are read only after the user requests Paste.
 final class PlanRichTextView: UITextView
 {
     var imagePasteboard: UIPasteboard = .general
     var pasteImages: (([UIImage], NSAttributedString, NSRange) -> NSAttributedString?)?
 
+    /// @fcn        PlanRichTextView.canPerformAction
+    /// @brief      Offer image Paste for an editable image-capable editor, deferring other actions
+    ///             to UIKit.
+    ///
+    /// @param[in] action Action attributed to the event or requested by UIKit.
+    /// @param[in] sender UIKit action sender, when supplied.
+    ///
+    /// @return     (Bool) True when UIKit or the image-paste capability can perform this action.
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool
     {
         if action == #selector(paste(_:)), pasteImages != nil, isEditable, imagePasteboard.hasImages
@@ -880,6 +916,13 @@ final class PlanRichTextView: UITextView
         return super.canPerformAction(action, withSender: sender)
     }
 
+    /// @fcn        PlanRichTextView.paste
+    /// @brief      Insert clipboard images through the checked callback and keep text unchanged on
+    ///             rejection.
+    ///
+    /// @param[in] sender UIKit action sender, when supplied.
+    ///
+    /// @return     (Void) No return value.
     override func paste(_ sender: Any?)
     {
         guard isEditable, let pasteImages, imagePasteboard.hasImages else
@@ -897,6 +940,14 @@ final class PlanRichTextView: UITextView
         undoManager?.setActionName("Paste image")
     }
 
+    /// @fcn        PlanRichTextView.replaceBody
+    /// @brief      Replace attributed content and selection while registering the previous body for
+    ///             Undo.
+    ///
+    /// @param[in] value Replacement attributed body.
+    /// @param[in] selection Cursor or selection range to restore with the replacement body.
+    ///
+    /// @return     (Void) No return value.
     private func replaceBody(_ value: NSAttributedString, selection: NSRange)
     {
         let old = NSAttributedString(attributedString: attributedText)
@@ -913,6 +964,10 @@ final class PlanRichTextView: UITextView
         invalidateIntrinsicContentSize()
     }
 
+    /// @fcn        PlanRichTextView.layoutSubviews
+    /// @brief      Resize owned inline image attachments to the current text-container width.
+    ///
+    /// @return     (Void) No return value.
     override func layoutSubviews()
     {
         super.layoutSubviews()

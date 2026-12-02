@@ -2242,12 +2242,20 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Own synthetic Day Cards and bookmarks for empty-Picture deletion and Undo tests.
 @MainActor
 private final class EmptyPictureDeletionFixture: ObservableObject
 {
     @Published var lists: [KanbanList]
     @Published var bookmarks: Set<Int> = [901]
 
+    /// @fcn        EmptyPictureDeletionFixture.init
+    /// @brief      Create an empty Picture fixture with an optional neighboring Card.
+    ///
+    /// @param[in] neighbor Whether to include a second Card beside the empty Picture.
+    ///
+    /// @return     (EmptyPictureDeletionFixture) Initialized EmptyPictureDeletionFixture.
     init(neighbor: Bool)
     {
         var picture = KanbanCard(id: 901, word: "Empty picture", listTitle: "Test day",
@@ -2259,6 +2267,12 @@ private final class EmptyPictureDeletionFixture: ObservableObject
         lists = [KanbanList(id: 9, title: "Test day", cards: cards)]
     }
 
+    /// @fcn        EmptyPictureDeletionFixture.delete
+    /// @brief      Delete the fixture Card and bookmark from its synthetic Day List.
+    ///
+    /// @param[in] id Fixture or owner identifier selected by the operation.
+    ///
+    /// @return     (Bool) True after the synthetic Card has been deleted.
     func delete(_ id: Int) -> Bool
     {
         BoardContentDeletion.card(id, in: &lists, savedCardIDs: &bookmarks)
@@ -2266,6 +2280,8 @@ private final class EmptyPictureDeletionFixture: ObservableObject
     }
 }
 
+/// @section Purpose
+///     Host the synthetic Day List with its owner identity and checked deletion callback.
 @MainActor
 private struct EmptyPictureDeletionDayHost: View
 {
@@ -2286,8 +2302,16 @@ private struct EmptyPictureDeletionDayHost: View
     }
 }
 
+/// @section Purpose
+///     Cover hosted empty-Picture deletion and Undo without blocking the Day interface.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testHostedDayEmptyPictureAnimatedDeletionAndUndoRemainResponsive
+    /// @brief      Verify hosted empty-Picture deletion and Undo remain responsive with and without
+    ///             a neighbor.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Template loading or transactional persistence fails.
     @MainActor
     func testHostedDayEmptyPictureAnimatedDeletionAndUndoRemainResponsive() async throws
     {

@@ -351,10 +351,15 @@ struct TodayShortcutGrid: View
 }
 
 
-/// Holds the outgoing screen over the destination until its first frame is ready to dissolve.
+/// @section Purpose
+///     Holds the outgoing screen over the destination until its first frame is ready to dissolve.
 @MainActor
 enum TodayShortcutTransition
 {
+    /// @fcn        TodayShortcutTransition.capture
+    /// @brief      Render the foreground key window for the outgoing Today shortcut transition.
+    ///
+    /// @return     (UIImage?) Rendered outgoing screen, or nil if capture is unavailable.
     static func capture() -> UIImage?
     {
         let windows = UIApplication.shared.connectedScenes
@@ -373,11 +378,19 @@ enum TodayShortcutTransition
     }
 }
 
+/// @section Purpose
+///     Bridge the captured outgoing Today screen into a one-shot native fade overlay.
 struct TodayShortcutFadeCurtain: UIViewRepresentable
 {
     let image: UIImage
     let onFinished: () -> Void
 
+    /// @fcn        TodayShortcutFadeCurtain.makeUIView
+    /// @brief      Create the snapshot curtain and attach its completion callback.
+    ///
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    ///
+    /// @return     (CurtainView) Configured native view.
     func makeUIView(context: Context) -> CurtainView
     {
         let view = CurtainView(image: image)
@@ -387,13 +400,27 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
         return view
     }
 
+    /// @fcn        TodayShortcutFadeCurtain.updateUIView
+    /// @brief      Keep the initial snapshot and one-shot fade intact during SwiftUI updates.
+    ///
+    /// @param[in] uiView Existing one-shot curtain; intentionally unchanged.
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    ///
+    /// @return     (Void) No return value.
     func updateUIView(_ uiView: CurtainView, context: Context) {}
 
+    /// @section Purpose
+    ///     Fade an attached Today snapshot once and signal when the transition can release it.
     final class CurtainView: UIImageView
     {
         var onFinished: (() -> Void)?
         private var started = false
 
+        /// @fcn        TodayShortcutFadeCurtain.CurtainView.didMoveToWindow
+        /// @brief      Start the curtain fade once attached and release the snapshot when it
+        ///             finishes.
+        ///
+        /// @return     (Void) No return value.
         override func didMoveToWindow()
         {
             super.didMoveToWindow()

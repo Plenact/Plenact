@@ -53,6 +53,13 @@ struct QuickNoteComposer: View
         })
     }
 
+    /// @fcn        QuickNoteComposer.saveCapture
+    /// @brief      Route creation to the selected personal owner or the existing checked List
+    ///             callback.
+    ///
+    /// @param[in] capture Complete unsaved Card or Note submission.
+    ///
+    /// @return     (Bool) True only when the selected destination accepts the full submission.
     private func saveCapture(_ capture: QuickCaptureSubmission) -> Bool
     {
         guard let selectedPersonalID else { return onSaveCapture?(capture) == true }
@@ -240,6 +247,10 @@ struct QuickNoteComposer: View
     }
 
 
+    /// @fcn        QuickNoteComposer.requestCreation
+    /// @brief      Ask about a different scheduled day before committing a Week-context draft.
+    ///
+    /// @return     (Void) No return value.
     private func requestCreation()
     {
         if let selectedListID, let source = scheduleDayForList?(selectedListID),
@@ -255,6 +266,11 @@ struct QuickNoteComposer: View
         commitCreation()
     }
 
+    /// @fcn        QuickNoteComposer.commitCreation
+    /// @brief      Commit draft content and media together, leaving the editor open when
+    ///             persistence is rejected.
+    ///
+    /// @return     (Void) No return value.
     private func commitCreation()
     {
         guard destinationIsAvailable
@@ -1370,7 +1386,8 @@ struct NewPersonalNoteComposer: View
 }
 
 
-/// Native title-bar swipe handling that cooperates with the sheet's own pan recognizer.
+/// @section Purpose
+///     Native title-bar swipe handling that cooperates with the sheet's own pan recognizer.
 private struct ComposerTitleSwipeArea: UIViewRepresentable
 {
     let title: String
@@ -1392,6 +1409,8 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
         view.onSwipe = onSwipe
     }
 
+    /// @section Purpose
+    ///     Recognize composer title-bar swipes while cooperating with the sheet's pan gestures.
     final class TitleView: UILabel, UIGestureRecognizerDelegate
     {
         var onSwipe: ((Bool) -> Void)?

@@ -38,6 +38,12 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
+    /// @fcn        testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials
+    /// @brief      Verify the export includes reviewed history and settings while excluding
+    ///             credential preferences.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials() throws
     {
         try fixture { defaults, domain, root in
@@ -57,6 +63,12 @@ final class LegacyWorkspaceExportTests: XCTestCase
         }
     }
 
+    /// @fcn        LegacyWorkspaceExportTests.testUserDataArchiveCreatesZIPAndReportsFailure
+    /// @brief      Verify ZIP creation and failure reporting without removing the original backup
+    ///             directory.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testUserDataArchiveCreatesZIPAndReportsFailure() throws
     {
         try fixture { defaults, domain, root in

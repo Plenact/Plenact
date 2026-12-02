@@ -2342,8 +2342,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        PlenactBoardDocumentTests.testInlineNoteImageRoundTripsAtCursorWithOwnedMedia
+    /// @brief      Verify image paste preserves cursor placement, owned attachments, and the
+    ///             encoded Note body.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testInlineNoteImageRoundTripsAtCursorWithOwnedMedia() async throws
     {
@@ -2366,6 +2374,13 @@ extension PlenactBoardDocumentTests
         }
         try await Task.sleep(for: .milliseconds(300))
         host.view.layoutIfNeeded()
+        /// @fcn        PlenactBoardDocumentTests.findBody
+        /// @brief      Find the hosted rich-text editor used for inline-image assertions.
+        ///
+        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        ///
+        /// @return     (PlanRichTextView?) Rich-text editor, or nil when it is not present in the
+        ///             hierarchy.
         func findBody(in view: UIView) -> PlanRichTextView?
         {
             if let body = view as? PlanRichTextView, body.pasteImages != nil { return body }
@@ -2399,6 +2414,12 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(PlanRichText.plain(saved.descriptionOverride ?? ""), "Before after")
     }
 
+    /// @fcn        PlenactBoardDocumentTests.testInlineImagePasteFailurePreservesTextAndSelection
+    /// @brief      Verify a rejected image paste preserves the Note's original writing and cursor
+    ///             selection.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testInlineImagePasteFailurePreservesTextAndSelection() throws
     {
@@ -2424,8 +2445,15 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        PlenactBoardDocumentTests.testTextSaveSchedulerFlushCancelAndFailureRetry
+    /// @brief      Verify explicit text-save flush, cancellation, and retry after a rejected save.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testTextSaveSchedulerFlushCancelAndFailureRetry() async throws
     {
@@ -2452,6 +2480,11 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(saves.hasPending)
     }
 
+    /// @fcn        testTextSaveSchedulerQuietPeriodAndContinuousTypingCheckpoint
+    /// @brief      Verify both quiet-period saving and checkpoints during continuous typing.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testTextSaveSchedulerQuietPeriodAndContinuousTypingCheckpoint() async throws
     {
@@ -2480,6 +2513,12 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(committed.count, count, "Flushed timers must not publish stale snapshots")
     }
 
+    /// @fcn        testNoteBodyTypingBatchesUpdatesAndFlushesWhenEditorLeaves
+    /// @brief      Verify Note typing is batched and pending writing is flushed when the editor
+    ///             leaves.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testNoteBodyTypingBatchesUpdatesAndFlushesWhenEditorLeaves() async throws
     {
@@ -2502,6 +2541,12 @@ extension PlenactBoardDocumentTests
             previous?.makeKeyAndVisible()
         }
         try await Task.sleep(for: .milliseconds(200))
+        /// @fcn        PlenactBoardDocumentTests.find
+        /// @brief      Find the hosted text input needed for this editing regression.
+        ///
+        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        ///
+        /// @return     (PlanRichTextView?) Matching text input, or nil when absent.
         func find(_ view: UIView) -> PlanRichTextView?
         {
             if let editor = view as? PlanRichTextView, editor.pasteImages != nil { return editor }
@@ -2525,8 +2570,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testContinuousTypingCheckpointsShareRevisionWithoutMergingCompletion
+    /// @brief      Verify continuous writing shares a revision while completion remains a separate
+    ///             action.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testContinuousTypingCheckpointsShareRevisionWithoutMergingCompletion() throws
     {
         let time = Date()
@@ -2548,8 +2601,15 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        PlenactBoardDocumentTests.testChecklistItemTypingBatchesAndFlushesOnExit
+    /// @brief      Verify checklist-item writing is batched and flushed when its editor exits.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testChecklistItemTypingBatchesAndFlushesOnExit() async throws
     {
@@ -2575,6 +2635,12 @@ extension PlenactBoardDocumentTests
             previous?.makeKeyAndVisible()
         }
         try await Task.sleep(for: .milliseconds(250))
+        /// @fcn        PlenactBoardDocumentTests.find
+        /// @brief      Find the hosted text input needed for this editing regression.
+        ///
+        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        ///
+        /// @return     (UITextField?) Matching text input, or nil when absent.
         func find(_ view: UIView) -> UITextField?
         {
             if let field = view as? UITextField, field.text == "Initial" { return field }
@@ -2596,11 +2662,26 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(accepted.count, 1)
     }
 
+    /// @fcn        testChecklistTypingGroupsRevisionsWithoutGroupingCheckmarks
+    /// @brief      Verify checklist writing revisions coalesce without grouping independent
+    ///             checkmark changes.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testChecklistTypingGroupsRevisionsWithoutGroupingCheckmarks() throws
     {
         let now = Date()
         let initial = KanbanCard(id: 1, word: "List", listTitle: "Test",
             checklists: [KanbanChecklist(title: "Steps", items: ["Initial"])])
+        /// @fcn        PlenactBoardDocumentTests.replacing
+        /// @brief      Return a Card with the fixture checklist title and completion state
+        ///             replaced.
+        ///
+        /// @param[in] card Complete Card or Note record.
+        /// @param[in] title Replacement fixture checklist title.
+        /// @param[in] completed Replacement checklist-item completion state.
+        ///
+        /// @return     (KanbanCard) Updated fixture Card with the requested checklist values.
         func replacing(_ card: KanbanCard, title: String, completed: Bool) -> KanbanCard
         {
             var result = card

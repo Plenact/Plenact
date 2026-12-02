@@ -592,7 +592,8 @@ struct TodayWelcomeGlow: ViewModifier
 }
 
 
-/// Retains the loading artwork until its native opacity animation has finished.
+/// @section Purpose
+///     Retains the loading artwork until its native opacity animation has finished.
 struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
 {
     let fadesShadow: Bool
@@ -601,13 +602,26 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
     let reducesMotion: Bool
     let onFinished: () -> Void
 
+    /// @section Purpose
+    ///     Retain whether the matching launch overlay has already started its fade.
     final class Coordinator
     {
         var started = false
     }
 
+    /// @fcn        PlenactLaunchFadeOverlay.makeCoordinator
+    /// @brief      Retain the one-shot launch fade state across SwiftUI updates.
+    ///
+    /// @return     (Coordinator) Coordinator retained for this native view bridge.
     func makeCoordinator() -> Coordinator { Coordinator() }
 
+    /// @fcn        PlenactLaunchFadeOverlay.makeUIViewController
+    /// @brief      Host the matching launch artwork above the initial app destination.
+    ///
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    ///
+    /// @return     (UIHostingController<PlenactLoadingView>) Hosting controller containing the
+    ///             matching launch artwork.
     func makeUIViewController(context: Context) -> UIHostingController<PlenactLoadingView>
     {
         let controller = UIHostingController(rootView:
@@ -616,6 +630,13 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
         return controller
     }
 
+    /// @fcn        PlenactLaunchFadeOverlay.updateUIViewController
+    /// @brief      Fade the launch overlay once the destination is ready, respecting Reduce Motion.
+    ///
+    /// @param[in] controller Existing launch-artwork hosting controller.
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    ///
+    /// @return     (Void) No return value.
     func updateUIViewController(_ controller: UIHostingController<PlenactLoadingView>, context: Context)
     {
         guard !context.coordinator.started else { return }

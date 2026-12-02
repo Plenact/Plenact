@@ -255,12 +255,15 @@ enum ActivityRecentStore
 }
 
 
-/// Device-local, owner-qualified activity and recoverable deletions for dated lists.
+/// @section Purpose
+///     Device-local, owner-qualified activity and recoverable deletions for dated lists.
 enum DayListHistoryStore
 {
     static let key = "Plenact.DayListHistory.v1"
     static let retention: TimeInterval = 30 * 24 * 60 * 60
 
+    /// @section Purpose
+    ///     Retain an owner-qualified activity event, deletion snapshot, and restoration position.
     struct Entry: Codable, Identifiable
     {
         var id = UUID()
@@ -282,6 +285,15 @@ enum DayListHistoryStore
         var sourceListTitle: String? = nil
         var groupsTextEdits: Bool? = nil
 
+        /// @fcn        DayListHistoryStore.Entry.restoring
+        /// @brief      Build a restored List snapshot and bookmarks without reusing an occupied
+        ///             Card identity.
+        ///
+        /// @param[in] lists Current destination Lists.
+        /// @param[in] bookmarks Current bookmarked Card identifiers.
+        ///
+        /// @return     (([KanbanList], Set<Int>)?) Restored Lists and bookmarks, or nil when
+        ///             identity or destination checks fail.
         func restoring(in lists: [KanbanList], bookmarks: Set<Int>) -> ([KanbanList], Set<Int>)?
         {
             guard let card = deletedCard, restoredAt == nil,
@@ -302,6 +314,15 @@ enum DayListHistoryStore
         }
     }
 
+    /// @fcn        DayListHistoryStore.load
+    /// @brief      Decode retained history, discard expired entries in memory, and sort newest
+    ///             first.
+    ///
+    /// @param[in] defaults Preference domain containing the saved source data.
+    /// @param[in] now Clock used for retention or local-day calculations.
+    ///
+    /// @return     ([Entry]) Unexpired history entries ordered newest first.
+    /// @throws     Saved history cannot be decoded.
     static func load(from defaults: UserDefaults = .standard, now: Date = .now) throws -> [Entry]
     {
         guard let data = defaults.data(forKey: key) else { return [] }
@@ -310,6 +331,16 @@ enum DayListHistoryStore
             .sorted { $0.timestamp == $1.timestamp ? $0.id.uuidString > $1.id.uuidString : $0.timestamp > $1.timestamp }
     }
 
+    /// @fcn        DayListHistoryStore.entries
+    /// @brief      Filter retained history by owner and optional List and day identifiers.
+    ///
+    /// @param[in] ownerID Stable collection or Week owner identifier.
+    /// @param[in] listID Owner-local List identifier.
+    /// @param[in] dayKey Optional local-date key narrowing the history scope.
+    /// @param[in] defaults Preference domain containing the saved source data.
+    ///
+    /// @return     ([Entry]) History entries matching the requested scope.
+    /// @throws     Saved history cannot be decoded.
     static func entries(ownerID: UUID, listID: Int? = nil, dayKey: String? = nil,
                         defaults: UserDefaults = .standard) throws -> [Entry]
     {
@@ -320,19 +351,40 @@ enum DayListHistoryStore
         }
     }
 
+    /// @fcn        DayListHistoryStore.retainedFiles
+    /// @brief      Collect original media names still needed by unrestored deletion records.
+    ///
+    /// @param[in] defaults Preference domain containing the saved source data.
+    /// @param[in] now Clock used for retention or local-day calculations.
+    ///
+    /// @return     (Set<String>) Original filenames required by retained, unrestored deletions.
+    /// @throws     Saved history cannot be decoded.
     static func retainedFiles(from defaults: UserDefaults = .standard, now: Date = .now) throws -> Set<String>
     {
         Set(try load(from: defaults, now: now).filter { $0.restoredAt == nil }
             .flatMap { ($0.deletedCard?.attachments ?? []).flatMap(\.storedFileNames) })
     }
 
-    /// Encode activity before either preferences value is written; no events for initial imports.
-    /// Group nearby text checkpoints without hiding completion, media, move, or archive events.
+    /// @fcn        DayListHistoryStore.isTextOnlyChange
+    /// @brief      Identify writing-only edits that can share a history checkpoint.
+    ///
+    /// @param[in] old Previous content snapshot.
+    /// @param[in] new Updated content snapshot.
+    ///
+    /// @return     (Bool) True only when the changes are eligible writing edits.
     static func isTextOnlyChange(from old: KanbanCard, to new: KanbanCard) -> Bool
     {
         new.hasOnlyWritingChanges(from: old)
     }
 
+    /// @fcn        DayListHistoryStore.append
+    /// @brief      Append an event or coalesce nearby writing updates for the same item identity.
+    ///
+    /// @param[in] entry History or recovery entry being processed.
+    /// @param[in,out] entries History entries to update.
+    /// @param[in] coalescingText Whether nearby writing-only updates may share an event.
+    ///
+    /// @return     (Void) No return value.
     private static func append(_ entry: Entry, to entries: inout [Entry], coalescingText: Bool)
     {
         let latest = entries.indices.filter
@@ -354,6 +406,17 @@ enum DayListHistoryStore
         else { entries.append(incoming) }
     }
 
+    /// @fcn        DayListHistoryStore.recording
+    /// @brief      Encode dated-List activity and recovery snapshots from the previous and current
+    ///             calendar.
+    ///
+    /// @param[in] old Previous content snapshot.
+    /// @param[in] new Updated content snapshot.
+    /// @param[in] defaults Preference domain containing the saved source data.
+    /// @param[in] now Clock used for retention or local-day calculations.
+    ///
+    /// @return     (Data) Encoded history including the newly observed calendar events.
+    /// @throws     Saved history decoding or updated history encoding fails.
     static func recording(from old: PlanningCalendarDocument?, to new: PlanningCalendarDocument,
                           defaults: UserDefaults = .standard, now: Date = .now) throws -> Data
     {
@@ -368,10 +431,25 @@ enum DayListHistoryStore
                 guard let previous = before.collection.lists.first(where: { $0.id == listID }),
                       let current = week.collection.lists.first(where: { $0.id == listID })
                 else { continue }
+                /// @fcn        DayListHistoryStore.matches
+                /// @brief      Compare Card IDs and creation timestamps within the current owner.
+                ///
+                /// @param[in] lhs First Card identity to compare.
+                /// @param[in] rhs Second Card identity to compare.
+                ///
+                /// @return     (Bool) True when both ID and creation timestamp match.
                 func matches(_ lhs: KanbanCard, _ rhs: KanbanCard) -> Bool
                 {
                     lhs.id == rhs.id && lhs.createdAt == rhs.createdAt
                 }
+                /// @fcn        DayListHistoryStore.event
+                /// @brief      Build a history entry using the current owner, List, item identity,
+                ///             and action.
+                ///
+                /// @param[in] card Complete Card or Note record.
+                /// @param[in] action Action attributed to the event or requested by UIKit.
+                ///
+                /// @return     (Entry) New activity entry qualified by the current owner and List.
                 func event(_ card: KanbanCard, action: String) -> Entry
                 {
                     Entry(ownerID: week.id, dayKey: dayKey, listID: listID, cardID: card.id,
@@ -451,15 +529,40 @@ enum DayListHistoryStore
         return try JSONEncoder().encode(entries)
     }
 
-    /// Undated Lists use their stable List identity instead of a fabricated calendar day.
+    /// @fcn        DayListHistoryStore.recordingLists
+    /// @brief      Encode personal-collection history while distinguishing owner changes from
+    ///             deletion.
+    ///
+    /// @param[in] old Previous content snapshot.
+    /// @param[in] new Updated content snapshot.
+    /// @param[in] defaults Preference domain containing the saved source data.
+    /// @param[in] now Clock used for retention or local-day calculations.
+    ///
+    /// @return     (Data) Encoded history including the newly observed personal-collection events.
+    /// @throws     Saved history decoding or updated history encoding fails.
     static func recordingLists(from old: [PersonalCollection]?, to new: [PersonalCollection],
                                defaults: UserDefaults = .standard, now: Date = .now) throws -> Data
     {
         var entries = try load(from: defaults, now: now)
+        /// @fcn        DayListHistoryStore.matches
+        /// @brief      Compare Card IDs and creation timestamps within the current owner.
+        ///
+        /// @param[in] a First Card identity to compare.
+        /// @param[in] b Second Card identity to compare.
+        ///
+        /// @return     (Bool) True when both ID and creation timestamp match.
         func matches(_ a: KanbanCard, _ b: KanbanCard) -> Bool
         {
             a.id == b.id && a.createdAt == b.createdAt
         }
+        /// @fcn        DayListHistoryStore.appearedElsewhere
+        /// @brief      Detect a newly appearing counterpart in another collection for move
+        ///             classification.
+        ///
+        /// @param[in] card Complete Card or Note record.
+        /// @param[in] ownerID Source owner to exclude while looking for a new counterpart.
+        ///
+        /// @return     (Bool) True when another collection gained a matching counterpart.
         func appearedElsewhere(_ card: KanbanCard, outside ownerID: UUID) -> Bool
         {
             new.filter { $0.id != ownerID }.contains
@@ -474,6 +577,14 @@ enum DayListHistoryStore
                 }
             }
         }
+        /// @fcn        DayListHistoryStore.disappearedElsewhere
+        /// @brief      Detect a removed counterpart in another collection for move classification.
+        ///
+        /// @param[in] card Complete Card or Note record.
+        /// @param[in] ownerID Destination owner to exclude while looking for the previous
+        ///                    counterpart.
+        ///
+        /// @return     (Bool) True when another collection lost a matching counterpart.
         func disappearedElsewhere(_ card: KanbanCard, outside ownerID: UUID) -> Bool
         {
             (old ?? []).filter { $0.id != ownerID }.contains
@@ -495,6 +606,14 @@ enum DayListHistoryStore
             let newCards = owner.lists.flatMap(\.allCards)
             for list in owner.lists
             {
+                /// @fcn        DayListHistoryStore.event
+                /// @brief      Build a history entry using the current owner, List, item identity,
+                ///             and action.
+                ///
+                /// @param[in] card Complete Card or Note record.
+                /// @param[in] action Action attributed to the event or requested by UIKit.
+                ///
+                /// @return     (Entry) New activity entry qualified by the current owner and List.
                 func event(_ card: KanbanCard, _ action: String) -> Entry
                 {
                     Entry(ownerID: owner.id, dayKey: "list:\(list.id)", listID: list.id,
@@ -578,7 +697,8 @@ enum DayListHistoryStore
 
 }
 
-/// Selects the visible workspace owner; an explicit older Week never falls back to today.
+/// @section Purpose
+///     Selects the visible workspace owner; an explicit older Week never falls back to today.
 struct WorkspaceHistoryScope: Identifiable
 {
     var id: UUID { ownerID }
@@ -586,6 +706,16 @@ struct WorkspaceHistoryScope: Identifiable
     let title: String
     let listTitles: [Int: String]
 
+    /// @fcn        WorkspaceHistoryScope.resolve
+    /// @brief      Resolve the explicit personal owner or Week without substituting the current
+    ///             Week.
+    ///
+    /// @param[in] collectionID Explicit collection or Week identifier, when present.
+    /// @param[in] weekKey Explicit Week key, when present.
+    /// @param[in] document Planning calendar containing the saved Weeks.
+    /// @param[in] library Current personal collections.
+    ///
+    /// @return     (Self?) Selected owner scope, or nil if unavailable.
     static func resolve(collectionID: UUID?, weekKey: String?,
                         document: PlanningCalendarDocument?,
                         library: [PersonalCollection]) -> Self?
@@ -625,6 +755,8 @@ struct WorkspaceHistoryScope: Identifiable
     }
 }
 
+/// @section Purpose
+///     Present scoped activity and checked deletion recovery for a Day, List, Board, or Week.
 struct DayListHistorySheet: View
 {
     let ownerID: UUID
@@ -727,6 +859,13 @@ struct DayListHistorySheet: View
         }
     }
 
+    /// @fcn        DayListHistorySheet.restore
+    /// @brief      Validate history scope and retained media before submitting a checked
+    ///             restoration.
+    ///
+    /// @param[in] entry History or recovery entry being processed.
+    ///
+    /// @return     (Bool) True only when the checked restoration is accepted.
     private func restore(_ entry: DayListHistoryStore.Entry) -> Bool
     {
         guard entry.ownerID == ownerID, listID == nil || entry.listID == listID,
@@ -759,6 +898,11 @@ struct DayListHistorySheet: View
         return false
     }
 
+    /// @fcn        DayListHistorySheet.reload
+    /// @brief      Refresh scoped history while retaining unreadable saved bytes and showing an
+    ///             error.
+    ///
+    /// @return     (Void) No return value.
     private func reload()
     {
         do

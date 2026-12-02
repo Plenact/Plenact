@@ -448,7 +448,9 @@ enum TodayFocusPresentation
 }
 
 
-/// Individual visual direction follows the authored catalog order, keeping the daily cycle intact.
+/// @section Purpose
+///     Individual visual direction follows the authored catalog order, keeping the daily cycle
+///     intact.
 struct TodaySloganArtwork
 {
     let symbol: String
@@ -476,6 +478,13 @@ struct TodaySloganArtwork
         "heart.circle.fill", "moon.stars.fill"
     ]
 
+    /// @fcn        TodaySloganArtwork.forSlogan
+    /// @brief      Select artwork, typography, color, and melody eligibility from the slogan's
+    ///             catalog position.
+    ///
+    /// @param[in] slogan Slogan text from the authored catalog.
+    ///
+    /// @return     (Self) Catalog-directed artwork and optional melody configuration.
     static func forSlogan(_ slogan: String) -> Self
     {
         let index = TodaySloganCatalog.slogans.firstIndex(of: slogan) ?? 0
@@ -489,6 +498,9 @@ struct TodaySloganArtwork
     }
 }
 
+/// @section Purpose
+///     Present one slogan with its artwork, typography, accessibility behavior, and optional
+///     melody.
 struct TodaySloganSheet: View
 {
     let slogan: String
@@ -584,6 +596,10 @@ struct TodaySloganSheet: View
         .onDisappear { melody.stop() }
     }
 
+    /// @fcn        TodaySloganSheet.updateSound
+    /// @brief      Play eligible slogan audio only while sound is enabled and the scene is active.
+    ///
+    /// @return     (Void) No return value.
     private func updateSound()
     {
         if artwork.melody && soundEnabled && scenePhase == .active
@@ -594,12 +610,18 @@ struct TodaySloganSheet: View
     }
 }
 
-/// A brief original bell phrase, generated locally without downloads or bundled media.
+/// @section Purpose
+///     A brief original bell phrase, generated locally without downloads or bundled media.
 @MainActor
 final class TodaySloganMelody: ObservableObject
 {
     private var player: AVAudioPlayer?
 
+    /// @fcn        TodaySloganMelody.play
+    /// @brief      Start the quiet ambient bell phrase without interrupting other audio or the
+    ///             silent switch.
+    ///
+    /// @return     (Void) No return value.
     func play()
     {
         guard player == nil else { return }
@@ -617,12 +639,20 @@ final class TodaySloganMelody: ObservableObject
         catch { player = nil }
     }
 
+    /// @fcn        TodaySloganMelody.stop
+    /// @brief      Stop the slogan melody and release its player.
+    ///
+    /// @return     (Void) No return value.
     func stop()
     {
         player?.stop()
         player = nil
     }
 
+    /// @fcn        TodaySloganMelody.phrase
+    /// @brief      Synthesize the original six-second mono bell phrase as PCM WAVE data.
+    ///
+    /// @return     (Data) Six-second mono PCM audio encoded as a WAVE file.
     static func phrase() -> Data
     {
         let rate = 22_050
@@ -647,6 +677,13 @@ final class TodaySloganMelody: ObservableObject
             withUnsafeBytes(of: &sample) { samples.append(contentsOf: $0) }
         }
         var data = Data()
+        /// @fcn        TodaySloganMelody.word
+        /// @brief      Append a fixed-width little-endian integer to the WAVE header.
+        ///
+        /// @param[in] value Unsigned integer to encode into the WAVE header.
+        /// @param[in] bytes Number of little-endian bytes to append.
+        ///
+        /// @return     (Void) No return value.
         func word(_ value: UInt32, bytes: Int)
         {
             for n in 0..<bytes { data.append(UInt8((value >> (n * 8)) & 255)) }

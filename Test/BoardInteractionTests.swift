@@ -1613,6 +1613,13 @@ extension PlenactBoardDocumentTests
 
             // Lazy Boards may mount an empty neighboring List before the populated one.
             // Resolve the collection through an actual Card marker, rather than hierarchy order.
+            /// @fcn        PlenactBoardDocumentTests.firstMarker
+            /// @brief      Find the first native row-swipe marker in the hosted view hierarchy.
+            ///
+            /// @param[in] view Root native view to inspect or use for gesture coordinates.
+            ///
+            /// @return     (BoardCardSwipeZone.Marker?) First swipe marker in the view tree, or nil
+            ///             if none is attached.
             func firstMarker(in view: UIView) -> BoardCardSwipeZone.Marker?
             {
                 if let marker = view as? BoardCardSwipeZone.Marker { return marker }
@@ -2608,8 +2615,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover slogan presentation, past-day confirmation, and native Board swipe behavior.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        PlenactBoardDocumentTests.testSloganArtworkCoversCatalogAndMelodyDecodes
+    /// @brief      Verify every slogan has valid artwork and the generated bell phrase decodes as
+    ///             expected.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testSloganArtworkCoversCatalogAndMelodyDecodes() throws
     {
@@ -2627,8 +2642,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover slogan presentation, past-day confirmation, and native Board swipe behavior.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testPastDayLanguageUsesLocalDayAndNeverAssumesTaskCompletion
+    /// @brief      Verify past-day wording uses the local calendar without assuming unfinished
+    ///             tasks are complete.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testPastDayLanguageUsesLocalDayAndNeverAssumesTaskCompletion() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2657,8 +2680,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover slogan presentation, past-day confirmation, and native Board swipe behavior.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testPastDayCompletionConfirmationUsesListDayAndOnlyNewCompletions
+    /// @brief      Verify confirmation is required only for newly completing an item on a previous
+    ///             local day.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testPastDayCompletionConfirmationUsesListDayAndOnlyNewCompletions() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2684,8 +2715,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover slogan presentation, past-day confirmation, and native Board swipe behavior.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testWeekPastDayConfirmationResolvesOwnerAndDoesNotToggleNewerCompletion
+    /// @brief      Verify Week confirmation respects List identity and never reverses a newer
+    ///             completion.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testWeekPastDayConfirmationResolvesOwnerAndDoesNotToggleNewerCompletion() throws
     {
         let day = try XCTUnwrap(PlanningDate.date("2026-11-28"))
@@ -2713,8 +2752,14 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover slogan presentation, past-day confirmation, and native Board swipe behavior.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testBoardSwipeCleanupWaitsForSettlingAndPreservesDestinationIdentity
+    /// @brief      Verify swipe cleanup waits for settling and resets only the departed List.
+    ///
+    /// @return     (Void) No return value.
     func testBoardSwipeCleanupWaitsForSettlingAndPreservesDestinationIdentity()
     {
         var cleanup = BoardSwipeDismissalState()
@@ -2734,6 +2779,11 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(cleanup.generation(for: 1), 1)
     }
 
+    /// @fcn        testBoardSwipeCleanupRetainsRapidNavigationAndReturnRequests
+    /// @brief      Verify pending swipe cleanup survives rapid navigation and return to an earlier
+    ///             List.
+    ///
+    /// @return     (Void) No return value.
     func testBoardSwipeCleanupRetainsRapidNavigationAndReturnRequests()
     {
         var cleanup = BoardSwipeDismissalState()
@@ -2754,8 +2804,15 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover slogan presentation, past-day confirmation, and native Board swipe behavior.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        PlenactBoardDocumentTests.testOrdinaryBoardPagingNeverRebuildsCardCollections
+    /// @brief      Verify ordinary paging leaves native Card collection identities intact until
+    ///             swipe cleanup is needed.
+    ///
+    /// @return     (Void) No return value.
     func testOrdinaryBoardPagingNeverRebuildsCardCollections()
     {
         var cleanup = BoardSwipeDismissalState()
@@ -2778,6 +2835,8 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Supply deterministic native row-pan direction and location for swipe-gate tests.
 @MainActor
 private final class SimulatedBoardRowPan: UIPanGestureRecognizer
 {
@@ -2787,8 +2846,26 @@ private final class SimulatedBoardRowPan: UIPanGestureRecognizer
         get { .began }
         set {}
     }
+    /// @fcn        SimulatedBoardRowPan.velocity
+    /// @brief      Supply the fixture's configured pan velocity.
+    ///
+    /// @param[in] view Root native view to inspect or use for gesture coordinates.
+    ///
+    /// @return     (CGPoint) Configured simulated pan direction.
     override func velocity(in view: UIView?) -> CGPoint { direction }
+    /// @fcn        SimulatedBoardRowPan.translation
+    /// @brief      Supply zero translation for the fixture's began-state pan.
+    ///
+    /// @param[in] view Root native view to inspect or use for gesture coordinates.
+    ///
+    /// @return     (CGPoint) Zero translation for the began-state fixture.
     override func translation(in view: UIView?) -> CGPoint { .zero }
+    /// @fcn        SimulatedBoardRowPan.location
+    /// @brief      Report the center of the supplied marker as the simulated pan location.
+    ///
+    /// @param[in] view Root native view to inspect or use for gesture coordinates.
+    ///
+    /// @return     (CGPoint) Center point of the supplied view.
     override func location(in view: UIView?) -> CGPoint
     {
         CGPoint(x: view?.bounds.midX ?? 0, y: view?.bounds.midY ?? 0)

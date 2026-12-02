@@ -147,6 +147,8 @@ struct GentleCollectionPreview: View
     @State private var opacity:       Double  = 1                               /* Surface opacity           */
     @State private var visible                = false                           /* Current visibility state  */
 
+    /// @section Purpose
+    ///     Identify the text, travel distance, and activity state of a scrolling preview loop.
     private struct Loop: Hashable
     {
         let text:     String            /* Text being processed              */

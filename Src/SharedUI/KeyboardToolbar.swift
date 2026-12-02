@@ -11,6 +11,8 @@ import UIKit
 import UniformTypeIdentifiers
 
 
+/// @section Purpose
+///     Manage item-toolbar visibility, idle dismissal, and the explicit keep-visible override.
 @Observable
 final class ItemToolbarVisibility
 {
@@ -57,6 +59,8 @@ final class ItemToolbarVisibility
 }
 
 
+/// @section Purpose
+///     Track the currently active item toolbars and their Card or Note presentation.
 struct WorkspaceItemToolbars
 {
     private var entries: [(toolbar: ItemToolbarVisibility, presentation: ItemPresentation)] = []
@@ -96,11 +100,15 @@ struct WorkspaceItemToolbars
 }
 
 
+/// @section Purpose
+///     Supply the callback that registers item-toolbar visibility with the workspace.
 private struct WorkspaceItemToolbarVisibilityKey: EnvironmentKey
 {
     static let defaultValue: (ItemToolbarVisibility, ItemPresentation?) -> Void = { _, _ in }
 }
 
+/// @section Purpose
+///     Expose registration of item-toolbar visibility to the root workspace.
 extension EnvironmentValues
 {
     var workspaceItemToolbarVisibility: (ItemToolbarVisibility, ItemPresentation?) -> Void
@@ -111,6 +119,8 @@ extension EnvironmentValues
 }
 
 
+/// @section Purpose
+///     Let the user reveal a hidden item toolbar with accessible, motion-aware feedback.
 struct ItemToolbarRevealButton: View
 {
     let toolbar: ItemToolbarVisibility
@@ -140,6 +150,8 @@ struct ItemToolbarRevealButton: View
 }
 
 
+/// @section Purpose
+///     Install the workspace item-toolbar registration modifier on a view.
 extension View
 {
     /// @fcn        View.keepItemToolbarVisibleOnTouch(_:)
@@ -196,11 +208,15 @@ extension EnvironmentValues
 }
 
 
+/// @section Purpose
+///     Carry the workspace bottom bar's upper background inset through the view environment.
 private struct WorkspaceBottomBarTopInsetKey: EnvironmentKey
 {
     static let defaultValue: CGFloat = 0
 }
 
+/// @section Purpose
+///     Expose the workspace bottom bar's top background inset to child layouts.
 extension EnvironmentValues
 {
     var workspaceBottomBarTopInset: CGFloat

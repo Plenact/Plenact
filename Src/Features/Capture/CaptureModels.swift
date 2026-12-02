@@ -302,7 +302,7 @@ struct QuickCaptureSchedule: Equatable
             return true
         }
 
-        return includesTime ? stop >= start : calendar.startOfDay(for: stop) >= calendar.startOfDay(for: start)
+        return includesTime ? stop > start : calendar.startOfDay(for: stop) >= calendar.startOfDay(for: start)
     }
 
 

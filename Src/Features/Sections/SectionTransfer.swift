@@ -287,18 +287,7 @@ enum SectionTransfer
             var result =        /* Accumulated output value */
                 card.replacingLocation(id: mapping[card.id]!, listTitle: snapshot[to].lists[toList].title)
 
-            if delta != 0
-            {
-                if let value = result.startDate, result.startDateKind != .time
-                {
-                    result.startDate = calendar.date(byAdding: .day, value: delta, to: value)
-                }
-
-                if let value = result.dueDate, result.dueDateKind != .time
-                {
-                    result.dueDate = calendar.date(byAdding: .day, value: delta, to: value)
-                }
-            }
+            result = CardScheduleRules.shifting(result, byDays: delta, calendar: calendar)
 
             result.checklists = result.checklists.map
             {

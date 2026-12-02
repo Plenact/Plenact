@@ -874,7 +874,10 @@ struct TodayFocusSection: View
             CardDateEditorSheet(
                 title: editsStartDate ? "Start date" : "Due date",
                 date: editsStartDate ? card.startDate : card.dueDate,
-                kind: editsStartDate ? card.startDateKind : card.dueDateKind
+                kind: editsStartDate ? card.startDateKind : card.dueDateKind,
+                oppositeDate: editsStartDate ? card.dueDate : card.startDate,
+                oppositeKind: editsStartDate ? card.dueDateKind : card.startDateKind,
+                isStart: editsStartDate
             )
             {
                 value, kind in
@@ -1242,6 +1245,7 @@ enum TodayFocusDateUpdate
             current.dueDateKind = edited.dueDate == nil ? .date : edited.dueDateKind
         }
 
+        guard CardScheduleRules.isValid(current) else { return false }
         lists[owner].cards[index] = current
 
         return true

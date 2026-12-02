@@ -1871,3 +1871,56 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(selected().isEmpty)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testScheduleEditingRejectsEqualAndReversedTimesButAllowsSameDayDates() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 2)))
+        let start = day.addingTimeInterval(9 * 3600)
+        let finish = start.addingTimeInterval(90 * 60)
+        for kind in [CardDateKind.time, .dateAndTime]
+        {
+            XCTAssertTrue(CardScheduleRules.isValid(start: start, startKind: kind,
+                finish: finish, finishKind: kind, calendar: calendar))
+            XCTAssertFalse(CardScheduleRules.isValid(start: start, startKind: kind,
+                finish: start, finishKind: kind, calendar: calendar))
+            XCTAssertFalse(CardScheduleRules.isValid(start: finish, startKind: kind,
+                finish: start, finishKind: kind, calendar: calendar))
+        }
+        XCTAssertTrue(CardScheduleRules.isValid(start: start, startKind: .date,
+            finish: day, finishKind: .date, calendar: calendar))
+        XCTAssertTrue(CardScheduleRules.isValid(start: nil, startKind: .dateAndTime,
+            finish: finish, finishKind: .dateAndTime, calendar: calendar))
+        XCTAssertTrue(CardScheduleRules.isValid(start: start, startKind: .dateAndTime,
+            finish: day.addingTimeInterval(25 * 3600), finishKind: .dateAndTime, calendar: calendar))
+        XCTAssertFalse(QuickCaptureSchedule(start: start, stop: start, includesTime: true)
+            .isValid(calendar: calendar))
+        XCTAssertTrue(QuickCaptureSchedule(start: start, stop: start).isValid(calendar: calendar))
+    }
+
+    func testExplicitDateShiftPreservesTimedDurationAcrossDaylightSaving() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let start = try XCTUnwrap(calendar.date(from:
+            DateComponents(year: 2026, month: 3, day: 7, hour: 1, minute: 30)))
+        let original = KanbanCard(id: 99, word: "Timed Note", listTitle: "Saturday",
+            startDate: start, dueDate: start.addingTimeInterval(2 * 3600),
+            presentation: .note, startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
+        let shifted = CardScheduleRules.shifting(original, byDays: 1, calendar: calendar)
+        XCTAssertEqual(try XCTUnwrap(shifted.dueDate).timeIntervalSince(
+            try XCTUnwrap(shifted.startDate)), 2 * 3600)
+        XCTAssertEqual(calendar.component(.hour, from: try XCTUnwrap(shifted.startDate)), 1)
+        XCTAssertEqual(calendar.component(.hour, from: try XCTUnwrap(shifted.dueDate)), 4)
+        XCTAssertEqual(original.dueDate, start.addingTimeInterval(2 * 3600))
+        XCTAssertEqual(CardScheduleRules.shifting(original, byDays: 0), original)
+        var timeOnly = original
+        timeOnly.startDateKind = .time
+        timeOnly.dueDateKind = .time
+        XCTAssertEqual(CardScheduleRules.shifting(timeOnly, byDays: 1, calendar: calendar), timeOnly)
+    }
+}

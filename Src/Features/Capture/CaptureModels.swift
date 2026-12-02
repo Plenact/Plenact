@@ -645,3 +645,33 @@ enum WeekToolbarDateContext
         return day
     }
 }
+
+
+/// Keeps personal collection identities separate from owner-local day List IDs.
+enum SchedulingCaptureDestination
+{
+    enum Selection: Hashable
+    {
+        case list(Int)
+        case personal(UUID)
+    }
+
+    static func choices(in library: [PersonalCollection]) -> [PersonalCollection]
+    {
+        let titles = ["On the Table", "In the Queue", "Scheduled"]
+        let available = PersonalListNoteDraft.destinations(in: library)
+        return titles.flatMap { title in available.filter { $0.title == title } }
+    }
+
+    static func add(_ capture: QuickCaptureSubmission, to ownerID: UUID,
+        library: [PersonalCollection], calendar: Calendar) throws -> PersonalCollection
+    {
+        guard var owner = choices(in: library).first(where: { $0.id == ownerID }) else
+        { throw CocoaError(.validationMissingMandatoryProperty) }
+        try owner.addNote(title: capture.title, body: capture.body,
+            presentation: capture.presentation, subtitle: capture.subtitle,
+            attachments: capture.attachments, actions: capture.actions, schedule: capture.schedule,
+            calendar: calendar, origin: capture.origin)
+        return owner
+    }
+}

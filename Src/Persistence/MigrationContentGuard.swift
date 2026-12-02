@@ -19,7 +19,7 @@ enum MigrationContentGuard
             "members",
             "labelIDs",
             "startDate",
-            "location",
+            "location", "locationOptions",
             "dueDate",
             "createdAt",
             "descriptionOverride",

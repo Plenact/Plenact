@@ -392,6 +392,7 @@ struct CardDetailView: View
     @State var showsAppearanceCover = false                                             /* Appearance Cover visibility                                  */
     @State var subtitleText:       String                                               /* Editable card subtitle displayed in the detail header        */
     @State var startDate:          Date?                                                /* Optional start date for the selected card                    */
+    @State var locationOptions: [String]
     @State var location:           String?                                              /* Editable optional place name or address                      */
     @State var dueDate:            Date?                                                /* Optional due date for the selected card                      */
     @State var descriptionText:    String                                               /* Editable description shown on this card                      */
@@ -538,6 +539,7 @@ struct CardDetailView: View
         _subtitleText = State(initialValue: card.subtitle)      /* Initialize the editable subtitle from the card */
         _startDate = State(initialValue: card.startDate)        /* Initialize the start date from the card state  */
         _location = State(initialValue: card.location)
+        _locationOptions = State(initialValue: card.locationOptions ?? [])
         _dueDate = State(initialValue: card.dueDate)                                    /* Initialize the due date from the card state    */
         _sectionLayout = State(initialValue: card.sectionLayout ?? CardSectionLayout())
         _showsDueDateInList = State(initialValue: card.showsDueDateInList)
@@ -746,6 +748,8 @@ struct CardDetailView: View
         updated.startDate = startDate
         updated.dueDate = dueDate
         updated.location = CardLocation.normalized(location)
+        let choices = CardLocationChoices.values(active: location, alternatives: locationOptions)
+        updated.locationOptions = choices.count > 1 ? choices : nil
         updated.showsDueDateInList = showsDueDateInList
         updated.startDateKind = startDateKind
         updated.dueDateKind = dueDateKind
@@ -1956,17 +1960,20 @@ struct CardDetailView: View
                 switch sheet
                 {
                 case .location:
-                    CardLocationEditorSheet(location: location)
+                    CardLocationOptionsSheet(location: location, options: locationOptions)
                     {
-                        value in
+                        value, options in
 
+                        let previousOptions = locationOptions
                         let previous = location         /* Previous value for comparison */
 
                         location = CardLocation.normalized(value)
+                        locationOptions = options
 
                         guard syncCardState() else
                         {
                             location = previous
+                            locationOptions = previousOptions
 
                             return false
                         }

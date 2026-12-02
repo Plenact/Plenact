@@ -185,34 +185,11 @@ struct KanbanCardView: View
     ///
     private func cardUpdated(title: String, subtitle: String?, description: String?) -> KanbanCard
     {
-        KanbanCard(
-            id: card.id,
-            word: title,
-            listTitle: card.listTitle,
-            isDivider: card.isDivider,
-            isTitleChecked: card.isTitleChecked,
-            startDate: card.startDate,
-            dueDate: card.dueDate,
-            checklists: card.checklists,
-            comments: card.comments,
-            members: card.members,
-            labelIDs: card.labelIDs,
-            attachments: card.attachments,
-            coverAttachmentID: card.coverAttachmentID,
-            dismissedActivityIDs: card.dismissedActivityIDs,
-            descriptionOverride: description,
-            subtitleOverride: subtitle,
-            presentation: card.presentation,
-            createdAt: card.createdAt,
-            appearance: card.appearance,
-            listDisplayFormat: card.listDisplayFormat,
-            sectionLayout: card.sectionLayout,
-            showsDueDateInList: card.showsDueDateInList,
-            startDateKind: card.startDateKind,
-            dueDateKind: card.dueDateKind,
-            reactions: card.reactions,
-            showsReactionsInPreviews: card.showsReactionsInPreviews
-        )
+        var updated = card
+        updated.word = title
+        updated.subtitleOverride = subtitle
+        updated.descriptionOverride = description
+        return updated
     }
 
 

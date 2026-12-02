@@ -824,7 +824,8 @@ struct KanbanListView: View
                     {
                         if !hidesPanelHeader
                         {
-                            BoardCardSwipeZone(enabled: editMode != .active)
+                            BoardCardSwipeZone(onRowSwipe: rowSwipeObserved,
+                                               enabled: editMode != .active)
                         }
                     }
                     .modifier(
@@ -897,8 +898,8 @@ struct KanbanListView: View
         .background(.clear)
         .frame(height: cardCollectionHeight)
         .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)"))
-        // Native swipe presentation survives isEditing = false. Recreate only the row
-        // collection on list navigation; the viewport probe restores its saved offset.
+        // Native swipe presentation survives isEditing = false. Only departed Lists receive
+        // a reset after Board scrolling settles; the incoming List keeps its native identity.
         .id(swipeDismissalGeneration)
         .modifier(RevealCreatedContent(lists: [list]))
         .onPreferenceChange(BoardCardHeightPreferenceKey.self)
@@ -914,7 +915,9 @@ struct KanbanListView: View
                 })
             if updated != measuredCardHeights
             {
-                measuredCardHeights = updated
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { measuredCardHeights = updated }
             }
         }
 
@@ -935,6 +938,7 @@ struct KanbanListView: View
     /// @post       Content edits delegate to the parent; tint/watch and edit mode remain local.
     ///             Ending the hold resets drag through the parent callback
     ///
+    @Environment(\.boardRowSwipeObserved) private var rowSwipeObserved
     @Environment(\.boardSwipeDismissalGeneration) private var swipeDismissalGeneration
 
     var body: some View         /* Kanban List layout             */

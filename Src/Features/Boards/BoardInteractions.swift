@@ -108,6 +108,27 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
 {
     let markers =                                               /* Native lifecycle probe views */
         NSHashTable<BoardCardSwipeZone.Marker>.weakObjects()
+    private let observedRowPans = NSHashTable<UIPanGestureRecognizer>.weakObjects()
+
+    /// Observe native row-action intent without replacing its delegate or gesture behavior.
+    @objc func observeNativeRowPan(_ pan: UIPanGestureRecognizer)
+    {
+        guard pan.state == .began || pan.state == .ended else { return }
+        let movement = pan.state == .began ? pan.velocity(in: pan.view) : pan.translation(in: pan.view)
+        guard movement.x < 0, abs(movement.x) > abs(movement.y) else { return }
+        for marker in markers.allObjects where marker.isEnabled && marker.window != nil
+        {
+            let point = pan.location(in: marker)
+            let translation = pan.translation(in: marker)
+            let start = CGPoint(x: point.x - translation.x, y: point.y - translation.y)
+            if marker.bounds.contains(start)
+            {
+                marker.onRowSwipe()
+                break
+            }
+        }
+    }
+
     weak var board: UIScrollView?                               /* Board state under review     */
 
 
@@ -186,13 +207,14 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
     ///
     /// @param[in]  marker  Card preview's geometry marker
     ///
-    /// @return     (Void) registers geometry without changing native gesture delegates
+    /// @return     (Bool) whether registration found a ready horizontal Board ancestor
     ///
-    static func install(marker: BoardCardSwipeZone.Marker)
+    @discardableResult
+    static func install(marker: BoardCardSwipeZone.Marker) -> Bool
     {
         guard marker.window != nil else
         {
-            return
+            return false
         }
 
         var ancestor = marker.superview         /* Current ancestor in traversal */
@@ -212,7 +234,7 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
 
         guard let list else
         {
-            return
+            return false
         }
 
         ancestor = list.superview
@@ -251,14 +273,21 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
                 && gesture !== list.panGestureRecognizer && gesture !== gate
                 {
                     gesture.require(toFail: gate)
+                    if let pan = gesture as? UIPanGestureRecognizer,
+                       !gate.observedRowPans.contains(pan)
+                    {
+                        pan.addTarget(gate, action: #selector(observeNativeRowPan(_:)))
+                        gate.observedRowPans.add(pan)
+                    }
                 }
 
                 BoardListSwipePriority.install(for: list)
-                return
+                return true
             }
 
             ancestor = view.superview
         }
+        return false
     }
 }
 
@@ -272,6 +301,7 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
 ///
 struct BoardCardSwipeZone: UIViewRepresentable
 {
+    var onRowSwipe: () -> Void = {}
     var enabled = true          /* Feature availability flag */
 
 
@@ -284,6 +314,8 @@ struct BoardCardSwipeZone: UIViewRepresentable
     ///
     final class Marker: UIView
     {
+        var onRowSwipe: () -> Void = {}
+        private var registrationTask: Task<Void, Never>?
         var isEnabled = true    /* Enabled state */
 
 
@@ -297,12 +329,21 @@ struct BoardCardSwipeZone: UIViewRepresentable
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
-            DispatchQueue.main.async
-            {
-                [weak self] in
-                if let self
+            registerWhenReady()
+        }
+
+        func registerWhenReady()
+        {
+            registrationTask?.cancel()
+            guard window != nil else { return }
+            registrationTask = Task { [weak self] in
+                for _ in 0 ..< 16
                 {
-                    BoardCardSwipeGate.install(marker: self)
+                    await Task.yield()
+                    guard !Task.isCancelled, let self, self.window != nil else { return }
+                    if BoardCardSwipeGate.install(marker: self) { return }
+                    do { try await Task.sleep(for: .milliseconds(25)) }
+                    catch { return }
                 }
             }
         }
@@ -324,6 +365,7 @@ struct BoardCardSwipeZone: UIViewRepresentable
 
         marker.isUserInteractionEnabled = false
         marker.isEnabled = enabled
+        marker.onRowSwipe = onRowSwipe
 
         return marker
     }
@@ -342,15 +384,9 @@ struct BoardCardSwipeZone: UIViewRepresentable
     func updateUIView(_ marker: Marker, context: Context)
     {
         marker.isEnabled = enabled
+        marker.onRowSwipe = onRowSwipe
 
-        DispatchQueue.main.async
-        {
-            [weak marker] in
-            if let marker
-            {
-                BoardCardSwipeGate.install(marker: marker)
-            }
-        }
+        marker.registerWhenReady()
     }
 }
 
@@ -1571,5 +1607,51 @@ extension EnvironmentValues
     {
         get { self[BoardSwipeDismissalGenerationKey.self] }
         set { self[BoardSwipeDismissalGenerationKey.self] = newValue }
+    }
+}
+
+
+/// Retains swipe cleanup requests without changing the destination List's native identity.
+struct BoardSwipeDismissalState
+{
+    private(set) var generations: [Int: Int] = [:]
+    private(set) var pending: Set<Int> = []
+    private(set) var potentiallyExposed: Set<Int> = []
+
+    mutating func exposed(_ listID: Int) { potentiallyExposed.insert(listID) }
+
+    func generation(for listID: Int) -> Int { generations[listID, default: 0] }
+
+    mutating func left(_ listID: Int?, for destination: Int)
+    {
+        guard let listID, listID != destination,
+              potentiallyExposed.contains(listID) else { return }
+        pending.insert(listID)
+    }
+
+    mutating func settle(isScrolling: Bool)
+    {
+        guard !isScrolling else { return }
+        for listID in pending
+        {
+            generations[listID, default: 0] &+= 1
+            potentiallyExposed.remove(listID)
+        }
+        pending.removeAll()
+    }
+}
+
+
+private struct BoardRowSwipeObservedKey: EnvironmentKey
+{
+    static let defaultValue: () -> Void = {}
+}
+
+extension EnvironmentValues
+{
+    var boardRowSwipeObserved: () -> Void
+    {
+        get { self[BoardRowSwipeObservedKey.self] }
+        set { self[BoardRowSwipeObservedKey.self] = newValue }
     }
 }

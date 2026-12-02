@@ -708,14 +708,24 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         /// Observe movement without replacing the native scroll delegate (including iOS 17).
         private func observeScrollMotion()
         {
-            guard onScrollMotion != nil, let scroll,
+            guard onScrollMotion != nil, scrollMotionTask == nil, let scroll,
                   scroll.isDragging || scroll.isDecelerating else { return }
-            scrollMotionTask?.cancel()
+            // One observer per motion session, rather than canceling/recreating one every frame.
             scrollMotionTask = Task { [weak self] in
                 guard let self, !Task.isCancelled else { return }
                 self.onScrollMotion?(true)
-                do { try await Task.sleep(for: .milliseconds(150)) }
+                do
+                {
+                    try await Task.sleep(for: .milliseconds(150))
+                    while let scroll = self.scroll,
+                          scroll.isTracking || scroll.isDragging || scroll.isDecelerating
+                    {
+                        try await Task.sleep(for: .milliseconds(16))
+                    }
+                }
                 catch { return }
+                guard !Task.isCancelled else { return }
+                self.scrollMotionTask = nil
                 self.onScrollMotion?(false)
             }
         }

@@ -18,6 +18,34 @@ import SwiftUI
 @MainActor
 enum DailyReviewTransaction
 {
+    enum SaveFailure: String, LocalizedError
+    {
+        case pendingRecovery, prepareRecovery, restoreContent, finishRecovery
+        case saveChanges, finishSave
+
+        var errorDescription: String?
+        {
+            switch self
+            {
+            case .pendingRecovery:
+                """
+                A previous save needs recovery before this change can be saved. \
+                [save: pending-recovery]
+                """
+            case .prepareRecovery:
+                "The recovery copy could not be saved. [save: prepare-recovery]"
+            case .restoreContent:
+                "The previous content could not be restored to storage. [save: restore-content]"
+            case .finishRecovery:
+                "Recovery could not be finalized. [save: finish-recovery]"
+            case .saveChanges:
+                "The changes could not be committed to storage. [save: commit-changes]"
+            case .finishSave:
+                "The save could not be finalized. [save: finish-save]"
+            }
+        }
+    }
+
     static let key  = "Plenact.DailyReviewTransaction.v1"       /* Lookup or persistence key   */
     static let keys = [                                         /* Keys used by this operation */
         PlanningCalendarStore.key, "Plenact.Board.v1", "Plenact.PersonalCollections.v1",
@@ -36,21 +64,21 @@ enum DailyReviewTransaction
     /// @param[in]  additionalKeys  Additional explicitly allowed preference keys to include in the recovery journal
     ///
     /// @return     (Data) encoded recovery journal capturing the allowed preference keys and their prior values
-    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies
+    /// @throws     SaveFailure identifies the failed save stage. Errors from throwing dependencies
     ///             propagate unless handled within this operation
     ///
     static func begin(in defaults: UserDefaults = .standard, additionalKeys: [String] = []) throws -> Data
     {
         guard defaults.object(forKey: key) == nil else
         {
-            throw CocoaError(.fileWriteUnknown)
+            throw SaveFailure.pendingRecovery
         }
 
         var previous: [String: Any] = [:]       /* Previous value for comparison */
 
         guard Set(additionalKeys).isSubset(of: ["Plenact.LibraryImportant.v1", PlanningRoutineStore.key]) else
         {
-            throw CocoaError(.fileWriteUnknown)
+            throw SaveFailure.prepareRecovery
         }
 
         let capturedKeys = Array(Set(keys + additionalKeys))    /* Captured keys */
@@ -66,7 +94,7 @@ enum DailyReviewTransaction
         defaults.set(data, forKey: key)
         guard defaults.synchronize(), defaults.data(forKey: key) == data else
         {
-            throw CocoaError(.fileWriteUnknown)
+            throw SaveFailure.prepareRecovery
         }
 
         return data
@@ -125,14 +153,14 @@ enum DailyReviewTransaction
 
         guard defaults.synchronize() else
         {
-            throw CocoaError(.fileWriteUnknown)
+            throw SaveFailure.restoreContent
         }
 
         defaults.removeObject(forKey: key)
         guard defaults.synchronize() else
         {
             defaults.set(data, forKey: key);
-            throw CocoaError(.fileWriteUnknown)
+            throw SaveFailure.finishRecovery
         }
     }
 
@@ -148,7 +176,7 @@ enum DailyReviewTransaction
     /// @param[in]  action          Throwing transaction body whose result is returned after a successful commit
     ///
     /// @return     (T) value returned by the successfully completed transaction action
-    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies
+    /// @throws     SaveFailure identifies the failed save stage. Errors from throwing dependencies
     ///             propagate unless handled within this operation
     ///
     static func perform<T>(
@@ -166,13 +194,13 @@ enum DailyReviewTransaction
 
             guard defaults.synchronize() else
             {
-                throw CocoaError(.fileWriteUnknown)
+                throw SaveFailure.saveChanges
             }
 
             defaults.removeObject(forKey: key)
             guard defaults.synchronize() else
             {
-                throw CocoaError(.fileWriteUnknown)
+                throw SaveFailure.finishSave
             }
 
             return result

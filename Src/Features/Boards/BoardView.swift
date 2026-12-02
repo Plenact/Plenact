@@ -335,7 +335,8 @@ struct ContentView: View
         boardZoomScale * (draggedListID != nil && !reducesMotion ? (isPanoramic ? 0.94 : 0.72) : 1)
     }
 
-    @State private var swipeDismissalGeneration = 0
+    @State private var swipeDismissal = BoardSwipeDismissalState()
+    @State private var isBoardScrolling = false
     @State private var swipeUndo = ListSwipeUndo()
     @Environment(\.accessibilityReduceMotion) private var reduceSwipeMotion
 
@@ -996,6 +997,10 @@ struct ContentView: View
                                                     )
                                                     .environment(\.cardMovementSource, personalCollectionID)
                                                     .environment(\.boardViewportMemory, viewportMemory)
+                                                    .environment(\.boardSwipeDismissalGeneration,
+                                                        swipeDismissal.generation(for: list.id))
+                                                    .environment(\.boardRowSwipeObserved,
+                                                        { swipeDismissal.exposed(list.id) })
                                                     .scaleEffect(
                                                         layoutListScale
                                                         * (draggedListID == list.id && !reducesMotion ? 1.04 : 1),
@@ -1072,10 +1077,10 @@ struct ContentView: View
                                         .scrollTargetLayout()
                                         .background(
                                             BoardViewportScrollProbe(
-                                                memory: viewportMemory, key: "horizontal", horizontal: true))
+                                                memory: viewportMemory, key: "horizontal", horizontal: true,
+                                                onScrollMotion: { isBoardScrolling = $0 }))
                                     }
 
-                                    .environment(\.boardSwipeDismissalGeneration, swipeDismissalGeneration)
                                     .contentMargins(.horizontal, horizontalInset, for: .scrollContent)
                                     .scrollTargetBehavior(BoardZoomScrollBehavior(panoramic: usesFreeBoardScrolling))
                                     .scrollPosition(
@@ -1140,7 +1145,7 @@ struct ContentView: View
                                             return
                                         }
 
-                                        swipeDismissalGeneration &+= 1
+                                        swipeDismissal.left(lastReportedVisibleListID, for: listID)
                                         lastReportedVisibleListID = listID
 
                                         onListViewed(listID)
@@ -1498,6 +1503,19 @@ struct ContentView: View
                 viewportMemory.state.presentation = value.rawValue;
 
                 viewportMemory.scheduleSave()
+            }
+            .onChange(of: isBoardScrolling)
+            {
+                _, scrolling in
+                swipeDismissal.settle(isScrolling: scrolling)
+            }
+            .task(id: lastReportedVisibleListID)
+            {
+                // Programmatic jumps may not enter native dragging/deceleration.
+                do { try await Task.sleep(for: .milliseconds(200)) }
+                catch { return }
+                guard !Task.isCancelled else { return }
+                swipeDismissal.settle(isScrolling: isBoardScrolling)
             }
             .onChange(of: visibleListID)
             {

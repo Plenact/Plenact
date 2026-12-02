@@ -1611,7 +1611,32 @@ extension PlenactBoardDocumentTests
             window.makeKeyAndVisible()
             try await Task.sleep(for: .milliseconds(350))
 
-            let list = try XCTUnwrap(collections(in: host.view).first)          /* Synthetic list fixture */
+            // Lazy Boards may mount an empty neighboring List before the populated one.
+            // Resolve the collection through an actual Card marker, rather than hierarchy order.
+            func firstMarker(in view: UIView) -> BoardCardSwipeZone.Marker?
+            {
+                if let marker = view as? BoardCardSwipeZone.Marker { return marker }
+                return view.subviews.lazy.compactMap { firstMarker(in: $0) }.first
+            }
+            var cardMarker: BoardCardSwipeZone.Marker?
+            for _ in 0 ..< 20
+            {
+                cardMarker = firstMarker(in: host.view)
+                if cardMarker != nil { break }
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            var ancestorOfCard = try XCTUnwrap(cardMarker).superview
+            while ancestorOfCard != nil && !(ancestorOfCard is UICollectionView)
+            {
+                ancestorOfCard = ancestorOfCard?.superview
+            }
+            let list = try XCTUnwrap(ancestorOfCard as? UICollectionView)
+            for _ in 0 ..< 20
+            {
+                if list.gestureRecognizers?.contains(where: { $0 is BoardCardSwipeGate }) == true
+                { break }
+                try await Task.sleep(for: .milliseconds(25))
+            }
 
             XCTAssertGreaterThan(BoardListSwipePriority.install(for: list), 0)
 
@@ -1626,6 +1651,18 @@ extension PlenactBoardDocumentTests
                 {
                     $0.bounds.width > 0
                 })
+            var observedSwipes = 0
+            for marker in gate.markers.allObjects { marker.onRowSwipe = { observedSwipes += 1 } }
+            let rowPan = SimulatedBoardRowPan()
+            rowPan.direction = CGPoint(x: 200, y: 0)
+            gate.observeNativeRowPan(rowPan)
+            rowPan.direction = CGPoint(x: 0, y: 200)
+            gate.observeNativeRowPan(rowPan)
+            XCTAssertEqual(observedSwipes, 0, "Rightward and vertical motion must not queue cleanup")
+            rowPan.direction = CGPoint(x: -200, y: 0)
+            gate.observeNativeRowPan(rowPan)
+            XCTAssertEqual(observedSwipes, 1, "A native leftward row pan reports its owning List")
+
             XCTAssertFalse(gate.cancelsTouchesInView)
             XCTAssertTrue(list.isScrollEnabled)
             XCTAssertTrue(list.panGestureRecognizer.isEnabled)
@@ -2672,5 +2709,88 @@ extension PlenactBoardDocumentTests
         lists.removeAll { $0.id == 10 }
         PastDayCompletion.complete(request, in: &lists, representedDay: day)
         XCTAssertFalse(lists[0].cards[0].isTitleChecked)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testBoardSwipeCleanupWaitsForSettlingAndPreservesDestinationIdentity()
+    {
+        var cleanup = BoardSwipeDismissalState()
+        cleanup.left(nil, for: 1)
+        cleanup.settle(isScrolling: false)
+        XCTAssertTrue(cleanup.generations.isEmpty)
+        cleanup.exposed(1)
+        cleanup.left(1, for: 2)
+        cleanup.settle(isScrolling: true)
+        XCTAssertEqual(cleanup.generation(for: 1), 0)
+        XCTAssertEqual(cleanup.generation(for: 2), 0)
+        cleanup.settle(isScrolling: false)
+        XCTAssertEqual(cleanup.generation(for: 1), 1)
+        XCTAssertEqual(cleanup.generation(for: 2), 0)
+        XCTAssertTrue(cleanup.pending.isEmpty)
+        cleanup.settle(isScrolling: false)
+        XCTAssertEqual(cleanup.generation(for: 1), 1)
+    }
+
+    func testBoardSwipeCleanupRetainsRapidNavigationAndReturnRequests()
+    {
+        var cleanup = BoardSwipeDismissalState()
+        cleanup.exposed(1)
+        cleanup.left(1, for: 2)
+        cleanup.exposed(2)
+        cleanup.left(2, for: 3)
+        cleanup.exposed(3)
+        cleanup.left(3, for: 1)
+        cleanup.settle(isScrolling: true)
+        XCTAssertTrue(cleanup.generations.isEmpty)
+        cleanup.settle(isScrolling: false)
+        XCTAssertEqual(cleanup.generations, [1: 1, 2: 1, 3: 1])
+        XCTAssertEqual(cleanup.generation(for: 4), 0)
+        cleanup.left(1, for: 1)
+        XCTAssertTrue(cleanup.pending.isEmpty)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testOrdinaryBoardPagingNeverRebuildsCardCollections()
+    {
+        var cleanup = BoardSwipeDismissalState()
+        for id in 1 ... 6
+        {
+            cleanup.left(id, for: id + 1)
+            cleanup.settle(isScrolling: false)
+        }
+        XCTAssertTrue(cleanup.generations.isEmpty)
+        XCTAssertTrue(cleanup.pending.isEmpty)
+        cleanup.exposed(2)
+        cleanup.left(2, for: 3)
+        cleanup.settle(isScrolling: false)
+        XCTAssertEqual(cleanup.generations, [2: 1])
+        XCTAssertTrue(cleanup.potentiallyExposed.isEmpty)
+        cleanup.left(2, for: 3)
+        cleanup.settle(isScrolling: false)
+        XCTAssertEqual(cleanup.generation(for: 2), 1)
+    }
+}
+
+
+@MainActor
+private final class SimulatedBoardRowPan: UIPanGestureRecognizer
+{
+    var direction = CGPoint.zero
+    override var state: UIGestureRecognizer.State
+    {
+        get { .began }
+        set {}
+    }
+    override func velocity(in view: UIView?) -> CGPoint { direction }
+    override func translation(in view: UIView?) -> CGPoint { .zero }
+    override func location(in view: UIView?) -> CGPoint
+    {
+        CGPoint(x: view?.bounds.midX ?? 0, y: view?.bounds.midY ?? 0)
     }
 }

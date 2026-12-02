@@ -44,8 +44,12 @@ final class LocalBackupRestoreTests: XCTestCase
         calendar.timeZone = TimeZone(identifier: "America/Chicago")!
         calendar.firstWeekday = 2
 
-        let week     =                                                                                  /* Synthetic week fixture    */
+        var week     =                                                                                  /* Synthetic week fixture    */
             DatedPlanningWeek.make(for: Date(timeIntervalSince1970: 1792843200), calendar: calendar)
+        week.collection.lists[0].cards.append(KanbanCard(
+            id: 999, word: "Location backup fixture", listTitle: week.collection.lists[0].title,
+            location: "Cafe", locationOptions: ["Cafe", "Park"]
+        ))
         let document =                                                                                  /* Working calendar document */
             PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week])
 
@@ -128,6 +132,14 @@ final class LocalBackupRestoreTests: XCTestCase
             }
             XCTAssertEqual(defaults.data(forKey: "Plenact.Board.v1"), review.values[
                 "Plenact.Board.v1"] as? Data)
+            let restoredLists = try JSONDecoder().decode(
+                [KanbanList].self, from: XCTUnwrap(defaults.data(forKey: "Plenact.Board.v1"))
+            )
+            let restoredCard = try XCTUnwrap(restoredLists.flatMap(\.cards).first {
+                $0.word == "Location backup fixture"
+            })
+            XCTAssertEqual(restoredCard.location, "Cafe")
+            XCTAssertEqual(restoredCard.locationOptions, ["Cafe", "Park"])
             XCTAssertEqual(defaults.string(forKey: "destinationOnly"), "retained")
             XCTAssertFalse(FileManager.default.fileExists(atPath: oldMedia.path))
             XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("original.bin")), Data([7, 8, 9]))

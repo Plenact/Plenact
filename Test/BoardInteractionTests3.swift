@@ -2339,3 +2339,40 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testLocationAlternativesPersistMoveAndKeepLegacySingleLocation() throws
+    {
+        let choices = ["Cafe, Example Street", "Dunkin Donuts, Sample Ave", "Home, Sample Street"]
+        let card = KanbanCard(id: 77, word: "Routine", listTitle: "Monday",
+                              location: choices[0], locationOptions: choices)
+        let decoded = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertEqual(decoded.location, choices[0])
+        XCTAssertEqual(decoded.locationOptions, choices)
+        let moved = decoded.replacingLocation(id: 78, listTitle: "Tuesday")
+        XCTAssertEqual(moved.locationOptions, choices)
+        XCTAssertEqual(moved.location, choices[0])
+        let single = KanbanCard(id: 1, word: "One", listTitle: "Ideas", location: choices[0])
+        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(single))
+            as? [String: Any])
+        XCTAssertNil(raw["locationOptions"], "Single-place records keep their legacy storage shape")
+        XCTAssertEqual(CardLocationChoices.values(active: " Cafe ", alternatives: ["Cafe", " cafe ", " "]),
+                       ["Cafe"])
+    }
+
+    func testLocationAlternativeChangesCanBeUndoneTogether() throws
+    {
+        let original = KanbanCard(id: 77, word: "Routine", listTitle: "Monday", location: "Cafe")
+        var changed = original
+        changed.location = "Home"
+        changed.locationOptions = ["Cafe", "Home"]
+        changed = changed.recordingEdits(from: original)
+        let event = try XCTUnwrap(changed.editHistory?.last)
+        XCTAssertEqual(Set(event.undoableChanges.map(\.field)), ["location", "locationOptions"])
+        let restored = try event.undo(on: changed)
+        XCTAssertEqual(restored.location, original.location)
+        XCTAssertEqual(restored.locationOptions, original.locationOptions)
+    }
+}

@@ -964,6 +964,8 @@ extension CardDetailView
         startDateKind = restored.startDateKind
         dueDate = restored.dueDate
         dueDateKind = restored.dueDateKind
+        location = restored.location
+        locationOptions = restored.locationOptions ?? []
     }
 
 

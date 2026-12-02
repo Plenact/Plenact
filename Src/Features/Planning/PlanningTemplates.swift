@@ -364,7 +364,9 @@ struct PlanningRoutineLibrary: Codable, Equatable
                     todayFocusTitle: slot.title == "Morning Starbucks Pow-wow" ? ExampleCardLocations.morningFocusTitle : nil,
                     appearance: routineAppearance(for: slot.title),
                     showsDueDateInList: true, startDateKind: .dateAndTime,
-                    dueDateKind: .dateAndTime, location: ExampleCardLocations.location(for: slot.title))
+                    dueDateKind: .dateAndTime, location: ExampleCardLocations.location(for: slot.title),
+                    locationOptions: slot.title == "Morning Starbucks Pow-wow"
+                        ? ExampleCardLocations.morningLocationOptions : nil)
             }
         }
 
@@ -589,7 +591,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
                     template.collection = BuiltInCardSubtitles.collection(template.collection)
                     return template
                 },
-            defaultWeekID: jmrID, bundledRoutineRevision: 8)
+            defaultWeekID: jmrID, bundledRoutineRevision: 9)
     }()
 }
 
@@ -620,7 +622,7 @@ enum PlanningRoutineStore
     ///
     static func validate(_ value: PlanningRoutineLibrary) throws
     {
-        guard value.version == 1, (0 ... 8).contains(value.bundledRoutineRevision ?? 0),
+        guard value.version == 1, (0 ... 9).contains(value.bundledRoutineRevision ?? 0),
         Set(value.templates.map(\.id)).count == value.templates.count,
         value.defaultWeekID == nil
         || value.templates.contains(where:
@@ -842,6 +844,32 @@ enum PlanningRoutineStore
                 }
             }
             result.bundledRoutineRevision = 8
+        }
+
+        if (result.bundledRoutineRevision ?? 0) < 9
+        {
+            let seeds = PlanningRoutineLibrary.seeded.templates
+            for index in result.templates.indices
+            {
+                guard seeds.contains(where:
+                    { $0.id == result.templates[index].id && $0.name == result.templates[index].name })
+                else { continue }
+                for list in result.templates[index].collection.lists.indices
+                {
+                    for item in result.templates[index].collection.lists[list].cards.indices
+                    {
+                        var card = result.templates[index].collection.lists[list].cards[item]
+                        guard card.word == "Morning Starbucks Pow-wow", !card.isEditingLocked,
+                              card.locationOptions == nil,
+                              card.location == nil || card.location == ExampleCardLocations.starbucks
+                        else { continue }
+                        card.location = card.location ?? ExampleCardLocations.starbucks
+                        card.locationOptions = ExampleCardLocations.morningLocationOptions
+                        result.templates[index].collection.lists[list].cards[item] = card
+                    }
+                }
+            }
+            result.bundledRoutineRevision = 9
         }
 
         return result
@@ -1234,7 +1262,8 @@ enum PlanningTemplateApplication
                 listDisplayFormat: card.listDisplayFormat, sectionLayout: card.sectionLayout,
                 showsDueDateInList: card.showsDueDateInList,
                 startDateKind: card.startDateKind, dueDateKind: card.dueDateKind,
-                showsReactionsInPreviews: card.showsReactionsInPreviews, location: card.location)
+                showsReactionsInPreviews: card.showsReactionsInPreviews, location: card.location,
+                locationOptions: card.locationOptions)
 
             NewCardAppearanceDefaults.apply(to: &created, origin: .template(template.name))
             return created

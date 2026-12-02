@@ -333,3 +333,55 @@ extension AppRootView
         return true
     }
 }
+
+
+extension AppRootView
+{
+    var centerNewWeek: DatedPlanningWeek?
+    {
+        calendarDocument?.weeks.first(where: { $0.id == centerNewWeekID })
+    }
+
+    func centerNewDay(_ listID: Int) -> Date?
+    {
+        guard let week = centerNewWeek,
+              let key = week.dayListIDs.first(where: { $0.value == listID })?.key else { return nil }
+        return PlanningDate.date(key, calendar: calendarDocument?.calendar ?? .current)
+    }
+
+    func saveToolbarCapture(_ capture: QuickCaptureSubmission) -> Bool
+    {
+        guard let source = centerNewWeek else
+        {
+            guard centerNewWeekID == nil else { return false }
+            return addCard(to: capture.listID, title: capture.title, description: capture.body,
+                subtitle: capture.subtitle, presentation: capture.presentation, actions: capture.actions,
+                attachments: capture.attachments, schedule: capture.schedule,
+                checkedSave: true, origin: capture.origin)
+        }
+        guard let document = calendarDocument else { return false }
+        do
+        {
+            let result = try WeekToolbarCaptureCreation.make(capture, source: source,
+                selectedDay: centerNewScheduleDay, document: document)
+            guard savePlanningWeek(result.week) else { return false }
+            displayedPlanningWeek = result.week.startKey == document.currentWeekKey ? nil : result.week
+            displayedPlanningListID = result.listID
+            boardTargetListID = result.week.startKey == document.currentWeekKey ? result.listID : nil
+            boardTargetCardID = nil
+            weekRootRequest += 1
+            selectedDestination = .board
+            if let card = result.week.collection.lists.first(where: { $0.id == result.listID })?
+                .cards.last
+            {
+                CreatedContentReveal.shared.request(listID: result.listID, card: card)
+            }
+            return true
+        }
+        catch
+        {
+            DatabaseActivity.shared.report("Could not create this item. Your draft remains open.")
+            return false
+        }
+    }
+}

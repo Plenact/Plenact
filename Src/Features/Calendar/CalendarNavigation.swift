@@ -198,6 +198,7 @@ struct PlanningWeekRoute: Identifiable
 ///
 struct PlanningCalendarWeekView: View
 {
+    @Environment(\.weekToolbarListViewed) private var reportToolbarList
     @State var week:    DatedPlanningWeek                               /* Dated Week under consideration */
     let initialDayID:   Int?                                            /* Initial day ID                 */
     let initialCardID:  Int?                                            /* Initial card ID                */
@@ -245,6 +246,7 @@ struct PlanningCalendarWeekView: View
             lists: $week.collection.lists.activeLists, archivedLists: $week.collection.lists.archivedLists,
             boardTargetListID: $targetListID, boardTargetCardID: $targetCardID,
             savedCardIDs: $week.collection.savedCardIDs,
+            onListViewed: { if isWeekTab { reportToolbarList(week.id, $0) } },
             boardTitle: isWeekTab ? "Plenact" : (isCurrent ? "This Week" : "Week"),
             boardSubtitle: (isWeekTab ? "Week • " : "") + week.compactRangeTitle,
             allowsAddingLists: false, onClose: isWeekTab ? nil :

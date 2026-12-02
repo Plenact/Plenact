@@ -580,3 +580,68 @@ enum MultilineEntry
         }
     }
 }
+
+
+/// Prepares creation without publishing a new Week or changing the source before checked saving.
+enum WeekToolbarCaptureCreation
+{
+    struct Result
+    {
+        let week: DatedPlanningWeek
+        let listID: Int
+    }
+
+    static func make(_ capture: QuickCaptureSubmission, source: DatedPlanningWeek,
+                     selectedDay: Date?, document: PlanningCalendarDocument) throws -> Result
+    {
+        guard capture.schedule?.isValid(calendar: document.calendar) != false else
+        { throw CocoaError(.validationMissingMandatoryProperty) }
+        var week = source
+        var listID = capture.listID
+        if let selectedDay
+        {
+            week = try document.week(for: selectedDay)
+                ?? PlanningRoutineStore.newWeek(for: selectedDay, calendar: document.calendar)
+            listID = week.prepareDay(selectedDay)
+        }
+        guard let index = week.collection.lists.firstIndex(where:
+            { $0.id == listID && !$0.isArchived }) else
+        { throw CocoaError(.validationMissingMandatoryProperty) }
+        let maximum = week.collection.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        guard maximum < Int.max else { throw CocoaError(.validationMissingMandatoryProperty) }
+        var created = week.collection.lists[index].makeItems(startingAt: maximum + 1,
+            titles: capture.title, description: capture.body.isEmpty ? nil : capture.body,
+            subtitle: capture.subtitle, presentation: capture.presentation, actions: capture.actions,
+            origin: capture.origin)
+        guard !created.isEmpty else { throw CocoaError(.validationMissingMandatoryProperty) }
+        for position in created.indices { capture.schedule?.apply(to: &created[position], calendar: document.calendar) }
+        if !capture.attachments.isEmpty
+        {
+            created[0].attachments = capture.attachments
+            created[0].coverAttachmentID = capture.attachments.first(where: { $0.kind == .photo })?.id
+        }
+        week.collection.lists[index].cards.append(contentsOf: created)
+        DaySections.reveal(created[0].id, in: &week.collection.lists[index].cards)
+        return Result(week: week, listID: listID)
+    }
+}
+
+
+/// Day context for Week-toolbar drafts; never changes the entered schedule to match a List.
+enum WeekToolbarDateContext
+{
+    static func seed(on day: Date, now: Date = .now, calendar: Calendar = .current) -> Date
+    {
+        let clock = calendar.dateComponents([.hour, .minute], from: now)
+        return calendar.date(bySettingHour: clock.hour ?? 9, minute: (clock.minute ?? 0) / 5 * 5,
+                             second: 0, of: day) ?? day
+    }
+
+    static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date,
+                            calendar: Calendar = .current) -> Date?
+    {
+        guard let day = schedule.start ?? schedule.stop,
+              !calendar.isDate(day, inSameDayAs: sourceDay) else { return nil }
+        return day
+    }
+}

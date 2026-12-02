@@ -101,6 +101,10 @@ struct AppRootView: View
     @State var quickCreateRequest                         = 0                   /* Center-bar quick-create request                     */
     @State var showsCenterNewCardSheet                    = false               /* Destination picker for New outside Today            */
     @State var centerNewPresentation:    ItemPresentation = .card               /* Center new presentation                             */
+    @State var weekToolbarViewedOwnerID: UUID?
+    @State var weekToolbarViewedListID: Int?
+    @State var centerNewWeekID: UUID?
+    @State var centerNewScheduleDay: Date?
     @State var centerNewListID:          Int?                                   /* Center new list ID                                  */
     @State var toolbarCollectionRequest: PersonalCollectionKind?                /* Toolbar collection request                          */
     @State var showsToolbarTodayPlan = false                                    /* Toolbar Today Plan visibility                       */
@@ -688,7 +692,14 @@ struct AppRootView: View
                             boardTargetCardID: $boardTargetCardID,
                             boardRootRequest: weekRootRequest,
                             savedCardIDs: $savedCardIDs,
-                            onListViewed: rememberLastViewedList,
+                            onListViewed:
+                            {
+                                id in
+                                rememberLastViewedList(id)
+                                weekToolbarViewedOwnerID = calendarDocument?.weeks.first(
+                                    where: { $0.startKey == calendarDocument?.currentWeekKey })?.id
+                                weekToolbarViewedListID = id
+                            },
                             boardSubtitle: "This Week • "
                             + (calendarDocument?.weeks.first
                                 {
@@ -712,6 +723,8 @@ struct AppRootView: View
                     }
                 }
             }
+            .environment(\.weekToolbarListViewed,
+                { weekToolbarViewedOwnerID = $0; weekToolbarViewedListID = $1 })
             .environment(\.weekOpenVisibleDayRequest, weekOpenVisibleDayRequest)
             .environment(\.appReturnResetRequest, weekReturnResetRequest)
             .environment(\.appReturnTargetListID, weekReturnTargetListID)
@@ -917,7 +930,8 @@ struct AppRootView: View
         .sheet(isPresented: $showsCenterNewCardSheet)
         {
             QuickNoteComposer(
-                lists: $lists.activeLists,
+                lists: centerNewWeek.map { .constant($0.collection.lists.filter { !$0.isArchived }) }
+                    ?? $lists.activeLists,
                 initialListID: centerNewListID
                 ?? LastViewedListStore.resolve(
                     in: lists.filter
@@ -925,14 +939,11 @@ struct AppRootView: View
                         !$0.isArchived
                     }, fallback: PlanPreferencesStore.load().defaultListID),
                 initialPresentation: centerNewPresentation,
-                onSaveCapture:
-                {
-                    capture in
-                    addCard(
-                        to: capture.listID, title: capture.title, description: capture.body,
-                        subtitle: capture.subtitle, presentation: capture.presentation, actions: capture.actions,
-                        attachments: capture.attachments, schedule: capture.schedule, checkedSave: true, origin: capture.origin)
-                }
+                initialScheduleDate: centerNewListID.flatMap(centerNewDay),
+                creationCalendar: calendarDocument?.calendar ?? .current,
+                scheduleDayForList: centerNewWeekID == nil ? nil : centerNewDay,
+                onChooseScheduleDay: { centerNewScheduleDay = $0 },
+                onSaveCapture: saveToolbarCapture
             )
             {
                 listID, title, description, subtitle, presentation, actions in
@@ -1260,9 +1271,7 @@ struct AppRootView: View
                     }
                     else
                     {
-                        centerNewPresentation = .card
-                        centerNewListID = nil
-                        showsCenterNewCardSheet = true
+                        openToolbarItem(.card)
                     }
                 }
                 label:

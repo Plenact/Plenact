@@ -1361,3 +1361,62 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testWeekToolbarDatesSeedFocusedDayAndOnlyPromptForDifferentDay() throws
+    {
+        let calendar = Calendar.current
+        let tuesday = try XCTUnwrap(PlanningDate.date("2026-12-01", calendar: calendar))
+        let wednesday = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: tuesday))
+        let clock = wednesday.addingTimeInterval(10 * 3600 + 17 * 60)
+        let seed = WeekToolbarDateContext.seed(on: tuesday, now: clock, calendar: calendar)
+        XCTAssertTrue(calendar.isDate(seed, inSameDayAs: tuesday))
+        XCTAssertEqual(calendar.component(.minute, from: seed), 15)
+        XCTAssertNil(WeekToolbarDateContext.proposedDay(
+            schedule: QuickCaptureSchedule(start: seed, stop: nil), sourceDay: tuesday))
+        XCTAssertEqual(WeekToolbarDateContext.proposedDay(
+            schedule: QuickCaptureSchedule(start: nil, stop: wednesday), sourceDay: tuesday), wednesday)
+        XCTAssertEqual(WeekToolbarDateContext.proposedDay(
+            schedule: QuickCaptureSchedule(start: wednesday, stop: wednesday.addingTimeInterval(3600)),
+            sourceDay: tuesday), wednesday)
+        XCTAssertNil(WeekToolbarDateContext.proposedDay(
+            schedule: QuickCaptureSchedule(start: nil, stop: nil), sourceDay: tuesday))
+    }
+
+    @MainActor
+    func testWeekToolbarCaptureHonorsCurrentOrSelectedDayWithoutChangingSchedule() throws
+    {
+        let calendar = Calendar.current
+        let tuesday = try XCTUnwrap(PlanningDate.date("2026-12-01", calendar: calendar))
+        let wednesday = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: tuesday))
+        var source = DatedPlanningWeek.make(for: tuesday, lists: [], calendar: calendar)
+        let sourceID = source.prepareDay(tuesday)
+        let nextID = source.prepareDay(wednesday)
+        let document = PlanningCalendarDocument(currentWeekKey: source.startKey, weeks: [source])
+        let schedule = QuickCaptureSchedule(start: wednesday.addingTimeInterval(9 * 3600),
+            stop: wednesday.addingTimeInterval(10 * 3600), includesTime: true)
+        let capture = QuickCaptureSubmission(listID: sourceID, title: "Focused draft", body: "Keep body",
+            subtitle: "Subtitle", presentation: .note, actions: [], attachments: [], schedule: schedule)
+        let keep = try WeekToolbarCaptureCreation.make(capture, source: source,
+            selectedDay: nil, document: document)
+        XCTAssertEqual(keep.listID, sourceID)
+        XCTAssertEqual(keep.week.collection.lists.first(where: { $0.id == sourceID })?.cards.count, 1)
+        let changed = try WeekToolbarCaptureCreation.make(capture, source: source,
+            selectedDay: wednesday, document: document)
+        XCTAssertEqual(changed.listID, nextID)
+        let card = try XCTUnwrap(changed.week.collection.lists.first(where: { $0.id == nextID })?.cards.last)
+        XCTAssertEqual(card.startDate, schedule.start)
+        XCTAssertEqual(card.dueDate, schedule.stop)
+        XCTAssertEqual(card.presentation, .note)
+        XCTAssertTrue(source.collection.lists.allSatisfy { $0.cards.isEmpty })
+        XCTAssertEqual(document.weeks[0], source)
+        let nextWeek = try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: tuesday))
+        let future = try WeekToolbarCaptureCreation.make(capture, source: source,
+            selectedDay: nextWeek, document: document)
+        XCTAssertNotEqual(future.week.startKey, source.startKey)
+        XCTAssertEqual(future.week.list(on: nextWeek)?.cards.last?.word, capture.title)
+        XCTAssertEqual(document.weeks.count, 1, "Preparation must not persist a new Week")
+    }
+}

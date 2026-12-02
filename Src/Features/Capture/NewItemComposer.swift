@@ -28,6 +28,12 @@ struct QuickNoteComposer: View
     let onSave:         (Int, String, String, String, ItemPresentation?, [String]?) -> Void     /* Persist the edited value   */
     let template:       QuickCaptureTemplate?                                                   /* Reusable planning template */
     let captureAction:  TodayCaptureAction?                                                     /* Capture action             */
+    let scheduleDayForList: ((Int) -> Date?)?
+    let onChooseScheduleDay: ((Date?) -> Void)?
+    @State private var showsScheduleDestinationChoice = false
+    @State private var proposedScheduleDay: Date?
+    @State private var sourceScheduleDay: Date?
+    let creationCalendar: Calendar
     let draftKey:       String?                                                                 /* Draft key                  */
     @StateObject private var draftSaves = TextEditSaveScheduler()
     @State private var acceptsDraftEdits = true                                                 /* Accepts draft edits        */
@@ -115,12 +121,25 @@ struct QuickNoteComposer: View
         template:            QuickCaptureTemplate? = nil,
         captureAction:       TodayCaptureAction?   = nil,
         initialPresentation: ItemPresentation?     = nil,
+        initialScheduleDate: Date? = nil,
+        creationCalendar: Calendar = .current,
+        scheduleDayForList: ((Int) -> Date?)? = nil,
+        onChooseScheduleDay: ((Date?) -> Void)? = nil,
         onSaveCapture:       ((QuickCaptureSubmission)                                             -> Bool)? = nil,
         onSave:              @escaping (Int, String, String, String, ItemPresentation?, [String]?) -> Void
     )
     {
         _lists = lists
         self.draftKey = draftKey
+        self.creationCalendar = creationCalendar
+        self.scheduleDayForList = scheduleDayForList
+        self.onChooseScheduleDay = onChooseScheduleDay
+        if let day = initialScheduleDate
+        {
+            let seed = WeekToolbarDateContext.seed(on: day, calendar: creationCalendar)
+            _startDate = State(initialValue: seed)
+            _stopDate = State(initialValue: seed)
+        }
 
         let savedDraft = draftKey.map           /* Saved draft */
         {
@@ -167,6 +186,133 @@ struct QuickNoteComposer: View
     private var trimmedTitle: String                            /* Trimmed title                             */
     {                                                           /* Card title without surrounding whitespace */
         title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+
+    private func requestCreation()
+    {
+        if let selectedListID, let source = scheduleDayForList?(selectedListID),
+           let proposed = WeekToolbarDateContext.proposedDay(
+                schedule: schedule, sourceDay: source, calendar: creationCalendar)
+        {
+            sourceScheduleDay = source
+            proposedScheduleDay = proposed
+            showsScheduleDestinationChoice = true
+            return
+        }
+        onChooseScheduleDay?(nil)
+        commitCreation()
+    }
+
+    private func commitCreation()
+    {
+        guard let selectedListID,       /* Chosen Week destination identity */
+        lists.contains(where:
+            {
+                $0.id == selectedListID
+            })
+        else
+        {
+            return
+        }
+
+        let editedActions = actions.map         /* Edited actions */
+        {
+            $0.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        .filter
+        {
+            !$0.isEmpty
+        }
+
+        let originalBody =      /* Original body */
+        presentation == .note
+        ? description : description.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body =                                                                      /* Note or description text */
+        captureAction == .voice
+        ? voiceSaveOption.body(existing: originalBody, transcript: voice.transcript) : originalBody
+        let actionTitles: [String]? =                                                   /* Action titles */
+        template != nil || captureAction == .checklist || !editedActions.isEmpty
+        ? editedActions : nil
+
+        if let onSaveCapture
+        {
+            guard voiceReady, schedule.isValid(calendar: creationCalendar) else
+            {
+                return
+            }
+
+            do
+            {
+                let audio =     /* Audio attachment content */
+                captureAction == .voice && voiceSaveOption.savesAudio ? try voice.audioData() : nil
+
+                guard
+                try attachmentDraft.save(commit:
+                    {
+                        additional in
+                        try QuickCaptureMediaCommit.save(
+                            photos, audio: audio, drawings: drawings,
+                            commit:
+                            {
+                                attachments in
+                                onSaveCapture(
+                                    QuickCaptureSubmission(
+                                        listID: selectedListID, title: trimmedTitle, body: body,
+                                        subtitle: subtitle.trimmingCharacters(
+                                            in: .whitespacesAndNewlines), presentation: presentation,
+                                        actions: actionTitles, attachments: attachments + additional,
+                                        schedule: hasStartDate || hasStopDate ? schedule : nil,
+                                        origin: template.map { .template($0.title) } ?? .createdHere))
+                            })
+                    })
+                else
+                {
+                    mediaError =
+
+                            """
+                            This capture could not be saved. Your draft is still \
+                            open; check its List and try again.
+                            """
+                        ;
+
+                    return
+                }
+            }
+            catch
+            {
+                mediaError =
+
+                        """
+                        Your capture couldn't be saved. Your draft is still open; \
+                        please try again.
+                        """
+                    ;
+
+                return
+            }
+        }
+        else
+        {
+            guard attachmentDraft.entries.isEmpty else
+            {
+                mediaError =
+                    """
+                    This destination couldn't save attachments. Your draft is \
+                    still open.
+                    """
+                ;
+
+                return
+            }
+
+            onSave(
+                selectedListID, trimmedTitle, body,
+                subtitle.trimmingCharacters(in: .whitespacesAndNewlines), presentation, actionTitles)
+        }
+
+        finishDraft()
+        dismiss()
     }
 
 
@@ -286,7 +432,7 @@ struct QuickNoteComposer: View
                 """
             )
             .font(.caption).foregroundStyle(.secondary)
-            if !schedule.isValid()
+            if !schedule.isValid(calendar: creationCalendar)
             {
                 Text(includesDateTime ? "Stop must be after Start." : "Stop must be on or after Start.").foregroundStyle(.red)
             }
@@ -846,117 +992,11 @@ struct QuickNoteComposer: View
                 {
                     Button("Add")
                     {
-                        guard let selectedListID,       /* Chosen Week destination identity */
-                        lists.contains(where:
-                            {
-                                $0.id == selectedListID
-                            })
-                        else
-                        {
-                            return
-                        }
-
-                        let editedActions = actions.map         /* Edited actions */
-                        {
-                            $0.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                        }
-                        .filter
-                        {
-                            !$0.isEmpty
-                        }
-
-                        let originalBody =      /* Original body */
-                        presentation == .note
-                        ? description : description.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let body =                                                                      /* Note or description text */
-                        captureAction == .voice
-                        ? voiceSaveOption.body(existing: originalBody, transcript: voice.transcript) : originalBody
-                        let actionTitles: [String]? =                                                   /* Action titles */
-                        template != nil || captureAction == .checklist || !editedActions.isEmpty
-                        ? editedActions : nil
-
-                        if let onSaveCapture
-                        {
-                            guard voiceReady, schedule.isValid() else
-                            {
-                                return
-                            }
-
-                            do
-                            {
-                                let audio =     /* Audio attachment content */
-                                captureAction == .voice && voiceSaveOption.savesAudio ? try voice.audioData() : nil
-
-                                guard
-                                try attachmentDraft.save(commit:
-                                    {
-                                        additional in
-                                        try QuickCaptureMediaCommit.save(
-                                            photos, audio: audio, drawings: drawings,
-                                            commit:
-                                            {
-                                                attachments in
-                                                onSaveCapture(
-                                                    QuickCaptureSubmission(
-                                                        listID: selectedListID, title: trimmedTitle, body: body,
-                                                        subtitle: subtitle.trimmingCharacters(
-                                                            in: .whitespacesAndNewlines), presentation: presentation,
-                                                        actions: actionTitles, attachments: attachments + additional,
-                                                        schedule: hasStartDate || hasStopDate ? schedule : nil,
-                                                        origin: template.map { .template($0.title) } ?? .createdHere))
-                                            })
-                                    })
-                                else
-                                {
-                                    mediaError =
-
-                                            """
-                                            This capture could not be saved. Your draft is still \
-                                            open; check its List and try again.
-                                            """
-                                        ;
-
-                                    return
-                                }
-                            }
-                            catch
-                            {
-                                mediaError =
-
-                                        """
-                                        Your capture couldn't be saved. Your draft is still open; \
-                                        please try again.
-                                        """
-                                    ;
-
-                                return
-                            }
-                        }
-                        else
-                        {
-                            guard attachmentDraft.entries.isEmpty else
-                            {
-                                mediaError =
-                                    """
-                                    This destination couldn't save attachments. Your draft is \
-                                    still open.
-                                    """
-                                ;
-
-                                return
-                            }
-
-                            onSave(
-                                selectedListID, trimmedTitle, body,
-                                subtitle.trimmingCharacters(in: .whitespacesAndNewlines), presentation, actionTitles)
-                        }
-
-                        finishDraft()
-                        dismiss()
+                        requestCreation()
                     }
 
                     .disabled(
-                        importingPhotos || attachmentDraft.isImporting || !voiceReady || !schedule.isValid()
+                        importingPhotos || attachmentDraft.isImporting || !voiceReady || !schedule.isValid(calendar: creationCalendar)
                         || trimmedTitle.isEmpty || selectedListID == nil
                         || !lists.contains(where:
                             {
@@ -966,6 +1006,27 @@ struct QuickNoteComposer: View
             }
         }
 
+        .confirmationDialog("Where should this item go?",
+            isPresented: $showsScheduleDestinationChoice, titleVisibility: .visible)
+        {
+            if let source = sourceScheduleDay
+            {
+                Button("Keep on " + source.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                {
+                    onChooseScheduleDay?(nil)
+                    commitCreation()
+                }
+            }
+            if let proposed = proposedScheduleDay
+            {
+                Button("Add to " + proposed.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                {
+                    onChooseScheduleDay?(proposed)
+                    commitCreation()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .modifier(CreationAttachmentPresentation(draft: attachmentDraft))
         .modifier(CreationTitleAutofocus(
             focused: $titleFocused,

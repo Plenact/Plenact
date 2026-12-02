@@ -288,7 +288,7 @@ struct QuickNoteComposer: View
             .font(.caption).foregroundStyle(.secondary)
             if !schedule.isValid()
             {
-                Text("Stop must be on or after Start.").foregroundStyle(.red)
+                Text(includesDateTime ? "Stop must be after Start." : "Stop must be on or after Start.").foregroundStyle(.red)
             }
         }
     }

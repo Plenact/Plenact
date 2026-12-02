@@ -1984,7 +1984,10 @@ struct CardDetailView: View
                     CardDateEditorSheet(
                         title: field.title,
                         date: field == .start ? startDate : dueDate,
-                        kind: field == .start ? startDateKind : dueDateKind
+                        kind: field == .start ? startDateKind : dueDateKind,
+                        oppositeDate: field == .start ? dueDate : startDate,
+                        oppositeKind: field == .start ? dueDateKind : startDateKind,
+                        isStart: field == .start
                     )
                     {
                         value, kind in

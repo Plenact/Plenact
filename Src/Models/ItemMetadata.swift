@@ -565,3 +565,60 @@ struct CardScheduleBadge: Equatable
         title.isEmpty ? value : title + " · " + value
     }
 }
+
+
+/// Compares only the precision the user assigned; time-only values share a civil day.
+enum CardScheduleRules
+{
+    static func isValid(start: Date?, startKind: CardDateKind, finish: Date?,
+                        finishKind: CardDateKind, calendar: Calendar = .current) -> Bool
+    {
+        guard let start, let finish else { return true }
+        guard start.timeIntervalSinceReferenceDate.isFinite,
+              finish.timeIntervalSinceReferenceDate.isFinite else { return false }
+        let day = startKind.includesDate ? start : (finishKind.includesDate ? finish : start)
+        func anchored(_ value: Date, kind: CardDateKind) -> Date?
+        {
+            guard kind == .time else { return value }
+            let parts = calendar.dateComponents([.hour, .minute, .second], from: value)
+            return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0,
+                                 second: parts.second ?? 0, of: day)
+        }
+        guard let from = anchored(start, kind: startKind),
+              let to = anchored(finish, kind: finishKind) else { return false }
+        if !startKind.includesTime || !finishKind.includesTime
+        {
+            return calendar.startOfDay(for: to) >= calendar.startOfDay(for: from)
+        }
+        return to > from
+    }
+
+    static func isValid(_ card: KanbanCard, calendar: Calendar = .current) -> Bool
+    {
+        isValid(start: card.startDate, startKind: card.startDateKind, finish: card.dueDate,
+                finishKind: card.dueDateKind, calendar: calendar)
+    }
+
+    static func shifting(_ card: KanbanCard, byDays days: Int,
+                         calendar: Calendar = .current) -> KanbanCard
+    {
+        guard days != 0 else { return card }
+        var result = card
+        if let start = card.startDate, card.startDateKind.includesDate
+        {
+            result.startDate = calendar.date(byAdding: .day, value: days, to: start)
+        }
+        if let finish = card.dueDate, card.dueDateKind.includesDate
+        {
+            result.dueDate = calendar.date(byAdding: .day, value: days, to: finish)
+        }
+        // Move the entire timed block, including across daylight-saving transitions.
+        if card.startDateKind == .dateAndTime, card.dueDateKind == .dateAndTime,
+           let start = card.startDate, let finish = card.dueDate, finish > start,
+           let shiftedStart = result.startDate
+        {
+            result.dueDate = shiftedStart.addingTimeInterval(finish.timeIntervalSince(start))
+        }
+        return result
+    }
+}

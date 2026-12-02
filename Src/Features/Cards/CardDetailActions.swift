@@ -1335,7 +1335,8 @@ extension CardDetailView
             dueDateKind = value == nil ? .date : kind
         }
 
-        guard
+        guard CardScheduleRules.isValid(
+            start: startDate, startKind: startDateKind, finish: dueDate, finishKind: dueDateKind),
         syncCardState(clearStartDate: field == .start && value == nil, clearDueDate: field == .due && value == nil)
         else
         {

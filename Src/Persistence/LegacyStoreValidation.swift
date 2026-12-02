@@ -20,7 +20,8 @@ enum LegacyStoreValidation
         "Plenact.PlanningTemplates.v1", "Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1",
         "Plenact.PeriodicReviews.v1", "Plenact.ReviewRhythm.v1", "Plenact.Studio.Settings.v1",
         "Plenact.Studio.Artwork.v1", "Plenact.LibraryImportant.v1", "Plenact.WeekAppearance.v1",
-        "Plenact.TodayListShortcuts.v1", "Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1"
+        "Plenact.TodayListShortcuts.v1", "Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1",
+        "Plenact.DayListHistory.v1", "Plenact.NewCardLayout.v1"
     ]                                                                                                   /* Reviewed JSON-encoded source stores */
 
     static let nativeKeys: Set<String> = [                                                              /* Native keys */
@@ -28,7 +29,8 @@ enum LegacyStoreValidation
         "Plenact.BoardPresentation.v1", "Plenact.CardCovers.enabled", "Plenact.ActivityShowsCovers",
         "Plenact.ActivityRecentSquareCards", "Plenact.LibraryShowsCollectionPreviews",
         "Plenact.LibraryScrollsCollectionPreviews", "Plenact.LastViewedList.v1",
-        "Plenact.Welcome.lastDeparture.v1", "Plenact.ReviewRhythmDismissals.v1"
+        "Plenact.Welcome.lastDeparture.v1", "Plenact.ReviewRhythmDismissals.v1",
+        "today.slogan.soundEnabled", "com.plenact.tips.comingSoonOverflowSeen"
     ]                                                                           /* Reviewed property-list values */
 
     static let recoveryKeys: Set<String> = [                                    /* Recovery keys */
@@ -172,6 +174,8 @@ enum LegacyStoreValidation
 
             switch key
             {
+            case "Plenact.DayListHistory.v1": try decode([DayListHistoryStore.Entry].self, data)
+            case "Plenact.NewCardLayout.v1": try decode(CardSectionLayout.self, data)
             case "Plenact.Board.v1": try decode([KanbanList].self, data)
             case "Plenact.CalendarWeeks.v1": try decode(PlanningCalendarDocument.self, data)
             case "Plenact.PersonalCollections.v1": try decode([PersonalCollection].self, data)

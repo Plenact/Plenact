@@ -38,6 +38,46 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
+    func testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials() throws
+    {
+        try fixture { defaults, domain, root in
+            defaults.set(Data("[]".utf8), forKey: DayListHistoryStore.key)
+            defaults.set(false, forKey: "today.slogan.soundEnabled")
+            defaults.set("secret", forKey: "Plenact.authToken")
+            defaults.set("secret", forKey: "password")
+            let backup = try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain,
+                root: root)
+            let preferences = try XCTUnwrap(PropertyListSerialization.propertyList(
+                from: bytes("Preferences.plist", in: backup.files), format: nil) as? [String: Any])
+            XCTAssertEqual(preferences[DayListHistoryStore.key] as? Data, Data("[]".utf8))
+            XCTAssertEqual(preferences["today.slogan.soundEnabled"] as? Bool, false)
+            XCTAssertNil(preferences["Plenact.authToken"])
+            XCTAssertNil(preferences["password"])
+            XCTAssertEqual(defaults.string(forKey: "password"), "secret")
+        }
+    }
+
+    func testUserDataArchiveCreatesZIPAndReportsFailure() throws
+    {
+        try fixture { defaults, domain, root in
+            let backup = try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain,
+                root: root)
+            let source = root.appendingPathComponent("Plenact User Data")
+            try backup.files.write(to: source, options: .atomic, originalContentsURL: nil)
+            let output = root.appendingPathComponent("export.zip")
+            try UserDataExportArchive.create(directory: source, destination: output)
+            let archive = try Data(contentsOf: output)
+            XCTAssertEqual(Array(archive.prefix(4)), [0x50, 0x4b, 0x03, 0x04])
+            XCTAssertNotNil(archive.range(of: Data("Preferences.plist".utf8)))
+            XCTAssertNotNil(archive.range(of: Data("NativePreflight.json".utf8)))
+            let failed = root.appendingPathComponent("missing/export.zip")
+            XCTAssertThrowsError(try UserDataExportArchive.create(directory: source,
+                destination: failed))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: failed.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+        }
+    }
+
     /// @fcn LegacyWorkspaceExportTests.bytes
     /// @brief Resolve a known relative path inside an in-memory backup
     /// @param[in] path Expected backup entry

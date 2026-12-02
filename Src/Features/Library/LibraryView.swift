@@ -1341,8 +1341,8 @@ struct BoardListsView: View
         {
             Text(
                 """
-                Nothing urgent right now. Mark a Card or Note important, or give it a start or end \
-                date within the next seven days, to bring it here.
+                Nothing waiting for today. Give a Card or Note a start or finish date today to \
+                bring it here. When today's items are complete, undated Important items appear.
                 """
             )
             .font(.subheadline).foregroundStyle(.secondary)

@@ -735,8 +735,7 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems
     /// @brief      Verify that library Plate Ranks Urgency And Excludes Completed Archived And Undated Items
     /// @details    Exercises `PlanningDate.date`, `LibraryPlateSelection.items`, `selected.map`. Checks
-    ///             `XCTAssertEqual(selected.map(\.card.id), [3, 2, 1])`; `XCTAssertEqual(selected.map(\.rank), [0,
-    ///             1, 2, 3])`.
+    ///             Verifies today's items exclude future dates and suppress undated Important fallback.
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -812,11 +811,11 @@ extension PlenactBoardDocumentTests
         let selected =                                                                  /* Current selection                */
             LibraryPlateSelection.items(in: [collection], important: marked, now: now)
 
-        XCTAssertEqual(selected.map(\.card.id), [3, 2, 1])
-        XCTAssertEqual(selected.map(\.rank), [1, 2, 3])
+        XCTAssertEqual(selected.map(\.card.id), [3])
+        XCTAssertEqual(selected.map(\.rank), [1])
         collection.lists[0].cards.append(task(9, -2))
         XCTAssertEqual(
-            LibraryPlateSelection.items(in: [collection], important: marked, now: now).map(\.card.id), [3, 2, 1])
+            LibraryPlateSelection.items(in: [collection], important: marked, now: now).map(\.card.id), [3])
 
         collection.lists[0].isArchived = true
 
@@ -1698,7 +1697,8 @@ extension PlenactBoardDocumentTests
         library.lists[0].cards = (0..<7).map
         {
             id in
-            var note = KanbanCard(id: id, word: "Note \(id)", listTitle: "Personal notes")
+            var note = KanbanCard(id: id, word: "Note \(id)", listTitle: "Personal notes",
+                                  dueDate: now)
             note.presentation = .note
             note.isTitleChecked = false
             return note
@@ -1710,10 +1710,9 @@ extension PlenactBoardDocumentTests
         let results = LibraryPlateSelection.items(
             in: [week, library], important: important, now: now, limit: 10)
         XCTAssertEqual(results.count, 10)
-        XCTAssertEqual(results.filter { $0.collection.id == week.id }.count, 7)
-        XCTAssertEqual(results.filter { $0.card.presentation == .note }.count, 3)
+        XCTAssertTrue(results.contains { $0.card.presentation == .note })
         XCTAssertEqual(Set(results.map(\.id)).count, 10)
-        XCTAssertEqual(results.map(\.rank), [1, 1, 1, 1, 1, 1, 1, 3, 3, 3])
+        XCTAssertEqual(results.map(\.rank), Array(repeating: 1, count: 10))
         library.isArchived = true
         XCTAssertEqual(LibraryPlateSelection.items(
             in: [week, library], important: important, now: now, limit: 10).count, 7)
@@ -1830,5 +1829,45 @@ extension PlenactBoardDocumentTests
         card.dueDate = nil
         card.showsDueDateInList = true
         XCTAssertTrue(card.scheduleBadges(on: nil).isEmpty)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testComingSoonUsesUndatedImportantOnlyWhenTodayIsEmpty() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let today = try XCTUnwrap(calendar.date(from:
+            DateComponents(year: 2026, month: 12, day: 2)))
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: today))
+        var owner = PersonalCollection(title: "Plans", kind: .list)
+        func card(_ id: Int, start: Date? = nil, end: Date? = nil) -> KanbanCard
+        {
+            KanbanCard(id: id, word: "Item \(id)", listTitle: "Plans",
+                       startDate: start, dueDate: end, startDateKind: .dateAndTime,
+                       dueDateKind: .dateAndTime)
+        }
+        owner.lists[0].cards = [card(1, start: today), card(2),
+                              card(3, start: tomorrow), card(4, start: tomorrow, end: today),
+                              card(5, start: today.addingTimeInterval(-1)), card(6, start: tomorrow)]
+        let marked = [2, 3, 5].map { LibraryRecentItem(collectionID: owner.id, cardID: $0) }
+        func selected(_ limit: Int? = 10, now: Date? = nil) -> [Int]
+        {
+            LibraryPlateSelection.items(in: [owner], important: marked,
+                now: now ?? today.addingTimeInterval(12 * 3600), calendar: calendar, limit: limit)
+                .map(\.card.id)
+        }
+        XCTAssertEqual(Set(selected()), [1, 4])
+        XCTAssertEqual(selected(1).count, 1)
+        XCTAssertEqual(selected(0), [])
+        owner.lists[0].cards[0].isTitleChecked = true
+        XCTAssertEqual(selected(), [4], "Undated priorities must not fill spare slots")
+        owner.lists[0].cards[3].isTitleChecked = true
+        XCTAssertEqual(selected(), [2], "Future and past Important dates stay excluded")
+        XCTAssertEqual(Set(selected(now: tomorrow)), [3, 6], "Reevaluate at local midnight")
+        owner.lists[0].cards[1].isTitleChecked = true
+        XCTAssertTrue(selected().isEmpty)
     }
 }

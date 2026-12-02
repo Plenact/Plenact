@@ -1228,3 +1228,244 @@ struct LocalProfile: Identifiable, Hashable, Codable
         self.preferences = preferences
     }
 }
+
+
+/// @section Purpose
+///     Retain an uncommitted timed drop and build a conflict-checked rescheduling snapshot.
+struct DayDropReschedule: Identifiable
+{
+    let id = UUID()
+    let ownerID: UUID
+    let listID: Int
+    let day: Date
+    let original: KanbanCard
+    let sourceIDs: [Int]
+    let canonicalSourceIDs: [Int]
+    let proposedIDs: [Int]
+    let calendar: Calendar
+    let suggestedTime: Date?
+    let initialStart: Date
+    let initialFinish: Date
+
+    /// @fcn DayDropReschedule.init
+    /// @brief Capture only an unlocked timed drop displaced by the enabled chronological policy.
+    /// @return A pending draft, or nil for an ordinary, locked, untimed, or invalid drop.
+    init?(source: [KanbanCard], proposed: [KanbanCard], movedCardID: Int,
+          ownerID: UUID, listID: Int, day: Date, calendar: Calendar)
+    {
+        let ordered = DayListTimeOrder.cards(proposed, calendar: calendar)
+        guard Set(source.map(\.id)).count == source.count,
+              Set(source.map(\.id)) == Set(proposed.map(\.id)), source.count == proposed.count,
+              let card = source.first(where: { $0.id == movedCardID }),
+              !card.isEditingLocked, !card.isSectionDivider,
+              DayListTimeOrder.displacesTimedDrop(
+                proposed, ordered: ordered, movedCardID: movedCardID)
+        else { return nil }
+        self.ownerID = ownerID
+        self.listID = listID
+        self.day = calendar.startOfDay(for: day)
+        self.original = card
+        self.sourceIDs = source.map(\.id)
+        self.canonicalSourceIDs = DayListTimeOrder.cards(source, calendar: calendar).map(\.id)
+        self.proposedIDs = proposed.map(\.id)
+        self.calendar = calendar
+        let suggestion = Self.suggestion(in: proposed, movedCardID: movedCardID,
+                                         day: day, calendar: calendar)
+        suggestedTime = suggestion
+        let clock = DayListTimeOrder.time(for: card, on: day, calendar: calendar) ?? day
+        let start = suggestion ?? clock
+        if card.startDate != nil, card.startDateKind.includesTime
+        {
+            initialStart = start
+            if let duration = Self.duration(of: card, day: day, calendar: calendar)
+            {
+                initialFinish = start.addingTimeInterval(duration)
+            }
+            else { initialFinish = start.addingTimeInterval(3600) }
+        }
+        else
+        {
+            initialFinish = suggestion ?? clock
+            initialStart = initialFinish.addingTimeInterval(-3600)
+        }
+    }
+
+    /// @fcn DayDropReschedule.matches
+    /// @brief Compare Day identity using the planning calendar, not redraw-dependent timestamps.
+    /// @param[in] representedDay Date supplied by the current Day presentation.
+    /// @param[in] listID Owner-local List identity currently displayed.
+    /// @return True for the same local day and List, even when their clock components differ.
+    func matches(representedDay: Date?, listID: Int) -> Bool
+    {
+        guard let representedDay, listID == self.listID else { return false }
+        return calendar.isDate(representedDay, inSameDayAs: day)
+    }
+
+    /// @fcn DayDropReschedule.duration
+    /// @brief Compare mixed time-only endpoints on a shared day before preserving elapsed duration.
+    /// @return Positive timed duration, or nil when a full valid timed pair is unavailable.
+    private static func duration(
+        of card: KanbanCard, day: Date, calendar: Calendar
+    ) -> TimeInterval?
+    {
+        guard let start = card.startDate, let finish = card.dueDate,
+              card.startDateKind.includesTime, card.dueDateKind.includesTime else { return nil }
+        let commonDay = card.startDateKind.includesDate ? start
+            : (card.dueDateKind.includesDate ? finish : day)
+        let from = card.startDateKind == .time
+            ? anchor(start, on: commonDay, calendar: calendar) : start
+        let to = card.dueDateKind == .time
+            ? anchor(finish, on: commonDay, calendar: calendar) : finish
+        guard let from, let to, to > from else { return nil }
+        return to.timeIntervalSince(from)
+    }
+
+    /// @fcn DayDropReschedule.anchor
+    /// @brief Put a time-only endpoint on the shared civil day without retaining its storage date.
+    /// @return Anchored clock value, or nil if the calendar cannot construct it.
+    private static func anchor(_ value: Date, on day: Date, calendar: Calendar) -> Date?
+    {
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: value)
+        return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0,
+                             second: parts.second ?? 0, of: day)
+    }
+
+    /// @fcn DayDropReschedule.suggestion
+    /// @brief Suggest a five-minute time between neighboring timed items within the target section.
+    /// @return A same-day suggestion, or nil when the neighboring clocks do not permit one.
+    private static func suggestion(in proposed: [KanbanCard], movedCardID: Int,
+                                   day: Date, calendar: Calendar) -> Date?
+    {
+        guard let index = proposed.firstIndex(where: { $0.id == movedCardID }) else { return nil }
+        let before = proposed[..<index].reversed().prefix { !$0.isSectionDivider }
+        let after = proposed.dropFirst(index + 1).prefix { !$0.isSectionDivider }
+        let lower = before.compactMap {
+            DayListTimeOrder.time(for: $0, on: day, calendar: calendar)
+        }.first
+        let upper = after.compactMap {
+            DayListTimeOrder.time(for: $0, on: day, calendar: calendar)
+        }.first
+        let target: Date
+        if let lower, let upper
+        {
+            guard upper > lower else { return nil }
+            target = lower.addingTimeInterval(upper.timeIntervalSince(lower) / 2)
+        }
+        else if let lower { target = lower.addingTimeInterval(300) }
+        else if let upper { target = upper.addingTimeInterval(-300) }
+        else { return nil }
+        let parts = calendar.dateComponents([.hour, .minute], from: target)
+        guard var rounded = calendar.date(bySettingHour: parts.hour ?? 0,
+            minute: (parts.minute ?? 0) / 5 * 5, second: 0, of: target) else { return nil }
+        if let lower, rounded <= lower { rounded = rounded.addingTimeInterval(300) }
+        guard calendar.isDate(rounded, inSameDayAs: day),
+              lower.map({ rounded > $0 }) ?? true, upper.map({ rounded < $0 }) ?? true
+        else { return nil }
+        return rounded
+    }
+
+    /// @fcn DayDropReschedule.updatedCard
+    /// @brief Apply selected timed endpoints while retaining untouched date-only metadata.
+    /// @return Updated Card, or nil when both times are removed or endpoint ordering is invalid.
+    func updatedCard(
+        start: Date?, finish: Date?, base: KanbanCard? = nil
+    ) -> KanbanCard?
+    {
+        guard start != nil || finish != nil else { return nil }
+        var card = base ?? original
+        if let start { card.startDate = start; card.startDateKind = .dateAndTime }
+        else if card.startDateKind.includesTime { card.startDate = nil }
+        if let finish { card.dueDate = finish; card.dueDateKind = .dateAndTime }
+        else if card.dueDateKind.includesTime { card.dueDate = nil }
+        guard CardScheduleRules.isValid(card, calendar: calendar) else { return nil }
+        return card
+    }
+
+    /// @section Purpose
+    ///     Explain rejected rescheduling without exposing private Card content or storage paths.
+    enum Failure: LocalizedError, Equatable
+    {
+        case owner, destination, order, schedule, invalidTimes, rejectedSave
+
+        var errorDescription: String?
+        {
+            switch self
+            {
+            case .owner:
+                "This Week is no longer available. Cancel and reopen the Day."
+            case .destination:
+                "This Day List changed or is no longer available. Cancel and try the drop again."
+            case .order:
+                "Cards in this List changed while rescheduling. Cancel and try the drop again."
+            case .schedule:
+                "This item's schedule or editing permission changed. Cancel and reopen it."
+            case .invalidTimes:
+                "Keep at least one time and choose a valid Start and Finish range."
+            case .rejectedSave:
+                "The Week could not be saved. Your draft is retained; try Reschedule again."
+            }
+        }
+    }
+
+    /// @fcn DayDropReschedule.validationFailure
+    /// @brief Validate the live owner, List, and schedule while retaining unrelated metadata.
+    /// @return Specific rejection reason, or nil when the reschedule can be submitted.
+    func validationFailure(in current: DatedPlanningWeek, start: Date?, finish: Date?) -> Failure?
+    {
+        guard current.id == ownerID else { return .owner }
+        guard current.dayListIDs[PlanningDate.key(day, calendar: calendar)] == listID,
+              let list = current.collection.lists.first(where:
+                { $0.id == listID && !$0.isArchived }) else { return .destination }
+        return contentFailure(in: list.cards, start: start, finish: finish)
+    }
+
+    /// @fcn DayDropReschedule.contentFailure
+    /// @brief Check ordering and endpoints while allowing unrelated history and appearance edits.
+    /// @return Conflict reason, or nil when the live Card can receive the new times safely.
+    private func contentFailure(in current: [KanbanCard], start: Date?, finish: Date?) -> Failure?
+    {
+        let ids = current.map(\.id)
+        guard ids == sourceIDs || ids == canonicalSourceIDs else { return .order }
+        guard let card = current.first(where: { $0.id == original.id }),
+              card.createdAt == original.createdAt, !card.isEditingLocked, !card.isSectionDivider,
+              card.startDate == original.startDate, card.startDateKind == original.startDateKind,
+              card.dueDate == original.dueDate, card.dueDateKind == original.dueDateKind
+        else { return .schedule }
+        guard updatedCard(start: start, finish: finish, base: card) != nil
+        else { return .invalidTimes }
+        return nil
+    }
+
+    /// @fcn DayDropReschedule.saving
+    /// @brief Validate the live Week owner and publish a candidate only after its save is accepted.
+    /// @return Saved Week snapshot, or nil on stale identity, invalid endpoints, or rejected save.
+    func saving(in current: DatedPlanningWeek, start: Date?, finish: Date?,
+                save: (DatedPlanningWeek) -> Bool) -> DatedPlanningWeek?
+    {
+        guard validationFailure(in: current, start: start, finish: finish) == nil,
+              let index = current.collection.lists.firstIndex(where: { $0.id == listID }),
+              let updated = applying(to: current.collection.lists[index].cards,
+                                     start: start, finish: finish) else { return nil }
+        var candidate = current
+        candidate.collection.lists[index].cards = updated
+        return save(candidate) ? candidate : nil
+    }
+
+    /// @fcn DayDropReschedule.applying
+    /// @brief Merge the proposed placement with live content, then sort only within each section.
+    /// @return Updated List contents, or nil if identity, schedule, or List order conflicts.
+    func applying(to current: [KanbanCard], start: Date?, finish: Date?) -> [KanbanCard]?
+    {
+        guard contentFailure(in: current, start: start, finish: finish) == nil,
+              let live = current.first(where: { $0.id == original.id }),
+              let updated = updatedCard(start: start, finish: finish, base: live)
+        else { return nil }
+        let lookup = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
+        var result = proposedIDs.compactMap { id in
+            id == original.id ? updated.recordingEdits(from: live) : lookup[id]
+        }
+        result = DayListTimeOrder.cards(result, calendar: calendar)
+        DaySections.reveal(original.id, in: &result)
+        return result
+    }
+}

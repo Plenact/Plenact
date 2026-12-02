@@ -1419,4 +1419,39 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(future.week.list(on: nextWeek)?.cards.last?.word, capture.title)
         XCTAssertEqual(document.weeks.count, 1, "Preparation must not persist a new Week")
     }
+    func testSchedulingCaptureDestinationsAreOrderedAndOwnerQualified() throws
+    {
+        let table = PersonalCollection(title: "On the Table", kind: .list)
+        let queue = PersonalCollection(title: "In the Queue", kind: .list)
+        let scheduled = PersonalCollection(title: "Scheduled", kind: .list)
+        let other = PersonalCollection(title: "Other", kind: .list)
+        var archived = PersonalCollection(title: "Scheduled", kind: .list)
+        archived.lists[0].isArchived = true
+        let library = [scheduled, other, queue, table, archived]
+        XCTAssertEqual(SchedulingCaptureDestination.choices(in: library).map(\.id),
+            [table.id, queue.id, scheduled.id])
+        let calendar = Calendar.current
+        let start = Date(timeIntervalSince1970: 1800000000)
+        let schedule = QuickCaptureSchedule(start: start,
+            stop: start.addingTimeInterval(3600), includesTime: true)
+        for presentation in [ItemPresentation.card, .note]
+        {
+            let capture = QuickCaptureSubmission(listID: table.lists[0].id, title: "New item",
+                body: "Keep body", subtitle: "Keep subtitle", presentation: presentation,
+                actions: ["One"], attachments: [], schedule: schedule)
+            let result = try SchedulingCaptureDestination.add(capture, to: queue.id,
+                library: library, calendar: calendar)
+            XCTAssertEqual(result.id, queue.id)
+            let card = try XCTUnwrap(result.lists.flatMap(\.cards).last)
+            XCTAssertEqual(card.word, "New item")
+            XCTAssertEqual(card.presentation, presentation)
+            XCTAssertEqual(card.subtitleOverride, "Keep subtitle")
+            XCTAssertNotNil(card.startDate)
+            XCTAssertNotNil(card.dueDate)
+            XCTAssertEqual(table.lists.flatMap(\.cards).count, 0)
+            XCTAssertThrowsError(try SchedulingCaptureDestination.add(capture, to: UUID(),
+                library: library, calendar: calendar))
+        }
+    }
+
 }

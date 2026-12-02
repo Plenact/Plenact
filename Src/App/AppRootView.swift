@@ -952,6 +952,7 @@ struct AppRootView: View
                     actions: actions)
             }
 
+            .environment(\.planningCalendarAccess, planningCalendarAccess)
             .databaseActivityOverlay()
         }
     }

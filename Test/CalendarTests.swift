@@ -1924,3 +1924,63 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(CardScheduleRules.shifting(timeOnly, byDays: 1, calendar: calendar), timeOnly)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testComingSoonDeleteRequiresDeliberateUpwardSwipe()
+    {
+        XCTAssertFalse(LibraryPlateSwipe.commits(CGSize(width: -150, height: -20)))
+        XCTAssertFalse(LibraryPlateSwipe.commits(CGSize(width: 0, height: -40)))
+        XCTAssertFalse(LibraryPlateSwipe.commits(CGSize(width: 0, height: 100)))
+        XCTAssertTrue(LibraryPlateSwipe.commits(CGSize(width: 10, height: -80)))
+        XCTAssertFalse(LibraryPlateSwipe.isUpward(CGSize(width: 100, height: -25)))
+    }
+
+    @MainActor
+    func testComingSoonDeletesOriginalAndUndoRestoresPositionAndBookmark() throws
+    {
+        var owner = PersonalCollection(title: "Ideas", kind: .list)
+        let card = KanbanCard(id: 7, word: "My Note", listTitle: owner.title,
+                              presentation: .note, createdAt: Date(timeIntervalSince1970: 100))
+        owner.lists[0].cards = [KanbanCard(id: 6, word: "Before", listTitle: owner.title), card,
+                               KanbanCard(id: 8, word: "After", listTitle: owner.title)]
+        owner.savedCardIDs = [7]
+        let original = owner
+        let item = LibraryPlateItem(collection: owner, list: owner.lists[0], card: card,
+                                    reason: "Today", rank: 1, date: .now)
+        var undo = ListSwipeUndo()
+        defer { undo.expire() }
+        let next = try XCTUnwrap(LibraryPlateLifecycle.deleting(item, from: owner))
+        undo.delete(card, from: owner.lists[0], bookmarks: owner.savedCardIDs,
+                    reduceMotion: true, cleanMedia: nil, save: { _ in owner = next; return true })
+        XCTAssertEqual(owner.lists[0].cards.map(\.id), [6, 8])
+        XCTAssertFalse(owner.savedCardIDs.contains(7))
+        let deletion = try XCTUnwrap(undo.deletions.last)
+        undo.undo(deletion)
+        {
+            record in
+            guard let restored = record.restoring(in: owner.lists, bookmarks: owner.savedCardIDs)
+            else { return false }
+            owner.lists = restored.0
+            owner.savedCardIDs = restored.1
+            return true
+        }
+        XCTAssertEqual(owner, original)
+        XCTAssertTrue(undo.deletions.isEmpty)
+        undo.delete(card, from: owner.lists[0], bookmarks: owner.savedCardIDs,
+                    reduceMotion: true, cleanMedia: nil, save: { _ in false })
+        XCTAssertTrue(undo.deletions.isEmpty, "Rejected saves must not offer a successful-delete Undo")
+        XCTAssertEqual(owner, original)
+        var differentOwner = original
+        differentOwner = PersonalCollection(title: "Other", kind: .list)
+        differentOwner.lists[0].cards = [card]
+        XCTAssertNil(LibraryPlateLifecycle.deleting(item, from: differentOwner))
+        var locked = owner
+        locked.lists[0].cards[1].isEditingLocked = true
+        XCTAssertNil(LibraryPlateLifecycle.deleting(item, from: locked))
+        var archived = owner
+        archived.lists[0].isArchived = true
+        XCTAssertNil(LibraryPlateLifecycle.deleting(item, from: archived))
+    }
+}

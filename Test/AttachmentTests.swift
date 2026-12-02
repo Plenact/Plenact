@@ -1993,8 +1993,16 @@ extension PlenactBoardDocumentTests
 }
 
 
+/// @section Purpose
+///     Cover cover-image selection from the current converted Card snapshot.
 extension PlenactBoardDocumentTests
 {
+    /// @fcn        testConvertedDividerEditorCoverUsesCurrentPictureSnapshot
+    /// @brief      Verify a converted divider's cover editor uses its current Picture
+    ///             representation.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testConvertedDividerEditorCoverUsesCurrentPictureSnapshot() throws
     {

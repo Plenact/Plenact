@@ -239,8 +239,9 @@ struct SessionListGuidance: View
 }
 
 
-/// Blends the toolbar fade into a tapered glow as the built-in guide appears.
-/// Animating the masks themselves keeps both edges soft throughout the card's slide.
+/// @section Purpose
+///     Blends the toolbar fade into a tapered glow as the built-in guide appears. Animating the
+///     masks themselves keeps both edges soft throughout the card's slide.
 struct SessionListGuidanceFade: View, Animatable
 {
     var tint: Color

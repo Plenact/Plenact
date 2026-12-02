@@ -370,9 +370,18 @@ struct MapsAppSettingsSection: View
 
 
 
-/// One active place remains the map destination; alternatives are normalized and deduplicated.
+/// @section Purpose
+///     One active place remains the map destination; alternatives are normalized and deduplicated.
 enum CardLocationChoices
 {
+    /// @fcn        CardLocationChoices.values
+    /// @brief      Normalize and deduplicate location choices case-insensitively, placing the
+    ///             active location first.
+    ///
+    /// @param[in] active Currently selected map location, if any.
+    /// @param[in] alternatives Saved alternate location strings.
+    ///
+    /// @return     ([String]) Normalized unique choices with the active location first.
     static func values(active: String?, alternatives: [String]) -> [String]
     {
         var result: [String] = []
@@ -387,6 +396,9 @@ enum CardLocationChoices
     }
 }
 
+/// @section Purpose
+///     Edit saved location choices locally and select one active map destination through checked
+///     Save.
 struct CardLocationOptionsSheet: View
 {
     let onSave: (String?, [String]) -> Bool
@@ -396,12 +408,22 @@ struct CardLocationOptionsSheet: View
     @State private var failed = false
     @Environment(\.dismiss) private var dismiss
 
+    /// @section Purpose
+    ///     Identify a nested location editor and retain the option it is replacing, if any.
     private struct LocationDraft: Identifiable
     {
         let id = UUID()
         let original: String?
     }
 
+    /// @fcn        CardLocationOptionsSheet.init
+    /// @brief      Seed an isolated location draft and retain the checked callback used by Save.
+    ///
+    /// @param[in] location Initial active location string.
+    /// @param[in] options Initial saved location choices.
+    /// @param[in] onSave Checked callback; false keeps the draft open.
+    ///
+    /// @return     (CardLocationOptionsSheet) Initialized CardLocationOptionsSheet.
     init(location: String?, options: [String], onSave: @escaping (String?, [String]) -> Bool)
     {
         self.onSave = onSave
@@ -409,6 +431,11 @@ struct CardLocationOptionsSheet: View
         _options = State(initialValue: CardLocationChoices.values(active: location, alternatives: options))
     }
 
+    /// @fcn        CardLocationOptionsSheet.save
+    /// @brief      Require an active choice for nonempty options and dismiss only after Save is
+    ///             accepted.
+    ///
+    /// @return     (Void) No return value.
     private func save()
     {
         guard options.isEmpty || active != nil else { return }

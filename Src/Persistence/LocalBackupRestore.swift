@@ -406,6 +406,8 @@ private struct LocalBackupRestoreKey: EnvironmentKey
 }
 
 
+/// @section Purpose
+///     Expose the root-owned local-backup restoration callbacks through the view environment.
 extension EnvironmentValues
 {
     /// @fcn EnvironmentValues.localBackupRestore

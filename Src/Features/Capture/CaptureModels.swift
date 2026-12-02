@@ -582,15 +582,30 @@ enum MultilineEntry
 }
 
 
-/// Prepares creation without publishing a new Week or changing the source before checked saving.
+/// @section Purpose
+///     Prepares creation without publishing a new Week or changing the source before checked
+///     saving.
 enum WeekToolbarCaptureCreation
 {
+    /// @section Purpose
+    ///     Return the modified Week and the List that received the toolbar capture.
     struct Result
     {
         let week: DatedPlanningWeek
         let listID: Int
     }
 
+    /// @fcn        WeekToolbarCaptureCreation.make
+    /// @brief      Build the selected Week's creation snapshot while preserving the entered
+    ///             schedule and attachments.
+    ///
+    /// @param[in] capture Complete unsaved Card or Note submission.
+    /// @param[in] source Week supplying the initial owner-local List context.
+    /// @param[in] selectedDay Explicit destination day chosen by the user, if any.
+    /// @param[in] document Planning calendar containing the saved Weeks.
+    ///
+    /// @return     (Result) Modified Week and the List that received the new items.
+    /// @throws     Destination, title, identity allocation, or schedule validation fails.
     static func make(_ capture: QuickCaptureSubmission, source: DatedPlanningWeek,
                      selectedDay: Date?, document: PlanningCalendarDocument) throws -> Result
     {
@@ -627,9 +642,19 @@ enum WeekToolbarCaptureCreation
 }
 
 
-/// Day context for Week-toolbar drafts; never changes the entered schedule to match a List.
+/// @section Purpose
+///     Day context for Week-toolbar drafts; never changes the entered schedule to match a List.
 enum WeekToolbarDateContext
 {
+    /// @fcn        WeekToolbarDateContext.seed
+    /// @brief      Seed the focused day with the current clock rounded down to a five-minute
+    ///             boundary.
+    ///
+    /// @param[in] day Represented local day.
+    /// @param[in] now Clock used for retention or local-day calculations.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (Date) Focused-day date with a five-minute clock seed.
     static func seed(on day: Date, now: Date = .now, calendar: Calendar = .current) -> Date
     {
         let clock = calendar.dateComponents([.hour, .minute], from: now)
@@ -637,6 +662,15 @@ enum WeekToolbarDateContext
                              second: 0, of: day) ?? day
     }
 
+    /// @fcn        WeekToolbarDateContext.proposedDay
+    /// @brief      Offer the Start day, or Finish fallback, only when it differs from the source
+    ///             day.
+    ///
+    /// @param[in] schedule Entered optional Start and Finish values.
+    /// @param[in] sourceDay Day represented by the initially selected List.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (Date?) Different scheduled day, or nil when no destination choice is needed.
     static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date,
                             calendar: Calendar = .current) -> Date?
     {
@@ -647,15 +681,26 @@ enum WeekToolbarDateContext
 }
 
 
-/// Keeps personal collection identities separate from owner-local day List IDs.
+/// @section Purpose
+///     Keeps personal collection identities separate from owner-local day List IDs.
 enum SchedulingCaptureDestination
 {
+    /// @section Purpose
+    ///     Keep owner-local List IDs distinct from stable personal-collection destination UUIDs.
     enum Selection: Hashable
     {
         case list(Int)
         case personal(UUID)
     }
 
+    /// @fcn        SchedulingCaptureDestination.choices
+    /// @brief      Return eligible scheduling Lists in On the Table, In the Queue, and Scheduled
+    ///             order.
+    ///
+    /// @param[in] library Current personal collections.
+    ///
+    /// @return     ([PersonalCollection]) Active scheduling-List owners in the requested menu
+    ///             order.
     static func choices(in library: [PersonalCollection]) -> [PersonalCollection]
     {
         let titles = ["On the Table", "In the Queue", "Scheduled"]
@@ -663,6 +708,18 @@ enum SchedulingCaptureDestination
         return titles.flatMap { title in available.filter { $0.title == title } }
     }
 
+    /// @fcn        SchedulingCaptureDestination.add
+    /// @brief      Build a creation snapshot for the selected personal collection using its stable
+    ///             owner identity.
+    ///
+    /// @param[in] capture Complete unsaved Card or Note submission.
+    /// @param[in] ownerID Stable collection or Week owner identifier.
+    /// @param[in] library Current personal collections.
+    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    ///
+    /// @return     (PersonalCollection) Updated personal collection; the caller remains responsible
+    ///             for saving it.
+    /// @throws     Destination, title, identity allocation, or schedule validation fails.
     static func add(_ capture: QuickCaptureSubmission, to ownerID: UUID,
         library: [PersonalCollection], calendar: Calendar) throws -> PersonalCollection
     {

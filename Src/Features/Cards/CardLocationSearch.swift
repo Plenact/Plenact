@@ -120,6 +120,8 @@ struct CardLocationSearchResult: Identifiable, Hashable, Sendable
 @MainActor
 final class CardLocationSearchModel: ObservableObject
 {
+    /// @section Purpose
+    ///     Inject a main-actor asynchronous location search using a query and optional map region.
     typealias Searcher = @MainActor (String, MKCoordinateRegion?) async throws -> [CardLocationSearchResult]
 
     ///

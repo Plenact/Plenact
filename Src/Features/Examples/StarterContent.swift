@@ -668,7 +668,8 @@ enum DefaultListTutorial
 }
 
 
-/// Authored seed-only copy. Never used by ordinary Card creation or saved workspace loading.
+/// @section Purpose
+///     Authored seed-only copy. Never used by ordinary Card creation or saved workspace loading.
 enum BuiltInCardSubtitles
 {
     static let authored: [String: String] = [
@@ -725,6 +726,13 @@ enum BuiltInCardSubtitles
         "Make room to rest": "You do not have to fill every moment"
     ]
 
+    /// @fcn        BuiltInCardSubtitles.lists
+    /// @brief      Enrich active seed Cards with subtitles without rewriting existing meaningful
+    ///             captions.
+    ///
+    /// @param[in] source Source seed content or Week snapshot.
+    ///
+    /// @return     ([KanbanList]) List copies with the requested seed subtitles or count defaults.
     static func lists(_ source: [KanbanList]) -> [KanbanList]
     {
         source.map
@@ -736,6 +744,12 @@ enum BuiltInCardSubtitles
         }
     }
 
+    /// @fcn        BuiltInCardSubtitles.collection
+    /// @brief      Return a seed collection whose active Cards carry authored or derived subtitles.
+    ///
+    /// @param[in] source Source seed content or Week snapshot.
+    ///
+    /// @return     (PersonalCollection) Seed collection enriched with Card subtitles.
     static func collection(_ source: PersonalCollection) -> PersonalCollection
     {
         var result = source
@@ -743,6 +757,14 @@ enum BuiltInCardSubtitles
         return result
     }
 
+    /// @fcn        BuiltInCardSubtitles.enriched
+    /// @brief      Fill a missing seed subtitle while preserving dividers and authored user-facing
+    ///             captions.
+    ///
+    /// @param[in] source Source seed content or Week snapshot.
+    ///
+    /// @return     (KanbanCard) Seed Card preserving an existing caption or receiving a new
+    ///             subtitle.
     static func enriched(_ source: KanbanCard) -> KanbanCard
     {
         guard !source.isSectionDivider else { return source }

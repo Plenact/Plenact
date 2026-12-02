@@ -693,6 +693,8 @@ struct TodayListDetailView: View
     }
 
 
+    /// @section Purpose
+    ///     Propagate the Day footer anchor for positioning the floating creation control.
     private struct DayFooterBounds: PreferenceKey
     {
         static var defaultValue: Anchor<CGRect>? { nil }
@@ -758,6 +760,14 @@ struct TodayListDetailView: View
     }
 
 
+    /// @fcn        TodayListDetailView.dayAddButtonOverlay
+    /// @brief      Keep Day creation within reach while respecting the footer, keyboard, and edit
+    ///             mode.
+    ///
+    /// @param[in] anchor Optional inline Add-button anchor.
+    /// @param[in] focusedList List receiving the new Day item.
+    ///
+    /// @return     (some View) View containing the requested workspace controls.
     private func dayAddButtonOverlay(anchor: Anchor<CGRect>?, focusedList: KanbanList) -> some View
     {
         GeometryReader
@@ -1814,6 +1824,13 @@ struct TodayListDetailView: View
         lists[listIndex].cards[cardIndex].isTitleChecked.toggle()
     }
 
+    /// @fcn        TodayListDetailView.confirmPastDayCompletion
+    /// @brief      Confirm the original Day and item identity before marking an unfinished Card
+    ///             complete.
+    ///
+    /// @param[in] request Previously captured completion request.
+    ///
+    /// @return     (Void) No return value.
     private func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -2041,6 +2058,12 @@ struct TodayListDetailView: View
                          cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: deleteCard)
     }
 
+    /// @fcn        TodayListDetailView.restoreDayHistory
+    /// @brief      Validate owner, day, List, retention, and media before requesting recovery.
+    ///
+    /// @param[in] entry History or recovery entry being processed.
+    ///
+    /// @return     (Bool) True only when the recovery callback accepts the restored content.
     private func restoreDayHistory(_ entry: DayListHistoryStore.Entry) -> Bool
     {
         guard let day = representedDate,

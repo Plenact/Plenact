@@ -1377,9 +1377,16 @@ struct AppNavigationSurface<Content: View>: View
 }
 
 
+/// @section Purpose
+///     Capture legacy checklist-count defaults once across workspace content and templates.
 extension AppRootView
 {
-    /// Upgrade former inherited values once; fully captured owners pass through unchanged afterward.
+    /// @fcn        AppRootView.captureChecklistCountCreationDefaults
+    /// @brief      Persist initial count choices across workspace content and templates within one
+    ///             recovery transaction.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Template loading or transactional persistence fails.
     @MainActor
     private func captureChecklistCountCreationDefaults() throws
     {

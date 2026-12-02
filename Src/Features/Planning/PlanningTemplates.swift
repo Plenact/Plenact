@@ -299,6 +299,9 @@ struct PlanningRoutineLibrary: Codable, Equatable
         var week   =                                                    /* Dated Week under consideration */
             DatedPlanningWeek.make(for: anchor, calendar: calendar)
 
+        /// @section Purpose
+        ///     Describe a bundled routine slot with its title and Start and Finish clock
+        ///     components.
         typealias Slot = (title: String, startHour: Int, startMinute: Int, stopHour: Int, stopMinute: Int)
 
         let weekdays: [Slot] = [        /* Ordered weekday values */

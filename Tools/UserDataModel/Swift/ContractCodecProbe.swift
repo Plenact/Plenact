@@ -91,6 +91,8 @@ struct PortableContentDocument: Codable
     let workspaceID:    String                          /* Workspace ID             */
     let payload:        [String: PortableJSONValue]     /* Canonical record payload */
 
+    /// @section Purpose
+    ///     Map prototype envelope fields to the published wire-format names.
     enum CodingKeys: String, CodingKey
     {
         case modelVersion = "user_data_model_version"
@@ -102,7 +104,8 @@ struct PortableContentDocument: Codable
     }
 }
 
-/// Describes a shared fixture expectation without defining runtime sync behavior
+/// @section Purpose
+///     Describes a shared fixture expectation without defining runtime sync behavior
 struct FixtureCase: Decodable
 {
     let file:   String          /* File being processed         */
@@ -110,7 +113,8 @@ struct FixtureCase: Decodable
     let valid:  Bool            /* Accepted input value         */
 }
 
-/// Retains the shared fixture list consumed by prototype codecs
+/// @section Purpose
+///     Retains the shared fixture list consumed by prototype codecs
 struct FixtureManifest: Decodable
 {
     let cases: [FixtureCase]    /* Supported enum cases */

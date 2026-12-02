@@ -19,7 +19,8 @@ import SwiftUI
 ///
 final class ChecklistMigrationTests: XCTestCase
 {
-    /// Holds synthetic live text so each keystroke redraws the checklist row
+    /// @section Purpose
+    ///     Holds synthetic live text so each keystroke redraws the checklist row
     @MainActor
     private final class EditingModel: ObservableObject
     {
@@ -27,7 +28,8 @@ final class ChecklistMigrationTests: XCTestCase
     }
 
 
-    /// Hosts the actual row, including its native editor and focus binding
+    /// @section Purpose
+    ///     Hosts the actual row, including its native editor and focus binding
     private struct EditingRow: View
     {
         @ObservedObject var model: EditingModel         /* Current data model */
@@ -508,8 +510,16 @@ final class ChecklistMigrationTests: XCTestCase
 }
 
 
+/// @section Purpose
+///     Cover checklist subtitles and creation-time completed-count defaults across saved copies.
 extension ChecklistMigrationTests
 {
+    /// @fcn        ChecklistMigrationTests.testChecklistSubtitleRoundTripAndLegacyCompatibility
+    /// @brief      Verify checklist subtitle encoding and compatibility with records created before
+    ///             subtitles existed.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testChecklistSubtitleRoundTripAndLegacyCompatibility() throws
     {
         let id = UUID()
@@ -529,6 +539,11 @@ extension ChecklistMigrationTests
         XCTAssertNil(raw["subtitle"])
     }
 
+    /// @fcn        testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore
+    /// @brief      Verify nested checklist subtitles survive completion reset and restoration.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore() throws
     {
         let inner = KanbanChecklist(title: "Inner", subtitle: "Nested context", items: ["A"], completed: 1)
@@ -547,6 +562,12 @@ extension ChecklistMigrationTests
         XCTAssertTrue(restored[0].checklists[0].items[0].isCompleted)
     }
 
+    /// @fcn        testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion
+    /// @brief      Verify template capture retains checklist subtitles while clearing completed
+    ///             states.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion() throws
     {
         let date = Date.now
@@ -563,6 +584,12 @@ extension ChecklistMigrationTests
         XCTAssertEqual(copied.completed, 0)
     }
 
+    /// @fcn        testPortableExportRefusesUnsupportedChecklistSubtitleRatherThanDroppingIt
+    /// @brief      Verify portable conversion rejects unsupported checklist subtitles rather than
+    ///             losing them.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     @MainActor
     func testPortableExportRefusesUnsupportedChecklistSubtitleRatherThanDroppingIt() throws
     {
@@ -573,8 +600,16 @@ extension ChecklistMigrationTests
 }
 
 
+/// @section Purpose
+///     Cover checklist subtitles and creation-time completed-count defaults across saved copies.
 extension ChecklistMigrationTests
 {
+    /// @fcn        ChecklistMigrationTests.testLegacyCompletedCountResolutionForInitialCapture
+    /// @brief      Verify the most specific legacy count-visibility choice is used during initial
+    ///             capture.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testLegacyCompletedCountResolutionForInitialCapture() throws
     {
         XCTAssertTrue(ChecklistCompletedCountVisibility.resolve(app: true))
@@ -593,6 +628,12 @@ extension ChecklistMigrationTests
         XCTAssertFalse(ChecklistCompletedCountVisibility.resolve(app: false, checklist: override))
     }
 
+    /// @fcn        testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse
+    /// @brief      Verify count-visibility overrides preserve an explicit false value through
+    ///             encoding.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse() throws
     {
         var preferences = LocalProfilePreferences()
@@ -621,8 +662,16 @@ extension ChecklistMigrationTests
 }
 
 
+/// @section Purpose
+///     Cover checklist subtitles and creation-time completed-count defaults across saved copies.
 extension ChecklistMigrationTests
 {
+    /// @fcn        testCompletedCountDefaultsAreCapturedAtEachCreationBoundary
+    /// @brief      Verify count defaults are captured at List, Card, and checklist creation
+    ///             boundaries.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testCompletedCountDefaultsAreCapturedAtEachCreationBoundary() throws
     {
         var app = LocalProfilePreferences(showsChecklistCompletedCount: false)
@@ -648,6 +697,12 @@ extension ChecklistMigrationTests
         XCTAssertEqual(newList.appearance?.showsChecklistCompletedCount, true)
     }
 
+    /// @fcn        testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch
+    /// @brief      Verify captured legacy count choices remain stable after parent changes and
+    ///             reload.
+    ///
+    /// @return     (Void) No return value.
+    /// @throws     Fixture setup, decoding, or checked operations fail.
     func testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch() throws
     {
         let checklist = KanbanChecklist(title: "Legacy checklist", items: ["Step"])

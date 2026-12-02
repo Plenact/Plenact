@@ -1121,6 +1121,11 @@ extension CardDetailView
         relocatedCard == nil ? listedOnDate : relocatedCard?.day
     }
 
+    /// @fcn        CardDetailView.toggleCardTitle
+    /// @brief      Toggle editable completion, requesting confirmation before completing a past-day
+    ///             item.
+    ///
+    /// @return     (Void) No return value.
     func toggleCardTitle()
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
@@ -1137,6 +1142,13 @@ extension CardDetailView
         if !syncCardState(titleChecked: titleChecked) { titleChecked = previous }
     }
 
+    /// @fcn        CardDetailView.confirmPastDayCompletion
+    /// @brief      Complete the still-matching past-day Card after confirmation without toggling it
+    ///             back.
+    ///
+    /// @param[in] request Previously captured completion request.
+    ///
+    /// @return     (Void) No return value.
     func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -2451,9 +2463,20 @@ extension CardDetailView
 }
 
 
+/// @section Purpose
+///     Commit pasted Note images and their owned media together before updating the editor.
 extension CardDetailView
 {
-    /// Save body placement and owned media together before changing the visible editor.
+    /// @fcn        CardDetailView.pasteInlineNoteImages
+    /// @brief      Save inline image placement and owned attachments before publishing the changed
+    ///             Note body.
+    ///
+    /// @param[in] images Clipboard images to retain as owned Note media.
+    /// @param[in] body Original attributed Note body.
+    /// @param[in] range Cursor or replacement range in the original attributed body.
+    ///
+    /// @return     (NSAttributedString?) Updated attributed body, or nil if image insertion cannot
+    ///             be committed.
     func pasteInlineNoteImages(_ images: [UIImage], into body: NSAttributedString, at range: NSRange) -> NSAttributedString?
     {
         guard presentation == .note, !hasDeletedCard, !hasMovedCard, !isEditingLocked,
@@ -2501,13 +2524,23 @@ extension CardDetailView
 }
 
 
-/// Keeps typing local, saves after a pause, and bounds the unsaved interval during continuous edits.
+/// @section Purpose
+///     Keeps typing local, saves after a pause, and bounds the unsaved interval during continuous
+///     edits.
 @MainActor
 final class TextEditSaveScheduler: ObservableObject
 {
+    /// @section Purpose
+    ///     Track an active text-save scheduler without extending its editor lifetime.
     private final class WeakEntry
     {
         weak var value: TextEditSaveScheduler?
+        /// @fcn        TextEditSaveScheduler.WeakEntry.init
+        /// @brief      Retain a weak scheduler reference without keeping its editor alive.
+        ///
+        /// @param[in] value Scheduler observed through a weak reference.
+        ///
+        /// @return     (TextEditSaveScheduler.WeakEntry) Initialized WeakEntry.
         init(_ value: TextEditSaveScheduler) { self.value = value }
     }
     private static var active: [UUID: WeakEntry] = [:]
@@ -2520,12 +2553,27 @@ final class TextEditSaveScheduler: ObservableObject
     private var generation = 0
     @Published private(set) var hasPending = false
 
+    /// @fcn        TextEditSaveScheduler.init
+    /// @brief      Configure quiet-period and continuous-typing checkpoint delays without starting
+    ///             a save.
+    ///
+    /// @param[in] quietDelay Delay after the most recent keystroke before saving.
+    /// @param[in] maximumDelay Maximum typing interval before attempting a checkpoint.
+    ///
+    /// @return     (TextEditSaveScheduler) Initialized TextEditSaveScheduler.
     init(quietDelay: Duration = .milliseconds(650), maximumDelay: Duration = .seconds(2))
     {
         self.quietDelay = quietDelay
         self.maximumDelay = maximumDelay
     }
 
+    /// @fcn        TextEditSaveScheduler.schedule
+    /// @brief      Replace the pending text save and arm quiet-period and maximum-delay
+    ///             checkpoints.
+    ///
+    /// @param[in] save Checked save callback; false retains the pending writing for retry.
+    ///
+    /// @return     (Void) No return value.
     func schedule(_ save: @escaping () -> Bool)
     {
         generation += 1
@@ -2549,6 +2597,11 @@ final class TextEditSaveScheduler: ObservableObject
         }
     }
 
+    /// @fcn        TextEditSaveScheduler.flush
+    /// @brief      Attempt the latest pending save, retaining a rejected callback for an explicit
+    ///             retry.
+    ///
+    /// @return     (Bool) True when there is no pending save or the pending save succeeds.
     @discardableResult
     func flush() -> Bool
     {
@@ -2561,6 +2614,11 @@ final class TextEditSaveScheduler: ObservableObject
         return true
     }
 
+    /// @fcn        TextEditSaveScheduler.cancel
+    /// @brief      Cancel delayed tasks and discard this scheduler's pending callback and registry
+    ///             entry.
+    ///
+    /// @return     (Void) No return value.
     func cancel()
     {
         generation += 1
@@ -2571,6 +2629,11 @@ final class TextEditSaveScheduler: ObservableObject
         Self.active.removeValue(forKey: id)
     }
 
+    /// @fcn        TextEditSaveScheduler.flushAll
+    /// @brief      Flush all live text schedulers and report whether every pending save was
+    ///             accepted.
+    ///
+    /// @return     (Bool) True when every live scheduler accepts its pending save.
     @discardableResult
     static func flushAll() -> Bool
     {
@@ -2585,14 +2648,26 @@ final class TextEditSaveScheduler: ObservableObject
     }
 }
 
+/// @section Purpose
+///     Coordinate deferred text persistence with explicit Card-editor lifecycle boundaries.
 extension CardDetailView
 {
+    /// @fcn        CardDetailView.scheduleTextSave
+    /// @brief      Schedule a checked Card text save only while the item remains editable and
+    ///             owned.
+    ///
+    /// @return     (Void) No return value.
     func scheduleTextSave()
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
         textSaves.schedule { syncCardState() }
     }
 
+    /// @fcn        CardDetailView.flushTextEdits
+    /// @brief      Flush pending writing and save dirty editor state before accepting a lifecycle
+    ///             boundary.
+    ///
+    /// @return     (Bool) True when the editor can accept the requested persistence boundary.
     @discardableResult
     func flushTextEdits() -> Bool
     {

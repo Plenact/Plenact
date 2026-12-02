@@ -322,6 +322,9 @@ struct BoardViewportScrollProbe: UIViewRepresentable
     var onReturnToTop: ((Bool) -> Void)? = nil
     var onScrollMotion: ((Bool) -> Void)? = nil
 
+    /// @section Purpose
+    ///     Retain the initial List target, travel distance, animation duration, and top
+    ///     requirement.
     struct InitialScroll
     {
         let id: Int
@@ -705,7 +708,11 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         }
 
 
-        /// Observe movement without replacing the native scroll delegate (including iOS 17).
+        /// @fcn        BoardViewportScrollProbe.Coordinator.observeScrollMotion
+        /// @brief      Observe one dragging or deceleration session and report its settled end
+        ///             without per-frame tasks.
+        ///
+        /// @return     (Void) No return value.
         private func observeScrollMotion()
         {
             guard onScrollMotion != nil, scrollMotionTask == nil, let scroll,

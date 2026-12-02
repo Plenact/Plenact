@@ -90,6 +90,8 @@ enum AppDailyOpening
 }
 
 
+/// @section Purpose
+///     Choose Today or the current Week after an absence while preserving protected open work.
 extension AppRootView
 {
     /// @fcn AppRootView.openTodayAfterLongAbsence
@@ -254,6 +256,8 @@ struct DailyWeekOverview
 }
 
 
+/// @section Purpose
+///     Start and end the transient Week overview after its target settles or the user interacts.
 extension AppRootView
 {
     /// Start the transient overview only after Week appears and its target has settled
@@ -377,6 +381,8 @@ struct DailyOverviewProbe: UIViewControllerRepresentable
     let onInteraction: () -> Void       /* Interaction callback        */
 
 
+    /// @section Purpose
+    ///     Observe interaction with the transient Week overview without claiming normal gestures.
     final class TouchObserver: UIGestureRecognizer
     {
         var interaction: (() -> Void)?          /* Interaction callback */
@@ -429,6 +435,8 @@ struct DailyOverviewProbe: UIViewControllerRepresentable
     }
 
 
+    /// @section Purpose
+    ///     Report native visibility changes for the transient Week overview probe.
     final class Controller: UIViewController
     {
         var visible: ((Bool) -> Void)?                                  /* Current visibility state         */

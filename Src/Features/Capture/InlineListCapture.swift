@@ -522,11 +522,19 @@ enum ListItemCreation
 }
 
 
-/// Geometry for the Day capture button's transition between its row and viewport dock.
+/// @section Purpose
+///     Geometry for the Day capture button's transition between its row and viewport dock.
 struct InlineCaptureAddButtonBounds: PreferenceKey
 {
     static var defaultValue: Anchor<CGRect>? { nil }
 
+    /// @fcn        InlineCaptureAddButtonBounds.reduce
+    /// @brief      Retain the latest available inline Add-button anchor for overlay positioning.
+    ///
+    /// @param[in,out] value Accumulated inline Add-button anchor.
+    /// @param[in] nextValue Provider of the next available anchor.
+    ///
+    /// @return     (Void) No return value.
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?)
     {
         value = nextValue() ?? value

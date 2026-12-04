@@ -117,6 +117,9 @@ struct AccountSettingsView: View
 
     @State private var selectedTab: SettingsTab = .account      /* Selected tab */
 
+    let isFirstRunProfile: Bool
+    @Environment(\.openFirstRunSetup) private var openFirstRunSetup
+    @FocusState private var profileNameFocused: Bool
     let profile:  LocalProfile?                 /* Existing local profile */
     let lists:    [KanbanList]                  /* Default-list choices   */
     let onSave:   (LocalProfile) -> Void        /* Profile save callback  */
@@ -202,12 +205,14 @@ struct AccountSettingsView: View
     init(
         profile:  LocalProfile?,
         lists:    [KanbanList],
+        isFirstRunProfile: Bool = false,
         onSave:   @escaping (LocalProfile) -> Void,
         onRemove: @escaping ()             -> Void
     )
     {
         let preferences = PlanPreferencesStore.load()           /* Initial settings */
 
+        self.isFirstRunProfile = isFirstRunProfile
         self.profile = profile
         self.lists = lists
         self.onSave = onSave
@@ -336,6 +341,20 @@ struct AccountSettingsView: View
     }
 
 
+    /// Optional local-only fields shared by initial setup and later Account editing.
+    private var optionalProfileFields: some View
+    {
+        Group
+        {
+            TextField("Email (optional)", text: $email)
+                .textContentType(.emailAddress).keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+            TextField("Planning context (optional)", text: $context)
+                .textInputAutocapitalization(.sentences)
+        }
+    }
+
+
     ///
     /// @fcn        AccountSettingsView.body
     /// @brief      Build the local Account & Settings form
@@ -353,18 +372,22 @@ struct AccountSettingsView: View
         {
             VStack(spacing: 0)
             {
-                Picker("Account and settings", selection: $selectedTab)
+                if !isFirstRunProfile
                 {
-                    ForEach(SettingsTab.allCases, id: \.self)
+                    Picker("Account and settings", selection: $selectedTab)
                     {
-                        tab in
-                        Text(tab.rawValue).tag(tab)
+                        ForEach(SettingsTab.allCases, id: \.self)
+                        {
+                            tab in
+                            Text(tab.rawValue).tag(tab)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
+
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 8)
 
                 if selectedTab == .account
                 {
@@ -372,6 +395,17 @@ struct AccountSettingsView: View
                     {
                         Section("Profile")
                         {
+                            if isFirstRunProfile
+                            {
+                                Text(
+                                    """
+                                    Your profile is stored on this device; no online account is \
+                                    created.
+                                    """
+                                )
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+
                             NavigationLink
                             {
                                 ProfileAvatarIconPicker(
@@ -429,32 +463,41 @@ struct AccountSettingsView: View
 
                             TextField("Display name", text: $displayName).textInputAutocapitalization(.sentences)
                             .textContentType(.name)
+                            .focused($profileNameFocused)
 
-                            TextField("Email (optional)", text: $email)
-                            .textContentType(.emailAddress)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-
-                            TextField("Planning context (optional)", text: $context).textInputAutocapitalization(
-                                .sentences)
+                            if isFirstRunProfile
+                            {
+                                DisclosureGroup("More profile options") { optionalProfileFields }
+                            }
+                            else { optionalProfileFields }
                         }
-
-
-                        Section("Your Data")
+                        if !isFirstRunProfile
                         {
-                            NavigationLink
+                            Section("Your Data")
                             {
-                                UserDataExportView()
+                                NavigationLink
+                                {
+                                    UserDataExportView()
+                                }
+                                label:
+                                {
+                                    Label("Export User Data", systemImage: "square.and.arrow.up")
+                                }
+                                .accessibilityIdentifier("account.exportUserData")
+                                if let openFirstRunSetup
+                                {
+                                    Button("Personalize Plenact", systemImage: "sparkles")
+                                    {
+                                        dismiss()
+                                        openFirstRunSetup()
+                                    }
+                                }
+
                             }
-                            label:
-                            {
-                                Label("Export User Data", systemImage: "square.and.arrow.up")
-                            }
-                            .accessibilityIdentifier("account.exportUserData")
+
+
                         }
-
-
-                        if let profile
+                        if let profile, !isFirstRunProfile
                         {               /* Existing profile being edited */
                             Section
                             {
@@ -633,7 +676,10 @@ struct AccountSettingsView: View
                 ReviewRhythmSettingsView()
             }
             .modifier(StudioFormWallpaper(destination: .settings))
-            .navigationTitle(profile == nil ? "Create Profile" : "Account & Settings")
+            .navigationTitle(isFirstRunProfile ? "Your profile"
+                : (profile == nil ? "Create Profile" : "Account & Settings"))
+            .modifier(CreationTitleAutofocus(focused: $profileNameFocused,
+                enabled: isFirstRunProfile && !isChoosingAvatarIcon))
             .sheet(isPresented: $showsShortcutEditor)
             {
                 TodayShortcutEditor(

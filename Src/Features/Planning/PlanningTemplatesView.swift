@@ -507,6 +507,11 @@ struct PlanningTemplateLibraryRows: View
 struct PlanningTemplateEditor: View
 {
     @State var template:  PlanningRoutineTemplate               /* Reusable planning template */
+    let isGuided: Bool
+    let examples: [PlanningRoutineTemplate]
+    let onDraftChange: ((PlanningRoutineTemplate) -> Void)?
+    let onKeepDraft: ((PlanningRoutineTemplate) -> Bool)?
+    @State private var showsExamples = false
     let onSave:           (PlanningRoutineTemplate) -> Bool     /* Persist the edited value   */
     private let original: PlanningRoutineTemplate               /* Baseline before changes    */
 
@@ -522,9 +527,17 @@ struct PlanningTemplateEditor: View
     ///
     /// @return     (PlanningTemplateEditor) initialized instance
     ///
-    init(template: PlanningRoutineTemplate, onSave: @escaping (PlanningRoutineTemplate) -> Bool)
+    init(template: PlanningRoutineTemplate, isGuided: Bool = false,
+         examples: [PlanningRoutineTemplate] = [],
+         onDraftChange: ((PlanningRoutineTemplate) -> Void)? = nil,
+         onKeepDraft: ((PlanningRoutineTemplate) -> Bool)? = nil,
+         onSave: @escaping (PlanningRoutineTemplate) -> Bool)
     {
         _template = State(initialValue: template)
+        self.isGuided = isGuided
+        self.examples = examples
+        self.onDraftChange = onDraftChange
+        self.onKeepDraft = onKeepDraft
         self.original = template
         self.onSave = onSave
     }
@@ -538,7 +551,22 @@ struct PlanningTemplateEditor: View
         {
             Form
             {
-                Section("Template")
+                if isGuided
+                {
+                    Section("Make it work for you")
+                    {
+                        Text(
+                            """
+                            Add just one useful item to begin. Choose Add item under a day, then \
+                            tap it to edit.
+                            """
+                        )
+                        Text("Times, subtitles, locations, and checklists are optional.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Button("Look at examples", systemImage: "book") { showsExamples = true }
+                    }
+                }
+                Section(isGuided ? "Your routine" : "Template")
                 {
                     TextField("Name", text: $template.name).textInputAutocapitalization(.sentences)
                     LabeledContent("Kind", value: template.kind.rawValue)
@@ -556,29 +584,39 @@ struct PlanningTemplateEditor: View
                     index in
                     PlanningTemplateListEditor(
                         list: $template.collection.lists[index], allLists: template.collection.lists,
-                        anchor: PlanningDate.date(template.anchorKey, calendar: template.calendar) ?? .now)
+                        anchor: isGuided
+                            ? GuidedRoutineDraft.anchor(
+                                for: template.collection.lists[index].id, in: template)
+                            : (PlanningDate.date(
+                                template.anchorKey, calendar: template.calendar) ?? .now),
+                        isGuided: isGuided)
                 }
             }
-            .navigationTitle("Edit template")
+            .navigationTitle(isGuided ? "Edit routine" : "Edit template")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
                 ToolbarItem(placement: .cancellationAction)
                 {
-                    Button("Cancel")
+                    Button(isGuided ? "Keep draft" : "Cancel")
                     {
-                        dismiss()
+                        if let onKeepDraft
+                        {
+                            if onKeepDraft(template) { dismiss() }
+                            else { failed = true }
+                        }
+                        else { dismiss() }
                     }
                 }
 
-                ToolbarItem(placement: .primaryAction)
+                ToolbarItem(placement: isGuided ? .bottomBar : .primaryAction)
                 {
                     EditButton()
                 }
 
                 ToolbarItem(placement: .confirmationAction)
                 {
-                    Button("Save")
+                    Button(isGuided ? "Review" : "Save")
                     {
                         template.name = template.name.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -593,7 +631,7 @@ struct PlanningTemplateEditor: View
                     } .disabled(template.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .alert("Template not saved", isPresented: $failed)
+            .alert(isGuided ? "Draft not ready" : "Template not saved", isPresented: $failed)
             {
                 Button("OK", role: .cancel)
                 {
@@ -601,15 +639,25 @@ struct PlanningTemplateEditor: View
             }
             message:
             {
-                Text(
+                if isGuided
+                {
+                    Text(
+                        """
+                        Add at least one titled item and check its times. Your draft remains open.
+                        """
+                    )
+                }
+                else { Text(
                     """
                     Your draft is still open. Check the template name and retry, or close it and \
                     reload Templates if another window made changes.
                     """
-                )
+                ) }
             }
         }
-        .interactiveDismissDisabled(template != original)
+        .onChange(of: template) { _, updated in onDraftChange?(updated) }
+        .sheet(isPresented: $showsExamples) { RoutineExampleReferenceView(templates: examples) }
+        .interactiveDismissDisabled(isGuided || template != original)
         .presentationDetents([.large])
     }
 }
@@ -627,6 +675,7 @@ struct PlanningTemplateListEditor: View
     @Binding var list: KanbanList                       /* List under consideration */
     let allLists:      [KanbanList]                     /* All lists                */
     let anchor:        Date                             /* Layout anchor position   */
+    var isGuided = false
     @State private var creationFailed = false           /* Creation failed          */
 
     var body:          some View        /* Planning Template List Editor layout */
@@ -638,7 +687,7 @@ struct PlanningTemplateListEditor: View
                 $card in
                 NavigationLink
                 {
-                    PlanningTemplateCardEditor(card: $card, anchor: anchor)
+                    PlanningTemplateCardEditor(card: $card, anchor: anchor, isGuided: isGuided)
                 }
                 label:
                 {
@@ -768,6 +817,9 @@ struct PlanningTemplateCardEditor: View
     @Binding var card: KanbanCard       /* Card under consideration */
     let anchor:        Date             /* Layout anchor position   */
 
+    var isGuided = false
+    @State private var showsLocations = false
+
     var body:          some View        /* Planning Template Card Editor layout */
     {
         Form
@@ -775,7 +827,17 @@ struct PlanningTemplateCardEditor: View
             Section("Item")
             {
                 TextField("Title", text: $card.word, axis: .vertical).textInputAutocapitalization(.sentences)
-                ContentCreationKindPicker(presentation: $card.presentation)
+                TextField("Subtitle (optional)", text: Binding(
+                    get: { card.subtitleOverride ?? "" }, set: { card.subtitleOverride = $0 }))
+                if isGuided
+                {
+                    Picker("Type", selection: $card.presentation)
+                    {
+                        Text("Card").tag(ItemPresentation.card)
+                        Text("Note").tag(ItemPresentation.note)
+                    }
+                }
+                else { ContentCreationKindPicker(presentation: $card.presentation) }
                 RichTextEditor(
                     placeholder: "Details",
                     text: Binding(get:
@@ -787,7 +849,7 @@ struct PlanningTemplateCardEditor: View
                         }))
             }
 
-            Section("Relative dates")
+            Section(isGuided ? "Optional times" : "Relative dates")
             {
                 Toggle(
                     "Start", isOn: Binding(get:
@@ -796,10 +858,18 @@ struct PlanningTemplateCardEditor: View
                                                     }, set:
                                                     {
                                                         card.startDate = $0 ? anchor : nil
+                                if isGuided { card.startDateKind = .dateAndTime }
                                                     }))
                 if card.startDate != nil
                 {
-                    Picker("Start format", selection: $card.startDateKind)
+                    if isGuided
+                    {
+                        FiveMinuteDatePicker(selection: Binding(
+                            get: { card.startDate ?? anchor },
+                            set: { card.startDate = $0; card.startDateKind = .dateAndTime }),
+                            label: "Start time", mode: .time)
+                    }
+                    else { Picker("Start format", selection: $card.startDateKind)
                     {
                         ForEach(CardDateKind.allCases)
                         {
@@ -816,19 +886,30 @@ struct PlanningTemplateCardEditor: View
                             {
                                 card.startDate = $0
                             }),
-                        displayedComponents: [.date, .hourAndMinute])
+                        displayedComponents: [.date, .hourAndMinute]) }
                 }
 
-                Toggle("Due", isOn: Binding(get:
+                Toggle(isGuided ? "Finish" : "Due", isOn: Binding(get:
                         {
                             card.dueDate != nil
                         }, set:
                         {
-                            card.dueDate = $0 ? anchor : nil
+                            card.dueDate = $0
+                                ? (isGuided
+                                    ? (card.startDate ?? anchor).addingTimeInterval(3600) : anchor)
+                                : nil
+                            if isGuided { card.dueDateKind = .dateAndTime }
                         }))
                 if card.dueDate != nil
                 {
-                    Picker("Due format", selection: $card.dueDateKind)
+                    if isGuided
+                    {
+                        FiveMinuteDatePicker(selection: Binding(
+                            get: { card.dueDate ?? anchor },
+                            set: { card.dueDate = $0; card.dueDateKind = .dateAndTime }),
+                            label: "Finish time", mode: .time)
+                    }
+                    else { Picker("Due format", selection: $card.dueDateKind)
                     {
                         ForEach(CardDateKind.allCases)
                         {
@@ -844,19 +925,27 @@ struct PlanningTemplateCardEditor: View
                                                                 {
                                                                     card.dueDate = $0
                                                                 }),
-                        displayedComponents: [.date, .hourAndMinute])
+                        displayedComponents: [.date, .hourAndMinute]) }
+                }
+                if isGuided, !CardScheduleRules.isValid(card)
+                {
+                    Text("Finish must be after Start when both include a time.")
+                        .font(.footnote).foregroundStyle(.red)
                 }
 
-                Text(
-                    """
-                    These dates are relative to the template's source day or week. They shift when \
-                    applied.
-                    """
-                ).font(
-                    .footnote
-                ).foregroundStyle(.secondary)
+                Text(isGuided
+                    ? "Times follow the day you choose when applying this routine."
+                    : "Dates shift from the template's original day to the day you apply it.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
 
+            if isGuided
+            {
+                Section("Optional locations")
+                {
+                    Button(card.location ?? "Add location options") { showsLocations = true }
+                }
+            }
             ForEach($card.checklists)
             {
                 $checklist in
@@ -870,7 +959,18 @@ struct PlanningTemplateCardEditor: View
                     card.checklists.append(KanbanChecklist(title: "Checklist", items: []))
                 }
             }
-        } .navigationTitle("Template item").navigationBarTitleDisplayMode(.inline)
+        }
+        .navigationTitle(isGuided ? "Your routine item" : "Template item")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showsLocations)
+        {
+            CardLocationOptionsSheet(location: card.location, options: card.locationOptions ?? [])
+            { active, options in
+                card.location = active
+                card.locationOptions = options.count > 1 ? options : nil
+                return true
+            }
+        }
     }
 }
 
@@ -964,6 +1064,7 @@ struct PlanningTemplateApplyView: View
 {
     let template: PlanningRoutineTemplate                                               /* Reusable planning template     */
     var onWeekCompleted: ((ManualWeekOpening) -> Void)? = nil                           /* Week completed callback        */
+    var onApplied: ((DatedPlanningWeek) -> Void)? = nil
     @Environment(\.planningCalendarAccess) private var access                           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                                         /* Close the current presentation */
     @State private var date                                                  =          /* Date used by this operation    */
@@ -1079,6 +1180,7 @@ struct PlanningTemplateApplyView: View
 
         if saved
         {
+            onApplied?(committed.week)
             if let completion = ManualWeekOpening.completion(week: committed.week,
                 kind: template.kind, mode: mode, hadBaseline: baseline != nil)
             {

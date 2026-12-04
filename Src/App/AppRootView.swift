@@ -20,6 +20,8 @@ import SwiftUI
 ///
 struct AppRootView: View
 {
+    // Determine setup eligibility before startup creates any workspace stores.
+    @State private var firstRunProgress = FirstRunSetup.pending()
     @AppStorage(PlanPreferencesStore.key) var planPreferencesData =     /* Plan preferences data */
         Data()
     @StateObject var welcomeCue                                   =     /* Welcome cue           */
@@ -39,7 +41,7 @@ struct AppRootView: View
     @State var workspaceNotice: String?                                                         /* Workspace notice                             */
     @State var manualWeekNotice: String?                                                        /* Week completion confirmation                 */
     @State var lists:           [KanbanList] = []                                               /* Complete in-memory Week snapshot             */
-    @State var collections                   = TodayListPins.loadInitialCollections()           /* Device-local personal collections            */
+    @State var collections: [PersonalCollection] = []  /* Device-local personal collections */
     @State var calendarDocument:        PlanningCalendarDocument?                               /* Calendar document                            */
     @State var displayedPlanningWeek:   DatedPlanningWeek?                                      /* Displayed planning week                      */
     @State var displayedPlanningListID: Int?                                                    /* Displayed planning list ID                   */
@@ -164,6 +166,20 @@ struct AppRootView: View
                         await performMonthExampleSwitch(restoring: isRestoringWorkspace)
                     }
                 }
+            }
+            else if hasLoadedBoard, let progress = firstRunProgress
+            {
+                FirstRunSetupView(progress: progress, profile: profile, lists: lists,
+                    onProgress: saveFirstRunProgress,
+                    onSaveProfile: { updated in
+                        LocalProfileStore.save(updated)
+                        profile = updated
+                    }, onPreferences: saveFirstRunPreferences, onFinish: finishFirstRunSetup,
+                    onSkip: skipFirstRunSetup, presentationReady: !launchOverlayVisible,
+                    onRoutineDraft: saveFirstRunRoutineDraft, onRoutineSaved: saveFirstRunRoutine)
+                    .environment(\.planningCalendarAccess, planningCalendarAccess)
+                    .allowsHitTesting(!launchOverlayVisible)
+                    .accessibilityHidden(launchOverlayVisible)
             }
             else if hasLoadedBoard
             {
@@ -411,6 +427,18 @@ struct AppRootView: View
             }
 
 
+            if let firstRunProgress
+            {
+                do { try FirstRunSetup.save(firstRunProgress) }
+                catch
+                {
+                    workspaceRecoveryError = "Setup progress could not be saved. Please retry."
+                    return
+                }
+            }
+
+            collections = TodayListPins.loadInitialCollections()
+
             let launchDeadline =                                        /* Launch deadline */
                 ContinuousClock.now.advanced(by: .milliseconds(900))
 
@@ -576,7 +604,7 @@ struct AppRootView: View
 
             applyDayListOrderingPreference()
             applyExampleCardLocations()
-            openFirstDailyWeek()
+            if firstRunProgress == nil { openFirstDailyWeek() }
         }
     }
 
@@ -851,6 +879,9 @@ struct AppRootView: View
         .environment(\.workspaceBottomBarTopInset, bottomToolbarLayout.backgroundTopInset)
         .environment(\.cardMovementAccess, cardMovementAccess)
         .environment(\.planningCalendarAccess, planningCalendarAccess)
+        .environment(\.openFirstRunSetup, {
+            _ = saveFirstRunProgress(FirstRunSetup.Progress(freshWorkspace: false))
+        })
         .environment(\.openTemplateLibrary,
             {
                 templateLibraryRequest += 1
@@ -1428,5 +1459,100 @@ extension AppRootView
         lists = capturedLists
         calendarDocument = capturedCalendar
         collections = capturedCollections
+    }
+}
+
+
+/// @section Purpose
+///     Coordinate setup progress with checked preferences and an optional template default.
+private extension AppRootView
+{
+    /// @fcn AppRootView.saveFirstRunProgress
+    /// @brief Persist setup navigation before publishing the next visible step.
+    /// @return True after the setup record encodes and saves; false retains the current step.
+    func saveFirstRunProgress(_ progress: FirstRunSetup.Progress) -> Bool
+    {
+        do
+        {
+            try FirstRunSetup.save(progress)
+            firstRunProgress = progress
+            return true
+        }
+        catch { return false }
+    }
+
+    /// @fcn AppRootView.saveFirstRunPreferences
+    /// @brief Save Week boundaries and chronological preferences without requiring a profile.
+    /// @return True after the existing checked Week-boundary operation accepts the change.
+    func saveFirstRunPreferences(_ weekday: Int, _ keepsTimeOrder: Bool) -> Bool
+    {
+        guard setPlanningFirstWeekday(weekday) else { return false }
+        var preferences = PlanPreferencesStore.load()
+        preferences.keepsDayListsInTimeOrder = keepsTimeOrder
+        if var updated = profile
+        {
+            updated.preferences = preferences
+            LocalProfileStore.save(updated)
+            profile = updated
+        }
+        else { PlanPreferencesStore.save(preferences) }
+        return true
+    }
+
+    /// @fcn AppRootView.saveFirstRunRoutineDraft
+    /// @brief Retain or discard the routine draft while preserving other setup choices.
+    /// @return True after the latest setup state accepts the requested draft change.
+    func saveFirstRunRoutineDraft(_ draft: GuidedRoutineDraft?) -> Bool
+    {
+        guard var progress = firstRunProgress else { return false }
+        progress.routineDraft = draft
+        return saveFirstRunProgress(progress)
+    }
+
+    /// @fcn AppRootView.saveFirstRunRoutine
+    /// @brief Record a saved personal template without applying it or silently choosing a default.
+    /// @return True after the saved-routine outcome is retained in current setup state.
+    func saveFirstRunRoutine(_ draft: GuidedRoutineDraft) -> Bool
+    {
+        guard var progress = firstRunProgress, let template = draft.publishedTemplate
+        else { return false }
+        progress.routineDraft = draft
+        progress.savedTemplateID = template.id
+        progress.savedTemplateName = template.name
+        progress.defaultTemplateID = template.id
+        progress.useAsDefault = false
+        return saveFirstRunProgress(progress)
+    }
+
+    /// @fcn AppRootView.skipFirstRunSetup
+    /// @brief Open the Week without creating a profile, applying a template, or clearing plans.
+    /// @return True after setup completion saves; false keeps setup open for retry.
+    func skipFirstRunSetup() -> Bool
+    {
+        guard let progress = firstRunProgress else { return true }
+        do
+        {
+            try FirstRunSetup.skip(progress)
+            selectedDestination = .board
+            firstRunProgress = nil
+            return true
+        }
+        catch { return false }
+    }
+
+    /// @fcn AppRootView.finishFirstRunSetup
+    /// @brief Finish personalization and open Today without replacing or deleting any user content.
+    /// @return True after the completion marker and optional explicit default routine are saved.
+    func finishFirstRunSetup() -> Bool
+    {
+        guard let progress = firstRunProgress else { return true }
+        do
+        {
+            try FirstRunSetup.finish(progress)
+            firstRunProgress = nil
+            selectedDestination = .today
+            return true
+        }
+        catch { return false }
     }
 }

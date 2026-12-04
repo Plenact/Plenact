@@ -48,8 +48,8 @@ struct TodayScrollOffsetPreferenceKey: PreferenceKey
 /// Snaps deliberate scrolling between Today content regions
 ///
 /// @section    Purpose
-///     Changes the native settling target only when a directional swipe crosses a configured
-///     section boundary; otherwise preserves normal scrolling
+///     Snaps into the lower region when its reveal boundary is crossed and returns to the top
+///     on a deliberate reverse scroll within that region; otherwise preserves normal scrolling
 ///
 struct TodaySectionSnapBehavior: ScrollTargetBehavior
 {
@@ -61,8 +61,8 @@ struct TodaySectionSnapBehavior: ScrollTargetBehavior
     ///
     /// @fcn        TodaySectionSnapBehavior.destination
     /// @brief      Choose an optional Today-section scroll destination
-    /// @details    Requires a meaningful directional swipe across the perspective or shortcut boundary; returns nil
-    ///             when snapping is disabled or the gesture does not cross a boundary
+    /// @details    Requires a meaningful swipe into the lower region or back toward the top from it.
+    ///             Returns nil when snapping is disabled or normal scrolling should be preserved.
     ///
     /// @param[in]  start            Starting horizontal position or original vertical scroll offset in points
     /// @param[in]  proposed         Proposed vertical scroll offset at the end of the gesture
@@ -99,7 +99,10 @@ struct TodaySectionSnapBehavior: ScrollTargetBehavior
             return min(maximum, perspectiveTop)
         }
 
-        if proposed < start, start >= shortcutsBottom, proposed <= shortcutsBottom
+        // Return from the lower region even when the swipe does not cross the shortcut row.
+        // Use the same reveal threshold in both directions, clamped to reachable content.
+        let returnBoundary = min(revealBoundary, maximum)
+        if proposed < start, start >= returnBoundary
         {
             return 0
         }

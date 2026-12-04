@@ -605,6 +605,31 @@ enum CustomItemIconLibrary
             { try JSONDecoder().decode([CustomItemIcon].self, from: $0) }) ?? [])
     }
 
+    /// @fcn CustomItemIconLibrary.renderEmoji
+    /// @brief Render one validated emoji as a transparent icon using the existing image format.
+    /// @param[in] input One emoji, including supported joined or skin-tone sequences.
+    /// @return PNG image bytes suitable for the reusable icon library.
+    /// @throws Input is not one emoji or image encoding fails.
+    @MainActor
+    static func renderEmoji(_ input: String) throws -> Data
+    {
+        guard let emoji = ItemEmojiReaction.validatedEmoji(input) else
+        { throw CocoaError(.validationMissingMandatoryProperty) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: format)
+            .image { _ in
+                let text = emoji as NSString
+                let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 96)]
+                let size = text.size(withAttributes: attributes)
+                text.draw(at: CGPoint(x: (128 - size.width) / 2, y: (128 - size.height) / 2),
+                    withAttributes: attributes)
+            }
+        guard let data = image.pngData() else { throw CocoaError(.fileWriteUnknown) }
+        return data
+    }
+
     /// @fcn CustomItemIconLibrary.importImage
     /// @brief Downsample and retain a reusable image icon
     /// @param[in] data Image file bytes supplied by Photos or Files

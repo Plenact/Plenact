@@ -37,6 +37,7 @@ struct ItemAppearanceSheet: View
     @State private var customPhoto: PhotosPickerItem?
     @State private var showsCustomPhotos = false
     @State private var showsCustomFiles = false
+    @State private var showsEmojiIcons = false
     @State private var customIconError: String?
 
     @State private var draftDisplay: ItemDisplayFormat?         /* Draft display                  */
@@ -351,6 +352,7 @@ struct ItemAppearanceSheet: View
                                 Label(icon.title, systemImage: icon.rawValue)
                             }
                         }
+                        Button("Emoji…", systemImage: "face.smiling") { showsEmojiIcons = true }
                         Menu("Custom icons")
                         {
                             ForEach(customIcons)
@@ -543,6 +545,13 @@ struct ItemAppearanceSheet: View
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                }
+            }
+            .sheet(isPresented: $showsEmojiIcons)
+            {
+                EmojiIconPicker
+                { emoji in
+                    try addCustomIcon(CustomItemIconLibrary.renderEmoji(emoji), title: emoji)
                 }
             }
             .navigationTitle("Appearance")
@@ -1316,5 +1325,78 @@ struct ListIconColorPicker: View
             }
             .accessibilityIdentifier("appearance.listIconColor")
         }
+    }
+}
+
+
+/// @section Purpose
+///     Choose a single emoji for a card icon without changing the card until Appearance is saved.
+struct EmojiIconPicker: View
+{
+    let onChoose: (String) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var custom = ""
+    @State private var message: String?
+    private let choices = [
+        "☀️", "🌅", "☕️", "🍳", "💼", "💻", "📚", "✍️", "🎨", "🎵", "🏃", "🏋️", "🚶", "🧘",
+        "⛪️", "🙏", "🌱", "🌸", "🏠", "🛒", "🍽️", "💧", "🚗", "✈️", "🐶", "🐱", "❤️", "😊",
+        "✨", "🎯", "💡", "🎉", "✅", "🌙", "😴", "💪", "🌈", "🧹", "🧺", "📞", "🗓️", "🫶"
+    ]
+
+    /// @fcn EmojiIconPicker.choose
+    /// @brief Accept one emoji and close only after its icon has been prepared successfully.
+    /// @param[in] input Emoji selected from the grid or entered with the keyboard.
+    private func choose(_ input: String)
+    {
+        guard let emoji = ItemEmojiReaction.validatedEmoji(input) else { return }
+        do
+        {
+            try onChoose(emoji)
+            dismiss()
+        }
+        catch { message = "Could not prepare this emoji icon. Please try again." }
+    }
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            Form
+            {
+                Section("Choose an emoji")
+                {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 48))], spacing: 12)
+                    {
+                        ForEach(choices, id: \.self)
+                        { emoji in
+                            Button { choose(emoji) } label: {
+                                Text(emoji).font(.largeTitle).frame(width: 48, height: 48)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Use \(emoji) as the icon")
+                        }
+                    }
+                }
+                Section
+                {
+                    TextField("Type or paste one emoji", text: $custom)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("appearance.emoji.input")
+                    Button("Use emoji") { choose(custom) }
+                        .disabled(ItemEmojiReaction.validatedEmoji(custom) == nil)
+                }
+                header: { Text("Another emoji") }
+                footer: { Text("Use your keyboard’s emoji button to choose any emoji you like.") }
+                if let message { Text(message).foregroundStyle(.red) }
+            }
+            .navigationTitle("Emoji icon")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction)
+                { Button("Cancel") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

@@ -2329,3 +2329,70 @@ extension PlenactBoardDocumentTests
     }
 
 }
+
+
+/// @section Purpose
+///     Keep toolbar creation defaults tied to the current local weekday instead of List order.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testToolbarCreationDefaultsToTodayWeekday
+    /// @brief Resolve Friday in current and other Weeks even when its List has been renamed.
+    /// @throws Fixed calendar fixture construction fails.
+    func testToolbarCreationDefaultsToTodayWeekday() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let friday = try XCTUnwrap(calendar.date(from:
+            DateComponents(year: 2026, month: 12, day: 4, hour: 12)))
+        for offset in [0, 7, -7]
+        {
+            let anchor = try XCTUnwrap(calendar.date(byAdding: .day, value: offset, to: friday))
+            var week = DatedPlanningWeek.make(for: anchor, calendar: calendar)
+            let original = try XCTUnwrap(week.list(on: anchor))
+            let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == original.id })
+            try week.collection.lists[index].edit(title: "My Friday", subtitle: nil)
+            let before = week
+            XCTAssertEqual(TodayListSelection.toolbarDay(
+                in: week, on: friday, calendar: calendar)?.id, original.id)
+            XCTAssertEqual(week, before)
+            week.collection.lists[index].isArchived = true
+            XCTAssertNil(TodayListSelection.toolbarDay(in: week, on: friday, calendar: calendar))
+        }
+    }
+}
+
+
+/// @section Purpose
+///     Verify composer presentation freezes a usable destination alongside its visible List choices.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testToolbarComposerRequestRetainsFridaySelection
+    /// @brief Resolve a missing or stale initial selection to Friday and preserve a mapped rename.
+    /// @throws Fixed calendar fixture creation fails.
+    func testToolbarComposerRequestRetainsFridaySelection() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let friday = try XCTUnwrap(calendar.date(from:
+            DateComponents(year: 2026, month: 12, day: 4, hour: 12)))
+        let week = DatedPlanningWeek.make(for: friday, calendar: calendar)
+        let target = try XCTUnwrap(TodayListSelection.toolbarDay(
+            in: week, on: friday, calendar: calendar))
+        for selected in [nil, -999, target.id] as [Int?]
+        {
+            let request = ToolbarComposerRequest(lists: week.collection.lists,
+                selectedListID: selected, presentation: .card, scheduleDate: nil,
+                calendar: calendar, now: friday)
+            XCTAssertEqual(request.initialListID, target.id)
+            XCTAssertTrue(request.lists.contains { $0.id == request.initialListID })
+        }
+        var renamed = week.collection.lists
+        let index = try XCTUnwrap(renamed.firstIndex { $0.id == target.id })
+        try renamed[index].edit(title: "Personal Friday", subtitle: nil)
+        let request = ToolbarComposerRequest(lists: renamed, selectedListID: target.id,
+            presentation: .note, scheduleDate: friday, calendar: calendar, now: friday)
+        XCTAssertEqual(request.initialListID, target.id)
+        XCTAssertEqual(request.presentation, .note)
+        XCTAssertEqual(request.scheduleDate, friday)
+    }
+}

@@ -214,6 +214,7 @@ extension AppRootView
     /// @param[in]  schedule      Optional validated start and stop values applied during creation
     /// @param[in]  location         Optional active map location; nil keeps the item unlocated
     /// @param[in]  locationOptions  Optional saved alternatives for the selected location
+    /// @param[in]  iconAppearance  Optional explicit icon choice; other appearance stays inherited
     /// @param[in]  checkedSave   Whether creation must complete checked persistence before
     ///             publishing the result
     ///
@@ -234,7 +235,8 @@ extension AppRootView
         checkedSave:  Bool                  = false,
         origin:       CardHistoryOrigin     = .createdHere,
         location: String? = nil,
-        locationOptions: [String] = []
+        locationOptions: [String] = [],
+        iconAppearance: ItemAppearance? = nil
     ) -> Bool
     {
         guard
@@ -269,6 +271,7 @@ extension AppRootView
             schedule?.apply(to: &created[index])
             CardLocationChoices.apply(active: location, alternatives: locationOptions,
                 to: &created[index])
+            CreationIconSelection.apply(iconAppearance, to: &created[index])
         }
 
         if !attachments.isEmpty
@@ -379,7 +382,8 @@ extension AppRootView
                 subtitle: capture.subtitle, presentation: capture.presentation, actions: capture.actions,
                 attachments: capture.attachments, schedule: capture.schedule,
                 checkedSave: true, origin: capture.origin,
-                location: capture.location, locationOptions: capture.locationOptions)
+                location: capture.location, locationOptions: capture.locationOptions,
+                iconAppearance: capture.iconAppearance)
         }
         guard let document = calendarDocument else { return false }
         do

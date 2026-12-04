@@ -668,7 +668,8 @@ struct AppRootView: View
                             to: capture.listID, title: capture.title, description: capture.body, subtitle: capture.subtitle,
                             presentation: capture.presentation, actions: capture.actions, attachments: capture.attachments,
                             schedule: capture.schedule, checkedSave: true, origin: capture.origin,
-                            location: capture.location, locationOptions: capture.locationOptions)
+                            location: capture.location, locationOptions: capture.locationOptions,
+                            iconAppearance: capture.iconAppearance)
                     },
                     onToggleCardCompletion: toggleCardCompletion,
                     onOpenBoardList: openBoardList,

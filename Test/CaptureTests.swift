@@ -1526,7 +1526,7 @@ extension PlenactBoardDocumentTests
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testNewCardLocationDefaultsAndCreationPaths
-    /// @brief Preserve active and alternate locations for day Lists, inline creation, and scheduling.
+    /// @brief Preserve locations and icons across day Lists, inline creation, and scheduling.
     /// @throws Capture validation, fixture setup, or item encoding fails.
     func testNewCardLocationDefaultsAndCreationPaths() throws
     {
@@ -1545,6 +1545,9 @@ extension PlenactBoardDocumentTests
         var capture = empty
         capture.location = "  Library, Oshkosh  "
         capture.locationOptions = ["Library, Oshkosh", "Home", "home"]
+        var icon = ItemAppearance()
+        icon.customIcon = try XCTUnwrap(CustomItemIconLibrary.bundled.first)
+        capture.iconAppearance = icon
         let inline = try XCTUnwrap(ListItemCreation.items(
             capture, in: list, startingAt: 9010)?.first)
         let result = try WeekToolbarCaptureCreation.make(capture, source: week,
@@ -1559,10 +1562,12 @@ extension PlenactBoardDocumentTests
         {
             XCTAssertEqual(card.location, "Library, Oshkosh")
             XCTAssertEqual(card.locationOptions, ["Library, Oshkosh", "Home"])
+            XCTAssertEqual(card.appearance?.customIcon, icon.customIcon)
             let restored = try JSONDecoder().decode(KanbanCard.self,
                 from: JSONEncoder().encode(card))
             XCTAssertEqual(restored.location, card.location)
             XCTAssertEqual(restored.locationOptions, card.locationOptions)
+            XCTAssertEqual(restored.appearance?.customIcon, icon.customIcon)
         }
         XCTAssertTrue(week.collection.lists.flatMap(\.cards).isEmpty)
     }
@@ -1606,5 +1611,34 @@ extension PlenactBoardDocumentTests
         attachment.name = "New Card - Location row"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+
+/// @section Purpose
+///     Apply creation icon choices without resetting unrelated visual preferences.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testCreationIconChoicePreservesDefaultsAndExplicitNone
+    /// @brief Distinguish untouched defaults, a chosen standard icon, and an explicit None choice.
+    /// @throws A standard icon fixture is unavailable.
+    func testCreationIconChoicePreservesDefaultsAndExplicitNone() throws
+    {
+        var card = KanbanCard(id: 1, word: "New card", listTitle: "Friday")
+        var original = ItemAppearance()
+        original.accent = ItemAccent.allCases.first
+        original.icon = try XCTUnwrap(PersonalCollectionIcon.allCases.first)
+        card.appearance = original
+        CreationIconSelection.apply(nil, to: &card)
+        XCTAssertEqual(card.appearance, original)
+        var selected = ItemAppearance()
+        selected.icon = PersonalCollectionIcon.allCases.last
+        CreationIconSelection.apply(selected, to: &card)
+        XCTAssertEqual(card.appearance?.icon, selected.icon)
+        XCTAssertEqual(card.appearance?.accent, original.accent)
+        CreationIconSelection.apply(ItemAppearance(), to: &card)
+        XCTAssertNil(card.appearance?.icon)
+        XCTAssertNil(card.appearance?.customIcon)
+        XCTAssertEqual(card.appearance?.accent, original.accent)
     }
 }

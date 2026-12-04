@@ -1575,3 +1575,67 @@ extension PlenactBoardDocumentTests
         add(attachment)
     }
 }
+
+
+/// @section Purpose
+///     Keep emoji icons compatible with existing saved appearance and image rendering.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testEmojiIconsRenderAndRoundTripAppearance
+    /// @brief Preserve single and joined emoji in bounded transparent PNG icons without new schemas.
+    /// @throws Emoji rendering or appearance encoding fails.
+    @MainActor
+    func testEmojiIconsRenderAndRoundTripAppearance() throws
+    {
+        for emoji in ["☀️", "🏃🏽‍♀️", "👨‍👩‍👧‍👦", "🇳🇬", "1️⃣"]
+        {
+            let data = try CustomItemIconLibrary.renderEmoji(emoji)
+            let image = try XCTUnwrap(UIImage(data: data))
+            XCTAssertEqual(image.size, CGSize(width: 128, height: 128))
+            XCTAssertGreaterThan(data.count, 100)
+            let cg = try XCTUnwrap(image.cgImage)
+            XCTAssertNotEqual(cg.alphaInfo, .none)
+            var appearance = ItemAppearance()
+            appearance.customIcon = CustomItemIcon(id: UUID(), title: emoji, imageData: data)
+            let restored = try JSONDecoder().decode(ItemAppearance.self,
+                from: JSONEncoder().encode(appearance))
+            XCTAssertEqual(restored.customIcon, appearance.customIcon)
+        }
+        for invalid in ["", "Wake", "AB", "🙂🙂", "1"]
+        {
+            XCTAssertThrowsError(try CustomItemIconLibrary.renderEmoji(invalid))
+        }
+    }
+
+    /// @fcn PlenactBoardDocumentTests.testEmojiIconSelectorRendersWithoutSelecting
+    /// @brief Capture the emoji chooser while ensuring viewing it does not commit an icon.
+    /// @throws Synthetic hosting scene setup fails.
+    @MainActor
+    func testEmojiIconSelectorRendersWithoutSelecting() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        let host = UIHostingController(rootView: EmojiIconPicker { _ in
+            XCTFail("Viewing the chooser must not select an icon")
+        })
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(250))
+        host.view.layoutIfNeeded()
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "Appearance - Emoji icon chooser"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

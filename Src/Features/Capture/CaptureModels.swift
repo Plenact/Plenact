@@ -355,6 +355,8 @@ struct QuickCaptureSubmission
     let attachments:  [KanbanAttachment]                /* Owned attachment records    */
     let schedule:     QuickCaptureSchedule?             /* Item date and time settings */
     var origin: CardHistoryOrigin = .createdHere        /* Source of the captured item */
+    var location: String? = nil
+    var locationOptions: [String] = []
 }
 
 
@@ -629,7 +631,12 @@ enum WeekToolbarCaptureCreation
             subtitle: capture.subtitle, presentation: capture.presentation, actions: capture.actions,
             origin: capture.origin)
         guard !created.isEmpty else { throw CocoaError(.validationMissingMandatoryProperty) }
-        for position in created.indices { capture.schedule?.apply(to: &created[position], calendar: document.calendar) }
+        for position in created.indices
+        {
+            capture.schedule?.apply(to: &created[position], calendar: document.calendar)
+            CardLocationChoices.apply(active: capture.location,
+                alternatives: capture.locationOptions, to: &created[position])
+        }
         if !capture.attachments.isEmpty
         {
             created[0].attachments = capture.attachments
@@ -728,7 +735,8 @@ enum SchedulingCaptureDestination
         try owner.addNote(title: capture.title, body: capture.body,
             presentation: capture.presentation, subtitle: capture.subtitle,
             attachments: capture.attachments, actions: capture.actions, schedule: capture.schedule,
-            calendar: calendar, origin: capture.origin)
+            calendar: calendar, origin: capture.origin,
+            location: capture.location, locationOptions: capture.locationOptions)
         return owner
     }
 }

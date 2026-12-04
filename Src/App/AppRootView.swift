@@ -666,7 +666,8 @@ struct AppRootView: View
                         addCard(
                             to: capture.listID, title: capture.title, description: capture.body, subtitle: capture.subtitle,
                             presentation: capture.presentation, actions: capture.actions, attachments: capture.attachments,
-                            schedule: capture.schedule, checkedSave: true, origin: capture.origin)
+                            schedule: capture.schedule, checkedSave: true, origin: capture.origin,
+                            location: capture.location, locationOptions: capture.locationOptions)
                     },
                     onToggleCardCompletion: toggleCardCompletion,
                     onOpenBoardList: openBoardList,

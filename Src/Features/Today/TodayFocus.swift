@@ -1366,3 +1366,70 @@ private struct TodayFocusSelectionStyle: ButtonStyle
             )
     }
 }
+
+
+/// @section Purpose
+///     Recognize a user-confirmed final Focus completion and retain one celebration per local day.
+enum TodayFocusCelebration
+{
+    static let key = "Plenact.TodayFocus.CelebratedDay.v1"
+
+    /// @fcn TodayFocusCelebration.claim
+    /// @brief Celebrate only an accepted last-item completion in today's nonempty List.
+    /// @param[in] before List items before the user's completion action.
+    /// @param[in] after Canonical saved items after the action.
+    /// @param[in] changedID Identity the user checked.
+    /// @param[in] date Represented Focus date.
+    /// @param[in] now Current instant, injectable for local-day checks.
+    /// @param[in] calendar Calendar defining the user's local day.
+    /// @param[in] defaults Preferences retaining the last celebrated day.
+    /// @return True once per day after a genuine transition to all items completed.
+    static func claim(before: [KanbanCard], after: [KanbanCard], changedID: Int,
+                      date: Date, now: Date = .now, calendar: Calendar = .current,
+                      defaults: UserDefaults = .standard) -> Bool
+    {
+        let previous = before.filter { !$0.isSectionDivider }
+        let current = after.filter { !$0.isSectionDivider }
+        guard calendar.isDate(date, inSameDayAs: now), !previous.isEmpty,
+              Set(previous.map(\.id)) == Set(current.map(\.id)),
+              previous.filter({ !$0.isTitleChecked }).map(\.id) == [changedID],
+              current.allSatisfy(\.isTitleChecked),
+              current.contains(where: { $0.id == changedID }) else { return false }
+        let day = PlanningDate.key(now, calendar: calendar)
+        guard defaults.string(forKey: key) != day else { return false }
+        defaults.set(day, forKey: key)
+        return true
+    }
+}
+
+/// @section Purpose
+///     Offer a brief, quiet acknowledgement of completing Today's Focus without blocking the app.
+struct TodayFocusCelebrationView: View
+{
+    var body: some View
+    {
+        VStack(spacing: 12)
+        {
+            Image(systemName: "sparkles")
+                .font(.system(size: 38, weight: .medium))
+                .foregroundStyle(.teal)
+                .accessibilityHidden(true)
+            Text("You made room for what mattered.")
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text("Today’s Focus is complete.")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(28)
+        .frame(maxWidth: 340)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24).stroke(.teal.opacity(0.25), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.12), radius: 24, y: 8)
+        .padding(24)
+        .accessibilityElement(children: .combine)
+        .allowsHitTesting(false)
+    }
+}

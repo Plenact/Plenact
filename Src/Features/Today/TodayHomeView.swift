@@ -140,6 +140,7 @@ struct TodayHomeView: View
     @State private var focusCompletionUndo = FocusCompletionUndoHistory()
     @State private var focusDeletionUndo = ListSwipeUndo()
     @State private var bookmarkNoticeRevision          = UUID()                         /* Bookmark notice revision             */
+    @State private var focusCelebrationToken: UUID?
     @State private var focusDate                       = Date.now                       /* Focus date                           */
     @State private var perspectiveSectionTop:  CGFloat = 0                              /* Perspective section top              */
     @State private var shortcutsSectionBottom: CGFloat = 0                              /* Shortcuts section bottom             */
@@ -985,6 +986,8 @@ struct TodayHomeView: View
                                 if let focus
                                 {                                               /* Weekday list available for navigation */
                                     let before = lists.first(where: { $0.id == focus.id })?.cards.first(where: { $0.id == cardID })
+                                    let previousItems =
+                                        lists.first { $0.id == focus.id }?.cards ?? []
                                     onToggleCardCompletion(focus.id, cardID)
                                     if let before, !before.isTitleChecked,
                                        lists.first(where: { $0.id == focus.id })?.cards.first(where: { $0.id == cardID })?.isTitleChecked == true
@@ -992,6 +995,23 @@ struct TodayHomeView: View
                                         withAnimation(.easeInOut(duration: 0.3))
                                         {
                                             focusCompletionUndo.record(before, listID: focus.id)
+                                        }
+                                        let updatedItems =
+                                            lists.first { $0.id == focus.id }?.cards ?? []
+                                        let calendar =
+                                            planningCalendarAccess?.document.calendar ?? .current
+                                        if TodayFocusCelebration.claim(before: previousItems,
+                                            after: updatedItems, changedID: cardID, date: focusDate,
+                                            calendar: calendar)
+                                        {
+                                            withAnimation(.easeOut(duration: 0.3))
+                                            { focusCelebrationToken = UUID() }
+                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                            UIAccessibility.post(notification: .announcement,
+                                                argument: """
+                                                Today's Focus is complete. You made room for \
+                                                what mattered.
+                                                """)
                                         }
                                     }
                                 }
@@ -1144,6 +1164,7 @@ struct TodayHomeView: View
             .onDisappear
             {
                 welcomeCue.cancel()
+                focusCelebrationToken = nil
             }
             .onChange(of: reduceWelcomeMotion)
             {
@@ -1580,6 +1601,22 @@ struct TodayHomeView: View
                 }
 
                 .presentationDetents([.medium, .large])
+            }
+        }
+        .overlay
+        {
+            if let token = focusCelebrationToken
+            {
+                TodayFocusCelebrationView()
+                    .transition(reduceWelcomeMotion ? .opacity
+                        : .scale(scale: 0.94).combined(with: .opacity))
+                    .task(id: token)
+                    {
+                        do { try await Task.sleep(for: .milliseconds(2500)) }
+                        catch { return }
+                        guard focusCelebrationToken == token else { return }
+                        withAnimation(.easeOut(duration: 0.3)) { focusCelebrationToken = nil }
+                    }
             }
         }
         .overlay

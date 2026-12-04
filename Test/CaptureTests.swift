@@ -1519,3 +1519,92 @@ extension PlenactBoardDocumentTests
     }
 
 }
+
+
+/// @section Purpose
+///     Verify optional New Card locations remain empty by default and survive checked creation paths.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testNewCardLocationDefaultsAndCreationPaths
+    /// @brief Preserve active and alternate locations for day Lists, inline creation, and scheduling.
+    /// @throws Capture validation, fixture setup, or item encoding fails.
+    func testNewCardLocationDefaultsAndCreationPaths() throws
+    {
+        let calendar = Calendar.current
+        let date = Date.now
+        let week = DatedPlanningWeek.make(for: date, calendar: calendar)
+        let list = try XCTUnwrap(week.list(on: date))
+        let document = PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week])
+        let empty = QuickCaptureSubmission(listID: list.id, title: "A new card", body: "",
+            subtitle: "", presentation: .card, actions: nil, attachments: [], schedule: nil)
+        XCTAssertNil(empty.location)
+        XCTAssertTrue(empty.locationOptions.isEmpty)
+        let blank = try XCTUnwrap(ListItemCreation.items(empty, in: list, startingAt: 9000)?.first)
+        XCTAssertNil(blank.location)
+        XCTAssertNil(blank.locationOptions)
+        var capture = empty
+        capture.location = "  Library, Oshkosh  "
+        capture.locationOptions = ["Library, Oshkosh", "Home", "home"]
+        let inline = try XCTUnwrap(ListItemCreation.items(
+            capture, in: list, startingAt: 9010)?.first)
+        let result = try WeekToolbarCaptureCreation.make(capture, source: week,
+            selectedDay: nil, document: document)
+        let dayCard = try XCTUnwrap(result.week.collection.lists
+            .first { $0.id == list.id }?.cards.last)
+        let owner = PersonalCollection(title: "On the Table", kind: .list)
+        let saved = try SchedulingCaptureDestination.add(capture, to: owner.id,
+            library: [owner], calendar: calendar)
+        let schedulingCard = try XCTUnwrap(saved.lists.flatMap(\.cards).last)
+        for card in [inline, dayCard, schedulingCard]
+        {
+            XCTAssertEqual(card.location, "Library, Oshkosh")
+            XCTAssertEqual(card.locationOptions, ["Library, Oshkosh", "Home"])
+            let restored = try JSONDecoder().decode(KanbanCard.self,
+                from: JSONEncoder().encode(card))
+            XCTAssertEqual(restored.location, card.location)
+            XCTAssertEqual(restored.locationOptions, card.locationOptions)
+        }
+        XCTAssertTrue(week.collection.lists.flatMap(\.cards).isEmpty)
+    }
+}
+
+
+/// @section Purpose
+///     Render the ordinary New Card form, independent of specialized Note and capture-mode layouts.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testNewCardLocationFormRendersWithoutSaving
+    /// @brief Capture the actual New Card layout so the Location row can be visually verified.
+    /// @throws Hosting scene or screenshot creation fails.
+    @MainActor
+    func testNewCardLocationFormRendersWithoutSaving() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 1050)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        let host = UIHostingController(rootView: QuickNoteComposer(
+            lists: .constant([KanbanList(id: 4, title: "Friday", cards: [])]),
+            initialListID: 4, initialTitle: "Location test", initialPresentation: .card,
+            onSaveCapture: { _ in XCTFail("Rendering must not create a card"); return false },
+            onSave: { _, _, _, _, _, _ in XCTFail("Rendering must not save") }))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(400))
+        window.layoutIfNeeded()
+        host.view.layoutIfNeeded()
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "New Card - Location row"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

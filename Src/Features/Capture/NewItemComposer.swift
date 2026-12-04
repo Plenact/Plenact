@@ -144,6 +144,9 @@ struct QuickNoteComposer: View
     @State private var description = ""                         /* Optional card detail       */
     @State private var actions:        [KanbanChecklistItem]    /* Available item operations  */
 
+    @State private var location: String?
+    @State private var locationOptions: [String] = []
+    @State private var showsLocations = false
     @State private var selectedListID: Int?     /* Destination selected in the form */
 
 
@@ -326,7 +329,8 @@ struct QuickNoteComposer: View
                                             in: .whitespacesAndNewlines), presentation: presentation,
                                         actions: actionTitles, attachments: attachments + additional,
                                         schedule: hasStartDate || hasStopDate ? schedule : nil,
-                                        origin: template.map { .template($0.title) } ?? .createdHere))
+                                        origin: template.map { .template($0.title) } ?? .createdHere,
+                                        location: location, locationOptions: locationOptions))
                             })
                     })
                 else
@@ -908,6 +912,15 @@ struct QuickNoteComposer: View
                 CreationAttachmentList(draft: attachmentDraft)
             }
 
+            Section("Location")
+            {
+                Button { showsLocations = true } label: {
+                    Label(location ?? "Add location", systemImage: "mappin.and.ellipse")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityIdentifier("creation.location")
+            }
+
             if captureAction == .photo || !photos.isEmpty
             {
                 Section("Photos")
@@ -1125,6 +1138,15 @@ struct QuickNoteComposer: View
             {
                 offeredPhotoSources = true;
                 showsPhotoSources = true
+            }
+        }
+        .sheet(isPresented: $showsLocations)
+        {
+            CardLocationOptionsSheet(location: location, options: locationOptions)
+            { active, options in
+                location = active
+                locationOptions = options
+                return true
             }
         }
         .sheet(item: $drawingToEdit)

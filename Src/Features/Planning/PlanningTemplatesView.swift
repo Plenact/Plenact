@@ -1446,6 +1446,8 @@ enum LibraryTemplateCapture
         for index in created.indices
         {
             capture.schedule?.apply(to: &created[index])
+            CardLocationChoices.apply(active: capture.location,
+                alternatives: capture.locationOptions, to: &created[index])
         }
 
         if !capture.attachments.isEmpty

@@ -351,6 +351,11 @@ extension PlenactBoardDocumentTests
             defaults.removePersistentDomain(forName: name)
         }
 
+        let freshLibrary = try PlanningRoutineStore.load(from: defaults)
+        var chosenLibrary = freshLibrary
+        chosenLibrary.defaultWeekID = PlanningRoutineLibrary.jmrID
+        try PlanningRoutineStore.save(chosenLibrary, baseline: freshLibrary, to: defaults)
+
         let calendar    = routineCalendar()                                                             /* Date calculation calendar  */
         let currentDate =                                                                               /* Current date               */
             try XCTUnwrap(PlanningDate.date("2026-10-12", calendar: calendar))
@@ -376,7 +381,8 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(rolled, prepared)
 
         let repeated = document.rollForward(                                                    /* Result of the repeated operation */
-            to: nextDate, currentLists: rolled.collection.lists, saved: [], calendar: calendar,
+            to: nextDate, currentLists: rolled.collection.lists,
+            saved: rolled.collection.savedCardIDs, calendar: calendar,
             newWeek: try PlanningRoutineStore.newWeek(for: nextDate, calendar: calendar, defaults: defaults))
 
         XCTAssertEqual(repeated, rolled)

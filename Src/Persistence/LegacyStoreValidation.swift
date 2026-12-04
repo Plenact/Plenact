@@ -21,7 +21,7 @@ enum LegacyStoreValidation
         "Plenact.PeriodicReviews.v1", "Plenact.ReviewRhythm.v1", "Plenact.Studio.Settings.v1",
         "Plenact.Studio.Artwork.v1", "Plenact.LibraryImportant.v1", "Plenact.WeekAppearance.v1",
         "Plenact.TodayListShortcuts.v1", "Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1",
-        "Plenact.DayListHistory.v1", "Plenact.NewCardLayout.v1"
+        "Plenact.DayListHistory.v1", "Plenact.NewCardLayout.v1", "Plenact.FirstRun.v1"
     ]                                                                                                   /* Reviewed JSON-encoded source stores */
 
     static let nativeKeys: Set<String> = [                                                              /* Native keys */
@@ -174,6 +174,7 @@ enum LegacyStoreValidation
 
             switch key
             {
+            case "Plenact.FirstRun.v1": try decode(FirstRunSetup.Progress.self, data)
             case "Plenact.DayListHistory.v1": try decode([DayListHistoryStore.Entry].self, data)
             case "Plenact.NewCardLayout.v1": try decode(CardSectionLayout.self, data)
             case "Plenact.Board.v1": try decode([KanbanList].self, data)

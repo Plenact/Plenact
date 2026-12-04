@@ -129,6 +129,7 @@ struct TodayHomeView: View
     let onDeleteList:           (Int)                    -> Bool        /* Report successful confirmed Week list removal */
     let quickCreateRequest:     Int                                     /* Center-bar requests for the Today composer    */
 
+    @Environment(\.openFirstRunSetup) private var openFirstRunSetup
     @State private var showsAccountSettings                                   = false           /* Account & Settings sheet presentation */
 
     @State private var selectedTodayListID: Int?                                        /* Board list selected for today's plan */
@@ -272,7 +273,11 @@ struct TodayHomeView: View
 
             Button
             {
-                showsAccountSettings = true
+                if profile == nil, let openFirstRunSetup
+                {
+                    openFirstRunSetup()
+                }
+                else { showsAccountSettings = true }
             }
             label:
             {
@@ -1300,7 +1305,7 @@ struct TodayHomeView: View
                 TodayFocusCardDetailView(
                     card: card, lists: $lists, labelLibrary: $labelLibrary,
                     savedCardIDs: $savedCardIDs, currentUserName: profile?.displayName ??
-                        "Justin Reina",
+                        "You",
                     onDelete: onDeleteCard
                 )
                 .environment(\.workspaceBottomBarHeight, 0)
@@ -1319,7 +1324,7 @@ struct TodayHomeView: View
                         labelLibrary: $labelLibrary,
                         savedCardIDs: $savedCardIDs,
                         listID: focusedList.id,
-                        currentUserName: profile?.displayName ?? "Justin Reina",
+                        currentUserName: profile?.displayName ?? "You",
                         onClose:
                         {
                             showsTodayList = false

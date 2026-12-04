@@ -207,6 +207,9 @@
 		FAFCEE60879C1838C922E962 /* PlanningReviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34FD8E64E196B4E066E837B1 /* PlanningReviewTests.swift */; };
 		FBE2DF1C87E02977B40E83FF /* LocalDataExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB7917C449CCDA30ACA00EC /* LocalDataExportView.swift */; };
 		FE1F52279F74D8E3C853F6A5 /* CaptureModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 454C6F1A39BBEB9DC2DA935C /* CaptureModels.swift */; };
+		8AF56584CEC44D01ACE53191 /* FirstRunSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD5CA390F034FD792257FDF /* FirstRunSetup.swift */; };
+		5577CAF9C23144189630A974 /* FirstRunSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DFD3E4AED1D40EEB8009120 /* FirstRunSetupView.swift */; };
+		43AF846C9D7042238497F3F2 /* GuidedRoutineCreation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5DC355E68594281A29ADB57 /* GuidedRoutineCreation.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -424,6 +427,9 @@
 		FC15405D865C4534ACD974D9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FCFFEB3FE1A2E9DBFDDAFA87 /* PresentationFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresentationFixtures.swift; sourceTree = "<group>"; };
 		FF5FB6D12863B35A46B39A3A /* ReviewTransactions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewTransactions.swift; sourceTree = "<group>"; };
+		3AD5CA390F034FD792257FDF /* FirstRunSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunSetup.swift; sourceTree = "<group>"; };
+		6DFD3E4AED1D40EEB8009120 /* FirstRunSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunSetupView.swift; sourceTree = "<group>"; };
+		E5DC355E68594281A29ADB57 /* GuidedRoutineCreation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedRoutineCreation.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -448,6 +454,9 @@
 			isa = PBXGroup;
 			children = (
 				F8D03891875A70B35F59D548 /* AccountSettingsView.swift */,
+				6DFD3E4AED1D40EEB8009120 /* FirstRunSetupView.swift */,
+				E5DC355E68594281A29ADB57 /* GuidedRoutineCreation.swift */,
+				3AD5CA390F034FD792257FDF /* FirstRunSetup.swift */,
 				D84FEA315AD342558003AD4E /* PlanSettingsPages.swift */,
 				5D9243DE1C2B47C1A75BD4EA /* PlanSettingsView.swift */,
 				4DD79F089201D35CBCC9818E /* LocalProfileStore.swift */,
@@ -1134,6 +1143,9 @@
 				BBD5A5B6378080F8481AC133 /* TodayPlan.swift in Sources */,
 				1EA69F2D90001560088693A3 /* TodayReview.swift in Sources */,
 				CD18F3A4CF4D497D6122A8B1 /* AccountSettingsView.swift in Sources */,
+				5577CAF9C23144189630A974 /* FirstRunSetupView.swift in Sources */,
+				43AF846C9D7042238497F3F2 /* GuidedRoutineCreation.swift in Sources */,
+				8AF56584CEC44D01ACE53191 /* FirstRunSetup.swift in Sources */,
 				DB414BB27BA3443999B70F0D /* PlanSettingsPages.swift in Sources */,
 				4FC2E6160D164866B9190DFE /* PlanSettingsView.swift in Sources */,
 				856DF0CE49CB06549CDF304D /* LocalProfileStore.swift in Sources */,

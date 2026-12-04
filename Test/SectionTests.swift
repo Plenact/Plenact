@@ -928,10 +928,20 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(snap(800, 650), 0)
         XCTAssertNil(snap(0, 200))
         XCTAssertNil(snap(800, 950))
-        XCTAssertNil(snap(1000, 850))
+        XCTAssertEqual(snap(1000, 850), 0)
         XCTAssertNil(snap(700, 690))
         XCTAssertNil(snap(0, 450, enabled: false))
         XCTAssertEqual(snap(0, 450, maximum: 600), 600)
+        XCTAssertEqual(snap(450, 400), 0)
+        XCTAssertEqual(snap(800, 750), 0)
+        XCTAssertEqual(snap(380, 350), 0)
+        XCTAssertNil(snap(350, 300))
+        XCTAssertNil(snap(450, 440))
+        XCTAssertNil(snap(450, 400, enabled: false))
+        XCTAssertEqual(snap(600, 550, maximum: 600), 0)
+        XCTAssertEqual(snap(600, 300, maximum: 600), 0)
+        XCTAssertNil(snap(600, 590, maximum: 600))
+        XCTAssertNil(snap(600, 550, enabled: false, maximum: 600))
         XCTAssertNil(
             TodaySectionSnapBehavior.destination(
                 start: 0, proposed: 500,

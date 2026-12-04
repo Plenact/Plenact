@@ -1495,3 +1495,83 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+
+/// @section Purpose
+///     Restrict Focus celebrations to actual final check-offs, once per local day.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testFocusCelebrationRequiresFinalAcceptedCompletion
+    /// @brief Ignore partial, failed, empty, historical, and repeated completion attempts.
+    /// @throws Isolated preference suite or local-day fixture creation fails.
+    func testFocusCelebrationRequiresFinalAcceptedCompletion() throws
+    {
+        let suite = "Plenact.Focus.Celebration." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let today = try XCTUnwrap(PlanningDate.date("2026-12-04", calendar: calendar))
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: today))
+        let first = KanbanCard(id: 1, word: "Begin", listTitle: "Friday")
+        let last = KanbanCard(id: 2, word: "Finish", listTitle: "Friday")
+        var doneFirst = first
+        doneFirst.isTitleChecked = true
+        var doneLast = last
+        doneLast.isTitleChecked = true
+        let divider = KanbanCard(id: 3, word: "Section", listTitle: "Friday", isDivider: true)
+        XCTAssertFalse(TodayFocusCelebration.claim(before: [first, last],
+            after: [doneFirst, last], changedID: 1, date: today, now: today,
+            calendar: calendar, defaults: defaults))
+        XCTAssertFalse(TodayFocusCelebration.claim(before: [doneFirst, last],
+            after: [doneFirst, last], changedID: 2, date: today, now: today,
+            calendar: calendar, defaults: defaults))
+        XCTAssertFalse(TodayFocusCelebration.claim(before: [], after: [], changedID: 2,
+            date: today, now: today, calendar: calendar, defaults: defaults))
+        XCTAssertFalse(TodayFocusCelebration.claim(before: [last], after: [doneLast], changedID: 2,
+            date: today, now: tomorrow, calendar: calendar, defaults: defaults))
+        XCTAssertFalse(TodayFocusCelebration.claim(before: [doneFirst, doneLast],
+            after: [doneFirst, doneLast], changedID: 2, date: today, now: today,
+            calendar: calendar, defaults: defaults))
+        XCTAssertNil(defaults.string(forKey: TodayFocusCelebration.key))
+        XCTAssertTrue(TodayFocusCelebration.claim(before: [doneFirst, last, divider],
+            after: [doneFirst, doneLast, divider], changedID: 2, date: today, now: today,
+            calendar: calendar, defaults: defaults))
+        XCTAssertFalse(TodayFocusCelebration.claim(before: [doneFirst, last],
+            after: [doneFirst, doneLast], changedID: 2, date: today, now: today,
+            calendar: calendar, defaults: defaults))
+        XCTAssertTrue(TodayFocusCelebration.claim(before: [last], after: [doneLast], changedID: 2,
+            date: tomorrow, now: tomorrow, calendar: calendar, defaults: defaults))
+    }
+
+    /// @fcn PlenactBoardDocumentTests.testFocusCelebrationPresentationRenders
+    /// @brief Capture the encouragement card without creating or completing any user content.
+    /// @throws Synthetic hosting scene setup fails.
+    @MainActor
+    func testFocusCelebrationPresentationRenders() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        let host = UIHostingController(rootView: Color(.systemGroupedBackground)
+            .overlay { TodayFocusCelebrationView() })
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(250))
+        host.view.layoutIfNeeded()
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "Today Focus - Completion celebration"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

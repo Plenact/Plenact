@@ -374,6 +374,18 @@ struct MapsAppSettingsSection: View
 ///     One active place remains the map destination; alternatives are normalized and deduplicated.
 enum CardLocationChoices
 {
+    /// @fcn CardLocationChoices.apply
+    /// @brief Store a normalized active location and any distinct saved alternatives on an item.
+    /// @param[in] active Selected location, or nil for no location.
+    /// @param[in] alternatives Optional alternate choices.
+    /// @param[in,out] card Item receiving the chosen location values.
+    static func apply(active: String?, alternatives: [String], to card: inout KanbanCard)
+    {
+        card.location = CardLocation.normalized(active)
+        let choices = values(active: card.location, alternatives: alternatives)
+        card.locationOptions = choices.count > 1 ? choices : nil
+    }
+
     /// @fcn        CardLocationChoices.values
     /// @brief      Normalize and deduplicate location choices case-insensitively, placing the
     ///             active location first.

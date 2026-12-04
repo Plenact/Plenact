@@ -212,6 +212,8 @@ extension AppRootView
     /// @param[in]  actions       Optional checklist action titles supplied by the capture mode
     /// @param[in]  attachments   Retained media attachment records committed for the new item
     /// @param[in]  schedule      Optional validated start and stop values applied during creation
+    /// @param[in]  location         Optional active map location; nil keeps the item unlocated
+    /// @param[in]  locationOptions  Optional saved alternatives for the selected location
     /// @param[in]  checkedSave   Whether creation must complete checked persistence before
     ///             publishing the result
     ///
@@ -230,7 +232,9 @@ extension AppRootView
         attachments:  [KanbanAttachment]    = [],
         schedule:     QuickCaptureSchedule? = nil,
         checkedSave:  Bool                  = false,
-        origin:       CardHistoryOrigin     = .createdHere
+        origin:       CardHistoryOrigin     = .createdHere,
+        location: String? = nil,
+        locationOptions: [String] = []
     ) -> Bool
     {
         guard
@@ -263,6 +267,8 @@ extension AppRootView
         for index in created.indices
         {
             schedule?.apply(to: &created[index])
+            CardLocationChoices.apply(active: location, alternatives: locationOptions,
+                to: &created[index])
         }
 
         if !attachments.isEmpty
@@ -372,7 +378,8 @@ extension AppRootView
             return addCard(to: capture.listID, title: capture.title, description: capture.body,
                 subtitle: capture.subtitle, presentation: capture.presentation, actions: capture.actions,
                 attachments: capture.attachments, schedule: capture.schedule,
-                checkedSave: true, origin: capture.origin)
+                checkedSave: true, origin: capture.origin,
+                location: capture.location, locationOptions: capture.locationOptions)
         }
         guard let document = calendarDocument else { return false }
         do

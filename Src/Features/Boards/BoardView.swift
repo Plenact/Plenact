@@ -388,7 +388,7 @@ struct ContentView: View
     @State var labelLibrary                  = LabelLibraryStore.load()         /* Label library containing all available labels    */
     @State var displaySettings               = BoardDisplaySettings()           /* Board display settings                           */
     @State var memberColors: [String: Color] = [:]                              /* Mapping of member names to their assigned colors */
-    @State var currentUserName               = "Justin Reina"                   /* Current user's name                              */
+    @State var currentUserName = LocalProfileStore.load()?.displayName ?? "You"
 
 
     ///

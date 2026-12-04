@@ -291,3 +291,314 @@ final class PlanSettingsTests: XCTestCase
         XCTAssertEqual(PlanPreferencesStore.load(), original)
     }
 }
+
+
+/// @section Purpose
+///     Verify first-run state is resumable, optional, and never a destructive data reset.
+extension PlanSettingsTests
+{
+    /// @fcn PlanSettingsTests.testFirstRunEligibilityResumeAndCompletionPreserveWorkspace
+    /// @brief Distinguish a fresh install from existing data and retain explicitly unfinished setup.
+    /// @throws Synthetic suite creation or setup encoding fails.
+    func testFirstRunEligibilityResumeAndCompletionPreserveWorkspace() throws
+    {
+        let suite = "Plenact.FirstRun.Tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let fresh = try XCTUnwrap(FirstRunSetup.pending(in: defaults))
+        XCTAssertTrue(fresh.freshWorkspace)
+        XCTAssertNil(defaults.object(forKey: FirstRunSetup.key), "Detection is read-only")
+        try FirstRunSetup.save(fresh, to: defaults)
+        defaults.set(Data("[]".utf8), forKey: "Plenact.Board.v1")
+        var resumed = try XCTUnwrap(FirstRunSetup.pending(in: defaults))
+        resumed.step = .preferences
+        try FirstRunSetup.save(resumed, to: defaults)
+        XCTAssertEqual(FirstRunSetup.pending(in: defaults)?.step, .preferences)
+        try FirstRunSetup.finish(resumed, in: defaults)
+        XCTAssertNil(FirstRunSetup.pending(in: defaults))
+        XCTAssertEqual(defaults.data(forKey: "Plenact.Board.v1"), Data("[]".utf8))
+        defaults.removeObject(forKey: FirstRunSetup.key)
+        XCTAssertNil(FirstRunSetup.pending(in: defaults), "Existing users are not reset or interrupted")
+        try FirstRunSetup.save(FirstRunSetup.Progress(freshWorkspace: false), to: defaults)
+        XCTAssertNotNil(FirstRunSetup.pending(in: defaults), "Personalization can be reopened explicitly")
+    }
+
+    /// @fcn PlanSettingsTests.testFreshWeekIsNeutralAndJmrRequiresExplicitSelection
+    /// @brief Keep fresh Weeks empty while retaining Jmr and every other existing template.
+    /// @throws Synthetic defaults, routine validation, or template application fails.
+    func testFreshWeekIsNeutralAndJmrRequiresExplicitSelection() throws
+    {
+        let suite = "Plenact.FirstRun.Neutral." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let library = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertNil(library.defaultWeekID)
+        XCTAssertTrue(library.templates.contains { $0.id == PlanningRoutineLibrary.jmrID })
+        let empty = try PlanningRoutineStore.newWeek(for: .now, calendar: .current, defaults: defaults)
+        XCTAssertFalse(empty.hasContent)
+        XCTAssertFalse(try PlanningRoutineStore.newWeek(for: .now.addingTimeInterval(7 * 86400),
+            calendar: .current, defaults: defaults).hasContent)
+        var progress = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: true)
+        progress.appliedTemplateID = PlanningRoutineLibrary.jmrID
+        progress.appliedTemplateName = "Jmr"
+        progress.appliedWeekTemplate = true
+        progress.useAsDefault = true
+        try FirstRunSetup.save(progress, to: defaults)
+        try FirstRunSetup.finish(progress, in: defaults)
+        XCTAssertNil(FirstRunSetup.pending(in: defaults))
+        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults).defaultWeekID,
+                       PlanningRoutineLibrary.jmrID)
+        XCTAssertTrue(try PlanningRoutineStore.newWeek(for: .now, calendar: .current,
+            defaults: defaults).hasContent)
+        XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey),
+            "Selecting a template does not create a local profile or online account")
+    }
+
+    /// @fcn PlanSettingsTests.testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates
+    /// @brief Reject an unavailable selected routine while retaining progress and saved template bytes.
+    /// @throws Fixture suite or template encoding fails.
+    func testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates() throws
+    {
+        let suite = "Plenact.FirstRun.Failure." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let baseline = try PlanningRoutineStore.load(from: defaults)
+        try PlanningRoutineStore.save(baseline, baseline: baseline, to: defaults)
+        let bytes = defaults.data(forKey: PlanningRoutineStore.key)
+        var progress = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: true)
+        progress.appliedTemplateID = UUID()
+        progress.appliedWeekTemplate = true
+        progress.useAsDefault = true
+        try FirstRunSetup.save(progress, to: defaults)
+        XCTAssertThrowsError(try FirstRunSetup.finish(progress, in: defaults))
+        XCTAssertEqual(FirstRunSetup.pending(in: defaults), progress)
+        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes)
+    }
+
+    /// @fcn PlanSettingsTests.testFirstRunScreensRenderWithoutWriting
+    /// @brief Render each setup stage on a phone using an isolated template library and no save actions.
+    /// @throws Scene, hosting, or fixture setup fails.
+    func testFirstRunScreensRenderWithoutWriting() async throws
+    {
+        let suite = "Plenact.FirstRun.Render." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let animationsWereEnabled = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer { UIView.setAnimationsEnabled(animationsWereEnabled) }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        for step in [FirstRunSetup.Step.welcome, .profile, .preferences, .startingPoint]
+        {
+            let view = FirstRunSetupView(
+                progress: FirstRunSetup.Progress(step: step, freshWorkspace: true), profile: nil,
+                lists: [], onProgress: { _ in XCTFail("Rendering must not advance setup"); return false },
+                onSaveProfile: { _ in XCTFail("Rendering must not save a profile") },
+                onPreferences: { _, _ in XCTFail("Rendering must not save preferences"); return false },
+                onFinish: { XCTFail("Rendering must not finish setup"); return false }, defaults: defaults)
+            window.rootViewController = nil
+            let host = UIHostingController(rootView: view.environment(\.dynamicTypeSize, .large))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(850))
+            window.layoutIfNeeded()
+            host.view.layoutIfNeeded()
+            XCTAssertFalse(host.view.bounds.isEmpty)
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image {
+                host.view.layer.render(in: $0.cgContext)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "First run - \(step)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertNil(defaults.object(forKey: FirstRunSetup.key))
+        XCTAssertNil(defaults.object(forKey: PlanningRoutineStore.key))
+        XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey))
+    }
+}
+
+
+/// @section Purpose
+///     Check personal routine drafts, isolated publication, and saved-template conflict protection.
+extension PlanSettingsTests
+{
+    /// @fcn PlanSettingsTests.testGuidedRoutineDraftPublicationAndConflict
+    /// @brief Retain a draft, publish idempotently, and reject overwriting another template edit.
+    /// @throws Synthetic defaults, draft creation, or checked publication fails.
+    func testGuidedRoutineDraftPublicationAndConflict() throws
+    {
+        let suite = "Plenact.Routine.Draft." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let original = try PlanningRoutineStore.load(from: defaults)
+        let liveBytes = Data("untouched live plans".utf8)
+        defaults.set(liveBytes, forKey: PlanningCalendarStore.key)
+        var draft = GuidedRoutineDraft()
+        draft.kind = .day
+        draft.name = "My quiet morning"
+        try draft.begin(on: .now, calendar: .current)
+        var template = try XCTUnwrap(draft.template)
+        XCTAssertEqual(template.kind, .day)
+        XCTAssertEqual(template.itemCount, 0)
+        XCTAssertFalse(GuidedRoutineDraft.canPublish(template))
+        template.collection.lists[0].cards.append(
+            KanbanCard(id: 1, word: "Make room to think",
+                       listTitle: template.collection.lists[0].title))
+        draft.template = template
+        var progress = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: true)
+        progress.routineDraft = draft
+        try FirstRunSetup.save(progress, to: defaults)
+        XCTAssertEqual(FirstRunSetup.pending(in: defaults)?.routineDraft, draft)
+        XCTAssertNil(defaults.object(forKey: PlanningRoutineStore.key))
+        try draft.publish(to: defaults)
+        try draft.publish(to: defaults)
+        let saved = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(saved.templates.count, original.templates.count + 1)
+        XCTAssertEqual(Array(saved.templates.dropLast()), original.templates)
+        XCTAssertEqual(saved.defaultWeekID, original.defaultWeekID)
+        XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), liveBytes)
+        var changed = saved
+        let index = try XCTUnwrap(changed.templates.firstIndex { $0.id == template.id })
+        changed.templates[index].name = "Edited elsewhere"
+        try PlanningRoutineStore.save(changed, baseline: saved, to: defaults)
+        draft.template?.name = "My next version"
+        XCTAssertThrowsError(try draft.publish(to: defaults))
+        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), changed)
+        XCTAssertEqual(draft.template?.name, "My next version")
+    }
+
+    /// @fcn PlanSettingsTests.testGuidedWeekAnchorsAndSavedOnlyDefault
+    /// @brief Map each weekday correctly and permit an explicitly saved Week as the future default.
+    /// @throws Synthetic defaults, capture, or checked template storage fails.
+    func testGuidedWeekAnchorsAndSavedOnlyDefault() throws
+    {
+        let suite = "Plenact.Routine.Week." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var draft = GuidedRoutineDraft()
+        draft.kind = .week
+        draft.name = "A week that works for me"
+        try draft.begin(on: .now, calendar: .current)
+        var template = try XCTUnwrap(draft.template)
+        for (weekday, listID) in template.weekdays
+        {
+            let anchor = GuidedRoutineDraft.anchor(for: listID, in: template)
+            XCTAssertEqual(template.calendar.component(.weekday, from: anchor), weekday)
+        }
+        template.collection.lists[0].cards.append(
+            KanbanCard(id: 1, word: "A small beginning",
+                       listTitle: template.collection.lists[0].title))
+        draft.template = template
+        try draft.publish(to: defaults)
+        var progress = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: true)
+        progress.savedTemplateID = template.id
+        progress.useAsDefault = true
+        try FirstRunSetup.finish(progress, in: defaults)
+        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults).defaultWeekID, template.id)
+        XCTAssertNil(defaults.object(forKey: PlanningCalendarStore.key))
+        XCTAssertTrue(try PlanningRoutineStore.newWeek(for: .now, calendar: .current,
+            defaults: defaults).hasContent)
+    }
+    /// @fcn PlanSettingsTests.testGuidedRoutineScreensRenderWithoutPublishing
+    /// @brief Render the creator and its shared editor without writing templates or live plans.
+    /// @throws Hosting scene or empty routine capture fails.
+    func testGuidedRoutineScreensRenderWithoutPublishing() async throws
+    {
+        let suite = "Plenact.Routine.Render." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        let animations = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer
+        {
+            UIView.setAnimationsEnabled(animations)
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        var draft = GuidedRoutineDraft()
+        draft.name = "My workday"
+        try draft.begin(on: .now, calendar: .current)
+        var template = try XCTUnwrap(draft.template)
+        template.collection.lists[0].cards.append(
+            KanbanCard(id: 1, word: "A small beginning",
+                       listTitle: template.collection.lists[0].title))
+        draft.template = template
+        draft.stage = .review
+        let review = draft
+        draft.publishedTemplate = template
+        draft.stage = .saved
+        let examples = PlanningRoutineLibrary.seeded.templates
+        var views: [(String, AnyView)] = []
+        for (name, value) in [("Beginning", GuidedRoutineDraft()), ("Review", review), ("Saved", draft)]
+        {
+            views.append((name, AnyView(GuidedRoutineCreationView(initial: value,
+                calendar: .current, examples: examples,
+                onDraft: { _ in true }, onSaved: { _ in true },
+                onApply: { _ in XCTFail("Rendering must not apply") }, onDiscard: { false },
+                defaults: defaults))))
+        }
+        views.append(("Editor", AnyView(PlanningTemplateEditor(template: template,
+            isGuided: true, examples: examples, onSave: { _ in false }))))
+        for (name, view) in views
+        {
+            window.rootViewController = nil
+            let host = UIHostingController(rootView: view.environment(\.dynamicTypeSize, .large))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(350))
+            window.layoutIfNeeded()
+            host.view.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image {
+                host.view.layer.render(in: $0.cgContext)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Own routine - \(name)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertNil(defaults.object(forKey: PlanningRoutineStore.key))
+        XCTAssertNil(defaults.object(forKey: PlanningCalendarStore.key))
+    }
+
+}
+
+
+/// @section Purpose
+///     Keep Skip setup independent of template application and workspace reset operations.
+extension PlanSettingsTests
+{
+    /// @fcn PlanSettingsTests.testSkippingSetupPreservesPlansAndAbsentProfile
+    /// @brief Skip even a pending default choice without changing templates, plans, or user details.
+    /// @throws Synthetic preferences or setup encoding fails.
+    func testSkippingSetupPreservesPlansAndAbsentProfile() throws
+    {
+        let suite = "Plenact.FirstRun.Skip." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let library = try PlanningRoutineStore.load(from: defaults)
+        try PlanningRoutineStore.save(library, baseline: library, to: defaults)
+        let templates = defaults.data(forKey: PlanningRoutineStore.key)
+        for plans in [Data("empty Week".utf8), Data("Week containing user content".utf8)]
+        {
+            defaults.set(plans, forKey: PlanningCalendarStore.key)
+            var progress = FirstRunSetup.Progress(freshWorkspace: false)
+            progress.defaultTemplateID = PlanningRoutineLibrary.jmrID
+            progress.useAsDefault = true
+            try FirstRunSetup.save(progress, to: defaults)
+            try FirstRunSetup.skip(progress, in: defaults)
+            XCTAssertNil(FirstRunSetup.pending(in: defaults))
+            XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), plans)
+            XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), templates)
+            XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey))
+        }
+    }
+}

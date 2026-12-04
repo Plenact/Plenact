@@ -600,7 +600,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(template.kind, .week)
         XCTAssertEqual(template.itemCount, 35)
         XCTAssertEqual(template.collection.lists.count, 7)
-        XCTAssertEqual(PlanningRoutineLibrary.seeded.defaultWeekID, template.id)
+        XCTAssertNil(PlanningRoutineLibrary.seeded.defaultWeekID, "Jmr requires an explicit choice")
         for firstWeekday in [1, 2]
         {
             let calendar   =                                                            /* Date calculation calendar     */
@@ -937,7 +937,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(baseline.templates.map(\.name),
                        ["Work Week", "Vacation Day", "Jmr"]
                         + PlanningRoutineLibrary.sectionExamples.map(\.name))
-        XCTAssertEqual(baseline.defaultWeekID, PlanningRoutineLibrary.jmrID)
+        XCTAssertNil(baseline.defaultWeekID)
         XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), baseline)
 
         var updated = baseline;         /* Edited value to publish */

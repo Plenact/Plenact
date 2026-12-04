@@ -863,6 +863,7 @@ struct TodayHomeView: View
                 }
 
                 .frame(height: 0)
+                .id(TodayScrollToTop.topID)
 
                 VStack(alignment: .leading, spacing: 16)
                 {
@@ -1097,6 +1098,8 @@ struct TodayHomeView: View
                     shortcutsBottom: shortcutsSectionBottom, enabled: !reduceWelcomeMotion)
             )
             .modifier(TodayScrollFadeTracking(isScrolled: $isContentScrolled))
+            .modifier(TodayScrollToTop(
+                animation: reduceWelcomeMotion ? nil : .easeInOut(duration: 0.35)))
             .safeAreaInset(edge: .top, spacing: 0)
             {
                 HStack(spacing: 0)

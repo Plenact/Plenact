@@ -594,7 +594,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
                     template.collection = BuiltInCardSubtitles.collection(template.collection)
                     return template
                 },
-            defaultWeekID: jmrID, bundledRoutineRevision: 9)
+            defaultWeekID: nil, bundledRoutineRevision: 9)
     }()
 }
 

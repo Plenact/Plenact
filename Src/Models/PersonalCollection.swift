@@ -434,6 +434,8 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     ///             to new items
     /// @param[in]  actions              Optional checklist action titles supplied by the capture mode
     /// @param[in]  schedule             Optional validated start and stop values applied during creation
+    /// @param[in]  location         Optional active map location; nil keeps the item unlocated
+    /// @param[in]  locationOptions  Optional saved alternatives for the selected location
     /// @param[in]  calendar             Calendar supplying local-day and scheduling interpretation rules
     ///
     /// @return     (Void) appends the requested item to the active destination List
@@ -450,7 +452,9 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         actions:             [String]?               = nil,
         schedule:            QuickCaptureSchedule?   = nil,
         calendar:            Calendar                = .current,
-        origin:              CardHistoryOrigin       = .createdHere
+        origin:              CardHistoryOrigin       = .createdHere,
+        location: String? = nil,
+        locationOptions: [String] = []
     ) throws
     {
         let trimmedTitle = title.trimmingCharacters(    /* Trimmed title */
@@ -487,6 +491,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         }
 
         schedule?.apply(to: &note, calendar: calendar)
+        CardLocationChoices.apply(active: location, alternatives: locationOptions, to: &note)
         if !attachments.isEmpty
         {
             note.attachments = attachments

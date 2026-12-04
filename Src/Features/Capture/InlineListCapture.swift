@@ -509,6 +509,8 @@ enum ListItemCreation
         for index in cards.indices
         {
             capture.schedule?.apply(to: &cards[index], calendar: calendar)
+            CardLocationChoices.apply(active: capture.location,
+                alternatives: capture.locationOptions, to: &cards[index])
         }
 
         cards[0].attachments = capture.attachments.isEmpty ? nil : capture.attachments

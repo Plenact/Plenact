@@ -144,6 +144,7 @@ struct QuickNoteComposer: View
     @State private var description = ""                         /* Optional card detail       */
     @State private var actions:        [KanbanChecklistItem]    /* Available item operations  */
 
+    @State private var iconAppearance: ItemAppearance?
     @State private var location: String?
     @State private var locationOptions: [String] = []
     @State private var showsLocations = false
@@ -330,7 +331,8 @@ struct QuickNoteComposer: View
                                         actions: actionTitles, attachments: attachments + additional,
                                         schedule: hasStartDate || hasStopDate ? schedule : nil,
                                         origin: template.map { .template($0.title) } ?? .createdHere,
-                                        location: location, locationOptions: locationOptions))
+                                        location: location, locationOptions: locationOptions,
+                                        iconAppearance: iconAppearance))
                             })
                     })
                 else
@@ -884,6 +886,10 @@ struct QuickNoteComposer: View
                 RichTextEditor(placeholder: "Details (optional)", text: $description)
             }
 
+
+            ItemIconPicker(selection: Binding(
+                get: { iconAppearance ?? ItemAppearance() },
+                set: { iconAppearance = $0 }), title: "Icon")
 
             if (template != nil || captureAction == .checklist || !actions.isEmpty) && presentation == .card
             {

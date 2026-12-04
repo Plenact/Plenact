@@ -656,3 +656,22 @@ enum CustomItemIconLibrary
         return icon
     }
 }
+
+
+/// @section Purpose
+///     Apply explicit creation icon choices while retaining unrelated appearance defaults.
+enum CreationIconSelection
+{
+    /// @fcn CreationIconSelection.apply
+    /// @brief Leave default icons alone until the user makes a choice, including explicit None.
+    /// @param[in] selection Optional icon draft; nil means the picker was untouched.
+    /// @param[in,out] card New item retaining its existing colors and other appearance values.
+    static func apply(_ selection: ItemAppearance?, to card: inout KanbanCard)
+    {
+        guard let selection else { return }
+        var appearance = card.appearance ?? ItemAppearance()
+        appearance.icon = selection.icon
+        appearance.customIcon = selection.customIcon
+        card.appearance = appearance.isEmpty ? nil : appearance
+    }
+}

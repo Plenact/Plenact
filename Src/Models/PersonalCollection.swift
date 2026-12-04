@@ -436,6 +436,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     /// @param[in]  schedule             Optional validated start and stop values applied during creation
     /// @param[in]  location         Optional active map location; nil keeps the item unlocated
     /// @param[in]  locationOptions  Optional saved alternatives for the selected location
+    /// @param[in]  iconAppearance  Optional explicit icon choice; other appearance stays inherited
     /// @param[in]  calendar             Calendar supplying local-day and scheduling interpretation rules
     ///
     /// @return     (Void) appends the requested item to the active destination List
@@ -454,7 +455,8 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         calendar:            Calendar                = .current,
         origin:              CardHistoryOrigin       = .createdHere,
         location: String? = nil,
-        locationOptions: [String] = []
+        locationOptions: [String] = [],
+        iconAppearance: ItemAppearance? = nil
     ) throws
     {
         let trimmedTitle = title.trimmingCharacters(    /* Trimmed title */
@@ -492,6 +494,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
 
         schedule?.apply(to: &note, calendar: calendar)
         CardLocationChoices.apply(active: location, alternatives: locationOptions, to: &note)
+        CreationIconSelection.apply(iconAppearance, to: &note)
         if !attachments.isEmpty
         {
             note.attachments = attachments

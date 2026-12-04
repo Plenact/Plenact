@@ -1430,3 +1430,68 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(TodaySearchIndex.results(query: "Divider", scope: .all, lists: lists, library: .starter).isEmpty)
     }
 }
+
+
+/// @section Purpose
+///     Verify repeated Today-tab requests move an existing native scroll view back to its beginning.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testTodayTabRequestScrollsExistingContentToTop
+    /// @brief Exercise actual scroll movement for repeated requests with and without reduced motion.
+    /// @throws Synthetic hosting or scroll-view discovery fails.
+    @MainActor
+    func testTodayTabRequestScrollsExistingContentToTop() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+
+        /// @fcn testTodayTabRequestScrollsExistingContentToTop.content
+        /// @brief Build stable scroll content while changing only its toolbar request value.
+        func content(_ request: Int, reduced: Bool) -> AnyView
+        {
+            AnyView(ScrollView {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 1).id(TodayScrollToTop.topID)
+                    ForEach(0..<40) { Text("Row \($0)").frame(height: 70) }
+                }
+            }
+            .modifier(TodayScrollToTop(animation: reduced ? nil : .easeInOut(duration: 0.35)))
+            .environment(\.todayScrollToTopRequest, request))
+        }
+
+        /// @fcn testTodayTabRequestScrollsExistingContentToTop.scrollView
+        /// @brief Find the native scrolling surface rendered by the synthetic Today content.
+        func scrollView(_ view: UIView) -> UIScrollView?
+        {
+            if let scroll = view as? UIScrollView { return scroll }
+            return view.subviews.lazy.compactMap { scrollView($0) }.first
+        }
+
+        for reduced in [false, true]
+        {
+            window.rootViewController = nil
+            let host = UIHostingController(rootView: content(0, reduced: reduced))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(250))
+            host.view.layoutIfNeeded()
+            let scroll = try XCTUnwrap(scrollView(host.view))
+            for request in 1...2
+            {
+                scroll.setContentOffset(CGPoint(x: 0, y: 600), animated: false)
+                XCTAssertGreaterThan(scroll.contentOffset.y, 500)
+                host.rootView = content(request, reduced: reduced)
+                try await Task.sleep(for: .milliseconds(650))
+                XCTAssertLessThanOrEqual(scroll.contentOffset.y + scroll.adjustedContentInset.top, 2)
+            }
+        }
+    }
+}

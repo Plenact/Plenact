@@ -193,3 +193,47 @@ struct TodayScrollFadeTracking: ViewModifier
         }
     }
 }
+
+
+/// @section Purpose
+///     Deliver repeated Today toolbar taps without rebuilding or discarding the Today workspace.
+struct TodayScrollToTopRequestKey: EnvironmentKey
+{
+    static let defaultValue = 0
+}
+
+/// @section Purpose
+///     Expose the repeated Today selection independently of other navigation requests.
+extension EnvironmentValues
+{
+    var todayScrollToTopRequest: Int
+    {
+        get { self[TodayScrollToTopRequestKey.self] }
+        set { self[TodayScrollToTopRequestKey.self] = newValue }
+    }
+}
+
+/// @section Purpose
+///     Return the existing Today scroll view to its beginning when its toolbar tab is tapped again.
+struct TodayScrollToTop: ViewModifier
+{
+    static let topID = "today.scroll.beginning"
+    @Environment(\.todayScrollToTopRequest) private var request
+    let animation: Animation?
+
+    /// @fcn TodayScrollToTop.body
+    /// @brief Handle each repeated-tab request through the existing scroll view's native reader.
+    /// @param[in] content Today scroll view containing the beginning anchor.
+    /// @return Scrollable content with optional smooth return-to-top behavior.
+    func body(content: Content) -> some View
+    {
+        ScrollViewReader
+        { proxy in
+            content.onChange(of: request)
+            { _, _ in
+                withAnimation(animation)
+                { proxy.scrollTo(Self.topID, anchor: .top) }
+            }
+        }
+    }
+}

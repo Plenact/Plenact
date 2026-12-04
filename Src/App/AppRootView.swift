@@ -91,6 +91,7 @@ struct AppRootView: View
     @State var appReturnWindow                   = AppReturnWindow()            /* App return window                                   */
     @State var appReturnProtectionIDs: Set<UUID> = []                           /* App return protection i ds                          */
     @State var weekReturnTargetListID: Int?                                     /* Week return target list ID                          */
+    @State var todayScrollToTopRequest = 0
     @State var weekOpenVisibleDayRequest = 0
     @State var weekReturnResetRequest     = 0                                   /* Week return reset request                           */
     @State var libraryReturnResetRequest  = 0                                   /* Library return reset request                        */
@@ -692,6 +693,7 @@ struct AppRootView: View
                     $0.startKey == calendarDocument?.currentWeekKey
                 }?.id
             )
+            .environment(\.todayScrollToTopRequest, todayScrollToTopRequest)
             .tag(AppDestination.today)
             .toolbar(.hidden, for: .tabBar)
 

@@ -101,8 +101,7 @@ struct AppRootView: View
     PersonalSavedCardTarget?                                                    /* Personal bookmark requested from Saved              */
     @State var newLibraryListRequest                      = 0                   /* New library list request                            */
     @State var quickCreateRequest                         = 0                   /* Center-bar quick-create request                     */
-    @State var showsCenterNewCardSheet                    = false               /* Destination picker for New outside Today            */
-    @State var centerNewPresentation:    ItemPresentation = .card               /* Center new presentation                             */
+    @State var centerNewComposerRequest: ToolbarComposerRequest?
     @State var weekToolbarViewedOwnerID: UUID?
     @State var weekToolbarViewedListID: Int?
     @State var centerNewWeekID: UUID?
@@ -958,20 +957,14 @@ struct AppRootView: View
                     showsToolbarCalendar = false
                 })
         }
-        .sheet(isPresented: $showsCenterNewCardSheet)
-        {
+        .sheet(item: $centerNewComposerRequest)
+        { request in
             QuickNoteComposer(
-                lists: centerNewWeek.map { .constant($0.collection.lists.filter { !$0.isArchived }) }
-                    ?? $lists.activeLists,
-                initialListID: centerNewListID
-                ?? LastViewedListStore.resolve(
-                    in: lists.filter
-                    {
-                        !$0.isArchived
-                    }, fallback: PlanPreferencesStore.load().defaultListID),
-                initialPresentation: centerNewPresentation,
-                initialScheduleDate: centerNewListID.flatMap(centerNewDay),
-                creationCalendar: calendarDocument?.calendar ?? .current,
+                lists: .constant(request.lists),
+                initialListID: request.initialListID,
+                initialPresentation: request.presentation,
+                initialScheduleDate: request.scheduleDate,
+                creationCalendar: request.calendar,
                 scheduleDayForList: centerNewWeekID == nil ? nil : centerNewDay,
                 onChooseScheduleDay: { centerNewScheduleDay = $0 },
                 onSaveCapture: saveToolbarCapture

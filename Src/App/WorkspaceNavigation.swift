@@ -84,6 +84,23 @@ enum TodayListPickerMode: String, Identifiable
 ///
 enum TodayListSelection
 {
+    /// @fcn TodayListSelection.toolbarDay
+    /// @brief Resolve today's weekday in the supplied Week using its date-to-List mapping.
+    /// @param[in] week Week whose List identities are available in the composer.
+    /// @param[in] date Current local date used to choose a weekday.
+    /// @param[in] calendar Planning calendar and timezone.
+    /// @return Active matching List, or nil rather than silently choosing a different weekday.
+    static func toolbarDay(in week: DatedPlanningWeek, on date: Date,
+                           calendar: Calendar) -> KanbanList?
+    {
+        let weekday = calendar.component(.weekday, from: date)
+        guard let day = PlanningDate.days(in: week.startKey, calendar: calendar).first(where: {
+            calendar.component(.weekday, from: $0) == weekday
+        }), let listID = week.dayListIDs[PlanningDate.key(day, calendar: calendar)]
+        else { return nil }
+        return week.collection.lists.first { $0.id == listID && !$0.isArchived }
+    }
+
     ///
     /// @fcn        TodayListSelection.currentDayList(in:date:calendar:)
     /// @brief      Resolve the active Week list for the supplied local day

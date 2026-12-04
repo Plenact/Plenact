@@ -2005,8 +2005,7 @@ extension AppRootView
     /// @fcn        AppRootView.openToolbarItem(_:)
     /// @brief      Open the requested Card or Note creation flow
     /// @details    Uses an open personal List's Note action when available; otherwise seeds the
-    ///             shared composer with the selected presentation and Today's destination when
-    ///             appropriate
+    ///             shared composer with today's weekday in the displayed or current Week.
     ///
     /// @param[in]  presentation  Card or Note presentation requested for the new item
     ///
@@ -2029,27 +2028,40 @@ extension AppRootView
             if let week
             {
                 centerNewWeekID = week.id
-                let remembered = BoardViewportMemory(owner: week.id.uuidString).state.visibleListID
-                let visible = weekToolbarViewedOwnerID == week.id ? weekToolbarViewedListID : remembered
-                centerNewListID = week.collection.lists.first(where:
-                    { !$0.isArchived && $0.id == visible })?.id
-                    ?? week.collection.lists.first(where: { !$0.isArchived })?.id
-                centerNewPresentation = presentation
-                showsCenterNewCardSheet = true
+                centerNewListID = TodayListSelection.toolbarDay(
+                    in: week, on: .now, calendar: document.calendar)?.id
+                presentToolbarComposer(presentation)
                 return
             }
         }
 
-        centerNewListID =
-        selectedDestination == .today
-        ? TodayListSelection.currentDayList(in: lists.filter
-            {
-                !$0.isArchived
-            }, date: .now)?.id : nil
-        centerNewPresentation = presentation
-        showsCenterNewCardSheet = true
+        let calendar = calendarDocument?.calendar ?? .current
+        if let document = calendarDocument,
+           let week = document.weeks.first(where: { $0.startKey == document.currentWeekKey })
+        {
+            centerNewListID = TodayListSelection.toolbarDay(
+                in: week, on: .now, calendar: calendar)?.id
+        }
+        else
+        {
+            centerNewListID = TodayListSelection.currentDayList(
+                in: lists, date: .now, calendar: calendar)?.id
+        }
+        presentToolbarComposer(presentation)
     }
 
+
+    /// @fcn AppRootView.presentToolbarComposer
+    /// @brief Present the sheet and its initial destination together as a single request.
+    /// @param[in] presentation Requested Card or Note format.
+    func presentToolbarComposer(_ presentation: ItemPresentation)
+    {
+        centerNewComposerRequest = ToolbarComposerRequest(
+            lists: centerNewWeek?.collection.lists ?? lists,
+            selectedListID: centerNewListID, presentation: presentation,
+            scheduleDate: centerNewListID.flatMap(centerNewDay),
+            calendar: calendarDocument?.calendar ?? .current)
+    }
 
     ///
     /// @fcn        AppRootView.openToolbarCollection

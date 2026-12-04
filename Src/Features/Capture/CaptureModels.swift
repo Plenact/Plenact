@@ -732,3 +732,35 @@ enum SchedulingCaptureDestination
         return owner
     }
 }
+
+
+/// @section Purpose
+///     Present toolbar creation with one immutable snapshot instead of separate sheet-state values.
+struct ToolbarComposerRequest: Identifiable
+{
+    let id = UUID()
+    let lists: [KanbanList]
+    let initialListID: Int?
+    let presentation: ItemPresentation
+    let scheduleDate: Date?
+    let calendar: Calendar
+
+    /// @fcn ToolbarComposerRequest.init
+    /// @brief Freeze the destination choices and validate the selected identity against those choices.
+    /// @param[in] lists Lists actually shown by the composer.
+    /// @param[in] selectedListID Resolved owner-local destination, if available.
+    /// @param[in] presentation Requested Card or Note format.
+    /// @param[in] scheduleDate Selected weekday's optional scheduling anchor.
+    /// @param[in] calendar Planning calendar used for today's fallback.
+    /// @param[in] now Current instant; injectable for weekday regression checks.
+    init(lists: [KanbanList], selectedListID: Int?, presentation: ItemPresentation,
+         scheduleDate: Date?, calendar: Calendar, now: Date = .now)
+    {
+        self.lists = lists.filter { !$0.isArchived }
+        self.initialListID = self.lists.first { $0.id == selectedListID }?.id
+            ?? TodayListSelection.currentDayList(in: self.lists, date: now, calendar: calendar)?.id
+        self.presentation = presentation
+        self.scheduleDate = scheduleDate
+        self.calendar = calendar
+    }
+}

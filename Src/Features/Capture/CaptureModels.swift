@@ -357,6 +357,7 @@ struct QuickCaptureSubmission
     var origin: CardHistoryOrigin = .createdHere        /* Source of the captured item */
     var location: String? = nil
     var locationOptions: [String] = []
+    var iconAppearance: ItemAppearance? = nil
 }
 
 
@@ -636,6 +637,7 @@ enum WeekToolbarCaptureCreation
             capture.schedule?.apply(to: &created[position], calendar: document.calendar)
             CardLocationChoices.apply(active: capture.location,
                 alternatives: capture.locationOptions, to: &created[position])
+            CreationIconSelection.apply(capture.iconAppearance, to: &created[position])
         }
         if !capture.attachments.isEmpty
         {
@@ -736,7 +738,8 @@ enum SchedulingCaptureDestination
             presentation: capture.presentation, subtitle: capture.subtitle,
             attachments: capture.attachments, actions: capture.actions, schedule: capture.schedule,
             calendar: calendar, origin: capture.origin,
-            location: capture.location, locationOptions: capture.locationOptions)
+            location: capture.location, locationOptions: capture.locationOptions,
+            iconAppearance: capture.iconAppearance)
         return owner
     }
 }

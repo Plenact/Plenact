@@ -648,7 +648,8 @@ struct BoardListsView: View
             presentation: capture.presentation, subtitle: capture.subtitle, attachments: capture.attachments,
             actions: capture.actions, schedule: capture.schedule,
             calendar: planningAccess?.document.calendar ?? .current, origin: capture.origin,
-            location: capture.location, locationOptions: capture.locationOptions)
+            location: capture.location, locationOptions: capture.locationOptions,
+            iconAppearance: capture.iconAppearance)
 
         var snapshot = collections      /* Collection snapshot saved before publishing the new Note */
 

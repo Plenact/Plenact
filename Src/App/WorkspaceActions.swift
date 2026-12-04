@@ -2083,7 +2083,8 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.selectToolbarDestination
     /// @brief      Select a lower-toolbar destination and prepare its context
-    /// @details    A repeated Week tap opens its visible Day. Entering Week from another tab ensures today's
+    /// @details    A repeated Today tap returns its content to the top. A repeated Week tap opens
+    ///             its visible Day. Entering Week from another tab ensures today's
     ///             List and returns navigation to the Week root; Activity clears stale Revisit selection.
     ///
     /// @param[in]  destination  Lower-toolbar destination to select
@@ -2092,6 +2093,12 @@ extension AppRootView
     ///
     func selectToolbarDestination(_ destination: AppDestination)
     {
+        if destination == .today && selectedDestination == .today
+        {
+            todayScrollToTopRequest += 1
+            return
+        }
+
         if destination == .board && selectedDestination == .board
         {
             weekOpenVisibleDayRequest += 1

@@ -1018,6 +1018,7 @@ struct CardHeaderPhotoSurface: View
 struct CardHeaderPhotoBackground: ViewModifier
 {
     let card: KanbanCard
+    var tracksBounds = true
     let onView: (KanbanAttachment) -> Void
 
     /// @fcn CardHeaderPhotoBackground.body
@@ -1028,19 +1029,16 @@ struct CardHeaderPhotoBackground: ViewModifier
         {
             if let photo = card.headerAttachment
             {
-                Button { onView(photo) } label:
+                CardPhotoReviewButton(label: "View header image", identifier: "item.viewHeaderImage")
                 {
-                    Color.clear
-                        .contentShape(Rectangle())
+                    onView(photo)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("View header image")
-                .accessibilityIdentifier("item.viewHeaderImage")
+
             }
         }
         .anchorPreference(key: CardHeaderBounds.self, value: .bounds)
         {
-            card.headerAttachment == nil ? nil : $0
+            !tracksBounds || card.headerAttachment == nil ? nil : $0
         }
         .accessibilityAction(named: "View header image")
         {

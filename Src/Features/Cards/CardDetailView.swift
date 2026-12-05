@@ -408,6 +408,7 @@ struct CardDetailView: View
     @State var isEditingLocked:    Bool                                                 /* Editing Locked state                                         */
     @State var lockedSnapshot:     KanbanCard?                                          /* Locked snapshot                                              */
     @State var coverAttachmentID:  UUID?                                                /* Explicit cover selection; nil means disabled                 */
+    @State var headerPhotoPreview: KanbanAttachment?
     @State var showsHeaderLibrary = false
     @State var showsHeaderCrop = false
 
@@ -1009,7 +1010,7 @@ struct CardDetailView: View
             .padding(.vertical, appearance?.background == nil ? 0 : 12)
             .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
             .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
-                activeSheet = .attachmentPreview(photo)
+                headerPhotoPreview = photo
             })
             .padding(.horizontal, appearance?.background == nil ? 0 : -20)
 
@@ -1456,6 +1457,9 @@ struct CardDetailView: View
                 .accessibilityHidden(true)
             }
         }
+        .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot, tracksBounds: false) { photo in
+            headerPhotoPreview = photo
+        })
     }
 
 
@@ -1679,7 +1683,7 @@ struct CardDetailView: View
         .padding(16)
         .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
         .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
-            activeSheet = .attachmentPreview(photo)
+            headerPhotoPreview = photo
         })
         .animation(reduceToolbarMotion ? nil : .easeInOut(duration: 0.18),
                    value: showsCardHeadingSubtitle)
@@ -2082,6 +2086,10 @@ struct CardDetailView: View
                 )
             }
 
+            .fullScreenCover(item: $headerPhotoPreview)
+            { photo in
+                CardAttachmentPreview(attachment: photo)
+            }
             .sheet(item: $activeSheet)
             {
                 sheet in

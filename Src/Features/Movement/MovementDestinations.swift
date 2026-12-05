@@ -401,6 +401,7 @@ struct CardDestinationMenu: View
 
     var beforeMove: (() -> Bool)? = nil
     var locationTitle: String?          = nil           /* Location title          */
+    var usesPrimaryLocationColor = false                /* High-contrast Note navigation label */
     @State private var showsSectionMove = false         /* Section Move visibility */
     @State private var showsDatePicker  = false         /* Date Picker visibility  */
     @State private var selectedMoveDate = Date()        /* Selected move date      */
@@ -479,7 +480,9 @@ struct CardDestinationMenu: View
             {
                 if let locationTitle
                 {
-                    SlideableHeaderText(text: locationTitle).font(.caption).foregroundStyle(.secondary).italic()
+                    SlideableHeaderText(text: locationTitle).font(.caption)
+                        .foregroundStyle(usesPrimaryLocationColor
+                            ? Color.primary.opacity(0.8) : Color.secondary).italic()
                 }
                 else
                 {
@@ -535,7 +538,9 @@ struct CardDestinationMenu: View
             {
                 if let locationTitle
                 {
-                    SlideableHeaderText(text: locationTitle).font(.caption).foregroundStyle(.secondary).italic()
+                    SlideableHeaderText(text: locationTitle).font(.caption)
+                        .foregroundStyle(usesPrimaryLocationColor
+                            ? Color.primary.opacity(0.8) : Color.secondary).italic()
                 }
                 else
                 {

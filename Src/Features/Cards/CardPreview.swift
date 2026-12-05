@@ -279,6 +279,7 @@ struct KanbanCardView: View
             else if card.displayFormat == .picture && !compactCards
             {
                 ItemPicturePreview(attachment: card.coverAttachment, title: card.word)
+                .modifier(OptionalPictureReview(attachment: card.coverAttachment))
                 .modifier(CardVisualCompletion(card: card, onToggle: onToggle))
                 .overlay(alignment: .topTrailing)
                 {
@@ -291,6 +292,7 @@ struct KanbanCardView: View
                 {                                                                       /* Featured attachment allowed by the current display settings */
                     CardCoverPreview(attachment: cover,
                                      height: compactCards || presentation == .overview ? 72 : 128)
+                        .modifier(CardPhotoReviewTarget(attachment: cover))
                 }
 
 
@@ -307,6 +309,7 @@ struct KanbanCardView: View
                                     if let attachment = card.coverAttachment
                                     {
                                         CardCoverPreview(attachment: attachment, height: 44)
+                                            .modifier(CardPhotoReviewTarget(attachment: attachment))
                                     }
                                     else
                                     {
@@ -857,7 +860,8 @@ struct SingleListNoteRow: View
                 let image = UIImage(contentsOfFile: url.path)
                 {
                     Image(uiImage: image).resizable().scaledToFill().frame(width: 64, height: 64)
-                    .clipped().clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
+                    .clipped().clipShape(RoundedRectangle(cornerRadius: 6))
+                    .modifier(CardPhotoReviewTarget(attachment: cover))
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)

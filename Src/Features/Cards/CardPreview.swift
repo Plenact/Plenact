@@ -287,9 +287,10 @@ struct KanbanCardView: View
             }
             else
             {
-                if !compactCards && showsCardCovers, let cover = card.coverAttachment
+                if showsCardCovers, card.displayFormat != .picture, let cover = card.coverAttachment
                 {                                                                       /* Featured attachment allowed by the current display settings */
-                    CardCoverPreview(attachment: cover, height: presentation == .overview ? 72 : 128)
+                    CardCoverPreview(attachment: cover,
+                                     height: compactCards || presentation == .overview ? 72 : 128)
                 }
 
 

@@ -425,6 +425,7 @@ struct ItemAppearance: Hashable, Codable, Sendable
 {
     var showsChecklistCompletedCount: Bool? = nil
     var customIcon: CustomItemIcon? = nil
+    var headerPhoto: CardHeaderPhoto? = nil
     var accent:                        ItemAccent?                      /* Selected accent color                                */
     var icon:                          PersonalCollectionIcon?          /* Selected display icon                                */
     var background:                    ItemAccent?           =          /* Resolved background appearance                       */
@@ -474,7 +475,7 @@ struct ItemAppearance: Hashable, Codable, Sendable
 
     var isEmpty: Bool           /* Empty state */
     {
-        showsChecklistCompletedCount == nil && customIcon == nil && sectionCollapsed != true && cardBackground == nil && listViewMode == nil && iconColor == nil
+        headerPhoto == nil && showsChecklistCompletedCount == nil && customIcon == nil && sectionCollapsed != true && cardBackground == nil && listViewMode == nil && iconColor == nil
         && listBackgroundOpacity == nil && showsIconInHeader == nil && accent == nil && icon == nil
         && background == nil && listBackground == nil && hideEmptySubtitle != true && cardDetail == nil
         && cardTitleColor == nil && cardTextColor == nil && addItemTextColor == nil && subtitleItalic == nil && studioSurface == nil && studioCardSurface == nil
@@ -673,5 +674,58 @@ enum CreationIconSelection
         appearance.icon = selection.icon
         appearance.customIcon = selection.customIcon
         card.appearance = appearance.isEmpty ? nil : appearance
+    }
+}
+
+
+/// @section Purpose
+///     Reference one attached original photo and retain its independent header crop.
+struct CardHeaderPhoto: Codable, Hashable, Sendable
+{
+    var attachmentID: UUID
+    var horizontalPosition: Double = 0.5
+    var verticalPosition: Double = 0.5
+    var zoom: Double = 1
+
+    /// @fcn CardHeaderPhoto.isValid
+    /// @brief Accept finite crop coordinates and a bounded enlargement of the original.
+    var isValid: Bool
+    {
+        horizontalPosition.isFinite && verticalPosition.isFinite && zoom.isFinite
+            && (0...1).contains(horizontalPosition) && (0...1).contains(verticalPosition)
+            && (1...2).contains(zoom)
+    }
+}
+
+/// @section Purpose
+///     Feature attached photos independently in the opened header and list cover.
+extension KanbanCard
+{
+    /// @fcn KanbanCard.headerAttachment
+    /// @brief Resolve an owned photo while tolerating old or missing placement metadata.
+    var headerAttachment: KanbanAttachment?
+    {
+        guard !isSectionDivider, let header = appearance?.headerPhoto, header.isValid else { return nil }
+        return attachments?.first { $0.id == header.attachmentID && $0.kind == .photo }
+    }
+
+    /// @fcn KanbanCard.setHeaderPhoto
+    /// @brief Validate a header placement without copying or removing the attached original.
+    /// @param[in] placement Attached photo and crop, or nil to remove only the header placement.
+    /// @param[in] useAsCover Whether to also select this same original for list previews.
+    /// @throws Missing photo, divider selection, or invalid crop values.
+    mutating func setHeaderPhoto(_ placement: CardHeaderPhoto?, useAsCover: Bool = false) throws
+    {
+        if let placement
+        {
+            guard !isSectionDivider, placement.isValid,
+                  attachments?.contains(where: {
+                      $0.id == placement.attachmentID && $0.kind == .photo
+                  }) == true else { throw CocoaError(.validationMissingMandatoryProperty) }
+        }
+        var updated = appearance ?? ItemAppearance()
+        updated.headerPhoto = placement
+        appearance = updated.isEmpty ? nil : updated
+        if useAsCover, let placement { coverAttachmentID = placement.attachmentID }
     }
 }

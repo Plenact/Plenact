@@ -404,6 +404,9 @@ struct CardDetailView: View
     @State var isEditingLocked:    Bool                                                 /* Editing Locked state                                         */
     @State var lockedSnapshot:     KanbanCard?                                          /* Locked snapshot                                              */
     @State var coverAttachmentID:  UUID?                                                /* Explicit cover selection; nil means disabled                 */
+    @State var showsHeaderLibrary = false
+    @State var showsHeaderCrop = false
+
     @State var selectedCoverPhoto: PhotosPickerItem?                                    /* One photo explicitly selected for a cover                    */
     @State var coverImportID:      UUID?                                                /* Superseded requests cannot enable an old cover               */
     @State var showsCoverPicker                       = false                           /* Visual chooser for already attached photos                   */
@@ -568,6 +571,95 @@ struct CardDetailView: View
     }
 
 
+    /// @fcn CardDetailView.headerPhotoControls
+    /// @brief Manage independent header placement using the shared attached originals.
+    var headerPhotoControls: some View
+    {
+        VStack(alignment: .leading, spacing: 16)
+        {
+            DetailSection(title: "Header image")
+            {
+                if let photo = workingCardSnapshot.headerAttachment,
+                   let placement = appearance?.headerPhoto
+                {
+                    CardHeaderPhotoSurface(attachment: photo, placement: placement)
+                        .frame(height: 140).clipped()
+                    Button("View full image", systemImage: "arrow.up.left.and.arrow.down.right")
+                    {
+                        activeSheet = .attachmentPreview(photo)
+                    }
+                    Button("Adjust header crop", systemImage: "crop") { showsHeaderCrop = true }
+                    Button("Use header for both", systemImage: "photo.on.rectangle")
+                    {
+                        _ = saveHeaderPhoto(placement, useAsCover: true)
+                    }
+                    Button("Remove header image", systemImage: "photo.badge.minus")
+                    {
+                        _ = saveHeaderPhoto(nil)
+                    }
+                }
+                Button("Browse header image library", systemImage: "photo")
+                {
+                    showsHeaderLibrary = true
+                }
+                Text("Choose any attached photo below as your header, cover, or both.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Text("Removing a placement keeps the original photo attached.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            DetailSection(title: "Attached photos")
+            {
+                PhotosPicker(selection: $selectedPhotoItems, matching: .images)
+                {
+                    Label("Add photos", systemImage: "photo.badge.plus")
+                }
+                ForEach(attachments.filter { $0.kind == .photo }) { photo in
+                    CardCoverPreview(attachment: photo, height: 100)
+                    HStack
+                    {
+                        Button("Header")
+                        {
+                            _ = saveHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id))
+                        }
+                        Button("Cover") { setCover(photo.id) }
+                        Button("Both")
+                        {
+                            _ = saveHeaderPhoto(
+                                CardHeaderPhoto(attachmentID: photo.id), useAsCover: true)
+                        }
+                        Spacer()
+                        Menu
+                        {
+                            Button("View original") { activeSheet = .attachmentPreview(photo) }
+                            Button("Remove photo", role: .destructive) { removeAttachment(photo) }
+                        }
+                        label: { Image(systemName: "ellipsis.circle") }
+                        .accessibilityLabel("Photo actions")
+                    }
+                    .buttonStyle(.borderless)
+                    Divider()
+                }
+            }
+        }
+        .sheet(isPresented: $showsHeaderLibrary)
+        {
+            CardCoverLibrary(selectedImage: workingCardSnapshot.headerAttachment?.exampleImage,
+                             onSelect: useLibraryHeader)
+        }
+        .sheet(isPresented: $showsHeaderCrop)
+        {
+            if let photo = workingCardSnapshot.headerAttachment,
+               let placement = appearance?.headerPhoto
+            {
+                CardHeaderCropEditor(attachment: photo, placement: placement)
+                {
+                    saveHeaderPhoto($0)
+                }
+            }
+        }
+    }
+
+    ///
     ///
     /// @fcn        CardDetailView.coverControls
     /// @brief      Offer explicit photo selection, replacement, and non-destructive cover removal
@@ -577,7 +669,7 @@ struct CardDetailView: View
     ///
     var coverControls: some View                /* Cover controls                                */
     {                                           /* Featured-media selection and removal controls */
-        DetailSection(title: "Card Cover")
+        DetailSection(title: "Cover image")
         {
             Button("Browse Cover Library", systemImage: "photo.on.rectangle.angled")
             {
@@ -904,7 +996,10 @@ struct CardDetailView: View
             }
             .padding(.horizontal, appearance?.background == nil ? 0 : 20)
             .padding(.vertical, appearance?.background == nil ? 0 : 12)
-            .itemBannerBackground(appearance)
+            .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
+            .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
+                activeSheet = .attachmentPreview(photo)
+            })
             .padding(.horizontal, appearance?.background == nil ? 0 : -20)
 
             if reactions?.isEmpty == false
@@ -1329,7 +1424,7 @@ struct CardDetailView: View
         .padding(.vertical, 4)
         .background
         {
-            if !showsPhotoThroughHeader
+            if !showsPhotoThroughHeader && workingCardSnapshot.headerAttachment == nil
             {
                 ZStack
                 {
@@ -1563,7 +1658,10 @@ struct CardDetailView: View
         }
 
         .padding(16)
-        .itemBannerBackground(appearance)
+        .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
+        .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
+            activeSheet = .attachmentPreview(photo)
+        })
         .animation(reduceToolbarMotion ? nil : .easeInOut(duration: 0.18),
                    value: showsCardHeadingSubtitle)
     }
@@ -1702,6 +1800,7 @@ struct CardDetailView: View
                     noteToolbar(using: scrollProxy)
                 }
             }
+            .modifier(FullWidthCardHeaderPhoto(card: workingCardSnapshot))
             .background
             {
                 ZStack

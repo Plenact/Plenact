@@ -91,6 +91,66 @@ extension CardDetailView
     }
 
 
+    /// @fcn CardDetailView.saveHeaderPhoto
+    /// @brief Commit header and optional cover together, restoring drafts on save failure.
+    @discardableResult
+    func saveHeaderPhoto(_ placement: CardHeaderPhoto?, useAsCover: Bool = false) -> Bool
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
+        var updated = workingCardSnapshot
+        do
+        {
+            try updated.setHeaderPhoto(placement, useAsCover: useAsCover)
+            let previousAppearance = appearance
+            let previousCover = coverAttachmentID
+            appearance = updated.appearance
+            coverAttachmentID = updated.coverAttachmentID
+            guard syncCardState() else
+            {
+                appearance = previousAppearance
+                coverAttachmentID = previousCover
+                return false
+            }
+            if useAsCover
+            {
+                coverImportID = nil
+                selectedCoverPhoto = nil
+            }
+            return true
+        }
+        catch
+        {
+            DatabaseActivity.shared.report("Could not set this header image. Choose an attached photo.")
+            return false
+        }
+    }
+
+    /// @fcn CardDetailView.useLibraryHeader
+    /// @brief Attach or reuse library artwork without replacing the independent cover.
+    func useLibraryHeader(_ image: ExampleCoverImage) -> Bool
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
+        var updated = workingCardSnapshot
+        do
+        {
+            try updated.useLibraryCover(image)
+            guard let photoID = updated.coverAttachmentID else { return false }
+            let previousAttachments = attachments
+            attachments = updated.attachments ?? []
+            guard saveHeaderPhoto(CardHeaderPhoto(attachmentID: photoID)) else
+            {
+                attachments = previousAttachments
+                return false
+            }
+            return true
+        }
+        catch
+        {
+            DatabaseActivity.shared.report("Could not select this header image.")
+            return false
+        }
+    }
+
     ///
     /// @fcn        CardDetailView.setCover(_:)
     /// @brief      Validate and synchronize an explicit cover choice
@@ -728,7 +788,10 @@ extension CardDetailView
     {
         let removesCover =                      /* Removes cover                                          */
         coverAttachmentID == attachment.id      /* Whether removing this attachment also clears the cover */
-        var updated = card                      /* Card snapshot excluding the removed attachment         */
+        let previousAppearance = appearance
+        let previousAttachments = attachments
+        let previousCover = coverAttachmentID
+        var updated = workingCardSnapshot
 
         updated.attachments = attachments
         updated.coverAttachmentID = coverAttachmentID
@@ -737,6 +800,7 @@ extension CardDetailView
 
         attachments = updated.attachments ?? []
         coverAttachmentID = updated.coverAttachmentID
+        appearance = updated.appearance
 
         if removesCover
         {
@@ -745,7 +809,12 @@ extension CardDetailView
         }
 
 
-        syncCardState(attachments: attachments)
+        if !syncCardState(attachments: attachments)
+        {
+            appearance = previousAppearance
+            attachments = previousAttachments
+            coverAttachmentID = previousCover
+        }
     }
 
 
@@ -2314,7 +2383,10 @@ extension CardDetailView
 
         dismissEditing()
 
-        appearance = updated
+        // Photo placements commit independently from the appearance sheet's older draft.
+        var merged = updated ?? ItemAppearance()
+        merged.headerPhoto = appearance?.headerPhoto
+        appearance = merged.isEmpty ? nil : merged
         displayFormat = format
         presentation = [.note, .title, .text].contains(format) ? .note : .card
         showsNoteDetails = false
@@ -2356,9 +2428,13 @@ extension CardDetailView
         {
             ScrollView
             {
-                coverControls
+                VStack(spacing: 20)
+                {
+                    headerPhotoControls
+                    coverControls
+                }
             }
-            .navigationTitle("Card Cover")
+            .navigationTitle("Photos & Appearance")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
@@ -2396,7 +2472,7 @@ extension CardDetailView
                     activeSheet = .reactions
                 }
 
-                Button(workingCardSnapshot.coverAttachment == nil ? "Add cover" : "Change cover", systemImage:
+                Button("Photos & Appearance", systemImage:
                     "photo"
                 )
                 {

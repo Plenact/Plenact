@@ -269,3 +269,28 @@ final class LegacyWorkspaceExportTests: XCTestCase
             "Documents/CardAttachments/ok.bin"]).isEmpty)
     }
 }
+
+/// @section Purpose
+///     Keep new header placement metadata and attached originals in the native backup.
+extension LegacyWorkspaceExportTests
+{
+    /// @fcn LegacyWorkspaceExportTests.testHeaderPhotoNativeBackupPreservesOriginalBytes
+    /// @brief Native export retains the complete board bytes containing independent header crops.
+    func testHeaderPhotoNativeBackupPreservesOriginalBytes() throws
+    {
+        try fixture { defaults, domain, root in
+            let photo = KanbanAttachment(exampleImage: .garden)
+            var card = KanbanCard(id: 1, word: "Header", listTitle: "Local", checklists: [],
+                                  attachments: [photo])
+            try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id, zoom: 1.5))
+            let data = try JSONEncoder().encode([KanbanList(id: 1, title: "Local", cards: [card])])
+            defaults.set(data, forKey: "Plenact.Board.v1")
+            let backup = try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain,
+                                                           root: root)
+            let preferences = try XCTUnwrap(PropertyListSerialization.propertyList(
+                from: bytes("Preferences.plist", in: backup.files), format: nil) as? [String: Any])
+            XCTAssertEqual(preferences["Plenact.Board.v1"] as? Data, data)
+            XCTAssertFalse(backup.reviewCodes.contains("native_decode_failed: Plenact.Board.v1"))
+        }
+    }
+}

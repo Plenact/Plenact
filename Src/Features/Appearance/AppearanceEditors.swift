@@ -403,13 +403,13 @@ struct ItemAppearanceSheet: View
 
                 if let onOpenCover
                 {
-                    Section("Card Cover")
+                    Section("Photos & Appearance")
                     {
-                        Button("Card Cover", systemImage: "photo", action: onOpenCover)
+                        Button("Photos & Appearance", systemImage: "photo", action: onOpenCover)
                         .accessibilityIdentifier("appearance.cover")
                         Text(
                             """
-                            Choose or remove a cover. Cover changes apply immediately and are \
+                            Header and cover photo changes apply immediately and are \
                             separate from saving or canceling the icon and background draft.
                             """
                         )

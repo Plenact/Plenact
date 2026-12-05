@@ -481,6 +481,10 @@ enum MigrationContentConverter
             throw MigrationContentValues.Failure.invalid("duplicate_label_reference")
         }
 
+        if (raw["sectionLayout"] as? [String: Any])?["hidesCover"] as? Bool == true
+        {
+            throw MigrationContentValues.Failure.invalid("cover_visibility_requires_newer_portable_model")
+        }
         let layout: Any =                                               /* Resolved layout configuration */
             (raw["sectionLayout"] as? [String: Any]).map { source in
             ["order": (source["order"] as! [String]).map { $0 == "quickActions" ? "quick_actions" : $0 },

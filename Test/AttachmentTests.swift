@@ -2197,3 +2197,31 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(card.headerAttachment, photo)
     }
 }
+
+/// @section Purpose
+///     Keep detail-cover visibility independent from retained photo roles and older layouts.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testCoverSectionVisibilityPreservesPhotoPlacements
+    /// @brief Persist the hidden section across reopening without losing header or cover metadata.
+    func testCoverSectionVisibilityPreservesPhotoPlacements() throws
+    {
+        let legacy = Data(#"{"order":["media"],"hidden":[]}"#.utf8)
+        let oldLayout = try JSONDecoder().decode(CardSectionLayout.self, from: legacy)
+        XCTAssertNil(oldLayout.hidesCover)
+        let photo = KanbanAttachment(exampleImage: .garden)
+        var card = KanbanCard(id: 1, word: "Quiet card", listTitle: "Monday",
+                              checklists: [], attachments: [photo])
+        try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id), useAsCover: true)
+        var layout = oldLayout
+        layout.hidesCover = true
+        card.sectionLayout = layout
+        let restored = try JSONDecoder().decode(KanbanCard.self,
+                                               from: JSONEncoder().encode(card))
+        XCTAssertEqual(restored.sectionLayout?.hidesCover, true)
+        XCTAssertTrue(restored.sectionLayout?.sections.contains(.media) == true)
+        XCTAssertEqual(restored.coverAttachment, photo)
+        XCTAssertEqual(restored.headerAttachment, photo)
+        XCTAssertEqual(restored.attachments, [photo])
+    }
+}

@@ -168,11 +168,16 @@ extension CardDetailView
 
 
         case .media:
-            if presentation == .card, displayFormat != .picture, let cover = workingCardSnapshot.coverAttachment
+            if presentation == .card, displayFormat != .picture,
+               sectionLayout.hidesCover != true, let cover = workingCardSnapshot.coverAttachment
             {
-                selectedCoverPreview(cover)
-                .padding(16)
-                .accessibilityIdentifier("card.selectedCoverPreview")
+                DetailSection(title: "Cover image", collapsible: true,
+                              showsBackground: !showsArtworkBehindSections)
+                {
+                    selectedCoverPreview(cover)
+                    .accessibilityIdentifier("card.selectedCoverPreview")
+                }
+                .accessibilityIdentifier("card.coverSection")
             }
 
 

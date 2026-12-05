@@ -298,6 +298,18 @@ struct CardLayoutEditor: View
             {
                 Section
                 {
+                    Toggle("Cover image", isOn: Binding(
+                        get: { layout.hidesCover != true },
+                        set: { layout.hidesCover = $0 ? nil : true }))
+                    .accessibilityIdentifier("card.layout.showCover")
+                }
+                footer:
+                {
+                    Text("Hide the cover in this Card view without changing its photo or list preview.")
+                }
+
+                Section
+                {
                     ForEach(layout.order)
                     {
                         section in

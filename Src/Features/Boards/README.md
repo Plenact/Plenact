@@ -83,7 +83,7 @@ In Card and Note editors, the selected cover is shown once as a separate preview
 
 The shared [photo Gallery](../Attachments/README.md#photo-gallery) supports adding/removing photos, optional bottom-overlay captions, drag-and-drop order, and accessible menu/native-list reorder alternatives. It edits the same canonical attachment records through complete Card/Note synchronization, without duplicating media or changing retained attachment identities.
 
-Standard and focused Today rows use a 128-point decorative cover; Overview uses 72 points. Titles, completion, badges, and menus remain available. Media is downsampled off the main actor to at most 960 pixels on its longest edge. Missing/invalid images show **Cover unavailable**, not another photo or a network fallback.
+Standard and focused Today rows use a 128-point decorative cover; Overview and compact rows use 72 points. Titles, completion, badges, and menus remain available. Media is downsampled off the main actor to at most 960 pixels on its longest edge. Missing/invalid images show **Cover unavailable**, not another photo or a network fallback.
 
 The optional `coverAttachmentID` references an existing photo attachment UUID. Older saved cards decode without a cover, nil selections omit the new JSON key, and neither storage keys nor existing filenames/IDs change. Removing the selected attachment also clears its cover; deleting an unrelated attachment does not. Videos, links, missing IDs, and dividers cannot be selected as covers. Archive/restore, list copying, renaming, and detail synchronization retain the selection. Superseded or removed cover-import requests cannot re-enable a cover when their photo transfer finishes.
 

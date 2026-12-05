@@ -2033,3 +2033,167 @@ extension PlenactBoardDocumentTests
         XCTAssertThrowsError(try divider.useLibraryCover(.coding))
     }
 }
+
+
+/// @section Purpose
+///     Verify independent header/cover placement and lossless native persistence.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testHeaderPhotoPlacementAndNativeRoundTrip
+    /// @brief Preserve independent photo roles and crop while removing placements non-destructively.
+    @MainActor
+    func testHeaderPhotoPlacementAndNativeRoundTrip() throws
+    {
+        let first = KanbanAttachment(fileName: "header.jpg", mediaKind: .photo)
+        let second = KanbanAttachment(fileName: "cover.jpg", mediaKind: .photo)
+        var card = KanbanCard(id: 1, word: "Photos", listTitle: "Local", checklists: [],
+                              attachments: [first, second])
+        try card.setCover(second.id)
+        let placement = CardHeaderPhoto(attachmentID: first.id, horizontalPosition: 0.2,
+                                        verticalPosition: 0.8, zoom: 1.5)
+        try card.setHeaderPhoto(placement)
+        XCTAssertEqual(card.headerAttachment, first)
+        XCTAssertEqual(card.coverAttachment, second)
+        let restored = try JSONDecoder().decode(KanbanCard.self,
+                                               from: JSONEncoder().encode(card))
+        XCTAssertEqual(restored, card)
+        XCTAssertEqual(restored.appearance?.headerPhoto, placement)
+        let native = try MigrationContentValues.object(card)
+        XCTAssertNoThrow(try MigrationContentGuard.check(native, type: "KanbanCard"))
+        let converter = MigrationContentValues(journal: MigrationIdentityJournal(),
+                                              timeZoneID: "America/Chicago", mediaDigests: [:])
+        XCTAssertThrowsError(try converter.appearance(native["appearance"], kind: "item_appearance"))
+        // The old portable model must refuse new placement metadata rather than drop it.
+        try card.setHeaderPhoto(nil)
+        XCTAssertNil(card.headerAttachment)
+        XCTAssertEqual(card.coverAttachment, second)
+        XCTAssertEqual(card.attachments?.count, 2)
+        try card.setHeaderPhoto(placement, useAsCover: true)
+        XCTAssertEqual(card.coverAttachment, first)
+        try card.setCover(nil)
+        XCTAssertEqual(card.headerAttachment, first)
+        card.removeAttachment(second.id)
+        XCTAssertEqual(card.headerAttachment, first)
+        card.removeAttachment(first.id)
+        XCTAssertNil(card.headerAttachment)
+        XCTAssertNil(card.appearance?.headerPhoto)
+    }
+
+    /// @fcn PlenactBoardDocumentTests.testHeaderPhotoRejectsInvalidSelectionsAtomically
+    /// @brief Reject missing/nonphoto attachments, invalid crops, and dividers without mutation.
+    func testHeaderPhotoRejectsInvalidSelectionsAtomically() throws
+    {
+        let photo = KanbanAttachment(fileName: "header.jpg", mediaKind: .photo)
+        let video = KanbanAttachment(fileName: "movie.mov", mediaKind: .video)
+        var card = KanbanCard(id: 1, word: "Photos", listTitle: "Local", checklists: [],
+                              attachments: [photo, video])
+        try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id), useAsCover: true)
+        let original = card
+        let invalid = [CardHeaderPhoto(attachmentID: UUID()),
+                       CardHeaderPhoto(attachmentID: video.id),
+                       CardHeaderPhoto(attachmentID: photo.id, horizontalPosition: -.infinity),
+                       CardHeaderPhoto(attachmentID: photo.id, verticalPosition: 1.1),
+                       CardHeaderPhoto(attachmentID: photo.id, zoom: 0.5)]
+        for placement in invalid
+        {
+            XCTAssertThrowsError(try card.setHeaderPhoto(placement, useAsCover: true))
+            XCTAssertEqual(card, original)
+        }
+        card.isDivider = true
+        XCTAssertThrowsError(try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id)))
+        let legacy = Data(#"{"id":1,"word":"Old","listTitle":"Local","checklists":[]}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(KanbanCard.self, from: legacy).headerAttachment)
+    }
+}
+
+/// @section Purpose
+///     Exercise actual Card and Note headers with bundled artwork on an isolated test window.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testHostedHeaderPhotosPreserveCardAndNoteContent
+    /// @brief Render both editors with independently selected header and cover originals.
+    @MainActor
+    func testHostedHeaderPhotosPreserveCardAndNoteContent() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKey()
+        }
+        let header = KanbanAttachment(exampleImage: .garden)
+        let cover = KanbanAttachment(exampleImage: .camping)
+        var card = KanbanCard(id: 100, word: "Room to grow", listTitle: "Synthetic",
+                              checklists: [], attachments: [header, cover])
+        try card.setCover(cover.id)
+        try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: header.id))
+        for isNote in [false, true]
+        {
+            var fixture = card
+            fixture.presentation = isNote ? .note : .card
+            var emitted: [KanbanCard] = []
+            let controller = UIHostingController(rootView: NavigationStack
+            {
+                CardDetailView(card: fixture, onTitleToggle: { emitted.append($0) })
+            })
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            controller.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertTrue(emitted.isEmpty, "Displaying header artwork must not write the record")
+            let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let snapshot = XCTAttachment(image: image)
+            snapshot.name = isNote ? "Note header photo" : "Card header photo"
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+        }
+    }
+}
+
+
+/// @section Purpose
+///     Keep explicitly chosen cover photos visible in compact Week and Board rows.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testCompactRowsShowSelectedCoversAndRespectVisibility
+    /// @brief Cover placement adds a short preview even when card detail is compact.
+    @MainActor
+    func testCompactRowsShowSelectedCoversAndRespectVisibility() throws
+    {
+        let key = "Plenact.CardCovers.enabled"
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer
+        {
+            if let previous { UserDefaults.standard.set(previous, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        let photo = KanbanAttachment(exampleImage: .garden)
+        var card = KanbanCard(id: 1, word: "Monday photo", listTitle: "Monday",
+                              checklists: [], attachments: [photo])
+        try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id), useAsCover: true)
+        func height(_ fixture: KanbanCard, visible: Bool) -> CGFloat
+        {
+            UserDefaults.standard.set(visible, forKey: key)
+            let controller = UIHostingController(rootView: KanbanCardView(
+                card: fixture, height: 64, displaySettings: BoardDisplaySettings(),
+                compactCards: true, labelLibrary: .starter,
+                onUpdateCard: { _ in XCTFail("Rendering must not change the record") },
+                onDeleteCard: {}, onArchiveCard: {}, onToggle: {}))
+            return controller.sizeThatFits(in: CGSize(width: 300, height: 1000)).height
+        }
+        let covered = height(card, visible: true)
+        let hidden = height(card, visible: false)
+        // The uncovered row already reserves a 64-point minimum, absorbing some added height.
+        XCTAssertGreaterThan(covered - hidden, 60)
+        try card.setCover(nil)
+        XCTAssertEqual(height(card, visible: true), hidden, accuracy: 1)
+        XCTAssertEqual(card.headerAttachment, photo)
+    }
+}

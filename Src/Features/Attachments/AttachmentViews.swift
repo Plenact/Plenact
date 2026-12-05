@@ -1145,7 +1145,7 @@ struct CardAttachmentPreview: View
             {
                 ToolbarItem(placement: .topBarLeading)
                 {
-                    if currentAttachment.drawingFileName != nil
+                    if currentAttachment.drawingFileName != nil, onSaveDrawing != nil
                     {
                         Button("Edit drawing", systemImage: "pencil.tip")
                         {
@@ -1211,5 +1211,106 @@ struct CardAttachmentPreview: View
             }
         }
         .presentationDetents([.large])
+    }
+}
+
+
+/// @section Purpose
+///     Give list-cover images an independent full-screen review action inside navigable rows.
+struct CardPhotoReviewTarget: ViewModifier
+{
+    let attachment: KanbanAttachment
+    @State private var presentedPhoto: KanbanAttachment?
+
+    /// @fcn CardPhotoReviewTarget.body
+    /// @brief Consume the image tap separately from row navigation and show the uncropped original.
+    func body(content: Content) -> some View
+    {
+        content.overlay
+        {
+            CardPhotoReviewButton(label: "View cover image",
+                                  identifier: "card.preview.viewCoverImage")
+            {
+                presentedPhoto = attachment
+            }
+        }
+        .fullScreenCover(item: $presentedPhoto)
+        {
+            CardAttachmentPreview(attachment: $0)
+        }
+    }
+}
+
+
+/// @section Purpose
+///     Keep empty Picture placeholders navigable while attached pictures open their original.
+struct OptionalPictureReview: ViewModifier
+{
+    let attachment: KanbanAttachment?
+
+    /// @fcn OptionalPictureReview.body
+    /// @brief Add photo review only when there is a selected original to display.
+    @ViewBuilder
+    func body(content: Content) -> some View
+    {
+        if let attachment { content.modifier(CardPhotoReviewTarget(attachment: attachment)) }
+        else { content }
+    }
+}
+
+
+/// @section Purpose
+///     Isolate image touches from surrounding navigation while preserving native accessibility.
+struct CardPhotoReviewButton: UIViewRepresentable
+{
+    let label: String
+    let identifier: String
+    let onReview: () -> Void
+
+    /// @section Purpose
+    ///     Keep the current review action available to the native image-only control.
+    final class Coordinator: NSObject
+    {
+        var onReview: () -> Void
+
+        /// @fcn Coordinator.init
+        /// @brief Retain the image action without capturing an obsolete SwiftUI state value.
+        init(onReview: @escaping () -> Void) { self.onReview = onReview }
+
+        /// @fcn Coordinator.review
+        /// @brief Consume the image button activation independently of list navigation.
+        @objc func review() { onReview() }
+    }
+
+    /// @fcn CardPhotoReviewButton.makeCoordinator
+    /// @brief Create one target for the lifetime of the native button.
+    func makeCoordinator() -> Coordinator { Coordinator(onReview: onReview) }
+
+    /// @fcn CardPhotoReviewButton.makeUIView
+    /// @brief Place a transparent accessible button over the image's exact visible bounds.
+    func makeUIView(context: Context) -> UIButton
+    {
+        let button = UIButton(type: .custom)
+        button.backgroundColor = .clear
+        button.accessibilityLabel = label
+        button.accessibilityIdentifier = identifier
+        button.addTarget(context.coordinator, action: #selector(Coordinator.review), for: .touchUpInside)
+        return button
+    }
+
+    /// @fcn CardPhotoReviewButton.sizeThatFits
+    /// @brief Match the image proposal rather than the empty button's intrinsic content size.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIButton, context: Context) -> CGSize?
+    {
+        CGSize(width: proposal.width ?? 44, height: proposal.height ?? 44)
+    }
+
+    /// @fcn CardPhotoReviewButton.updateUIView
+    /// @brief Refresh only the action and accessibility metadata, leaving image layout untouched.
+    func updateUIView(_ button: UIButton, context: Context)
+    {
+        context.coordinator.onReview = onReview
+        button.accessibilityLabel = label
+        button.accessibilityIdentifier = identifier
     }
 }

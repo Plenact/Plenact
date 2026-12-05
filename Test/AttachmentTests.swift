@@ -2487,3 +2487,142 @@ extension PlenactBoardDocumentTests
         add(snapshot)
     }
 }
+
+/// @section Purpose
+///     Exercise image actions inside real navigation rows without opening their containing Card.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testListCoverImageOpensFullScreenWithoutRowNavigation
+    /// @brief Activate the cover's own accessible button and inspect the actual modal presentation.
+    @MainActor
+    func testListCoverImageOpensFullScreenWithoutRowNavigation() async throws
+    {
+        let key = "Plenact.CardCovers.enabled"
+        let previousPreference = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(true, forKey: key)
+        defer
+        {
+            if let previousPreference { UserDefaults.standard.set(previousPreference, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKey()
+        }
+        let photo = KanbanAttachment(exampleImage: .garden)
+        var fixture = KanbanCard(id: 1, word: "Photo review", listTitle: "Monday",
+                                  checklists: [], attachments: [photo])
+        try fixture.setCover(photo.id)
+        let card = fixture
+        var navigations = 0
+        let controller = UIHostingController(rootView: NavigationStack
+        {
+            List
+            {
+                NavigationLink(value: card)
+                {
+                    KanbanCardView(card: card, height: 128, displaySettings: BoardDisplaySettings(),
+                        labelLibrary: .starter, onUpdateCard: { _ in }, onDeleteCard: {},
+                        onArchiveCard: {}, onToggle: {})
+                }
+                .buttonStyle(.plain)
+            }
+            .navigationDestination(for: KanbanCard.self)
+            { _ in Text("Card editor").onAppear { navigations += 1 } }
+        })
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(500))
+        func buttons(_ view: UIView) -> [UIButton]
+        {
+            (view as? UIButton).map { [$0] } ?? view.subviews.flatMap(buttons)
+        }
+        let button = try XCTUnwrap(buttons(window).first {
+            $0.accessibilityIdentifier == "card.preview.viewCoverImage"
+        }, "The cover must expose its own native button inside the navigation row")
+        XCTAssertGreaterThan(button.bounds.width, 100)
+        XCTAssertGreaterThan(button.bounds.height, 70)
+        let event: UIControl.Event = button.allControlEvents.contains(.primaryActionTriggered)
+            ? .primaryActionTriggered : .touchUpInside
+        button.sendActions(for: event)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(navigations, 0, "Image review must not also navigate to the Card editor")
+        let modal = try XCTUnwrap(controller.presentedViewController)
+        let frame = modal.view.convert(modal.view.bounds, to: window)
+        XCTAssertEqual(frame.height, window.bounds.height, accuracy: 1)
+        let snapshot = XCTAttachment(image: UIGraphicsImageRenderer(size: window.bounds.size)
+            .image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) })
+        snapshot.name = "Full-screen list cover original"
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+    }
+}
+
+/// @section Purpose
+///     Verify header-image review is separate from title editing and opens the original full screen.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testHeaderImageReviewOpensFullScreenWithoutEditing
+    /// @brief Activate real Card and Note header buttons and verify modal geometry and no edits.
+    @MainActor
+    func testHeaderImageReviewOpensFullScreenWithoutEditing() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        defer { previous?.makeKey() }
+        let photo = KanbanAttachment(exampleImage: .garden)
+        var fixture = KanbanCard(id: 1, word: "Header image", listTitle: "Monday", checklists: [],
+                                  attachments: [photo], descriptionOverride: "Retained writing")
+        try fixture.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id, zoom: 1.5))
+        for presentation in [ItemPresentation.note, .card]
+        {
+            let window = UIWindow(windowScene: scene)
+            defer
+            {
+                window.isHidden = true
+                window.rootViewController = nil
+            }
+            fixture.presentation = presentation
+            var updates = 0
+            let controller = UIHostingController(rootView: NavigationStack
+            {
+                CardDetailView(card: fixture, onTitleToggle: { _ in updates += 1 })
+            })
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            controller.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(300))
+            func buttons(_ view: UIView) -> [UIButton]
+            {
+                (view as? UIButton).map { [$0] } ?? view.subviews.flatMap(buttons)
+            }
+            let button = try XCTUnwrap(buttons(window).first {
+                $0.accessibilityIdentifier == "item.viewHeaderImage" && $0.bounds.height > 60
+            })
+            XCTAssertGreaterThan(button.bounds.width, 100)
+            button.sendActions(for: .touchUpInside)
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertEqual(updates, 0, "Image viewing must not edit the Card or Note")
+            let modal = try XCTUnwrap(controller.presentedViewController)
+            let frame = modal.view.convert(modal.view.bounds, to: window)
+            XCTAssertEqual(frame.height, window.bounds.height, accuracy: 1)
+            let snapshot = XCTAttachment(image: UIGraphicsImageRenderer(size: window.bounds.size)
+                .image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) })
+            snapshot.name = "Full-screen header original " + presentation.rawValue
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+            modal.dismiss(animated: false)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+}

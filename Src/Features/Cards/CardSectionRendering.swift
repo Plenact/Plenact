@@ -116,6 +116,7 @@ extension CardDetailView
         }
         .font(.title2)
         .buttonStyle(NoteToolbarButtonStyle())
+        .tint(Color.primary.opacity(0.8))
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .accessibilityIdentifier("note.bottomToolbar")

@@ -532,6 +532,7 @@ enum CardSection: String, CaseIterable, Codable, Identifiable, Sendable
 ///
 struct CardSectionLayout: Hashable, Codable, Sendable
 {
+    var hidesCover: Bool? = nil                 /* Hide only the detail cover, preserving media. */
     var order:    [CardSection]    = CardSection.allCases       /* Display ordering policy  */
     var hidden:   Set<CardSection> = []                         /* Content visibility state */
 

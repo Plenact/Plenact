@@ -969,6 +969,10 @@ extension CardDetailView
                 return false
             }
         }
+        else if let onSaveChecked
+        {
+            guard onSaveChecked(updatedCard) else { return false }
+        }
         else
         {
             guard let onTitleToggle else

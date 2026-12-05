@@ -417,6 +417,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         {
             coverAttachmentID = nil
         }
+
+        if appearance?.headerPhoto?.attachmentID == id
+        {
+            var updated = appearance ?? ItemAppearance()
+            updated.headerPhoto = nil
+            appearance = updated.isEmpty ? nil : updated
+        }
     }
 
 

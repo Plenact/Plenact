@@ -67,7 +67,7 @@ enum MigrationContentGuard
         "KanbanAttachment": ["id", "fileName", "url", "mediaKind", "addedAt", "exampleImage",
             "drawingFileName",
             "caption"],
-        "CardSectionLayout": ["order", "hidden"],
+        "CardSectionLayout": ["order", "hidden", "hidesCover"],
         "CardEditRecord": ["id", "timestamp", "changes"],
         "CardEditChange": ["field", "previousValue", "newValue"],
         "CustomItemIcon": ["id", "title", "imageData"],

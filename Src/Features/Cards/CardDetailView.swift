@@ -953,6 +953,14 @@ struct CardDetailView: View
     }
 
 
+    /// @fcn CardDetailView.noteBodyMinimumHeight
+    /// @brief Reserve a generous writing area before separate photos, without a first-keystroke jump.
+    private var noteBodyMinimumHeight: CGFloat
+    {
+        workingCardSnapshot.coverAttachment != nil || !noteGalleryAttachments.isEmpty ? 450 : 280
+    }
+
+
     ///
     /// @fcn        CardDetailView.noteEditor
     /// @brief      Present a roomy writing-first interface for the same Card record
@@ -1022,7 +1030,7 @@ struct CardDetailView: View
 
             RichTextEditor(
                 placeholder: "Start writing...", text: descriptionEditingBinding,
-                focus: richTextFocusBinding(for: .description), minimumHeight: 280,
+                focus: richTextFocusBinding(for: .description), minimumHeight: noteBodyMinimumHeight,
                 onPasteImages: isEditingLocked ? nil : pasteInlineNoteImages,
                 onCommitEdit: { _ = flushTextEdits() }
             )

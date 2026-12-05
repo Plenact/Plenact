@@ -71,7 +71,8 @@ enum MigrationContentGuard
         "CardEditRecord": ["id", "timestamp", "changes"],
         "CardEditChange": ["field", "previousValue", "newValue"],
         "CustomItemIcon": ["id", "title", "imageData"],
-        "ItemAppearance": ["customIcon", "accent", "icon", "background", "listBackground",
+        "CardHeaderPhoto": ["attachmentID", "horizontalPosition", "verticalPosition", "zoom"],
+        "ItemAppearance": ["headerPhoto", "customIcon", "accent", "icon", "background", "listBackground",
             "cardBackground",
             "cardTitleColor",
             "cardTextColor",
@@ -278,7 +279,7 @@ enum MigrationContentGuard
         }
 
         let children: [String: String] =                                                /* Nested view or record values */
-            ["customIcon": "CustomItemIcon", "collections": "PersonalCollection", "collection":
+            ["headerPhoto": "CardHeaderPhoto", "customIcon": "CustomItemIcon", "collections": "PersonalCollection", "collection":
                 "PersonalCollection",
             "weeks": "DatedPlanningWeek", "templates": "PlanningRoutineTemplate", "exampleFocus":
                 "PlanningExampleFocus",

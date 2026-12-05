@@ -66,7 +66,7 @@ struct NoteToolbarButtonStyle: ButtonStyle
         configuration.label
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
-        .foregroundStyle(Color.accentColor)
+        .foregroundStyle(Color.primary.opacity(0.8))
         .opacity(configuration.isPressed ? 0.5 : 1)
     }
 }

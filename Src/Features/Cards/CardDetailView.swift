@@ -874,7 +874,7 @@ struct CardDetailView: View
     {                                                   /* Current personal List displayed in the Note header */
         SlideableHeaderText(text: currentListTitle)
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.primary.opacity(0.8))
         .italic()
     }
 
@@ -899,7 +899,7 @@ struct CardDetailView: View
                     closeDetail()
                 }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
                 sourceListID: relocatedCard?.listID, beforeMove: flushTextEdits,
-                locationTitle: currentListTitle)
+                locationTitle: currentListTitle, usesPrimaryLocationColor: presentation == .note)
         }
         else if presentation == .note, onMoveNoteToPersonalList != nil
         {
@@ -959,6 +959,7 @@ struct CardDetailView: View
                     VStack(alignment: .leading, spacing: 18)
                     {
                         locationControl
+                        .tint(Color.primary.opacity(0.8))
                         .accessibilityIdentifier("note.locationPicker")
 
                         HStack(alignment: .firstTextBaseline, spacing: 8)
@@ -1330,11 +1331,12 @@ struct CardDetailView: View
         {
             Image(systemName: "ellipsis")
             .font(.title2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(presentation == .note ? Color.primary.opacity(0.8) : Color.secondary)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
 
+        .tint(presentation == .note ? Color.primary.opacity(0.8) : Color.accentColor)
         .accessibilityLabel("\(displayFormat.title) actions")
     }
 

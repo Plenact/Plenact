@@ -353,6 +353,10 @@ struct CardDetailView: View
     let memberColors:          [String: Color]                                  /* Shared icon colors keyed by normalized member name       */
     let currentUserName:       String                                           /* Current actor name shown in card activity                */
     @Binding var savedCardIDs: Set<Int>                                         /* Local identities saved for quick access                  */
+    let onSaveChecked: ((KanbanCard) -> Bool)?
+    let onReturnChecked: ((KanbanCard, UUID?, Bool) -> Bool)?
+    let focusesNewNoteTitle: Bool
+    @State private var didFocusNewNoteTitle = false
     let onTitleToggle:         ((KanbanCard) -> Void)?                          /* Callback invoked when the card title checkbox is toggled */
     let onMoveToList:          ((Int)        -> Void)?                          /* Callback invoked to move the card to a selected list     */
     let personalCollectionID:  UUID?                                            /* Original personal collection owning this detail session  */
@@ -509,9 +513,15 @@ struct CardDetailView: View
         onToggleMovedNoteBookmark: ((UUID, Int, Bool)        -> Bool)?        = nil,
         onArchive:                 (()                       -> Void)?        = nil,
         onDelete:                  (()                       -> Bool)?        = nil,
-        listedOnDate:              Date? = nil
+        listedOnDate:              Date? = nil,
+        onSaveChecked: ((KanbanCard) -> Bool)? = nil,
+        onReturnChecked: ((KanbanCard, UUID?, Bool) -> Bool)? = nil,
+        focusesNewNoteTitle: Bool = false
     )
     {
+        self.onSaveChecked = onSaveChecked
+        self.onReturnChecked = onReturnChecked
+        self.focusesNewNoteTitle = focusesNewNoteTitle
         self.card = card                        /* The kanban card being displayed in detail                            */
         self.listedOnDate = listedOnDate
         self._labelLibrary = labelLibrary                       /* Shared catalog used by all card label assignments        */
@@ -1346,6 +1356,13 @@ struct CardDetailView: View
     func closeDetail()
     {
         guard flushTextEdits() else { return }
+        if onReturnChecked != nil, !selectedPhotoItems.isEmpty || coverImportID != nil
+        {
+            DatabaseActivity.shared.report("Please wait for your selected photo to finish importing.")
+            return
+        }
+        if !hasDeletedCard, !hasMovedCard, let onReturnChecked,
+           !onReturnChecked(workingCardSnapshot, relocatedCard?.ownerID, isCurrentRecordSaved) { return }
         textSaves.cancel()
         dismissEditing()
         if let back = keyboardNavigation.back
@@ -1811,6 +1828,16 @@ struct CardDetailView: View
                     StudioItemBackground(appearance: appearance, isNote: presentation == .note)
                 }
                 .ignoresSafeArea()
+            }
+            .interactiveDismissDisabled(focusesNewNoteTitle)
+            .task
+            {
+                if focusesNewNoteTitle && !didFocusNewNoteTitle
+                {
+                    didFocusNewNoteTitle = true
+                    await Task.yield()
+                    focusedField = .title
+                }
             }
             .protectsAppReturn()
             // Keep the Note's navigation toolbar at the screen bottom, beneath the keyboard.

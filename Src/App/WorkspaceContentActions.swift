@@ -411,3 +411,115 @@ extension AppRootView
         }
     }
 }
+
+/// @section Purpose
+///     Create and edit a new Note through its exact live Week or personal owner.
+extension AppRootView
+{
+    /// @fcn AppRootView.saveNewNoteOwner
+    /// @brief Save personal-owner content before publishing it to the workspace.
+    private func saveNewNoteOwner(_ owner: PersonalCollection) -> Bool
+    {
+        guard let index = collections.firstIndex(where: { $0.id == owner.id }) else { return false }
+        var snapshot = collections
+        snapshot[index] = owner
+        do
+        {
+            try PersonalCollectionStore.saveChecked(snapshot)
+            collections = snapshot
+            return true
+        }
+        catch
+        {
+            DatabaseActivity.shared.report("Could not save this Note. Your editor remains open.")
+            return false
+        }
+    }
+
+    /// @fcn AppRootView.makeNewNoteSession
+    /// @brief Persist one new blank Note, allocating its identity inside the intended owner.
+    func makeNewNoteSession(ownerID: UUID?, listID: Int?, title: String,
+                            body: String, subtitle: String) -> NewNoteSession?
+    {
+        let week = ownerID.flatMap { id in
+            calendarDocument?.weeks.first { $0.id == id || $0.collection.id == id }
+        } ?? (ownerID == nil ? calendarDocument?.weeks.first {
+            $0.startKey == calendarDocument?.currentWeekKey
+        } : nil)
+        let personal = ownerID.flatMap { id in collections.first { $0.id == id && $0.isActive } }
+        guard var owner = personal ?? week?.collection else { return nil }
+        let destinationID = listID ?? (personal?.kind == .list
+            ? owner.lists.first(where: { !$0.isArchived })?.id
+            : TodayListSelection.currentDayList(in: owner.lists, date: .now,
+                calendar: calendarDocument?.calendar ?? .current)?.id)
+        guard let destinationID, let index = owner.lists.firstIndex(where: {
+            !$0.isArchived && $0.id == destinationID
+        }) else { return nil }
+        let maximum = owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        guard maximum < Int.max else { return nil }
+        var card = KanbanCard(id: maximum + 1, word: title, listTitle: owner.lists[index].title,
+                              checklists: [], descriptionOverride: body, subtitleOverride: subtitle,
+                              presentation: .note, createdAt: .now)
+        NewCardAppearanceDefaults.apply(to: &card, preferences: PlanPreferencesStore.load(),
+                                        origin: .createdHere)
+        card = ChecklistCountCreationDefaults.card(card,
+            parent: owner.lists[index].appearance?.showsChecklistCompletedCount ?? true)
+        owner.lists[index].cards.append(card)
+        let identity = week?.id ?? owner.id
+        if var week
+        {
+            week.collection = owner
+            guard savePlanningWeek(week) else { return nil }
+        }
+        else if !saveNewNoteOwner(owner) { return nil }
+        let bookmarks = Binding<Set<Int>>(get: {
+            collections.first { $0.id == identity }?.savedCardIDs
+                ?? calendarDocument?.weeks.first { $0.id == identity }?.collection.savedCardIDs ?? []
+        }, set: { selected in
+            if var week = calendarDocument?.weeks.first(where: { $0.id == identity })
+            {
+                week.collection.savedCardIDs = selected
+                _ = savePlanningWeek(week)
+            }
+            else if var owner = collections.first(where: { $0.id == identity })
+            {
+                owner.savedCardIDs = selected
+                _ = saveNewNoteOwner(owner)
+            }
+        })
+        return NewNoteSession(ownerID: identity, card: card, savedIDs: bookmarks)
+        {
+            edited, destination, deleting in
+            saveNewNote(edited, ownerID: destination, deleting: deleting)
+        }
+    }
+
+    /// @fcn AppRootView.saveNewNote
+    /// @brief Update or remove only the confirmed new identity in the latest owner snapshot.
+    private func saveNewNote(_ card: KanbanCard, ownerID: UUID, deleting: Bool) -> Bool
+    {
+        var week = calendarDocument?.weeks.first { $0.id == ownerID }
+        guard var owner = week?.collection ?? collections.first(where: { $0.id == ownerID }),
+              owner.isActive,
+              let list = owner.lists.firstIndex(where: {
+                  !$0.isArchived && $0.cards.contains { $0.id == card.id && $0.createdAt == card.createdAt }
+              }), let item = owner.lists[list].cards.firstIndex(where: { $0.id == card.id })
+        else
+        {
+            DatabaseActivity.shared.report("This Note is no longer available in its original list.")
+            return false
+        }
+        if deleting
+        {
+            owner.lists[list].cards.remove(at: item)
+            owner.savedCardIDs.remove(card.id)
+        }
+        else { owner.lists[list].cards[item] = card }
+        if week != nil
+        {
+            week!.collection = owner
+            return savePlanningWeek(week!)
+        }
+        return saveNewNoteOwner(owner)
+    }
+}

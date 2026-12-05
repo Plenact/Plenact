@@ -103,6 +103,7 @@ struct AppRootView: View
     @State var newLibraryListRequest                      = 0                   /* New library list request                            */
     @State var quickCreateRequest                         = 0                   /* Center-bar quick-create request                     */
     @State var centerNewComposerRequest: ToolbarComposerRequest?
+    @State var centerNewNoteRequest: ToolbarComposerRequest?
     @State var weekToolbarViewedOwnerID: UUID?
     @State var weekToolbarViewedListID: Int?
     @State var centerNewWeekID: UUID?
@@ -963,26 +964,41 @@ struct AppRootView: View
         }
         .sheet(item: $centerNewComposerRequest)
         { request in
-            QuickNoteComposer(
-                lists: .constant(request.lists),
-                initialListID: request.initialListID,
-                initialPresentation: request.presentation,
-                initialScheduleDate: request.scheduleDate,
-                creationCalendar: request.calendar,
-                scheduleDayForList: centerNewWeekID == nil ? nil : centerNewDay,
-                onChooseScheduleDay: { centerNewScheduleDay = $0 },
-                onSaveCapture: saveToolbarCapture
-            )
-            {
-                listID, title, description, subtitle, presentation, actions in
-                addCard(
-                    to: listID, title: title, description: description, subtitle: subtitle, presentation: presentation,
-                    actions: actions)
-            }
-
-            .environment(\.planningCalendarAccess, planningCalendarAccess)
-            .databaseActivityOverlay()
+            toolbarComposer(for: request)
         }
+        .fullScreenCover(item: $centerNewNoteRequest)
+        { request in
+            toolbarComposer(for: request)
+        }
+        // Apply outside the sheet modifiers so toolbar presentations receive this capability too.
+        .environment(\.newNoteCreation, NewNoteCreationAccess(create: makeNewNoteSession))
+    }
+
+
+    /// @fcn AppRootView.toolbarComposer
+    /// @brief Share creation context between the Card sheet and full-screen Note editor.
+    private func toolbarComposer(for request: ToolbarComposerRequest) -> some View
+    {
+        QuickNoteComposer(
+            lists: .constant(request.lists),
+            initialListID: request.initialListID,
+            automaticNoteOwnerID: centerNewWeekID,
+            initialPresentation: request.presentation,
+            initialScheduleDate: request.scheduleDate,
+            creationCalendar: request.calendar,
+            scheduleDayForList: centerNewWeekID == nil ? nil : centerNewDay,
+            onChooseScheduleDay: { centerNewScheduleDay = $0 },
+            onSaveCapture: saveToolbarCapture
+        )
+        {
+            listID, title, description, subtitle, presentation, actions in
+            addCard(
+                to: listID, title: title, description: description, subtitle: subtitle, presentation: presentation,
+                actions: actions)
+        }
+
+        .environment(\.planningCalendarAccess, planningCalendarAccess)
+        .databaseActivityOverlay()
     }
 
 

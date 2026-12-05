@@ -60,17 +60,20 @@ struct ReadOnlyCardContent: View
                     NoteCreationDateLabel(createdAt: created)
                 }
 
-                if let cover = card.coverAttachment
+                if card.sectionLayout?.hidesCover != true, let cover = card.coverAttachment
                 {
-                    Button
+                    DetailSection(title: "Cover image", collapsible: true)
                     {
-                        onOpenAttachment(cover)
+                        Button
+                        {
+                            onOpenAttachment(cover)
+                        }
+                        label:
+                        {
+                            CardCoverPreview(attachment: cover)
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("View cover")
                     }
-                    label:
-                    {
-                        CardCoverPreview(attachment: cover)
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("View cover")
                 }
 
                 let body =                                                                              /* Note or description text */

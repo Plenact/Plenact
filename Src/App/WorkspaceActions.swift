@@ -2056,11 +2056,13 @@ extension AppRootView
     /// @param[in] presentation Requested Card or Note format.
     func presentToolbarComposer(_ presentation: ItemPresentation)
     {
-        centerNewComposerRequest = ToolbarComposerRequest(
+        let request = ToolbarComposerRequest(
             lists: centerNewWeek?.collection.lists ?? lists,
             selectedListID: centerNewListID, presentation: presentation,
             scheduleDate: centerNewListID.flatMap(centerNewDay),
             calendar: calendarDocument?.calendar ?? .current)
+        if presentation == .note { centerNewNoteRequest = request }
+        else { centerNewComposerRequest = request }
     }
 
     ///

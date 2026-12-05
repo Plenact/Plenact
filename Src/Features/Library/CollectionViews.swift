@@ -361,7 +361,7 @@ struct PersonalCollectionBoardView: View
         {
             registerNewNote(nil)
         }
-        .sheet(isPresented: $showsNewNoteComposer)
+        .fullScreenCover(isPresented: $showsNewNoteComposer)
         {
             NewPersonalNoteComposer(
                 initialCollectionID: collection.id,

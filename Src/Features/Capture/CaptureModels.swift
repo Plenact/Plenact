@@ -775,3 +775,103 @@ struct ToolbarComposerRequest: Identifiable
         self.calendar = calendar
     }
 }
+
+/// @section Purpose
+///     Scope automatic cleanup to the single Note created by this editing session.
+@MainActor
+final class NewNoteSession: ObservableObject
+{
+    let ownerID: UUID
+    let initialCard: KanbanCard
+    let savedIDs: Binding<Set<Int>>
+    let persist: (KanbanCard, UUID, Bool) -> Bool
+    private(set) var latest: KanbanCard
+    private(set) var closed = false
+
+    /// @fcn NewNoteSession.init
+    /// @brief Retain the confirmed new identity and checked owner operations.
+    init(ownerID: UUID, card: KanbanCard, savedIDs: Binding<Set<Int>>,
+         persist: @escaping (KanbanCard, UUID, Bool) -> Bool)
+    {
+        self.ownerID = ownerID
+        initialCard = card
+        latest = card
+        self.savedIDs = savedIDs
+        self.persist = persist
+    }
+
+    /// @fcn NewNoteSession.hasContent
+    /// @brief Treat metadata and media as intentional content, including photo-only Notes.
+    static func hasContent(_ card: KanbanCard,
+                           baselineAppearance: ItemAppearance? = nil) -> Bool
+    {
+        let text = [card.word, card.subtitleOverride ?? "", card.descriptionOverride ?? ""]
+        return text.contains { !PlanRichText.plain($0)
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            || !(card.attachments ?? []).isEmpty || !card.checklists.isEmpty
+            || !card.comments.isEmpty || !card.members.isEmpty || !card.labelIDs.isEmpty
+            || !(card.reactions ?? []).isEmpty || card.startDate != nil || card.dueDate != nil
+            || card.location != nil || !(card.locationOptions ?? []).isEmpty
+            || card.appearance != baselineAppearance || card.isTitleChecked || card.isEditingLocked
+            || card.presentation != .note || card.displayFormat != .note
+            || !(card.todayFocusTitle ?? "").isEmpty
+    }
+
+    /// @fcn NewNoteSession.save
+    /// @brief Accept only this session's identity and publish only a successful save.
+    func save(_ card: KanbanCard) -> Bool
+    {
+        guard !closed, card.id == initialCard.id, persist(card, ownerID, false) else { return false }
+        latest = card
+        return true
+    }
+
+    /// @fcn NewNoteSession.finish
+    /// @brief Delete only a still-empty new Note; failure keeps the session and editor open.
+    func finish(_ card: KanbanCard, movedOwnerID: UUID? = nil, isSaved: Bool = false) -> Bool
+    {
+        guard !closed, card.createdAt == initialCard.createdAt,
+              card.id == initialCard.id || movedOwnerID != nil else { return false }
+        let removing = !Self.hasContent(card, baselineAppearance: initialCard.appearance)
+            && !isSaved && (movedOwnerID != nil || !savedIDs.wrappedValue.contains(card.id))
+        // Confirm the complete final snapshot, including any previously rejected media edit.
+        guard persist(card, movedOwnerID ?? ownerID, removing) else { return false }
+        latest = card
+        closed = true
+        return true
+    }
+
+    /// @fcn NewNoteSession.delete
+    /// @brief Remove this new Note only after its owner confirms the save.
+    func delete() -> Bool
+    {
+        guard !closed, persist(latest, ownerID, true) else { return false }
+        closed = true
+        return true
+    }
+}
+
+/// @section Purpose
+///     Let creation surfaces request a persisted Note without guessing owner-local identities.
+struct NewNoteCreationAccess
+{
+    var create: (@MainActor (UUID?, Int?, String, String, String) -> NewNoteSession?)? = nil
+}
+
+/// @section Purpose
+///     Leave previews and non-workspace drafts on their existing explicit creation path.
+private struct NewNoteCreationAccessKey: EnvironmentKey
+{
+    static let defaultValue = NewNoteCreationAccess()
+}
+
+extension EnvironmentValues
+{
+    /// @fcn EnvironmentValues.newNoteCreation
+    /// @brief Supply the workspace's checked automatic-Note creation boundary.
+    var newNoteCreation: NewNoteCreationAccess
+    {
+        get { self[NewNoteCreationAccessKey.self] }
+        set { self[NewNoteCreationAccessKey.self] = newValue }
+    }
+}

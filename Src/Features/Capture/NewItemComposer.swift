@@ -1,8 +1,8 @@
 // --------------------------------------------------------------------------------------------------
 // @file       NewItemComposer.swift
-// @brief      Full-featured Card and Note creation drafts
-// @details    Retains unsaved writing and attachments and submits complete content through checked
-//             destination callbacks
+// @brief      Card capture drafts and automatic Note editing
+// @details    Retains Card capture drafts and opens new workspace Notes in the regular editor.
+//             Creation, editing and empty-note cleanup use checked owner callbacks
 //
 // --------------------------------------------------------------------------------------------------
 import AVFoundation
@@ -15,12 +15,16 @@ import SwiftUI
 /// Edits a full Card or Note creation draft
 ///
 /// @section    Purpose
-///     Combines writing, templates, scheduling, and media with checked submission callbacks;
-///     retained drafts survive cancellation and failed saves
+///     Combines writing, templates, scheduling and media with checked owner callbacks.
+///     Workspace New Notes open immediately; other capture drafts retain explicit submission
 ///
 struct QuickNoteComposer: View
 {
     @Environment(\.planningCalendarAccess) private var planningAccess
+    @Environment(\.newNoteCreation) private var automaticNoteCreation
+    @Environment(\.cardMovementSource) private var automaticNoteSource
+    let automaticNoteOwnerID: UUID?
+    let automaticNotePersonalOwners: [Int: UUID]
     @State private var selectedPersonalID: UUID?
     var includesSchedulingLists = true
 
@@ -174,6 +178,8 @@ struct QuickNoteComposer: View
     init(
         lists:               Binding<[KanbanList]>,
         initialListID:       Int?,
+        automaticNoteOwnerID: UUID? = nil,
+        automaticNotePersonalOwners: [Int: UUID] = [:],
         includesSchedulingLists: Bool = true,
         initialTitle:        String                = "",
         draftKey:            String?               = nil,
@@ -189,6 +195,8 @@ struct QuickNoteComposer: View
         onSave:              @escaping (Int, String, String, String, ItemPresentation?, [String]?) -> Void
     )
     {
+        self.automaticNoteOwnerID = automaticNoteOwnerID
+        self.automaticNotePersonalOwners = automaticNotePersonalOwners
         self.includesSchedulingLists = includesSchedulingLists
         _lists = lists
         self.draftKey = draftKey
@@ -989,7 +997,21 @@ struct QuickNoteComposer: View
     {
         Group
         {
-            if !isFullscreen
+            if presentation == .note, template == nil, captureAction == nil,
+               automaticNoteCreation.create != nil
+            {
+                AutomaticNewNoteEditor(create: {
+                    let personalOwner = selectedListID.flatMap { automaticNotePersonalOwners[$0] }
+                    let owner = selectedPersonalID ?? personalOwner
+                        ?? automaticNoteOwnerID ?? automaticNoteSource
+                    let list = (selectedPersonalID != nil || personalOwner != nil) ? nil : selectedListID
+                    return automaticNoteCreation.create?(owner, list, title, description, subtitle)
+                }, onCreated: {
+                    finishDraft()
+                    onCreated()
+                })
+            }
+            else if !isFullscreen
             {
                 composerContent
             }
@@ -1399,6 +1421,8 @@ struct NewPersonalNoteComposer: View
     {
         QuickNoteComposer(
             lists: .constant(destinations), initialListID: destinationIDs.firstIndex(of: initialCollectionID),
+            automaticNotePersonalOwners: Dictionary(uniqueKeysWithValues:
+                destinationIDs.enumerated().map { ($0.offset, $0.element) }),
             includesSchedulingLists: false,
             initialPresentation: .note, onSaveCapture: save
         )
@@ -1513,5 +1537,69 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
             handledSwipe = true
             onSwipe?(translation.y < 0)
         }
+    }
+}
+
+/// @section Purpose
+///     Open a persisted Note directly in the regular writing editor without Add or Cancel steps.
+private struct AutomaticNewNoteEditor: View
+{
+    let create: @MainActor () -> NewNoteSession?
+    let onCreated: () -> Void
+    @State private var session: NewNoteSession?
+    @State private var attempted = false
+    @State private var labels = LabelLibraryStore.load()
+    @Environment(\.dismiss) private var dismiss
+
+    /// @fcn AutomaticNewNoteEditor.begin
+    /// @brief Create once per presentation; rejected saves leave an explicit retry path.
+    private func begin()
+    {
+        guard session == nil else { return }
+        attempted = true
+        if let created = create()
+        {
+            session = created
+            onCreated()
+        }
+    }
+
+    /// @fcn AutomaticNewNoteEditor.body
+    /// @brief Reuse the completed Note's controls, checked saves, and keyboard dismissal behavior.
+    var body: some View
+    {
+        NavigationStack
+        {
+            if let session
+            {
+                CardDetailView(card: session.initialCard, labelLibrary: $labels,
+                    currentUserName: LocalProfileStore.load()?.displayName ?? "",
+                    savedCardIDs: session.savedIDs, onTitleToggle: { _ in },
+                    onDelete: session.delete,
+                    onSaveChecked: session.save, onReturnChecked: { card, movedOwner, isSaved in
+                        session.finish(card, movedOwnerID: movedOwner, isSaved: isSaved)
+                    },
+                    focusesNewNoteTitle: true)
+                .environment(\.cardMovementSource, session.ownerID)
+                .environment(\.cardKeyboardNavigation,
+                             CardKeyboardNavigation(back: { dismiss() }))
+                .environment(\.workspaceBottomBarHeight, 0)
+            }
+            else if attempted
+            {
+                VStack(spacing: 20)
+                {
+                    ContentUnavailableView("Could not create your Note", systemImage: "note.text",
+                        description: Text("Your list was not changed. Try again when it is available."))
+                    Button("Try again", action: begin)
+                    Button("Back") { dismiss() }
+                }
+            }
+            else { ProgressView("Opening Note…") }
+        }
+        .interactiveDismissDisabled(session != nil)
+        .task { begin() }
+        .onChange(of: labels) { _, value in LabelLibraryStore.save(value) }
+        .databaseActivityOverlay()
     }
 }

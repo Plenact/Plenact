@@ -2225,3 +2225,265 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(restored.attachments, [photo])
     }
 }
+
+/// @section Purpose
+///     Verify automatic Notes cannot lose content or delete unrelated or previously saved records.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteSessionCleansOnlyItsEmptyNewRecord
+    /// @brief Empty return deletes once, and a late callback cannot recreate the removed record.
+    @MainActor
+    func testAutomaticNoteSessionCleansOnlyItsEmptyNewRecord() throws
+    {
+        let card = KanbanCard(id: 1, word: "", listTitle: "Monday", checklists: [],
+                              descriptionOverride: "", subtitleOverride: "", presentation: .note,
+                              createdAt: .now)
+        var deleted: [Int] = []
+        let session = NewNoteSession(ownerID: UUID(), card: card, savedIDs: .constant([]))
+        { updated, _, removing in
+            if removing { deleted.append(updated.id) }
+            return true
+        }
+        XCTAssertTrue(session.finish(card))
+        XCTAssertEqual(deleted, [card.id])
+        XCTAssertFalse(session.finish(card))
+        XCTAssertFalse(session.save(card))
+        XCTAssertEqual(deleted.count, 1)
+    }
+
+    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteRetainsContentMetadataAndFailedDrafts
+    /// @brief Writing, photos, dates and checked save failures prevent destructive empty cleanup.
+    @MainActor
+    func testAutomaticNoteRetainsContentMetadataAndFailedDrafts() throws
+    {
+        let empty = KanbanCard(id: 7, word: "", listTitle: "Friday", checklists: [],
+                               descriptionOverride: "", subtitleOverride: "", presentation: .note,
+                               createdAt: .now)
+        var bodyOnly = empty
+        bodyOnly.descriptionOverride = "A thought worth keeping"
+        var photoOnly = empty
+        photoOnly.attachments = [KanbanAttachment(exampleImage: .garden)]
+        var dated = empty
+        dated.startDate = .now
+        var checklist = empty
+        checklist.checklists = [KanbanChecklist(title: "Things", items: [])]
+        for fixture in [bodyOnly, photoOnly, dated, checklist]
+        {
+            XCTAssertTrue(NewNoteSession.hasContent(fixture))
+            let session = NewNoteSession(ownerID: UUID(), card: empty, savedIDs: .constant([]))
+            { _, _, deleting in
+                XCTAssertFalse(deleting, "Intentional content must not be removed on return")
+                return true
+            }
+            XCTAssertTrue(session.save(fixture))
+            XCTAssertTrue(session.finish(fixture))
+        }
+        let rejected = NewNoteSession(ownerID: UUID(), card: empty, savedIDs: .constant([]))
+        { _, _, _ in false }
+        XCTAssertFalse(rejected.save(bodyOnly))
+        XCTAssertEqual(rejected.latest, empty)
+        XCTAssertFalse(rejected.finish(empty))
+        XCTAssertFalse(rejected.closed)
+        let unrelated = KanbanCard(id: 8, word: "", listTitle: "Friday", checklists: [],
+                                    presentation: .note)
+        XCTAssertFalse(rejected.finish(unrelated))
+    }
+
+    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteUsesRegularEditorWithoutExplicitAdd
+    /// @brief New Note creates once and renders the regular five-icon editor without submitting Add.
+    @MainActor
+    func testAutomaticNoteUsesRegularEditorWithoutExplicitAdd() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKey()
+        }
+        var creations = 0
+        var removals = 0
+        let ownerID = UUID()
+        let access = NewNoteCreationAccess(create: { owner, list, title, body, subtitle in
+            XCTAssertEqual(owner, ownerID)
+            XCTAssertEqual(list, 4)
+            creations += 1
+            let card = KanbanCard(id: 10, word: title, listTitle: "Monday", checklists: [],
+                                  descriptionOverride: body, subtitleOverride: subtitle,
+                                  presentation: .note, createdAt: .now)
+            return NewNoteSession(ownerID: ownerID, card: card, savedIDs: .constant([]))
+            { _, _, deleting in
+                if deleting { removals += 1 }
+                return true
+            }
+        })
+        let controller = UIHostingController(rootView: QuickNoteComposer(
+            lists: .constant([KanbanList(id: 4, title: "Monday", cards: [])]),
+            initialListID: 4, automaticNoteOwnerID: ownerID, initialPresentation: .note,
+            onSaveCapture: { _ in XCTFail("Automatic Notes must not submit a second record"); return false },
+            onSave: { _, _, _, _, _, _ in XCTFail("No explicit Add step is expected") })
+            .environment(\.newNoteCreation, access))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(500))
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(creations, 1)
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let snapshot = XCTAttachment(image: image)
+        snapshot.name = "Automatic New Note regular editor"
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+        XCTAssertNotNil(PlenactKeyboard.shared.actions.exit)
+        PlenactKeyboard.shared.actions.exit?()
+        XCTAssertEqual(removals, 1, "Keyboard Back must clean up the blank new Note")
+    }
+}
+
+/// @section Purpose
+///     Cover creation defaults, saved empty Notes, moved identities and final media-save retries.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteCleanupHandlesDefaultsMovesAndBookmarks
+    /// @brief Defaults do not retain blank Notes; explicit bookmarks do, and moves retain identity scope.
+    @MainActor
+    func testAutomaticNoteCleanupHandlesDefaultsMovesAndBookmarks() throws
+    {
+        var defaults = ItemAppearance()
+        defaults.showsChecklistCompletedCount = true
+        let empty = KanbanCard(id: 1, word: " \n ", listTitle: "Monday", checklists: [],
+                               descriptionOverride: "", subtitleOverride: "", presentation: .note,
+                               createdAt: .now, appearance: defaults)
+        let owner = UUID()
+        var removed = false
+        let session = NewNoteSession(ownerID: owner, card: empty, savedIDs: .constant([]))
+        { _, _, deleting in removed = deleting; return true }
+        XCTAssertTrue(session.finish(empty))
+        XCTAssertTrue(removed)
+        let saved = NewNoteSession(ownerID: owner, card: empty, savedIDs: .constant([empty.id]))
+        { _, _, deleting in XCTAssertFalse(deleting); return true }
+        XCTAssertTrue(saved.finish(empty))
+        let destination = UUID()
+        let moved = KanbanCard(id: 12, word: "", listTitle: "Friday", checklists: [],
+                               descriptionOverride: "", subtitleOverride: "", presentation: .note,
+                               createdAt: empty.createdAt, appearance: defaults)
+        let moving = NewNoteSession(ownerID: owner, card: empty, savedIDs: .constant([]))
+        { card, target, deleting in
+            XCTAssertEqual(card.id, moved.id)
+            XCTAssertEqual(target, destination)
+            XCTAssertTrue(deleting)
+            return true
+        }
+        XCTAssertTrue(moving.finish(moved, movedOwnerID: destination))
+    }
+
+    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot
+    /// @brief A rejected photo save keeps the editor open until the full snapshot is accepted.
+    @MainActor
+    func testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot() throws
+    {
+        let empty = KanbanCard(id: 1, word: "", listTitle: "Monday", checklists: [],
+                               descriptionOverride: "", subtitleOverride: "", presentation: .note,
+                               createdAt: .now)
+        var photoOnly = empty
+        photoOnly.attachments = [KanbanAttachment(exampleImage: .garden)]
+        var accepts = false
+        var retained = empty
+        let session = NewNoteSession(ownerID: UUID(), card: empty, savedIDs: .constant([]))
+        { card, _, deleting in
+            XCTAssertFalse(deleting)
+            guard accepts else { return false }
+            retained = card
+            return true
+        }
+        XCTAssertFalse(session.save(photoOnly))
+        XCTAssertFalse(session.finish(photoOnly))
+        XCTAssertFalse(session.closed)
+        accepts = true
+        XCTAssertTrue(session.finish(photoOnly))
+        XCTAssertEqual(retained.attachments, photoOnly.attachments)
+    }
+}
+
+/// @section Purpose
+///     Exercise New Note through the same sheet/environment boundary used by the lower toolbar.
+private struct AutomaticNoteSheetProbe: View
+{
+    let access: NewNoteCreationAccess
+    @State private var presented = false
+
+    /// @fcn AutomaticNoteSheetProbe.body
+    /// @brief Present the composer full screen with the creation capability outside the modal modifier.
+    var body: some View
+    {
+        Color.clear
+            .fullScreenCover(isPresented: $presented)
+            {
+                QuickNoteComposer(lists: .constant([KanbanList(id: 3, title: "Saturday", cards: [])]),
+                    initialListID: 3, initialPresentation: .note,
+                    onSaveCapture: { _ in false }, onSave: { _, _, _, _, _, _ in })
+            }
+            .environment(\.newNoteCreation, access)
+            .task { presented = true }
+    }
+}
+
+/// @section Purpose
+///     Prevent the lower-toolbar New Note sheet from silently reverting to the old Add/Cancel form.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteCreationReachesPresentedToolbarSheet
+    /// @brief An actual modal sheet receives the checked creation capability and opens one saved Note.
+    @MainActor
+    func testAutomaticNoteCreationReachesPresentedToolbarSheet() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKey()
+        }
+        var creations = 0
+        let access = NewNoteCreationAccess(create: { _, list, title, body, subtitle in
+            XCTAssertEqual(list, 3)
+            creations += 1
+            let card = KanbanCard(id: 1, word: title, listTitle: "Saturday", checklists: [],
+                                  descriptionOverride: body, subtitleOverride: subtitle,
+                                  presentation: .note, createdAt: .now)
+            return NewNoteSession(ownerID: UUID(), card: card, savedIDs: .constant([]))
+            { _, _, _ in true }
+        })
+        let controller = UIHostingController(rootView: AutomaticNoteSheetProbe(access: access))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        for _ in 0..<30
+        {
+            if creations == 1 { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(creations, 1, "Presented New Note must receive the creation callback")
+        try await Task.sleep(for: .milliseconds(300))
+        let modal = try XCTUnwrap(controller.presentedViewController)
+        let frame = modal.view.convert(modal.view.bounds, to: window)
+        XCTAssertEqual(frame.minY, 0, accuracy: 1)
+        XCTAssertEqual(frame.height, window.bounds.height, accuracy: 1)
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let snapshot = XCTAttachment(image: image)
+        snapshot.name = "Full-screen toolbar automatic New Note"
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+    }
+}

@@ -95,6 +95,7 @@ struct CardDetailView: View
     @Environment(\.cardMovementSource) var checklistCollectionID                /* Checklist collection ID        */
     @Environment(\.libraryItemOpened) var libraryItemOpened                     /* Library item opened            */
     @Environment(\.libraryImportance) var libraryImportance                     /* Library importance             */
+    @State var showsActivitySaveFailure = false
     @State var isActivityCollapsed = false                                      /* Activity Collapsed state       */
     @State var startDateKind:      CardDateKind                                 /* Start date kind                */
     @State var dueDateKind:        CardDateKind                                 /* Due date kind                  */
@@ -168,6 +169,7 @@ struct CardDetailView: View
         case date(DateField)    /* Date picker sheet for editing a specific date field */
         case location
         case editHistory
+        case completionReflection
         case reactions
         case members                    /* Card member management sheet             */
         case labels                     /* Card label library and assignment picker */
@@ -197,6 +199,8 @@ struct CardDetailView: View
                             "date-\(field.id)"          /* Selected date field */
             case .location:
                             "location"
+            case .completionReflection:
+                            "completionReflection"
             case .editHistory:
                             "editHistory"
             case .reactions:
@@ -378,6 +382,7 @@ struct CardDetailView: View
 
     @Environment(\.dismiss) var dismiss                 /* Dismiss action for the card detail view                    */
     @State var richTextFocusedField: EditableField?     // UIKit editors retain focus independently of SwiftUI text fields
+    @State var completionSuggestion: CompletionReflectionRequest?
     @State var pastDayCompletion: PastDayCompletionRequest?
     @State var editingHeaderField:   EditableField?     /* Editing header field                                       */
     @FocusState var focusedField:    EditableField?     /* current focused editable field within the card detail view */
@@ -847,7 +852,13 @@ struct CardDetailView: View
         updated.appearance = appearance
         updated.subtitleOverride = lastSavedHistoryCard.subtitleOverride == nil
             && subtitleText == lastSavedHistoryCard.subtitle ? nil : subtitleText
+        updated.isTitleChecked = lastSavedHistoryCard.isTitleChecked
+        updated.completionEvents = lastSavedHistoryCard.completionEvents
         updated.isTitleChecked = titleChecked
+        if titleChecked == lastSavedHistoryCard.isTitleChecked
+        {
+            updated.completionEvents = lastSavedHistoryCard.completionEvents
+        }
         updated.startDate = startDate
         updated.dueDate = dueDate
         updated.location = CardLocation.normalized(location)
@@ -1134,6 +1145,19 @@ struct CardDetailView: View
                 activeSheet = .editHistory
             }
             .accessibilityIdentifier("card.editHistory")
+
+            if displayFormat != .divider,
+               titleChecked || lastSavedHistoryCard.completionEvents?.isEmpty == false
+            {
+                Button(titleChecked ? "How did it go?" : "Completion reflections",
+                       systemImage: "text.bubble")
+                {
+                    dismissEditing()
+                    activeSheet = .completionReflection
+                }
+                .accessibilityIdentifier("card.completionReflection")
+            }
+
 
             if displayFormat != .divider
             {
@@ -1971,6 +1995,11 @@ struct CardDetailView: View
                     itemToolbar.hideIfIdle()
                 }
             }
+            .modifier(CompletionReflectionSuggestion(request: $completionSuggestion,
+                currentCard: { _ in workingCardSnapshot },
+                onSave: { _, eventID, rating, text in
+                    saveCompletionReflection(eventID, rating, text)
+                }))
             .navigationTitle("")
             .toolbar(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
@@ -2046,6 +2075,14 @@ struct CardDetailView: View
                     title.
                     """
                 )
+            }
+            .alert("Could not update Activity", isPresented: $showsActivitySaveFailure)
+            {
+                Button("OK", role: .cancel) {}
+            }
+            message:
+            {
+                Text("Activity visibility was not saved. Please try again.")
             }
             .alert("Attachment notice", isPresented: $showingAttachmentNotice)
             {
@@ -2126,6 +2163,9 @@ struct CardDetailView: View
                     .presentationDetents([.medium, .large])
                     .databaseActivityOverlay()
 
+                case .completionReflection:
+                    CompletionReflectionSheet(card: workingCardSnapshot,
+                                              onSave: saveCompletionReflection)
                 case .editHistory:
                     CardEditHistorySheet(card: $lastSavedHistoryCard,
                         canUndo: !isEditingLocked && (onTitleToggle != nil || relocatedCard != nil),

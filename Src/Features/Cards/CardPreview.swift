@@ -525,6 +525,15 @@ struct KanbanCardView: View
                 StudioItemBackground(appearance: card.appearance, isNote: card.presentation == .note, preview: true)
             }
         }
+        .overlay
+        {
+            if card.isTitleChecked
+            {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(.secondary.opacity(0.18), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .shadow(
             color: .black.opacity(card.displayFormat == .title || card.displayFormat == .text ? 0 : 0.10), radius: 3,
@@ -696,6 +705,14 @@ struct KanbanCardView: View
     @ViewBuilder
     private var cardBadges: some View           /* Card badges                                                     */
     {                                           /* Enabled discussion, checklist-progress, and due-date indicators */
+        if card.isTitleChecked
+        {
+            let hasReflection = card.currentCompletion?.rating != nil
+                || card.currentCompletion?.reflection != nil
+            Image(systemName: hasReflection ? "text.bubble.fill" : "checkmark.circle")
+                .accessibilityLabel(hasReflection ? "Completed with reflection" : "Completed")
+        }
+
         if card.isEditingLocked
         {
             Label("Read-only", systemImage: "lock.fill")

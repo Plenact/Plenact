@@ -2704,3 +2704,425 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(checked.revisions.count, 2)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Verify legacy checked items never receive an invented completion timestamp on decode.
+    func testCompletionReflectionLegacyAndRoundTrip() throws
+    {
+        var card = KanbanCard(id: 501, word: "Synthetic", listTitle: "Today", isTitleChecked: true,
+                              checklists: [])
+        let legacy = try JSONEncoder().encode(card)
+        XCTAssertFalse(String(decoding: legacy, as: UTF8.self).contains("completionEvents"))
+        card = try JSONDecoder().decode(KanbanCard.self, from: legacy)
+        XCTAssertNil(card.currentCompletion)
+        XCTAssertTrue(card.setCompletionReflection(eventID: nil, rating: 4, text: "  Felt good  "))
+        XCTAssertNil(card.currentCompletion?.completedAt)
+        XCTAssertEqual(card.currentCompletion?.reflection, "Felt good")
+        XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self,
+                                               from: JSONEncoder().encode(card)), card)
+    }
+
+    /// Verify completion cycles remain distinct and movement preserves every retained experience.
+    func testCompletionReflectionReopenRetainsEarlierExperience() throws
+    {
+        var card = KanbanCard(id: 502, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        let first = try XCTUnwrap(card.currentCompletion)
+        XCTAssertNotNil(first.completedAt)
+        XCTAssertTrue(card.setCompletionReflection(eventID: first.id, rating: 5, text: "Finished"))
+        card.isTitleChecked = true
+        XCTAssertEqual(card.completionEvents?.count, 1)
+        card.isTitleChecked = false
+        XCTAssertNil(card.currentCompletion)
+        XCTAssertEqual(card.completionEvents?.first?.reflection, "Finished")
+        card.isTitleChecked = true
+        let second = try XCTUnwrap(card.currentCompletion)
+        XCTAssertNotEqual(first.id, second.id)
+        XCTAssertNil(second.rating)
+        XCTAssertNil(second.reflection)
+        XCTAssertFalse(card.setCompletionReflection(eventID: first.id, rating: 1, text: "Stale"))
+        XCTAssertEqual(card.replacingLocation(id: 900, listTitle: "Elsewhere").completionEvents,
+                       card.completionEvents)
+        let list = KanbanList(id: 1, title: "Today", cards: [card])
+        let (undo, cleared) = ListCheckmarkReset.reset(list)
+        var resetList = list
+        resetList.cards = cleared
+        let restored = try XCTUnwrap(undo.restoring(resetList)?.first)
+        XCTAssertEqual(restored.completionEvents, card.completionEvents)
+        XCTAssertTrue(restored.isTitleChecked)
+    }
+
+    /// Optional rating and text are independent; locked, invalid, and stale drafts are rejected.
+    func testCompletionReflectionValidationAndClearing() throws
+    {
+        var card = KanbanCard(id: 503, word: "Synthetic", listTitle: "Today", checklists: [])
+        XCTAssertFalse(card.setCompletionReflection(eventID: nil, rating: 4, text: "Not completed"))
+        card.isTitleChecked = true
+        let event = try XCTUnwrap(card.currentCompletion)
+        XCTAssertFalse(card.setCompletionReflection(eventID: event.id,
+                                                    rating: 0, text: "Bad rating"))
+        XCTAssertFalse(card.setCompletionReflection(eventID: event.id,
+                                                    rating: 6, text: "Bad rating"))
+        XCTAssertFalse(card.setCompletionReflection(eventID: event.id, rating: nil,
+                                                    text: String(repeating: "x", count: 2_001)))
+        XCTAssertTrue(card.setCompletionReflection(eventID: event.id, rating: nil, text: "A note"))
+        XCTAssertNil(card.currentCompletion?.rating)
+        card.isEditingLocked = true
+        XCTAssertFalse(card.setCompletionReflection(eventID: event.id, rating: 2, text: "Locked"))
+        card.isEditingLocked = false
+        XCTAssertTrue(card.setCompletionReflection(eventID: event.id, rating: 3, text: " "))
+        XCTAssertNil(card.currentCompletion?.reflection)
+        XCTAssertTrue(card.setCompletionReflection(eventID: event.id, rating: nil, text: ""))
+        XCTAssertEqual(card.currentCompletion?.completedAt, event.completedAt)
+        XCTAssertEqual(card.currentCompletion?.id, event.id)
+    }
+
+    /// Invalid persisted ratings are rejected instead of silently normalized.
+    func testCompletionReflectionRejectsCorruptRating() throws
+    {
+        let event = ItemCompletionEvent(completedAt: .now)
+        var raw = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(event))
+                               as? [String: Any])
+        raw["rating"] = 9
+        XCTAssertThrowsError(try JSONDecoder().decode(ItemCompletionEvent.self,
+            from: JSONSerialization.data(withJSONObject: raw)))
+    }
+
+    /// Captured routines must not copy completion feedback, even through revision payloads.
+    func testCompletionReflectionTemplateStartsFresh() throws
+    {
+        let date = Date.now
+        var week = DatedPlanningWeek.make(for: date)
+        let id = try XCTUnwrap(week.dayListIDs[PlanningDate.key(date)])
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == id })
+        let original = KanbanCard(id: 504, word: "Synthetic", listTitle: "Today", checklists: [])
+        var card = original
+        card.isTitleChecked = true
+        XCTAssertTrue(card.setCompletionReflection(eventID: card.currentCompletion?.id,
+                                                    rating: 4, text: "Private experience"))
+        card = card.recordingEdits(from: original)
+        week.collection.lists[index].cards = [card]
+        let template = try PlanningRoutineTemplate.capture(name: "Synthetic", week: week,
+                                                           calendar: .current)
+        let copied = try XCTUnwrap(template.collection.lists.flatMap(\.cards).first)
+        XCTAssertFalse(copied.isTitleChecked)
+        XCTAssertNil(copied.completionEvents)
+        XCTAssertNil(copied.editHistory)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(template), as: UTF8.self)
+            .contains("Private experience"))
+    }
+
+    /// The real detail save boundary preserves other fields and propagates owner save failures.
+    @MainActor
+    func testCompletionReflectionDetailSaveAndFailure() throws
+    {
+        var card = KanbanCard(id: 505, word: "Synthetic Note", listTitle: "Today", checklists: [],
+                              descriptionOverride: "Retained body", presentation: .note)
+        card.isTitleChecked = true
+        let event = try XCTUnwrap(card.currentCompletion)
+        var saved: KanbanCard?
+        let editor = CardDetailView(card: card, onSaveChecked: { saved = $0; return true })
+        XCTAssertTrue(editor.saveCompletionReflection(event.id, 4, "A good experience"))
+        let result = try XCTUnwrap(saved)
+        XCTAssertEqual(result.currentCompletion?.rating, 4)
+        XCTAssertEqual(result.currentCompletion?.id, event.id)
+        XCTAssertEqual(result.currentCompletion?.completedAt, event.completedAt)
+        XCTAssertEqual(result.descriptionOverride, card.descriptionOverride)
+        XCTAssertEqual(result.presentation, .note)
+        let accepted = result.recordingEdits(from: card)
+        XCTAssertEqual(accepted.editHistory, result.editHistory)
+        let failed = CardDetailView(card: card, onSaveChecked: { _ in false })
+        XCTAssertFalse(failed.saveCompletionReflection(event.id, 2, "Keep my draft"))
+        XCTAssertEqual(failed.lastSavedHistoryCard, card)
+    }
+
+    /// The existing opaque history payload preserves reflections without adding a schema field.
+    @MainActor
+    func testCompletionReflectionPortableHistoryPreservesContext() throws
+    {
+        var card = KanbanCard(id: 506, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        let raw = try JSONSerialization.jsonObject(with: JSONEncoder().encode(card))
+        XCTAssertNoThrow(try MigrationContentGuard.check(raw, type: "KanbanCard"))
+        let object = try XCTUnwrap(raw as? [String: Any])
+        XCTAssertNil(object["completionEvents"])
+        let history = try XCTUnwrap(card.persistedHistory())
+        for _ in 0..<10 { XCTAssertEqual(try card.persistedHistory(), history) }
+        XCTAssertEqual(history.last?.changes.first?.field, "plenact.completionEvents.v1")
+        let portable = try PortableEditedExport.historyValue(history)
+        XCTAssertFalse(portable is NSNull)
+        let identity = UUID().uuidString.lowercased()
+        let bridge = try PortableEditableContent(records: [[
+            "id": identity, "workspace_id": UUID().uuidString.lowercased(),
+            "record_type": "card", "user_data_model_version": "1.0"
+        ]], assetFiles: [:])
+        var reconstructed = object
+        reconstructed["editHistory"] = try bridge.history(portable)
+        let reopened = try JSONDecoder().decode(KanbanCard.self,
+            from: JSONSerialization.data(withJSONObject: reconstructed))
+        XCTAssertEqual(reopened, card)
+        XCTAssertNil(reopened.editHistory)
+        card.editHistory = []
+        XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self,
+                                                from: JSONEncoder().encode(card)), card)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Existing checkmarks, unchecked items, dividers, and locked items do not raise invitations.
+    func testCompletionSuggestionRequiresNewAcceptedCompletion() throws
+    {
+        let before = KanbanCard(id: 701, word: "Synthetic", listTitle: "Today", checklists: [])
+        var after = before
+        XCTAssertNil(CompletionReflectionRequest(before: before, after: after, listID: 1))
+        after.isTitleChecked = true
+        let request = try XCTUnwrap(CompletionReflectionRequest(before: before, after: after, listID: 1))
+        XCTAssertEqual(request.id, after.currentCompletion?.id)
+        XCTAssertNil(CompletionReflectionRequest(before: after, after: after, listID: 1))
+        XCTAssertNil(CompletionReflectionRequest(before: after, after: before, listID: 1))
+        after.isEditingLocked = true
+        XCTAssertNil(CompletionReflectionRequest(before: before, after: after, listID: 1))
+        after.isEditingLocked = false
+        after.isDivider = true
+        XCTAssertNil(CompletionReflectionRequest(before: before, after: after, listID: 1))
+    }
+
+    /// An invitation merges into current content and rejects a newer completion or missing item.
+    func testCompletionSuggestionMergesLiveContentAndRejectsStaleRequest() throws
+    {
+        let before = KanbanCard(id: 702, word: "Synthetic", listTitle: "Today", checklists: [])
+        var after = before
+        after.isTitleChecked = true
+        let request = try XCTUnwrap(CompletionReflectionRequest(before: before, after: after, listID: 2))
+        var lists = [KanbanList(id: 2, title: "Today", cards: [after])]
+        lists[0].cards[0].word = "Latest title"
+        XCTAssertTrue(request.save(in: &lists, eventID: request.id, rating: 4, text: "Went well"))
+        XCTAssertEqual(lists[0].cards[0].word, "Latest title")
+        XCTAssertEqual(lists[0].cards[0].currentCompletion?.reflection, "Went well")
+        lists[0].cards[0].isTitleChecked = false
+        XCTAssertNil(request.card(in: lists)?.currentCompletion)
+        let unchecked = lists
+        XCTAssertFalse(request.save(in: &lists, eventID: request.id, rating: 2, text: "Stale"))
+        XCTAssertEqual(lists, unchecked)
+        lists[0].cards[0].isTitleChecked = true
+        let repeated = lists
+        XCTAssertFalse(request.save(in: &lists, eventID: request.id, rating: 2, text: "Stale"))
+        XCTAssertEqual(lists, repeated)
+        XCTAssertNil(request.card(in: []))
+    }
+
+    /// A failed owner binding cannot report a successful reflection save.
+    @MainActor
+    func testCompletionSuggestionRejectsReadOnlyOwnerBinding() throws
+    {
+        let before = KanbanCard(id: 703, word: "Synthetic", listTitle: "Today", checklists: [])
+        var after = before
+        after.isTitleChecked = true
+        let request = try XCTUnwrap(CompletionReflectionRequest(before: before, after: after, listID: 3))
+        let original = [KanbanList(id: 3, title: "Today", cards: [after])]
+        XCTAssertFalse(request.save(in: .constant(original), eventID: request.id,
+                                     rating: 5, text: "Keep draft"))
+        XCTAssertNil(original[0].cards[0].currentCompletion?.rating)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Undo from the combined notice changes completion only and retains its recorded experience.
+    func testCombinedCompletionUndoRetainsReflectionAndInvalidatesInvitation() throws
+    {
+        let before = KanbanCard(id: 801, word: "Synthetic", listTitle: "Today", checklists: [])
+        var completed = before
+        completed.isTitleChecked = true
+        let request = try XCTUnwrap(CompletionReflectionRequest(
+            before: before, after: completed, listID: 8))
+        var lists = [KanbanList(id: 8, title: "Today", cards: [completed])]
+        var undo = FocusCompletionUndoHistory()
+        undo.record(before, listID: 8)
+        XCTAssertTrue(request.save(in: &lists, eventID: request.id, rating: 4, text: "Went well"))
+        XCTAssertTrue(undo.undo(in: &lists))
+        XCTAssertFalse(lists[0].cards[0].isTitleChecked)
+        XCTAssertNil(request.card(in: lists)?.currentCompletion)
+        XCTAssertEqual(lists[0].cards[0].completionEvents?.last?.reflection, "Went well")
+        let retained = lists
+        undo.expire()
+        XCTAssertEqual(lists, retained)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Activity shows saved feedback once per completion, newest first, even after reopening.
+    func testActivityCompletionReflectionsUseSavedEventsWithoutDuplicates() throws
+    {
+        var card = KanbanCard(id: 901, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        XCTAssertTrue(card.completionReflections.isEmpty)
+        let first = try XCTUnwrap(card.currentCompletion)
+        XCTAssertTrue(card.setCompletionReflection(eventID: first.id, rating: 4, text: "Went well"))
+        XCTAssertTrue(card.setCompletionReflection(eventID: first.id, rating: 5, text: "Updated context"))
+        XCTAssertEqual(card.completionReflections.count, 1)
+        XCTAssertEqual(card.completionReflections.first?.completedAt, first.completedAt)
+        card.isTitleChecked = false
+        card.isTitleChecked = true
+        let second = try XCTUnwrap(card.currentCompletion)
+        XCTAssertTrue(card.setCompletionReflection(eventID: second.id, rating: nil, text: "Text only"))
+        card.isTitleChecked = false
+        let reopened = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertEqual(reopened.completionReflections.map(\.id), [second.id, first.id])
+        XCTAssertEqual(reopened.completionReflections.first?.reflection, "Text only")
+        XCTAssertEqual(reopened.completionReflections.last?.rating, 5)
+        XCTAssertEqual(reopened.completionReflections.last?.reflection, "Updated context")
+        XCTAssertEqual(reopened.completionReflections.last?.completedAt, first.completedAt)
+        XCTAssertNil(reopened.currentCompletion)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Each uncheck is dated, retained with its completion, and shown once in Activity.
+    func testUncheckingCompletionRecordsActivityWithoutLosingReflection() throws
+    {
+        var card = KanbanCard(id: 902, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        let first = try XCTUnwrap(card.currentCompletion)
+        XCTAssertTrue(card.setCompletionReflection(eventID: first.id, rating: 4, text: "Went well"))
+        card.isTitleChecked = false
+        let reopenedAt = try XCTUnwrap(card.completionEvents?.last?.reopenedAt)
+        card.isTitleChecked = false
+        XCTAssertEqual(card.completionEvents?.last?.reopenedAt, reopenedAt)
+        XCTAssertEqual(card.completionActivity.map(\.kind), [.markedIncomplete, .reflection])
+        XCTAssertEqual(card.completionActivity.first?.timestamp, reopenedAt)
+        XCTAssertEqual(card.completionActivity.last?.event.reflection, "Went well")
+        XCTAssertEqual(card.completionActivity.last?.timestamp, first.completedAt)
+        card.isTitleChecked = true
+        XCTAssertNil(card.currentCompletion?.reopenedAt)
+        card.isTitleChecked = false
+        let restored = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertEqual(restored, card)
+        XCTAssertEqual(restored.completionActivity.map(\.kind),
+                       [.markedIncomplete, .completed, .markedIncomplete, .reflection])
+        XCTAssertEqual(Set(restored.completionActivity.map(\.id)).count, 4)
+    }
+
+    /// Unchecking an old checked item records the current uncheck without inventing completion time.
+    func testLegacyUncheckActivityKeepsUnknownCompletionTime() throws
+    {
+        var card = KanbanCard(id: 903, word: "Legacy", listTitle: "Today", isTitleChecked: true,
+                              checklists: [])
+        card.isTitleChecked = false
+        XCTAssertNil(card.completionEvents?.last?.completedAt)
+        XCTAssertNotNil(card.completionEvents?.last?.reopenedAt)
+        XCTAssertEqual(card.completionActivity.count, 1)
+        XCTAssertEqual(card.completionActivity.first?.kind, .markedIncomplete)
+        XCTAssertTrue(card.completionReflections.isEmpty)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Completion appears immediately without feedback; adding/removing feedback updates that same row.
+    func testActivityIncludesUnratedCompletionAndRetainsRowIdentity() throws
+    {
+        var card = KanbanCard(id: 904, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        let event = try XCTUnwrap(card.currentCompletion)
+        let row = try XCTUnwrap(card.completionActivity.first)
+        XCTAssertEqual(card.completionActivity.count, 1)
+        XCTAssertEqual(row.kind, .completed)
+        XCTAssertEqual(row.timestamp, event.completedAt)
+        XCTAssertTrue(card.setCompletionReflection(eventID: event.id, rating: 4, text: "Went well"))
+        XCTAssertEqual(card.completionActivity.count, 1)
+        XCTAssertEqual(card.completionActivity.first?.id, row.id)
+        XCTAssertEqual(card.completionActivity.first?.kind, .reflection)
+        XCTAssertTrue(card.setCompletionReflection(eventID: event.id, rating: nil, text: ""))
+        let restored = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertEqual(restored.completionActivity.count, 1)
+        XCTAssertEqual(restored.completionActivity.first?.id, row.id)
+        XCTAssertEqual(restored.completionActivity.first?.kind, .completed)
+        XCTAssertEqual(restored.completionActivity.first?.timestamp, event.completedAt)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Hidden rows stay hidden across edits/reloads, while completion and reflection remain intact.
+    func testHidingCompletionActivityPreservesHistoryAndUsesStableIdentity() throws
+    {
+        var card = KanbanCard(id: 905, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        let event = try XCTUnwrap(card.currentCompletion)
+        let entry = try XCTUnwrap(card.completionActivity.first)
+        XCTAssertTrue(card.setCompletionActivityHidden(entry.id, hidden: true))
+        XCTAssertTrue(card.visibleCompletionActivity.isEmpty)
+        XCTAssertTrue(card.isTitleChecked)
+        XCTAssertEqual(card.completionEvents?.count, 1)
+        XCTAssertTrue(card.setCompletionReflection(eventID: event.id, rating: 4, text: "Retained"))
+        let reopened = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertTrue(reopened.visibleCompletionActivity.isEmpty)
+        XCTAssertEqual(reopened.currentCompletion?.reflection, "Retained")
+        XCTAssertEqual(reopened.completionReflections.count, 1)
+        card.isTitleChecked = false
+        XCTAssertEqual(card.visibleCompletionActivity.map(\.kind), [.markedIncomplete])
+        let uncheck = try XCTUnwrap(card.visibleCompletionActivity.first)
+        XCTAssertTrue(card.setCompletionActivityHidden(uncheck.id, hidden: true))
+        XCTAssertTrue(card.visibleCompletionActivity.isEmpty)
+        XCTAssertTrue(card.setCompletionActivityHidden(entry.id, hidden: false))
+        XCTAssertEqual(card.visibleCompletionActivity.map(\.kind), [.reflection])
+        card.isTitleChecked = true
+        XCTAssertEqual(card.visibleCompletionActivity.first?.kind, .completed)
+        card.isEditingLocked = true
+        XCTAssertFalse(card.setCompletionActivityHidden(entry.id, hidden: true))
+    }
+
+    /// Checked owner failures leave the visible entry and live editor dismissal state unchanged.
+    @MainActor
+    func testHideCompletionActivityRespectsCheckedSaveFailure() throws
+    {
+        var card = KanbanCard(id: 906, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        let entry = try XCTUnwrap(card.completionActivity.first)
+        var accepted: KanbanCard?
+        let editor = CardDetailView(card: card, onSaveChecked: { accepted = $0; return true })
+        XCTAssertTrue(editor.hideCompletionActivity(entry.id))
+        let saved = try XCTUnwrap(accepted)
+        XCTAssertTrue(saved.visibleCompletionActivity.isEmpty)
+        XCTAssertEqual(saved.completionEvents, card.completionEvents)
+        XCTAssertTrue(saved.isTitleChecked)
+        let failed = CardDetailView(card: card, onSaveChecked: { _ in false })
+        XCTAssertFalse(failed.hideCompletionActivity(entry.id))
+        XCTAssertEqual(failed.lastSavedHistoryCard, card)
+        XCTAssertEqual(failed.dismissedActivityIDs, card.dismissedActivityIDs)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Restoring completion visibility keeps unrelated generated Activity dismissals intact.
+    @MainActor
+    func testRestoreCompletionActivityKeepsOtherHiddenEntries() throws
+    {
+        var card = KanbanCard(id: 907, word: "Synthetic", listTitle: "Today", checklists: [])
+        card.isTitleChecked = true
+        let entry = try XCTUnwrap(card.completionActivity.first)
+        XCTAssertTrue(card.setCompletionActivityHidden(entry.id, hidden: true))
+        card.dismissedActivityIDs.insert("addedCard")
+        var accepted: KanbanCard?
+        let editor = CardDetailView(card: card, onSaveChecked: { accepted = $0; return true })
+        editor.restoreCompletionActivity()
+        let restored = try XCTUnwrap(accepted)
+        XCTAssertEqual(restored.dismissedActivityIDs, ["addedCard"])
+        XCTAssertEqual(restored.visibleCompletionActivity.count, 1)
+        XCTAssertEqual(restored.completionEvents, card.completionEvents)
+    }
+}

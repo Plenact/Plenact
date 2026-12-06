@@ -238,7 +238,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
         {
             collection.lists[index].archivedCards = []
             collection.lists[index].subtitleOverride = collection.lists[index].subtitle
-            collection.lists[index].cards = collection.lists[index].cards.map
+            let reusableCards = collection.lists[index].cards.map
             {
                 card in
 
@@ -249,6 +249,8 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
                 copy.dismissedActivityIDs = [];
 
                 copy.isTitleChecked = false
+                copy.completionEvents = nil
+                copy.editHistory = nil
                 copy.checklists = card.checklists.map(reusableChecklist)
                 copy.descriptionOverride =
                 card.presentation == .note ? (card.descriptionOverride ?? "") : card.funParagraph
@@ -256,6 +258,9 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
 
                 return copy
             }
+            // Fresh assignment avoids copying old feedback through the List's History tracking.
+            collection.lists[index].cards = []
+            collection.lists[index].cards = reusableCards
         }
 
         return Self(

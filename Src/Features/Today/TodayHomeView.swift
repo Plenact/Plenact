@@ -140,6 +140,8 @@ struct TodayHomeView: View
     @State private var focusCompletionUndo = FocusCompletionUndoHistory()
     @State private var focusDeletionUndo = ListSwipeUndo()
     @State private var bookmarkNoticeRevision          = UUID()                         /* Bookmark notice revision             */
+    @State private var completionSuggestion: CompletionReflectionRequest?
+    @State private var focusReflectionEditor: CompletionReflectionRequest?
     @State private var focusCelebrationToken: UUID?
     @State private var focusDate                       = Date.now                       /* Focus date                           */
     @State private var perspectiveSectionTop:  CGFloat = 0                              /* Perspective section top              */
@@ -398,27 +400,28 @@ struct TodayHomeView: View
     {
         if let entry = focusCompletionUndo.entries.last
         {
-            HStack(spacing: 16)
-            {
-                Text("\(entry.presentation.title) checked off")
-                Spacer(minLength: 8)
-                Button("Undo", systemImage: "arrow.uturn.backward")
-                {
+            let reflection = completionSuggestion.flatMap { request in
+                request.listID == entry.listID && request.cardID == entry.cardID
+                    && request.card(in: lists)?.createdAt == entry.createdAt
+                    && request.card(in: lists)?.currentCompletion?.id == request.id ? request : nil
+            }
+            FocusCompletionNotice(
+                presentationTitle: entry.presentation.title,
+                itemTitle: reflection?.card(in: lists)?.word,
+                onUndo: {
                     withAnimation(.easeInOut(duration: reduceWelcomeMotion ? 0.2 : 0.4))
                     {
                         _ = focusCompletionUndo.undo(in: &lists)
+                        completionSuggestion = nil
                     }
-                }
-                .fontWeight(.semibold)
-                .frame(minHeight: 44)
-                .accessibilityLabel("Undo checked off")
-                .accessibilityIdentifier("today.focus.completion.undo")
-            }
-            .font(.subheadline)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-            .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
-            .accessibilityElement(children: .contain)
+                },
+                onReflection: reflection.map { selected in
+                    { focusReflectionEditor = selected }
+                },
+                onDismiss: {
+                    completionSuggestion = nil
+                    focusCompletionUndo.expire()
+                })
             .id(entry.token)
             .transition(reduceWelcomeMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
@@ -992,6 +995,12 @@ struct TodayHomeView: View
                                     if let before, !before.isTitleChecked,
                                        lists.first(where: { $0.id == focus.id })?.cards.first(where: { $0.id == cardID })?.isTitleChecked == true
                                     {
+                                        if let after = lists.first(where: { $0.id == focus.id })?
+                                            .cards.first(where: { $0.id == cardID })
+                                        {
+                                            completionSuggestion = CompletionReflectionRequest(
+                                                before: before, after: after, listID: focus.id)
+                                        }
                                         withAnimation(.easeInOut(duration: 0.3))
                                         {
                                             focusCompletionUndo.record(before, listID: focus.id)
@@ -1202,11 +1211,14 @@ struct TodayHomeView: View
             .task(id: focusCompletionUndo.entries.last?.token)
             {
                 guard !focusCompletionUndo.entries.isEmpty else { return }
-                do { try await Task.sleep(for: .seconds(5)) }
+                guard !UIAccessibility.isVoiceOverRunning else { return }
+                do { try await Task.sleep(for: CompletionReflectionRequest.displayDuration) }
                 catch { return }
-                withAnimation(.easeInOut(duration: reduceWelcomeMotion ? 0.2 : 0.4))
+                guard !UIAccessibility.isVoiceOverRunning else { return }
+                withAnimation(.easeOut(duration: CompletionReflectionRequest.fadeDuration))
                 {
                     focusCompletionUndo.expire()
+                    completionSuggestion = nil
                 }
             }
             .task(id: bookmarkNoticeRevision)
@@ -1515,6 +1527,25 @@ struct TodayHomeView: View
                 LabelLibraryStore.save(updatedLibrary)
             }
 
+            .sheet(item: $focusReflectionEditor)
+            { selected in
+                if let card = selected.card(in: lists), card.currentCompletion?.id == selected.id
+                {
+                    CompletionReflectionSheet(card: card)
+                    { eventID, rating, text in
+                        selected.save(in: $lists, eventID: eventID, rating: rating, text: text)
+                    }
+                }
+                else
+                {
+                    VStack
+                    {
+                        ContentUnavailableView("Completion no longer available",
+                                               systemImage: "checkmark.circle")
+                        Button("Done") { focusReflectionEditor = nil }.padding()
+                    }
+                }
+            }
             .sheet(item: $listPickerMode)
             {
                 mode in
@@ -1640,7 +1671,7 @@ struct TodayHomeView: View
                         reduceWelcomeMotion ? 0.15 : (removedFocusBookmark != nil ? 0.5 : 1.75)),
                     value: removedFocusBookmark != nil
                 )
-                .animation(.easeInOut(duration: reduceWelcomeMotion ? 0.15 : 0.35),
+                .animation(.easeOut(duration: CompletionReflectionRequest.fadeDuration),
                            value: focusCompletionUndo.entries.last?.token)
             }
         }
@@ -1754,5 +1785,66 @@ struct TodayHomeView: View
         }
 
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+
+/// One Focus check-off notice keeps Undo and the matching optional reflection together.
+struct FocusCompletionNotice: View
+{
+    let presentationTitle: String
+    let itemTitle: String?
+    let onUndo: () -> Void
+    let onReflection: (() -> Void)?
+    let onDismiss: () -> Void
+
+    /// @brief Present both actions within a single surface, without resizing or reordering the list.
+    var body: some View
+    {
+        VStack(alignment: .leading, spacing: 4)
+        {
+            HStack(spacing: 8)
+            {
+                Text(presentationTitle + " checked off")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Undo", systemImage: "arrow.uturn.backward", action: onUndo)
+                    .foregroundStyle(Color.accentColor)
+                    .fontWeight(.semibold).frame(minHeight: 44)
+                    .accessibilityLabel("Undo checked off")
+                    .accessibilityIdentifier("today.focus.completion.undo")
+                Button(action: onDismiss)
+                {
+                    Image(systemName: "xmark").frame(width: 44, height: 44)
+                }
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Dismiss completion notice")
+            }
+            if let onReflection
+            {
+                Button(action: onReflection)
+                {
+                    HStack(spacing: 10)
+                    {
+                        Image(systemName: "text.bubble")
+                        VStack(alignment: .leading, spacing: 3)
+                        {
+                            Text("How did it go?").fontWeight(.semibold)
+                            Text("Optional reflection" + (itemTitle.map { " · " + $0 } ?? ""))
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("completion.reflectionSuggestion")
+            }
+        }
+        .buttonStyle(.plain)
+        .font(.subheadline)
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("today.focus.completion.notice")
     }
 }

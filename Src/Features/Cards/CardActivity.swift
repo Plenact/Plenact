@@ -118,6 +118,9 @@ struct ActivitySwipeRow<Content: View>: View
 {
     let onDelete:                        () -> Void             /* The action invoked when the row is deleted     */
     let deletionAccessibilityLabel:      String                 /* Accessibility label for the swipe action       */
+    let actionSymbol: String
+    let actionColor: Color
+    let isDestructive: Bool
     @ViewBuilder let content:            () -> Content          /* The content view rendered inside the swipe row */
     @State private var horizontalOffset: CGFloat = 0            /* The current horizontal offset of the swipe row */
 
@@ -137,11 +140,17 @@ struct ActivitySwipeRow<Content: View>: View
     init(
         onDelete:                   @escaping () -> Void,
         deletionAccessibilityLabel: String = "Delete activity",
+        actionSymbol: String = "trash",
+        actionColor: Color = .red,
+        isDestructive: Bool = true,
         @ViewBuilder content:       @escaping () -> Content
     )
     {
         self.onDelete = onDelete
         self.deletionAccessibilityLabel = deletionAccessibilityLabel
+        self.actionSymbol = actionSymbol
+        self.actionColor = actionColor
+        self.isDestructive = isDestructive
         self.content = content
     }
 
@@ -160,13 +169,13 @@ struct ActivitySwipeRow<Content: View>: View
     {                                   /* Swipe-to-delete activity container */
         ZStack(alignment: .trailing)
         {
-            Button(role: .destructive, action: onDelete)
+            Button(role: isDestructive ? .destructive : nil, action: onDelete)
             {
-                Image(systemName: "trash")
+                Image(systemName: actionSymbol)
                 .foregroundStyle(.white)
                 .frame(width: 72)
                 .frame(maxHeight: .infinity)
-                .background(.red)
+                .background(actionColor)
             }
 
             .buttonStyle(.plain)
@@ -216,6 +225,7 @@ struct ActivitySwipeRow<Content: View>: View
         }
 
         .clipped()
+        .accessibilityAction(named: Text(deletionAccessibilityLabel)) { onDelete() }
     }
 }
 
@@ -512,5 +522,383 @@ struct ItemReactionPreview: View
                 Text("+\(remaining)").font(.caption).foregroundStyle(.secondary)
             }
         } .font(.subheadline).fixedSize()
+    }
+}
+
+
+/// Optional, deliberately nonblocking completion context for Cards and Notes.
+/// @section Purpose
+///     Edit only the current completion, and review previous experiences without overwriting them.
+struct CompletionReflectionSheet: View
+{
+    let card: KanbanCard
+    let onSave: (UUID?, Int?, String) -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var rating: Int
+    @State private var reflection: String
+    @State private var failed = false
+    private let eventID: UUID?
+    private let ratingLabels = [
+        "Not rated", "Not as hoped", "A little rough", "Okay", "Well", "Really well"
+    ]
+
+    /// @brief Start a draft from the current event without mutating its owner.
+    init(card: KanbanCard, onSave: @escaping (UUID?, Int?, String) -> Bool)
+    {
+        self.card = card
+        self.onSave = onSave
+        eventID = card.currentCompletion?.id
+        _rating = State(initialValue: card.currentCompletion?.rating ?? 0)
+        _reflection = State(initialValue: card.currentCompletion?.reflection ?? "")
+    }
+
+    /// @brief Present an optional reflection, explicit Save, and retained past completions.
+    var body: some View
+    {
+        NavigationStack
+        {
+            Form
+            {
+                Section
+                {
+                    Text(card.word).font(.headline)
+                    if let date = card.currentCompletion?.completedAt
+                    {
+                        LabeledContent("Completed", value: date.formatted(date: .abbreviated,
+                                                                         time: .shortened))
+                    }
+                    else if card.isTitleChecked
+                    {
+                        Text("Completion time not recorded").foregroundStyle(.secondary)
+                    }
+                }
+                if card.isTitleChecked && !card.isEditingLocked
+                {
+                    Section("How did it go?")
+                    {
+                        Picker("Rating (optional)", selection: $rating)
+                        {
+                            ForEach(0..<ratingLabels.count, id: \.self)
+                            { value in
+                                Text(value == 0 ? ratingLabels[value] :
+                                     "\(value)/5 · \(ratingLabels[value])").tag(value)
+                            }
+                        }
+                        Text("This is about your experience. A rating is always optional.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Section("Reflection (optional)")
+                    {
+                        TextEditor(text: $reflection).frame(minHeight: 120)
+                            .accessibilityLabel("Completion reflection")
+                        Text("A few words about what happened, what changed, or how you felt.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        if reflection.count > 2_000
+                        {
+                            Text("Please keep your reflection to 2,000 characters.")
+                                .foregroundStyle(.red)
+                        }
+                    }
+                }
+                if !pastEvents.isEmpty
+                {
+                    Section(card.isTitleChecked && !card.isEditingLocked
+                            ? "Earlier completions" : "Completion history")
+                    {
+                        ForEach(pastEvents) { event in
+                            VStack(alignment: .leading, spacing: 6)
+                            {
+                                Text(event.completedAt?.formatted(
+                                    date: .abbreviated, time: .shortened)
+                                     ?? "Completion time not recorded").font(.subheadline)
+                                if let value = event.rating, (1...5).contains(value)
+                                {
+                                    Text("\(value)/5 · \(ratingLabels[value])")
+                                }
+                                if let text = event.reflection { Text(text) }
+                                if event.rating == nil && event.reflection == nil
+                                {
+                                    Text("No reflection added").foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+                if failed
+                {
+                    Text("Could not save. Your draft is retained. Please try again.")
+                        .foregroundStyle(.red).accessibilityIdentifier("completion.saveFailure")
+                }
+            }
+            .navigationTitle(card.isTitleChecked ? "How did it go?" : "Completion history")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction)
+                {
+                    Button(card.isTitleChecked && !card.isEditingLocked ? "Cancel" : "Done")
+                    {
+                        dismiss()
+                    }
+                }
+                if card.isTitleChecked && !card.isEditingLocked
+                {
+                    ToolbarItem(placement: .confirmationAction)
+                    {
+                        Button("Save")
+                        {
+                            if onSave(eventID, rating == 0 ? nil : rating, reflection) { dismiss() }
+                            else { failed = true }
+                        }
+                        .disabled(reflection.count > 2_000)
+                        .accessibilityIdentifier("completion.save")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Current completion remains in the editor; reopening exposes every retained event as history.
+    private var pastEvents: [ItemCompletionEvent]
+    {
+        (card.completionEvents ?? []).reversed().filter
+        {
+            card.isEditingLocked || $0.id != card.currentCompletion?.id
+        }
+    }
+}
+
+
+/// A user-initiated check-off eligible for a gentle optional reflection invitation.
+struct CompletionReflectionRequest: Identifiable, Equatable
+{
+    /// One timeout and fade for Focus, Day/List, Week/Board, and detail invitations.
+    static let displayDuration: Duration = .seconds(2)
+    static let fadeDuration: Double = 0.2
+
+    let listID: Int
+    let cardID: Int
+    let id: UUID
+
+    /// @brief Suggest only a newly accepted completion, never an existing checkmark or failed save.
+    init?(before: KanbanCard, after: KanbanCard, listID: Int)
+    {
+        guard before.id == after.id, !before.isTitleChecked, after.isTitleChecked,
+              !after.isEditingLocked, !after.isSectionDivider,
+              let event = after.currentCompletion else { return nil }
+        self.listID = listID
+        cardID = after.id
+        id = event.id
+    }
+
+    /// @brief Resolve the exact live item so moving, deleting, or unchecking cannot target another item.
+    func card(in lists: [KanbanList]) -> KanbanCard?
+    {
+        lists.first { $0.id == listID }?.cards.first { $0.id == cardID }
+    }
+
+    /// @brief Merge only reflection fields into the still-matching completion.
+    func save(in lists: inout [KanbanList], eventID: UUID?, rating: Int?, text: String) -> Bool
+    {
+        guard eventID == id, let owner = lists.firstIndex(where: { $0.id == listID }),
+              let index = lists[owner].cards.firstIndex(where: { $0.id == cardID }) else { return false }
+        var updated = lists[owner].cards[index]
+        guard updated.currentCompletion?.id == id,
+              updated.setCompletionReflection(eventID: id, rating: rating, text: text) else { return false }
+        lists[owner].cards[index] = updated
+        return true
+    }
+
+    /// @brief Respect owner bindings that refuse an update, keeping the editor draft on failure.
+    @MainActor
+    func save(in lists: Binding<[KanbanList]>, eventID: UUID?, rating: Int?, text: String) -> Bool
+    {
+        var updated = lists.wrappedValue
+        guard save(in: &updated, eventID: eventID, rating: rating, text: text) else { return false }
+        lists.wrappedValue = updated
+        return card(in: lists.wrappedValue)?.currentCompletion == card(in: updated)?.currentCompletion
+    }
+}
+
+/// A nonmodal invitation; dismissing or ignoring it never changes completion or stored feedback.
+struct CompletionReflectionSuggestion: ViewModifier
+{
+    @Binding var request: CompletionReflectionRequest?
+    let currentCard: (CompletionReflectionRequest) -> KanbanCard?
+    let onSave: (CompletionReflectionRequest, UUID?, Int?, String) -> Bool
+    var additionalBottomInset: CGFloat = 0
+    @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
+    @State private var editorRequest: CompletionReflectionRequest?
+
+    /// @brief Offer an optional editor above existing navigation, without changing list geometry.
+    func body(content: Content) -> some View
+    {
+        content
+            .overlay(alignment: .bottom)
+            {
+                if let request, let card = currentCard(request),
+                   card.currentCompletion?.id == request.id
+                {
+                    HStack(spacing: 8)
+                    {
+                        Button
+                        {
+                            editorRequest = request
+                            self.request = nil
+                        }
+                        label:
+                        {
+                            HStack(spacing: 10)
+                            {
+                                Image(systemName: "text.bubble")
+                                VStack(alignment: .leading, spacing: 3)
+                                {
+                                    Text("How did it go?").font(.subheadline.bold())
+                                    Text("Optional reflection · " + card.word)
+                                        .font(.caption).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("completion.reflectionSuggestion")
+                        Button
+                        {
+                            self.request = nil
+                        }
+                        label:
+                        {
+                            Image(systemName: "xmark").frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                        .accessibilityLabel("Skip reflection")
+                    }
+                    .padding(12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                    .frame(maxWidth: 480)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, max(0, toolbarHeight) + additionalBottomInset + 12)
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: CompletionReflectionRequest.fadeDuration), value: request?.id)
+            .onChange(of: liveCompletionID)
+            { _, value in
+                if let request, value != request.id { self.request = nil }
+            }
+            .task(id: request?.id)
+            {
+                guard let id = request?.id, !UIAccessibility.isVoiceOverRunning else { return }
+                do { try await Task.sleep(for: CompletionReflectionRequest.displayDuration) }
+                catch { return }
+                if request?.id == id && !UIAccessibility.isVoiceOverRunning { request = nil }
+            }
+            .sheet(item: $editorRequest)
+            { selected in
+                if let card = currentCard(selected), card.currentCompletion?.id == selected.id
+                {
+                    CompletionReflectionSheet(card: card)
+                    { eventID, rating, text in
+                        onSave(selected, eventID, rating, text)
+                    }
+                }
+                else
+                {
+                    VStack
+                    {
+                        ContentUnavailableView("Completion no longer available",
+                                               systemImage: "checkmark.circle")
+                        Button("Done") { editorRequest = nil }.padding()
+                    }
+                }
+            }
+            .onDisappear { request = nil }
+    }
+
+    /// Live state invalidates the banner immediately after Undo, deletion, or reopening.
+    private var liveCompletionID: UUID?
+    {
+        request.flatMap { currentCard($0)?.currentCompletion?.id }
+    }
+}
+
+extension View
+{
+    /// @brief Attach the shared invitation to a live Week or personal List owner binding.
+    func completionReflectionSuggestion(
+        request: Binding<CompletionReflectionRequest?>, lists: Binding<[KanbanList]>,
+        additionalBottomInset: CGFloat = 0) -> some View
+    {
+        modifier(CompletionReflectionSuggestion(request: request,
+            currentCard: { $0.card(in: lists.wrappedValue) },
+            onSave: { selected, eventID, rating, text in
+                selected.save(in: lists, eventID: eventID, rating: rating, text: text)
+            }, additionalBottomInset: additionalBottomInset))
+    }
+}
+
+
+/// A retained completion experience in the item's Activity feed, without inventing actor or time.
+struct CompletionActivityRow: View
+{
+    let entry: ItemCompletionActivityEntry
+    let onHide: () -> Void
+    private var event: ItemCompletionEvent { entry.event }
+    private var title: String
+    {
+        switch entry.kind
+        {
+        case .completed: "Marked complete"
+        case .reflection: "Completion reflection"
+        case .markedIncomplete: "Marked incomplete"
+        }
+    }
+    private var symbol: String
+    {
+        switch entry.kind
+        {
+        case .completed: "checkmark.circle.fill"
+        case .reflection: "checkmark.bubble.fill"
+        case .markedIncomplete: "arrow.uturn.backward"
+        }
+    }
+
+    /// @brief Render saved feedback and its actual completion time without changing the event.
+    var body: some View
+    {
+        ActivitySwipeRow(onDelete: onHide, deletionAccessibilityLabel: "Hide activity entry",
+                         actionSymbol: "eye.slash", actionColor: .orange, isDestructive: false)
+        {
+            HStack(alignment: .top, spacing: 10)
+            {
+                Image(systemName: symbol)
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4)
+                {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                    if entry.kind == .reflection, let rating = event.rating
+                    {
+                        Text("How it went: \(rating)/5").font(.subheadline)
+                    }
+                    if entry.kind == .reflection, let text = event.reflection,
+                       !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    {
+                        Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(entry.timestamp.map
+                    {
+                        (entry.kind == .markedIncomplete ? "Unchecked " : "Completed ")
+                            + $0.formatted(date: .abbreviated, time: .shortened)
+                    } ?? "Completion time not recorded")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        .accessibilityIdentifier("activity.completion." + entry.id)
     }
 }

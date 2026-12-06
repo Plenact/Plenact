@@ -957,6 +957,26 @@ struct CardEditHistorySheet: View
                     }
                 }
 
+                if let events = card.completionEvents, !events.isEmpty
+                {
+                    Section("Completion reflections")
+                    {
+                        ForEach(Array(events.reversed())) { event in
+                            VStack(alignment: .leading, spacing: 6)
+                            {
+                                Text(event.completedAt?.formatted(
+                                    date: .abbreviated, time: .shortened)
+                                     ?? "Completion time not recorded").font(.subheadline)
+                                if let rating = event.rating { Text("How it went: \(rating)/5") }
+                                if let reflection = event.reflection { Text(reflection) }
+                                if event.rating == nil && event.reflection == nil
+                                {
+                                    Text("No reflection added").foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
                 Section("Revision history")
                 {
                     if card.revisions.isEmpty

@@ -982,6 +982,12 @@ extension CardDetailView
             onTitleToggle(updatedCard)
         }
 
+        if let invitation = CompletionReflectionRequest(
+            before: lastSavedHistoryCard, after: updatedCard, listID: 0)
+        {
+            completionSuggestion = invitation
+        }
+        else if !updatedCard.isTitleChecked { completionSuggestion = nil }
         lastSavedHistoryCard = updatedCard
 
         return true
@@ -2763,5 +2769,55 @@ extension CardDetailView
                 && descriptionText != (lastSavedHistoryCard.descriptionOverride ?? ""))
         guard dirty else { textSaves.cancel(); return true }
         return syncCardState()
+    }
+}
+
+
+extension CardDetailView
+{
+    /// @brief Save one optional reflection through the existing owner and failure-aware save path.
+    /// @return False retains the sheet and draft for retry without reporting success.
+    func saveCompletionReflection(_ eventID: UUID?, _ rating: Int?, _ text: String) -> Bool
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
+        var updated = workingCardSnapshot
+        guard updated.setCompletionReflection(eventID: eventID, rating: rating, text: text)
+        else { return false }
+        return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
+    }
+}
+
+
+extension CardDetailView
+{
+    /// @brief Hide a completion Activity entry only after its owner accepts the visibility update.
+    @discardableResult
+    func hideCompletionActivity(_ entryID: String) -> Bool
+    {
+        var updated = workingCardSnapshot
+        guard updated.setCompletionActivityHidden(entryID, hidden: true) else { return false }
+        return saveCompletionActivityVisibility(updated)
+    }
+
+    /// @brief Restore hidden completion rows without exposing unrelated dismissed generated entries.
+    func restoreCompletionActivity()
+    {
+        var updated = workingCardSnapshot
+        let keys = Set(updated.completionActivity.map(\.visibilityID))
+        updated.dismissedActivityIDs.subtract(keys)
+        _ = saveCompletionActivityVisibility(updated)
+    }
+
+    /// @brief Preserve both live editor state and persisted visibility across later autosaves.
+    private func saveCompletionActivityVisibility(_ updated: KanbanCard) -> Bool
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
+        guard saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard)) else
+        {
+            showsActivitySaveFailure = true
+            return false
+        }
+        dismissedActivityIDs = updated.dismissedActivityIDs
+        return true
     }
 }

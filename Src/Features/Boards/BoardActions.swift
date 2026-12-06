@@ -1281,10 +1281,13 @@ extension ContentView
                 cardID: cardID, listID: updatedList.id, day: day)
             return
         }
+        let before = updatedCard
         updatedCard.isTitleChecked.toggle()
 
         updatedList.cards[cardIndex] = updatedCard
         lists[listIndex] = updatedList
+        completionSuggestion = CompletionReflectionRequest(
+            before: before, after: lists[listIndex].cards[cardIndex], listID: updatedList.id)
     }
 
 
@@ -1299,7 +1302,13 @@ extension ContentView
     {
         pastDayCompletion = nil
         let day = request.listID.flatMap { dayDate(for: $0) }
+        let before = lists.first { $0.id == request.listID }?.cards.first { $0.id == request.cardID }
         PastDayCompletion.complete(request, in: &lists, representedDay: day)
+        if let before, let listID = request.listID,
+           let after = lists.first(where: { $0.id == listID })?.cards.first(where: { $0.id == request.cardID })
+        {
+            completionSuggestion = CompletionReflectionRequest(before: before, after: after, listID: listID)
+        }
     }
 
 

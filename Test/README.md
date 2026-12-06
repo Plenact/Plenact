@@ -347,3 +347,132 @@ Today quick-add preview: `AppReturnTests.testTodayQuickAddPreviewWaitsForRevealA
 Day View Card reordering: a 0.3-second hold on a Card or Note gives its drag priority over List scrolling. A normal swipe still scrolls; dragging near the top or bottom scrolls a long List. Drops use the existing section-aware movement path. Cancellation and source detachment leave content unchanged. `testDayViewDragReordersCardsInLiveList` hosts a dated Day screen and checks gesture installation, a recognized hold surviving marker updates, cancellation, release without usable coordinates, live reordering, and exact content preservation. `testDayCardEdgeScrollingStopsWhenSourceDetaches` checks edge scrolling and cleanup. Week keeps its native drag path.
 
 Interleaved Day scheduling: automatic time order sorts only the timed slots in each section. Untimed and date-only Cards retain manual positions before, between, or after timed Cards. With Day time order enabled, Today Focus follows that normalized arrangement. `testUntimedDayCardsCanMoveAroundTimedCards` verifies all three placements through real movement, normalization, and Codable reopen; the existing time-order tests cover rescheduling, equal times, section boundaries, and opt-out.
+
+
+## Optional completion reflections
+
+Cards and Notes record each new check-off as a distinct completion. Their upper actions menu offers
+**How did it go?** while checked, with an optional 1–5 experience rating and a short reflection.
+Save is explicit; Cancel leaves the completion intact without changing feedback. A failed checked
+save retains the sheet draft. Reopening preserves earlier experiences; checking again begins unrated.
+Legacy checked items have no invented completion time. Locked items expose history without editing.
+
+Completed previews retain subdued titles, add a quiet outline and a footer completion/reflection
+indicator, and keep their list position. Note body formatting and scheduling remain unchanged.
+**Info & History** includes completion experiences. Captured templates exclude both reflection data
+and source revisions; applied routines begin fresh.
+
+Native storage and portable interchange retain completion experiences through a deterministic opaque
+`plenact.completionEvents.v1` history carrier. This uses the existing history schema; it does not add
+a canonical record field or claim other clients can display/edit reflections yet. The iOS decoder
+extracts the carrier from visible revisions. Native backups retain the exact encoded source bytes.
+The end-to-end rich Card export regression checks restored completion context as well as media.
+
+Manual beta checks:
+- Check a Card and a Note from their normal list/Today entry points; no reflection prompt interrupts.
+- Open the completed item, upper ellipsis → How did it go? Save a rating, text, or either independently.
+- Cancel a draft; reopen and confirm only previously saved feedback appears.
+- Relaunch and reopen; confirm rating, reflection, and completion time remain.
+- Uncheck and recheck. Add another reflection; inspect both experiences in Info & History.
+- Capture/apply a routine; confirm the new instance has no feedback or completion state.
+- Check narrow/large-text layouts, VoiceOver, keyboard dismissal, dark mode, and Note body formatting.
+
+Automated model/editor coverage is in the `testCompletionReflection…` methods of
+`PlenactBoardDocumentTests`. These tests do not replace physical menu, keyboard, or gesture checks.
+
+
+Validation on December 6, 2026: the final app/test build and nine focused completion, reflection,
+portable-History round-trip, revision-grouping, and checkmark-reset tests passed with a successful
+runner exit. The initial broad run executed 695 cases; 86 cases failed. An isolated untouched HEAD
+run executed 688 cases; 84 cases failed (158 assertions/errors, including 31 unexpected failures).
+The two additional failing cases concerned revision grouping and checkmark-reset Undo; both were
+corrected and passed in the final focused run. No final full-suite rerun was performed after those
+corrections. The repository-wide suite is not green; existing migration, layout, capture, and related
+failures need their own investigation. Actual menu/keyboard/VoiceOver behavior remains manual beta
+acceptance. No live backend, account, personal Simulator installation, or TestFlight release changed.
+
+
+### Completion reflection invitations
+
+Accepted check-offs in Card/Note detail, Today's Focus, Day/List views, and Week/Board views now offer
+an optional **How did it go?** banner. It opens the reflection editor without requiring feedback.
+Dismissal or the shared two-second timeout leaves completion intact; VoiceOver keeps the invitation until
+explicit dismissal or navigation. Undo/unchecking invalidates the banner, and stale saves recheck
+the current completion identity. Today's Focus combines feedback with its matching Undo notice. Banner overlays
+do not resize or reorder lists. Past-day invitations appear only after the confirmation is accepted.
+
+Manual checks: repeat the three reported check-offs (open Card, Today's Focus, Day row), then Week.
+Tap the banner and save optional feedback; dismiss/ignore another and confirm it remains complete.
+Undo or uncheck before tapping; the invitation must disappear. Recheck and ensure a fresh experience.
+Check the last Focus item with its celebration and Undo, large text, VoiceOver, and keyboard behavior.
+
+Invitation validation on December 6, 2026: app/test build and nine focused request, live-merge,
+refused-owner, reflection persistence/portable round-trip, revision, template, and checkmark-reset
+tests passed with `TEST SUCCEEDED`. Physical banner placement, tapping, timeout, VoiceOver, and the
+three reported entry paths remain manual acceptance checks. The known broad-suite baseline failures
+above were not rerun for this presentation follow-up.
+
+
+Today's Focus now combines the matching check-off, Undo, and optional reflection action into one
+notice. It uses a shared two-second lifetime when feedback is offered; dismissal closes the whole
+notice without changing completion. VoiceOver disables automatic expiry. Other completion paths
+retain their standalone reflection invitation. Check that only one notice appears after a Focus
+check-off, both actions target that same item, Undo retains saved feedback, and the final-item
+celebration remains usable. Narrow/large-text layout and sheet interaction remain manual checks.
+
+Combined-notice validation on December 6, 2026: app/test build and six focused Undo, reflection,
+invitation, stale-request, and refused-owner checks passed. Device layout and action tapping remain
+manual acceptance. No full-suite rerun was performed for this presentation change.
+
+Timing correction: all completion invitations now use `CompletionReflectionRequest.displayDuration`
+(two seconds) and a shared 0.2-second fade. Previously only Today’s combined notice had been
+shortened; Day and detail invitations still used ten seconds. Check Today, Day, Card/Note detail,
+and Week/Board on device; the fade follows the two-second hold. VoiceOver prevents auto-expiry.
+
+
+Saved completion ratings/reflections now appear at the top of the item's Activity section under
+All Activity or Card Activity. Comments-only filtering excludes them. Entries show the actual
+completion time (or an explicit unknown time), rating and/or plain reflection text. Check-offs without feedback appear as **Marked complete**. Earlier experiences remain after reopening. Editing feedback updates the
+same event rather than duplicating feed entries. Existing Activity collapse/layout settings apply.
+Check saving feedback while the Card remains open, reopening/relaunching, rating-only/text-only
+feedback, multiple completion cycles, the Activity filters, and large text. History remains available.
+
+Activity-reflection validation: app/test build and four focused saved-event ordering, deduplication,
+checked-save, portable-history round-trip, and reopening regressions passed on December 6, 2026.
+Activity row appearance and filter/collapse interaction still require hands-on verification.
+
+
+Unchecking a completed Card or Note now records a dated **Marked incomplete** Activity entry.
+Each completion retains its own later uncheck and optional feedback. Repeatedly assigning false does
+not create another entry; rechecking starts a separate completion cycle. Legacy checked items get
+only the real uncheck time, without an invented completion time. Checkmark Reset/Undo continues to
+restore its original metadata without manufacturing experiences. All Activity/Card Activity show
+these entries, newest first; Comments-only excludes them. Verify unchecking from detail, Focus, Day,
+and Week, then relaunch and inspect Activity alongside any earlier reflection.
+
+Uncheck-activity validation on December 6, 2026: app/test build and seven focused completion-cycle,
+legacy-time, reflection, portable-history, reset, and Undo regressions passed with `TEST SUCCEEDED`.
+Actual row rendering and unchecking through each UI entry point remain manual acceptance checks.
+
+Every recorded completion now appears in Activity, even without a rating or reflection. Adding or
+clearing feedback updates that completion's existing row identity and original timestamp. Legacy
+items with no recorded completion time do not gain fabricated check-off entries. Verify immediate
+Marked complete display, ignored reflection prompts, later feedback editing, and relaunch persistence.
+
+Unrated-completion Activity validation: app/test build and five focused completion-display, stable
+row-identity, reopening, legacy-time, and portable-history regressions passed on December 6, 2026.
+Immediate display and later editing still require the on-device acceptance checks above.
+
+
+Completion Activity rows now support swipe-left **Hide**, with an orange eye-slash action instead
+of a destructive red trash action. Only visibility changes: completion state, timestamps, rating,
+reflection, and History remain intact. The saved dismissal uses a stable completion-row identity,
+so adding feedback does not resurrect a hidden row. Each later completion remains independent.
+Activity's gear menu offers **Show hidden completion entries** to restore them. Checked save failures
+keep the entry visible. Existing comment/generated-activity deletion behavior is unchanged.
+Verify completion and uncheck rows, full swipe, VoiceOver's Hide action, relaunch, feedback editing,
+restoration from the gear menu, and preservation in Info & History. Physical gestures remain manual.
+
+Swipe-hide validation on December 6, 2026: app/test build and six focused visibility, stable-row,
+restoration, checked-save-failure, completion-cycle, and portable-history checks passed. Swipe
+recognition, orange eye-slash presentation, and gear-menu interaction remain manual acceptance.

@@ -391,6 +391,15 @@ extension CardDetailView
 
                     Menu
                     {
+                        if lastSavedHistoryCard.visibleCompletionActivity.count
+                            < lastSavedHistoryCard.completionActivity.count
+                        {
+                            Button("Show hidden completion entries", systemImage: "eye")
+                            {
+                                restoreCompletionActivity()
+                            }
+                            .disabled(isEditingLocked)
+                        }
                         Picker("Show", selection: $activityFilter)
                         {
                             ForEach(ActivityFilter.allCases)
@@ -413,6 +422,16 @@ extension CardDetailView
 
                 if !isActivityCollapsed
                 {
+                    if activityFilter != .comments
+                    {
+                        ForEach(lastSavedHistoryCard.visibleCompletionActivity)
+                        { entry in
+                            CompletionActivityRow(entry: entry)
+                            {
+                                _ = hideCompletionActivity(entry.id)
+                            }
+                        }
+                    }
                     if activityFilter != .cardActivity
                     {
                         ForEach(comments)

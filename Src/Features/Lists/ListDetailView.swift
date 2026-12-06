@@ -134,6 +134,7 @@ struct TodayListDetailView: View
     @State private var dayBottomSafeInset: CGFloat = 0
     @State private var cardViewport:     CGRect        = .zero                          /* Card viewport                                     */
 
+    @State private var completionSuggestion: CompletionReflectionRequest?
     @State private var pastDayCompletion: PastDayCompletionRequest?
     @State private var swipeUndo = ListSwipeUndo()
     @GestureState private var swipeOffset: (id: Int, x: CGFloat)?
@@ -558,6 +559,7 @@ struct TodayListDetailView: View
                 dayContent
             }
         }
+        .completionReflectionSuggestion(request: $completionSuggestion, lists: $lists)
         .sheet(item: $pendingDayReschedule)
         { request in
             DayDropRescheduleSheet(request: request, failureMessage: $dayRescheduleFailure)
@@ -1833,7 +1835,10 @@ struct TodayListDetailView: View
             pastDayCompletion = PastDayCompletionRequest(cardID: cardID, listID: listID, day: day)
             return
         }
+        let before = lists[listIndex].cards[cardIndex]
         lists[listIndex].cards[cardIndex].isTitleChecked.toggle()
+        completionSuggestion = CompletionReflectionRequest(
+            before: before, after: lists[listIndex].cards[cardIndex], listID: listID)
     }
 
     /// @fcn        TodayListDetailView.confirmPastDayCompletion
@@ -1854,7 +1859,10 @@ struct TodayListDetailView: View
               !lists[owner].cards[index].isTitleChecked
         else { return }
         // Set true rather than toggle: a concurrent completion must never be undone by confirmation.
+        let before = lists[owner].cards[index]
         lists[owner].cards[index].isTitleChecked = true
+        completionSuggestion = CompletionReflectionRequest(
+            before: before, after: lists[owner].cards[index], listID: listID)
     }
 
 

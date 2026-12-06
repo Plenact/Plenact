@@ -1809,7 +1809,9 @@ enum PortableStructuralEdits
                                         throw PortableEditedExport.Failure.unsupported
                                     }
 
-                                    body[field] = key == "editHistory" ? try PortableEditedExport.historyValue(card.editHistory) : projected[field]
+                                    body[field] = key == "editHistory"
+                                        ? try PortableEditedExport.historyValue(
+                                            try card.persistedHistory()) : projected[field]
                                 }
                             }
 
@@ -1856,7 +1858,8 @@ enum PortableStructuralEdits
                             var body =                                  /* Note or description text */
                                 converted["payload"] as! [String: Any]
 
-                            body["edit_history"] = try PortableEditedExport.historyValue(card.editHistory)
+                            body["edit_history"] = try PortableEditedExport.historyValue(
+                                try card.persistedHistory())
                             converted["payload"] = body
 
                             cards.append(converted)

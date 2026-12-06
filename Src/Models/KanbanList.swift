@@ -831,6 +831,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
                 "Subtitle",
                 "descriptionOverride":
                 "Description",
+            "completionEvents": "Completion reflection",
             "isTitleChecked": "Completion", "startDate": "Start date", "startDateKind": "Start date",
             "location": "Location", "locationOptions": "Location options", "dueDate": "Due date", "dueDateKind": "Due date", "checklists":
                 "Checklists",
@@ -984,6 +985,15 @@ extension KanbanCard
             }
 
             changes.append(CardEditChange(field: key, previousValue: previousValue, newValue: newValue))
+        }
+        if previous.completionEvents != completionEvents,
+           previous.isTitleChecked == isTitleChecked
+        {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            changes.append(CardEditChange(field: "completionEvents",
+                previousValue: try? previous.completionEvents.map { try encoder.encode($0) },
+                newValue: try? completionEvents.map { try encoder.encode($0) }))
         }
         guard !changes.isEmpty else
         {

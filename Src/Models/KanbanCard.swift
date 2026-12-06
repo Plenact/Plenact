@@ -20,6 +20,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 {
     let id:                    Int              /* Stable numeric identifier for the card             */
     var editHistory: [CardEditRecord]? = nil    /* Saved content changes; absent on legacy records    */
+    var completionEvents: [ItemCompletionEvent]? = nil /* Experiences; absent on legacy data */
     var todayFocusTitle: String? = nil
 
     var resolvedTodayFocusTitle: String
@@ -31,7 +32,29 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var word:                  String           /* Display word shown as the card's title             */
     var listTitle:             String           /* Name of the list where the card resides            */
     var isDivider:             Bool             /* Whether this item is a movable section divider     */
-    var isTitleChecked:        Bool             /* Whether the card's main title checkbox is selected */
+    var isTitleChecked: Bool
+    {
+        didSet
+        {
+            if isTitleChecked && !oldValue && !isSectionDivider
+            {
+                completionEvents = (completionEvents ?? []) + [
+                    ItemCompletionEvent(completedAt: .now)
+                ]
+            }
+            else if !isTitleChecked && oldValue && !isSectionDivider
+            {
+                if completionEvents?.isEmpty != false
+                {
+                    completionEvents = [ItemCompletionEvent(completedAt: nil)]
+                }
+                if let index = completionEvents?.indices.last
+                {
+                    completionEvents?[index].reopenedAt = .now
+                }
+            }
+        }
+    }
     private var editingLocked: Bool? = nil      /* Missing means editable for older saved records     */
 
     var isEditingLocked: Bool           /* Editing Locked state */
@@ -192,7 +215,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             showsReactionsInPreviews: showsReactionsInPreviews,
             isEditingLocked: isEditingLocked,
             editHistory: editHistory,
-            location: location, locationOptions: locationOptions
+            location: location, locationOptions: locationOptions, completionEvents: completionEvents
         )
     }
 
@@ -615,9 +638,11 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         isEditingLocked:          Bool                 = false,
         editHistory:              [CardEditRecord]?    = nil,
         location:                 String?              = nil,
-        locationOptions:          [String]?            = nil
+        locationOptions:          [String]?            = nil,
+        completionEvents:         [ItemCompletionEvent]? = nil
     )
     {
+        self.completionEvents = completionEvents?.isEmpty == true ? nil : completionEvents
         self.editHistory = editHistory
         self.location = CardLocation.normalized(location)
         let choices = CardLocationChoices.values(active: location, alternatives: locationOptions ?? [])
@@ -734,15 +759,71 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         )
 
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
+        let markers = (editHistory ?? []).filter
+        {
+            $0.changes.contains { $0.field == Self.completionField }
+        }
+        if !markers.isEmpty
+        {
+            guard markers.count == 1, let marker = markers.first, marker.changes.count == 1,
+                  let data = marker.changes.first?.newValue else
+            {
+                throw DecodingError.dataCorruptedError(forKey: .editHistory, in: container,
+                    debugDescription: "Invalid completion metadata")
+            }
+            let payload = try JSONDecoder().decode(CompletionHistoryPayload.self, from: data)
+            let events = payload.events
+            guard !events.isEmpty, Set(events.map(\.id)).count == events.count else
+            {
+                throw DecodingError.dataCorruptedError(forKey: .editHistory, in: container,
+                    debugDescription: "Invalid completion identities")
+            }
+            completionEvents = events
+            editHistory = editHistory?.filter { $0.id != marker.id }
+            if editHistory?.isEmpty == true && !payload.hadHistory { editHistory = nil }
+        }
     }
 
 
-    ///
-    /// Identifies persisted card fields for legacy and typed assignment decoding
-    ///
-    /// @section    Purpose
-    ///     Preserve established Board JSON keys while upgrading only the member value shape
-    ///
+    /// @brief Preserve completion context inside the existing opaque history interchange payload.
+    /// @details No new top-level native or canonical schema key is introduced.
+    func encode(to encoder: Encoder) throws
+    {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(id, forKey: .id)
+        try values.encodeIfPresent(try persistedHistory(), forKey: .editHistory)
+        try values.encodeIfPresent(word, forKey: .word)
+        try values.encodeIfPresent(listTitle, forKey: .listTitle)
+        try values.encodeIfPresent(isDivider, forKey: .isDivider)
+        try values.encodeIfPresent(isTitleChecked, forKey: .isTitleChecked)
+        try values.encodeIfPresent(startDate, forKey: .startDate)
+        try values.encodeIfPresent(dueDate, forKey: .dueDate)
+        try values.encodeIfPresent(location, forKey: .location)
+        try values.encodeIfPresent(locationOptions, forKey: .locationOptions)
+        try values.encodeIfPresent(showsDueDateInList, forKey: .showsDueDateInList)
+        try values.encodeIfPresent(startDateKind, forKey: .startDateKind)
+        try values.encodeIfPresent(dueDateKind, forKey: .dueDateKind)
+        try values.encodeIfPresent(createdAt, forKey: .createdAt)
+        try values.encodeIfPresent(checklists, forKey: .checklists)
+        try values.encodeIfPresent(reactions, forKey: .reactions)
+        try values.encodeIfPresent(showsReactionsInPreviews, forKey: .showsReactionsInPreviews)
+        try values.encodeIfPresent(editingLocked, forKey: .editingLocked)
+        try values.encodeIfPresent(comments, forKey: .comments)
+        try values.encodeIfPresent(members, forKey: .members)
+        try values.encodeIfPresent(labelIDs, forKey: .labelIDs)
+        try values.encodeIfPresent(attachments, forKey: .attachments)
+        try values.encodeIfPresent(coverAttachmentID, forKey: .coverAttachmentID)
+        try values.encodeIfPresent(dismissedActivityIDs, forKey: .dismissedActivityIDs)
+        try values.encodeIfPresent(descriptionOverride, forKey: .descriptionOverride)
+        try values.encodeIfPresent(todayFocusTitle, forKey: .todayFocusTitle)
+        try values.encodeIfPresent(subtitleOverride, forKey: .subtitleOverride)
+        try values.encodeIfPresent(itemPresentation, forKey: .itemPresentation)
+        try values.encodeIfPresent(listDisplayFormat, forKey: .listDisplayFormat)
+        try values.encodeIfPresent(appearance, forKey: .appearance)
+        try values.encodeIfPresent(sectionLayout, forKey: .sectionLayout)
+    }
+
+    /// Existing persisted Card fields; completion metadata travels in opaque History.
     private enum CodingKeys: String, CodingKey
     {
         case id
@@ -1212,4 +1293,163 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
         return template(word, listTitle)
     }
+}
+
+
+/// One completion experience, retained even when its item is reopened.
+/// @section Purpose
+///     Keep optional reflection separate from editable writing and template content.
+struct ItemCompletionEvent: Codable, Hashable, Identifiable, Sendable
+{
+    let id: UUID
+    let completedAt: Date? /* Nil means a legacy completion time was never recorded. */
+    var rating: Int? = nil
+    var reflection: String? = nil
+    var reopenedAt: Date? = nil /* Recorded only when this completion is explicitly unchecked. */
+
+    /// @brief Create an unrated completion without inventing a legacy timestamp.
+    init(id: UUID = UUID(), completedAt: Date?)
+    {
+        self.id = id
+        self.completedAt = completedAt
+    }
+
+    private enum CodingKeys: String, CodingKey
+    {
+        case id, completedAt, rating, reflection, reopenedAt
+    }
+
+    /// @brief Reject corrupted ratings rather than presenting them as valid completion feedback.
+    init(from decoder: Decoder) throws
+    {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        completedAt = try values.decodeIfPresent(Date.self, forKey: .completedAt)
+        rating = try values.decodeIfPresent(Int.self, forKey: .rating)
+        reflection = try values.decodeIfPresent(String.self, forKey: .reflection)
+        reopenedAt = try values.decodeIfPresent(Date.self, forKey: .reopenedAt)
+        if let rating, !(1...5).contains(rating)
+        {
+            throw DecodingError.dataCorruptedError(forKey: .rating, in: values,
+                                                  debugDescription: "Invalid completion rating")
+        }
+    }
+}
+
+extension KanbanCard
+{
+    private static let completionField = "plenact.completionEvents.v1"
+
+    /// Preserve the distinction between absent and explicitly empty legacy revision history.
+    private struct CompletionHistoryPayload: Codable
+    {
+        let events: [ItemCompletionEvent]
+        let hadHistory: Bool
+    }
+
+    /// @brief Add one deterministic metadata carrier for native and portable serialization only.
+    /// @return User revisions plus opaque completion context; the UI never treats it as a revision.
+    func persistedHistory() throws -> [CardEditRecord]?
+    {
+        guard let events = completionEvents, let first = events.first else { return editHistory }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let change = CardEditChange(field: Self.completionField, previousValue: nil,
+                                    newValue: try encoder.encode(CompletionHistoryPayload(
+                                        events: events, hadHistory: editHistory != nil)))
+        let carrier = CardEditRecord(id: first.id, timestamp: Date(timeIntervalSince1970: 0),
+                                     changes: [change])
+        return (editHistory ?? []) + [carrier]
+    }
+
+    /// Saved experiences appear newest first; unreflected check-offs do not clutter Activity.
+    var completionReflections: [ItemCompletionEvent]
+    {
+        (completionEvents ?? []).reversed().filter
+        {
+            $0.rating != nil || $0.reflection?.trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty == false
+        }
+    }
+
+    /// Completion feedback and later unchecks retain occurrence order without duplicating feedback.
+    var completionActivity: [ItemCompletionActivityEntry]
+    {
+        (completionEvents ?? []).reversed().flatMap { event in
+            var entries: [ItemCompletionActivityEntry] = []
+            if event.reopenedAt != nil
+            {
+                entries.append(ItemCompletionActivityEntry(event: event, kind: .markedIncomplete))
+            }
+            let hasFeedback = event.rating != nil || event.reflection?
+                .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            if event.completedAt != nil || hasFeedback
+            {
+                entries.append(ItemCompletionActivityEntry(
+                    event: event, kind: hasFeedback ? .reflection : .completed))
+            }
+            return entries
+        }
+    }
+
+    /// Hiding an Activity row never removes its underlying completion or feedback.
+    var visibleCompletionActivity: [ItemCompletionActivityEntry]
+    {
+        completionActivity.filter { !dismissedActivityIDs.contains($0.visibilityID) }
+    }
+
+    /// @brief Hide or restore one exact completion Activity row while retaining audit data.
+    mutating func setCompletionActivityHidden(_ entryID: String, hidden: Bool) -> Bool
+    {
+        guard !isEditingLocked, let entry = completionActivity.first(where: { $0.id == entryID })
+        else { return false }
+        if hidden { dismissedActivityIDs.insert(entry.visibilityID) }
+        else { dismissedActivityIDs.remove(entry.visibilityID) }
+        return true
+    }
+
+    /// The latest completion can be reflected on only while the item remains checked.
+    var currentCompletion: ItemCompletionEvent?
+    {
+        isTitleChecked ? completionEvents?.last : nil
+    }
+
+    /// @brief Save optional context for the expected completion; reject stale or invalid drafts.
+    /// @return True when accepted. Earlier completions and their timestamps remain untouched.
+    mutating func setCompletionReflection(eventID: UUID?, rating: Int?, text: String) -> Bool
+    {
+        guard isTitleChecked, !isSectionDivider, !isEditingLocked,
+              currentCompletion?.id == eventID,
+              rating.map({ (1...5).contains($0) }) ?? true,
+              text.count <= 2_000 else { return false }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if completionEvents?.isEmpty != false
+        {
+            guard rating != nil || !trimmed.isEmpty else { return true }
+            completionEvents = [ItemCompletionEvent(completedAt: nil)]
+        }
+        guard let index = completionEvents?.indices.last else { return false }
+        completionEvents?[index].rating = rating
+        completionEvents?[index].reflection = trimmed.isEmpty ? nil : trimmed
+        return true
+    }
+}
+
+
+/// Derived Activity entries retain separate identities for feedback and its later uncheck.
+struct ItemCompletionActivityEntry: Identifiable
+{
+    enum Kind: String
+    {
+        case completed, reflection, markedIncomplete
+    }
+    let event: ItemCompletionEvent
+    let kind: Kind
+    // Adding or clearing feedback updates one completion row instead of replacing its identity.
+    var id: String
+    {
+        event.id.uuidString + "/" + (kind == .markedIncomplete ? "markedIncomplete" : "completion")
+    }
+    var timestamp: Date? { kind == .markedIncomplete ? event.reopenedAt : event.completedAt }
+    var visibilityID: String { "completion/" + id }
 }

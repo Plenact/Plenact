@@ -243,6 +243,7 @@ struct ContentView: View
         return PlanningDate.date(week.startKey) ?? .now
     }
 
+    @State var completionSuggestion: CompletionReflectionRequest?
     @State var pastDayCompletion: PastDayCompletionRequest?
     @State private var presentedHistory: WorkspaceHistoryScope?
 
@@ -1545,6 +1546,7 @@ struct ContentView: View
                 swipeUndo.expire()
                 persistViewport()
             }
+            .completionReflectionSuggestion(request: $completionSuggestion, lists: $lists)
             .alert("Mark this past-day task complete?", isPresented: Binding(
                 get: { pastDayCompletion != nil },
                 set: { if !$0 { pastDayCompletion = nil } }), presenting: pastDayCompletion)

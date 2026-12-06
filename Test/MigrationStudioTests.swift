@@ -1240,6 +1240,8 @@ final class MigrationStudioTests: XCTestCase
                 "Three"], completed: 2))
 
             created.isTitleChecked = true
+            XCTAssertTrue(created.setCompletionReflection(eventID: created.currentCompletion?.id,
+                                                          rating: 4, text: "A useful completion"))
             created.descriptionOverride = "Rich Card description"
             created.editHistory = [CardEditRecord(id: UUID(), timestamp: Date(timeIntervalSince1970: 1793000001.456789),
                 changes: [CardEditChange(field: "descriptionOverride", previousValue: nil,
@@ -1336,6 +1338,7 @@ final class MigrationStudioTests: XCTestCase
             XCTAssertEqual(restoredRich.editHistory?.map(\.id), created.editHistory?.map(\.id))
             XCTAssertEqual(restoredRich.editHistory?.map(\.changes), created.editHistory?.map(\.changes))
             XCTAssertTrue(restoredRich.isTitleChecked)
+            XCTAssertEqual(restoredRich.completionEvents, created.completionEvents)
             XCTAssertTrue((structuralCandidate.values["Plenact.SavedCardIDs.v1"] as? [Int] ?? []).contains(created.id))
 
             let restoredFile =                                                  /* Restored file */

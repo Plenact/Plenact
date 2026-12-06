@@ -20,6 +20,7 @@ struct PlanSettingsView: View
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations     */
     @State private var preferences                     =                /* Planning and display choices    */
         PlanPreferencesStore.load()
+    @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
     @State private var firstWeekday                    = 1              /* Calendar week boundary          */
     @State private var loaded                          = false          /* Initial load completed          */
     @State private var showsTemplates                  = false          /* Templates visibility            */
@@ -46,6 +47,8 @@ struct PlanSettingsView: View
             return false
         }
         PlanPreferencesStore.save(preferences)
+        UserDefaults.standard.set(hidesEmptyCompletedSections,
+                                  forKey: CompletedCardSectionPolicy.key)
         if var profile = LocalProfileStore.load()
         {
             profile.preferences = preferences
@@ -114,6 +117,7 @@ struct PlanSettingsView: View
             {
                 page in
                 PlanSettingsModulePage(page: page, preferences: $preferences, firstWeekday: $firstWeekday,
+                    completedSectionPreference: $hidesEmptyCompletedSections,
                     lists: lists, onSave: commitAndDismiss,
                     onStudio: {
                         showsStudio = true
@@ -183,6 +187,7 @@ struct PlanSettingsView: View
                 access?.document.firstWeekday ?? Calendar.current.firstWeekday
 
             if preferences != PlanPreferencesStore.load() || firstWeekday != savedFirstWeekday
+                || hidesEmptyCompletedSections != CompletedCardSectionPolicy.isEnabled()
             {
                 confirmsTemplateNavigation = true
             }

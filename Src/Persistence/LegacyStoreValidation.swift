@@ -27,6 +27,7 @@ enum LegacyStoreValidation
     static let nativeKeys: Set<String> = [                                                              /* Native keys */
         "Plenact.SavedCardIDs.v1", "Plenact.RecentSearches.v1", "Plenact.LocalReactionAuthor.v1",
         "Plenact.BoardPresentation.v1", "Plenact.CardCovers.enabled", "Plenact.ActivityShowsCovers",
+        "Plenact.CompletedCards.hideEmptySections",
         "Plenact.ActivityRecentSquareCards", "Plenact.LibraryShowsCollectionPreviews",
         "Plenact.LibraryScrollsCollectionPreviews", "Plenact.LastViewedList.v1",
         "Plenact.Welcome.lastDeparture.v1", "Plenact.ReviewRhythmDismissals.v1",
@@ -143,6 +144,7 @@ enum LegacyStoreValidation
         {
             let booleans: Set<String> =                                         /* Boolean field names */
                 ["Plenact.CardCovers.enabled", "Plenact.ActivityShowsCovers",
+                "Plenact.CompletedCards.hideEmptySections",
                 "Plenact.ActivityRecentSquareCards", "Plenact.LibraryShowsCollectionPreviews",
                 "Plenact.LibraryScrollsCollectionPreviews",
                     "Plenact.ExampleCardLocations.Applied.v1"]

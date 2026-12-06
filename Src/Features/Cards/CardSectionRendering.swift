@@ -516,3 +516,49 @@ extension CardDetailView
         }
     }
 }
+
+
+/// Presentation-only completion policy; never rewrites saved section visibility or item content.
+@MainActor
+enum CompletedCardSectionPolicy
+{
+    static let key = "Plenact.CompletedCards.hideEmptySections"
+
+    /// @brief Enable the calmer completed layout by default, without writing a preference on read.
+    static func isEnabled(in defaults: UserDefaults = .standard) -> Bool
+    {
+        defaults.object(forKey: key) as? Bool ?? true
+    }
+
+    /// @brief Keep configured order while suppressing only empty sections of a completed Card.
+    /// @details Retained Activity keeps its options and hidden-row restoration reachable.
+    static func sections(for card: KanbanCard, layout: CardSectionLayout, enabled: Bool,
+                         hasAdditionalActivity: Bool = false) -> [CardSection]
+    {
+        guard enabled, card.isTitleChecked, card.presentation == .card, !card.isSectionDivider
+        else { return layout.sections }
+        return layout.sections.filter { section in
+            switch section
+            {
+            case .quickActions:
+                return false // Creation controls have no retained section content.
+            case .description:
+                return !PlanRichText.plain(card.funParagraph)
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            case .checklists:
+                return !card.checklists.isEmpty
+            case .media:
+                return !card.attachmentsExcludingCover.isEmpty
+                    || (layout.hidesCover != true && card.coverAttachment != nil)
+            case .details:
+                return card.startDate != nil || card.dueDate != nil
+                    || CardLocation.normalized(card.location) != nil
+                    || card.locationOptions?.isEmpty == false
+                    || !card.labelIDs.isEmpty || !card.members.isEmpty
+            case .activity:
+                return hasAdditionalActivity || !card.comments.isEmpty
+                    || !card.completionActivity.isEmpty
+            }
+        }
+    }
+}

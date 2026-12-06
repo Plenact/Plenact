@@ -92,6 +92,7 @@ struct PlanSettingsModulePage: View
     let page: PlanSettingsPage                                  /* Current settings destination */
     @Binding var preferences: LocalProfilePreferences           /* Planning and display choices */
     @Binding var firstWeekday: Int                              /* Calendar week boundary       */
+    var completedSectionPreference: Binding<Bool> = .constant(true)
     let lists: [KanbanList]                                     /* Ordered List records         */
     let onSave: ()      -> Void                                 /* Persist the edited value     */
     let onStudio: ()    -> Void                                 /* Studio callback              */
@@ -169,6 +170,22 @@ struct PlanSettingsModulePage: View
                     Choose which sections new Cards show and in what order. Save applies this \
                     default on this device.
                     """
+                )
+            }
+
+            Section
+            {
+                Toggle("Hide empty sections on completed cards", isOn: completedSectionPreference)
+                    .accessibilityIdentifier("settings.completedCards.hideEmptySections")
+            }
+            header:
+            {
+                Text("Completed Cards")
+            }
+            footer:
+            {
+                Text(
+                    "Empty sections return when you uncheck a card. Your content and layout are kept."
                 )
             }
 

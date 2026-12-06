@@ -476,3 +476,18 @@ restoration from the gear menu, and preservation in Info & History. Physical ges
 Swipe-hide validation on December 6, 2026: app/test build and six focused visibility, stable-row,
 restoration, checked-save-failure, completion-cycle, and portable-history checks passed. Swipe
 recognition, orange eye-slash presentation, and gear-menu interaction remain manual acceptance.
+
+
+Completed Cards now hide empty detail sections by default. The global control is under Plan Settings
+→ Appearance & Studio → Completed Cards → Hide empty sections on completed cards. It participates
+in the parent Save/Cancel draft and works without a local profile. The separate local presentation
+preference is included in native backup; no canonical Card fields or saved layouts are rewritten.
+Unchecking restores normal configured sections. Quick Actions hide while completed; populated
+writing, defined checklist groups, media, and Details remain. Activity stays reachable when retained
+completion records exist, including its hidden-entry restoration controls. Note writing is unchanged.
+Verify empty/populated Cards, unchecking, turning the setting off and saving, Cancel without saving,
+relaunch, explicit hidden-section overrides, and restoration of hidden Activity entries.
+
+Completed-section validation on December 6, 2026: app/test build and three focused visibility,
+explicit-layout, preference persistence, and native-backup checks passed. Actual settings Save/Cancel,
+live visibility changes, and accessibility layout remain manual acceptance.

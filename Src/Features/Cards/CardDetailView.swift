@@ -101,6 +101,7 @@ struct CardDetailView: View
     @State var dueDateKind:        CardDateKind                                 /* Due date kind                  */
     @State var showsDueDateInList: Bool                                         /* Due Date In List visibility    */
     @State var sectionLayout:      CardSectionLayout                            /* Section layout                 */
+    @AppStorage(CompletedCardSectionPolicy.key) private var hidesEmptyCompletedSections = true
     @State var showsLayoutEditor = false                                        /* Layout Editor visibility       */
     @Environment(\.workspaceBottomBarHeight) var workspaceBottomBarHeight       /* Workspace bottom bar height    */
     @Environment(\.workspaceBottomBarTopInset) private var workspaceBottomBarTopInset
@@ -1574,7 +1575,13 @@ struct CardDetailView: View
                         reactionStrip.padding(.horizontal, 16).padding(.vertical, 8)
                     }
 
-                    ForEach(sectionLayout.sections)
+                    ForEach(CompletedCardSectionPolicy.sections(
+                        for: workingCardSnapshot, layout: sectionLayout,
+                        enabled: hidesEmptyCompletedSections,
+                        hasAdditionalActivity: GeneratedActivity.allCases.contains
+                        { !dismissedActivityIDs.contains($0.id) }
+                            || !commentDraft.trimmingCharacters(
+                                in: .whitespacesAndNewlines).isEmpty))
                     {
                         section in
                         // ForEach retains section identity while keeping section types out of the stack.

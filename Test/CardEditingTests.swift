@@ -3126,3 +3126,85 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(restored.completionEvents, card.completionEvents)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Completing hides only empty sections; reopening or disabling restores the configured layout.
+    @MainActor
+    func testCompletedCardEmptySectionsArePresentationOnly() throws
+    {
+        var card = KanbanCard(id: 908, word: "Synthetic", listTitle: "Today", checklists: [],
+                              descriptionOverride: "  ")
+        var layout = CardSectionLayout()
+        layout.order = [.checklists, .description, .activity, .details, .media, .quickActions]
+        let original = card
+        XCTAssertEqual(CompletedCardSectionPolicy.sections(
+            for: card, layout: layout, enabled: true),
+                       layout.sections)
+        card.isTitleChecked = true
+        XCTAssertEqual(CompletedCardSectionPolicy.sections(
+            for: card, layout: layout, enabled: true),
+                       [.activity])
+        XCTAssertEqual(CompletedCardSectionPolicy.sections(
+            for: card, layout: layout, enabled: false),
+                       layout.sections)
+        card.isTitleChecked = false
+        XCTAssertEqual(CompletedCardSectionPolicy.sections(
+            for: card, layout: layout, enabled: true),
+                       layout.sections)
+        XCTAssertEqual(card.checklists, original.checklists)
+        XCTAssertEqual(card.descriptionOverride, original.descriptionOverride)
+        XCTAssertEqual(layout.hidden, [])
+    }
+
+    /// Populated sections, defined checklist groups, and Activity restore controls remain.
+    @MainActor
+    func testCompletedCardSectionsRetainContentAndExplicitLayout() throws
+    {
+        var card = KanbanCard(id: 909, word: "Synthetic", listTitle: "Today", checklists: [
+            KanbanChecklist(title: "Defined group", items: [])
+        ], descriptionOverride: "Retained description")
+        card.startDate = .now
+        card.attachments = [KanbanAttachment(fileName: "synthetic.png", mediaKind: .photo)]
+        card.isTitleChecked = true
+        let activity = try XCTUnwrap(card.completionActivity.first)
+        XCTAssertTrue(card.setCompletionActivityHidden(activity.id, hidden: true))
+        var layout = CardSectionLayout()
+        layout.hidden = [.description]
+        let visible = CompletedCardSectionPolicy.sections(for: card, layout: layout, enabled: true)
+        XCTAssertEqual(visible, [.media, .details, .checklists, .activity])
+        XCTAssertTrue(card.visibleCompletionActivity.isEmpty)
+        XCTAssertFalse(visible.contains(.description))
+        XCTAssertFalse(visible.contains(.quickActions))
+        card.presentation = .note
+        XCTAssertEqual(CompletedCardSectionPolicy.sections(
+            for: card, layout: layout, enabled: true),
+                       layout.sections)
+    }
+
+    /// The global preference defaults on, persists explicit choices, and is backed up.
+    @MainActor
+    func testCompletedCardSectionPreferencePersistsAndIsBackedUp() throws
+    {
+        let domain = "Plenact.CompletedSections.Tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        XCTAssertTrue(CompletedCardSectionPolicy.isEnabled(in: defaults))
+        XCTAssertNil(defaults.object(forKey: CompletedCardSectionPolicy.key))
+        defaults.set(false, forKey: CompletedCardSectionPolicy.key)
+        XCTAssertFalse(CompletedCardSectionPolicy.isEnabled(in: defaults))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let backup = try LegacyWorkspaceExport.capture(
+            defaults: defaults, domain: domain, root: root)
+        let bytes = try XCTUnwrap(
+            backup.files.fileWrappers?["Preferences.plist"]?.regularFileContents)
+        let values = try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, format: nil)
+                                  as? [String: Any])
+        XCTAssertEqual(values[CompletedCardSectionPolicy.key] as? Bool, false)
+        defaults.set(true, forKey: CompletedCardSectionPolicy.key)
+        XCTAssertTrue(CompletedCardSectionPolicy.isEnabled(in: defaults))
+    }
+}

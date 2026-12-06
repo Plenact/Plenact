@@ -1374,6 +1374,19 @@ enum TodayFocusCelebration
 {
     static let key = "Plenact.TodayFocus.CelebratedDay.v1"
 
+    /// @brief Recognize a final check-off without consuming the once-per-day celebration.
+    static func isEligible(before: [KanbanCard], after: [KanbanCard], changedID: Int,
+                           date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool
+    {
+        let previous = before.filter { !$0.isSectionDivider }
+        let current = after.filter { !$0.isSectionDivider }
+        return calendar.isDate(date, inSameDayAs: now) && !previous.isEmpty
+            && Set(previous.map(\.id)) == Set(current.map(\.id))
+            && previous.filter({ !$0.isTitleChecked }).map(\.id) == [changedID]
+            && current.allSatisfy(\.isTitleChecked)
+            && current.contains(where: { $0.id == changedID })
+    }
+
     /// @fcn TodayFocusCelebration.claim
     /// @brief Celebrate only an accepted last-item completion in today's nonempty List.
     /// @param[in] before List items before the user's completion action.
@@ -1388,13 +1401,8 @@ enum TodayFocusCelebration
                       date: Date, now: Date = .now, calendar: Calendar = .current,
                       defaults: UserDefaults = .standard) -> Bool
     {
-        let previous = before.filter { !$0.isSectionDivider }
-        let current = after.filter { !$0.isSectionDivider }
-        guard calendar.isDate(date, inSameDayAs: now), !previous.isEmpty,
-              Set(previous.map(\.id)) == Set(current.map(\.id)),
-              previous.filter({ !$0.isTitleChecked }).map(\.id) == [changedID],
-              current.allSatisfy(\.isTitleChecked),
-              current.contains(where: { $0.id == changedID }) else { return false }
+        guard isEligible(before: before, after: after, changedID: changedID,
+                         date: date, now: now, calendar: calendar) else { return false }
         let day = PlanningDate.key(now, calendar: calendar)
         guard defaults.string(forKey: key) != day else { return false }
         defaults.set(day, forKey: key)
@@ -1431,5 +1439,26 @@ struct TodayFocusCelebrationView: View
         .padding(24)
         .accessibilityElement(children: .combine)
         .allowsHitTesting(false)
+    }
+}
+
+
+/// A final accepted check-off waits for both feedback surfaces to close before celebration.
+struct DeferredFocusCelebration: Identifiable
+{
+    let id = UUID()
+    let listID: Int
+    let before: [KanbanCard]
+    let changedID: Int
+    let date: Date
+
+    /// @brief Revalidate live completion and ownership before consuming the daily celebration.
+    func claim(after: [KanbanCard], currentListID: Int?, noticeIsVisible: Bool,
+               editorIsPresented: Bool, now: Date = .now, calendar: Calendar = .current,
+               defaults: UserDefaults = .standard) -> Bool
+    {
+        guard !noticeIsVisible, !editorIsPresented, currentListID == listID else { return false }
+        return TodayFocusCelebration.claim(before: before, after: after, changedID: changedID,
+                                          date: date, now: now, calendar: calendar, defaults: defaults)
     }
 }

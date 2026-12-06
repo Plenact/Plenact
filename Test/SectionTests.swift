@@ -1639,3 +1639,57 @@ extension PlenactBoardDocumentTests
         add(attachment)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Praise waits for the notice and editor without consuming the daily claim prematurely.
+    func testDeferredFocusCelebrationWaitsForFeedbackDismissal() throws
+    {
+        let domain = "Plenact.DeferredCelebration." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let date = Date.now
+        let before = KanbanCard(id: 991, word: "Synthetic", listTitle: "Today", checklists: [])
+        var after = before
+        after.isTitleChecked = true
+        let pending = DeferredFocusCelebration(listID: 9, before: [before], changedID: before.id,
+                                              date: date)
+        XCTAssertFalse(pending.claim(after: [after], currentListID: 9, noticeIsVisible: true,
+                                     editorIsPresented: false, now: date, defaults: defaults))
+        XCTAssertFalse(pending.claim(after: [after], currentListID: 9, noticeIsVisible: false,
+                                     editorIsPresented: true, now: date, defaults: defaults))
+        XCTAssertNil(defaults.string(forKey: TodayFocusCelebration.key))
+        XCTAssertTrue(pending.claim(after: [after], currentListID: 9, noticeIsVisible: false,
+                                    editorIsPresented: false, now: date, defaults: defaults))
+        XCTAssertFalse(pending.claim(after: [after], currentListID: 9, noticeIsVisible: false,
+                                     editorIsPresented: false, now: date, defaults: defaults))
+    }
+
+    /// Undo, changing Lists, added unfinished work, and day rollover prevent stale praise.
+    func testDeferredFocusCelebrationRevalidatesLiveCompletion() throws
+    {
+        let domain = "Plenact.DeferredCelebration." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let date = Date.now
+        let before = KanbanCard(id: 992, word: "Synthetic", listTitle: "Today", checklists: [])
+        var after = before
+        after.isTitleChecked = true
+        let pending = DeferredFocusCelebration(listID: 9, before: [before], changedID: before.id,
+                                              date: date)
+        XCTAssertFalse(pending.claim(after: [before], currentListID: 9, noticeIsVisible: false,
+                                     editorIsPresented: false, now: date, defaults: defaults))
+        XCTAssertFalse(pending.claim(after: [after], currentListID: 10, noticeIsVisible: false,
+                                     editorIsPresented: false, now: date, defaults: defaults))
+        let extra = KanbanCard(id: 993, word: "Another", listTitle: "Today", checklists: [])
+        XCTAssertFalse(pending.claim(after: [after, extra], currentListID: 9, noticeIsVisible: false,
+                                     editorIsPresented: false, now: date, defaults: defaults))
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: date))
+        XCTAssertFalse(pending.claim(after: [after], currentListID: 9, noticeIsVisible: false,
+                                     editorIsPresented: false, now: tomorrow, defaults: defaults))
+        XCTAssertNil(defaults.string(forKey: TodayFocusCelebration.key))
+        XCTAssertTrue(pending.claim(after: [after], currentListID: 9, noticeIsVisible: false,
+                                    editorIsPresented: false, now: date, defaults: defaults))
+    }
+}

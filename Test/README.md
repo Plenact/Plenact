@@ -491,3 +491,16 @@ relaunch, explicit hidden-section overrides, and restoration of hidden Activity 
 Completed-section validation on December 6, 2026: app/test build and three focused visibility,
 explicit-layout, preference persistence, and native-backup checks passed. Actual settings Save/Cancel,
 live visibility changes, and accessibility layout remain manual acceptance.
+
+
+Today's final-item celebration now waits until the combined completion notice has closed and any
+opened reflection editor has finished dismissing. Haptics and the accessibility announcement occur
+with the celebration, not at check-off. A short 300 ms clearance allows the notice fade to finish.
+Undo/navigation cancels queued praise, and live List/day/completion checks run before the daily
+celebration is claimed. Verify notice timeout and X dismissal, opening/saving/canceling/swiping down
+the reflection editor, Undo before timeout, leaving Today, and the once-per-day behavior.
+
+Deferred-celebration validation: app/test build and four focused qualification, feedback-gating,
+live-state revalidation, daily-claim, and Undo checks passed on December 6, 2026. Physical notice
+timeout and sheet dismissal sequencing still require device verification. The existing once-per-day
+celebration limit remains in force.

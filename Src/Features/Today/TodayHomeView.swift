@@ -142,6 +142,8 @@ struct TodayHomeView: View
     @State private var bookmarkNoticeRevision          = UUID()                         /* Bookmark notice revision             */
     @State private var completionSuggestion: CompletionReflectionRequest?
     @State private var focusReflectionEditor: CompletionReflectionRequest?
+    @State private var isFocusReflectionPresented = false
+    @State private var pendingFocusCelebration: DeferredFocusCelebration?
     @State private var focusCelebrationToken: UUID?
     @State private var focusDate                       = Date.now                       /* Focus date                           */
     @State private var perspectiveSectionTop:  CGFloat = 0                              /* Perspective section top              */
@@ -413,10 +415,14 @@ struct TodayHomeView: View
                     {
                         _ = focusCompletionUndo.undo(in: &lists)
                         completionSuggestion = nil
+                        pendingFocusCelebration = nil
                     }
                 },
                 onReflection: reflection.map { selected in
-                    { focusReflectionEditor = selected }
+                    {
+                        isFocusReflectionPresented = true
+                        focusReflectionEditor = selected
+                    }
                 },
                 onDismiss: {
                     completionSuggestion = nil
@@ -1009,18 +1015,13 @@ struct TodayHomeView: View
                                             lists.first { $0.id == focus.id }?.cards ?? []
                                         let calendar =
                                             planningCalendarAccess?.document.calendar ?? .current
-                                        if TodayFocusCelebration.claim(before: previousItems,
+                                        if TodayFocusCelebration.isEligible(before: previousItems,
                                             after: updatedItems, changedID: cardID, date: focusDate,
                                             calendar: calendar)
                                         {
-                                            withAnimation(.easeOut(duration: 0.3))
-                                            { focusCelebrationToken = UUID() }
-                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                            UIAccessibility.post(notification: .announcement,
-                                                argument: """
-                                                Today's Focus is complete. You made room for \
-                                                what mattered.
-                                                """)
+                                            pendingFocusCelebration = DeferredFocusCelebration(
+                                                listID: focus.id, before: previousItems,
+                                                changedID: cardID, date: focusDate)
                                         }
                                     }
                                 }
@@ -1174,6 +1175,7 @@ struct TodayHomeView: View
             {
                 welcomeCue.cancel()
                 focusCelebrationToken = nil
+                pendingFocusCelebration = nil
             }
             .onChange(of: reduceWelcomeMotion)
             {
@@ -1207,6 +1209,11 @@ struct TodayHomeView: View
                 bookmarkNoticeRevision = UUID()
                 focusCompletionUndo.expire()
                 focusDeletionUndo.expire()
+                pendingFocusCelebration = nil
+            }
+            .task(id: readyFocusCelebrationID)
+            {
+                await presentQueuedFocusCelebration()
             }
             .task(id: focusCompletionUndo.entries.last?.token)
             {
@@ -1244,6 +1251,7 @@ struct TodayHomeView: View
                 bookmarkNoticeRevision = UUID()
                 focusCompletionUndo.expire()
                 focusDeletionUndo.expire()
+                pendingFocusCelebration = nil
             }
             .background
             {
@@ -1527,7 +1535,9 @@ struct TodayHomeView: View
                 LabelLibraryStore.save(updatedLibrary)
             }
 
-            .sheet(item: $focusReflectionEditor)
+            .sheet(item: $focusReflectionEditor, onDismiss: {
+                isFocusReflectionPresented = false
+            })
             { selected in
                 if let card = selected.card(in: lists), card.currentCompletion?.id == selected.id
                 {
@@ -1846,5 +1856,37 @@ struct FocusCompletionNotice: View
         .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("today.focus.completion.notice")
+    }
+}
+
+
+extension TodayHomeView
+{
+    /// Wait for the combined notice and the reflection editor's actual dismissal completion.
+    private var readyFocusCelebrationID: UUID?
+    {
+        guard focusCompletionUndo.entries.isEmpty, focusReflectionEditor == nil,
+              !isFocusReflectionPresented else { return nil }
+        return pendingFocusCelebration?.id
+    }
+
+    /// @brief Present praise after feedback has cleared; Undo or changed plans cancel it safely.
+    private func presentQueuedFocusCelebration() async
+    {
+        guard let pending = pendingFocusCelebration, readyFocusCelebrationID == pending.id else { return }
+        do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+        guard !Task.isCancelled, pendingFocusCelebration?.id == pending.id,
+              readyFocusCelebrationID == pending.id else { return }
+        let current = calendarDayList(focusDate, in: lists)
+        let calendar = planningCalendarAccess?.document.calendar ?? .current
+        pendingFocusCelebration = nil
+        guard pending.claim(after: current?.cards ?? [], currentListID: current?.id,
+                            noticeIsVisible: !focusCompletionUndo.entries.isEmpty,
+                            editorIsPresented: isFocusReflectionPresented || focusReflectionEditor != nil,
+                            calendar: calendar) else { return }
+        withAnimation(.easeOut(duration: 0.3)) { focusCelebrationToken = UUID() }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        UIAccessibility.post(notification: .announcement,
+            argument: "Today's Focus is complete. You made room for what mattered.")
     }
 }

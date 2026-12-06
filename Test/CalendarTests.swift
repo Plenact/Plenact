@@ -2396,3 +2396,56 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(request.scheduleDate, friday)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    /// Single endpoints show only their value while retaining semantic Start/Finish editor context.
+    func testSingleSchedulePreviewOmitsContextAndPreservesEndpointIdentity() throws
+    {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        for presentation in [ItemPresentation.card, .note]
+        {
+            for kind in [CardDateKind.date, .time, .dateAndTime]
+            {
+                var card = KanbanCard(id: 994, word: "Synthetic", listTitle: "List",
+                                      startDate: date, presentation: presentation,
+                                      showsDueDateInList: true, startDateKind: kind)
+                let original = card
+                let start = try XCTUnwrap(card.scheduleBadges(on: nil).first)
+                XCTAssertEqual(start.label, kind.label(for: date))
+                XCTAssertTrue(start.title.hasPrefix("Start"))
+                XCTAssertEqual(card, original)
+                card.startDate = nil
+                card.dueDate = date
+                card.dueDateKind = kind
+                let finish = try XCTUnwrap(card.scheduleBadges(on: nil).first)
+                XCTAssertEqual(finish.label, kind.label(for: date))
+                XCTAssertFalse(finish.title.hasPrefix("Start"))
+            }
+        }
+    }
+
+    /// Dated Lists keep same-day suppression and both-endpoint context; formatting never edits dates.
+    func testSingleSchedulePreviewKeepsDayRulesAndBothEndpointLabels() throws
+    {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        var card = KanbanCard(id: 995, word: "Synthetic", listTitle: "Day", startDate: date,
+                              showsDueDateInList: true, startDateKind: .dateAndTime)
+        let startOnly = try XCTUnwrap(card.scheduleBadges(on: date).first)
+        XCTAssertEqual(startOnly.label, CardDateKind.time.label(for: date))
+        XCTAssertTrue(startOnly.title.hasPrefix("Start"))
+        card.dueDate = date.addingTimeInterval(3_600)
+        card.dueDateKind = .dateAndTime
+        let original = card
+        let both = card.scheduleBadges(on: nil)
+        XCTAssertEqual(both.count, 2)
+        XCTAssertTrue(both.allSatisfy { $0.label == $0.title + " · " + $0.value })
+        XCTAssertEqual(card, original)
+        card.dueDate = nil
+        card.startDateKind = .date
+        XCTAssertTrue(card.scheduleBadges(on: date).isEmpty)
+        card.showsDueDateInList = false
+        XCTAssertTrue(card.scheduleBadges(on: nil).isEmpty)
+    }
+}

@@ -504,3 +504,15 @@ Deferred-celebration validation: app/test build and four focused qualification, 
 live-state revalidation, daily-claim, and Undo checks passed on December 6, 2026. Physical notice
 timeout and sheet dismissal sequencing still require device verification. The existing once-per-day
 celebration limit remains in force.
+
+
+Single-endpoint schedule previews now show only the date/time value, without Start/Finish context.
+Both-endpoint previews retain existing labels, and same-day date-only suppression remains unchanged.
+Semantic badge titles remain available for accessibility and correct date-editor routing. The shared
+badge projection covers Card/Note, Library, and Board previews; the focused Note-row formatter follows
+the same one-versus-two endpoint rule. Detail editor labels are unchanged. Verify start-only and
+finish-only date/time/date-and-time values, both endpoints, and tapping Start opens the Start editor.
+
+Single-endpoint preview validation: app/test build and five focused precision, endpoint identity,
+Day suppression, and existing two-endpoint schedule checks passed on December 6, 2026. Actual
+preview appearance and tapping into the correct editor remain manual acceptance checks.

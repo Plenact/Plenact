@@ -1138,7 +1138,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             {
                 CardScheduleBadge(
                     title: $0.title, value: CardDateKind.time.label(for: $0.date),
-                    systemImage: $0.title == "Start" ? "clock" : "checkmark.circle")
+                    systemImage: $0.title == "Start" ? "clock" : "checkmark.circle",
+                    showsContext: entries.count > 1)
             }
         }
 
@@ -1159,7 +1160,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             return [
                 CardScheduleBadge(
                     title: "Start date", value: startDateKind.label(for: startDate),
-                    systemImage: startDateKind == .time ? "clock" : "calendar")
+                    systemImage: startDateKind == .time ? "clock" : "calendar", showsContext: false)
             ]
         }
 

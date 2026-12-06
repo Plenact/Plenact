@@ -858,14 +858,18 @@ struct SingleListNoteRow: View
                     {
                         if let start = card.startDate
                         {
-                            Text("Start · " + dateText(start, kind: card.startDateKind)).font(.caption).foregroundStyle(
+                            Text((card.dueDate == nil ? "" : "Start · ")
+                                 + dateText(start, kind: card.startDateKind))
+                            .font(.caption).foregroundStyle(
                                 .secondary)
                             .modifier(CardPreviewDateEditor(card: card, isStart: true, onUpdate: onUpdateCard))
                         }
 
                         if let due = card.dueDate
                         {
-                            Text("Due · " + dateText(due, kind: card.dueDateKind)).font(.caption).foregroundStyle(
+                            Text((card.startDate == nil ? "" : "Due · ")
+                                 + dateText(due, kind: card.dueDateKind))
+                            .font(.caption).foregroundStyle(
                                 .secondary)
                             .modifier(CardPreviewDateEditor(card: card, isStart: false, onUpdate: onUpdateCard))
                         }

@@ -560,10 +560,11 @@ struct CardScheduleBadge: Equatable
     let title:       String     /* User-facing title     */
     let value:       String     /* Value being processed */
     let systemImage: String     /* System image          */
+    var showsContext = true    /* Keep title for accessibility and date-editor routing. */
 
     var label:       String     /* Resolved display label */
     {
-        title.isEmpty ? value : title + " · " + value
+        title.isEmpty || !showsContext ? value : title + " · " + value
     }
 }
 

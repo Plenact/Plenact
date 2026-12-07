@@ -158,6 +158,7 @@ Plenact/
 │   │       ├── TodayScrolling.swift              — Today header fading and deliberate section settling
 │   │       └── TodayShortcuts.swift              — Retained owner-qualified Today List shortcuts
 │   ├── Models/
+│   │   ├── CardHistory.swift                     — Reversible Card history, attribution, and revision restoration
 │   │   ├── ChecklistModels.swift                 — Stable checklist records and typed action content
 │   │   ├── ItemMetadata.swift                    — Shared item presentation and authored metadata
 │   │   ├── KanbanCard.swift                      — Canonical Card, Note, and divider records
@@ -168,7 +169,8 @@ Plenact/
 │   │   ├── BookmarkStore.swift                   — Device-local bookmark persistence
 │   │   ├── CollectionPersistence.swift           — Local personal collection storage and migration
 │   │   ├── ExampleUndoStore.swift                — Pre-example workspace restoration snapshots
-│   │   └── RecentHistory.swift                   — Owner-qualified viewed-item and search history
+│   │   ├── RecentHistory.swift                   — Owner-qualified viewed-item and search history
+│   │   └── VerifiedPreferenceWrite.swift         — Single-key verified writes and rollback for planning stores
 │   ├── SharedUI/
 │   │   ├── ContentLifecycleActions.swift         — Confirmed content archive and deletion presentation
 │   │   ├── KeyboardToolbar.swift                 — Shared native editing context and accessory controls
@@ -176,6 +178,7 @@ Plenact/
 │   │   ├── PaperSurfaces.swift                   — Shared decorative Today paper and panel surfaces
 │   │   ├── PreviewText.swift                     — Measured overflowing preview text presentation
 │   │   ├── RichTextEditor.swift                  — Rich-text serialization and native editing bridge
+│   │   ├── TextEditSaveScheduler.swift            — Checked deferred writing saves and lifecycle flushes
 │   │   ├── TransferNotices.swift                 — Transient content-transfer confirmations and guarded Undo
 │   │   └── WorkspaceHeaders.swift                — Adaptive workspace headings and manual overflow reading
 │   └── App.swift                                 — Application entry point and scene recovery
@@ -199,6 +202,7 @@ Plenact/
     ├── ContentMovementTests.swift                — Content Movement regression tests
     ├── ImportanceActivityTests.swift             — Importance Activity regression tests
     ├── LocalProfileStoreTests.swift              — Local Profile Store regression tests
+    ├── PersistenceWriteTests.swift               — Verified preference failure and rollback regressions
     ├── PlanningReviewTests.swift                 — Planning Review regression tests
     ├── PlanningReviewTests2.swift                — Planning Review regression tests2
     ├── ReviewRecoveryTests.swift                 — Review Recovery regression tests

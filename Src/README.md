@@ -1,37 +1,46 @@
-# Application Source
+# Application source
 
-This directory contains the SwiftUI application code and bundled resources for Plenact.
+Plenact is a single-target SwiftUI iOS application with a local workspace. Cards and Notes share
+canonical content models; Week, Day, Today, Library, and Activity present owner-qualified views of
+that content.
 
-## Source Map
+## Source map
 
-- [`App.swift`](App.swift): application entry point, Today/Board tab shell, and Today list selection.
-- [`Features/Boards/`](Features/Boards/README.md): Board UI, card details, domain models, persistence, and checklist migration.
-- [`Features/Profile/`](Features/Profile/README.md): local profile, Today avatar, preferences, and settings UI.
-- [`../Test/`](../Test/README.md): active unit tests for persistence compatibility and domain behavior.
-- [`Features/`](Features/README.md): focused label and attachment features.
-- `Assets.xcassets/`: app icon and accent-color assets managed by Xcode.
-- [`Preview Content/`](Preview%20Content/README.md): preview-only resources and guidance.
+- [App/](App/README.md): startup, workspace ownership, navigation, and checked mutation callbacks.
+- [Models/](Models/README.md): canonical Cards, Lists, collections, checklists, and Card history.
+- [Features/](Features/README.md): feature interfaces, policies, and their local stores.
+- [Persistence/](Persistence/README.md): local snapshots, backup/recovery, migration, and portable data.
+- [SharedUI/](SharedUI/README.md): shared editing, navigation, and presentation components.
+- [App.swift](App.swift): application entry point and scene setup.
+- [../Test/](../Test/README.md): feature, persistence, compatibility, and hosted-view regressions.
+- [../Doc/ProjectLayout.md](../Doc/ProjectLayout.md): detailed file map and source-size convention.
 
-## Architecture
+## Ownership and persistence
 
-`AppRootView` owns the shared board-list snapshot used by Today and Board. The Board remains the source of truth for cards and lists. Mutations flow through SwiftUI bindings and callbacks, and changes are encoded through `KanbanBoardPersistence`.
+`AppRootView` owns live Week, calendar, and personal-collection state. Child views receive bindings
+and checked callbacks; derived search, preview, and history surfaces must resolve the owning record
+before mutating it. Cards retain identity within their owner; a numeric Card ID alone is not a
+workspace-wide identity.
 
-The project is intentionally compact. Reuse existing models and helpers before adding a service, repository, or state-management layer. Extract responsibilities when doing so removes demonstrated complexity rather than in anticipation of future scope.
+Local stores use versioned preference keys. Attachment metadata belongs to records; media bytes
+live in private app directories. Keep checked saves, queued Board writes, recovery journals, and
+success-only media cleanup intact when extracting code. Never clear unreadable data to make a
+load succeed. Codable changes require compatibility and backup/export review.
 
-## Persistence Contract
+## Product and compatibility boundaries
 
-- Board lists and cards are encoded as JSON in `UserDefaults` under a versioned key.
-- The label library is encoded separately in `UserDefaults`.
-- Attachment metadata is stored with cards; media bytes live in the app's private Documents directory.
-- Today list choices use date-specific local preference keys.
-- The optional local profile is encoded separately under `Plenact.LocalProfile.v1`.
+A local profile is not an online account. The shared-demo API foundation is separate from normal
+local editing and is not mounted in Account & Settings. Model 1.0 migration and portable editing
+support reviewed subsets; unsupported fields or changes must fail closed. A native backup remains
+distinct from portable conversion. See the [application/data plan](../Doc/Strategy/Architecture/Application-Data-Plan.md).
 
-Do not clear stored data to fix decoding problems. Codable changes require compatibility review, migration behavior, and focused tests. Attachment cleanup must preserve every filename still referenced by a card.
+## Maintenance and verification
 
-## Product Boundary
+Prefer existing models and focused helpers over new application layers. Extract a concrete child
+view when a real rendering or lifecycle boundary is needed; moving an opaque view getter to another
+file alone does not create that boundary. Preserve the Note editor's child-view stack boundaries.
+Follow the [Swift style reference](../Doc/Style/README.md).
 
-The source currently implements local-only behavior. There are no accounts, remote services, analytics, calendar integration, or multi-device/team synchronization. Members are free-text card assignments, not user accounts.
-
-## Validation
-
-Build and test the shared `Plenact` scheme for an installed iPhone simulator after source changes. The active `PlenactTests` target currently covers checklist-item migration and round-trip behavior; expand focused coverage with each domain or persistence change.
+Build the shared `Plenact` scheme and run focused tests on the existing iPhone 15 Pro Max simulator.
+For device-specific rendering failures, also verify fresh launches on a physical iPhone. Hosted
+layout tests do not establish native gesture, picker, or hardware behavior.

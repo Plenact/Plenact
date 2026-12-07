@@ -253,59 +253,6 @@ enum KanbanBoardPersistence
 
         return defaults
     }
-
-
-    ///
-    /// @fcn        KanbanBoardPersistence.loadLists()
-    /// @brief      Load the saved board lists
-    /// @details    Decodes the locally stored JSON snapshot and returns sample data if no valid
-    ///             snapshot exists
-    ///
-    /// @return     ([KanbanList]) restored board lists or the deterministic starter board
-    ///
-    /// @pre        UserDefaults may contain data encoded by this persistence format
-    /// @post       Stored data is unchanged; callers receive a usable board list value
-    ///
-    static func loadLists() -> [KanbanList]
-    {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),        /* Encoded local Board data */
-
-        let lists = try? JSONDecoder().decode([KanbanList].self, from: data)
-        else
-        {                               /* Successfully decoded lists */
-            return SampleData.lists
-        }
-
-
-        return lists
-    }
-
-
-    ///
-    /// @fcn        KanbanBoardPersistence.saveLists(_:)
-    /// @brief      Save the current board lists
-    /// @details    Encodes the supplied list and card state as JSON and writes it to the versioned
-    ///             user-defaults key
-    ///
-    /// @param[in]  lists  Board lists and their current card state
-    ///
-    /// @return     (Void) stores the encoded board snapshot when encoding succeeds
-    ///
-    /// @pre        lists contains the current in-memory board state
-    /// @post       A valid encoded snapshot is stored locally; encoding failure leaves prior stored
-    ///             data unchanged
-    ///
-    static func saveLists(_ lists: [KanbanList])
-    {
-        guard let data = try? JSONEncoder().encode(lists)
-        else
-        {               /* Encoded Board snapshot for legacy synchronous storage */
-            return
-        }
-
-
-        UserDefaults.standard.set(data, forKey: storageKey)
-    }
 }
 
 

@@ -1,24 +1,41 @@
-This directory contains cohesive features that support the Board and card-detail experience without introducing separate application layers.
+# Features
 
-## Available Features
+Feature code compiles into the existing `Plenact` application target. Canonical records live in
+[Models](../Models/README.md); workspace ownership and routing live in [App](../App/README.md).
 
-- [`Boards/`](Boards/README.md): lists, cards, board navigation, card details, persistence, and checklist actions.
-- [`Profile/`](Profile/README.md): local identity, Today avatar, personalization, and Account & Settings.
-- [`Attachments/`](Attachments/README.md): local photo/video storage, web-link validation, pickers, previews, and attachment UI.
-- [`Labels/`](Labels/README.md): reusable categorized labels and card-label assignment.
+## Feature map
 
-## For Developers
+| Folder | Responsibility |
+| --- | --- |
+| Activity | Recent and saved content, archive inspection |
+| Appearance | Item/Board styling, Studio materials, artwork, and appearance editing |
+| Attachments | Media metadata, capture, galleries, covers, header photos, and drawings |
+| Boards | Board composition, viewport, zoom, and drag/swipe routing |
+| Calendar | Dated Week ownership, storage, and calendar navigation |
+| Capture | Inline and full Card/Note creation and creation reveal |
+| Cards | Detail editing, checklists, locations, completion, history, and previews |
+| Examples | Bundled examples, starter content, and reversible example loading |
+| Importance | Owner-qualified importance and star controls |
+| Labels | Reusable labels and assignment editing |
+| Library | Personal Lists/Boards, Coming Soon, and collection workflows |
+| Lists | Focused Day/List presentation, List metadata, and rescheduling |
+| Movement | Checked Card/List movement, copying, and destination selection |
+| Planning | Daily planning, check-ins, reviews, routines, and recovery transactions |
+| Profile | Local profile, first-run setup, preferences, and settings |
+| Search | Derived workspace search and owner-resolved result actions |
+| Sections | Day sections and section transfer |
+| Sync | Separate shared-demo API foundation and database activity feedback |
+| Today | Today composition, Focus, encouragement, shortcuts, and scroll behavior |
 
-Feature code is compiled into the single `Plenact` application target. Features currently integrate directly with `KanbanCard`, `CardDetailView`, and Board persistence.
+## Integration rules
 
-When adding a feature:
+- Keep canonical ownership and checked persistence explicit. Derived UI must not become a second
+  content store.
+- Reuse existing lifecycle, schedule, media-retention, and editing policies before adding a parallel
+  implementation.
+- Preserve Codable compatibility, archived content, and source bytes during migrations.
+- Keep local profile identity separate from remote authentication. Do not enable remote operations
+  or upload private content as part of unrelated interface work.
+- Add focused tests for changed behavior and document feature-specific data/privacy boundaries.
 
-- Keep its data ownership and persistence boundary explicit.
-- Preserve Codable compatibility for fields stored on cards.
-- Avoid external services, permissions, analytics, or dependencies without explicit product approval.
-- Add a feature README describing user behavior, model ownership, persistence, privacy consequences, and known limitations.
-- Keep private content local unless a separately designed sharing model exists.
-
-## For Customers and Product Reviewers
-
-The folders here describe implemented supporting capabilities, not separate products or synchronized services. Read each feature README for current limitations and data behavior.
+See the [detailed file map](../../Doc/ProjectLayout.md) and [application source guide](../README.md).

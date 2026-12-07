@@ -1356,7 +1356,7 @@ extension PlenactBoardDocumentTests
         let project = PersonalCollection(                               /* Project comparison fixture */
             title: "New Project Notes", kind: .board, icon: .project)           /* Project-list example */
 
-        PersonalCollectionStore.save([project, shopping], to: defaults)
+        try PersonalCollectionStore.saveChecked([project, shopping], to: defaults)
 
         XCTAssertEqual(PersonalCollectionStore.load(from: defaults), [project, shopping])
         XCTAssertEqual(defaults.data(forKey: "Plenact.Board.v1"), weekSnapshot)

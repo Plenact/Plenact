@@ -331,11 +331,11 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFreshInstallationSeedsTutorialListsAndOrderedShortcutsOnlyOnce
-    /// @brief      Verify that fresh Installation Seeds Tutorial Lists And Ordered Shortcuts Only Once
+    /// @brief      Verify empty starter Lists and ordered shortcuts are seeded only once
     /// @details    Exercises `TodayListPins.loadInitialCollections`, `seeded.map`, `seeded.allSatisfy`. Checks
     ///             `XCTAssertEqual(seeded.map(\.title), ["On the Table", "In the Queue", "Scheduled"])`;
     ///             `XCTAssertTrue(seeded.allSatisfy { $0.kind == .list && $0.lists.count == 1 &&
-    ///             $0.lists[0].allCards.count == 1 })`.
+    ///             $0.lists[0].allCards.isEmpty })`.
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -358,7 +358,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(seeded.map(\.title), ["On the Table", "In the Queue", "Scheduled"])
         XCTAssertTrue(seeded.allSatisfy
             {
-                $0.kind == .list && $0.lists.count == 1 && $0.lists[0].allCards.count == 1
+                $0.kind == .list && $0.lists.count == 1 && $0.lists[0].allCards.isEmpty
             })
 
         let pins =                                                                              /* Ordered pinned shortcuts */
@@ -372,13 +372,16 @@ extension PlenactBoardDocumentTests
 
         var cleared = seeded    /* Value after clearing choices */
 
-        cleared[0].lists[0].cards = []
+        // Starter Lists are intentionally empty; exercise retained edits with explicit user content.
+        cleared[1].lists[0].cards = [
+            cleared[1].lists[0].makeItem(id: 0, title: "My first plan")
+        ]
         cleared[1].lists[0].cards[0].isTitleChecked = true
 
-        PersonalCollectionStore.save(cleared, to: defaults)
+        try PersonalCollectionStore.saveChecked(cleared, to: defaults)
         XCTAssertEqual(TodayListPins.loadInitialCollections(from: defaults), cleared)
 
-        PersonalCollectionStore.save([], to: defaults)
+        try PersonalCollectionStore.saveChecked([], to: defaults)
         defaults.set(TodayListPins.encode([]), forKey: TodayListPins.key)
         XCTAssertTrue(TodayListPins.loadInitialCollections(from: defaults).isEmpty)
         XCTAssertTrue(TodayListPins.decode(try XCTUnwrap(defaults.data(forKey: TodayListPins.key))).isEmpty)

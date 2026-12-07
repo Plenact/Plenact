@@ -336,21 +336,9 @@ enum DailyPlanStore
         saved.updatedAt = .now
         document.plans[saved.id] = saved
 
-        let data     = try JSONEncoder().encode(document)       /* Encoded record bytes          */
-        let previous = defaults.object(forKey: key)             /* Previous value for comparison */
-
-        defaults.set(data, forKey: key)
-        guard defaults.synchronize(), defaults.data(forKey: key) == data else
+        let data = try JSONEncoder().encode(document)
+        guard VerifiedPreferenceWrite.save(data, forKey: key, to: defaults) else
         {
-            if let previous
-            {
-                defaults.set(previous, forKey: key)
-            }
-            else
-            {
-                defaults.removeObject(forKey: key)
-            }
-
             throw Failure.write
         }
 

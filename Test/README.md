@@ -8,6 +8,11 @@ contains reusable hosted-view probes. See [the current project layout](../Doc/Pr
 
 ## Current Coverage
 
+`PersistenceWriteTests.swift` injects synchronization rejection and mismatched readback in isolated
+preference suites. It verifies exact prior-value restoration, removal of rejected new keys,
+successful retry, and the unchanged write-error contract for daily, weekly, and periodic stores.
+The shared single-key helper does not replace multi-store recovery transactions.
+
 Editor banner spacing regression hosts otherwise identical Cards and Notes with None and Orange backgrounds, requires the redundant native navigation bar to stay hidden in all four cases, and verifies layout emits no record updates. Compare colored/uncolored upper action positions on a device; background selection must not add an empty bar above the controls.
 
 Appearance menu consolidation acceptance: verify Card/Note upper actions omit Mark complete/incomplete and the separate Card Cover entry. The Card checkbox must still toggle normally. Open **Appearance → Card Cover**, exercise every cover source/removal, and verify Done returns to Appearance with its unsaved icon/background draft retained. Cover changes save immediately; canceling Appearance discards only its icon/background draft. Check nested library/photo chooser presentation, import completion after closing sheets, large text, and VoiceOver. Hosted Appearance coverage includes the cover-entry callback and verifies presentation alone never invokes it.

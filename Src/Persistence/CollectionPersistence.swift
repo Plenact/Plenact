@@ -47,24 +47,6 @@ enum PersonalCollectionStore
 
 
     ///
-    /// @fcn        PersonalCollectionStore.save(_:to:)
-    /// @brief      Save personal collections when encoding succeeds
-    /// @details    Encodes the complete collection snapshot and writes it to the versioned key
-    ///
-    /// @param[in]  collections  Collections to persist
-    /// @param[in]  defaults     Defaults store to update
-    ///
-    /// @return     (Void) writes encoded data when encoding succeeds
-    ///
-    /// @post       Encoding failure leaves the stored value unchanged
-    ///
-    static func save(_ collections: [PersonalCollection], to defaults: UserDefaults = .standard)
-    {
-        try? saveChecked(collections, to: defaults)
-    }
-
-
-    ///
     /// @fcn        PersonalCollectionStore.saveChecked(_:to:)
     /// @brief      Encode and save personal collections while reporting encoding failures
     /// @details    Propagates JSON encoding errors to the caller instead of silently skipping the

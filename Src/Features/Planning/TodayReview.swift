@@ -903,21 +903,9 @@ enum WeeklyReviewStore
         saved.updatedAt = .now
         document.records[saved.id] = saved
 
-        let data = try JSONEncoder().encode(document)           /* Encoded record bytes     */
-        let old  = defaults.object(forKey: key)                 /* Previous operation state */
-
-        defaults.set(data, forKey: key)
-        guard defaults.synchronize(), defaults.data(forKey: key) == data else
+        let data = try JSONEncoder().encode(document)
+        guard VerifiedPreferenceWrite.save(data, forKey: key, to: defaults) else
         {
-            if let old
-            {
-                defaults.set(old, forKey: key)
-            }
-            else
-            {
-                defaults.removeObject(forKey: key)
-            }
-
             throw DailyPlanStore.Failure.write
         }
 

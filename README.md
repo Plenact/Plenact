@@ -12,6 +12,12 @@ The product draws on lessons from successful traumatic brain injury recovery, wi
 
 This work today has been great, thank you, Alex. Hey how many lines of .swift source code does the Plenact application now have, excluding the test file and folder contents? Please do not include whitespace, comments, lines with only brackets or function signature bars please. And how many commits do we have now in the main branch of this repository? :)
 
+..
+
+And thank you so much for your help recently, Alex, it is appreciated. Now periodically I like to review my code and ask, if there is any bloat, over-complications, duplications or cleanups that I find on review. We have been doing much lately, and this is impressive! But with all these changes, updates and improvements, can we go back and take a moment to check on all of these questions? See if there are opportunities for cleanup & standardization in our source code now for Plenact, helping keep its source strong and its filesystem layout clean and sustainable. What do you see? Please take your time for a full, detailed review of our .swift source in this Plenact iOS project for review, response and help with this prompt and its questions
+
+...
+
 Yes!! Great detail, can you help us implement this new feature? :)
 
 This is beautiful, thank you Alex!! Can you help me with a good git commit message for these updates? :)

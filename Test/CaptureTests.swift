@@ -245,7 +245,8 @@ extension PlenactBoardDocumentTests
             let title = try XCTUnwrap(controls.compactMap { $0 as? UITextView }.first
                 { String(describing: type(of: $0)).contains("VerticalTextView") })
             XCTAssertEqual(title.text, "Retained title")
-            let placeholder = presentation == .note ? "Start writing..." : "Details (optional)"
+            let placeholder = presentation == .note
+                ? "Start writing..." : "Notes or a first step (optional)"
             let editor = try XCTUnwrap(controls.compactMap { $0 as? UITextView }.first
                 { $0.accessibilityLabel == placeholder })
             XCTAssertEqual(PlanRichText.runs(PlanRichText.encode(editor.attributedText)), PlanRichText.runs(richBody))

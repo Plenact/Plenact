@@ -139,6 +139,9 @@ struct QuickNoteComposer: View
     }
 
 
+    // System appearance keeps the Card creation colors adaptive.
+    @Environment(\.colorScheme) private var composerColorScheme
+
     @Environment(\.dismiss) private var dismiss         /* Close the full-size editor */
 
     private let presentation: ItemPresentation           /* Current presentation style */
@@ -874,65 +877,168 @@ struct QuickNoteComposer: View
     }
 
 
+    /// @fcn        QuickNoteComposer.cardCanvas
+    /// @brief      Give Card creation a warm surface while respecting the system dark appearance.
+    /// @return     (Color) adaptive background for the planning form.
+    private var cardCanvas: Color
+    {
+        composerColorScheme == .dark
+            ? Color(.systemGroupedBackground) : Color(red: 0.98, green: 0.96, blue: 0.93)
+    }
+
+    /// @fcn        QuickNoteComposer.cardAccent
+    /// @brief      Keep optional planning controls calm and legible in either appearance.
+    /// @return     (Color) adaptive teal used by the Card creation interface.
+    private var cardAccent: Color
+    {
+        composerColorScheme == .dark
+            ? Color(red: 0.48, green: 0.83, blue: 0.80)
+            : Color(red: 0.13, green: 0.40, blue: 0.39)
+    }
+
+    /// @fcn        QuickNoteComposer.cardWelcome
+    /// @brief      Introduce a small planning intention without requiring more information.
+    /// @return     (some View) compact, accessible introduction above the editable draft.
+    private var cardWelcome: some View
+    {
+        HStack(alignment: .top, spacing: 14)
+        {
+            Image(systemName: "sun.horizon.fill")
+                .font(.title2)
+                .foregroundStyle(cardAccent)
+                .frame(width: 48, height: 48)
+                .background(cardAccent.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6)
+            {
+                Text("A little room to begin.")
+                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("One small step is a good place to start.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
     ///
     /// @fcn        QuickNoteComposer.newCardContent
-    /// @brief      Present the dedicated New Card form
-    /// @details    Includes title, subtitle, details, actions, attachments, dates, and destination
-    ///
-    /// @return     (some View) New Card editor content
+    /// @brief      Help the user name a next step, choose its home, and add useful context.
+    /// @details    Keeps the existing draft, creation checks, and optional capture tools together.
+    ///             Warm surfaces and a writing-first hierarchy make a title sufficient to begin.
+    /// @return     (some View) adaptive, scrollable New Card planning interface.
     ///
     private var newCardContent: some View
     {
         Form
         {
-            Section(presentation.title)
+            Section
             {
-                TextField("Title", text: $title, axis: .vertical).textInputAutocapitalization(.sentences)
-                    .focused($titleFocused)
-                .lineLimit(1 ... 6)
-                TextField("Subtitle (optional)", text: $subtitle).textInputAutocapitalization(.sentences)
-                RichTextEditor(placeholder: "Details (optional)", text: $description)
+                cardWelcome
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+                    .listRowBackground(Color.clear)
             }
 
+            Section
+            {
+                TextField("Name your plan", text: $title, axis: .vertical)
+                    .textInputAutocapitalization(.sentences)
+                    .focused($titleFocused)
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(1 ... 6)
+                    .padding(.vertical, 6)
+                    .accessibilityLabel("Card title")
+                    .accessibilityIdentifier("capture.card.title")
+                TextField("A little context (optional)", text: $subtitle)
+                    .textInputAutocapitalization(.sentences)
+                    .accessibilityLabel("Card subtitle")
+                RichTextEditor(placeholder: "Notes or a first step (optional)", text: $description)
+            }
+            header:
+            {
+                Text("Your next step")
+            }
+            footer:
+            {
+                Text("A name is enough to begin. The rest can come later.")
+            }
+
+            Section("Make room in")
+            {
+                if lists.isEmpty && personalDestinations.isEmpty
+                {
+                    Text("Create a list in Week before adding a card.")
+                        .foregroundStyle(.secondary)
+                }
+                else
+                {
+                    destinationPicker
+                        .accessibilityIdentifier("capture.destination")
+                }
+            }
+
+            Section
+            {
+                ForEach($actions)
+                {
+                    $action in
+                    TextField("One small step", text: $action.title)
+                        .textInputAutocapitalization(.sentences)
+                }
+                .onDelete
+                {
+                    actions.remove(atOffsets: $0)
+                }
+                Button(actions.isEmpty ? "Add a first step" : "Add another step",
+                    systemImage: "plus")
+                {
+                    actions.append(KanbanChecklistItem(title: ""))
+                }
+                .accessibilityIdentifier("capture.addStep")
+            }
+            header:
+            {
+                Text("Small steps, if they help")
+            }
 
             ItemIconPicker(selection: Binding(
                 get: { iconAppearance ?? ItemAppearance() },
-                set: { iconAppearance = $0 }), title: "Icon")
+                set: { iconAppearance = $0 }), title: "Make it yours")
 
-            if (template != nil || captureAction == .checklist || !actions.isEmpty) && presentation == .card
-            {
-                Section("Actions")
-                {
-                    ForEach($actions)
-                    {
-                        $action in
-                        TextField("Action", text: $action.title).textInputAutocapitalization(.sentences)
-                    }
-                    .onDelete
-                    {
-                        actions.remove(atOffsets: $0)
-                    }
-
-                    Button("Add action", systemImage: "plus")
-                    {
-                        actions.append(KanbanChecklistItem(title: ""))
-                    }
-                }
-            }
-
-
-            Section("Attachments")
+            Section
             {
                 CreationAttachmentList(draft: attachmentDraft)
-            }
-
-            Section("Location")
-            {
                 Button { showsLocations = true } label: {
-                    Label(location ?? "Add location", systemImage: "mappin.and.ellipse")
+                    Label(location ?? "Add a place", systemImage: "mappin.and.ellipse")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .accessibilityLabel(location.map { "Location: " + $0 } ?? "Add location")
                 .accessibilityIdentifier("creation.location")
+
+                if onSaveCapture != nil || selectedPersonalID != nil
+                {
+                    DisclosureGroup("Start and stop dates")
+                    {
+                        dateControls
+                    }
+                }
+            }
+            header:
+            {
+                Text("Only what helps")
+            }
+            footer:
+            {
+                Text(
+                    """
+                    Bring a photo, choose a place, or make time for it. These details are optional.
+                    """
+                )
             }
 
             if captureAction == .photo || !photos.isEmpty
@@ -942,7 +1048,6 @@ struct QuickNoteComposer: View
                     photoControls
                 }
             }
-
             if captureAction == .voice
             {
                 Section("Voice capture")
@@ -950,7 +1055,6 @@ struct QuickNoteComposer: View
                     voiceControls
                 }
             }
-
             if captureAction == .drawing || !drawings.isEmpty
             {
                 Section("Drawings")
@@ -958,32 +1062,10 @@ struct QuickNoteComposer: View
                     drawingControls
                 }
             }
-
-            if onSaveCapture != nil || selectedPersonalID != nil
-            {
-                Section("Dates")
-                {
-                    DisclosureGroup("Start and stop dates")
-                    {
-                        dateControls
-                    }
-                }
-            }
-
-
-            Section("Add to")
-            {
-                if lists.isEmpty && personalDestinations.isEmpty
-                {
-                    Text("Create a list in Week before adding a card.")
-                    .foregroundStyle(.secondary)
-                }
-                else
-                {
-                    destinationPicker
-                }
-            }
         }
+        .scrollContentBackground(.hidden)
+        .background(cardCanvas)
+        .tint(cardAccent)
     }
 
 
@@ -1060,6 +1142,8 @@ struct QuickNoteComposer: View
                 }
             }
 
+            .background(presentation == .card ? cardCanvas : Color(.systemGroupedBackground))
+            .tint(presentation == .card ? cardAccent : .accentColor)
             .navigationTitle("New \(presentation.title.lowercased())")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar

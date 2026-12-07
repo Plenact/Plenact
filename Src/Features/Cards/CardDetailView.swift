@@ -908,12 +908,12 @@ struct CardDetailView: View
     }
 
 
-    @ViewBuilder
-    var locationControl: some View              /* Location control                                      */
+    // Resolve only the active destination menu instead of a nested conditional opaque type.
+    var locationControl: AnyView              /* Location control                                      */
     {                                           /* List-location picker adapted to Card or Note movement */
         if cardMovementAccess.move != nil
         {
-            CardDestinationMenu(
+            return AnyView(CardDestinationMenu(
                 card: workingCardSnapshot,
                 onMoved:
                 {
@@ -922,23 +922,23 @@ struct CardDetailView: View
                     closeDetail()
                 }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
                 sourceListID: relocatedCard?.listID, beforeMove: flushTextEdits,
-                locationTitle: currentListTitle, usesPrimaryLocationColor: presentation == .note)
+                locationTitle: currentListTitle, usesPrimaryLocationColor: presentation == .note))
         }
         else if presentation == .note, onMoveNoteToPersonalList != nil
         {
-            personalListMenu
+            return AnyView(personalListMenu
             {
                 noteLocationLabel
             }
-            .accessibilityLabel("Move Note from \(currentListTitle)")
+            .accessibilityLabel("Move Note from \(currentListTitle)"))
         }
         else
         {
-            moveCardMenu
+            return AnyView(moveCardMenu
             {
                 noteLocationLabel
             }
-            .accessibilityLabel("Move \(displayFormat.title.lowercased()) from \(currentListTitle)")
+            .accessibilityLabel("Move \(displayFormat.title.lowercased()) from \(currentListTitle)"))
         }
     }
 
@@ -983,56 +983,7 @@ struct CardDetailView: View
     {                                                   /* Inline Note title and body editor */
         VStack(alignment: .leading, spacing: 18)
         {
-            VStack(alignment: .leading, spacing: 18)
-            {
-                HStack(alignment: .top, spacing: 8)
-                {
-                    VStack(alignment: .leading, spacing: 18)
-                    {
-                        locationControl
-                        .tint(Color.primary.opacity(0.8))
-                        .accessibilityIdentifier("note.locationPicker")
-
-                        HStack(alignment: .firstTextBaseline, spacing: 8)
-                        {
-                            ItemAppearanceMark(appearance: appearance, isCompleted: titleChecked)
-                            TextField("Note title", text: $titleText, axis: .vertical)
-                            .textInputAutocapitalization(.sentences)
-                            .completedItemTitle(titleChecked, font: .largeTitle.weight(.bold))
-                            .focused($focusedField, equals: .title)
-                            .accessibilityLabel("Note title")
-                            .onChange(of: titleText)
-                            {
-                                _, newValue in
-                                scheduleTextSave()
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    HStack(spacing: 0)
-                    {
-                        ImportantItemIndicator(
-                            cardID: recordID, ownerID: currentPersonalCollectionID ?? checklistCollectionID)
-                        recordBookmarkButton
-                        recordActionsMenu
-                    }
-                }
-
-
-                if let createdAt = card.createdAt
-                {                                               /* Original Note creation timestamp displayed below its body */
-                    NoteCreationDateLabel(createdAt: createdAt)
-                    .accessibilityIdentifier("note.creationDate")
-                }
-            }
-            .padding(.horizontal, appearance?.background == nil ? 0 : 20)
-            .padding(.vertical, appearance?.background == nil ? 0 : 12)
-            .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
-            .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
-                headerPhotoPreview = photo
-            })
-            .padding(.horizontal, appearance?.background == nil ? 0 : -20)
+            NoteEditorComponent { noteEditorHeader }
 
             if reactions?.isEmpty == false
             {
@@ -1040,17 +991,7 @@ struct CardDetailView: View
             }
 
 
-            RichTextEditor(
-                placeholder: "Start writing...", text: descriptionEditingBinding,
-                focus: richTextFocusBinding(for: .description), minimumHeight: noteBodyMinimumHeight,
-                onPasteImages: isEditingLocked ? nil : pasteInlineNoteImages,
-                onCommitEdit: { _ = flushTextEdits() }
-            )
-            .accessibilityLabel("Note body")
-            .onChange(of: descriptionText)
-            {
-                scheduleTextSave()
-            }
+            NoteEditorComponent { noteEditorBody }
 
 
             if let cover = workingCardSnapshot.coverAttachment
@@ -1069,6 +1010,111 @@ struct CardDetailView: View
         .frame(maxWidth: .infinity, alignment: .leading)
         .id("plenact.noteEditor")
         .accessibilityIdentifier("plenact.noteEditor")
+    }
+
+
+    /// Present the Note title, location, actions, and header artwork.
+    /// Bound generic metadata depth before the enclosing editor resolves its view type on device.
+    private var noteEditorHeader: AnyView
+    {
+        AnyView(
+            VStack(alignment: .leading, spacing: 18)
+            {
+                HStack(alignment: .top, spacing: 8)
+                {
+                    NoteEditorComponent { noteTitleAndLocation }
+                    NoteEditorComponent { noteHeaderActions }
+                }
+
+
+                if let createdAt = card.createdAt
+                {                                               /* Original Note creation timestamp displayed below its body */
+                    NoteCreationDateLabel(createdAt: createdAt)
+                    .accessibilityIdentifier("note.creationDate")
+                }
+            }
+            .padding(.horizontal, appearance?.background == nil ? 0 : 20)
+            .padding(.vertical, appearance?.background == nil ? 0 : 12)
+            .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
+            .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
+                headerPhotoPreview = photo
+            })
+            .padding(.horizontal, appearance?.background == nil ? 0 : -20)
+        )
+    }
+
+
+
+    /// Compose the Note location and title behind a concrete type boundary.
+    private var noteTitleAndLocation: AnyView
+    {
+        AnyView(
+            VStack(alignment: .leading, spacing: 18)
+            {
+                AnyView(locationControl)
+                .tint(Color.primary.opacity(0.8))
+                .accessibilityIdentifier("note.locationPicker")
+
+                NoteEditorComponent { noteTitleInput }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        )
+    }
+
+
+    /// Preserve Note title focus and autosave without nesting its type in the header.
+    private var noteTitleInput: AnyView
+    {
+        AnyView(
+            HStack(alignment: .firstTextBaseline, spacing: 8)
+            {
+                ItemAppearanceMark(appearance: appearance, isCompleted: titleChecked)
+                TextField("Note title", text: $titleText, axis: .vertical)
+                .textInputAutocapitalization(.sentences)
+                .completedItemTitle(titleChecked, font: .largeTitle.weight(.bold))
+                .focused($focusedField, equals: .title)
+                .accessibilityLabel("Note title")
+                .onChange(of: titleText)
+                {
+                    _, newValue in
+                    scheduleTextSave()
+                }
+            }
+        )
+    }
+
+
+    /// Isolate Note header actions from title and artwork type resolution.
+    private var noteHeaderActions: AnyView
+    {
+        AnyView(
+            HStack(spacing: 0)
+            {
+                ImportantItemIndicator(
+                    cardID: recordID, ownerID: currentPersonalCollectionID ?? checklistCollectionID)
+                recordBookmarkButton
+                AnyView(recordActionsMenu)
+            }
+        )
+    }
+
+    /// Keep the rich text editor and its save callbacks in a bounded view type.
+    /// Erase the component type before composing the enclosing Note editor.
+    private var noteEditorBody: AnyView
+    {
+        AnyView(
+            RichTextEditor(
+                placeholder: "Start writing...", text: descriptionEditingBinding,
+                focus: richTextFocusBinding(for: .description), minimumHeight: noteBodyMinimumHeight,
+                onPasteImages: isEditingLocked ? nil : pasteInlineNoteImages,
+                onCommitEdit: { _ = flushTextEdits() }
+            )
+            .accessibilityLabel("Note body")
+            .onChange(of: descriptionText)
+            {
+                scheduleTextSave()
+            }
+        )
     }
 
 
@@ -1549,7 +1595,7 @@ struct CardDetailView: View
                 if presentation == .note
                 {
                     // Keep the Note editor’s generic type out of the Card layout.
-                    AnyView(noteEditor)
+                    AnyView(NoteEditorComponent { AnyView(noteEditor) })
                 }
 
 
@@ -2380,5 +2426,20 @@ struct CardDetailView: View
                 }
             }
         }
+    }
+}
+
+
+/// Render each Note component in its own SwiftUI body evaluation.
+/// A concrete child releases the parent's construction stack before resolving child metadata.
+/// Wrapping an eagerly evaluated getter in AnyView alone does not provide that stack boundary.
+private struct NoteEditorComponent: View
+{
+    let content: () -> AnyView
+
+    /// Build the component after SwiftUI has mounted its parent.
+    var body: some View
+    {
+        content()
     }
 }

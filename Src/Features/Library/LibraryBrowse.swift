@@ -356,7 +356,7 @@ struct LibraryPlateTile: View
 {
     let item:                                                LibraryPlateItem           /* Item under consideration */
     @ScaledMetric(relativeTo: .body) private var tileWidth:  CGFloat = 132              /* Tile width               */
-    @ScaledMetric(relativeTo: .body) private var tileHeight: CGFloat = 110              /* Tile height              */
+    @ScaledMetric(relativeTo: .body) private var tileHeight: CGFloat = 165              /* Tile height              */
 
     var body: some View         /* Library Plate layout */
     {

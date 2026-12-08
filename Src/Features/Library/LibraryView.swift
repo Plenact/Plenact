@@ -95,7 +95,7 @@ struct BoardListsView: View
         false
     @State var browseFilter:                                      LibraryBrowseFilter             = .all        /* Initial scope may be supplied by Library navigation */
     @ScaledMetric(relativeTo: .body) private var plateTileHeight: CGFloat                         =             /* Plate tile height                                   */
-        110
+        165
     private let collectionRowInset: CGFloat = 16                                                                /* Row inset inside the grouped List                   */
     @State var searchText                                                                         =
         ""

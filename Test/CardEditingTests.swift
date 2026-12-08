@@ -3208,3 +3208,65 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(CompletedCardSectionPolicy.isEnabled(in: defaults))
     }
 }
+
+
+/// @section Purpose
+///     Exercise detail construction after completion and reopening, including retained reflections.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn testCustomCardDetailReopensAfterRepeatedCompletionCycles
+    /// @brief Mount Card/Note detail and reflection views after checked/unchecked round trips.
+    /// @throws Synthetic card serialization or native scene discovery fails.
+    @MainActor
+    func testCustomCardDetailReopensAfterRepeatedCompletionCycles() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for presentation in [ItemPresentation.card, .note]
+        {
+            var card = KanbanCard(id: 987, word: "My custom Card", listTitle: "Monday",
+                checklists: [KanbanChecklist(title: "My steps", items: [
+                    KanbanChecklistItem(title: "One small step")])],
+                descriptionOverride: "My own description", subtitleOverride: "A personal plan",
+                presentation: presentation)
+            for cycle in 0..<3
+            {
+                card.isTitleChecked = true
+                if cycle > 0
+                {
+                    XCTAssertTrue(card.setCompletionReflection(eventID: card.currentCompletion?.id,
+                        rating: 4, text: "It went well"))
+                }
+                card.isTitleChecked = false
+                card = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+                XCTAssertFalse(card.isTitleChecked)
+                XCTAssertNil(card.currentCompletion)
+                XCTAssertEqual(card.completionActivity.count, (cycle + 1) * 2)
+                XCTAssertEqual(Set(card.completionActivity.map(\.id)).count, (cycle + 1) * 2)
+                let detail = UIHostingController(rootView: CardDetailView(card: card,
+                    onTitleToggle: { _ in }, onSaveChecked: { _ in true }))
+                window.rootViewController = detail
+                window.makeKeyAndVisible()
+                try await Task.sleep(for: .milliseconds(200))
+                detail.view.layoutIfNeeded()
+                XCTAssertGreaterThan(detail.view.bounds.height, 0)
+                let reflection = UIHostingController(rootView:
+                    CompletionReflectionSheet(card: card, onSave: { _, _, _ in true }))
+                window.rootViewController = reflection
+                try await Task.sleep(for: .milliseconds(100))
+                reflection.view.layoutIfNeeded()
+                XCTAssertGreaterThan(reflection.view.bounds.height, 0)
+                window.rootViewController = nil
+            }
+        }
+    }
+}

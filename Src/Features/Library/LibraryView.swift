@@ -1383,7 +1383,7 @@ struct BoardListsView: View
         let previousToken = plateItemUndo.deletions.last?.token
         plateItemUndo.delete(item.card, from: list, bookmarks: owner.savedCardIDs,
             reduceMotion: reduceMotion, cleanMedia: planningAccess?.cleanDeletedMedia,
-            save: { _ in savePlateOwner(next) })
+            ownerID: owner.id, save: { _ in savePlateOwner(next) })
         if let token = plateItemUndo.deletions.last?.token, token != previousToken
         {
             plateUndoOwners[token] = owner.id

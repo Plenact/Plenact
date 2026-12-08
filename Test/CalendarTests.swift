@@ -2452,3 +2452,98 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(card.scheduleBadges(on: nil).isEmpty)
     }
 }
+
+
+/// @section Purpose
+///     Protect selective recent-deletion recovery from ordering and checked-save regressions.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn testSelectiveDeletionUndoPreservesOrderAndPendingItems
+    /// @brief Restore C and D individually, preserving other deletions, bookmarks, and later edits.
+    /// @throws A retained deletion or restoration fixture cannot be resolved.
+    @MainActor
+    func testSelectiveDeletionUndoPreservesOrderAndPendingItems() throws
+    {
+        for (deletionOrder, order) in [
+            ([0, 1, 2, 3, 4], [2, 3]), ([0, 1, 2, 3, 4], [3, 2]),
+            ([0, 1, 2, 3, 4], [4, 2, 0, 3, 1]), ([1, 3, 4, 0, 2], [3, 4, 1, 0, 2])
+        ]
+        {
+            var list = KanbanList(id: 7, title: "Today", cards: (0..<5).map {
+                KanbanCard(id: $0, word: ["A", "B", "C", "D", "E"][$0], listTitle: "Today",
+                    presentation: $0 == 2 ? .note : .card)
+            })
+            var bookmarks: Set<Int> = [2, 4]
+            var history = ListSwipeUndo()
+            defer { history.expire() }
+            for id in deletionOrder
+            {
+                let card = try XCTUnwrap(list.cards.first { $0.id == id })
+                history.delete(card, from: list, bookmarks: bookmarks, reduceMotion: true,
+                    cleanMedia: nil, save: { removed in
+                        list.cards.removeAll { $0.id == removed }
+                        bookmarks.remove(removed)
+                        return true
+                    })
+            }
+            XCTAssertTrue(list.cards.isEmpty)
+            let c = try XCTUnwrap(history.deletions.first { $0.card.id == 2 })
+            history.undo(c, restore: { _ in false })
+            XCTAssertEqual(history.deletions.count, 5, "A rejected restore must remain available")
+            var restoredIDs: Set<Int> = []
+            for id in order
+            {
+                let deletion = try XCTUnwrap(history.deletions.first { $0.card.id == id })
+                history.undo(deletion)
+                {
+                    record in
+                    guard let restored = record.restoring(in: [list], bookmarks: bookmarks)
+                    else { return false }
+                    list = restored.0[0]
+                    bookmarks = restored.1
+                    return true
+                }
+                restoredIDs.insert(id)
+                XCTAssertEqual(list.cards.map(\.id), restoredIDs.sorted())
+                XCTAssertEqual(history.deletions.count, 5 - restoredIDs.count)
+                XCTAssertEqual(bookmarks, restoredIDs.intersection([2, 4]))
+            }
+            let count = history.deletions.count
+            history.undo(c, restore: { _ in
+                XCTFail("Stale selection must not restore twice")
+                return true
+            })
+            XCTAssertEqual(history.deletions.count, count)
+            XCTAssertEqual(list.cards.first { $0.id == 2 }?.presentation, .note)
+        }
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// @fcn testSelectiveDeletionUndoSeparatesOwnersWithMatchingListIDs
+    /// @brief Neighbor reconstruction must not borrow Cards from another Coming Soon owner.
+    /// @throws A retained deletion cannot be found.
+    @MainActor
+    func testSelectiveDeletionUndoSeparatesOwnersWithMatchingListIDs() throws
+    {
+        var history = ListSwipeUndo()
+        defer { history.expire() }
+        let firstOwner = UUID()
+        let secondOwner = UUID()
+        let first = KanbanList(id: 0, title: "First", cards: [
+            KanbanCard(id: 41, word: "Different owner", listTitle: "First")])
+        history.delete(first.cards[0], from: first, bookmarks: [], reduceMotion: true,
+            cleanMedia: nil, ownerID: firstOwner, save: { _ in true })
+        let second = KanbanList(id: 0, title: "Second", cards: [
+            KanbanCard(id: 42, word: "Restore here", listTitle: "Second")])
+        history.delete(second.cards[0], from: second, bookmarks: [], reduceMotion: true,
+            cleanMedia: nil, ownerID: secondOwner, save: { _ in true })
+        let deletion = try XCTUnwrap(history.deletions.last)
+        XCTAssertEqual(deletion.ownerID, secondOwner)
+        XCTAssertTrue(deletion.precedingIDs.isEmpty)
+        XCTAssertTrue(deletion.followingIDs.isEmpty)
+        XCTAssertEqual(history.deletions.count, 2)
+    }
+}

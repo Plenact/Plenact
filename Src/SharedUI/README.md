@@ -7,6 +7,10 @@ retain mutation and persistence responsibility.
 - `RichTextEditor.swift`: native rich-text editing and inline image representation.
 - `KeyboardToolbar.swift`: editing context and toolbar visibility.
 - `ContentLifecycleActions.swift`: archive/delete presentation and retained swipe Undo.
+  The deletion banner's history button opens a newest-first list with individual Restore actions.
+  Its five-second timeout pauses while the list is open and restarts when dismissed. Restoring
+  removes only the accepted entry, retains failed entries and remaining media protection, and uses
+  owner-scoped original neighbors to recover positions when deletions are restored out of order.
 - `NavigationShortcuts.swift`: lower-corner navigation and native navigation helpers.
 - `WorkspaceHeaders.swift`: adaptive headings and creation-title focus.
 - `TransferNotices.swift`: transfer confirmations and guarded Undo.

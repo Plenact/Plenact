@@ -160,6 +160,9 @@ struct ListSwipeUndo
         let wasBookmarked: Bool
         let media: Set<String>
         let cleanMedia: ((Set<String>) -> Void)?
+        var ownerID: UUID? = nil
+        var precedingIDs: [Int] = []
+        var followingIDs: [Int] = []
 
         /// @fcn        ListSwipeUndo.Deletion.restoring(in:bookmarks:)
         /// @brief      Merge a deleted item into its original List without overwriting later edits
@@ -182,8 +185,12 @@ struct ListSwipeUndo
             }
 
             let cards = snapshot[listIndex].cards
-            let next = cards.firstIndex { $0.id == self.nextID }
-            let previous = cards.firstIndex { $0.id == self.previousID }
+            let next = (followingIDs + [nextID].compactMap { $0 }).lazy.compactMap { id in
+                cards.firstIndex { $0.id == id }
+            }.first
+            let previous = (precedingIDs + [previousID].compactMap { $0 }).lazy.compactMap { id in
+                cards.firstIndex { $0.id == id }
+            }.first
             let index = next ?? previous.map { $0 + 1 } ?? min(self.index, cards.count)
             var card = self.card
             card.listTitle = snapshot[listIndex].title
@@ -208,25 +215,38 @@ struct ListSwipeUndo
     /// @param[in]  bookmarks  Current saved item identities
     /// @param[in]  reduceMotion  Whether animations should be reduced
     /// @param[in]  cleanMedia  Cleanup callback for released attachment filenames
+    /// @param[in]  ownerID Owner scope when a surface deletes from multiple collections.
     /// @param[in]  save  Callback that saves deletion and reports acceptance
     ///
     /// @return     (Void) no return value
     ///
     mutating func delete(_ card: KanbanCard, from list: KanbanList, bookmarks: Set<Int>,
-                         reduceMotion: Bool, cleanMedia: ((Set<String>) -> Void)?, save: (Int) -> Bool)
+                         reduceMotion: Bool, cleanMedia: ((Set<String>) -> Void)?,
+                         ownerID: UUID? = nil, save: (Int) -> Bool)
     {
         let cards = list.cards
         guard let index = cards.firstIndex(where: { $0.id == card.id && $0.createdAt == card.createdAt })
         else { return }
 
         let current = cards[index]
+        // Rebuild the sequence before pending deletions to retain neighbors for selective Undo.
+        var original = list
+        for pending in deletions.reversed()
+            where pending.listID == list.id && pending.ownerID == ownerID
+        {
+            if let restored = pending.restoring(in: [original], bookmarks: [])
+            { original = restored.0[0] }
+        }
+        let originalIndex = original.cards.firstIndex { $0.id == current.id } ?? index
         let deletion = Deletion(
             card: current, listID: list.id, index: index,
             previousID: index > 0 ? cards[index - 1].id : nil,
             nextID: index + 1 < cards.count ? cards[index + 1].id : nil,
             wasBookmarked: bookmarks.contains(card.id),
             media: Set((current.attachments ?? []).flatMap(\.storedFileNames)),
-            cleanMedia: cleanMedia
+            cleanMedia: cleanMedia, ownerID: ownerID,
+            precedingIDs: original.cards.prefix(originalIndex).reversed().map(\.id),
+            followingIDs: original.cards.dropFirst(originalIndex + 1).map(\.id)
         )
 
         CardAttachmentStore.retainForUndo(deletion.media, token: deletion.token)
@@ -259,7 +279,7 @@ struct ListSwipeUndo
     @MainActor
     mutating func undo(_ deletion: Deletion, restore: (Deletion) -> Bool)
     {
-        guard deletions.last?.token == deletion.token else { return }
+        guard deletions.contains(where: { $0.token == deletion.token }) else { return }
         guard restore(deletion) else
         {
             DatabaseActivity.shared.report(
@@ -270,7 +290,7 @@ struct ListSwipeUndo
 
         withAnimation(.easeOut(duration: 0.2))
         {
-            _ = deletions.popLast()
+            deletions.removeAll { $0.token == deletion.token }
         }
         CardAttachmentStore.releaseUndoMedia(token: deletion.token)
     }
@@ -304,6 +324,7 @@ struct ListSwipeUndo
 struct ListSwipeUndoBanner: ViewModifier
 {
     @Binding var history: ListSwipeUndo
+    @State private var showsHistory = false
     let accessibilityID: String
     var clearsWorkspaceToolbar = false
     let restore: (ListSwipeUndo.Deletion) -> Bool
@@ -339,15 +360,83 @@ struct ListSwipeUndoBanner: ViewModifier
                     swipeDeletionNotice
                 }
             }
-            .task(id: history.deletions.last?.token)
+            .sheet(isPresented: $showsHistory)
             {
-                guard let token = history.deletions.last?.token else { return }
+                deletionHistory
+            }
+            .onChange(of: history.deletions.isEmpty)
+            {
+                _, empty in
+                if empty { showsHistory = false }
+            }
+            .task(id: showsHistory ? nil : history.deletions.last?.token)
+            {
+                guard !showsHistory, let token = history.deletions.last?.token else { return }
                 do { try await Task.sleep(for: .seconds(5)) }
                 catch { return }
 
-                guard !Task.isCancelled, history.deletions.last?.token == token else { return }
+                guard !Task.isCancelled, !showsHistory,
+                      history.deletions.last?.token == token else { return }
                 history.expire()
             }
+    }
+
+    /// @fcn ListSwipeUndoBanner.deletionHistory
+    /// @brief Restore individual recent deletions without consuming the other pending records.
+    private var deletionHistory: some View
+    {
+        NavigationStack
+        {
+            List
+            {
+                Section
+                {
+                    ForEach(history.deletions.reversed(), id: \.token)
+                    {
+                        deletion in
+                        Button
+                        {
+                            history.undo(deletion, restore: restore)
+                        }
+                        label:
+                        {
+                            HStack(spacing: 12)
+                            {
+                                VStack(alignment: .leading, spacing: 4)
+                                {
+                                    Text(deletion.card.word.isEmpty
+                                        ? "Untitled" : deletion.card.word)
+                                        .foregroundStyle(.primary)
+                                    Text(deletion.card.presentation.title + " · "
+                                        + deletion.card.listTitle)
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Label("Restore", systemImage: "arrow.uturn.backward")
+                                    .font(.subheadline)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .accessibilityIdentifier(
+                            accessibilityID + ".restore." + deletion.token.uuidString)
+                    }
+                }
+                footer:
+                {
+                    Text("Restore any item to its original List. Other items stay deleted.")
+                }
+            }
+            .navigationTitle("Recently deleted")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar
+            {
+                ToolbarItem(placement: .confirmationAction)
+                {
+                    Button("Done") { showsHistory = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     @ViewBuilder
@@ -360,6 +449,13 @@ struct ListSwipeUndoBanner: ViewModifier
                 Text("\(deletion.card.presentation.title) deleted")
                     .font(.subheadline.weight(.medium))
                 Spacer(minLength: 8)
+                Button("Recent deletions", systemImage: "clock.arrow.circlepath")
+                {
+                    showsHistory = true
+                }
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier(accessibilityID + ".history")
                 Button("Undo")
                 {
                     history.undo(deletion, restore: restore)

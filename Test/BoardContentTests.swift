@@ -2069,3 +2069,61 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+
+/// @section Purpose
+///     Keep shortcut creation tied to its owner even when multiple Lists share a numeric identity.
+extension PlenactBoardDocumentTests
+{
+    /// @fcn testTodayShortcutCreationKeepsOwnerAndChecksSave
+    /// @brief Create Cards in each personal shortcut without changing another owner or losing content.
+    /// @throws A fixture destination cannot be resolved.
+    func testTodayShortcutCreationKeepsOwnerAndChecksSave() throws
+    {
+        let owners = ["On the Table", "In the Queue", "Scheduled"].map {
+            PersonalCollection(title: $0, kind: .list)
+        }
+        var library = owners
+        var acceptsSave = false
+        var attempts = 0
+        let document = PlanningCalendarDocument(currentWeekKey: "2026-12-07",
+            firstWeekday: 2, weeks: [])
+        for owner in owners
+        {
+            let list = try XCTUnwrap(owner.lists.first)
+            let request = TodayShortcutCreation(reference:
+                WorkspaceListReference(ownerID: owner.id, listID: list.id), presentation: .card)
+            let capture = QuickCaptureSubmission(listID: list.id, title: "My next step",
+                body: "Keep this context", subtitle: "A small beginning", presentation: .card,
+                actions: nil, attachments: [], schedule: nil)
+            var access = PlanningCalendarAccess(document: document, library: library,
+                saveWeek: { _ in XCTFail("Personal creation must not save a Week"); return false },
+                openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
+                saveLibrary: { updated in
+                    attempts += 1
+                    guard acceptsSave,
+                          let index = library.firstIndex(where: { $0.id == updated.id })
+                    else { return false }
+                    library[index] = updated
+                    return true
+                })
+            acceptsSave = false
+            let before = library
+            XCTAssertFalse(request.save(capture, access: access))
+            XCTAssertEqual(library, before)
+            acceptsSave = true
+            XCTAssertTrue(request.save(capture, access: access))
+            let saved = try XCTUnwrap(library.first { $0.id == owner.id }?.lists.first?.cards.last)
+            XCTAssertEqual(saved.word, capture.title)
+            XCTAssertEqual(saved.presentation, .card)
+            XCTAssertEqual(saved.subtitleOverride, capture.subtitle)
+            XCTAssertEqual(saved.descriptionOverride, capture.body)
+            XCTAssertEqual(library.filter { $0.id != owner.id }, before.filter { $0.id != owner.id })
+            access.library = library
+            let stale = TodayShortcutCreation(reference:
+                WorkspaceListReference(ownerID: UUID(), listID: list.id), presentation: .card)
+            XCTAssertFalse(stale.save(capture, access: access))
+        }
+        XCTAssertEqual(attempts, 6)
+    }
+}

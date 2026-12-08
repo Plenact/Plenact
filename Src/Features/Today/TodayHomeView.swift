@@ -163,6 +163,8 @@ struct TodayHomeView: View
         false
     @AppStorage(TodayListPins.key) private var listPinData = Data()     /* List pin data              */
     @State private var shortcutSourceImage: UIImage?
+    @State private var shortcutCardCreation: TodayShortcutCreation?
+    @State private var shortcutNoteCreation: TodayShortcutCreation?
     @State private var openedShortcut: WorkspaceListReference?          /* Opened shortcut            */
 
     @State private var quickCaptureTitle                 = ""           /* Draft title for inline card capture       */
@@ -609,6 +611,12 @@ struct TodayHomeView: View
                 {
                     openedShortcut = reference
                 }
+            }, onCreate:
+            {
+                reference, presentation in
+                let request = TodayShortcutCreation(reference: reference, presentation: presentation)
+                if presentation == .note { shortcutNoteCreation = request }
+                else { shortcutCardCreation = request }
             })
             .offset(y: -5)
     }
@@ -1290,6 +1298,15 @@ struct TodayHomeView: View
                     }
                 }
                 .allowsHitTesting(shortcutSourceImage == nil)
+            }
+            .sheet(item: $shortcutCardCreation)
+            {
+                TodayShortcutComposer(request: $0)
+            }
+            .fullScreenCover(item: $shortcutNoteCreation)
+            {
+                TodayShortcutComposer(request: $0)
+                    .environment(\.workspaceBottomBarHeight, 0)
             }
             .sheet(item: $reviewRoute)
             {

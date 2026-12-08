@@ -300,6 +300,8 @@ struct TodayShortcutGrid: View
     let pinned:                 [WorkspaceListDestination]              /* Ordered shortcut selection    */
     let onOpen:                 (WorkspaceListReference) -> Void        /* Open the selected destination */
 
+    var onCreate: (WorkspaceListReference, ItemPresentation) -> Void = { _, _ in }
+
     private var usesLargeIcons: Bool    /* Uses large icons */
     {
         pinned.count <= 3
@@ -344,7 +346,19 @@ struct TodayShortcutGrid: View
                     .padding(.vertical, 12).padding(.horizontal, 4)
                     .frame(maxWidth: .infinity, minHeight: usesLargeIcons ? 150 : 130, alignment: .top)
                 } .buttonStyle(.plain)
-                .accessibilityHint("Opens " + destination.owner.title + ", " + destination.list.title)
+                .contextMenu
+                {
+                    Button("New Note", systemImage: "note.text")
+                    {
+                        onCreate(destination.reference, .note)
+                    }
+                    Button("New Card", systemImage: "rectangle")
+                    {
+                        onCreate(destination.reference, .card)
+                    }
+                }
+                .accessibilityHint("Opens " + destination.owner.title + ", " + destination.list.title
+                    + ". Touch and hold to create a Note or Card.")
             }
         }
     }
@@ -443,6 +457,77 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
                     self.onFinished?()
                 }
             }
+        }
+    }
+}
+
+
+/// @section Purpose
+///     Keep a shortcut's owner-qualified destination and requested editor together.
+struct TodayShortcutCreation: Identifiable
+{
+    let id = UUID()
+    let reference: WorkspaceListReference
+    let presentation: ItemPresentation
+
+    /// @fcn TodayShortcutCreation.save
+    /// @brief Resolve the live destination and publish the entire capture through its checked owner.
+    /// @return True only when the current owner accepts the new items.
+    func save(_ capture: QuickCaptureSubmission, access: PlanningCalendarAccess) -> Bool
+    {
+        let week = access.document.weeks.first { $0.id == reference.ownerID }
+        guard var owner = week?.collection ?? access.library.first(where: {
+            $0.id == reference.ownerID && $0.isActive
+        }), let index = owner.lists.firstIndex(where: {
+            $0.id == reference.listID && !$0.isArchived
+        }), capture.listID == reference.listID else { return false }
+        let maximum = owner.lists.flatMap { $0.allCards.map(\.id) }.max() ?? -1
+        guard maximum < Int.max else { return false }
+        let nextID = maximum + 1
+        guard let items = ListItemCreation.items(capture, in: owner.lists[index],
+            startingAt: nextID, calendar: access.document.calendar) else { return false }
+        owner.lists[index].cards.append(contentsOf: items)
+        if let first = items.first { DaySections.reveal(first.id, in: &owner.lists[index].cards) }
+        if var week
+        {
+            week.collection = owner
+            return access.saveWeek(week)
+        }
+        return access.saveLibrary(owner)
+    }
+}
+
+/// @section Purpose
+///     Reuse the existing Card composer and automatic Note editor for a pinned List.
+struct TodayShortcutComposer: View
+{
+    let request: TodayShortcutCreation
+    @Environment(\.planningCalendarAccess) private var access
+
+    /// @fcn TodayShortcutComposer.body
+    /// @brief Present only the selected active List and keep its checked creation routing.
+    var body: some View
+    {
+        if let access,
+           let owner = WorkspaceBrowseIndex.owners(document: access.document,
+               library: access.library).first(where: { $0.id == request.reference.ownerID }),
+           let list = owner.lists.first(where: {
+               $0.id == request.reference.listID && !$0.isArchived
+           })
+        {
+            QuickNoteComposer(
+                lists: .constant([list]), initialListID: list.id,
+                automaticNoteOwnerID: owner.id, includesSchedulingLists: false,
+                initialPresentation: request.presentation,
+                creationCalendar: access.document.calendar,
+                onSaveCapture: { request.save($0, access: access) }
+            ) { _, _, _, _, _, _ in }
+            .databaseActivityOverlay()
+        }
+        else
+        {
+            ContentUnavailableView("List unavailable", systemImage: "tray",
+                description: Text("This List was archived or removed."))
         }
     }
 }

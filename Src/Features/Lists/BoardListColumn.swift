@@ -170,6 +170,8 @@ struct KanbanListView: View
     }
 
 
+    /// Explicit footer-menu format; nil preserves the List's normal creation default.
+    @State private var newItemPresentation: ItemPresentation?
     /// Opens card creation after the active list-actions sheet has dismissed
     @State private var opensNewCardAfterDismissal = false       /* Deferred creation request after another sheet closes */
     @State private var isWatching                 = false       /* Indicates whether the user is watching the list      */
@@ -871,9 +873,16 @@ struct KanbanListView: View
                 onCreate: onAddCard,
                 onOpenComposer:
                 {
+                    newItemPresentation = nil
                     activeSheet = .newCard
                 },
-                keepsFocusAfterSubmit: false
+                keepsFocusAfterSubmit: false,
+                onChoosePresentation:
+                {
+                    presentation in
+                    newItemPresentation = presentation
+                    activeSheet = .newCard
+                }
             )
             .background
             {
@@ -1068,6 +1077,7 @@ struct KanbanListView: View
                 }
 
                 opensNewCardAfterDismissal = false
+                newItemPresentation = nil
                 activeSheet = .newCard
             }
         )
@@ -1117,6 +1127,7 @@ struct KanbanListView: View
                 ListItemComposer(
                     list: list, draftKey: ListCreationDraft.key(collectionID: draftCollectionID, listID: list.id),
                     initialTitle: inlineCaptureDraft.title,
+                    initialPresentation: newItemPresentation,
                     onCreate:
                     {
                         capture in

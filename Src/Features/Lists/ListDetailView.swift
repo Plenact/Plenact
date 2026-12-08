@@ -513,7 +513,7 @@ struct TodayListDetailView: View
             },
             docksAddButton: representedDate != nil,
             keepsFocusAfterSubmit: representedDate == nil,
-            onChoosePresentation: representedDate == nil ? nil :
+            onChoosePresentation:
             {
                 presentation in
                 newItemPresentation = presentation

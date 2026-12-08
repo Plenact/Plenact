@@ -391,16 +391,26 @@ extension PlanSettingsTests
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
         defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
-        for step in [FirstRunSetup.Step.welcome, .profile, .preferences, .startingPoint]
+        var applied = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: true)
+        applied.appliedTemplateName = "My week"
+        var saved = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: true)
+        saved.savedTemplateName = "My routine"
+        let steps = [FirstRunSetup.Step.welcome, .profile, .preferences, .startingPoint].map {
+            FirstRunSetup.Progress(step: $0, freshWorkspace: true)
+        }
+        let fixtures = (steps + [applied, saved]).map { ($0, DynamicTypeSize.large) }
+            + [(applied, .accessibility3)]
+        for (index, fixture) in fixtures.enumerated()
         {
+            let (progress, typeSize) = fixture
             let view = FirstRunSetupView(
-                progress: FirstRunSetup.Progress(step: step, freshWorkspace: true), profile: nil,
+                progress: progress, profile: nil,
                 lists: [], onProgress: { _ in XCTFail("Rendering must not advance setup"); return false },
                 onSaveProfile: { _ in XCTFail("Rendering must not save a profile") },
                 onPreferences: { _, _ in XCTFail("Rendering must not save preferences"); return false },
                 onFinish: { XCTFail("Rendering must not finish setup"); return false }, defaults: defaults)
             window.rootViewController = nil
-            let host = UIHostingController(rootView: view.environment(\.dynamicTypeSize, .large))
+            let host = UIHostingController(rootView: view.environment(\.dynamicTypeSize, typeSize))
             window.rootViewController = host
             window.makeKeyAndVisible()
             try await Task.sleep(for: .milliseconds(850))
@@ -411,7 +421,7 @@ extension PlanSettingsTests
                 host.view.layer.render(in: $0.cgContext)
             }
             let attachment = XCTAttachment(image: image)
-            attachment.name = "First run - \(step)"
+            attachment.name = "First run - \(index) - \(progress.step)"
             attachment.lifetime = .keepAlways
             add(attachment)
         }

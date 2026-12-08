@@ -36,6 +36,14 @@ struct FirstRunSetupView: View
     @State private var message: String?
     @State private var showsTemplates = false
     @State private var showsExamples = false
+    @State private var showsStartingPointOptions = false
+
+    /// @brief Distinguish the ready handoff from choosing an initial starting point.
+    private var startingPointIsReady: Bool
+    {
+        progress.step == .startingPoint
+            && (progress.appliedTemplateName != nil || progress.savedTemplateName != nil)
+    }
 
     /// @fcn FirstRunSetupView.advance
     /// @brief Persist the requested setup step before changing the visible page.
@@ -101,14 +109,21 @@ struct FirstRunSetupView: View
                 .frame(maxWidth: .infinity)
             }
             .background(Color(.systemGroupedBackground))
+            .safeAreaInset(edge: .bottom, spacing: 0)
+            {
+                if startingPointIsReady { beginDayAction }
+            }
             .navigationTitle(progress.step == .welcome ? "Welcome to Plenact" : "Your setup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
-                ToolbarItem(placement: .topBarTrailing)
+                if !startingPointIsReady
                 {
-                    Button("Skip setup", action: skip)
-                        .accessibilityIdentifier("setup.skip")
+                    ToolbarItem(placement: .topBarTrailing)
+                    {
+                        Button("Skip setup", action: skip)
+                            .accessibilityIdentifier("setup.skip")
+                    }
                 }
                 if progress.step != .welcome
                 {
@@ -268,7 +283,8 @@ struct FirstRunSetupView: View
     {
         VStack(alignment: .leading, spacing: 20)
         {
-            Text("Your starting point").font(.largeTitle.bold())
+            if startingPointIsReady { startingPointWelcome }
+            else { Text("Your starting point").font(.largeTitle.bold()) }
             if let name = progress.appliedTemplateName
             {
                 Label("Applied \(name)", systemImage: "checkmark.circle.fill")
@@ -299,9 +315,6 @@ struct FirstRunSetupView: View
                             }
                         }))
                 }
-                Button("Open Today", action: finish)
-                    .buttonStyle(.borderedProminent).tint(.teal)
-                    .accessibilityIdentifier("setup.finish")
             }
             else
             {
@@ -312,6 +325,29 @@ struct FirstRunSetupView: View
                     """
                 ).foregroundStyle(.secondary)
             }
+            if startingPointIsReady
+            {
+                DisclosureGroup("Adjust my starting point", isExpanded: $showsStartingPointOptions)
+                {
+                    startingPointOptions.padding(.top, 12)
+                }
+                .font(.subheadline)
+            }
+            else { startingPointOptions }
+            Text(
+                """
+                Your profile and preferences are always available from the profile icon on Today. \
+                Templates and examples are available in Library.
+                """
+            ).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    /// @brief Keep optional routine and example choices secondary once setup is ready.
+    private var startingPointOptions: some View
+    {
+        VStack(alignment: .leading, spacing: 20)
+        {
             Button(progress.routineDraft == nil ? "Create my own routine"
                 : (progress.routineDraft?.stage == .saved
                     ? "View my saved routine" : "Continue my routine"),
@@ -364,14 +400,76 @@ struct FirstRunSetupView: View
                     }.padding(.vertical, 6)
                 }
             }
-            Text(
-                """
-                Your profile and preferences are always available from the profile icon on Today. \
-                Templates and examples are available in Library.
-                """
-            ).font(.footnote).foregroundStyle(.secondary)
         }
     }
+
+    /// @brief Celebrate readiness without implying a saved-only template has been applied.
+    private var startingPointWelcome: some View
+    {
+        VStack(alignment: .leading, spacing: 18)
+        {
+            ZStack
+            {
+                Circle().fill(.teal.opacity(0.12)).frame(width: 100, height: 100)
+                Image(systemName: "sun.max.fill")
+                    .font(.system(size: 48, weight: .light))
+                    .foregroundStyle(.orange)
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title2).foregroundStyle(.teal)
+                    .background(Circle().fill(Color(.systemBackground)))
+                    .offset(x: 34, y: 30)
+            }
+            .accessibilityHidden(true)
+            Text("You're ready to begin.")
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+            Text("A little room for what matters. A beginning that's yours.")
+                .font(.title3).foregroundStyle(.secondary)
+            Text(progress.appliedTemplateName != nil
+                ? "Your starting point is in place. Open Today and take a small step at your pace."
+                : "Your template is saved in Library for whenever you need it. Let's open Today.")
+                .font(.body)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(24)
+        .background(
+            LinearGradient(colors: [.teal.opacity(0.09), .orange.opacity(0.06)],
+                startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 24))
+        .accessibilityIdentifier("setup.ready")
+    }
+
+    /// @brief Keep the explicit, checked finish action visible above the bottom safe area.
+    private var beginDayAction: some View
+    {
+        VStack(spacing: 10)
+        {
+            Text("Next: your Today view")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Button(action: finish)
+            {
+                HStack(spacing: 12)
+                {
+                    Image(systemName: "sun.max")
+                    Text("Begin my day").fontWeight(.semibold)
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.right")
+                }
+                .font(.headline)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).tint(.teal)
+            .accessibilityIdentifier("setup.finish")
+            .accessibilityHint("Finishes setup and opens Today. Your plans are retained.")
+        }
+        .frame(maxWidth: 620)
+        .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGroupedBackground))
+        .overlay(alignment: .top) { Divider() }
+    }
+
 }
 
 

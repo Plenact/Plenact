@@ -79,6 +79,9 @@ struct TodayListDetailView: View
     let onOpenWeek:        ()    -> Void        /* Open this list in the Week workspace     */
     let onPermanentDelete: (Int) -> Bool        /* Parent's save-first Week deletion result */
 
+    /// Checked archive operation supplied by the canonical Week or personal owner.
+    var onArchiveCard: ((Int) -> Bool)? = nil
+
     var onRestoreDeletedCard: (([KanbanList], Set<Int>) -> Bool)? = nil
 
     @Environment(\.layoutDirection) private var headerLayoutDirection                   /* Header layout direction             */
@@ -2003,31 +2006,23 @@ struct TodayListDetailView: View
     ///
     /// @fcn        TodayListDetailView.archiveCard(_:)
     /// @brief      Archive a task card in the shared Week snapshot
-    /// @details    Finds the first active list containing the identity and delegates to the model
-    ///             helper; it is not restricted to the focused list after a card moves
+    /// @details    Delegates to the current owner so failure leaves the List and editor unchanged
     ///
     /// @param[in]  cardID  Board-unique active card identity
     ///
-    /// @return     (Void) transfers a matching non-divider card to its list's archive
+    /// @return     (Bool) true only when the owner accepts the saved archive
     ///
     /// @post       Missing IDs/dividers do nothing; full content and attachments are retained
     ///
-    private func archiveCard(_ cardID: Int)
+    @discardableResult
+    private func archiveCard(_ cardID: Int) -> Bool
     {
-        guard
-        let listIndex = lists.firstIndex(where:
-            {                                   /* Position of the focused list receiving the requested change */
-                $0.cards.contains(where:
-                    {
-                        $0.id == cardID
-                    })
-            })
-        else
+        guard let onArchiveCard else
         {
-            return
+            DatabaseActivity.shared.report("Could not archive this item. Its owner is unavailable.")
+            return false
         }
-
-        lists[listIndex].archiveCard(id: cardID)
+        return onArchiveCard(cardID)
     }
 
 

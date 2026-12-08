@@ -214,6 +214,7 @@
 		5C00383B5418CF7CC4FEEBC1 /* TextEditSaveScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28F53000E94C41F40F27C6C /* TextEditSaveScheduler.swift */; };
 		4E1FE37B50AC9107F804C83A /* VerifiedPreferenceWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 952E75595E7AB95A444BAD98 /* VerifiedPreferenceWrite.swift */; };
 		C386AB9F3A14E510138AFF22 /* PersistenceWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843886790CB1F10C137B3260 /* PersistenceWriteTests.swift */; };
+		ED7955853301C18816446474 /* ArchiveActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9918AD77CFE8546691C4323D /* ArchiveActionTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -438,6 +439,7 @@
 		B28F53000E94C41F40F27C6C /* TextEditSaveScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextEditSaveScheduler.swift; sourceTree = "<group>"; };
 		952E75595E7AB95A444BAD98 /* VerifiedPreferenceWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerifiedPreferenceWrite.swift; sourceTree = "<group>"; };
 		843886790CB1F10C137B3260 /* PersistenceWriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceWriteTests.swift; sourceTree = "<group>"; };
+		9918AD77CFE8546691C4323D /* ArchiveActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveActionTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -771,6 +773,7 @@
 				086FD4C6ED3F11DBAA364C69 /* BoardInteractionTests2.swift */,
 				76D5237B793FC4831CB778EB /* BoardInteractionTests3.swift */,
 				DD8ACFEB7B1351AC01C7DE3E /* BoardPersistenceTests.swift */,
+				9918AD77CFE8546691C4323D /* ArchiveActionTests.swift */,
 				843886790CB1F10C137B3260 /* PersistenceWriteTests.swift */,
 				D68313C3C4AFC0E13C1FFA30 /* MigrationContentTests.swift */,
 				7AAA9951AB7A48EAA1F985CC /* TemplateEditedExportTests.swift */,
@@ -1207,6 +1210,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				ED7955853301C18816446474 /* ArchiveActionTests.swift in Sources */,
 				C386AB9F3A14E510138AFF22 /* PersistenceWriteTests.swift in Sources */,
 				C4D5CF5F1DA90AD9DF346C6F /* AttachmentTests.swift in Sources */,
 				DEF7AA8922FDDBB33017560B /* MigrationContentTests.swift in Sources */,

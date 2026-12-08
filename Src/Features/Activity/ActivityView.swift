@@ -1047,7 +1047,7 @@ struct SavedCardsView: View
     (PersonalSavedCardTarget)                  -> Void          /* Navigate to a bookmarked personal record             */
     let onRestoreBoard:                 (UUID) -> Void          /* Restore a saved board by identity                    */
     let onDeleteBoard:                  (UUID) -> Bool          /* Save permanent collection removal and report success */
-    let onArchiveCard:                  (Int)  -> Void          /* Archive a Week bookmark's canonical card             */
+    let onArchiveCard:                  (Int)  -> Bool          /* Archive a Week bookmark's canonical card             */
     let onDeleteCard:                   (Int)  -> Bool          /* Report confirmed Week bookmark-card removal          */
     @State private var deletingBoard:   PersonalCollection?     /* Saved collection awaiting removal                    */
     @State private var deletingCard:    KanbanCard?             /* Week bookmark awaiting removal                       */
@@ -1288,7 +1288,7 @@ struct SavedCardsView: View
                                 {
                                     Button("Archive Card")
                                     {
-                                        onArchiveCard(result.card.id)
+                                        _ = onArchiveCard(result.card.id)
                                     }
 
                                     Button("Delete Card")

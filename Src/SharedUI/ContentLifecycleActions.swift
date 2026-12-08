@@ -59,7 +59,7 @@ struct ContentLifecycleActions: ViewModifier
 {
     let title:     String                               /* Canonical content name used for confirmation              */
     let kind:      String                               /* Card or List                                              */
-    let onArchive: (() -> Void)?                        /* Optional retention action; dividers support deletion only */
+    let onArchive: (() -> Bool)?                        /* Checked archive; false keeps the projection open */
     let onDelete:  ()  -> Bool                          /* Owner reports saved removal of the confirmed record       */
     var showsContextMenu = true
     @State private var confirmsDelete = false           /* Permanent removal confirmation                            */
@@ -86,8 +86,7 @@ struct ContentLifecycleActions: ViewModifier
                 {                                                           /* Archive action offered by the menu's owner */
                     Button("Archive \(kind)", systemImage: "archivebox")
                     {
-                        onArchive();
-                        dismiss()
+                        if onArchive() { dismiss() }
                     }
                 }
 
@@ -101,11 +100,10 @@ struct ContentLifecycleActions: ViewModifier
         .accessibilityActions
         {
             if let onArchive
-            {                                   /* Archive action invoked after confirmation */
+            {                                   /* Checked archive action offered to VoiceOver */
                 Button("Archive \(kind)")
                 {
-                    onArchive();
-                    dismiss()
+                    if onArchive() { dismiss() }
                 }
             }
 

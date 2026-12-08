@@ -1273,19 +1273,22 @@ extension PlenactBoardDocumentTests
         var list = KanbanList(                                                  /* Synthetic list fixture     */
             id: 1, title: "Monday", cards: [incomplete, complete, divider])     /* List state under verification */
 
+        // Compare the canonical divider after List creation applies its inherited defaults.
+        let retainedDivider = try XCTUnwrap(list.cards.first { $0.id == divider.id })
+
         list.archiveCard(id: incomplete.id)
         list.archiveCard(id: complete.id)
         list.archiveCard(id: incomplete.id)
         list.archiveCard(id: divider.id)
 
-        XCTAssertEqual(list.cards, [divider])
+        XCTAssertEqual(list.cards, [retainedDivider])
         XCTAssertEqual(list.archivedCards, [incomplete, complete])
 
         list = try JSONDecoder().decode(KanbanList.self, from: JSONEncoder().encode(list))
 
         list.restoreArchivedCard(id: incomplete.id)
 
-        XCTAssertEqual(list.cards, [divider, incomplete])
+        XCTAssertEqual(list.cards, [retainedDivider, incomplete])
         XCTAssertFalse(list.cards[1].isTitleChecked)
         XCTAssertEqual(list.archivedCards, [complete])
     }

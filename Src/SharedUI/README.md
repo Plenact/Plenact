@@ -13,5 +13,6 @@ retain mutation and persistence responsibility.
 - `PaperSurfaces.swift` / `PreviewText.swift`: shared surfaces and measured preview presentation.
 
 Preserve focus, accessibility, cancellation, and success-only callbacks when extracting components.
-Similar-looking native editors or gestures may have different lifecycle requirements; share the
+Archive callbacks that close a surface must report saved success; rejected operations keep the
+caller open. Similar-looking native editors or gestures may have different lifecycle requirements; share the
 common policy without assuming all interaction coordinators are interchangeable.

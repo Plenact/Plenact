@@ -122,10 +122,10 @@ struct TodayHomeView: View
     let onToggleCardCompletion: (Int, Int)               -> Void        /* Toggle local card completion                  */
     let onOpenBoardList:        (Int)                    -> Void        /* Route to Board at the selected list ID        */
     let onOpenBoardCard:        (Int, Int)               -> Void        /* Route to a Week card by list/card IDs         */
-    let onArchiveCard:          (Int)                    -> Void        /* Retain a canonical Week card                  */
+    let onArchiveCard:          (Int)                    -> Bool        /* Retain a canonical Week card                  */
     let onRestoreDeletedCard: (([KanbanList], Set<Int>) -> Bool)?
     let onDeleteCard:           (Int)                    -> Bool        /* Report successful confirmed Week card removal */
-    let onArchiveList:          (Int)                    -> Void        /* Retain a canonical Week list                  */
+    let onArchiveList:          (Int)                    -> Bool        /* Retain a canonical Week list                  */
     let onDeleteList:           (Int)                    -> Bool        /* Report successful confirmed Week list removal */
     let quickCreateRequest:     Int                                     /* Center-bar requests for the Today composer    */
 
@@ -529,10 +529,10 @@ struct TodayHomeView: View
         onToggleCardCompletion: @escaping (Int, Int)                                                  -> Void,
         onOpenBoardList:        @escaping (Int)                                                       -> Void,
         onOpenBoardCard:        @escaping (Int, Int)                                                  -> Void,
-        onArchiveCard:          @escaping (Int)                                                       -> Void,
+        onArchiveCard:          @escaping (Int)                                                       -> Bool,
         onDeleteCard:           @escaping (Int)                                                       -> Bool,
         onRestoreDeletedCard:   (([KanbanList], Set<Int>) -> Bool)? = nil,
-        onArchiveList:          @escaping (Int)                                                       -> Void,
+        onArchiveList:          @escaping (Int)                                                       -> Bool,
         onDeleteList:           @escaping (Int)                                                       -> Bool,
         quickCreateRequest:     Int
     )
@@ -1350,7 +1350,7 @@ struct TodayHomeView: View
                     card: card, lists: $lists, labelLibrary: $labelLibrary,
                     savedCardIDs: $savedCardIDs, currentUserName: profile?.displayName ??
                         "You",
-                    onDelete: onDeleteCard
+                    onArchive: onArchiveCard, onDelete: onDeleteCard
                 )
                 .environment(\.workspaceBottomBarHeight, 0)
             }
@@ -1380,6 +1380,7 @@ struct TodayHomeView: View
                             onOpenBoardList(focusedList.id)
                         },
                         onPermanentDelete: onDeleteCard,
+                        onArchiveCard: onArchiveCard,
                         onRestoreDeletedCard: onRestoreDeletedCard,
                         focusesFirstUncheckedTask: true,
                         representedDate: .now

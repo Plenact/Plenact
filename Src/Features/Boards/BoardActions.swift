@@ -658,16 +658,18 @@ extension ContentView
 
     ///
     /// @fcn        ContentView.commitDeletion(_:bookmarks:)
-    /// @brief      Delegate permanent removal to the owner's save-first boundary
+    /// @brief      Delegate archive/delete snapshots to the owner's save-first boundary
     /// @details    Production callers persist the complete snapshot before publishing state
     ///
     /// @param[in]  snapshot   Proposed remaining lists including archives
     /// @param[in]  bookmarks  Remaining Board-local bookmarks
+    /// @param[in]  action     User-facing operation name when a checked commit fails.
     ///
     /// @return     (Bool) successful persistence/publication, or false after a reported error
     ///
     @discardableResult
-    func commitDeletion(_ snapshot: [KanbanList], bookmarks: Set<Int>) -> Bool
+    func commitDeletion(_ snapshot: [KanbanList], bookmarks: Set<Int>,
+                        action: String = "delete") -> Bool
     {
         do
         {
@@ -692,7 +694,7 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not delete content: \(error.localizedDescription) It has been retained.")
+                "Could not \(action) content: \(error.localizedDescription) It has been retained.")
 
             return false
         }
@@ -1119,32 +1121,25 @@ extension ContentView
     ///
     /// @fcn        ContentView.archiveCard(_:)
     /// @brief      Move one active task card into its containing list's archive
-    /// @details    Finds the first containing active list and delegates record retention to the
-    ///             model helper
+    /// @details    Prepares one unambiguous active record and uses the owner's checked commit
+    ///             before publishing retained archive state
     ///
     /// @param[in]  cardID  Board-unique active card identity
     ///
-    /// @return     (Void) archives a matching non-divider card
+    /// @return     (Bool) true only after the archive snapshot is saved by the owner
     ///
     /// @post       Missing IDs and divider cards do nothing; card state and attachment references
     ///             survive
     ///
-    func archiveCard(_ cardID: Int)
+    @discardableResult
+    func archiveCard(_ cardID: Int) -> Bool
     {
-        guard
-        let listIndex = lists.firstIndex(where:
-            {                                   /* Position of the list receiving the requested edit */
-                $0.cards.contains(where:
-                    {
-                        $0.id == cardID
-                    })
-            })
-        else
+        guard onCommitDeletion != nil,
+              let snapshot = BoardContentArchiving.card(cardID, in: lists + archivedLists) else
         {
-            return
+            return false
         }
-
-        lists[listIndex].archiveCard(id: cardID)
+        return commitDeletion(snapshot, bookmarks: savedCardIDs, action: "archive")
     }
 
 
@@ -1155,39 +1150,21 @@ extension ContentView
     ///
     /// @param[in]  listID  Stable identifier of the list to remove
     ///
-    /// @return     (Void) updates the board's in-memory list collection
+    /// @return     (Bool) true only after the archived List snapshot is saved by the owner
     ///
     /// @pre        listID identifies a list in the current board
     /// @post       The list and its cards no longer appear on the active board
     ///
-    func archiveList(with listID: Int)
+    @discardableResult
+    func archiveList(with listID: Int) -> Bool
     {
-        guard allowsRemovingLists, dayDate(for: listID) == nil else
+        guard allowsRemovingLists, dayDate(for: listID) == nil else { return false }
+        guard onCommitDeletion != nil,
+              let snapshot = BoardContentArchiving.list(listID, in: lists + archivedLists) else
         {
-            return
+            return false
         }
-
-
-        guard
-        let index = lists.firstIndex(where:
-            {                                   /* Position of the active list to archive */
-                $0.id == listID
-            })
-        else
-        {
-            return
-        }
-
-
-        var archived = lists[index]     /* List snapshot marked archived before partition transfer */
-
-        archived.isArchived = true
-
-        archivedLists.append(archived)
-        lists.removeAll
-        {
-            $0.id == listID
-        }
+        return commitDeletion(snapshot, bookmarks: savedCardIDs, action: "archive")
     }
 
 

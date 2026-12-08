@@ -377,7 +377,7 @@ struct CardDetailView: View
     let onToggleMovedNoteBookmark:                                              /* Toggle moved note bookmark callback                      */
     ((UUID, Int, Bool) -> Bool)?                                                /* Persists the relocated Note's saved state                */
     /// Optional callback that archives the latest synchronized card snapshot
-    let onArchive: (() -> Void)?        /* Archives the record through its original owner */
+    let onArchive: (() -> Bool)?        /* Archives the record through its original owner */
     /// Optional callback permanently deleting this card and its caller-owned content
     let onDelete: (() -> Bool)?         /* Save-first removal; false keeps the editor and drafts open */
 
@@ -518,7 +518,7 @@ struct CardDetailView: View
         onArchiveMovedNote:        ((UUID, KanbanCard)       -> Bool)?        = nil,
         onDeleteMovedNote:         ((UUID, KanbanCard)       -> Bool)?        = nil,
         onToggleMovedNoteBookmark: ((UUID, Int, Bool)        -> Bool)?        = nil,
-        onArchive:                 (()                       -> Void)?        = nil,
+        onArchive:                 (()                       -> Bool)?        = nil,
         onDelete:                  (()                       -> Bool)?        = nil,
         listedOnDate:              Date? = nil,
         onSaveChecked: ((KanbanCard) -> Bool)? = nil,
@@ -1362,40 +1362,11 @@ struct CardDetailView: View
                 }
 
 
-                if let onArchive, displayFormat != .divider
+                if onArchive != nil, displayFormat != .divider
                 {                                               /* Available archive callback for an actionable record */
                     Button
                     {
-                        if relocatedCard != nil
-                        {
-                            let snapshot = workingCardSnapshot.recordingEdits(from: lastSavedHistoryCard)
-
-                            if saveRelocatedChange({ owner, list, item in
-                                owner.lists[list].cards[item] = snapshot
-                                owner.lists[list].archiveCard(id: recordID)
-                            })
-                            {
-                                hasMovedCard = true
-                                closeDetail()
-                            }
-                        }
-                        else if let
-                        currentPersonalCollectionID,                            /* Current owner used to route relocated Note archiving */
-                        currentPersonalCollectionID != personalCollectionID
-                        {
-                            syncCardState()
-                            if onArchiveMovedNote?(currentPersonalCollectionID, workingCardSnapshot)
-                            == true
-                            {
-                                closeDetail()
-                            }
-                        }
-                        else
-                        {
-                            syncCardState()
-                            onArchive()
-                            closeDetail()
-                        }
+                        if archiveCurrentRecord() { closeDetail() }
                     }
                     label:
                     {
@@ -1428,6 +1399,48 @@ struct CardDetailView: View
 
         .tint(presentation == .note ? Color.primary.opacity(0.8) : Color.accentColor)
         .accessibilityLabel("\(displayFormat.title) actions")
+    }
+
+
+    /// @fcn CardDetailView.archiveCurrentRecord
+    /// @brief Save pending writing and archive through the current owner before allowing dismissal.
+    /// @details Rejected saves preserve editor ownership. Accepted archives suppress later callbacks
+    ///          into the record's former active location, including automatic Note return saves.
+    /// @return True only after the archive operation succeeds.
+    @discardableResult
+    func archiveCurrentRecord() -> Bool
+    {
+        guard let onArchive, displayFormat != .divider, !hasDeletedCard, !hasMovedCard else
+        {
+            return false
+        }
+        guard selectedPhotoItems.isEmpty, coverImportID == nil else
+        {
+            DatabaseActivity.shared.report("Please wait for your selected photo to finish importing.")
+            return false
+        }
+        let accepted: Bool
+        if relocatedCard != nil
+        {
+            let snapshot = workingCardSnapshot.recordingEdits(from: lastSavedHistoryCard)
+            accepted = saveRelocatedChange { owner, list, item in
+                owner.lists[list].cards[item] = snapshot
+                owner.lists[list].archiveCard(id: recordID)
+            }
+        }
+        else if let currentPersonalCollectionID, currentPersonalCollectionID != personalCollectionID
+        {
+            guard flushTextEdits() else { return false }
+            accepted = onArchiveMovedNote?(currentPersonalCollectionID, workingCardSnapshot) == true
+        }
+        else
+        {
+            guard flushTextEdits() else { return false }
+            accepted = onArchive()
+        }
+        guard accepted else { return false }
+        hasMovedCard = true
+        return true
     }
 
 

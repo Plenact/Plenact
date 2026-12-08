@@ -2089,6 +2089,7 @@ extension PlenactBoardDocumentTests
                     _ in
                 }, onArchiveList:
                 {
+                    false
                 }, onDeleteList:
                 {
                 },
@@ -2097,7 +2098,7 @@ extension PlenactBoardDocumentTests
                     _ in
                 }, onArchiveCard:
                 {
-                    _ in
+                    _ in false
                 },
                 onUpdateCard:
                 {

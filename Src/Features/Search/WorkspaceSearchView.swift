@@ -24,9 +24,9 @@ struct TodaySearchView: View
     let lists:           [KanbanList]           /* Current locally stored Board snapshot    */
     let onOpenBoardList: (Int)      -> Void     /* Navigate to a result's containing list   */
     let onOpenBoardCard: (Int, Int) -> Void     /* Route to a Week card by list/card IDs    */
-    let onArchiveCard:   (Int)      -> Void     /* Canonical Week archive                   */
+    let onArchiveCard:   (Int)      -> Bool     /* Canonical Week archive                   */
     let onDeleteCard:    (Int)      -> Bool     /* Confirmed canonical Week deletion result */
-    let onArchiveList:   (Int)      -> Void     /* Canonical Week list archive              */
+    let onArchiveList:   (Int)      -> Bool     /* Canonical Week list archive              */
     let onDeleteList:    (Int)      -> Bool     /* Confirmed canonical list deletion result */
 
     var resultProvider: ((String, TodaySearchScope, LabelLibrary) -> [TodaySearchResult])? =    /* Result provider callback */
@@ -296,11 +296,11 @@ struct TodaySearchView: View
                                 {
                                     if let id = result.cardID
                                     {                           /* Card identity targeted by the search action */
-                                        onArchiveCard(id)
+                                        return onArchiveCard(id)
                                     }
                                     else
                                     {
-                                        onArchiveList(result.listID)
+                                        return onArchiveList(result.listID)
                                     }
                                 },
                                 onDelete:
@@ -392,7 +392,7 @@ struct SharedSearchLifecycleActions: ViewModifier
     let enabled:   Bool                 /* Feature availability flag  */
     let title:     String               /* User-facing title          */
     let kind:      String               /* Content kind discriminator */
-    let onArchive: () -> Void           /* Archive the selected item  */
+    let onArchive: () -> Bool           /* Archive the selected item  */
     let onDelete:  () -> Bool           /* Delete the selected item   */
 
 
@@ -463,14 +463,14 @@ struct PlanningSharedSearchPresentation: ViewModifier
                 },
                 onArchiveCard:
                 {
-                    _ in
+                    _ in false
                 }, onDeleteCard:
                 {
                     _ in
                     false
                 }, onArchiveList:
                 {
-                    _ in
+                    _ in false
                 },
                 onDeleteList:
                 {

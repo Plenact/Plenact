@@ -120,7 +120,7 @@ struct ContentView: View
     let onDeleteBoard: (() -> Void)?    /* Parent-owned action permanently removing Board content */
     /// Names the special Week clearing action without implying removal of its tab
     let deleteBoardTitle: String        /* Context-specific label for the Board deletion action */
-    /// Optional save-first boundary for confirmed card/list removal
+    /// Optional save-first snapshot boundary for Card/List archive and deletion
     let onCommitDeletion:                               /* Commit deletion callback                                   */
     (([KanbanList], Set<Int>) throws -> Void)?          /* Checked persistence boundary for confirmed content removal */
     /// Receives active-list snapshots for caller-owned persistence
@@ -1726,6 +1726,7 @@ struct ContentView: View
                             focusedDayListID = nil
                         },
                         onPermanentDelete: deleteCard,
+                        onArchiveCard: archiveCard,
                         onRestoreDeletedCard: { commitDeletion($0, bookmarks: $1) },
                         boardAppearance: storedBoardAppearance,
                         returnDestinationTitle: personalCollectionID == nil ? "Week" : boardTitle,

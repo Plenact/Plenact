@@ -1227,7 +1227,7 @@ extension PlenactBoardDocumentTests
                 _, _ in
                 }, onArchiveCard:
                 {
-                _ in
+                _ in false
                 },
                 onDeleteCard:
                 {
@@ -1235,7 +1235,7 @@ extension PlenactBoardDocumentTests
                     false
                 }, onArchiveList:
                 {
-                _ in
+                _ in false
                 },
                 onDeleteList:
                 {
@@ -2048,7 +2048,7 @@ extension PlenactBoardDocumentTests
             onOpenPersonalCard: { _ in },
             onRestoreBoard: { _ in },
             onDeleteBoard: { _ in false },
-            onArchiveCard: { _ in },
+            onArchiveCard: { _ in false },
             onDeleteCard: { _ in false }
         ).defaultAppStorage(defaults))
 

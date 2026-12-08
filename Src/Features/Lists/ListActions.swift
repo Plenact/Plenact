@@ -62,7 +62,7 @@ struct KanbanListActionsSheet: View
     let onRestoreArchivedCard:     (Int) -> Void                                        /* Restores a retained record by identity           */
     let onDeleteArchivedCard:      (Int) -> Void                                        /* Permanently remove a confirmed archived card     */
     var canRemoveList: Bool = true                                                      /* Allows whole-list archive and deletion           */
-    let onArchiveList:             ()                                  -> Void          /* Action to perform when archiving the entire list */
+    let onArchiveList:             ()                                  -> Bool          /* Action to perform when archiving the entire list */
     let onDeleteList:              ()                                  -> Void          /* Permanently remove this list after confirmation  */
     var onEditList:                ((String, String, ItemPresentation) -> Bool)? =      /* Edit list callback                               */
         nil
@@ -347,8 +347,7 @@ struct KanbanListActionsSheet: View
             {
                 Button("Archive list", role: .destructive)
                 {
-                    onArchiveList()
-                    dismiss()
+                    if onArchiveList() { dismiss() }
                 }
             }
             .confirmationDialog("Delete \(list.title)?", isPresented: $confirmingDelete, titleVisibility: .visible)

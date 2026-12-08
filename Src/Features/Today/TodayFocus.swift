@@ -1084,6 +1084,7 @@ struct TodayFocusCardDetailView: View
     @Binding var labelLibrary:       LabelLibrary       /* Label library            */
     @Binding var savedCardIDs:       Set<Int>           /* Saved card i ds          */
     let currentUserName:             String             /* Current user name        */
+    let onArchive: (Int) -> Bool
     let onDelete:                    (Int) -> Bool      /* Delete the selected item */
 
     @State private var keyboardCard: KanbanCard?        /* Keyboard card            */
@@ -1151,22 +1152,13 @@ struct TodayFocusCardDetailView: View
 
                     lists[owner].cards[index] = updated
                 },
-                onArchive:
-                {
-                    guard
-                    let owner = lists.firstIndex(where:
-                        {
-                            $0.cards.contains(where:
-                                {
-                                    $0.id == card.id && $0.createdAt == card.createdAt
-                                })
-                        })
-                    else
-                    {
-                        return
-                    }
-
-                    lists[owner].archiveCard(id: card.id)
+                onArchive: {
+                    guard lists.contains(where: { list in
+                        !list.isArchived && list.cards.contains {
+                            $0.id == card.id && $0.createdAt == card.createdAt
+                        }
+                    }) else { return false }
+                    return onArchive(card.id)
                 },
                 onDelete:
                 {

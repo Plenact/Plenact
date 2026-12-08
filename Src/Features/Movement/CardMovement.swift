@@ -816,3 +816,47 @@ enum CrossBoardCardMovement
         return moved
     }
 }
+
+
+/// @section Purpose
+///     Prepare retained archive snapshots without publishing changes before the owner saves them.
+enum BoardContentArchiving
+{
+    /// @fcn BoardContentArchiving.card
+    /// @brief Resolve exactly one active, non-divider Card and retain its complete record.
+    /// @param[in] id Owner-local Card identity.
+    /// @param[in] lists Complete owner snapshot, including archived Lists.
+    /// @return Candidate snapshot, or nil for missing, ambiguous, or ineligible content.
+    static func card(_ id: Int, in lists: [KanbanList]) -> [KanbanList]?
+    {
+        let owners = lists.indices.filter { index in
+            !lists[index].isArchived && lists[index].cards.contains { $0.id == id }
+        }
+        guard owners.count == 1, let index = owners.first,
+              lists[index].cards.filter({ $0.id == id }).count == 1,
+              lists[index].cards.first(where: { $0.id == id })?.isSectionDivider == false else
+        {
+            return nil
+        }
+        var candidate = lists
+        candidate[index].archiveCard(id: id)
+        return candidate
+    }
+
+    /// @fcn BoardContentArchiving.list
+    /// @brief Mark one active List archived while preserving its contents and owner-local identity.
+    /// @param[in] id Owner-local List identity.
+    /// @param[in] lists Complete owner snapshot.
+    /// @return Candidate snapshot, or nil when the target is missing, archived, or ambiguous.
+    static func list(_ id: Int, in lists: [KanbanList]) -> [KanbanList]?
+    {
+        let matches = lists.indices.filter { lists[$0].id == id }
+        guard matches.count == 1, let index = matches.first, !lists[index].isArchived else
+        {
+            return nil
+        }
+        var candidate = lists
+        candidate[index].isArchived = true
+        return candidate
+    }
+}

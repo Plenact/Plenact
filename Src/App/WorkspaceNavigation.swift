@@ -595,6 +595,17 @@ struct PinnedListDayContent: View
 
                 return true
             },
+            onArchiveCard:
+            {
+                cardID in
+                guard let snapshot = BoardContentArchiving.card(cardID, in: collection.lists) else
+                { return false }
+                var next = collection
+                next.lists = snapshot
+                guard save(next) else { return false }
+                collection = next
+                return true
+            },
             onRestoreDeletedCard:
             {
                 lists, bookmarks in

@@ -76,12 +76,12 @@ struct KanbanListView: View
     let onRestoreArchivedCard: (Int) -> Void    /* Restores a retained card to the active list              */
     let onDeleteArchivedCard:  (Int) -> Void    /* Confirmed removal of a retained card                     */
     var canRemoveList: Bool = true              /* Allows whole-list archive and deletion                   */
-    let onArchiveList:         ()    -> Void    /* The action invoked to archive the entire list            */
+    let onArchiveList:         ()    -> Bool    /* The action invoked to archive the entire list            */
     let onDeleteList:          ()    -> Void    /* Confirmed removal of this list and its retained content  */
     let onDeleteCard:          (Int) -> Void    /* The action invoked to delete a card at a specified index */
     var onSwipeDelete: ((KanbanCard) -> Void)? = nil
     /// Requests archival of an active card by identity
-    let onArchiveCard: (Int)        -> Void     /* Archives an active card by identity                */
+    let onArchiveCard: (Int)        -> Bool     /* Archives an active card by identity                */
     let onUpdateCard:  (KanbanCard) -> Void     /* The action invoked to save edited card information */
     let onMoveCard:    (Int, Int)   -> Void     /* Move a card to a destination index in this list    */
     /// Reports list-reorder drag updates to the owning board
@@ -713,7 +713,7 @@ struct KanbanListView: View
                                     },
                                     onArchive:
                                     {
-                                        onArchiveCard(card.id)
+                                        _ = onArchiveCard(card.id)
                                     }, onDelete:
                                     {
                                         onDeleteCard(card.id)
@@ -741,7 +741,7 @@ struct KanbanListView: View
                                     },
                                     onArchiveCard:
                                     {
-                                        onArchiveCard(card.id)
+                                        _ = onArchiveCard(card.id)
                                     }
                                 )
                                 {

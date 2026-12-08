@@ -8,6 +8,13 @@ contains reusable hosted-view probes. See [the current project layout](../Doc/Pr
 
 ## Current Coverage
 
+`ArchiveActionTests.swift` verifies Card/List archive rejection leaves both live bindings and
+stored bytes unchanged, and accepted archives preserve full records and bookmarks. Stale,
+ambiguous, divider, and archived targets are rejected. Detail-menu requests require the checked
+owner result before allowing dismissal. Manually verify menu/VoiceOver dismissal and failed-save
+feedback in Card/Note detail, List options, Today List selection, Search, and Calendar; these
+callback tests do not establish native menu gesture behavior.
+
 `PersistenceWriteTests.swift` injects synchronization rejection and mismatched readback in isolated
 preference suites. It verifies exact prior-value restoration, removal of rejected new keys,
 successful retry, and the unchanged write-error contract for daily, weekly, and periodic stores.

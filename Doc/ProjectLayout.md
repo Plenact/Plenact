@@ -185,6 +185,7 @@ Plenact/
 └── Test/
     ├── Support/
     │   └── PresentationFixtures.swift            — Presentation Fixtures
+    ├── ArchiveActionTests.swift                  — Checked archive acceptance and rejected-save preservation
     ├── AttachmentTests.swift                     — Attachment regression tests
     ├── AttachmentTests2.swift                    — Attachment regression tests2
     ├── BoardContentTests.swift                   — Board Content regression tests

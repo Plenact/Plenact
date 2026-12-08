@@ -2568,20 +2568,26 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.archiveWeekList(_:)
     /// @brief      Retain a Week list outside active navigation
-    /// @details    Changes only its archive marker
+    /// @details    Saves a candidate snapshot through the existing Week transaction before publication
     ///
     /// @param[in]  id  Week list identity
     ///
-    /// @return     (Void) retain a Week list outside active navigation
+    /// @return     (Bool) true only after the archive snapshot is saved and published
     ///
-    func archiveWeekList(_ id: Int)
+    @discardableResult
+    func archiveWeekList(_ id: Int) -> Bool
     {
-        if let index = lists.firstIndex(where:
-            {                                   /* Position of the Week list to archive */
-                $0.id == id
-            })
+        guard let snapshot = BoardContentArchiving.list(id, in: lists) else { return false }
+        do
         {
-            lists[index].isArchived = true
+            try commitWeekDeletion(snapshot, savedCardIDs)
+            return true
+        }
+        catch
+        {
+            DatabaseActivity.shared.report(
+                "Could not archive the list: \(error.localizedDescription) It has been retained.")
+            return false
         }
     }
 
@@ -2622,23 +2628,26 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.archiveWeekCard(_:)
     /// @brief      Archive a bookmarked Week card without removing its bookmark
-    /// @details    Finds the owning list by Board-local identity
+    /// @details    Resolves one active owner-local record and saves its complete archive snapshot
     ///
     /// @param[in]  id  Week card identity
     ///
-    /// @return     (Void) archive a bookmarked Week card without removing its bookmark
+    /// @return     (Bool) true only after archiving succeeds; bookmarks remain unchanged
     ///
-    func archiveWeekCard(_ id: Int)
+    @discardableResult
+    func archiveWeekCard(_ id: Int) -> Bool
     {
-        if let index = lists.firstIndex(where:
-            {                                   /* Week list containing the card to archive */
-                $0.cards.contains(where:
-                    {
-                        $0.id == id
-                    })
-            })
+        guard let snapshot = BoardContentArchiving.card(id, in: lists) else { return false }
+        do
         {
-            lists[index].archiveCard(id: id)
+            try commitWeekDeletion(snapshot, savedCardIDs)
+            return true
+        }
+        catch
+        {
+            DatabaseActivity.shared.report(
+                "Could not archive the card: \(error.localizedDescription) It has been retained.")
+            return false
         }
     }
 

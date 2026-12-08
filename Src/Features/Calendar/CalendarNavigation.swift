@@ -510,6 +510,17 @@ struct PlanningCalendarWeekView: View
 
                         return true
                     },
+                    onArchiveCard:
+                    {
+                        cardID in
+                        guard let snapshot = BoardContentArchiving.card(cardID, in: week.collection.lists) else
+                        { return false }
+                        var next = week
+                        next.collection.lists = snapshot
+                        guard access?.saveWeek(next) == true else { return false }
+                        week = next
+                        return true
+                    },
                     onRestoreDeletedCard:
                     {
                         lists, bookmarks in
@@ -996,6 +1007,17 @@ struct PlanningSelectedDayView: View
 
                 week = next
 
+                return true
+            },
+            onArchiveCard:
+            {
+                cardID in
+                guard let snapshot = BoardContentArchiving.card(cardID, in: week.collection.lists) else
+                { return false }
+                var next = week
+                next.collection.lists = snapshot
+                guard access?.saveWeek(next) == true else { return false }
+                week = next
                 return true
             },
             onRestoreDeletedCard:

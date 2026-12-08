@@ -51,6 +51,11 @@ struct TodayPerspectiveSection: View
             }
 
 
+            if completed.isEmpty
+            {
+                TodayPerspectiveLandscape()
+            }
+
             VStack(alignment: .leading, spacing: 10)
             {
                 heading("Close the loop", symbol: "arrow.triangle.2.circlepath")
@@ -85,10 +90,6 @@ struct TodayPerspectiveSection: View
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(TodayPanelSurface(backgroundOpacity: 0.6))
-            }
-            else
-            {
-                TodayPerspectiveLandscape()
             }
 
 

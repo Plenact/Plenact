@@ -86,6 +86,10 @@ struct TodayPerspectiveSection: View
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(TodayPanelSurface(backgroundOpacity: 0.6))
             }
+            else
+            {
+                TodayPerspectiveLandscape()
+            }
 
 
             VStack(alignment: .leading, spacing: 10)
@@ -154,5 +158,76 @@ struct TodayPerspectiveSection: View
     {
         Label(title, systemImage: symbol).font(.headline)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+
+/// @section Purpose
+///     Offer a quiet decorative pause when the completed-items panel is absent.
+private struct TodayPerspectiveLandscape: View
+{
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// @fcn TodayPerspectiveLandscape.body
+    /// @brief Draw a static sunrise and rolling hills without competing with planning controls.
+    /// @details Normalized paths scale to the available width; the bounded height leaves tomorrow
+    ///          within reach. Decoration has no interaction, accessibility stop, or animation.
+    /// @return A softly faded landscape in warm gold and muted teal.
+    var body: some View
+    {
+        Canvas { context, size in
+            let dark = colorScheme == .dark
+            let gold = Color(red: 0.83, green: 0.65, blue: 0.35)
+            let teal = Color(red: 0.35, green: 0.55, blue: 0.52)
+            let center = CGPoint(x: size.width * 0.61, y: size.height * 0.40)
+            let radius = size.height * 0.20
+            let glow = CGRect(x: center.x - radius * 2.6, y: center.y - radius * 2.6,
+                              width: radius * 5.2, height: radius * 5.2)
+            context.fill(Path(ellipseIn: glow), with: .radialGradient(
+                Gradient(colors: [gold.opacity(dark ? 0.18 : 0.20), .clear]),
+                center: center, startRadius: 0, endRadius: radius * 2.6))
+            context.fill(Path(ellipseIn: CGRect(
+                x: center.x - radius, y: center.y - radius,
+                width: radius * 2, height: radius * 2)),
+                with: .color(gold.opacity(dark ? 0.65 : 0.60)))
+
+            var distant = Path()
+            distant.move(to: CGPoint(x: 0, y: size.height * 0.82))
+            distant.addCurve(to: CGPoint(x: size.width * 0.52, y: size.height * 0.69),
+                control1: CGPoint(x: size.width * 0.23, y: size.height * 0.28),
+                control2: CGPoint(x: size.width * 0.29, y: size.height * 0.38))
+            distant.addCurve(to: CGPoint(x: size.width, y: size.height * 0.57),
+                control1: CGPoint(x: size.width * 0.72, y: size.height * 0.94),
+                control2: CGPoint(x: size.width * 0.83, y: size.height * 0.41))
+            distant.addLine(to: CGPoint(x: size.width, y: size.height))
+            distant.addLine(to: CGPoint(x: 0, y: size.height))
+            distant.closeSubpath()
+            context.fill(distant, with: .color(teal.opacity(dark ? 0.28 : 0.19)))
+
+            var near = Path()
+            near.move(to: CGPoint(x: 0, y: size.height * 0.81))
+            near.addCurve(to: CGPoint(x: size.width * 0.49, y: size.height * 0.79),
+                control1: CGPoint(x: size.width * 0.19, y: size.height * 1.03),
+                control2: CGPoint(x: size.width * 0.30, y: size.height * 0.62))
+            near.addCurve(to: CGPoint(x: size.width, y: size.height * 0.85),
+                control1: CGPoint(x: size.width * 0.73, y: size.height * 1.00),
+                control2: CGPoint(x: size.width * 0.85, y: size.height * 0.66))
+            near.addLine(to: CGPoint(x: size.width, y: size.height))
+            near.addLine(to: CGPoint(x: 0, y: size.height))
+            near.closeSubpath()
+            context.fill(near, with: .color(teal.opacity(dark ? 0.38 : 0.29)))
+        }
+        .aspectRatio(2.8, contentMode: .fit)
+        .frame(maxWidth: 460, maxHeight: 150)
+        .mask {
+            LinearGradient(stops: [
+                .init(color: .black, location: 0),
+                .init(color: .black, location: 0.76),
+                .init(color: .clear, location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }

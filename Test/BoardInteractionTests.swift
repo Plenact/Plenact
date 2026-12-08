@@ -417,6 +417,8 @@ extension PlenactBoardDocumentTests
         for (name, done, next, scheme, width) in [
             ("populated", completed, Optional(tomorrow), ColorScheme.light, CGFloat(393)),
             ("quiet", [], nil, .light, 393),
+            ("quiet-dark", [], nil, .dark, 393),
+            ("quiet-accessibility", [], nil, .light, 393),
             ("dark-tablet", completed, Optional(tomorrow), .dark, 820)
         ]
         {
@@ -444,6 +446,7 @@ extension PlenactBoardDocumentTests
                 )
                 .padding(20)
             } .background(Color(.systemGroupedBackground)).preferredColorScheme(scheme)
+            .dynamicTypeSize(name == "quiet-accessibility" ? .accessibility3 : .large)
             let host = UIHostingController(rootView: view)                              /* Synthetic SwiftUI host */
 
             window.frame = CGRect(x: 0, y: 0, width: width, height: 1000)

@@ -720,3 +720,79 @@ extension ChecklistMigrationTests
         XCTAssertEqual(afterParentChange, reopened)
     }
 }
+
+
+/// @section Purpose
+///     Exercise real native paste through the checklist entry and checked Card save callback.
+extension ChecklistMigrationTests
+{
+    /// @fcn testMultilinePasteCreatesSeparateChecklistItems
+    /// @brief A pasted list becomes ordered, independent actions without changing prior completion.
+    /// @details Sends native paste to the actual Add item field and checks the saved Card snapshot.
+    /// @throws Hosting, editor discovery, or paste assertions fail.
+    @MainActor
+    func testMultilinePasteCreatesSeparateChecklistItems() async throws
+    {
+        let prior = KanbanChecklistItem(title: "Already done", isCompleted: true)
+        let checklist = KanbanChecklist(title: "My list", items: [prior])
+        let card = KanbanCard(id: 91, word: "Paste test", listTitle: "Ideas", checklists: [checklist])
+        var saved = card
+        var writes = 0
+        let host = UIHostingController(rootView: CardDetailView(card: card, onSaveChecked: {
+            saved = $0
+            writes += 1
+            return true
+        }))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(350))
+
+        /// @fcn entry
+        /// @brief Locate the native multiline Add item editor by its stable identifier.
+        /// @param[in] view Hosted native subtree.
+        /// @return Matching text view, or nil while the editor has not mounted.
+        func entry(in view: UIView) -> UIView?
+        {
+            if let field = view as? UITextField,
+               field.placeholder == "Add item..." { return field }
+            if let text = view as? UITextView, !(text is PlanRichTextView),
+               (text.accessibilityIdentifier == "checklist.addItem"
+                || (text.accessibilityLabel ?? "").isEmpty) { return text }
+            return view.subviews.lazy.compactMap { entry(in: $0) }.first
+        }
+        let field = try XCTUnwrap(entry(in: host.view))
+        XCTAssertTrue(field.becomeFirstResponder())
+        // Use the native paste pipeline without reading or changing the user's clipboard.
+        let provider = NSItemProvider(object: "1\n2\n3\n4\n5" as NSString)
+        if let text = field as? UITextField { text.paste(itemProviders: [provider]) }
+        if let text = field as? UITextView { text.paste(itemProviders: [provider]) }
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(saved.checklists[0].items.map(\.title),
+                       ["Already done", "1", "2", "3", "4", "5"])
+        XCTAssertEqual(saved.checklists[0].items[0], prior)
+        XCTAssertEqual(Set(saved.checklists[0].items.map(\.id)).count, 6)
+        XCTAssertEqual(writes, 1, "A multiline paste must save one combined batch")
+        XCTAssertEqual((field as? UITextField)?.text ?? (field as? UITextView)?.text, "")
+
+        let windowsLines = NSItemProvider(object: " 6 \r\n\r\n 7 \r\n" as NSString)
+        if let text = field as? UITextField { text.paste(itemProviders: [windowsLines]) }
+        if let text = field as? UITextView { text.paste(itemProviders: [windowsLines]) }
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(saved.checklists[0].items.map(\.title),
+                       ["Already done", "1", "2", "3", "4", "5", "6", "7"])
+        XCTAssertEqual(writes, 2, "CRLF and blank lines must still produce one batch")
+        XCTAssertEqual(saved.checklists[0].items[0], prior)
+
+    }
+}

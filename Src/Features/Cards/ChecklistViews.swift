@@ -765,6 +765,7 @@ struct ChecklistBlock: View
                     )
                     .lineLimit(1 ... 6)
                     .submitLabel(.done)
+                    .accessibilityIdentifier("checklist.addItem")
                     .onSubmit(submitNewItems)
                     .onChange(of: newItemText)
                     {

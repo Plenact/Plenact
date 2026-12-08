@@ -1,0 +1,173 @@
+// -------------------------------------------------------------------------------------------------
+// @file       InlineCapturePasteTests.swift
+// @brief      Native multiline paste into List-level Card and Note creation fields
+// @details    Hosts the actual inline control with a checked synthetic creation owner.
+// -------------------------------------------------------------------------------------------------
+@testable import Plenact
+import SwiftUI
+import XCTest
+
+
+/// @section Purpose
+///     Retain live owner state and reject a creation without discarding its inline draft.
+@MainActor
+private final class InlinePasteOwner: ObservableObject
+{
+    @Published var list: KanbanList
+    @Published var draft = InlineListCaptureDraft()
+    var rejectsSave = false
+    var attempts = 0
+    var composerOpens = 0
+
+    /// @fcn InlinePasteOwner.init
+    /// @brief Prepare a synthetic destination using its actual Card or Note default.
+    /// @param[in] title Destination List title.
+    /// @param[in] presentation Default presentation for new items.
+    init(title: String, presentation: ItemPresentation)
+    {
+        list = KanbanList(id: 8, title: title, cards: [], newItemPresentation: presentation)
+    }
+
+    /// @fcn InlinePasteOwner.create
+    /// @brief Use canonical batch construction only when the checked owner accepts the save.
+    /// @param[in] capture Complete inline creation request.
+    /// @return True only after adding the entire accepted batch to the live List.
+    func create(_ capture: QuickCaptureSubmission) -> Bool
+    {
+        attempts += 1
+        guard !rejectsSave,
+              let items = ListItemCreation.items(capture, in: list,
+                startingAt: (list.cards.map(\.id).max() ?? -1) + 1) else { return false }
+        list.cards.append(contentsOf: items)
+        return true
+    }
+}
+
+
+/// @section Purpose
+///     Exercise the production inline field while its binding and owner redraw after creation.
+private struct InlinePasteScreen: View
+{
+    @ObservedObject var owner: InlinePasteOwner
+
+    /// @fcn InlinePasteScreen.body
+    /// @brief Mount the shared Day, Week, and personal List capture control.
+    var body: some View
+    {
+        InlineListCapture(list: owner.list, draft: $owner.draft,
+            onCreate: owner.create, onOpenComposer: { owner.composerOpens += 1 })
+            .padding(20)
+    }
+}
+
+
+/// @section Purpose
+///     Prevent UIKit from flattening multiline titles before the canonical parser receives them.
+@MainActor
+final class InlineCapturePasteTests: XCTestCase
+{
+    /// @fcn nativeInput
+    /// @brief Find the sole native input in this isolated inline-control fixture.
+    /// @param[in] view Hosted native subtree.
+    /// @return Text input, or nil before mounting completes.
+    private func nativeInput(in view: UIView) -> UIView?
+    {
+        if view is UITextField || view is UITextView { return view }
+        return view.subviews.lazy.compactMap { self.nativeInput(in: $0) }.first
+    }
+
+    /// @fcn paste
+    /// @brief Paste a text provider without accessing the user's clipboard.
+    /// @param[in] value Source text, including line separators.
+    /// @param[in] field Native input receiving the provider.
+    private func paste(_ value: String, into field: UIView)
+    {
+        let provider = NSItemProvider(object: value as NSString)
+        if let input = field as? UITextField { input.paste(itemProviders: [provider]) }
+        if let input = field as? UITextView { input.paste(itemProviders: [provider]) }
+    }
+
+    /// @fcn testInlinePasteCreatesSeparateCardsAndNotesInEachDestination
+    /// @brief Create one item per nonblank line in Monday and the three personal Lists.
+    /// @details Check order, presentation, unique IDs, one batch, and no composer opening.
+    /// @throws Hosting or native input discovery fails.
+    func testInlinePasteCreatesSeparateCardsAndNotesInEachDestination() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        for (title, kind) in [("Monday", ItemPresentation.card), ("On the Table", .note),
+                              ("In the Queue", .note), ("Scheduled", .note)]
+        {
+            let owner = InlinePasteOwner(title: title, presentation: kind)
+            let window = UIWindow(windowScene: scene)
+            let host = UIHostingController(rootView: InlinePasteScreen(owner: owner))
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            defer
+            {
+                window.isHidden = true
+                window.rootViewController = nil
+                previous?.makeKeyAndVisible()
+            }
+            try await Task.sleep(for: .milliseconds(250))
+            let field = try XCTUnwrap(nativeInput(in: host.view))
+            XCTAssertTrue(field.becomeFirstResponder())
+            paste(" 1 \r\n2\r\n\r\n3\r\n4\r\n5\r\n", into: field)
+            try await Task.sleep(for: .milliseconds(250))
+            XCTAssertEqual(owner.list.cards.map(\.word), ["1", "2", "3", "4", "5"], title)
+            XCTAssertTrue(owner.list.cards.allSatisfy {
+                $0.presentation == kind && $0.listTitle == title
+            })
+            XCTAssertEqual(Set(owner.list.cards.map(\.id)).count, 5)
+            XCTAssertEqual(owner.attempts, 1)
+            XCTAssertEqual(owner.composerOpens, 0)
+            XCTAssertEqual(owner.draft.title, "")
+        }
+    }
+
+    /// @fcn testRejectedInlinePasteRetainsDraftAndRetriesOnReturn
+    /// @brief Failed batches remain editable without per-keystroke retries or partial creation.
+    /// @details Verifies a deliberate Return retries the full batch after the owner accepts saves.
+    /// @throws Hosting or native input discovery fails.
+    func testRejectedInlinePasteRetainsDraftAndRetriesOnReturn() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let owner = InlinePasteOwner(title: "In the Queue", presentation: .note)
+        owner.rejectsSave = true
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: InlinePasteScreen(owner: owner))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        try await Task.sleep(for: .milliseconds(250))
+        let field = try XCTUnwrap(nativeInput(in: host.view))
+        XCTAssertTrue(field.becomeFirstResponder())
+        paste("1\n2\n3\n4\n5", into: field)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertTrue(owner.list.cards.isEmpty)
+        XCTAssertEqual(owner.draft.title, "1\n2\n3\n4\n5")
+        XCTAssertEqual(owner.attempts, 1)
+        if let text = field as? UITextView { text.insertText("X") }
+        if let text = field as? UITextField { text.insertText("X") }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(owner.attempts, 1)
+        XCTAssertTrue(owner.list.cards.isEmpty)
+        owner.rejectsSave = false
+        if let text = field as? UITextView { text.insertText("\n") }
+        if let text = field as? UITextField { text.insertText("\n") }
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(owner.list.cards.map(\.word), ["1", "2", "3", "4", "5X"])
+        XCTAssertEqual(owner.attempts, 2)
+        XCTAssertEqual(owner.draft.title, "")
+    }
+}

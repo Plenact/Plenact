@@ -249,8 +249,8 @@ final class ListCreationDraftModel: ObservableObject
 /// Provides quick inline creation and full-composer access
 ///
 /// @section    Purpose
-///     Keyboard submission creates the typed title in place; the adjacent plus opens the full
-///     composer with that writing prefilled
+///     Keyboard submission creates typed titles in place; multiline paste creates an ordered batch.
+///     The adjacent plus opens the full composer with retained writing prefilled.
 ///
 struct InlineListCapture: View
 {
@@ -275,8 +275,9 @@ struct InlineListCapture: View
                 prompt: Text(
                     "Add a \(list.newItemPresentation.title.lowercased()) to \(list.title)…"
                 ).foregroundStyle(
-                    textColor)
+                    textColor), axis: .vertical
             )
+            .lineLimit(1 ... 6)
             .foregroundStyle(textColor)
             .textInputAutocapitalization(.sentences)
             .submitLabel(.done)
@@ -284,6 +285,16 @@ struct InlineListCapture: View
             .onSubmit
             {
                 createInline()
+            }
+            .onChange(of: draft.title)
+            {
+                previous, current in
+                // Preserve pasted separators until canonical creation can split them.
+                // Submit once; editing a rejected draft must not save per key.
+                if current.filter(\.isNewline).count > previous.filter(\.isNewline).count
+                {
+                    createInline()
+                }
             }
             .accessibilityIdentifier("list.inlineCapture.title")
             Button

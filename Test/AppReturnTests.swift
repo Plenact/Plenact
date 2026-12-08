@@ -289,10 +289,14 @@ final class AppReturnTests: XCTestCase
         let now     = ContinuousClock.now       /* Current reference instant */
         var session = AppReturnSession()        /* Current operation session */
 
-        XCTAssertFalse(session.becameActive(at: now, protected: false))
+        XCTAssertFalse(session.becameActive(at: now, protected: false, destination: .lists))
         session.leftForBackground(at: now, protected: false)
-        XCTAssertFalse(session.becameActive(at: now.advanced(by: .seconds(299)), protected: false))
-        XCTAssertFalse(session.becameActive(at: now.advanced(by: .seconds(900)), protected: false))
+        XCTAssertFalse(session.becameActive(
+            at: now.advanced(by: .seconds(299)),
+            protected: false, destination: .lists))
+        XCTAssertFalse(session.becameActive(
+            at: now.advanced(by: .seconds(900)),
+            protected: false, destination: .lists))
     }
 
 
@@ -306,10 +310,16 @@ final class AppReturnTests: XCTestCase
 
         session.leftForBackground(at: now, protected: false)
         session.leftForBackground(at: now.advanced(by: .seconds(240)), protected: false)
-        XCTAssertTrue(session.becameActive(at: now.advanced(by: .seconds(300)), protected: false))
-        XCTAssertFalse(session.becameActive(at: now.advanced(by: .seconds(360)), protected: false))
+        XCTAssertTrue(session.becameActive(
+            at: now.advanced(by: .seconds(300)),
+            protected: false, destination: .lists))
+        XCTAssertFalse(session.becameActive(
+            at: now.advanced(by: .seconds(360)),
+            protected: false, destination: .lists))
         session.leftForBackground(at: now.advanced(by: .seconds(400)), protected: false)
-        XCTAssertTrue(session.becameActive(at: now.advanced(by: .seconds(1500)), protected: false))
+        XCTAssertTrue(session.becameActive(
+            at: now.advanced(by: .seconds(1500)),
+            protected: false, destination: .lists))
     }
 
 
@@ -325,9 +335,36 @@ final class AppReturnTests: XCTestCase
             var session = AppReturnSession()    /* Current operation session */
 
             session.leftForBackground(at: now, protected: departure)
-            XCTAssertFalse(session.becameActive(at: now.advanced(by: .seconds(86400)), protected: arrival))
+            XCTAssertFalse(session.becameActive(
+                at: now.advanced(by: .seconds(86400)),
+                protected: arrival, destination: .lists))
             session.leftForBackground(at: now.advanced(by: .seconds(86401)), protected: false)
-            XCTAssertTrue(session.becameActive(at: now.advanced(by: .seconds(86701)), protected: false))
+            XCTAssertTrue(session.becameActive(
+                at: now.advanced(by: .seconds(86701)),
+                protected: false, destination: .lists))
+        }
+    }
+
+
+    /// @fcn AppReturnTests.testTimedReturnPreservesWeekAndTodayButStillResetsOtherTabs
+    /// @brief Background timeouts never turn ordinary Week returns into explicit navigation.
+    /// @details Checks the five-minute boundary and longer intervals without real waiting.
+    func testTimedReturnPreservesWeekAndTodayButStillResetsOtherTabs()
+    {
+        let now = ContinuousClock.now
+        for seconds in [300, 900, 3600]
+        {
+            for destination in [AppDestination.today, .board, .lists, .saved]
+            {
+                var session = AppReturnSession()
+                session.leftForBackground(at: now, protected: false)
+                let reset = session.becameActive(at: now.advanced(by: .seconds(seconds)),
+                    protected: false, destination: destination)
+                XCTAssertEqual(reset, destination == .lists || destination == .saved)
+                XCTAssertFalse(session.hasBackgroundDeparture)
+                XCTAssertFalse(session.becameActive(at: now.advanced(by: .seconds(seconds + 1)),
+                    protected: false, destination: destination))
+            }
         }
     }
 
@@ -636,7 +673,7 @@ final class AppReturnTests: XCTestCase
 
 
     /// @fcn AppReturnTests.testWeekReturnResetsTheActualBoardToFirstListTop
-    /// @brief Reset a mounted zoomed Week after scrolling both axes, without changing its Cards
+    /// @brief Retain both axes on ordinary Week return; honor explicit opening resets afterward.
     /// @throws Scene, native scroll discovery or fixture failure
     func testWeekReturnResetsTheActualBoardToFirstListTop() async throws
     {
@@ -731,6 +768,22 @@ final class AppReturnTests: XCTestCase
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertGreaterThan(horizontal.contentOffset.x + horizontal.adjustedContentInset.left, 300)
 
+        let horizontalBeforeReturn = horizontal.contentOffset.x + horizontal.adjustedContentInset.left
+        let verticalBeforeReturn = vertical.contentOffset.y + vertical.adjustedContentInset.top
+        var session = AppReturnSession()
+        let departure = ContinuousClock.now
+        session.leftForBackground(at: departure, protected: false)
+        let resetsWeek = session.becameActive(at: departure.advanced(by: .seconds(600)),
+            protected: false, destination: .board)
+        XCTAssertFalse(resetsWeek)
+        host.rootView = screen(resetsWeek ? 1 : 0)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(horizontal.contentOffset.x + horizontal.adjustedContentInset.left,
+            horizontalBeforeReturn, accuracy: 4)
+        XCTAssertEqual(vertical.contentOffset.y + vertical.adjustedContentInset.top,
+            verticalBeforeReturn, accuracy: 4)
+
+        // Daily/manual opening requests retain their explicit reset behavior.
         host.rootView = screen(1)
 
         try await Task.sleep(for: .milliseconds(600))

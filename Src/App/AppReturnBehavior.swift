@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------------------
 // @file       AppReturnBehavior.swift
 // @brief      Device-local, in-process Home-screen return policy
-// @details    Uses monotonic elapsed time, preserves open items/editors, and resets only the active tab.
+// @details    Uses monotonic elapsed time, preserves open items/editors, and resets only Library/Activity browsing.
 //             No navigation state is added to shared preferences, packages or cloud data. A new process
 //             uses the separate daily-opening rule; other launches start on Today. Restoring prior
 //             navigation/drafts after termination is a separate feature
@@ -61,8 +61,11 @@ struct AppReturnSession
     /// @brief Consume one background interval and resolve its return behavior
     /// @param[in] instant Monotonic arrival time, including device sleep
     /// @param[in] protected Whether an item/editor is currently open
-    /// @return True only after five minutes with no protected editing context
-    mutating func becameActive(at instant: ContinuousClock.Instant, protected: Bool) -> Bool
+    /// @param[in] destination Active tab; Week and Today retain their browsing context.
+    /// @return True only for Library/Activity after five minutes without protected open work.
+    mutating func becameActive(
+        at instant: ContinuousClock.Instant, protected: Bool, destination: AppDestination
+    ) -> Bool
     {
         guard let departure else
         {
@@ -71,6 +74,7 @@ struct AppReturnSession
 
         let shouldReset =                                                                               /* Reset decision */
             !protected && !protectedAtDeparture && departure.duration(to: instant) >= Self.timeout
+                && (destination == .lists || destination == .saved)
 
         self.departure = nil
         protectedAtDeparture = false
@@ -101,7 +105,7 @@ private struct AppReturnResetKey: EnvironmentKey
 }
 
 
-/// Optional explicit List target for a daily opening; ordinary timeout resets keep it nil
+/// Optional explicit List target for a daily or manual Week opening
 /// @section Purpose
 ///     Distinguish today's List from the Week's first dated List without changing content
 private struct AppReturnTargetKey: EnvironmentKey
@@ -299,11 +303,13 @@ extension AppRootView
             hasProtectedAppReturnContext || appReturnSession.hasProtectedDeparture
         if hasLoadedBoard, openTodayAfterLongAbsence()
         {
-            _ = appReturnSession.becameActive(at: .now, protected: protected)
+            _ = appReturnSession.becameActive(
+                at: .now, protected: protected, destination: selectedDestination)
             return
         }
         let reset          =                                                    /* Requested state reset */
-            appReturnSession.becameActive(at: .now, protected: protected)
+            appReturnSession.becameActive(
+                at: .now, protected: protected, destination: selectedDestination)
 
         guard hasLoadedBoard, !protected else
         {
@@ -320,12 +326,9 @@ extension AppRootView
         }
         switch selectedDestination
         {
-        case .today:
+        case .today, .board:
+            // Ordinary foreground returns must not reset the Week's day or either scroll axis.
             break
-        case .board:
-
-            weekReturnTargetListID = nil
-            weekReturnResetRequest += 1
 
         case .lists:
 

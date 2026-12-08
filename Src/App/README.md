@@ -16,3 +16,7 @@ text-edit flushes before navigation and dataset changes, and retain recovery bar
 multi-store operations. Extracted behavior must continue to use the live owning state.
 
 See [persistence boundaries](../Persistence/README.md) and the [source map](../README.md).
+
+Ordinary background returns preserve the Week's selected List and scroll positions. The five-minute
+browsing reset applies only to Library and Activity. Explicit daily/manual Week openings and
+calendar rollover remain separate navigation policies.

@@ -99,7 +99,39 @@ enum PlenactHelpCatalog
         PlenactHelpSection(title: title, paragraphs: paragraphs)
     }
 
-    static let articles: [PlenactHelpArticle] = [       /* Articles lookup entries */
+    /// @brief Explain the connected List loop and the protected lower-edge gesture space.
+    static let quickNavigation = PlenactHelpArticle(
+        id: "quick-navigation", group: "Make Plenact your own", title: "Quick navigation",
+        summary: "Move between your Day and the Lists that keep life moving",
+        symbol: "arrow.left.arrow.right", sections: [
+            section("A connected path",
+                "Today's Day ⇄ On the Table ⇄ In the Queue ⇄ Scheduled ⇄ today's Day.",
+                """
+                On these three personal Lists, tap the bottom-left corner for the previous stop \
+                or the bottom-right corner for the next. On a Day, the left corner remains Back; \
+                the right opens On the Table. Returning to Day through the loop always opens today.
+                """,
+                """
+                The upper Back arrow leaves the loop and returns to the screen where you entered. \
+                It does not retrace your corner taps, however many times you circle through.
+                """),
+            section("Swipe inward from a lower edge",
+                """
+                Near the bottom corner, swipe right from the left edge to follow its left-corner \
+                action, or swipe left from the right edge to follow its right-corner action. Keep \
+                the swipe mostly horizontal. These gestures use the lower shortcut strip, leaving \
+                Cards and their swipe-to-delete controls available above it.
+                """),
+            section("Available when there is room",
+                """
+                Shortcuts sit above the lower toolbar and hide while the keyboard is open. Linked \
+                destinations must exist and be active; unavailable or ambiguous destinations are \
+                not chosen for you. Use the visible Back controls whenever you prefer. The \
+                lower-left shortcut follows your lower-corner Back preference in Account & Settings.
+                """)])
+
+    static let articles: [PlenactHelpArticle] = [
+        quickNavigation,
         .init(
             id: "life", group: groups[0], title: "Use the planning system for your life",
             summary: "Turn what matters into a realistic next step", symbol: "sun.horizon",

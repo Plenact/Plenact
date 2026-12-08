@@ -1793,7 +1793,11 @@ struct ContentView: View
                     },
                     onSave: saveBoardAppearance)
             }
-            .modifier(LowerCornerBackShortcut(action: onClose))
+            .modifier(LinkedListQuickNavigation(
+                reference: isStandaloneListView ? personalCollectionID.flatMap { ownerID in
+                    lists.first.map { WorkspaceListReference(ownerID: ownerID, listID: $0.id) }
+                } : nil,
+                fallbackBack: onClose))
             .modifier(
                 PlanningSharedSearchPresentation(
                     isPresented: $showsSharedSearch,

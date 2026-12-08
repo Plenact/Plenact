@@ -20,3 +20,18 @@ Preserve focus, accessibility, cancellation, and success-only callbacks when ext
 Archive callbacks that close a surface must report saved success; rejected operations keep the
 caller open. Similar-looking native editors or gestures may have different lifecycle requirements; share the
 common policy without assuming all interaction coordinators are interchangeable.
+
+
+Quick navigation links today's mapped Day with the active personal Lists named On the Table,
+In the Queue, and Scheduled. `NavigationShortcuts.swift` resolves exact owner/List references;
+missing or ambiguous destinations are disabled. Corner taps share the existing 44-point lower
+strip. Inward swipes must begin within 20 points of its physical side edge, travel at least 60
+points, and remain predominantly horizontal. Keyboard visibility hides the strip; row gestures
+above it keep their existing behavior. Day keeps its left-corner Back action.
+
+`WorkspacePinnedListView` replaces its visible destination within one navigation session without
+accumulating Back history. Back exits to the screen that opened the session, regardless of how many
+corner hops were made. When entered from an already-presented Day or Library List, the session
+uses that original presenter's exit callback, so Back reaches its parent rather than exposing a
+second List surface underneath. Standalone Library Lists use `LinkedListQuickNavigation`
+to enter that session. The searchable Quick navigation help article also appears in Day/List options.

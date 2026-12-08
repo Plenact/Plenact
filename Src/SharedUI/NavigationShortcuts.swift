@@ -63,6 +63,9 @@ struct LowerCornerBackShortcut: ViewModifier
     let action: (() -> Void)?                                                           /* Requested user operation */
     var reservesSpace = true
     var trailingAction: (() -> Void)? = nil
+    var leadingLabel = "Back"
+    var trailingLabel = "Open On the Table"
+    var allowsEdgeSwipes = false
     @AppStorage(PlanPreferencesStore.key) private var preferencesData =                 /* Preferences data         */
         Data()
     @AppStorage(LocalProfileStore.storageKey) private var profileData = Data()          /* Profile data             */
@@ -145,14 +148,15 @@ struct LowerCornerBackShortcut: ViewModifier
         {
             if enabled, let action
             {
-                backTarget(height: height, action: action)
+                backTarget(height: height, action: action, label: leadingLabel, leading: true)
                     .frame(maxWidth: .infinity,
                            alignment: layoutDirection == .leftToRight ? .leading : .trailing)
             }
             if let trailingAction
             {
                 backTarget(height: height, action: trailingAction,
-                           label: "Open On the Table", identifier: "navigation.lowerCornerOnTheTable")
+                           label: trailingLabel, identifier: "navigation.lowerCornerOnTheTable",
+                           leading: false)
                     .frame(maxWidth: .infinity,
                            alignment: layoutDirection == .leftToRight ? .trailing : .leading)
             }
@@ -170,13 +174,23 @@ struct LowerCornerBackShortcut: ViewModifier
     ///
     private func backTarget(
         height: CGFloat, action: @escaping () -> Void,
-        label: String = "Back", identifier: String = "navigation.lowerCornerBack"
+        label: String = "Back", identifier: String = "navigation.lowerCornerBack",
+        leading: Bool = true
     ) -> some View
     {
         Color.clear
         .frame(width: 88, height: height)
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded
+        {
+            value in
+            let physicalLeft = leading == (layoutDirection == .leftToRight)
+            if allowsEdgeSwipes,
+               QuickListNavigation.acceptsSwipe(startX: value.startLocation.x,
+                   translation: value.translation, fromLeft: physicalLeft)
+            { action() }
+        })
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
@@ -185,5 +199,110 @@ struct LowerCornerBackShortcut: ViewModifier
             action()
         }
         .accessibilityIdentifier(identifier)
+    }
+}
+
+
+/// @section Purpose
+///     Resolve the Day–Table–Queue–Scheduled loop without guessing owner-local List identities.
+enum QuickListNavigation
+{
+    static let names = ["On the Table", "In the Queue", "Scheduled"]
+
+    /// @brief Match only an active personal List's actual owner and destination.
+    static func index(of reference: WorkspaceListReference?,
+        in library: [PersonalCollection]) -> Int?
+    {
+        guard let reference, let owner = library.first(where: {
+            $0.id == reference.ownerID && $0.isActive && $0.kind == .list
+        }), owner.lists.contains(where: { $0.id == reference.listID && !$0.isArchived })
+        else { return nil }
+        return names.firstIndex(of: owner.title)
+    }
+
+    /// @brief Resolve a neighbor only when its destination is available and unambiguous.
+    static func neighbor(from reference: WorkspaceListReference?, isDay: Bool, forward: Bool,
+        access: PlanningCalendarAccess, now: Date = .now) -> WorkspaceListReference?
+    {
+        let target: Int
+        if isDay
+        {
+            guard forward else { return nil }
+            target = 0
+        }
+        else
+        {
+            guard let index = index(of: reference, in: access.library) else { return nil }
+            target = index + (forward ? 1 : -1)
+        }
+        if !names.indices.contains(target)
+        {
+            guard let week = access.document.week(for: now),
+                  let id = week.dayListIDs[
+                    PlanningDate.key(now, calendar: access.document.calendar)],
+                  week.collection.lists.contains(where: { $0.id == id && !$0.isArchived })
+            else { return nil }
+            return WorkspaceListReference(ownerID: week.id, listID: id)
+        }
+        let owners = access.library.filter {
+            $0.isActive && $0.kind == .list && $0.title == names[target]
+        }
+        guard owners.count == 1, let owner = owners.first,
+              let list = owner.lists.first(where: { !$0.isArchived }) else { return nil }
+        return WorkspaceListReference(ownerID: owner.id, listID: list.id)
+    }
+
+    /// @brief Accept deliberate inward swipes starting at a physical lower edge of an 88pt target.
+    static func acceptsSwipe(startX: CGFloat, translation: CGSize, fromLeft: Bool) -> Bool
+    {
+        guard (0...88).contains(startX), abs(translation.width) >= 60,
+              abs(translation.width) > abs(translation.height) * 1.5 else { return false }
+        return fromLeft ? startX <= 20 && translation.width > 0
+            : startX >= 68 && translation.width < 0
+    }
+}
+
+
+/// @section Purpose
+///     Connect the standalone Library List renderer to the same navigation session as Day Lists.
+struct LinkedListQuickNavigation: ViewModifier
+{
+    let reference: WorkspaceListReference?
+    let fallbackBack: (() -> Void)?
+    @Environment(\.planningCalendarAccess) private var access
+    @State private var destination: WorkspaceListReference?
+
+    /// @brief Resolve each lower-corner action without changing content or creating missing Lists.
+    private func neighbor(_ forward: Bool) -> WorkspaceListReference?
+    {
+        guard let access else { return nil }
+        return QuickListNavigation.neighbor(from: reference, isDay: false,
+            forward: forward, access: access)
+    }
+
+    /// @brief Name the actual neighboring List for assistive navigation.
+    private func label(_ forward: Bool) -> String
+    {
+        guard let target = neighbor(forward) else { return "Back" }
+        return "Open " + (access?.library.first { $0.id == target.ownerID }?.title
+            ?? "today's Day view")
+    }
+
+    /// @brief Install protected lower-edge controls and a single shared navigation session.
+    func body(content: Content) -> some View
+    {
+        let linked = QuickListNavigation.index(of: reference, in: access?.library ?? []) != nil
+        content
+            .modifier(LowerCornerBackShortcut(
+                action: linked ? neighbor(false).map { target in { destination = target } }
+                    : fallbackBack,
+                trailingAction: neighbor(true).map { target in { destination = target } },
+                leadingLabel: label(false), trailingLabel: label(true), allowsEdgeSwipes: linked))
+            .fullScreenCover(item: $destination)
+            {
+                WorkspacePinnedListView(reference: $0, onExit: fallbackBack,
+                    returnDestinationTitle: "parent view")
+                    .environment(\.workspaceBottomBarHeight, 0)
+            }
     }
 }

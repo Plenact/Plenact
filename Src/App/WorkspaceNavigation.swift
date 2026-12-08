@@ -453,13 +453,16 @@ enum WorkspaceBrowseIndex
 ///
 struct WorkspacePinnedListView: View
 {
+    @State private var navigatedReference: WorkspaceListReference?
     let reference: WorkspaceListReference                               /* Qualified record reference     */
+    var onExit: (() -> Void)? = nil
     var returnDestinationTitle = "Today"                                /* Return destination title       */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
 
     var body: some View         /* Workspace Pinned List layout */
     {
+        let reference = navigatedReference ?? self.reference
         if let week = access?.document.weeks.first(where:
             {
                 $0.id == reference.ownerID
@@ -480,8 +483,10 @@ struct WorkspacePinnedListView: View
                 },
                 week: week, onClose:
                 {
-                    dismiss()
-                }, returnDestinationTitle: returnDestinationTitle)
+                    exitSession()
+                }, returnDestinationTitle: returnDestinationTitle,
+                onQuickNavigate: navigate)
+                .id(reference)
         }
         else if let collection = access?.library.first(where:
             {
@@ -495,9 +500,11 @@ struct WorkspacePinnedListView: View
             PinnedListDayContent(
                 collection: collection, reference: reference, date: nil, week: nil, onClose:
                 {
-                    dismiss()
+                    exitSession()
                 },
-                returnDestinationTitle: returnDestinationTitle)
+                returnDestinationTitle: returnDestinationTitle,
+                onQuickNavigate: navigate)
+                .id(reference)
         }
         else
         {
@@ -510,13 +517,30 @@ struct WorkspacePinnedListView: View
                     {
                         Button("Done")
                         {
-                            dismiss()
+                            exitSession()
                         }
                     }
                 }
             }
         }
     }
+
+    /// @brief Exit to the original parent, including the screen that presented this session.
+    func exitSession()
+    {
+        if let onExit { onExit() }
+        else { dismiss() }
+    }
+
+    /// @brief Replace the visible owner without stacking another full-screen presentation.
+    private func navigate(_ destination: WorkspaceListReference)
+    {
+        let current = navigatedReference ?? reference
+        guard destination != current else { return }
+        navigatedReference = destination
+    }
+
+
 }
 
 
@@ -535,6 +559,7 @@ struct PinnedListDayContent: View
     let week:              DatedPlanningWeek?                           /* Dated Week under consideration */
     let onClose:           () -> Void                                   /* Close the current surface      */
     var returnDestinationTitle = "Today"                                /* Return destination title       */
+    var onQuickNavigate: ((WorkspaceListReference) -> Void)? = nil
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @State private var labels    = LabelLibraryStore.load()             /* Available label definitions    */
     @State private var reverting = false                                /* Reverting state flag           */
@@ -620,6 +645,7 @@ struct PinnedListDayContent: View
                 "Switch to Week View",
             representedDate: date
         )
+        .quickNavigation(onQuickNavigate)
         .environment(\.cardMovementSource, collection.id)
         .modifier(OwnerImportanceControls(ownerID: collection.id))
         .onChange(of: collection)

@@ -2127,3 +2127,94 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(attempts, 6)
     }
 }
+
+
+/// @section Purpose
+///     Keep quick navigation owner-qualified, date-correct, and separate from row gestures.
+extension PlenactBoardDocumentTests
+{
+    /// @brief Verify both directions of the loop, missing destinations, and a renamed mapped Day.
+    /// @throws Synthetic calendar or destination fixtures cannot be resolved.
+    func testQuickNavigationLoopUsesTodayAndExactOwners() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let today = try XCTUnwrap(calendar.date(from:
+            DateComponents(year: 2026, month: 12, day: 8, hour: 12)))
+        var week = DatedPlanningWeek.make(for: today, calendar: calendar)
+        let dayID = try XCTUnwrap(week.dayListIDs[PlanningDate.key(today, calendar: calendar)])
+        let dayIndex = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == dayID })
+        try week.collection.lists[dayIndex].edit(title: "My Tuesday", subtitle: nil)
+        let library = QuickListNavigation.names.map { PersonalCollection(title: $0, kind: .list) }
+        var access = PlanningCalendarAccess(document: PlanningCalendarDocument(
+            currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week]), library: library,
+            saveWeek: { _ in XCTFail("Navigation must not save"); return false },
+            openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
+            saveLibrary: { _ in XCTFail("Navigation must not save"); return false })
+        let day = WorkspaceListReference(ownerID: week.id, listID: dayID)
+        let stops = [day] + library.map {
+            WorkspaceListReference(ownerID: $0.id, listID: $0.lists[0].id)
+        }
+        for i in stops.indices
+        {
+            XCTAssertEqual(QuickListNavigation.neighbor(from: stops[i], isDay: i == 0,
+                forward: true, access: access, now: today), stops[(i + 1) % stops.count])
+            XCTAssertEqual(QuickListNavigation.neighbor(from: stops[i], isDay: i == 0,
+                forward: false, access: access, now: today), i == 0 ? nil : stops[i - 1])
+        }
+        access.library[1].isArchived = true
+        XCTAssertNil(QuickListNavigation.neighbor(from: stops[1], isDay: false,
+            forward: true, access: access, now: today))
+        access.library = library + [PersonalCollection(title: "On the Table", kind: .list)]
+        XCTAssertNil(QuickListNavigation.neighbor(from: day, isDay: true,
+            forward: true, access: access, now: today))
+        access.document.weeks = []
+        XCTAssertNil(QuickListNavigation.neighbor(from: stops[3], isDay: false,
+            forward: true, access: access, now: today))
+        XCTAssertNil(QuickListNavigation.index(of:
+            WorkspaceListReference(ownerID: UUID(), listID: stops[1].listID), in: library))
+    }
+
+    /// @brief Accept inward lower-edge gestures and reject row starts, outward or vertical swipes.
+    func testQuickNavigationSwipesStayInLowerEdgeTargets()
+    {
+        XCTAssertTrue(QuickListNavigation.acceptsSwipe(startX: 8,
+            translation: CGSize(width: 90, height: 10), fromLeft: true))
+        XCTAssertTrue(QuickListNavigation.acceptsSwipe(startX: 80,
+            translation: CGSize(width: -90, height: -10), fromLeft: false))
+        for (start, movement, left) in [
+            (40.0, CGSize(width: 100, height: 0), true),
+            (8.0, CGSize(width: -100, height: 0), true),
+            (80.0, CGSize(width: 100, height: 0), false),
+            (80.0, CGSize(width: -20, height: 0), false),
+            (8.0, CGSize(width: 80, height: 120), true)
+        ]
+        {
+            XCTAssertFalse(QuickListNavigation.acceptsSwipe(startX: start,
+                translation: movement, fromLeft: left))
+        }
+        XCTAssertTrue(PlenactHelpCatalog.quickNavigation.matches("inward edge"))
+        XCTAssertTrue(PlenactHelpCatalog.articles.contains { $0.id == "quick-navigation" })
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// @brief Every loop destination uses the original parent's exit rather than a local dismissal.
+    @MainActor
+    func testQuickNavigationExitUsesOriginalParentForEveryDestination()
+    {
+        let owner = UUID()
+        for id in 0..<4
+        {
+            var parentExits = 0
+            let session = WorkspacePinnedListView(
+                reference: WorkspaceListReference(ownerID: owner, listID: id),
+                onExit: { parentExits += 1 }, returnDestinationTitle: "Week")
+            session.exitSession()
+            XCTAssertEqual(parentExits, 1)
+        }
+    }
+}

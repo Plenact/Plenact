@@ -240,6 +240,7 @@ struct BoardHeader: View
     @State private var titleOverflows    = false        /* Title overflows                                     */
     @State private var subtitleOverflows = false        /* Subtitle overflows                                  */
     @State private var showsBoardOptions = false        /* Board Options visibility                            */
+    @State private var showsQuickNavigationHelp = false
     @State private var showingSettings   = false        /* Controls the visibility of the board settings sheet */
 
     /// Controls confirmation before archiving the complete board
@@ -283,6 +284,8 @@ struct BoardHeader: View
             onListActions?()
         case .history:
             onHistory?()
+        case .quickNavigation:
+            showsQuickNavigationHelp = true
         case .settings:
 
             showingSettings = true
@@ -525,6 +528,10 @@ struct BoardHeader: View
             )
         }
 
+        .sheet(isPresented: $showsQuickNavigationHelp)
+        {
+            PlenactHelpArticleView(article: PlenactHelpCatalog.quickNavigation)
+        }
         .sheet(isPresented: $showingSettings)
         {
             BoardSettingsView(
@@ -938,7 +945,7 @@ struct MemberColorEditorSheet: View
 ///
 enum BoardOptionsAction
 {
-    case first, last, gallery, resetZoom, appearance, listActions, history
+    case first, last, gallery, resetZoom, appearance, listActions, history, quickNavigation
     case settings, archived, archive, delete
 }
 
@@ -1076,6 +1083,15 @@ struct BoardOptionsPopover: View
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 } .padding(.horizontal, 8)
             }
+
+            Button { onAction(.quickNavigation) }
+            label:
+            {
+                Label("Quick navigation", systemImage: "arrow.left.arrow.right")
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .padding(.horizontal, 8)
+            .accessibilityIdentifier("board.quickNavigationHelp")
 
             if hasHistory
             {

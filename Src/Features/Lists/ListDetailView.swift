@@ -43,14 +43,55 @@ struct TodayListDetailView: View
     @Environment(\.planningCalendarAccess) private var planningCalendarAccess           /* Planning calendar access */
     @Environment(\.planningHomeExit) private var planningHomeExit                       /* Planning home exit       */
     @State private var openedCornerList: WorkspaceListReference?
-    private var onTheTableCornerAction: (() -> Void)?
+    var onQuickNavigate: ((WorkspaceListReference) -> Void)? = nil
+    @State private var showsQuickNavigationHelp = false
+
+    /// @brief Avoid navigating away from an inline draft, detail editor, or active reorder gesture.
+    private var canQuickNavigate: Bool
     {
-        guard representedDate != nil,
-              let collection = planningCalendarAccess?.library.first(where:
-                { $0.isActive && $0.kind == .list && $0.title == "On the Table" }),
-              let list = collection.lists.first(where: { !$0.isArchived }) else { return nil }
-        let reference = WorkspaceListReference(ownerID: collection.id, listID: list.id)
-        return { openedCornerList = reference }
+        editMode != .active && keyboardDetailPath.isEmpty
+            && inlineCaptureDraft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// @brief Resolve quick navigation against the current canonical owner snapshot.
+    private func quickDestination(forward: Bool) -> WorkspaceListReference?
+    {
+        guard canQuickNavigate, let access = planningCalendarAccess else { return nil }
+        let reference = dayMovementSource.map {
+            WorkspaceListReference(ownerID: $0, listID: listID)
+        }
+        return QuickListNavigation.neighbor(from: reference, isDay: representedDate != nil,
+            forward: forward, access: access)
+    }
+
+    /// @brief Navigate within a shared session, or begin one from a standalone Day/List.
+    private func openQuickDestination(_ reference: WorkspaceListReference)
+    {
+        if let onQuickNavigate { onQuickNavigate(reference) }
+        else { openedCornerList = reference }
+    }
+
+    /// @brief Keep Back on Days and ordinary Lists; the three linked Lists use their previous stop.
+    private var quickLeadingAction: (() -> Void)?
+    {
+        let reference = dayMovementSource.map {
+            WorkspaceListReference(ownerID: $0, listID: listID)
+        }
+        guard representedDate == nil,
+              QuickListNavigation.index(of: reference,
+                in: planningCalendarAccess?.library ?? []) != nil
+        else { return onClose }
+        guard let destination = quickDestination(forward: false) else { return nil }
+        return { openQuickDestination(destination) }
+    }
+
+    /// @brief Describe the actual destination for VoiceOver.
+    private func quickLabel(forward: Bool) -> String
+    {
+        guard let destination = quickDestination(forward: forward) else { return "Back" }
+        let title = planningCalendarAccess?.library.first { $0.id == destination.ownerID }?.title
+            ?? "today's Day view"
+        return "Open " + title
     }
 
     @State private var showsDaySearch                 = false                           /* Day Search visibility    */
@@ -1534,6 +1575,10 @@ struct TodayListDetailView: View
                         .accessibilityLabel("Open this week")
                         Menu
                         {
+                            Button("Quick navigation", systemImage: "arrow.left.arrow.right")
+                            {
+                                showsQuickNavigationHelp = true
+                            }
                             Button("History", systemImage: "clock.arrow.circlepath")
                             {
                                 showsDayHistory = true
@@ -1632,11 +1677,21 @@ struct TodayListDetailView: View
             }
 
             .modifier(LowerCornerBackShortcut(
-                action: onClose, trailingAction: onTheTableCornerAction))
+                action: quickLeadingAction,
+                trailingAction: quickDestination(forward: true).map { reference in
+                    { openQuickDestination(reference) }
+                },
+                leadingLabel: representedDate != nil ? "Back" : quickLabel(forward: false),
+                trailingLabel: quickLabel(forward: true), allowsEdgeSwipes: canQuickNavigate))
+            .sheet(isPresented: $showsQuickNavigationHelp)
+            {
+                PlenactHelpArticleView(article: PlenactHelpCatalog.quickNavigation)
+            }
             .fullScreenCover(item: $openedCornerList)
             {
                 reference in
-                WorkspacePinnedListView(reference: reference, returnDestinationTitle: "Day")
+                WorkspacePinnedListView(reference: reference, onExit: onClose,
+                    returnDestinationTitle: returnDestinationTitle)
                     .environment(\.workspaceBottomBarHeight, 0)
             }
             .background
@@ -2485,5 +2540,17 @@ private struct DayDropRescheduleSheet: View
         .environment(\.timeZone, request.calendar.timeZone)
         .presentationDetents([.large])
         .interactiveDismissDisabled()
+    }
+}
+
+
+extension TodayListDetailView
+{
+    /// @brief Let a hosting navigation session replace destinations without nested modal covers.
+    func quickNavigation(_ action: ((WorkspaceListReference) -> Void)?) -> Self
+    {
+        var copy = self
+        copy.onQuickNavigate = action
+        return copy
     }
 }

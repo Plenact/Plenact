@@ -25,6 +25,8 @@ final class ChecklistMigrationTests: XCTestCase
     private final class EditingModel: ObservableObject
     {
         @Published var text = "Original"        /* Text being processed */
+        @Published var location = ""
+        @Published var showsChecklist = false
     }
 
 
@@ -44,6 +46,72 @@ final class ChecklistMigrationTests: XCTestCase
         }
     }
 
+
+    /// @section Purpose
+    ///     Mount a newly requested checklist immediately after editing a custom location.
+    private struct LocationChecklistFocusProbe: View
+    {
+        @ObservedObject var model: EditingModel
+        @FocusState private var locationFocused: Bool
+
+        var body: some View
+        {
+            VStack
+            {
+                TextField("Location", text: $model.location).focused($locationFocused)
+                if model.showsChecklist
+                {
+                    ChecklistItemRow(item: model.text, isCompleted: false,
+                        onToggle: {}, onUpdate: { model.text = $0 }, onDelete: {},
+                        shouldFocus: true, onFocusHandled: {})
+                }
+            }
+            .onAppear { locationFocused = true }
+            .onChange(of: model.showsChecklist) { _, _ in locationFocused = false }
+        }
+    }
+
+    /// @brief Checklist auto-focus after location editing must not re-enter the SwiftUI graph.
+    /// @throws A synthetic scene or mounted native checklist editor cannot be found.
+    @MainActor
+    func testChecklistAutofocusAfterHomeLocationRemainsResponsive() async throws
+    {
+        let model = EditingModel()
+        model.text = ""
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let host = UIHostingController(rootView: LocationChecklistFocusProbe(model: model))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        model.location = "Home"
+        model.showsChecklist = true
+        try await Task.sleep(for: .milliseconds(300))
+        func checklistField(_ view: UIView) -> UITextField?
+        {
+            if let field = view as? UITextField, field.placeholder == "Item" { return field }
+            return view.subviews.lazy.compactMap { checklistField($0) }.first
+        }
+        let field = try XCTUnwrap(checklistField(host.view))
+        XCTAssertTrue(field.isFirstResponder)
+        field.insertText("First step")
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(model.text, "First step")
+        XCTAssertEqual(model.location, "Home")
+        XCTAssertTrue(field.isFirstResponder)
+        model.showsChecklist = false
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(field.isFirstResponder, "A removed field must not reclaim focus")
+    }
 
     /// @fcn ChecklistMigrationTests.testChecklistTypingKeepsNativeKeyboardFocus
     /// @brief Keep the same native editor focused through several model-driven redraws

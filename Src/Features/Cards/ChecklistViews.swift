@@ -1183,7 +1183,7 @@ struct ChecklistTextField: UIViewRepresentable
     ///
     /// @fcn        ChecklistTextField.updateUIView
     /// @brief      Synchronize checklist text and requested focus
-    /// @details    Updates changed text and makes or resigns first responder according to the parent focus value
+    /// @details    Updates text and defers native focus changes beyond the current SwiftUI update
     ///
     /// @param[in]  field    Native checklist text field delivering the delegate callback
     /// @param[in]  context  Framework-supplied update context and coordinator access
@@ -1199,14 +1199,7 @@ struct ChecklistTextField: UIViewRepresentable
             field.text = text
         }
 
-        if focus && !field.isFirstResponder
-        {
-            field.becomeFirstResponder()
-        }
-        else if !focus && field.isFirstResponder
-        {
-            field.resignFirstResponder()
-        }
+        context.coordinator.updateFocus(for: field)
     }
 
 
@@ -1243,6 +1236,7 @@ struct ChecklistTextField: UIViewRepresentable
     class Coordinator: NSObject, UITextFieldDelegate
     {
         var parent: ChecklistTextField          /* Latest representable bindings */
+        private var focusUpdatePending = false
 
 
         ///
@@ -1259,6 +1253,30 @@ struct ChecklistTextField: UIViewRepresentable
             self.parent = parent
         }
 
+
+        /// @brief Change native focus after SwiftUI finishes its current view-graph transaction.
+        /// @details Coalesces requests and rechecks the latest binding and mounted field so a stale
+        ///          request cannot reclaim focus after dismissal or navigation.
+        func updateFocus(for field: UITextField)
+        {
+            guard parent.focus != field.isFirstResponder, !focusUpdatePending else { return }
+            focusUpdatePending = true
+            DispatchQueue.main.async
+            {
+                [weak self, weak field] in
+                guard let self else { return }
+                self.focusUpdatePending = false
+                guard let field, field.window != nil else { return }
+                if self.parent.focus && !field.isFirstResponder
+                {
+                    field.becomeFirstResponder()
+                }
+                else if !self.parent.focus && field.isFirstResponder
+                {
+                    field.resignFirstResponder()
+                }
+            }
+        }
 
         ///
         /// @fcn        ChecklistTextField.Coordinator.changed

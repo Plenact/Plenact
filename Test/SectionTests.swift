@@ -1693,3 +1693,27 @@ extension PlenactBoardDocumentTests
                                     editorIsPresented: false, now: date, defaults: defaults))
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    /// @brief Verify first entry, the five-minute boundary, repeat visits, and Reduce Motion.
+    func testPerspectiveEntranceRespectsVisitCooldownAndReduceMotion()
+    {
+        XCTAssertTrue(TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: 0, now: 1000, reduceMotion: false))
+        XCTAssertFalse(TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: 1000, now: 1299, reduceMotion: false))
+        XCTAssertTrue(TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: 1000, now: 1300, reduceMotion: false))
+        // A return at 1299 restarts the cooldown rather than retaining the first visit's time.
+        XCTAssertFalse(TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: 1299, now: 1301, reduceMotion: false))
+        XCTAssertFalse(TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: 0, now: 1000, reduceMotion: true))
+        XCTAssertFalse(TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: 1000, now: 1600, reduceMotion: true))
+        XCTAssertFalse(TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: 1000, now: 900, reduceMotion: false))
+    }
+}

@@ -27,6 +27,11 @@ struct TodayPerspectiveSection: View
     let onReflect:    ()                  -> Void       /* Reflect callback  */
     let onPrepare:    ()                  -> Void       /* Prepare callback  */
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @SceneStorage("today.perspective.lastVisit") private var lastVisit: Double = 0
+    @State private var landscapeVisible = false
+    @State private var landscapeRevealed = false
+
     private var tomorrowItems: [KanbanCard]     /* Tomorrow items */
     {
         tomorrowList?.cards.filter
@@ -53,7 +58,31 @@ struct TodayPerspectiveSection: View
 
             if completed.isEmpty
             {
-                TodayPerspectiveLandscape()
+                GeometryReader
+                { proxy in
+                    TodayPerspectiveLandscape()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .opacity(landscapeRevealed ? 1 : 0)
+                    .offset(y: landscapeRevealed ? 0 : proxy.size.height)
+                }
+                .aspectRatio(2.8, contentMode: .fit)
+                .frame(maxWidth: 460, maxHeight: 150)
+                // Observe the reserved slot, not the moving artwork. Clip it at the panel edge.
+                .clipped()
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: Bool.self)
+                { proxy in
+                    guard let viewport = proxy.bounds(of: .scrollView(axis: .vertical))
+                    else { return false }
+                    let slot = CGRect(origin: .zero, size: proxy.size)
+                    let visible = viewport.intersection(slot)
+                    return !visible.isNull && visible.width > 0
+                        && visible.height > 0
+                }
+                action: { isVisible in
+                    updateLandscapeVisibility(isVisible)
+                }
+                .onDisappear { updateLandscapeVisibility(false) }
             }
 
             VStack(alignment: .leading, spacing: 10)
@@ -142,6 +171,34 @@ struct TodayPerspectiveSection: View
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("today.perspective")
+        .onChange(of: reduceMotion) { _, reduced in
+            if reduced { landscapeRevealed = true }
+        }
+    }
+
+
+    /// @brief Welcome a new lower-section visit without replaying during ordinary scrolling.
+    /// @details Keep the cooldown across navigation; only an entry updates the visit timestamp.
+    private func updateLandscapeVisibility(_ isVisible: Bool)
+    {
+        guard landscapeVisible != isVisible else { return }
+        landscapeVisible = isVisible
+        guard isVisible else
+        {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { landscapeRevealed = false }
+            return
+        }
+
+        let now = Date.timeIntervalSinceReferenceDate
+        let shouldAnimate = TodayPerspectiveEntrance.shouldAnimate(
+            lastVisit: lastVisit, now: now, reduceMotion: reduceMotion)
+        lastVisit = now
+        withAnimation(shouldAnimate ? .easeInOut(duration: 1.8) : nil)
+        {
+            landscapeRevealed = true
+        }
     }
 
 
@@ -170,9 +227,9 @@ private struct TodayPerspectiveLandscape: View
     @Environment(\.colorScheme) private var colorScheme
 
     /// @fcn TodayPerspectiveLandscape.body
-    /// @brief Draw a static sunrise and rolling hills without competing with planning controls.
+    /// @brief Draw a sunrise and rolling hills without competing with planning controls.
     /// @details Normalized paths scale to the available width; the bounded height leaves tomorrow
-    ///          within reach. Decoration has no interaction, accessibility stop, or animation.
+    ///          within reach. The parent animates its entrance without adding an accessibility stop.
     /// @return A softly faded landscape in warm gold and muted teal.
     var body: some View
     {
@@ -230,5 +287,18 @@ private struct TodayPerspectiveLandscape: View
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+}
+
+
+/// @section Purpose
+///     Decide whether a lower-Today visit deserves a fresh entrance, without a repeating timer.
+struct TodayPerspectiveEntrance
+{
+    /// @brief Animate the first visit or a return after five minutes away from the previous visit.
+    /// @details Clock changes and Reduce Motion show the artwork immediately.
+    static func shouldAnimate(lastVisit: Double, now: Double, reduceMotion: Bool) -> Bool
+    {
+        !reduceMotion && (lastVisit == 0 || now - lastVisit >= 5 * 60)
     }
 }

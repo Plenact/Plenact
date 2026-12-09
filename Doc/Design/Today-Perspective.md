@@ -32,3 +32,15 @@ clamped to the available scroll range. A downward swipe crossing back above the
 shortcut captions settles at the top. Short movements and scrolling within either
 space keep their ordinary destinations. Focus’s nested list has no snap behavior.
 Reduce Motion disables this optional snap and retains ordinary scrolling.
+
+## Landscape entrance
+
+When Worth noticing is absent, the decorative landscape sits above Close the loop.
+Its space stays reserved while the artwork rises from below the panel edge and
+fades from fully transparent to fully visible over 1.8 seconds. The entrance begins
+as soon as its reserved space enters the Today scroll viewport.
+
+The first visit animates. Each later entry restarts a five-minute cooldown; returns
+within that interval show the landscape immediately. The last visit is remembered
+per scene across navigation. There is no repeating timer or change to user plans.
+Reduce Motion shows the artwork immediately without a rise or fade.

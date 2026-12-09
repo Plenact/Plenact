@@ -453,7 +453,8 @@ extension PlenactBoardDocumentTests
             window.rootViewController = host;
 
             window.makeKeyAndVisible()
-            try await Task.sleep(for: .milliseconds(250))
+            // Allow the quiet landscape's welcome to finish before capturing its settled layout.
+            try await Task.sleep(for: .milliseconds(done.isEmpty ? 2100 : 250))
 
             let image =                                                 /* Image used by this operation */
                 UIGraphicsImageRenderer(bounds: host.view.bounds).image

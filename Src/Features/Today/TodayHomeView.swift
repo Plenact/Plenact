@@ -147,6 +147,8 @@ struct TodayHomeView: View
     @State private var focusCelebrationToken: UUID?
     @State private var focusDate                       = Date.now                       /* Focus date                           */
     @State private var perspectiveSectionTop:  CGFloat = 0                              /* Perspective section top              */
+    @State private var browseRetreated = false
+    @State private var perspectiveInFocus = false
     @State private var shortcutsSectionBottom: CGFloat = 0                              /* Shortcuts section bottom             */
     @State private var showsTodayList                  = false                          /* Focused single-list presentation     */
     @State private var showsTodayPlan                  = false                          /* Today Plan visibility                */
@@ -651,7 +653,7 @@ struct TodayHomeView: View
             }
 
             .font(.subheadline)
-            .foregroundStyle(.tint)
+            .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 48)
             .contentShape(Rectangle())
         }
@@ -1073,6 +1075,14 @@ struct TodayHomeView: View
                     }
 
                     browseListsAction
+                    .opacity(browseRetreated ? 0 : 1)
+                    .offset(y: browseRetreated && !reduceWelcomeMotion ? -100 : 0)
+                    .allowsHitTesting(!browseRetreated)
+                    .accessibilityHidden(browseRetreated)
+                    .animation(
+                        reduceWelcomeMotion ? nil : .easeInOut(duration: 0.8),
+                        value: browseRetreated)
+                    .padding(.top, -8)
                     TimelineView(.everyMinute)
                     {
                         context in
@@ -1113,7 +1123,9 @@ struct TodayHomeView: View
                                 showsPerspectivePlan = true
                             })
                     }
-                    .padding(.top, UIDevice.current.userInterfaceIdiom == .phone ? 120 : 16)
+                    // Keep reflection distinct without a long blank break after browsing the Week.
+                    .modifier(TodayPerspectiveFocusTracking(isInFocus: $perspectiveInFocus))
+                    .padding(.top, UIDevice.current.userInterfaceIdiom == .phone ? 56 : 16)
                     .onGeometryChange(for: CGFloat.self)
                     {
                         $0.frame(in: .named("TodaySectionContent")).minY
@@ -1135,6 +1147,8 @@ struct TodayHomeView: View
                     perspectiveTop: perspectiveSectionTop,
                     shortcutsBottom: shortcutsSectionBottom, enabled: !reduceWelcomeMotion)
             )
+            .modifier(TodayBrowseRetreatTracking(
+                isLowerSection: perspectiveInFocus, isHidden: $browseRetreated))
             .modifier(TodayScrollFadeTracking(isScrolled: $isContentScrolled))
             .modifier(TodayScrollToTop(
                 animation: reduceWelcomeMotion ? nil : .easeInOut(duration: 0.35)))

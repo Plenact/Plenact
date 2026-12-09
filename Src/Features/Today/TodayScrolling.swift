@@ -237,3 +237,64 @@ struct TodayScrollToTop: ViewModifier
         }
     }
 }
+
+
+/// @section Purpose
+///     Recognize the reflective space by its actual viewport position, independently of snap offsets.
+struct TodayPerspectiveFocusTracking: ViewModifier
+{
+    @Binding var isInFocus: Bool
+
+    /// @brief Detect the lower heading approaching the top of the visible scroll area.
+    func body(content: Content) -> some View
+    {
+        content.onGeometryChange(for: Bool.self)
+        { proxy in
+            guard let viewport = proxy.bounds(of: .scrollView(axis: .vertical))
+            else { return false }
+            let headingBoundary = max(140, viewport.height / 3)
+            return proxy.size.height > 0 && viewport.minY >= -headingBoundary
+                && viewport.maxY > 0
+        }
+        action: { isInFocus = $0 }
+    }
+}
+
+
+/// @section Purpose
+///     Let the Week browsing action retreat only after lower-Today scrolling settles.
+struct TodayBrowseRetreatTracking: ViewModifier
+{
+    let isLowerSection: Bool
+    @Binding var isHidden: Bool
+    @State private var isScrolling = false
+
+    /// @brief Wait for native settling and the measured lower section, in either callback order.
+    /// @details Older systems retain the visible navigation action without native phase reporting.
+    func body(content: Content) -> some View
+    {
+        if #available(iOS 18.0, *)
+        {
+            content
+            .onChange(of: isLowerSection, initial: true)
+            { _, isLower in
+                if !isLower { isHidden = false }
+                else if !isScrolling { isHidden = true }
+            }
+            .onScrollPhaseChange
+            { _, phase in
+                isScrolling = phase != .idle
+                if phase == .idle { isHidden = isLowerSection }
+            }
+            .onDisappear
+            {
+                isScrolling = false
+                isHidden = false
+            }
+        }
+        else
+        {
+            content
+        }
+    }
+}

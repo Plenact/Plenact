@@ -1717,3 +1717,80 @@ extension PlenactBoardDocumentTests
             lastVisit: 1000, now: 900, reduceMotion: false))
     }
 }
+
+
+/// @section Purpose
+///     Observe real viewport geometry and retreat state with a short, inset lower section.
+private final class PerspectiveRetreatProbeModel: ObservableObject
+{
+    @Published var isLower = false
+    @Published var isHidden = false
+}
+
+/// @section Purpose
+///     Reproduce a lower section whose scroll destination is clamped before its heading reaches top.
+private struct PerspectiveRetreatProbe: View
+{
+    @ObservedObject var model: PerspectiveRetreatProbeModel
+
+    var body: some View
+    {
+        ScrollView
+        {
+            VStack(spacing: 0)
+            {
+                Color.clear.frame(height: 700)
+                Text("A little perspective")
+                .frame(maxWidth: .infinity, minHeight: 500, alignment: .top)
+                .modifier(TodayPerspectiveFocusTracking(isInFocus: $model.isLower))
+            }
+        }
+        .safeAreaInset(edge: .top) { Color.clear.frame(height: 100) }
+        .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 80) }
+        .modifier(TodayBrowseRetreatTracking(
+            isLowerSection: model.isLower, isHidden: $model.isHidden))
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    /// @brief Verify a clamped lower destination hides browsing and returning to top restores it.
+    @MainActor
+    func testBrowseRetreatUsesVisibleSectionWithScrollInsets() async throws
+    {
+        guard #available(iOS 18.0, *) else { return }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let model = PerspectiveRetreatProbeModel()
+        let host = UIHostingController(rootView: PerspectiveRetreatProbe(model: model))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        /// @brief Find the hosted native scroll view for exercising real content geometry.
+        func scrollView(in view: UIView) -> UIScrollView?
+        {
+            (view as? UIScrollView) ?? view.subviews.compactMap { scrollView(in: $0) }.first
+        }
+        let scroll = try XCTUnwrap(scrollView(in: host.view))
+        XCTAssertFalse(model.isHidden)
+        let bottom = scroll.contentSize.height - scroll.bounds.height
+            + scroll.adjustedContentInset.bottom
+        scroll.setContentOffset(CGPoint(x: 0, y: bottom), animated: true)
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(model.isLower, "The clamped lower section must be recognized onscreen")
+        XCTAssertTrue(model.isHidden, "Browsing retreats after scrolling settles")
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertFalse(model.isLower)
+        XCTAssertFalse(model.isHidden, "Returning to planning restores the action")
+    }
+}

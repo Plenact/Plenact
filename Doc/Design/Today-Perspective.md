@@ -26,6 +26,11 @@ rank overdue work, or automatically carry anything into another day.
 
 ## Moving between the two spaces
 
+Browse this week stays close to the planning shortcuts and uses adaptive secondary
+text color for a quieter transition. On iPhone, a 56-point
+inset before the perspective section preserves a quiet transition without the
+previous 120-point blank pause. The heading and landscape introduce the lower space.
+
 The outer Today scroll view uses native scroll target settling. A deliberate upward
 swipe crossing the perspective reveal boundary settles at the start of perspective,
 clamped to the available scroll range. A downward swipe crossing back above the
@@ -44,3 +49,14 @@ The first visit animates. Each later entry restarts a five-minute cooldown; retu
 within that interval show the landscape immediately. The last visit is remembered
 per scene across navigation. There is no repeating timer or change to user plans.
 Reduce Motion shows the artwork immediately without a rise or fade.
+
+## Browsing action retreat
+
+On iOS 18 and later, Browse this week stays visible during scrolling into the lower
+space. The lower heading’s measured viewport position identifies this space, including
+short content whose scroll destination is clamped by screen insets. After native
+scrolling settles there, the button moves upward and fades out over
+0.8 seconds. Returning toward the planning area restores it. Its layout space stays
+reserved, and the hidden action receives neither taps nor accessibility focus.
+Reduce Motion changes visibility without movement or animation. Earlier systems
+keep the action visible because native scroll-phase reporting is unavailable.

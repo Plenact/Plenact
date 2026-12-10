@@ -371,6 +371,9 @@ struct TodayPlanView: View
     @State private var showsWeeklyReview   = false                      /* Weekly Review visibility       */
     @State private var showsPeriodicReview = false                      /* Periodic Review visibility     */
     @State private var confirmsDiscard     = false                      /* Confirms discard               */
+    private let centerContent: AnyView?
+    private let workspaceSelection: Binding<TodaySpace>?
+    private let representedDate: Date
     private let opensEveningReview: Bool                                /* Opens evening review           */
 
     @State private var baseline: DailyPlan?                     /* Original state for comparison */
@@ -389,6 +392,8 @@ struct TodayPlanView: View
     /// @param[in]  calendar            Calendar supplying local-day, time-zone, and week-boundary rules
     /// @param[in]  defaults            Preferences store used for this operation
     /// @param[in]  opensEveningReview  Whether daily planning should enter its evening-review flow
+    /// @param[in]  workspaceSelection  Optional shared selection for embedded Pre/Today/Post spaces
+    /// @param[in]  centerContent       Existing Today screen retained between preparation and reflection
     ///
     /// @return     (TodayPlanView) initialized instance
     ///
@@ -396,9 +401,14 @@ struct TodayPlanView: View
         date:               Date         = .now,
         calendar:           Calendar     = .current,
         defaults:           UserDefaults = .standard,
-        opensEveningReview: Bool         = false
+        opensEveningReview: Bool         = false,
+        workspaceSelection: Binding<TodaySpace>? = nil,
+        centerContent: AnyView? = nil
     )
     {
+        self.centerContent = centerContent
+        self.workspaceSelection = workspaceSelection
+        self.representedDate = date
         self.opensEveningReview = opensEveningReview
         _date = State(initialValue: date)
         self.defaults = defaults
@@ -460,9 +470,9 @@ struct TodayPlanView: View
 
     ///
     /// @fcn        TodayPlanView.save
-    /// @brief      Save and dismiss the edited daily plan
+    /// @brief      Save the edited daily plan, retaining an embedded workspace
     /// @details    Uses baseline-aware persistence, replaces the draft with the saved value, and dismisses on
-    ///             success; failure retains the editor and sets its save error
+    ///             standalone success; embedded pages stay open and failures retain the editor
     ///
     /// @return     (Void) no return value
     ///
@@ -473,12 +483,26 @@ struct TodayPlanView: View
             baseline = try DailyPlanStore.save(draft, replacing: baseline, to: defaults)
             draft = baseline!
 
-            dismiss()
+            if centerContent == nil { dismiss() }
+            else { refreshWorkspaceDay() }
         }
         catch
         {
             saveError = error.localizedDescription
         }
+    }
+
+
+    /// @brief Advance an unedited workspace to the current day, preserving unsaved older drafts.
+    private func refreshWorkspaceDay()
+    {
+        guard centerContent != nil, !hasChanges,
+              !showsVision, !showsReview, !showsCheckIn,
+              PlanningDate.key(representedDate, calendar: planCalendar) != draft.id else { return }
+        date = representedDate
+        draft = DailyPlan(date: date, calendar: planCalendar)
+        loaded = false
+        load()
     }
 
 
@@ -616,7 +640,8 @@ struct TodayPlanView: View
             )
     }
 
-    private var planForm: some View     /* Plan form */
+    /// @brief Present preparation or reflection from the same baseline-backed daily draft.
+    private func planForm(space: TodaySpace?) -> some View
     {
         Form
         {
@@ -625,55 +650,75 @@ struct TodayPlanView: View
                 VStack(alignment: .leading, spacing: 8)
                 {
                     Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(.secondary)
-                    Text("A clear plan for today").font(.title.weight(.bold))
-                    Text("Choose what matters, leave room for real life, and take one useful step.").foregroundStyle(
-                        .secondary)
+                    if let space
+                    {
+                        Label(space == .pre ? "Before your next step" : "A moment to notice",
+                            systemImage: space == .pre ? "sunrise" : "moon.stars")
+                        .font(.subheadline.weight(.medium)).foregroundStyle(.tint)
+                    }
+                    Text(space == .post
+                         ? "Notice, adjust, and carry forward" : "A clear plan for today")
+                    .font(.title.weight(.bold))
+                    Text(space == .post
+                        ? "Pause at your pace. Notice what happened and choose what comes next."
+                        : "Choose what matters, leave room for real life, and take one useful step.")
+                    .foregroundStyle(.secondary)
+                    if let workspaceSelection
+                    {
+                        TodaySpaceNavigation(selection: workspaceSelection)
+                    }
                 } .padding(.vertical, 6)
             }
 
             Section
             {
-                Button
+                if space != .post
                 {
-                    showsVision = true
+                    Button
+                    {
+                        showsVision = true
+                    }
+                    label:
+                    {
+                        Label(
+                            draft.visionStep != nil
+                            ? "Resume today's vision"
+                            : (draft.visionCompletedAt == nil ? "Start today's vision" :
+                                "Revisit today's vision"
+                            ),
+                            systemImage: "sunrise"
+                        )
+                        .font(.headline).frame(minHeight: 44)
+                    } .disabled(access == nil)
                 }
-                label:
+                if space != .pre
                 {
-                    Label(
-                        draft.visionStep != nil
-                        ? "Resume today's vision"
-                        : (draft.visionCompletedAt == nil ? "Start today's vision" :
-                            "Revisit today's vision"
-                        ),
-                        systemImage: "sunrise"
-                    )
-                    .font(.headline).frame(minHeight: 44)
-                } .disabled(access == nil)
-                Button
-                {
-                    showsCheckIn = true
+                    Button
+                    {
+                        showsCheckIn = true
+                    }
+                    label:
+                    {
+                        Label("Check in now", systemImage: "sun.max")
+                        .font(.headline).frame(minHeight: 44)
+                    } .disabled(access == nil)
+                    Button
+                    {
+                        showsReview = true
+                    }
+                    label:
+                    {
+                        Label(
+                            draft.eveningReview?.completedAt != nil
+                            ? "Revisit today's review"
+                            : (draft.eveningReview == nil ? "Start today's review" :
+                                "Resume today's review"
+                            ),
+                            systemImage: "moon.stars"
+                        )
+                        .font(.headline).frame(minHeight: 44)
+                    } .disabled(access == nil)
                 }
-                label:
-                {
-                    Label("Check in now", systemImage: "sun.max")
-                    .font(.headline).frame(minHeight: 44)
-                } .disabled(access == nil)
-                Button
-                {
-                    showsReview = true
-                }
-                label:
-                {
-                    Label(
-                        draft.eveningReview?.completedAt != nil
-                        ? "Revisit today's review"
-                        : (draft.eveningReview == nil ? "Start today's review" :
-                            "Resume today's review"
-                        ),
-                        systemImage: "moon.stars"
-                    )
-                    .font(.headline).frame(minHeight: 44)
-                } .disabled(access == nil)
             }
             footer:
             {
@@ -685,105 +730,122 @@ struct TodayPlanView: View
                 )
             }
 
-            Section
+            if space != .pre
             {
-                Button
+                Section
                 {
-                    showsDailyReview = true
-                }
-                label:
-                {
-                    Label("Daily review", systemImage: "list.bullet.clipboard").font(.headline).frame(minHeight: 44)
+                    Button
+                    {
+                        showsDailyReview = true
+                    }
+                    label:
+                    {
+                        Label("Daily review", systemImage: "list.bullet.clipboard")
+                        .font(.headline).frame(minHeight: 44)
+                    }
+
+                    Button
+                    {
+                        showsWeeklyReview = true
+                    }
+                    label:
+                    {
+                        Label("Weekly review", systemImage: "calendar.badge.clock")
+                        .font(.headline).frame(minHeight: 44)
+                    } .disabled(access == nil)
+                    Button
+                    {
+                        showsPeriodicReview = true
+                    }
+                    label:
+                    {
+                        Label("Periodic review", systemImage: "flag.checkered")
+                        .font(.headline).frame(minHeight: 44)
+                    } .disabled(access == nil)
                 }
 
-                Button
-                {
-                    showsWeeklyReview = true
-                }
-                label:
-                {
-                    Label("Weekly review", systemImage: "calendar.badge.clock").font(.headline).frame(minHeight: 44)
-                } .disabled(access == nil)
-                Button
-                {
-                    showsPeriodicReview = true
-                }
-                label:
-                {
-                    Label("Periodic review", systemImage: "flag.checkered").font(.headline).frame(minHeight: 44)
-                } .disabled(access == nil)
             }
 
-            Section
+            if space != .post
             {
-                if draft.priorities.isEmpty
+                Section
                 {
-                    Text("Start with a Card or Note you would like to give attention to today.").foregroundStyle(
-                        .secondary)
+                    if draft.priorities.isEmpty
+                    {
+                        Text("Start with a Card or Note you would like to give attention to today.")
+                        .foregroundStyle(.secondary)
+                    }
+
+                    ForEach(draft.priorities)
+                    {
+                        priority in
+                        priorityRow(priority)
+                    }
+                    .onDelete
+                    {
+                        draft.priorities.remove(atOffsets: $0)
+                    }
+                    .onMove
+                    {
+                        draft.priorities.move(fromOffsets: $0, toOffset: $1)
+                    }
+
+                    Button
+                    {
+                        showsPicker = true
+                    }
+                    label:
+                    {
+                        Label("Choose priorities", systemImage: "plus.circle").frame(minHeight: 44)
+                    } .disabled(access == nil)
+                    Button
+                    {
+                        showsNewPriority = true
+                    }
+                    label:
+                    {
+                        Label("Add priority", systemImage: "square.and.pencil").frame(minHeight: 44)
+                    } .disabled(access == nil)
+                }
+                header:
+                {
+                    Text("What matters today")
+                }
+                footer:
+                {
+                    Text(
+                        """
+                        Priorities link to existing items. Choosing, reordering, or removing a \
+                        priority does not move or delete the original. Swipe to remove a link; use \
+                        Edit to reorder.
+                        """
+                    )
                 }
 
-                ForEach(draft.priorities)
+                Section("Your intention")
                 {
-                    priority in
-                    priorityRow(priority)
-                }
-                .onDelete
-                {
-                    draft.priorities.remove(atOffsets: $0)
-                }
-                .onMove
-                {
-                    draft.priorities.move(fromOffsets: $0, toOffset: $1)
+                    TextField(
+                        "What would make today meaningful? (optional)",
+                        text: $draft.intention, axis: .vertical)
+                    .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
                 }
 
-                Button
+                Section("Make room for")
                 {
-                    showsPicker = true
+                    TextField(
+                        "Time, energy, or other constraints (optional)",
+                        text: $draft.constraints, axis: .vertical)
+                    .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
                 }
-                label:
+
+                Section("Risks or concerns")
                 {
-                    Label("Choose priorities", systemImage: "plus.circle").frame(minHeight: 44)
-                } .disabled(access == nil)
-                Button
-                {
-                    showsNewPriority = true
+                    TextField(
+                        "Anything that could get in the way? (optional)",
+                        text: $draft.concerns, axis: .vertical)
+                    .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
                 }
-                label:
-                {
-                    Label("Add priority", systemImage: "square.and.pencil").frame(minHeight: 44)
-                } .disabled(access == nil)
-            }
-            header:
-            {
-                Text("What matters today")
-            }
-            footer:
-            {
-                Text(
-                    """
-                    Priorities link to existing items. Choosing, reordering, or removing a \
-                    priority does not move or delete the original. Swipe to remove a link; use \
-                    Edit to reorder.
-                    """
-                )
-            }
 
-            Section("Your intention")
-            {
-                TextField("What would make today meaningful? (optional)", text: $draft.intention, axis: .vertical)
-                .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
-            }
-
-            Section("Make room for")
-            {
-                TextField("Time, energy, or other constraints (optional)", text: $draft.constraints, axis: .vertical)
-                .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
-            }
-
-            Section("Risks or concerns")
-            {
-                TextField("Anything that could get in the way? (optional)", text: $draft.concerns, axis: .vertical)
-                .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
             }
 
             Section
@@ -800,11 +862,19 @@ struct TodayPlanView: View
                     : "Your plan stays on this device. Item status updates as your work changes."
                 )
                 .font(.footnote).foregroundStyle(.secondary)
+                if centerContent != nil && hasChanges
+                {
+                    Button("Discard unsaved plan changes", role: .destructive)
+                    { confirmsDiscard = true }
+                }
             }
         }
     }
 
-    var body: some View         /* Today Plan layout */
+
+
+    /// @brief Keep each side independently scrollable while sharing draft and save controls.
+    private func planPage(space: TodaySpace?) -> some View
     {
         NavigationStack
         {
@@ -821,138 +891,172 @@ struct TodayPlanView: View
                 }
                 else
                 {
-                    planForm.disabled(!loaded)
+                    planForm(space: space).disabled(!loaded)
                 }
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Today's Plan")
+            .navigationTitle(space == .pre ? "Pre" : space == .post ? "Post" : "Today's Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
                 ToolbarItem(placement: .cancellationAction)
                 {
-                    Button(hasChanges ? "Cancel" : "Done", action: close)
+                    if let workspaceSelection
+                    {
+                        Button("Today") { workspaceSelection.wrappedValue = .today }
+                    }
+                    else
+                    {
+                        Button(hasChanges ? "Cancel" : "Done", action: close)
+                    }
                 }
 
                 ToolbarItemGroup(placement: .confirmationAction)
                 {
                     if loadError == nil
                     {
-                        EditButton();
+                        if space != .post { EditButton() }
                         Button("Save", action: save).disabled(!loaded || (!hasChanges && baseline != nil))
                     }
                 }
             }
-            .task
-            {
-                if !loaded
-                {
-                    load()
-                    if opensEveningReview && loadError == nil
-                    {
-                        showsReview = true
-                    }
-                }
-            }
-            .sheet(isPresented: $showsPeriodicReview)
-            {
-                PeriodicReviewView(calendar: access?.document.calendar ?? planCalendar)
-            }
-            .sheet(isPresented: $showsWeeklyReview)
-            {
-                WeeklyReviewView(calendar: access?.document.calendar ?? planCalendar)
-            }
-            .sheet(isPresented: $showsDailyReview)
-            {
-                DailyHistoryReviewView(date: date, calendar: planCalendar, defaults: defaults)
-            }
-            .sheet(isPresented: $showsCheckIn)
-            {
-                TodayCheckInView(plan: $draft, date: date, onSave: saveVisionProgress)
-            }
-            .sheet(isPresented: $showsVision)
-            {
-                TodayVisionView(plan: $draft, date: date, onSave: saveVisionProgress)
-            }
-            .sheet(isPresented: $showsReview)
-            {
-                TodayReviewView(
-                    plan: $draft, date: date, baseline: baseline, onSave: saveVisionProgress,
-                    onCommitted:
-                    {
-                        saved in
+        }
+    }
 
-                        baseline = saved;
-                        draft = saved
-                    })
-            }
-            .sheet(isPresented: $showsPicker)
+    var body: some View
+    {
+        Group
+        {
+            if let centerContent, let workspaceSelection
             {
-                DailyPriorityPicker(sources: sources, priorities: $draft.priorities)
+                TodaySpacesView(
+                    selection: workspaceSelection,
+                    pre: AnyView(planPage(space: .pre)), center: centerContent,
+                    post: AnyView(planPage(space: .post)))
             }
-            .sheet(isPresented: $showsNewPriority)
+            else
             {
-                NewDailyPriorityView
-                {
-                    source in
-
-                    let priority = DailyPlanPriority(source)    /* Selected planning priority */
-
-                    if !draft.priorities.contains(where:
-                        {
-                            $0.id == priority.id
-                        })
-                    {
-                        draft.priorities.append(priority)
-                    }
-                }
+                planPage(space: nil)
             }
-            .fullScreenCover(item: $openedItem)
+        }
+        .onChange(of: PlanningDate.key(representedDate, calendar: planCalendar))
+        { _, _ in refreshWorkspaceDay() }
+        .onChange(of: workspaceSelection?.wrappedValue)
+        { _, _ in refreshWorkspaceDay() }
+        .task
+        {
+            if !loaded
             {
-                result in
-                if let week = access?.document.weeks.first(where:
-                    {
-                        $0.id == result.collectionID
-                    })
+                load()
+                if opensEveningReview && loadError == nil
                 {
-                    PlanningCalendarWeekView(
-                        week: week, initialDayID: result.listID, initialCardID: result.card.id,
-                        onLeaveForHome:
-                        {
-                            openedItem = nil
-                        })
-                }
-                else if let owner = access?.library.first(where:
-                    {
-                        $0.id == result.collectionID && $0.isActive
-                    })
-                {
-                    PlanningSearchLibraryView(
-                        collection: owner, initialListID: result.listID, initialCardID: result.card.id,
-                        onLeaveForHome:
-                        {
-                            openedItem = nil
-                        })
-                }
-                else
-                {
-                    VStack(spacing: 16)
-                    {
-                        ContentUnavailableView("Item unavailable", systemImage: "link.badge.plus")
-                        Button("Back to plan")
-                        {
-                            openedItem = nil
-                        } .padding()
-                    }
+                    showsReview = true
                 }
             }
         }
-        .interactiveDismissDisabled(hasChanges)
+        .sheet(isPresented: $showsPeriodicReview)
+        {
+            PeriodicReviewView(calendar: access?.document.calendar ?? planCalendar)
+        }
+        .sheet(isPresented: $showsWeeklyReview)
+        {
+            WeeklyReviewView(calendar: access?.document.calendar ?? planCalendar)
+        }
+        .sheet(isPresented: $showsDailyReview)
+        {
+            DailyHistoryReviewView(date: date, calendar: planCalendar, defaults: defaults)
+        }
+        .sheet(isPresented: $showsCheckIn)
+        {
+            TodayCheckInView(plan: $draft, date: date, onSave: saveVisionProgress)
+        }
+        .sheet(isPresented: $showsVision)
+        {
+            TodayVisionView(plan: $draft, date: date, onSave: saveVisionProgress)
+        }
+        .sheet(isPresented: $showsReview)
+        {
+            TodayReviewView(
+                plan: $draft, date: date, baseline: baseline, onSave: saveVisionProgress,
+                onCommitted:
+                {
+                    saved in
+
+                    baseline = saved;
+                    draft = saved
+                })
+        }
+        .sheet(isPresented: $showsPicker)
+        {
+            DailyPriorityPicker(sources: sources, priorities: $draft.priorities)
+        }
+        .sheet(isPresented: $showsNewPriority)
+        {
+            NewDailyPriorityView
+            {
+                source in
+
+                let priority = DailyPlanPriority(source)    /* Selected planning priority */
+
+                if !draft.priorities.contains(where:
+                    {
+                        $0.id == priority.id
+                    })
+                {
+                    draft.priorities.append(priority)
+                }
+            }
+        }
+        .fullScreenCover(item: $openedItem)
+        {
+            result in
+            if let week = access?.document.weeks.first(where:
+                {
+                    $0.id == result.collectionID
+                })
+            {
+                PlanningCalendarWeekView(
+                    week: week, initialDayID: result.listID, initialCardID: result.card.id,
+                    onLeaveForHome:
+                    {
+                        openedItem = nil
+                    })
+            }
+            else if let owner = access?.library.first(where:
+                {
+                    $0.id == result.collectionID && $0.isActive
+                })
+            {
+                PlanningSearchLibraryView(
+                    collection: owner, initialListID: result.listID, initialCardID: result.card.id,
+                    onLeaveForHome:
+                    {
+                        openedItem = nil
+                    })
+            }
+            else
+            {
+                VStack(spacing: 16)
+                {
+                    ContentUnavailableView("Item unavailable", systemImage: "link.badge.plus")
+                    Button("Back to plan")
+                    {
+                        openedItem = nil
+                    } .padding()
+                }
+            }
+        }
+        .interactiveDismissDisabled(centerContent == nil && hasChanges)
         .confirmationDialog("Discard changes to this plan?", isPresented: $confirmsDiscard, titleVisibility: .visible)
         {
             Button("Discard changes", role: .destructive)
             {
-                dismiss()
+                if centerContent == nil { dismiss() }
+                else
+                {
+                    draft = DailyPlan(date: date, calendar: planCalendar)
+                    load()
+                }
             }
 
             Button("Keep editing", role: .cancel)

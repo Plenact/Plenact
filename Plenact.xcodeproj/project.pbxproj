@@ -216,6 +216,7 @@
 		C386AB9F3A14E510138AFF22 /* PersistenceWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843886790CB1F10C137B3260 /* PersistenceWriteTests.swift */; };
 		ED7955853301C18816446474 /* ArchiveActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9918AD77CFE8546691C4323D /* ArchiveActionTests.swift */; };
 		51D3DE8AFA8A5B9ADD043601 /* InlineCapturePasteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8922EB24654FA5186ECA5523 /* InlineCapturePasteTests.swift */; };
+		A6F2E2FDF5A04B38BF631C01 /* TodaySpaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F2E2FDF5A04B38BF631C02 /* TodaySpaces.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -442,6 +443,7 @@
 		843886790CB1F10C137B3260 /* PersistenceWriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceWriteTests.swift; sourceTree = "<group>"; };
 		9918AD77CFE8546691C4323D /* ArchiveActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveActionTests.swift; sourceTree = "<group>"; };
 		8922EB24654FA5186ECA5523 /* InlineCapturePasteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineCapturePasteTests.swift; sourceTree = "<group>"; };
+		A6F2E2FDF5A04B38BF631C02 /* TodaySpaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodaySpaces.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -704,6 +706,7 @@
 				797EED74BFAC69F16825F0F1 /* TodayHomeView.swift */,
 				EAE033AF4E09E7D692728AA9 /* TodayPerspective.swift */,
 				6692F64E162112E9E6DCAB00 /* TodayScrolling.swift */,
+				A6F2E2FDF5A04B38BF631C02 /* TodaySpaces.swift */,
 				B85913210E37B15294F872DC /* TodayShortcuts.swift */,
 			);
 			path = Today;
@@ -1187,6 +1190,7 @@
 				69EC0F769D824EEB5CBC410F /* TodayHomeView.swift in Sources */,
 				0D75D95E8586DE96A6E3D0BC /* TodayPerspective.swift in Sources */,
 				B873427D496CC0262A03D553 /* TodayScrolling.swift in Sources */,
+				A6F2E2FDF5A04B38BF631C01 /* TodaySpaces.swift in Sources */,
 				E98D5312131C9B46D1F19330 /* TodayShortcuts.swift in Sources */,
 				DD66C2451FCD085EF7399AC8 /* ChecklistModels.swift in Sources */,
 				1ACBBE22D424A2587D4447EF /* ItemMetadata.swift in Sources */,

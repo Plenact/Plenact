@@ -110,7 +110,7 @@ struct AppRootView: View
     @State var centerNewScheduleDay: Date?
     @State var centerNewListID:          Int?                                   /* Center new list ID                                  */
     @State var toolbarCollectionRequest: PersonalCollectionKind?                /* Toolbar collection request                          */
-    @State var showsToolbarTodayPlan = false                                    /* Toolbar Today Plan visibility                       */
+    @State var todayPreparationRequest = 0  /* Toolbar preparation navigation request */
     @State var showsToolbarCalendar  = false                                    /* Toolbar Calendar visibility                         */
     @State var showsToolbarSearch    = false                                    /* Toolbar Search visibility                           */
     @State var showsToolbarRevisit   = false                                    /* Toolbar Revisit visibility                          */
@@ -696,6 +696,8 @@ struct AppRootView: View
                 }?.id
             )
             .environment(\.todayScrollToTopRequest, todayScrollToTopRequest)
+            .environment(\.todayPreparationRequest, todayPreparationRequest)
+            .environment(\.todayWorkspaceIsActive, selectedDestination == .today)
             .tag(AppDestination.today)
             .toolbar(.hidden, for: .tabBar)
 
@@ -951,10 +953,6 @@ struct AppRootView: View
         }
 
         .modifier(PlanningSharedSearchPresentation(isPresented: $showsToolbarSearch))
-        .sheet(isPresented: $showsToolbarTodayPlan)
-        {
-            TodayPlanView(calendar: calendarDocument?.calendar ?? .current)
-        }
         .sheet(isPresented: $showsToolbarCalendar)
         {
             PlanningCalendarView(onLeaveForHome:

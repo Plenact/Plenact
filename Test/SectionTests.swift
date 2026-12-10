@@ -1794,3 +1794,185 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(model.isHidden, "Returning to planning restores the action")
     }
 }
+
+
+/// @section Purpose
+///     Drive a hosted three-space session without remounting the shared planning editor.
+private final class TodaySpacesProbeModel: ObservableObject
+{
+    @Published var selection: TodaySpace = .today
+}
+
+/// @section Purpose
+///     Render the production workspace using isolated planning storage.
+private struct TodaySpacesProbe: View
+{
+    @ObservedObject var model: TodaySpacesProbeModel
+    let defaults: UserDefaults
+
+    var body: some View
+    {
+        TodayPlanView(
+            defaults: defaults, workspaceSelection: $model.selection,
+            centerContent: AnyView(Text("Existing Today content")))
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    /// @brief Route by starting side for both inward and outward swipes, preserving other gestures.
+    func testTodaySpacesRestrictHorizontalNavigationToDeliberateEdgeSwipes()
+    {
+        func target(_ page: TodaySpace, _ start: CGFloat, _ dx: CGFloat,
+                    _ dy: CGFloat = 0, keyboard: Bool = false) -> TodaySpace?
+        {
+            TodaySpace.destination(from: page, startX: start, width: 393,
+                translation: CGSize(width: dx, height: dy), keyboardVisible: keyboard)
+        }
+        XCTAssertEqual(target(.today, 100, -100), .pre)
+        XCTAssertEqual(target(.today, 293, 100), .post)
+        XCTAssertEqual(target(.today, 160, -50), .pre)
+        XCTAssertEqual(target(.today, 233, 50), .post)
+        XCTAssertEqual(target(.today, 100, 100), .pre)
+        XCTAssertEqual(target(.today, 293, -100), .post)
+        XCTAssertEqual(target(.today, 1.333, 100, -5), .pre,
+                       "The user's inward swipe from the left edge must open Pre")
+        XCTAssertEqual(target(.today, 392, -100), .post,
+                       "An inward swipe from the right edge must open Post")
+        XCTAssertEqual(target(.pre, 385, -100), .today)
+        XCTAssertEqual(target(.post, 8, 100), .today)
+        XCTAssertNil(target(.pre, 8, 100))
+        XCTAssertNil(target(.post, 385, -100))
+        XCTAssertNil(target(.today, 180, -150), "A Card swipe must not turn the page")
+        XCTAssertNil(target(.today, 100, -30))
+        XCTAssertNil(target(.today, 100, -80, 100))
+        XCTAssertNil(target(.today, 100, -100, keyboard: true))
+    }
+
+    /// @brief Page browsing retains the saved plan without automatically writing or duplicating it.
+    @MainActor
+    func testTodaySpacesRenderWithoutChangingSavedPlan() async throws
+    {
+        let domain = "Plenact.Tests.TodaySpaces.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        var plan = DailyPlan(date: .now)
+        plan.intention = "Make room for one useful step"
+        plan.constraints = "Leave a little breathing room"
+        plan.concerns = "Keep the plan flexible"
+        let saved = try DailyPlanStore.save(plan, replacing: nil, to: defaults)
+        let before = defaults.data(forKey: DailyPlanStore.key)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let model = TodaySpacesProbeModel()
+        let host = UIHostingController(rootView: TodaySpacesProbe(model: model, defaults: defaults))
+        window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for page in [TodaySpace.today, .pre, .post, .pre, .today]
+        {
+            model.selection = page
+            try await Task.sleep(for: .milliseconds(450))
+            XCTAssertEqual(defaults.data(forKey: DailyPlanStore.key), before)
+            XCTAssertEqual(try DailyPlanStore.load(from: defaults).plans[plan.id], saved)
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image
+            { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Today space \(page.rawValue)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    /// @brief Verify actual native registration, state refresh, and cleanup in a hosted window.
+    @MainActor
+    func testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        var selection: TodaySpace = .today
+        let binding = Binding(get: { selection }, set: { selection = $0 })
+        /// @brief Exercise production mounting with live activity and keyboard inputs.
+        func probe(active: Bool, keyboard: Bool) -> AnyView
+        {
+            AnyView(TodaySpaceSwipeBridge(
+                selection: binding, isActive: active, keyboardVisible: keyboard))
+        }
+        let host = UIHostingController(rootView: probe(active: true, keyboard: false))
+        window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        /// @brief Find only this feature's native observers, leaving system recognizers alone.
+        func observers() -> [UIPanGestureRecognizer]
+        {
+            (window.gestureRecognizers ?? []).compactMap
+            {
+                guard $0.delegate is TodaySpaceSwipeBridge.Coordinator else { return nil }
+                return $0 as? UIPanGestureRecognizer
+            }
+        }
+        XCTAssertEqual(observers().count, 1)
+        let pan = try XCTUnwrap(observers().first)
+        let coordinator = try XCTUnwrap(pan.delegate as? TodaySpaceSwipeBridge.Coordinator)
+        let marker = try XCTUnwrap(coordinator.marker)
+        XCTAssertGreaterThan(marker.bounds.width, 0)
+        let input = TodayNativeSwipeTestPan()
+        input.point = CGPoint(x: -50, y: 0)
+        XCTAssertTrue(coordinator.gestureRecognizerShouldBegin(input))
+        coordinator.complete(at: input.point)
+        XCTAssertEqual(selection, .pre, "A reset pan translation must not erase the measured touch displacement")
+        selection = .today
+        XCTAssertTrue(coordinator.gestureRecognizerShouldBegin(input))
+        input.point = .zero
+        coordinator.complete(at: input.point)
+        XCTAssertEqual(selection, .today, "Returning to the origin must cancel navigation")
+        input.point = CGPoint(x: -10, y: 60)
+        XCTAssertFalse(coordinator.gestureRecognizerShouldBegin(input))
+        host.rootView = probe(active: true, keyboard: true)
+        try await Task.sleep(for: .milliseconds(100))
+        input.point = CGPoint(x: -50, y: 0)
+        XCTAssertFalse(coordinator.gestureRecognizerShouldBegin(input))
+        XCTAssertEqual(observers().count, 1, "Updating must not add duplicate window observers")
+        host.rootView = probe(active: false, keyboard: false)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(coordinator.gestureRecognizerShouldBegin(input))
+        host.rootView = AnyView(Text("Workspace removed"))
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(observers().isEmpty, "Leaving the workspace must remove native observation")
+    }
+}
+
+
+/// @section Purpose
+///     Supply measured pan deltas to the native delegate without inventing UIKit touch events.
+private final class TodayNativeSwipeTestPan: UIPanGestureRecognizer
+{
+    var point: CGPoint = .zero
+
+    /// @brief Reproduce a recognizer whose translation has reset despite a valid touch location.
+    override func translation(in view: UIView?) -> CGPoint { .zero }
+
+    /// @brief Retain the touch location independently of the reset translation.
+    override func location(in view: UIView?) -> CGPoint { point }
+}

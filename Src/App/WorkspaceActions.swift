@@ -2188,7 +2188,8 @@ extension AppRootView
                 case .first:
                     if destination == .today
                     {
-                        showsToolbarTodayPlan = true
+                        selectedDestination = .today
+                        todayPreparationRequest += 1
                     }
 
                     if destination == .board
@@ -2240,9 +2241,10 @@ extension AppRootView
         {
             if destination == .today
             {
-                Button("Open Today’s Plan")
+                Button("Open Pre · Shape your day")
                 {
-                    showsToolbarTodayPlan = true
+                    selectedDestination = .today
+                    todayPreparationRequest += 1
                 }
             }
 
@@ -2272,7 +2274,7 @@ extension AppRootView
         }
         .accessibilityHint(
             destination == .today
-            ? "Touch and hold to open Today’s Plan"
+            ? "Touch and hold to open Pre"
             : (destination == .board
                 ? "Touch and hold to open Calendar"
                 : (destination == .lists ? "Touch and hold to open Search" :

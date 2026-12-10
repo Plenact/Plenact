@@ -2,7 +2,19 @@
 
 **Implemented first Planning Rhythm increment — October 16, 2026**
 
-Tap the date beneath Today to open Today’s Plan. Choose priorities from active Cards and Notes across dated weeks and Library collections, optionally add an intention, constraints, and concerns, then tap Save. Edit supports ordering; removing a link leaves its source unchanged. Cancel offers explicit discard when changes exist
+Today now connects three spaces: **Pre** for vision, priorities, intention, capacity, and concerns;
+**Today** for the existing capture, Focus, shortcuts, and lower perspective; and **Post** for check-ins
+and daily, weekly, and periodic reviews. In the center, a horizontal swipe from the left side opens
+Pre; one from the right side opens Post. Inward edge and outward side swipes are both accepted. The center header retains its original layout without
+page buttons. Pre/Post retain navigation controls and inward edge swipes back to the center.
+VoiceOver actions on the Today heading also open either side. The date subtitle is informational. Holding the Today toolbar action
+opens Pre; tapping Today again returns to the center and scrolls it to the top.
+
+A single `TodayPlanView` owns the draft and persistence baseline across both side spaces. Switching
+spaces retains unsaved work. Save keeps the side page open; Discard unsaved plan changes requires
+confirmation. Existing guided flows keep their checked saves. Loading and browsing never write.
+Unsaved drafts remain in memory and do not survive process termination. The central Today content
+retains its existing vertical transition, artwork, shortcuts, and actions.
 
 `TodayPlan.swift` contains the local model/store, source-linked priority UI, and picker. `Plenact.DailyPlans.v1` stores one plan per local date with its captured time zone. Loading never writes. Saving merges other days, checks same-day conflicts, and preserves unsupported/corrupt data. References resolve by owner/Card identity and known creation time, ignoring within-owner List changes. Cross-owner moves or unavailable sources retain saved title/context and require deliberate relinking
 

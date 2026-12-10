@@ -277,7 +277,7 @@ enum PlenactHelpCatalog
                 section(
                     "2. Choose what deserves attention",
                     """
-                    On Today, tap the date beneath the heading to open Today's Plan. Choose \
+                    On Today, open Pre to shape your day. Choose \
                     priorities links existing Cards or Notes. Add priority creates a new original \
                     item and selects it for the plan.
                     """,
@@ -389,9 +389,9 @@ enum PlenactHelpCatalog
                 section(
                     "Find the Planning Rhythm",
                     """
-                    Open Today and tap the date beneath its heading. Today's Plan contains Today's \
-                    Vision, Today's Check-in, Today's Review, Weekly Review, and Periodic Review \
-                    in that order.
+                    Open Today. Pre holds your vision, priorities, and intention. Post holds \
+                    Check-in, Today's Review, Daily review, Weekly Review, and Periodic Review. \
+                    Return to the center whenever you are ready to act.
                     """
                 ),
                 section(
@@ -440,7 +440,7 @@ enum PlenactHelpCatalog
                 section(
                     "1. See what is ahead",
                     """
-                    Open Today's Plan → Start today's vision. Review work assigned to today or \
+                    Open Today → Pre → Start today's vision. Review work assigned to today or \
                     matching today's dates. Completed and Reference-labelled items are excluded \
                     from suggestions.
                     """,
@@ -473,7 +473,7 @@ enum PlenactHelpCatalog
                 section(
                     "Pause whenever useful",
                     """
-                    Open Today's Plan → Check in now. The progress count includes priority tasks, \
+                    Open Today → Post → Check in now. The progress count includes priority tasks, \
                     with Notes and unavailable links shown separately. You do not need a morning \
                     plan to begin.
                     """
@@ -503,7 +503,7 @@ enum PlenactHelpCatalog
                 section(
                     "Review your day",
                     """
-                    Open Today’s Plan → Daily review, immediately above Weekly review. See current \
+                    Open Today → Post → Daily review, immediately above Weekly review. See current \
                     priority progress, next focus, saved Check-ins, and evening reflections. Use \
                     Review day or Saved days to revisit earlier days. Historical Check-ins keep \
                     their original context even when priorities change. Older Check-ins retain \
@@ -527,7 +527,7 @@ enum PlenactHelpCatalog
                 section(
                     "1. Notice progress",
                     """
-                    Open Today's Plan → Start today's review. Look at completed work and your \
+                    Open Today → Post → Start today's review. Look at completed work and your \
                     chosen priorities. Learning, resting, or making room for something important \
                     can also be progress.
                     """
@@ -565,7 +565,7 @@ enum PlenactHelpCatalog
                 section(
                     "1. Look back",
                     """
-                    Open Today's Plan → Weekly review. Choose a date in the week you want or open \
+                    Open Today → Post → Weekly review. Choose a date in the week you want or open \
                     a saved week. The app follows your calendar's week boundary. Save edits before \
                     switching weeks.
                     """,
@@ -607,7 +607,7 @@ enum PlenactHelpCatalog
                 section(
                     "Choose a period",
                     """
-                    Open Today's Plan → Periodic review. Name your checkpoint and choose From and \
+                    Open Today → Post → Periodic review. Name your checkpoint and choose From and \
                     Through dates. Use the same date for a single-day checkpoint. Dates stay fixed \
                     after you begin; start a new checkpoint for another range.
                     """

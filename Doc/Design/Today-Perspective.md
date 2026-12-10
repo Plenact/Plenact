@@ -10,7 +10,7 @@ user’s pinned shortcuts. It is not another ranked task feed or a required step
   review routes remain governed by Review Rhythm settings.
 - **Worth noticing** appears only when today’s canonical Day list contains
   completed non-divider items. It shows a count and the first two in source order,
-  then opens Today’s Plan for reflection. These are completed items on that list,
+  then opens Today’s Post space for reflection. These are completed items on that list,
   not claims that completion happened today. No streak, score, or inferred emotion.
 - **A glance at tomorrow** reads the dated calendar’s next local day, including
   week boundaries. It shows up to two unfinished non-divider items in source order

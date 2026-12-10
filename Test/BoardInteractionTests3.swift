@@ -1249,13 +1249,16 @@ extension PlenactBoardDocumentTests
         ///
         /// @fcn        testTodayFocusRefreshesLiveWorkspaceEdits.collection
         /// @brief      Locate the native collection backing Focus rows
-        /// @details    Searches only the current hosted Today view hierarchy
+        /// @details    Searches the visible Today page, excluding the retained offscreen Pre/Post Forms
         /// @param[in]  view  Root or descendant UIKit view
         /// @return     (UICollectionView?) first native collection, if rendered
         ///
         func collection(in view: UIView) -> UICollectionView?
         {
-            if let collection = view as? UICollectionView
+            guard !view.isHidden, view.alpha > 0.01 else { return nil }
+            if let collection = view as? UICollectionView, let window = collection.window,
+               collection.convert(collection.bounds, to: window)
+                .intersection(window.bounds).width > 1
             {
                 return collection
             }

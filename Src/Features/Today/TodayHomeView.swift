@@ -151,7 +151,7 @@ struct TodayHomeView: View
     @State private var perspectiveInFocus = false
     @State private var shortcutsSectionBottom: CGFloat = 0                              /* Shortcuts section bottom             */
     @State private var showsTodayList                  = false                          /* Focused single-list presentation     */
-    @State private var showsTodayPlan                  = false                          /* Today Plan visibility                */
+    @State private var todaySpace: TodaySpace = .today
     @State private var perspectivePlanDate: Date       = .now                           /* Perspective plan date                */
     @State private var showsPerspectivePlan            = false                          /* Perspective Plan visibility          */
 
@@ -231,26 +231,15 @@ struct TodayHomeView: View
             {
                 Text("Today")
                 .font(.largeTitle.weight(.bold))
-                Button
-                {
-                    showsTodayPlan = true
-                }
-                label:
-                {
-                    Text(Date.now.formatted(date: .complete, time: .omitted))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .modifier(
-                    TodayWelcomeGlow(
-                        highlighted: UIDevice.current.userInterfaceIdiom != .pad && welcomeCue.highlights(.plan))
-                )
-                .accessibilityLabel("Today's Plan, " + Date.now.formatted(date: .complete, time: .omitted))
-                .accessibilityHint("Opens your saved priorities and context for today")
-                .accessibilityIdentifier("today.plan")
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityAction(named: Text("Open Pre · Shape your day"))
+                { todaySpace = .pre }
+                .accessibilityAction(named: Text("Open Post · Check in and reflect"))
+                { todaySpace = .post }
+                Text(Date.now.formatted(date: .complete, time: .omitted))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
 
@@ -867,7 +856,15 @@ struct TodayHomeView: View
     /// @post       Callbacks route Board edits/navigation; label changes persist locally,
     ///             and example-load/undo callbacks replace both active and archived Week partitions
     ///
-    var body: some View         /* Today planning workspace               */
+    var body: some View
+    {
+        TodayPlanView(
+            date: focusDate, calendar: planningCalendarAccess?.document.calendar ?? .current,
+            workspaceSelection: $todaySpace, centerContent: AnyView(centerContent))
+    }
+
+    /// @brief Preserve the existing capture, Focus, shortcuts, and lower perspective screen.
+    private var centerContent: some View         /* Today planning workspace               */
     {                           /* Today screen and list-selection sheets */
         NavigationStack
         {
@@ -897,7 +894,7 @@ struct TodayHomeView: View
                                 sources: planningCalendarAccess?.searchableItems ?? [],
                                 welcomesPlan: welcomeCue.highlights(.plan), onOpen:
                                 {
-                                    showsTodayPlan = true
+                                    todaySpace = .pre
                                 }
                             )
                             .padding(16)
@@ -1115,7 +1112,7 @@ struct TodayHomeView: View
                             },
                             onReflect:
                             {
-                                showsTodayPlan = true
+                                todaySpace = .post
                             },
                             onPrepare:
                             {
@@ -1354,10 +1351,6 @@ struct TodayHomeView: View
 
                     try? await Task.sleep(for: .milliseconds(500))
                 }
-            }
-            .sheet(isPresented: $showsTodayPlan)
-            {
-                TodayPlanView(calendar: planningCalendarAccess?.document.calendar ?? .current)
             }
             .sheet(isPresented: $showsPerspectivePlan)
             {

@@ -19,7 +19,25 @@ The Today slogan supports unrestricted horizontal dragging for manual reading, i
 - Up to six My shortcuts List destinations, configured through Account & Settings
 - Browse this week as the route into the broader current-week plan
 
-Tapping the Today date opens Today's Plan. Users choose links to existing Cards and Notes, order/remove priorities, add optional daily context, and explicitly Save. Reopening restores the local day's saved plan; source completion is live. Removing a link keeps its item. Unsaved edits require Save or an explicit discard while the sheet is open. Full daily reviews and automatic draft recovery after termination are not implemented. Day and Week headers have separate date/week pickers for selecting the displayed planning period
+Today’s date is informational. Pre and Post now flank the existing Today screen: Pre contains
+vision, linked priorities, intention, constraints, and concerns; Post contains Check-in, Today’s
+Review, Daily review, Weekly review, and Periodic review. The center header has no page buttons:
+a horizontal swipe starting in its leftmost 45 percent opens Pre; starting in its rightmost
+45 percent opens Post. Both inward edge swipes and outward motions work.
+Pre/Post retain their navigation controls and inward edge returns to the center. VoiceOver actions
+on the Today heading expose both destinations. The center and lower perspective retain vertical
+scrolling; the middle lane does not switch spaces, and keyboard editing disables swipe navigation. Deliberate horizontal drags of at least 44 points work across
+open paper and header space; a central ten-percent lane, native row swipe actions, and input
+controls preserve their ordinary gestures.
+
+One shared daily draft and baseline power both sides. Switching spaces preserves unsaved writing;
+Save persists the plan without closing the page. Discard requires confirmation. Saved plans use
+the existing local-day records and owner-qualified links; choosing or removing a priority never
+moves or deletes its source. The Today toolbar’s hold action opens Pre, and a repeated tap returns
+to the center’s top. Unsaved writing still requires Save to survive app termination. An unedited
+workspace follows a new date; unsaved older-day writing remains on its clearly displayed date until
+saved or discarded. Day and Week retain their separate date/week pickers.
+
 
 Fresh installations offer On the Table, In the Queue, and Scheduled in shortcut order, with one tutorial Card per List. Cards and Notes retain their canonical owners when opened through shortcuts, Search, Activity, or labels
 
@@ -76,7 +94,7 @@ See [delivery gates and scenarios](Planning-Rhythm-Delivery.md) and the [applica
 
 ## Today's Vision — first guided morning flow
 
-Open Today’s Plan from Today’s date, then choose Start/Resume/Revisit today’s vision. Three steps cover what is ahead, chosen priorities, and realistic daily context. Save and continue persists progress in the same daily plan; the final step saves a completion timestamp. Back to plan retains in-memory edits; only completed Save actions survive relaunch
+Open Today → Pre, then choose Start/Resume/Revisit today’s vision. Three steps cover what is ahead, chosen priorities, and realistic daily context. Save and continue persists progress in the same daily plan; the final step saves a completion timestamp. Back to plan retains in-memory edits; only completed Save actions survive relaunch
 
 Dated suggestions include the selected Day List and active items whose start/due date matches or spans today. Completed and Reference/tutorial items are excluded. Users can choose any other existing Card/Note in step two or create a new one. Movement is separate from selection: a Scheduled item offers an explicit confirmation before moving to an available On the Table List and replacing its priority link with the returned destination identity
 
@@ -269,3 +287,8 @@ grouping, order, and item-count preferences applied as documented there.
 Day headers show the canonical weekday/list name without an appended numeric date.
 The represented date appears only on the date-selector subtitle, including when
 switching days or opening a Day from Calendar. Custom list titles remain intact.
+
+Native Today swipe observation coexists with scroll and row gestures and is scoped to the active
+Today tab and its visible viewport. Presented sheets and keyboard editing disable it. Routing uses
+the full touch-start/release positions rather than the pan's resettable terminal translation.
+The observer is removed when the workspace is dismantled; it does not replace native delegates.

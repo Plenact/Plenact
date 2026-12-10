@@ -91,3 +91,16 @@ Ordinary examples create independent editable collection drafts; canceling adds 
 - [Application architecture](Today-View-Architecture.md)
 - [Board and scheduled planning](Board-and-Scheduled-Views.md)
 - [Board feature guide](../../Src/Features/Boards/README.md)
+
+## Recent creation history
+
+Activity → Recent includes successfully created as well as opened Cards and Notes. Creation
+boundaries record the canonical Week or personal owner only after a checked save succeeds.
+This includes toolbar and Today captures, inline/full List and Board editors, personal-list
+choices, pinned shortcuts, daily priorities, applied templates/examples, and copied Lists.
+Bulk creation writes one most-recent-first batch; the shelf retains twenty owner-qualified
+identities without duplicates. Failed saves and divider records add nothing. Existing archived
+records restored by an application retain their history position. Abandoned empty new Notes
+remove their Recent shortcut after their deletion saves. Routine drafts and previews do not
+appear; applying them creates real plan items and records those identities. Recent resolves
+live content, so later edits remain visible without copying Cards into the history store.

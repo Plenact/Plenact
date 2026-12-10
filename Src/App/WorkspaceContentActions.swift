@@ -232,7 +232,7 @@ extension AppRootView
         actions:      [String]?             = nil,
         attachments:  [KanbanAttachment]    = [],
         schedule:     QuickCaptureSchedule? = nil,
-        checkedSave:  Bool                  = false,
+        checkedSave:  Bool                  = true,
         origin:       CardHistoryOrigin     = .createdHere,
         location: String? = nil,
         locationOptions: [String] = [],
@@ -323,7 +323,7 @@ extension AppRootView
                 if UserDefaults.standard.object(forKey: DailyReviewTransaction.key) != nil
                 {
                     workspaceRecoveryError =
-                        "The capture could not be saved. Retry recovery before continuing."
+                        "The capture could not be saved. Retry recovery before continuing"
                 }
 
                 return false
@@ -331,6 +331,9 @@ extension AppRootView
         }
 
         lists = updatedLists
+        ActivityRecentStore.rememberCreated(created, ownerID: calendarDocument?.weeks.first {
+            $0.startKey == calendarDocument?.currentWeekKey
+        }?.id)
 
         if let card = created.last
         {
@@ -345,7 +348,7 @@ extension AppRootView
 
 
 /// @section Purpose
-///     Resolve Week toolbar date context and save a draft into its chosen destination.
+///     Resolve Week toolbar date context and save a draft into its chosen destination
 extension AppRootView
 {
     var centerNewWeek: DatedPlanningWeek?
@@ -354,11 +357,11 @@ extension AppRootView
     }
 
     /// @fcn        AppRootView.centerNewDay
-    /// @brief      Resolve the selected List's date within the toolbar creation Week.
+    /// @brief      Resolve the selected List's date within the toolbar creation Week
     ///
-    /// @param[in] listID Owner-local List identifier.
+    /// @param[in] listID Owner-local List identifier
     ///
-    /// @return     (Date?) Focused List date, or nil when the creation Week has no matching day.
+    /// @return     (Date?) Focused List date, or nil when the creation Week has no matching day
     func centerNewDay(_ listID: Int) -> Date?
     {
         guard let week = centerNewWeek,
@@ -368,11 +371,11 @@ extension AppRootView
 
     /// @fcn        AppRootView.saveToolbarCapture
     /// @brief      Save a toolbar draft to its chosen Week and reveal the saved List only after
-    ///             acceptance.
+    ///             acceptance
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission.
+    /// @param[in] capture Complete unsaved Card or Note submission
     ///
-    /// @return     (Bool) True only after creation is saved and its destination revealed.
+    /// @return     (Bool) True only after creation is saved and its destination revealed
     func saveToolbarCapture(_ capture: QuickCaptureSubmission) -> Bool
     {
         guard let source = centerNewWeek else
@@ -391,6 +394,7 @@ extension AppRootView
             let result = try WeekToolbarCaptureCreation.make(capture, source: source,
                 selectedDay: centerNewScheduleDay, document: document)
             guard savePlanningWeek(result.week) else { return false }
+            ActivityRecentStore.rememberCreated(result.createdCards, ownerID: result.week.id)
             displayedPlanningWeek = result.week.startKey == document.currentWeekKey ? nil : result.week
             displayedPlanningListID = result.listID
             boardTargetListID = result.week.startKey == document.currentWeekKey ? result.listID : nil
@@ -406,18 +410,18 @@ extension AppRootView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not create this item. Your draft remains open.")
+            DatabaseActivity.shared.report("Could not create this item. Your draft remains open")
             return false
         }
     }
 }
 
 /// @section Purpose
-///     Create and edit a new Note through its exact live Week or personal owner.
+///     Create and edit a new Note through its exact live Week or personal owner
 extension AppRootView
 {
     /// @fcn AppRootView.saveNewNoteOwner
-    /// @brief Save personal-owner content before publishing it to the workspace.
+    /// @brief Save personal-owner content before publishing it to the workspace
     private func saveNewNoteOwner(_ owner: PersonalCollection) -> Bool
     {
         guard let index = collections.firstIndex(where: { $0.id == owner.id }) else { return false }
@@ -431,13 +435,13 @@ extension AppRootView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not save this Note. Your editor remains open.")
+            DatabaseActivity.shared.report("Could not save this Note. Your editor remains open")
             return false
         }
     }
 
     /// @fcn AppRootView.makeNewNoteSession
-    /// @brief Persist one new blank Note, allocating its identity inside the intended owner.
+    /// @brief Persist one new blank Note, allocating its identity inside the intended owner
     func makeNewNoteSession(ownerID: UUID?, listID: Int?, title: String,
                             body: String, subtitle: String) -> NewNoteSession?
     {
@@ -472,6 +476,7 @@ extension AppRootView
             guard savePlanningWeek(week) else { return nil }
         }
         else if !saveNewNoteOwner(owner) { return nil }
+        ActivityRecentStore.rememberCreated([card], ownerID: identity)
         let bookmarks = Binding<Set<Int>>(get: {
             collections.first { $0.id == identity }?.savedCardIDs
                 ?? calendarDocument?.weeks.first { $0.id == identity }?.collection.savedCardIDs ?? []
@@ -495,7 +500,7 @@ extension AppRootView
     }
 
     /// @fcn AppRootView.saveNewNote
-    /// @brief Update or remove only the confirmed new identity in the latest owner snapshot.
+    /// @brief Update or remove only the confirmed new identity in the latest owner snapshot
     private func saveNewNote(_ card: KanbanCard, ownerID: UUID, deleting: Bool) -> Bool
     {
         var week = calendarDocument?.weeks.first { $0.id == ownerID }
@@ -506,7 +511,7 @@ extension AppRootView
               }), let item = owner.lists[list].cards.firstIndex(where: { $0.id == card.id })
         else
         {
-            DatabaseActivity.shared.report("This Note is no longer available in its original list.")
+            DatabaseActivity.shared.report("This Note is no longer available in its original list")
             return false
         }
         if deleting
@@ -515,11 +520,17 @@ extension AppRootView
             owner.savedCardIDs.remove(card.id)
         }
         else { owner.lists[list].cards[item] = card }
+        let saved: Bool
         if week != nil
         {
             week!.collection = owner
-            return savePlanningWeek(week!)
+            saved = savePlanningWeek(week!)
         }
-        return saveNewNoteOwner(owner)
+        else { saved = saveNewNoteOwner(owner) }
+        if saved && deleting
+        {
+            ActivityRecentStore.forget(LibraryRecentItem(collectionID: ownerID, cardID: card.id))
+        }
+        return saved
     }
 }

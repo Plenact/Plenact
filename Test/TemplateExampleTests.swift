@@ -914,7 +914,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that planning Templates Seed Store Conflict And Corrupt Data Retention
     /// @details    Exercises `PlanningRoutineStore.load`, `baseline.templates.map`, `PlanningRoutineStore.save`.
     ///             Checks `XCTAssertNil(defaults.data(forKey: PlanningRoutineStore.key))`;
-    ///             Verifies bundled routine and section-example names without writing defaults.
+    ///             Verifies bundled routine and section-example names without writing defaults
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -2196,14 +2196,14 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover bundled subtitles and location-choice upgrades while retaining saved customizations.
+///     Cover bundled subtitles and location-choice upgrades while retaining saved customizations
 extension PlenactBoardDocumentTests
 {
     /// @fcn        PlenactBoardDocumentTests.testAllBuiltInCardsHaveAuthoredSubtitles
-    /// @brief      Verify that bundled example and routine Cards have nonempty subtitles.
+    /// @brief      Verify that bundled example and routine Cards have nonempty subtitles
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testAllBuiltInCardsHaveAuthoredSubtitles() throws
     {
         try PlanningRoutineStore.validate(.seeded)
@@ -2234,10 +2234,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        testBundledSubtitleUpgradePreservesCustomTemplatesAndStoredData
     /// @brief      Verify subtitle upgrades preserve customized templates and do not rewrite saved
-    ///             bytes on load.
+    ///             bytes on load
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testBundledSubtitleUpgradePreservesCustomTemplatesAndStoredData() throws
     {
         let suite = "SubtitleUpgrade." + UUID().uuidString
@@ -2281,15 +2281,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover bundled subtitles and location-choice upgrades while retaining saved customizations.
+///     Cover bundled subtitles and location-choice upgrades while retaining saved customizations
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testBundledJmrLocationChoicesPreserveCustomTemplatesDuringUpgrade
     /// @brief      Verify seeded Jmr location choices and the in-memory upgrade without rewriting
-    ///             stored data.
+    ///             stored data
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testBundledJmrLocationChoicesPreserveCustomTemplatesDuringUpgrade() throws
     {
         var library = PlanningRoutineLibrary.seeded

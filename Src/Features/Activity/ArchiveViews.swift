@@ -187,7 +187,7 @@ struct ArchivedCollectionContentsView: View
                 Text(
                     """
                     Permanently deletes this list, all retained cards, and bookmarks. This cannot \
-                    be undone.
+                    be undone
                     """
                 )
             }
@@ -213,7 +213,7 @@ struct ArchivedCollectionContentsView: View
                 Text(
                     """
                     Permanently deletes all content in this retained collection. This cannot be \
-                    undone.
+                    undone
                     """
                 )
             }
@@ -256,7 +256,7 @@ struct ArchivedCollectionContentsView: View
                 Text(
                     """
                     Permanently deletes this card, its details, and its bookmark. This cannot be \
-                    undone.
+                    undone
                     """
                 )
             }
@@ -355,7 +355,7 @@ struct ArchivedListsView: View
                 {
                     ContentUnavailableView(
                         "No Archived Lists", systemImage: "archivebox",
-                        description: Text("Lists archived from this board will appear here.")
+                        description: Text("Lists archived from this board will appear here")
                     )
                     .allowsHitTesting(false)
                 }
@@ -401,7 +401,7 @@ struct ArchivedListsView: View
                 Text(
                     """
                     This permanently deletes the list, all its active and archived cards, and \
-                    their bookmarks. This cannot be undone.
+                    their bookmarks. This cannot be undone
                     """
                 )
             }
@@ -522,7 +522,7 @@ struct ArchivedListContentsView: View
             Text(
                 """
                 Permanently deletes this list, all retained cards, and bookmarks. This cannot be \
-                undone.
+                undone
                 """
             )
         }
@@ -565,7 +565,7 @@ struct ArchivedListContentsView: View
             Text(
                 """
                 Permanently deletes this card, its details, and its bookmark. This cannot be \
-                undone.
+                undone
                 """
             )
         }
@@ -691,7 +691,7 @@ struct ArchivedCardInspectionView: View
             Text(
                 """
                 Permanently deletes this card, its details, and its bookmark. This cannot be \
-                undone. Other retained copies are unchanged.
+                undone. Other retained copies are unchanged
                 """
             )
         }
@@ -792,7 +792,7 @@ struct ArchivedCardsView: View
                     Text(
                         """
                         Restored cards return to the end of this list and keep their completion \
-                        status.
+                        status
                         """
                     )
                 }
@@ -805,7 +805,7 @@ struct ArchivedCardsView: View
                 ContentUnavailableView(
                     "No Archived Cards",
                     systemImage: "archivebox",
-                    description: Text("Cards you archive from this list will appear here.")
+                    description: Text("Cards you archive from this list will appear here")
                 )
                 .allowsHitTesting(false)
             }
@@ -851,7 +851,7 @@ struct ArchivedCardsView: View
             Text(
                 """
                 Permanently deletes this card, its details, and its bookmark. This cannot be \
-                undone.
+                undone
                 """
             )
         }

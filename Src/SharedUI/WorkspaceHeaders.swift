@@ -263,7 +263,7 @@ struct SlideableHeaderText: View
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint(
                     allowsScrolling && overflows
-                    ? "Slide horizontally to read. Tap to open or edit." : "Tap to open or edit."
+                    ? "Slide horizontally to read. Tap to open or edit" : "Tap to open or edit"
                 )
                 .accessibilityAction
                 {
@@ -274,7 +274,7 @@ struct SlideableHeaderText: View
             {
                 readingSurface
                 .accessibilityHint(allowsScrolling && overflows ?
-                    "Slide horizontally to read the full text." :
+                    "Slide horizontally to read the full text" :
                     ""
                 )
             }
@@ -471,7 +471,7 @@ struct AdaptiveWorkspaceHeaderLayout: Layout
 
 /// @section Purpose
 ///     Requests the title keyboard once, after a creation form has entered its presentation.
-///     Changing destinations or returning from a picker must not repeatedly steal writing focus.
+///     Changing destinations or returning from a picker must not repeatedly steal writing focus
 struct CreationTitleAutofocus: ViewModifier
 {
     @FocusState.Binding var focused: Bool
@@ -480,11 +480,11 @@ struct CreationTitleAutofocus: ViewModifier
 
     /// @fcn        CreationTitleAutofocus.body
     /// @brief      Focus a creation title once after a short delay, canceling the request if its
-    ///             task ends.
+    ///             task ends
     ///
-    /// @param[in] content View receiving delayed creation-title focus.
+    /// @param[in] content View receiving delayed creation-title focus
     ///
-    /// @return     (some View) Content with a one-shot delayed title-focus request.
+    /// @return     (some View) Content with a one-shot delayed title-focus request
     func body(content: Content) -> some View
     {
         content.task(id: enabled)

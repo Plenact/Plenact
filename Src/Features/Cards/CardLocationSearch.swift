@@ -121,7 +121,7 @@ struct CardLocationSearchResult: Identifiable, Hashable, Sendable
 final class CardLocationSearchModel: ObservableObject
 {
     /// @section Purpose
-    ///     Inject a main-actor asynchronous location search using a query and optional map region.
+    ///     Inject a main-actor asynchronous location search using a query and optional map region
     typealias Searcher = @MainActor (String, MKCoordinateRegion?) async throws -> [CardLocationSearchResult]
 
     ///
@@ -391,14 +391,14 @@ struct CardLocationSearchView: View
             ProgressView("Searching places…")
             .padding()
         case .empty:
-            Text("No places found. Try a place name, city, or street address.")
+            Text("No places found. Try a place name, city, or street address")
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .padding()
         case .failed:
             VStack(spacing: 8)
             {
-                Text("Search is unavailable. Try again or enter the address manually.")
+                Text("Search is unavailable. Try again or enter the address manually")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 Button("Try again")
@@ -408,7 +408,7 @@ struct CardLocationSearchView: View
             }
             .padding()
         case .idle:
-            Text("Search for a place or address, then select a result.")
+            Text("Search for a place or address, then select a result")
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .padding()

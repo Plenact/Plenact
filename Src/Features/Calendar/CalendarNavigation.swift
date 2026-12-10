@@ -25,7 +25,7 @@ struct PlanningCalendarAccess
     var openToday:       ()                        -> Void      /* Open today callback          */
     var openLibraryCard: (PersonalSavedCardTarget) -> Void      /* Open library card callback   */
     var saveLibrary:     (PersonalCollection)      -> Bool      /* Save library callback        */
-    /// Resolve current root state when a presented editor outlives its environment snapshot.
+    /// Resolve current root state when a presented editor outlives its environment snapshot
     var resolveWeek: ((UUID) -> DatedPlanningWeek?)? = nil
 
     var applyWeeklyReview:                                      /* Apply weekly review callback */
@@ -215,7 +215,7 @@ struct PlanningCalendarWeekView: View
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
     /// @section Purpose
     ///     Remember whether Day navigation should return to Calendar or a particular Week
-    ///     selection.
+    ///     selection
     private enum DayExit
     {
         case calendar
@@ -394,7 +394,7 @@ struct PlanningCalendarWeekView: View
                     DatabaseActivity.shared.report(
                         """
                         Could not create this week from its template. Your saved plans were \
-                        retained.
+                        retained
                         """
                         )
                     dismiss();
@@ -1062,7 +1062,7 @@ struct PlanningSelectedDayView: View
                 DatabaseActivity.shared.report(
                     """
                     Could not create this day from its week template. Your saved plans were \
-                    retained.
+                    retained
                     """
                     )
                 onClose()

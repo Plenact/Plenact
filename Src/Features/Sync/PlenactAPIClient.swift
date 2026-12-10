@@ -272,17 +272,17 @@ enum PlenactAPIError: LocalizedError
         switch self
         {
         case .endpointNotConfigured:
-            return "The shared demo API endpoint is not configured in this build."
+            return "The shared demo API endpoint is not configured in this build"
         case .invalidEndpoint:
-            return "The shared demo API must use a valid HTTPS URL."
+            return "The shared demo API must use a valid HTTPS URL"
         case .invalidResponse:
-            return "The shared demo API returned an invalid response."
+            return "The shared demo API returned an invalid response"
         case .payloadTooLarge:
-            return "The shared demo payload exceeds the 1 MiB size limit."
+            return "The shared demo payload exceeds the 1 MiB size limit"
         case .unauthorized:
-            return "Sign in again to continue."
+            return "Sign in again to continue"
         case .boardNotSeeded:
-            return "The shared demo Board has not been initialized yet."
+            return "The shared demo Board has not been initialized yet"
         case .revisionConflict(let revision):                                   /* Current server revision, when available */
 
             if let revision
@@ -290,14 +290,14 @@ enum PlenactAPIError: LocalizedError
                 return
                     """
                     The shared Board changed. Its current revision is \(revision). Refresh before \
-                    retrying.
+                    retrying
                     """
             }
 
 
-            return "The shared Board changed. Refresh before retrying."
+            return "The shared Board changed. Refresh before retrying"
         case .server(let code):                                                 /* Stable API error code */
-            return "The shared demo request could not be completed (\(code))."
+            return "The shared demo request could not be completed (\(code))"
         }
     }
 }

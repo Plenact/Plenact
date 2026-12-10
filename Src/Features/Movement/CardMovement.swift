@@ -819,14 +819,14 @@ enum CrossBoardCardMovement
 
 
 /// @section Purpose
-///     Prepare retained archive snapshots without publishing changes before the owner saves them.
+///     Prepare retained archive snapshots without publishing changes before the owner saves them
 enum BoardContentArchiving
 {
     /// @fcn BoardContentArchiving.card
-    /// @brief Resolve exactly one active, non-divider Card and retain its complete record.
-    /// @param[in] id Owner-local Card identity.
-    /// @param[in] lists Complete owner snapshot, including archived Lists.
-    /// @return Candidate snapshot, or nil for missing, ambiguous, or ineligible content.
+    /// @brief Resolve exactly one active, non-divider Card and retain its complete record
+    /// @param[in] id Owner-local Card identity
+    /// @param[in] lists Complete owner snapshot, including archived Lists
+    /// @return Candidate snapshot, or nil for missing, ambiguous, or ineligible content
     static func card(_ id: Int, in lists: [KanbanList]) -> [KanbanList]?
     {
         let owners = lists.indices.filter { index in
@@ -844,10 +844,10 @@ enum BoardContentArchiving
     }
 
     /// @fcn BoardContentArchiving.list
-    /// @brief Mark one active List archived while preserving its contents and owner-local identity.
-    /// @param[in] id Owner-local List identity.
-    /// @param[in] lists Complete owner snapshot.
-    /// @return Candidate snapshot, or nil when the target is missing, archived, or ambiguous.
+    /// @brief Mark one active List archived while preserving its contents and owner-local identity
+    /// @param[in] id Owner-local List identity
+    /// @param[in] lists Complete owner snapshot
+    /// @return Candidate snapshot, or nil when the target is missing, archived, or ambiguous
     static func list(_ id: Int, in lists: [KanbanList]) -> [KanbanList]?
     {
         let matches = lists.indices.filter { lists[$0].id == id }

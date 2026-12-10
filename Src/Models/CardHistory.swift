@@ -2,7 +2,7 @@
 // @file       CardHistory.swift
 // @brief      Reversible Card field history, attribution, and revision restoration
 // @details    Keeps history comparisons and undo validation with the canonical Card model.
-//             List mutations continue to record edits through these unchanged helpers.
+//             List mutations continue to record edits through these unchanged helpers
 // --------------------------------------------------------------------------------------------------
 import Foundation
 
@@ -48,7 +48,7 @@ struct CardHistoryAuthor: Codable, Hashable, Sendable
 
 
 /// @section Purpose
-///     Distinguish local creation, copied content, and template creation in Card history.
+///     Distinguish local creation, copied content, and template creation in Card history
 enum CardHistoryOrigin: Codable, Hashable, Sendable
 {
     case createdHere
@@ -68,7 +68,7 @@ enum CardHistoryOrigin: Codable, Hashable, Sendable
 
 
 /// @section Purpose
-///     Retain author, creation origin, Undo attribution, and history-clearing metadata.
+///     Retain author, creation origin, Undo attribution, and history-clearing metadata
 struct CardHistoryContext: Codable, Hashable, Sendable
 {
     let author: CardHistoryAuthor?      /* Author when known                  */
@@ -97,7 +97,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
     // Keep metadata in the existing opaque history payload used by native and portable stores
     private static let contextField = "plenact.historyContext"
     /// @section Purpose
-    ///     Keep the persisted Card revision identity, timestamp, and changes keys stable.
+    ///     Keep the persisted Card revision identity, timestamp, and changes keys stable
     private enum CodingKeys: String, CodingKey
     {
         case id, timestamp, changes
@@ -249,11 +249,11 @@ extension KanbanCard
 {
     /// @fcn        KanbanCard.hasOnlyWritingChanges
     /// @brief      Compare writing fields while requiring all other editable Card state to remain
-    ///             unchanged.
+    ///             unchanged
     ///
-    /// @param[in] old Previous content snapshot.
+    /// @param[in] old Previous content snapshot
     ///
-    /// @return     (Bool) True only when writing changes and no other editable state changes.
+    /// @return     (Bool) True only when writing changes and no other editable state changes
     func hasOnlyWritingChanges(from old: KanbanCard) -> Bool
     {
         guard old.checklists.count == checklists.count else { return false }
@@ -422,7 +422,7 @@ extension KanbanCard
 
 
 /// @section Purpose
-///     Expose Card creation and revision history and support explicit revision-history clearing.
+///     Expose Card creation and revision history and support explicit revision-history clearing
 extension KanbanCard
 {
     var creationHistory: CardEditRecord?
@@ -486,7 +486,7 @@ extension KanbanCard
 
 
 /// @section Purpose
-///     Distinguish revision conflicts from unavailable recoverable content.
+///     Distinguish revision conflicts from unavailable recoverable content
 enum CardRevisionUndoError: Error
 {
     case conflict
@@ -495,7 +495,7 @@ enum CardRevisionUndoError: Error
 
 
 /// @section Purpose
-///     Select recoverable revision fields and apply conflict-checked revision Undo.
+///     Select recoverable revision fields and apply conflict-checked revision Undo
 extension CardEditRecord
 {
     var undoableChanges: [CardEditChange]

@@ -417,7 +417,7 @@ enum CardAttachmentStore
             return
         }
 
-        // Unreadable recovery storage must never cause recoverable media to be erased.
+        // Unreadable recovery storage must never cause recoverable media to be erased
         guard let historyFiles = try? DayListHistoryStore.retainedFiles() else { return }
         let fileNames = fileNames.union(templateFiles).union(historyFiles)          /* File names */
 

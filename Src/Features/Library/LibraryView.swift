@@ -216,7 +216,7 @@ struct BoardListsView: View
             VStack(alignment: .leading, spacing: 8)
             {
                 Label("No matching labels", systemImage: "tag").font(.headline)
-                Text("Labels assigned to active cards and notes appear here.").font(.subheadline).foregroundStyle(
+                Text("Labels assigned to active cards and notes appear here").font(.subheadline).foregroundStyle(
                     .secondary)
             } .padding(.vertical, 12)
         }
@@ -534,7 +534,7 @@ struct BoardListsView: View
     {
         guard let destination = directoryNoteDestination else
         {                                                       /* Available personal List for the new draft */
-            DatabaseActivity.shared.report("Create a personal List before adding a Note from Plans.")
+            DatabaseActivity.shared.report("Create a personal List before adding a Note from Plans")
 
             return
         }
@@ -582,8 +582,7 @@ struct BoardListsView: View
     ///
     /// @fcn        BoardListsView.saveCollection(_:)
     /// @brief      Insert or replace a personal collection by identity
-    /// @details    Updates the shared binding; app-root observation owns persistence and error
-    ///             reporting
+    /// @details    Saves before publishing and records newly created content in Activity Recent
     ///
     /// @param[in]  collection  Complete collection submitted by its settings form
     ///
@@ -593,21 +592,23 @@ struct BoardListsView: View
     ///
     private func saveCollection(_ collection: PersonalCollection)
     {
-        if let index = collections.firstIndex(where:
-            {                                           /* Position of the collection submitted by its form */
-                $0.id == collection.id
-            })
+        let previous = collections.first { $0.id == collection.id }
+        var snapshot = collections
+        if let index = snapshot.firstIndex(where: { $0.id == collection.id })
+        { snapshot[index] = collection }
+        else { snapshot.append(collection) }
+        do { try PersonalCollectionStore.saveChecked(snapshot) }
+        catch
         {
-            collections[index] = collection
+            DatabaseActivity.shared.report("Could not save this List or Board. Please try again")
+            return
         }
-        else
+        collections = snapshot
+        ActivityRecentStore.rememberCreated(in: collection, replacing: previous)
+        if previous == nil, importanceExampleDrafts.remove(collection.id) != nil
         {
-            collections.append(collection)
-            if importanceExampleDrafts.remove(collection.id) != nil
-            {
-                importantData = LibraryImportanceSelection.demoData(
-                    in: [collection], preserving: importantData, includesAllExamples: true)
-            }
+            importantData = LibraryImportanceSelection.demoData(
+                in: [collection], preserving: importantData, includesAllExamples: true)
         }
     }
 
@@ -657,6 +658,7 @@ struct BoardListsView: View
 
         try PersonalCollectionStore.saveChecked(snapshot)
 
+        ActivityRecentStore.rememberCreated(in: updated, replacing: collections[collectionIndex])
         collections = snapshot
 
         if let list = updated.lists.first(where:
@@ -790,7 +792,7 @@ struct BoardListsView: View
         else
         {       /* Active collection owning the moved Note */
             DatabaseActivity.shared.report(
-                "Could not save the Note edit. Its destination List is unavailable."
+                "Could not save the Note edit. Its destination List is unavailable"
             )
             return false
         }
@@ -814,7 +816,7 @@ struct BoardListsView: View
         else
         {
             DatabaseActivity.shared.report(
-                "Could not save the item edit. It is no longer in its destination List."
+                "Could not save the item edit. It is no longer in its destination List"
             )
             return false
         }
@@ -827,7 +829,7 @@ struct BoardListsView: View
 
         updated.lists[listIndex].cards[cardIndex] = note
 
-        return persistMovedNoteCollection(updated, failureMessage: "Could not save the Note edit.")
+        return persistMovedNoteCollection(updated, failureMessage: "Could not save the Note edit")
     }
 
 
@@ -853,7 +855,7 @@ struct BoardListsView: View
         else
         {       /* Active collection owning the Note to archive */
             DatabaseActivity.shared.report(
-                "Could not archive the Note. Its destination List is unavailable."
+                "Could not archive the Note. Its destination List is unavailable"
             )
             return false
         }
@@ -872,14 +874,14 @@ struct BoardListsView: View
         else
         {
             DatabaseActivity.shared.report(
-                "Could not archive the item. It is no longer in its destination List."
+                "Could not archive the item. It is no longer in its destination List"
             )
             return false
         }
 
 
         updated.lists[listIndex].archiveCard(id: note.id)
-        return persistMovedNoteCollection(updated, failureMessage: "Could not archive the Note.")
+        return persistMovedNoteCollection(updated, failureMessage: "Could not archive the Note")
     }
 
 
@@ -905,7 +907,7 @@ struct BoardListsView: View
         else
         {       /* Active collection owning the Note to delete */
             DatabaseActivity.shared.report(
-                "Could not delete the Note. Its destination List is unavailable."
+                "Could not delete the Note. Its destination List is unavailable"
             )
             return false
         }
@@ -924,7 +926,7 @@ struct BoardListsView: View
         else
         {
             DatabaseActivity.shared.report(
-                "Could not delete the item. It is no longer in its destination List."
+                "Could not delete the item. It is no longer in its destination List"
             )
             return false
         }
@@ -936,7 +938,7 @@ struct BoardListsView: View
         }
 
         updated.savedCardIDs.remove(note.id)
-        guard persistMovedNoteCollection(updated, failureMessage: "Could not delete the Note.") else
+        guard persistMovedNoteCollection(updated, failureMessage: "Could not delete the Note") else
         {
             return false
         }
@@ -991,7 +993,7 @@ struct BoardListsView: View
         else
         {
             DatabaseActivity.shared.report(
-                "Could not update the item bookmark. The item is no longer available."
+                "Could not update the item bookmark. The item is no longer available"
             )
             return false
         }
@@ -1010,7 +1012,7 @@ struct BoardListsView: View
 
 
         return persistMovedNoteCollection(updated, failureMessage:
-            "Could not update the Note bookmark."
+            "Could not update the Note bookmark"
         )
     }
 
@@ -1240,7 +1242,7 @@ struct BoardListsView: View
 
     private var plateSection: some View         /* Plate section */
     {
-        // Capture live workspace inputs outside the clock's retained content closure.
+        // Capture live workspace inputs outside the clock's retained content closure
         let owners = plateCollections
         let importance = importantItems
         return TimelineView(.everyMinute)
@@ -1261,7 +1263,7 @@ struct BoardListsView: View
                 {
                     plateShelfContent(items: items)
                         .id(plateShelfVisit)
-                        // Match the grouped List's outer gutter and its collection row inset.
+                        // Match the grouped List's outer gutter and its collection row inset
                         .padding(.horizontal, 20 + collectionRowInset)
                 }
             }
@@ -1340,12 +1342,12 @@ struct BoardListsView: View
 
     /// @fcn        BoardListsView.livePlateOwner
     /// @brief      Resolve a Coming Soon item's current calendar or active personal collection
-    ///             owner.
+    ///             owner
     ///
-    /// @param[in] id Fixture or owner identifier selected by the operation.
+    /// @param[in] id Fixture or owner identifier selected by the operation
     ///
     /// @return     (PersonalCollection?) Live collection snapshot, or nil when its owner is
-    ///             unavailable.
+    ///             unavailable
     private func livePlateOwner(_ id: UUID) -> PersonalCollection?
     {
         planningAccess?.document.weeks.first(where: { $0.id == id })?.collection
@@ -1353,11 +1355,11 @@ struct BoardListsView: View
     }
 
     /// @fcn        BoardListsView.savePlateOwner
-    /// @brief      Save the updated Coming Soon owner through its checked Week or library boundary.
+    /// @brief      Save the updated Coming Soon owner through its checked Week or library boundary
     ///
-    /// @param[in] owner Current collection snapshot.
+    /// @param[in] owner Current collection snapshot
     ///
-    /// @return     (Bool) True only after the owner save is accepted.
+    /// @return     (Bool) True only after the owner save is accepted
     private func savePlateOwner(_ owner: PersonalCollection) -> Bool
     {
         guard let access = planningAccess else { return false }
@@ -1370,11 +1372,11 @@ struct BoardListsView: View
     }
 
     /// @fcn        BoardListsView.deletePlateItem
-    /// @brief      Delete a Coming Soon item through shared Undo handling and remember its owner.
+    /// @brief      Delete a Coming Soon item through shared Undo handling and remember its owner
     ///
-    /// @param[in] item Owner-qualified Coming Soon item.
+    /// @param[in] item Owner-qualified Coming Soon item
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     private func deletePlateItem(_ item: LibraryPlateItem)
     {
         guard let owner = livePlateOwner(item.collection.id),
@@ -1391,11 +1393,11 @@ struct BoardListsView: View
     }
 
     /// @fcn        BoardListsView.restorePlateItem
-    /// @brief      Merge a shelf deletion into its current owner and submit the restored snapshot.
+    /// @brief      Merge a shelf deletion into its current owner and submit the restored snapshot
     ///
-    /// @param[in] deletion Retained deletion snapshot and its restoration metadata.
+    /// @param[in] deletion Retained deletion snapshot and its restoration metadata
     ///
-    /// @return     (Bool) True only after the merged restoration is saved.
+    /// @return     (Bool) True only after the merged restoration is saved
     private func restorePlateItem(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
         guard let ownerID = plateUndoOwners[deletion.token],
@@ -1409,11 +1411,11 @@ struct BoardListsView: View
 
     /// @fcn        BoardListsView.plateShelfContent
     /// @brief      Render the Coming Soon tiles or an empty notice that gently collapses after its
-    ///             delay.
+    ///             delay
     ///
-    /// @param[in] items Coming Soon items to display.
+    /// @param[in] items Coming Soon items to display
     ///
-    /// @return     (some View) View containing the requested workspace controls.
+    /// @return     (some View) View containing the requested workspace controls
     @ViewBuilder
     private func plateShelfContent(items: [LibraryPlateItem]) -> some View
     {
@@ -1422,7 +1424,7 @@ struct BoardListsView: View
             Text(
                 """
                 Nothing waiting for today. Give a Card or Note a start or finish date today to \
-                bring it here. When today's items are complete, undated Important items appear.
+                bring it here. When today's items are complete, undated Important items appear
                 """
             )
             .font(.subheadline).foregroundStyle(.secondary)
@@ -1630,7 +1632,7 @@ struct BoardListsView: View
         .accessibilityHint(
             """
             Choose All, Lists, Boards, Labels, Templates, Examples, or Help. Your search text is \
-            kept.
+            kept
             """
         )
         .accessibilityIdentifier("library.collectionFilter")
@@ -1757,7 +1759,7 @@ struct BoardListsView: View
 
                     if availableRecents.isEmpty
                     {
-                        Text("Open or add a Plans item to find it here.")
+                        Text("Open or add a Plans item to find it here")
                         .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 8)
                     }
                     else
@@ -1935,7 +1937,7 @@ struct BoardListsView: View
                                 """
                                 A day organized into colored sections. Collapse, reorder, or move \
                                 whole sections after applying. Previewing does not change your \
-                                plans.
+                                plans
                                 """,
             lists: template.collection.lists)
     }
@@ -1958,7 +1960,7 @@ struct BoardListsView: View
 
                                 """
                                 Fictional plans for this month: fuller days through today, with a \
-                                few upcoming plans. Previewing does not change your data.
+                                few upcoming plans. Previewing does not change your data
                                 """,
                         lists: example.previewLists)
                 }
@@ -1982,7 +1984,7 @@ struct BoardListsView: View
             Button("Preview Work Week Board")
             {
                 examplePreview = LibraryExamplePreview(
-                    title: "Work Week Board", summary: "A separate seven-list Week View example.",
+                    title: "Work Week Board", summary: "A separate seven-list Week View example",
                     lists: SampleData.lists)
             }
 
@@ -2167,7 +2169,7 @@ struct BoardListsView: View
                 Text(
                     """
                     Opens an editable draft with a Week list destination. Nothing is added until \
-                    you tap Add.
+                    you tap Add
                     """
                 )
             }
@@ -2209,7 +2211,7 @@ struct BoardListsView: View
         {
             ContentUnavailableView(
                 "No matching examples", systemImage: "sparkles",
-                description: Text("Try a different name, topic, or example type."))
+                description: Text("Try a different name, topic, or example type"))
         }
 
         LibraryDaySectionExamples(
@@ -2310,7 +2312,7 @@ struct BoardListsView: View
 
                                 """
                                 Seven dated-day lists from Plenact's original Work Week example. \
-                                Previewing changes nothing.
+                                Previewing changes nothing
                                 """,
                         lists: SampleData.lists)
                 }
@@ -2346,7 +2348,7 @@ struct BoardListsView: View
                 Text(
                     """
                     Use as a new Board creates a draft. Loading into the current Week requires \
-                    confirmation and retains the previous Week for undo.
+                    confirmation and retains the previous Week for undo
                     """
                 )
             }
@@ -2366,7 +2368,7 @@ struct BoardListsView: View
                         summary:
                             """
                             Fictional plans across this month. Previewing does not change your \
-                            data.
+                            data
                             """,
                         lists: example.previewLists)
                 }
@@ -2390,7 +2392,7 @@ struct BoardListsView: View
                 Text(
                     """
                     Using the example month asks for confirmation and backs up your workspace \
-                    first. Use Restore User Data to return.
+                    first. Use Restore User Data to return
                     """
                 )
             }
@@ -2507,14 +2509,14 @@ struct BoardListsView: View
                                     ?
                                         """
                                         Keep ideas, projects, and everyday plans together in \
-                                        personal lists and boards.
+                                        personal lists and boards
                                         """
                                     :
                                         """
                                         Nothing in your Plans matches ‘\(
                                             searchText.trimmingCharacters(
                                                 in: .whitespacesAndNewlines)
-                                        )’. Try another word or phrase.
+                                        )’. Try another word or phrase
                                         """
                                 )
                                 .font(.subheadline)
@@ -2722,7 +2724,7 @@ struct BoardListsView: View
                     if success != true
                     {
                         libraryStarterError =
-                            "The Week could not be updated. Your saved data has been retained."
+                            "The Week could not be updated. Your saved data has been retained"
                     }
 
                     weekExampleAction = nil
@@ -2740,12 +2742,12 @@ struct BoardListsView: View
                     ?
                         """
                         Replaces current active and archived Week content with the snapshot from \
-                        before the example load.
+                        before the example load
                         """
                     :
                         """
                         Replaces current active and archived Week content. The previous Week is \
-                        retained for Undo Last Load. Personal collections stay unchanged.
+                        retained for Undo Last Load. Personal collections stay unchanged
                         """
                 )
             }
@@ -2867,7 +2869,7 @@ struct BoardListsView: View
                             DatabaseActivity.shared.report(
                                 """
                                 Could not delete the collection: \(error.localizedDescription) It \
-                                has been retained.
+                                has been retained
                                 """
                                 )
                         }
@@ -2889,7 +2891,7 @@ struct BoardListsView: View
                     """
                     Deletes this collection, all active and archived lists/cards, and its \
                     bookmarks. Undo is available for four seconds afterward. Your Week board is \
-                    not affected.
+                    not affected
                     """
                 )
             }
@@ -2938,7 +2940,7 @@ struct BoardListsView: View
             }
             message:
             {
-                Text("Keeps all content on this device. Restore it from Saved.")
+                Text("Keeps all content on this device. Restore it from Saved")
             }
         }
         .onChange(of: appReturnResetRequest)
@@ -3042,7 +3044,7 @@ struct BoardListsView: View
         {
             onClearSavedPersonalCardTarget()
             DatabaseActivity.shared.report(
-                "This saved item is no longer available in its collection."
+                "This saved item is no longer available in its collection"
             )
             return
         }

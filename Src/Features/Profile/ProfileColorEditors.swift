@@ -426,7 +426,7 @@ struct ProfileAvatarIconPicker: View
                     .buttonStyle(.plain)
                     .accessibilityLabel(icon.title)
                     .accessibilityValue(draftIcon == icon ? "Selected" : "")
-                    .accessibilityHint("Select this profile icon.")
+                    .accessibilityHint("Select this profile icon")
                 }
             }
         }

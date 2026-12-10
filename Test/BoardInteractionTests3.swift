@@ -187,7 +187,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(records[0].cards.map(\.id), [1, 0, 2])
         XCTAssertEqual(Set(records[0].cards), Set(original))
 
-        // Rows inserted while the Day list is already mounted need the same native drag installation.
+        // Rows inserted while the Day list is already mounted need the same native drag installation
         records[0].cards.append(KanbanCard(id: 3, word: "New untimed", listTitle: "Synthetic day"))
         host.rootView = view
         try await Task.sleep(for: .milliseconds(300))
@@ -2345,15 +2345,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover saved location alternatives, movement copies, and revision Undo.
+///     Cover saved location alternatives, movement copies, and revision Undo
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testLocationAlternativesPersistMoveAndKeepLegacySingleLocation
     /// @brief      Verify location alternatives survive encoding and movement while legacy single
-    ///             locations stay compact.
+    ///             locations stay compact
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Template loading or transactional persistence fails.
+    /// @return     (Void) No return value
+    /// @throws     Template loading or transactional persistence fails
     func testLocationAlternativesPersistMoveAndKeepLegacySingleLocation() throws
     {
         let choices = ["Cafe, Example Street", "Dunkin Donuts, Sample Ave", "Home, Sample Street"]
@@ -2375,10 +2375,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        PlenactBoardDocumentTests.testLocationAlternativeChangesCanBeUndoneTogether
     /// @brief      Verify that active-location and alternative-choice edits can be undone in one
-    ///             revision.
+    ///             revision
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Template loading or transactional persistence fails.
+    /// @return     (Void) No return value
+    /// @throws     Template loading or transactional persistence fails
     func testLocationAlternativeChangesCanBeUndoneTogether() throws
     {
         let original = KanbanCard(id: 77, word: "Routine", listTitle: "Monday", location: "Cafe")

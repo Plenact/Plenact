@@ -302,7 +302,7 @@ struct PlenactDemoAccountSection: View
             Text(
                 """
                 Only the app's synthetic weekday SampleData will be uploaded. Your local Board, \
-                profile, and attachments will not be changed.
+                profile, and attachments will not be changed
                 """
             )
         }
@@ -469,7 +469,7 @@ struct PlenactDemoAccountSection: View
             present(
                 """
                 SampleData is now the shared Board at revision \(response.revision). Local data \
-                was not changed.
+                was not changed
                 """
             )
         }
@@ -989,7 +989,7 @@ struct PlenactDemoAccountSection: View
             newMemberPassword = ""
             directory = try await client.directory(token: remoteSession.accessToken)
 
-            present("Member account created. Share its temporary credentials privately.")
+            present("Member account created. Share its temporary credentials privately")
         }
         catch
         {

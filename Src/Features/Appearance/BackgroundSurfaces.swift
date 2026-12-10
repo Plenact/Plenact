@@ -775,7 +775,7 @@ extension EnvironmentValues
 
 
 /// @section Purpose
-///     Apply subdued completed-item title typography without changing unfinished titles.
+///     Apply subdued completed-item title typography without changing unfinished titles
 extension View
 {
     /// @fcn        View.completedItemTitle(_:font:color:)
@@ -798,7 +798,7 @@ extension View
 
 
 /// @section Purpose
-///     A centered shear gives image icons an italic lean without rotating their baseline.
+///     A centered shear gives image icons an italic lean without rotating their baseline
 private struct CompletedItemIconSlant: GeometryEffect
 {
     var amount: CGFloat
@@ -819,7 +819,7 @@ private struct CompletedItemIconSlant: GeometryEffect
 }
 
 /// @section Purpose
-///     Match completed-item image icons to the italic title treatment.
+///     Match completed-item image icons to the italic title treatment
 extension View
 {
     /// @fcn        View.completedItemIcon(_:)

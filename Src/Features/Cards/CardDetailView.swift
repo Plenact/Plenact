@@ -589,7 +589,7 @@ struct CardDetailView: View
 
 
     /// @fcn CardDetailView.headerPhotoControls
-    /// @brief Manage independent header placement using the shared attached originals.
+    /// @brief Manage independent header placement using the shared attached originals
     var headerPhotoControls: some View
     {
         VStack(alignment: .leading, spacing: 16)
@@ -619,9 +619,9 @@ struct CardDetailView: View
                 {
                     showsHeaderLibrary = true
                 }
-                Text("Choose any attached photo below as your header, cover, or both.")
+                Text("Choose any attached photo below as your header, cover, or both")
                     .font(.caption).foregroundStyle(.secondary)
-                Text("Removing a placement keeps the original photo attached.")
+                Text("Removing a placement keeps the original photo attached")
                     .font(.caption).foregroundStyle(.secondary)
             }
             DetailSection(title: "Attached photos")
@@ -732,14 +732,14 @@ struct CardDetailView: View
                 }
 
                 .frame(minHeight: 44)
-                .accessibilityHint("Keeps the photo attached to this card.")
+                .accessibilityHint("Keeps the photo attached to this card")
             }
 
 
             Text(
                 """
                 Covers are optional. Removing a cover keeps its photo attached. Choose an attached \
-                photo here or use Set as Cover on a photo's menu.
+                photo here or use Set as Cover on a photo's menu
                 """
             )
             .font(.caption)
@@ -908,7 +908,7 @@ struct CardDetailView: View
     }
 
 
-    // Resolve only the active destination menu instead of a nested conditional opaque type.
+    // Resolve only the active destination menu instead of a nested conditional opaque type
     var locationControl: AnyView              /* Location control                                      */
     {                                           /* List-location picker adapted to Card or Note movement */
         if cardMovementAccess.move != nil
@@ -966,7 +966,7 @@ struct CardDetailView: View
 
 
     /// @fcn CardDetailView.noteBodyMinimumHeight
-    /// @brief Reserve a generous writing area before separate photos, without a first-keystroke jump.
+    /// @brief Reserve a generous writing area before separate photos, without a first-keystroke jump
     private var noteBodyMinimumHeight: CGFloat
     {
         workingCardSnapshot.coverAttachment != nil || !noteGalleryAttachments.isEmpty ? 450 : 280
@@ -1014,7 +1014,7 @@ struct CardDetailView: View
 
 
     /// Present the Note title, location, actions, and header artwork.
-    /// Bound generic metadata depth before the enclosing editor resolves its view type on device.
+    /// Bound generic metadata depth before the enclosing editor resolves its view type on device
     private var noteEditorHeader: AnyView
     {
         AnyView(
@@ -1045,7 +1045,7 @@ struct CardDetailView: View
 
 
 
-    /// Compose the Note location and title behind a concrete type boundary.
+    /// Compose the Note location and title behind a concrete type boundary
     private var noteTitleAndLocation: AnyView
     {
         AnyView(
@@ -1062,7 +1062,7 @@ struct CardDetailView: View
     }
 
 
-    /// Preserve Note title focus and autosave without nesting its type in the header.
+    /// Preserve Note title focus and autosave without nesting its type in the header
     private var noteTitleInput: AnyView
     {
         AnyView(
@@ -1084,7 +1084,7 @@ struct CardDetailView: View
     }
 
 
-    /// Isolate Note header actions from title and artwork type resolution.
+    /// Isolate Note header actions from title and artwork type resolution
     private var noteHeaderActions: AnyView
     {
         AnyView(
@@ -1099,7 +1099,7 @@ struct CardDetailView: View
     }
 
     /// Keep the rich text editor and its save callbacks in a bounded view type.
-    /// Erase the component type before composing the enclosing Note editor.
+    /// Erase the component type before composing the enclosing Note editor
     private var noteEditorBody: AnyView
     {
         AnyView(
@@ -1403,10 +1403,10 @@ struct CardDetailView: View
 
 
     /// @fcn CardDetailView.archiveCurrentRecord
-    /// @brief Save pending writing and archive through the current owner before allowing dismissal.
+    /// @brief Save pending writing and archive through the current owner before allowing dismissal
     /// @details Rejected saves preserve editor ownership. Accepted archives suppress later callbacks
-    ///          into the record's former active location, including automatic Note return saves.
-    /// @return True only after the archive operation succeeds.
+    ///          into the record's former active location, including automatic Note return saves
+    /// @return True only after the archive operation succeeds
     @discardableResult
     func archiveCurrentRecord() -> Bool
     {
@@ -1416,7 +1416,7 @@ struct CardDetailView: View
         }
         guard selectedPhotoItems.isEmpty, coverImportID == nil else
         {
-            DatabaseActivity.shared.report("Please wait for your selected photo to finish importing.")
+            DatabaseActivity.shared.report("Please wait for your selected photo to finish importing")
             return false
         }
         let accepted: Bool
@@ -1451,7 +1451,7 @@ struct CardDetailView: View
         guard flushTextEdits() else { return }
         if onReturnChecked != nil, !selectedPhotoItems.isEmpty || coverImportID != nil
         {
-            DatabaseActivity.shared.report("Please wait for your selected photo to finish importing.")
+            DatabaseActivity.shared.report("Please wait for your selected photo to finish importing")
             return
         }
         if !hasDeletedCard, !hasMovedCard, let onReturnChecked,
@@ -1607,7 +1607,7 @@ struct CardDetailView: View
 
                 if presentation == .note
                 {
-                    // Keep the Note editor’s generic type out of the Card layout.
+                    // Keep the Note editor’s generic type out of the Card layout
                     AnyView(NoteEditorComponent { AnyView(noteEditor) })
                 }
 
@@ -1643,7 +1643,7 @@ struct CardDetailView: View
                                 in: .whitespacesAndNewlines).isEmpty))
                     {
                         section in
-                        // ForEach retains section identity while keeping section types out of the stack.
+                        // ForEach retains section identity while keeping section types out of the stack
                         AnyView(cardSection(section, using: scrollProxy))
                     }
                 }
@@ -1826,7 +1826,7 @@ struct CardDetailView: View
                         Text(
                             """
                             A named section includes everything beneath it until the next named \
-                            section. Leave the heading blank for a simple line.
+                            section. Leave the heading blank for a simple line
                             """
                         )
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -2081,7 +2081,7 @@ struct CardDetailView: View
                 if field == nil { _ = flushTextEdits() }
                 if editingHeaderField != nil
                 {
-                    // Keep the header editing session alive while switching between its fields.
+                    // Keep the header editing session alive while switching between its fields
                     if field == .title || field == .subtitle
                     {
                         editingHeaderField = field
@@ -2138,7 +2138,7 @@ struct CardDetailView: View
                 Text(
                     """
                     Use a shorter title in Today’s Focus. Leave this blank to use the card or note \
-                    title.
+                    title
                     """
                 )
             }
@@ -2148,7 +2148,7 @@ struct CardDetailView: View
             }
             message:
             {
-                Text("Activity visibility was not saved. Please try again.")
+                Text("Activity visibility was not saved. Please try again")
             }
             .alert("Attachment notice", isPresented: $showingAttachmentNotice)
             {
@@ -2192,7 +2192,7 @@ struct CardDetailView: View
                     """
                     This permanently deletes this \(displayFormat.title.lowercased()) and its \
                     description, checklists, comments, member and label assignments, and \
-                    attachments. This cannot be undone.
+                    attachments. This cannot be undone
                     """
                 )
             }
@@ -2433,7 +2433,7 @@ struct CardDetailView: View
                         ContentUnavailableView(
                             "Action unavailable",
                             systemImage: "doc.text.magnifyingglass",
-                            description: Text("This checklist action could not be found.")
+                            description: Text("This checklist action could not be found")
                         )
                     }
                 }
@@ -2445,12 +2445,12 @@ struct CardDetailView: View
 
 /// Render each Note component in its own SwiftUI body evaluation.
 /// A concrete child releases the parent's construction stack before resolving child metadata.
-/// Wrapping an eagerly evaluated getter in AnyView alone does not provide that stack boundary.
+/// Wrapping an eagerly evaluated getter in AnyView alone does not provide that stack boundary
 private struct NoteEditorComponent: View
 {
     let content: () -> AnyView
 
-    /// Build the component after SwiftUI has mounted its parent.
+    /// Build the component after SwiftUI has mounted its parent
     var body: some View
     {
         content()

@@ -69,20 +69,20 @@ enum PersonalListExample: String, CaseIterable, Identifiable
         switch self
         {
         case .onTheTable:
-                    "Things you would like to get to today."
+                    "Things you would like to get to today"
         case .inTheQueue:
-                    "Things you got started with this week but weren’t able to finish yet."
+                    "Things you got started with this week but weren’t able to finish yet"
         case .scheduled:
                     """
                     Something with an assigned date to complete. Add the date that applies to your \
-                    plan.
+                    plan
                     """
         case .shopping:
-                    "Groceries, supplies, and purchases to consider."
+                    "Groceries, supplies, and purchases to consider"
         case .upForBrew:
-                    "Things that were in other lists but got put off, but are still of interest."
+                    "Things that were in other lists but got put off, but are still of interest"
         case .miscellaneous:
-                    "Miscellaneous content you just want to keep track of."
+                    "Miscellaneous content you just want to keep track of"
         }
     }
 
@@ -99,115 +99,115 @@ enum PersonalListExample: String, CaseIterable, Identifiable
         {
         case .onTheTable:
             [
-                ("Water the garden", "Check the soil before watering the pots and garden beds."),
-                ("Call Dad", "Make time for a relaxed catch-up."),
-                ("Clean the kitchen", "Clear the counters, wash dishes, and wipe the stovetop."),
-                ("Take a short walk", "Choose a nearby route and enjoy some time outside."),
-                ("Prepare dinner", "Check what is already in the fridge before choosing a meal."),
-                ("Reply to a friend", "Send the message you have been meaning to write."),
-                ("Tidy the desk", "Put away loose papers and make room for the next task."),
+                ("Water the garden", "Check the soil before watering the pots and garden beds"),
+                ("Call Dad", "Make time for a relaxed catch-up"),
+                ("Clean the kitchen", "Clear the counters, wash dishes, and wipe the stovetop"),
+                ("Take a short walk", "Choose a nearby route and enjoy some time outside"),
+                ("Prepare dinner", "Check what is already in the fridge before choosing a meal"),
+                ("Reply to a friend", "Send the message you have been meaning to write"),
+                ("Tidy the desk", "Put away loose papers and make room for the next task"),
                 ("Choose tomorrow's first step",
-                    "Write down one useful starting point, without planning every hour."
+                    "Write down one useful starting point, without planning every hour"
                 )
             ]
         case .inTheQueue:
             [
-                ("Review household accounts", "Gather recent statements and note any questions."),
-                ("Call the accountant", "Prepare a short list of questions before getting in touch."),
+                ("Review household accounts", "Gather recent statements and note any questions"),
+                ("Call the accountant", "Prepare a short list of questions before getting in touch"),
                 ("Research a software release",
-                    "Read the release notes and compatibility requirements."
+                    "Read the release notes and compatibility requirements"
                 ),
                 ("Update the coding project",
-                    "Choose a small change, run tests, and review the result."
+                    "Choose a small change, run tests, and review the result"
                 ),
                 ("Book a vehicle service",
-                    "Check the maintenance record and compare available appointments."
+                    "Check the maintenance record and compare available appointments"
                 ),
-                ("Sort the hallway cupboard", "Start with one shelf and set aside items to donate."),
-                ("Plan meals for the week", "Choose a few flexible meals and check pantry supplies."),
-                ("Return a borrowed book", "Arrange a convenient time with its owner.")
+                ("Sort the hallway cupboard", "Start with one shelf and set aside items to donate"),
+                ("Plan meals for the week", "Choose a few flexible meals and check pantry supplies"),
+                ("Return a borrowed book", "Arrange a convenient time with its owner")
             ]
         case .scheduled:
             [
-                ("Church this Sunday", "Confirm the service time and travel plan yourself."),
+                ("Church this Sunday", "Confirm the service time and travel plan yourself"),
                 ("Prepare to file taxes",
-                    "Check applicable deadlines and gather the documents you need."
+                    "Check applicable deadlines and gather the documents you need"
                 ),
                 ("Parents coming into town",
-                    "Confirm their travel details and discuss plans together."
+                    "Confirm their travel details and discuss plans together"
                 ),
-                ("Dinner with friends", "Agree on a place, time, and any food preferences."),
+                ("Dinner with friends", "Agree on a place, time, and any food preferences"),
                 ("Library workshop",
-                    "Check the organizer's current listing and registration details."
+                    "Check the organizer's current listing and registration details"
                 ),
-                ("Home maintenance visit", "Confirm access arrangements with the service provider."),
+                ("Home maintenance visit", "Confirm access arrangements with the service provider"),
                 ("Birthday gathering",
-                    "Discuss the date and guest plans before making arrangements."
+                    "Discuss the date and guest plans before making arrangements"
                 ),
-                ("Community garden session", "Check the group's schedule and what to bring.")
+                ("Community garden session", "Check the group's schedule and what to bring")
             ]
         case .shopping:
             [
-                ("Fresh vegetables", "Choose seasonal vegetables for the meals you plan to cook."),
-                ("Fruit for the week", "Check what is already at home and buy a useful amount."),
-                ("Bread and oats", "Compare pantry supplies before adding quantities."),
+                ("Fresh vegetables", "Choose seasonal vegetables for the meals you plan to cook"),
+                ("Fruit for the week", "Check what is already at home and buy a useful amount"),
+                ("Bread and oats", "Compare pantry supplies before adding quantities"),
                 ("Milk or a preferred alternative",
-                    "Choose the type and amount that suits your household."
+                    "Choose the type and amount that suits your household"
                 ),
-                ("Dish soap", "Check whether a refill is available."),
-                ("Light bulbs", "Confirm the fitting and brightness before buying."),
-                ("Charging cable", "Check connector compatibility and the length you need."),
-                ("Garden supplies", "Measure the space and compare soil or pot options.")
+                ("Dish soap", "Check whether a refill is available"),
+                ("Light bulbs", "Confirm the fitting and brightness before buying"),
+                ("Charging cable", "Check connector compatibility and the length you need"),
+                ("Garden supplies", "Measure the space and compare soil or pot options")
             ]
         case .upForBrew:
             [
                 ("Visit Grandma for her birthday",
-                    "Explore travel options and ask what she would enjoy."
+                    "Explore travel options and ask what she would enjoy"
                 ),
                 ("Explore a Tanzania trip",
-                    "Research seasons, costs, and official travel guidance before deciding."
+                    "Research seasons, costs, and official travel guidance before deciding"
                 ),
-                ("Plan time together as a couple", "Talk about activities you would both enjoy."),
+                ("Plan time together as a couple", "Talk about activities you would both enjoy"),
                 ("Try a new hobby",
-                    "Browse a few possibilities without committing to equipment yet."
+                    "Browse a few possibilities without committing to equipment yet"
                 ),
                 ("Start a small herb garden",
-                    "Consider sunlight, space, and a few easy-to-use herbs."
+                    "Consider sunlight, space, and a few easy-to-use herbs"
                 ),
                 ("Build a personal coding tool",
-                    "Capture the problem it could solve and a small first experiment."
+                    "Capture the problem it could solve and a small first experiment"
                 ),
                 ("Host a neighborhood meal",
-                    "Explore interest, venue options, and a manageable format."
+                    "Explore interest, venue options, and a manageable format"
                 ),
                 ("Learn a new language",
-                    "Think about why it interests you and sample an introductory resource."
+                    "Think about why it interests you and sample an introductory resource"
                 )
             ]
         case .miscellaneous:
             [
-                ("A friend's favorite band", "Synthetic reference: Derek enjoys Incubus."),
+                ("A friend's favorite band", "Synthetic reference: Derek enjoys Incubus"),
                 ("Museum showtimes",
-                    "Keep the official listing link here and check it before a visit."
+                    "Keep the official listing link here and check it before a visit"
                 ),
                 (
                                         "Conversation notes from a walk",
                                         """
                                         Example reflection: we talked about gardens and possible \
-                                        weekend plans.
+                                        weekend plans
                                         """
                 ),
                 ("A book recommendation",
-                    "Synthetic reference: a friend suggested exploring a local history book."
+                    "Synthetic reference: a friend suggested exploring a local history book"
                 ),
                 ("A meal worth making again",
-                    "Example: roasted vegetables with rice; add your own recipe details."
+                    "Example: roasted vegetables with rice; add your own recipe details"
                 ),
-                ("Gift ideas", "Keep possibilities here and check preferences before purchasing."),
+                ("Gift ideas", "Keep possibilities here and check preferences before purchasing"),
                 ("Project reference links",
-                    "Collect documentation links and explain why each is useful."
+                    "Collect documentation links and explain why each is useful"
                 ),
-                ("A thought to revisit", "Example: make more room for unhurried afternoons.")
+                ("A thought to revisit", "Example: make more room for unhurried afternoons")
             ]
         }
     }
@@ -322,15 +322,15 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         switch self
         {
         case .garden:
-                    "Planting ideas, growing plans, seasonal care, and garden reflections."
+                    "Planting ideas, growing plans, seasonal care, and garden reflections"
         case .home:
-                    "Room inspiration, practical projects, recipes, and a calmer home."
+                    "Room inspiration, practical projects, recipes, and a calmer home"
         case .travel:
-                    "Dream destinations, research notes, preparations, and memories."
+                    "Dream destinations, research notes, preparations, and memories"
         case .life:
                         """
                         A rich 12-list board for exploring Normal, Panoramic, and Gallery views. \
-                        Its busiest lists contain 30, 28, and 26 items.
+                        Its busiest lists contain 30, 28, and 26 items
                         """
         }
     }
@@ -544,7 +544,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
                                                         this idea your own.
 
                                                         Notice what interests you, collect the \
-                                                        context, and choose one useful next step.
+                                                        context, and choose one useful next step
                                                         """,
                     subtitleOverride: "A small step with room to grow", createdAt: now,
                     appearance: ItemAppearance(
@@ -602,14 +602,14 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
                     card.showsDueDateInList = index % 4 != 0
 
                     let detail = KanbanChecklistActionDetail(                           /* Owned action detail */
-                        description: "Prepare the context before taking this step.",
+                        description: "Prepare the context before taking this step",
                         checklists: [
                             KanbanChecklist(title: "Prepare", items: ["Gather a reference",
                                 "Choose the next step"])
                         ],
                         comments: [
                             KanbanComment(
-                                author: "Example planner", body: "Keep it small enough to begin.", createdAt: now)
+                                author: "Example planner", body: "Keep it small enough to begin", createdAt: now)
                         ])
 
                     card.checklists = [
@@ -628,7 +628,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
                     card.comments = [
                         KanbanComment(
                             author: "Example planner",
-                            body: "Example content: adjust the dates and steps to fit your life.", createdAt: now)
+                            body: "Example content: adjust the dates and steps to fit your life", createdAt: now)
                     ]
                     card.members = [CardAssignee(kind: .manual, displayName: "Example planner")]
                     card.labelIDs = [
@@ -685,7 +685,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         var archived = KanbanCard(                                                                      /* Archived records or state */
             id: nextID, word: "An earlier idea kept for reference", listTitle: board.lists[0].title,
             checklists: [], descriptionOverride:
-                "This example demonstrates restoring an archived card.", createdAt: now
+                "This example demonstrates restoring an archived card", createdAt: now
         )
 
         archived.labelIDs = ["leisure-hobby"]
@@ -696,7 +696,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
             cards: [
                 KanbanCard(
                     id: nextID + 1, word: "A completed chapter", listTitle: "Past season", checklists: [],
-                    descriptionOverride: "Restore this archived list to revisit its content.")
+                    descriptionOverride: "Restore this archived list to revisit its content")
             ])
         var retained = archiveList;                             /* State retained for recovery */
 
@@ -730,11 +730,11 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
         switch self
         {
         case .planDay:
-                    "Make room for what matters, then choose a few useful next steps."
+                    "Make room for what matters, then choose a few useful next steps"
         case .exploreIdea:
-                    "Collect inspiration, ask questions, and try one small experiment."
+                    "Collect inspiration, ask questions, and try one small experiment"
         case .startProject:
-                    "Define the outcome, gather context, and turn it into action."
+                    "Define the outcome, gather context, and turn it into action"
         }
     }
 
@@ -759,70 +759,70 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
         {
         case .planDay:
             [
-                ("Make room for today", "A heading for your day.", .title),
+                ("Make room for today", "A heading for your day", .title),
                 (
                                         "A little inspiration",
                                             """
                                             Replace this picture with something that sets the tone \
-                                            for your day.
+                                            for your day
                                             """,
                                         .picture
                 ),
-                ("A little space, a clear intention, and one useful next step.",
-                    "Set the tone for your day.", .text),
-                ("Take action", "Your next steps.", .divider),
-                ("What matters today?", "Write one thing you want to make room for today.", .note),
+                ("A little space, a clear intention, and one useful next step",
+                    "Set the tone for your day", .text),
+                ("Take action", "Your next steps", .divider),
+                ("What matters today?", "Write one thing you want to make room for today", .note),
                 ("Choose your first small step",
-                    "Make it something you can begin without extra preparation.", .card),
-                ("Make time for a pause", "Choose a moment to rest, walk, or reconnect.", .card),
-                ("Reflect", "A place to look back.", .divider),
-                ("What went well?", "Capture a small win or a moment you enjoyed.", .note),
-                ("Carry forward", "Leave yourself one useful thought for tomorrow.", .note)
+                    "Make it something you can begin without extra preparation", .card),
+                ("Make time for a pause", "Choose a moment to rest, walk, or reconnect", .card),
+                ("Reflect", "A place to look back", .divider),
+                ("What went well?", "Capture a small win or a moment you enjoyed", .note),
+                ("Carry forward", "Leave yourself one useful thought for tomorrow", .note)
             ]
         case .exploreIdea:
             [
-                ("Something worth exploring", "A heading for your idea.", .title),
-                ("Gather inspiration", "Replace this picture with an image that sparks your idea.", .picture),
+                ("Something worth exploring", "A heading for your idea", .title),
+                ("Gather inspiration", "Replace this picture with an image that sparks your idea", .picture),
                 (
                                         """
                                         Follow your curiosity before deciding what this idea \
-                                        should become.
+                                        should become
                                         """,
-                                        "A little context for your exploration.", .text
+                                        "A little context for your exploration", .text
                 ),
-                ("Explore", "Questions and experiments.", .divider),
+                ("Explore", "Questions and experiments", .divider),
                 ("The idea in a sentence", "What could this be, and why does it interest you?", .note),
                 ("Find one useful reference",
-                    "Collect a source, example, or conversation that could help.", .card),
+                    "Collect a source, example, or conversation that could help", .card),
                 ("Try a small experiment",
-                    "Choose a quick way to learn something before committing.", .card),
-                ("Keep learning", "Your discoveries and open questions.", .divider),
+                    "Choose a quick way to learn something before committing", .card),
+                ("Keep learning", "Your discoveries and open questions", .divider),
                 ("Questions to revisit", "What are you curious or uncertain about?", .note),
-                ("What did you discover?", "Keep the parts worth exploring further.", .note)
+                ("What did you discover?", "Keep the parts worth exploring further", .note)
             ]
         case .startProject:
             [
-                ("Computer Desk", "A heading for your project workspace.", .title),
+                ("Computer Desk", "A heading for your project workspace", .title),
                 (
                                         "Picture the outcome",
                                             """
                                             Replace this picture with a sketch, reference, or \
-                                            vision for your project.
+                                            vision for your project
                                             """,
                                         .picture
                 ),
                 ("Clean office up so we can start the project",
-                    "A little context before taking action.", .text),
-                ("First steps", "Turn your plan into action.", .divider),
+                    "A little context before taking action", .text),
+                ("First steps", "Turn your plan into action", .divider),
                 ("What does success look like?",
-                    "Describe the result, who it helps, and what is in scope.", .note),
+                    "Describe the result, who it helps, and what is in scope", .note),
                 ("Gather what you need",
-                    "Identify the resources, references, or people that will help.", .card),
+                    "Identify the resources, references, or people that will help", .card),
                 ("Complete the first milestone",
-                    "Define one small result you can finish and review.", .card),
-                ("Project context", "Keep useful details together.", .divider),
-                ("Decisions and references", "Record choices and links with a little context.", .note),
-                ("Progress and next steps", "Capture what changed and where to go next.", .note)
+                    "Define one small result you can finish and review", .card),
+                ("Project context", "Keep useful details together", .divider),
+                ("Decisions and references", "Record choices and links with a little context", .note),
+                ("Progress and next steps", "Capture what changed and where to go next", .note)
             ]
         }
     }
@@ -901,7 +901,7 @@ extension PersonalCollection
         var draft =                                                                             /* Local editing draft */
             PersonalCollection(title: title, kind: .board, icon: .project, color: .teal)
 
-        draft.collectionDescription = "A week of plans, everyday actions, and room for reflection."
+        draft.collectionDescription = "A week of plans, everyday actions, and room for reflection"
         draft.lists = SampleData.lists
 
         return BuiltInCardSubtitles.collection(draft)

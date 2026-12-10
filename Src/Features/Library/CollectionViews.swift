@@ -274,7 +274,7 @@ struct PersonalCollectionBoardView: View
                     DatabaseActivity.shared.report(
                         """
                         Could not archive the board: \(error.localizedDescription) The board has \
-                        not been removed.
+                        not been removed
                         """
                         )
                 }
@@ -291,7 +291,7 @@ struct PersonalCollectionBoardView: View
                     DatabaseActivity.shared.report(
                         """
                         Could not delete the collection: \(error.localizedDescription) It has been \
-                        retained.
+                        retained
                         """
                         )
                 }
@@ -334,7 +334,7 @@ struct PersonalCollectionBoardView: View
                     DatabaseActivity.shared.report(
                         """
                         Could not move the Note: \(error.localizedDescription) Its content remains \
-                        in the current List.
+                        in the current List
                         """
                     )
                     return nil
@@ -558,7 +558,7 @@ struct PersonalCollectionSettingsView: View
                         Text(
                             """
                             Only the surface behind the List's cards fades. Save applies this \
-                            choice; Cancel keeps the current background.
+                            choice; Cancel keeps the current background
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -618,7 +618,7 @@ struct PersonalCollectionSettingsView: View
                         Text(
                             """
                             Changes only this List's presentation. Cards, Notes and their contents \
-                            stay the same.
+                            stay the same
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -642,7 +642,7 @@ struct PersonalCollectionSettingsView: View
                     }
 
 
-                    Text("Applies only to new items. Existing items keep their display format.")
+                    Text("Applies only to new items. Existing items keep their display format")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 }
@@ -655,7 +655,7 @@ struct PersonalCollectionSettingsView: View
                         Text(
                             """
                             These example cards will be added only when you save this new personal \
-                            list.
+                            list
                             """
                         )
                         .font(.subheadline)

@@ -474,7 +474,7 @@ struct PlanningCalendarView: View
 
             if selectedItems.isEmpty
             {
-                Text("Nothing planned yet. Open this day to add your first item.").foregroundStyle(.secondary)
+                Text("Nothing planned yet. Open this day to add your first item").foregroundStyle(.secondary)
             }
 
             ForEach(selectedItems)
@@ -887,8 +887,8 @@ struct PlanningWeekSelector: View
                         Text("Items planned or scheduled").font(.caption).foregroundStyle(.secondary)
                     }
 
-                    Text(opensDay ? "Tap any date to show its day." :
-                        "Tap any day to show its week."
+                    Text(opensDay ? "Tap any date to show its day" :
+                        "Tap any day to show its week"
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 16)

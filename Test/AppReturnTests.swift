@@ -347,8 +347,8 @@ final class AppReturnTests: XCTestCase
 
 
     /// @fcn AppReturnTests.testTimedReturnPreservesWeekAndTodayButStillResetsOtherTabs
-    /// @brief Background timeouts never turn ordinary Week returns into explicit navigation.
-    /// @details Checks the five-minute boundary and longer intervals without real waiting.
+    /// @brief Background timeouts never turn ordinary Week returns into explicit navigation
+    /// @details Checks the five-minute boundary and longer intervals without real waiting
     func testTimedReturnPreservesWeekAndTodayButStillResetsOtherTabs()
     {
         let now = ContinuousClock.now
@@ -673,7 +673,7 @@ final class AppReturnTests: XCTestCase
 
 
     /// @fcn AppReturnTests.testWeekReturnResetsTheActualBoardToFirstListTop
-    /// @brief Retain both axes on ordinary Week return; honor explicit opening resets afterward.
+    /// @brief Retain both axes on ordinary Week return; honor explicit opening resets afterward
     /// @throws Scene, native scroll discovery or fixture failure
     func testWeekReturnResetsTheActualBoardToFirstListTop() async throws
     {
@@ -783,7 +783,7 @@ final class AppReturnTests: XCTestCase
         XCTAssertEqual(vertical.contentOffset.y + vertical.adjustedContentInset.top,
             verticalBeforeReturn, accuracy: 4)
 
-        // Daily/manual opening requests retain their explicit reset behavior.
+        // Daily/manual opening requests retain their explicit reset behavior
         host.rootView = screen(1)
 
         try await Task.sleep(for: .milliseconds(600))
@@ -854,7 +854,7 @@ final class AppReturnTests: XCTestCase
 
 
 /// @section Purpose
-///     Cover workspace return and navigation behavior with isolated fixtures.
+///     Cover workspace return and navigation behavior with isolated fixtures
 extension AppReturnTests
 {
     /// @fcn AppReturnTests.testLongAbsenceOverridesDailyWeekOnlyBeyondEightHours

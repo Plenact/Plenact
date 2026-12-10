@@ -2,7 +2,7 @@
 // @file       TextEditSaveScheduler.swift
 // @brief      Checked, deferred text saves shared by writing interfaces
 // @details    Coalesces typing, bounds the unsaved interval, and retains rejected writes for retry.
-//             The weak registry lets explicit workspace lifecycle boundaries flush live editors.
+//             The weak registry lets explicit workspace lifecycle boundaries flush live editors
 // --------------------------------------------------------------------------------------------------
 import Combine
 import Foundation
@@ -10,21 +10,21 @@ import Foundation
 
 /// @section Purpose
 ///     Keeps typing local, saves after a pause, and bounds the unsaved interval during continuous
-///     edits.
+///     edits
 @MainActor
 final class TextEditSaveScheduler: ObservableObject
 {
     /// @section Purpose
-    ///     Track an active text-save scheduler without extending its editor lifetime.
+    ///     Track an active text-save scheduler without extending its editor lifetime
     private final class WeakEntry
     {
         weak var value: TextEditSaveScheduler?
         /// @fcn        TextEditSaveScheduler.WeakEntry.init
-        /// @brief      Retain a weak scheduler reference without keeping its editor alive.
+        /// @brief      Retain a weak scheduler reference without keeping its editor alive
         ///
-        /// @param[in] value Scheduler observed through a weak reference.
+        /// @param[in] value Scheduler observed through a weak reference
         ///
-        /// @return     (TextEditSaveScheduler.WeakEntry) Initialized WeakEntry.
+        /// @return     (TextEditSaveScheduler.WeakEntry) Initialized WeakEntry
         init(_ value: TextEditSaveScheduler) { self.value = value }
     }
     private static var active: [UUID: WeakEntry] = [:]
@@ -39,12 +39,12 @@ final class TextEditSaveScheduler: ObservableObject
 
     /// @fcn        TextEditSaveScheduler.init
     /// @brief      Configure quiet-period and continuous-typing checkpoint delays without starting
-    ///             a save.
+    ///             a save
     ///
-    /// @param[in] quietDelay Delay after the most recent keystroke before saving.
-    /// @param[in] maximumDelay Maximum typing interval before attempting a checkpoint.
+    /// @param[in] quietDelay Delay after the most recent keystroke before saving
+    /// @param[in] maximumDelay Maximum typing interval before attempting a checkpoint
     ///
-    /// @return     (TextEditSaveScheduler) Initialized TextEditSaveScheduler.
+    /// @return     (TextEditSaveScheduler) Initialized TextEditSaveScheduler
     init(quietDelay: Duration = .milliseconds(650), maximumDelay: Duration = .seconds(2))
     {
         self.quietDelay = quietDelay
@@ -53,11 +53,11 @@ final class TextEditSaveScheduler: ObservableObject
 
     /// @fcn        TextEditSaveScheduler.schedule
     /// @brief      Replace the pending text save and arm quiet-period and maximum-delay
-    ///             checkpoints.
+    ///             checkpoints
     ///
-    /// @param[in] save Checked save callback; false retains the pending writing for retry.
+    /// @param[in] save Checked save callback; false retains the pending writing for retry
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func schedule(_ save: @escaping () -> Bool)
     {
         generation += 1
@@ -83,9 +83,9 @@ final class TextEditSaveScheduler: ObservableObject
 
     /// @fcn        TextEditSaveScheduler.flush
     /// @brief      Attempt the latest pending save, retaining a rejected callback for an explicit
-    ///             retry.
+    ///             retry
     ///
-    /// @return     (Bool) True when there is no pending save or the pending save succeeds.
+    /// @return     (Bool) True when there is no pending save or the pending save succeeds
     @discardableResult
     func flush() -> Bool
     {
@@ -100,9 +100,9 @@ final class TextEditSaveScheduler: ObservableObject
 
     /// @fcn        TextEditSaveScheduler.cancel
     /// @brief      Cancel delayed tasks and discard this scheduler's pending callback and registry
-    ///             entry.
+    ///             entry
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func cancel()
     {
         generation += 1
@@ -115,9 +115,9 @@ final class TextEditSaveScheduler: ObservableObject
 
     /// @fcn        TextEditSaveScheduler.flushAll
     /// @brief      Flush all live text schedulers and report whether every pending save was
-    ///             accepted.
+    ///             accepted
     ///
-    /// @return     (Bool) True when every live scheduler accepts its pending save.
+    /// @return     (Bool) True when every live scheduler accepts its pending save
     @discardableResult
     static func flushAll() -> Bool
     {

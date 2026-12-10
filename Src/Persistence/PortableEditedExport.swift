@@ -59,7 +59,7 @@ enum PortableEditedExport
                     retained names and library order/defaults, existing List and Collection \
                     metadata and appearance, plus supported Card content, completion, scheduling, \
                     deletion and history. Another saved change needs an export adapter. Your local \
-                    backup can preserve all changes.
+                    backup can preserve all changes
                     """
             case .structureChanged:
                 return
@@ -68,13 +68,13 @@ enum PortableEditedExport
                     views, movement within the same Board and reordering are supported; \
                     cross-Board transfers and List deletion still need support. Your title, time \
                     and other saved changes remain intact; a local backup preserves the complete \
-                    workspace.
+                    workspace
                     """
             case .inconsistent:
                 return
                     """
                     The retained import evidence or saved Card copies disagree. No package was \
-                    prepared. Your workspace is unchanged.
+                    prepared. Your workspace is unchanged
                     """
             }
         }

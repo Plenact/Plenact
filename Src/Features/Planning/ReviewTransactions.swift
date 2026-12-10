@@ -19,7 +19,7 @@ import SwiftUI
 enum DailyReviewTransaction
 {
     /// @section Purpose
-    ///     Identify the failed persistence or recovery stage without exposing saved user content.
+    ///     Identify the failed persistence or recovery stage without exposing saved user content
     enum SaveFailure: String, LocalizedError
     {
         case pendingRecovery, prepareRecovery, restoreContent, finishRecovery

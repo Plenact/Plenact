@@ -115,7 +115,7 @@ extension MigrationContentValues
             throw Failure.invalid("appearance")
         }
 
-        // Model 1.0 has no header placement field. Never silently discard native header metadata.
+        // Model 1.0 has no header placement field. Never silently discard native header metadata
         if source["headerPhoto"] != nil && !(source["headerPhoto"] is NSNull)
         { throw Failure.invalid("header_photo_requires_newer_portable_model") }
 

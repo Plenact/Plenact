@@ -397,7 +397,7 @@ struct ItemReactionPicker: View
                     Text(
                         """
                         Choose what feels right. Tap one of your reactions again to remove it. \
-                        Reactions do not change importance, bookmarks, or completion.
+                        Reactions do not change importance, bookmarks, or completion
                         """
                     )
                 }
@@ -526,9 +526,9 @@ struct ItemReactionPreview: View
 }
 
 
-/// Optional, deliberately nonblocking completion context for Cards and Notes.
+/// Optional, deliberately nonblocking completion context for Cards and Notes
 /// @section Purpose
-///     Edit only the current completion, and review previous experiences without overwriting them.
+///     Edit only the current completion, and review previous experiences without overwriting them
 struct CompletionReflectionSheet: View
 {
     let card: KanbanCard
@@ -542,7 +542,7 @@ struct CompletionReflectionSheet: View
         "Not rated", "Not as hoped", "A little rough", "Okay", "Well", "Really well"
     ]
 
-    /// @brief Start a draft from the current event without mutating its owner.
+    /// @brief Start a draft from the current event without mutating its owner
     init(card: KanbanCard, onSave: @escaping (UUID?, Int?, String) -> Bool)
     {
         self.card = card
@@ -552,7 +552,7 @@ struct CompletionReflectionSheet: View
         _reflection = State(initialValue: card.currentCompletion?.reflection ?? "")
     }
 
-    /// @brief Present an optional reflection, explicit Save, and retained past completions.
+    /// @brief Present an optional reflection, explicit Save, and retained past completions
     var body: some View
     {
         NavigationStack
@@ -584,18 +584,18 @@ struct CompletionReflectionSheet: View
                                      "\(value)/5 · \(ratingLabels[value])").tag(value)
                             }
                         }
-                        Text("This is about your experience. A rating is always optional.")
+                        Text("This is about your experience. A rating is always optional")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Section("Reflection (optional)")
                     {
                         TextEditor(text: $reflection).frame(minHeight: 120)
                             .accessibilityLabel("Completion reflection")
-                        Text("A few words about what happened, what changed, or how you felt.")
+                        Text("A few words about what happened, what changed, or how you felt")
                             .font(.footnote).foregroundStyle(.secondary)
                         if reflection.count > 2_000
                         {
-                            Text("Please keep your reflection to 2,000 characters.")
+                            Text("Please keep your reflection to 2,000 characters")
                                 .foregroundStyle(.red)
                         }
                     }
@@ -626,7 +626,7 @@ struct CompletionReflectionSheet: View
                 }
                 if failed
                 {
-                    Text("Could not save. Your draft is retained. Please try again.")
+                    Text("Could not save. Your draft is retained. Please try again")
                         .foregroundStyle(.red).accessibilityIdentifier("completion.saveFailure")
                 }
             }
@@ -658,7 +658,7 @@ struct CompletionReflectionSheet: View
         }
     }
 
-    /// Current completion remains in the editor; reopening exposes every retained event as history.
+    /// Current completion remains in the editor; reopening exposes every retained event as history
     private var pastEvents: [ItemCompletionEvent]
     {
         (card.completionEvents ?? []).reversed().filter
@@ -669,10 +669,10 @@ struct CompletionReflectionSheet: View
 }
 
 
-/// A user-initiated check-off eligible for a gentle optional reflection invitation.
+/// A user-initiated check-off eligible for a gentle optional reflection invitation
 struct CompletionReflectionRequest: Identifiable, Equatable
 {
-    /// One timeout and fade for Focus, Day/List, Week/Board, and detail invitations.
+    /// One timeout and fade for Focus, Day/List, Week/Board, and detail invitations
     static let displayDuration: Duration = .seconds(2)
     static let fadeDuration: Double = 0.2
 
@@ -680,7 +680,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
     let cardID: Int
     let id: UUID
 
-    /// @brief Suggest only a newly accepted completion, never an existing checkmark or failed save.
+    /// @brief Suggest only a newly accepted completion, never an existing checkmark or failed save
     init?(before: KanbanCard, after: KanbanCard, listID: Int)
     {
         guard before.id == after.id, !before.isTitleChecked, after.isTitleChecked,
@@ -691,13 +691,13 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         id = event.id
     }
 
-    /// @brief Resolve the exact live item so moving, deleting, or unchecking cannot target another item.
+    /// @brief Resolve the exact live item so moving, deleting, or unchecking cannot target another item
     func card(in lists: [KanbanList]) -> KanbanCard?
     {
         lists.first { $0.id == listID }?.cards.first { $0.id == cardID }
     }
 
-    /// @brief Merge only reflection fields into the still-matching completion.
+    /// @brief Merge only reflection fields into the still-matching completion
     func save(in lists: inout [KanbanList], eventID: UUID?, rating: Int?, text: String) -> Bool
     {
         guard eventID == id, let owner = lists.firstIndex(where: { $0.id == listID }),
@@ -709,7 +709,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         return true
     }
 
-    /// @brief Respect owner bindings that refuse an update, keeping the editor draft on failure.
+    /// @brief Respect owner bindings that refuse an update, keeping the editor draft on failure
     @MainActor
     func save(in lists: Binding<[KanbanList]>, eventID: UUID?, rating: Int?, text: String) -> Bool
     {
@@ -720,7 +720,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
     }
 }
 
-/// A nonmodal invitation; dismissing or ignoring it never changes completion or stored feedback.
+/// A nonmodal invitation; dismissing or ignoring it never changes completion or stored feedback
 struct CompletionReflectionSuggestion: ViewModifier
 {
     @Binding var request: CompletionReflectionRequest?
@@ -730,7 +730,7 @@ struct CompletionReflectionSuggestion: ViewModifier
     @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
     @State private var editorRequest: CompletionReflectionRequest?
 
-    /// @brief Offer an optional editor above existing navigation, without changing list geometry.
+    /// @brief Offer an optional editor above existing navigation, without changing list geometry
     func body(content: Content) -> some View
     {
         content
@@ -817,7 +817,7 @@ struct CompletionReflectionSuggestion: ViewModifier
             .onDisappear { request = nil }
     }
 
-    /// Live state invalidates the banner immediately after Undo, deletion, or reopening.
+    /// Live state invalidates the banner immediately after Undo, deletion, or reopening
     private var liveCompletionID: UUID?
     {
         request.flatMap { currentCard($0)?.currentCompletion?.id }
@@ -826,7 +826,7 @@ struct CompletionReflectionSuggestion: ViewModifier
 
 extension View
 {
-    /// @brief Attach the shared invitation to a live Week or personal List owner binding.
+    /// @brief Attach the shared invitation to a live Week or personal List owner binding
     func completionReflectionSuggestion(
         request: Binding<CompletionReflectionRequest?>, lists: Binding<[KanbanList]>,
         additionalBottomInset: CGFloat = 0) -> some View
@@ -840,7 +840,7 @@ extension View
 }
 
 
-/// A retained completion experience in the item's Activity feed, without inventing actor or time.
+/// A retained completion experience in the item's Activity feed, without inventing actor or time
 struct CompletionActivityRow: View
 {
     let entry: ItemCompletionActivityEntry
@@ -865,7 +865,7 @@ struct CompletionActivityRow: View
         }
     }
 
-    /// @brief Render saved feedback and its actual completion time without changing the event.
+    /// @brief Render saved feedback and its actual completion time without changing the event
     var body: some View
     {
         ActivitySwipeRow(onDelete: onHide, deletionAccessibilityLabel: "Hide activity entry",

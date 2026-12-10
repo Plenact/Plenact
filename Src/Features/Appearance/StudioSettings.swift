@@ -54,7 +54,7 @@ struct StudioSettingsView: View
                 $0.count == 6 && UInt32($0, radix: 16) != nil
             }) else
         {
-            error = "Use comma-separated six-digit RGB colors, such as EDE3CA, DDE8D8.";
+            error = "Use comma-separated six-digit RGB colors, such as EDE3CA, DDE8D8";
 
             return
         }
@@ -117,7 +117,7 @@ struct StudioSettingsView: View
                 Text(
                     """
                     Reuse a favorite image or complete look across Cards, Notes, Lists, and \
-                    Boards. Imported artwork stays on this device.
+                    Boards. Imported artwork stays on this device
                     """
                 )
                 .font(.caption)
@@ -138,7 +138,7 @@ struct StudioSettingsView: View
                         Text(
                             """
                             With no Note override, new Notes rotate through the background \
-                            portfolio. Choose Plain for Notes without artwork.
+                            portfolio. Choose Plain for Notes without artwork
                             """
                         )
                             .font(.caption).foregroundStyle(.secondary)
@@ -160,7 +160,7 @@ struct StudioSettingsView: View
                             Text(
                                 """
                                 Colors are chosen once when an item is created. Existing items \
-                                keep their saved appearance.
+                                keep their saved appearance
                                 """
                             )
                         }

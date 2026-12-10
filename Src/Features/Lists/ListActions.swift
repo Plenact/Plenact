@@ -367,7 +367,7 @@ struct KanbanListActionsSheet: View
                 Text(
                     """
                     Permanently deletes this list, all active and archived cards, and their \
-                    bookmarks. This cannot be undone.
+                    bookmarks. This cannot be undone
                     """
                 )
             }
@@ -501,6 +501,7 @@ struct CopyListDestinationSheet: View
         updated.collection.lists.append(copy)
         if access.saveWeek(updated)
         {
+            ActivityRecentStore.rememberCreated(copy.cards, ownerID: updated.id)
             dismiss()
             TransferConfirmationPresenter.shared.show(
                 TransferConfirmation(title: source.title, destination: week.rangeTitle, action: .copied))
@@ -553,6 +554,7 @@ struct CopyListDestinationSheet: View
                                 updated.lists.append(ListCopying.copy(source, into: updated.lists, crossBoard: true))
                                 if access.saveLibrary(updated)
                                 {
+                                    ActivityRecentStore.rememberCreated(in: updated, replacing: board)
                                     dismiss()
                                     TransferConfirmationPresenter.shared.show(
                                         TransferConfirmation(
@@ -567,7 +569,7 @@ struct CopyListDestinationSheet: View
                         Text(
                             """
                             Copies cards, archived cards, and list settings. Links to cards \
-                            outside this list become plain checklist text on another board.
+                            outside this list become plain checklist text on another board
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -692,7 +694,7 @@ struct MoveListDestinationSheet: View
                         Text(
                             """
                             Moves the list and all its contents. A dated list leaves an empty day \
-                            in its original week.
+                            in its original week
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -841,7 +843,7 @@ struct ListCheckmarkResetConfirmation: ViewModifier
             Text(
                 """
                 This unchecks cards and nested checklist items. You can restore these checkmarks \
-                until you change a checkmark or leave this list.
+                until you change a checkmark or leave this list
                 """
             )
         }

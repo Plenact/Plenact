@@ -45,7 +45,7 @@ enum WeekDayHighlight
 
 
 /// @section Purpose
-///     Calendar-day language keeps the passage of time separate from task completion.
+///     Calendar-day language keeps the passage of time separate from task completion
 struct DayReviewLanguage
 {
     let day: Date
@@ -74,12 +74,12 @@ struct DayReviewLanguage
     }
     /// @fcn        DayReviewLanguage.completion
     /// @brief      Describe task counts using past-day or current-day language without changing
-    ///             completion state.
+    ///             completion state
     ///
-    /// @param[in] completed Current completion state or completed-task count.
-    /// @param[in] total Total number of tasks.
+    /// @param[in] completed Current completion state or completed-task count
+    /// @param[in] total Total number of tasks
     ///
-    /// @return     (String) Completion-count text appropriate to the represented day.
+    /// @return     (String) Completion-count text appropriate to the represented day
     func completion(completed: Int, total: Int) -> String
     {
         isPast ? "Completed \(completed) of \(total) tasks"
@@ -121,7 +121,7 @@ struct DayScheduleOverview: View
 
     var body: some View         /* Day Schedule Overview layout */
     {
-        // Capture live content outside the clock; only the day context advances with time.
+        // Capture live content outside the clock; only the day context advances with time
         let data = summary
         let savedIntention = intention
         TimelineView(.everyMinute)
@@ -244,7 +244,7 @@ struct DayScheduleOverview: View
                                 Text(
                                     """
                                     No planned time was recorded. Tasks without timed intervals \
-                                    still count toward completion.
+                                    still count toward completion
                                     """
                                 )
                             }
@@ -255,13 +255,13 @@ struct DayScheduleOverview: View
                             Text(
                                 """
                                 Completion is the planned duration of tasks you’ve checked off—not \
-                                time tracked or elapsed.
+                                time tracked or elapsed
                                 """
                             )
                             Text(
                                 """
                                 Tasks with multiple tags divide their duration equally. Untagged tasks \
-                                are Uncategorized. Notes and section headings are excluded.
+                                are Uncategorized. Notes and section headings are excluded
                                 """
                             )
                             Text(
@@ -273,7 +273,7 @@ struct DayScheduleOverview: View
                             Text(
                                 """
                                 Intervals crossing midnight contribute only the portion on this day. \
-                                Equal start and end times do not imply 24 hours.
+                                Equal start and end times do not imply 24 hours
                                 """
                             )
                             if data.hasOverlaps
@@ -281,7 +281,7 @@ struct DayScheduleOverview: View
                                 Text(
                                     """
                                     Some tasks overlap. Totals are planned task-hours and may exceed \
-                                    the time available.
+                                    the time available
                                     """
                                 )
                             }
@@ -380,8 +380,8 @@ struct DayScheduleOverview: View
                 Text(language.isPast ? "No planned time recorded" : "Make room for your day")
                     .font(.subheadline)
                 Text(language.isPast
-                     ? "Tasks without times still count toward completion."
-                     : "Add start and end times to see your planned balance.")
+                     ? "Tasks without times still count toward completion"
+                     : "Add start and end times to see your planned balance")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -632,19 +632,19 @@ struct DayTimeDistribution
 
 
 /// @section Purpose
-///     Completion confirmation depends on the represented list day, never a task's start/end date.
+///     Completion confirmation depends on the represented list day, never a task's start/end date
 enum PastDayCompletion
 {
     /// @fcn        PastDayCompletion.needsConfirmation
     /// @brief      Require confirmation only for a new completion belonging to a previous local
-    ///             day.
+    ///             day
     ///
-    /// @param[in] day Represented local day.
-    /// @param[in] completed Current completion state or completed-task count.
-    /// @param[in] now Clock used for retention or local-day calculations.
-    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    /// @param[in] day Represented local day
+    /// @param[in] completed Current completion state or completed-task count
+    /// @param[in] now Clock used for retention or local-day calculations
+    /// @param[in] calendar Calendar and timezone used for date interpretation
     ///
-    /// @return     (Bool) True only for a new completion on a previous local day.
+    /// @return     (Bool) True only for a new completion on a previous local day
     static func needsConfirmation(day: Date?, completed: Bool, now: Date,
                                   calendar: Calendar) -> Bool
     {
@@ -654,13 +654,13 @@ enum PastDayCompletion
 
     /// @fcn        PastDayCompletion.complete
     /// @brief      Complete the still-matching unlocked item without undoing an intervening
-    ///             completion.
+    ///             completion
     ///
-    /// @param[in] request Previously captured completion request.
-    /// @param[in,out] lists Current destination Lists.
-    /// @param[in] representedDay Day currently represented by the destination Lists.
+    /// @param[in] request Previously captured completion request
+    /// @param[in,out] lists Current destination Lists
+    /// @param[in] representedDay Day currently represented by the destination Lists
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     static func complete(_ request: PastDayCompletionRequest, in lists: inout [KanbanList],
                          representedDay: Date?)
     {
@@ -676,12 +676,12 @@ enum PastDayCompletion
 
     /// @fcn        PastDayCompletion.message
     /// @brief      Format the represented day in the confirmation prompt using the planning
-    ///             calendar.
+    ///             calendar
     ///
-    /// @param[in] day Represented local day.
-    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    /// @param[in] day Represented local day
+    /// @param[in] calendar Calendar and timezone used for date interpretation
     ///
-    /// @return     (String) Localized-day confirmation text.
+    /// @return     (String) Localized-day confirmation text
     static func message(day: Date, calendar: Calendar) -> String
     {
         let formatter = DateFormatter()
@@ -694,7 +694,7 @@ enum PastDayCompletion
 }
 
 /// @section Purpose
-///     Retain the requested Card, owner-local List, and represented day until confirmation.
+///     Retain the requested Card, owner-local List, and represented day until confirmation
 struct PastDayCompletionRequest
 {
     let cardID: Int

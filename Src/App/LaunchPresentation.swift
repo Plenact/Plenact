@@ -593,7 +593,7 @@ struct TodayWelcomeGlow: ViewModifier
 
 
 /// @section Purpose
-///     Retains the loading artwork until its native opacity animation has finished.
+///     Retains the loading artwork until its native opacity animation has finished
 struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
 {
     let fadesShadow: Bool
@@ -603,25 +603,25 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
     let onFinished: () -> Void
 
     /// @section Purpose
-    ///     Retain whether the matching launch overlay has already started its fade.
+    ///     Retain whether the matching launch overlay has already started its fade
     final class Coordinator
     {
         var started = false
     }
 
     /// @fcn        PlenactLaunchFadeOverlay.makeCoordinator
-    /// @brief      Retain the one-shot launch fade state across SwiftUI updates.
+    /// @brief      Retain the one-shot launch fade state across SwiftUI updates
     ///
-    /// @return     (Coordinator) Coordinator retained for this native view bridge.
+    /// @return     (Coordinator) Coordinator retained for this native view bridge
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     /// @fcn        PlenactLaunchFadeOverlay.makeUIViewController
-    /// @brief      Host the matching launch artwork above the initial app destination.
+    /// @brief      Host the matching launch artwork above the initial app destination
     ///
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (UIHostingController<PlenactLoadingView>) Hosting controller containing the
-    ///             matching launch artwork.
+    ///             matching launch artwork
     func makeUIViewController(context: Context) -> UIHostingController<PlenactLoadingView>
     {
         let controller = UIHostingController(rootView:
@@ -631,12 +631,12 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
     }
 
     /// @fcn        PlenactLaunchFadeOverlay.updateUIViewController
-    /// @brief      Fade the launch overlay once the destination is ready, respecting Reduce Motion.
+    /// @brief      Fade the launch overlay once the destination is ready, respecting Reduce Motion
     ///
-    /// @param[in] controller Existing launch-artwork hosting controller.
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    /// @param[in] controller Existing launch-artwork hosting controller
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func updateUIViewController(_ controller: UIHostingController<PlenactLoadingView>, context: Context)
     {
         guard !context.coordinator.started else { return }
@@ -644,7 +644,7 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
         guard isReady else { return }
         context.coordinator.started = true
 
-        // Start after the ready destination and overlay have both been laid out.
+        // Start after the ready destination and overlay have both been laid out
         DispatchQueue.main.async
         {
             controller.view.superview?.layoutIfNeeded()

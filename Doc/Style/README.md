@@ -23,3 +23,11 @@ Use `style.swift` as the header reference and follow nearby production source fo
 Use comments to explain purpose, contracts, and non-obvious behavior. Avoid comments that merely restate a Swift expression. Preserve existing indentation and formatting when making focused changes.
 
 This directory is not part of the application target. Changes here do not alter runtime behavior unless equivalent changes are made in [`../../Src/`](../../Src/README.md).
+
+## Terminal punctuation
+
+App-authored text blocks and Swift comment/documentation blocks omit a final sentence period.
+Keep periods between sentences and preserve ending question marks, exclamation marks, and
+ellipses. Treat each documentation field or paragraph as its own block; keep punctuation inside
+joined text when more text follows. This convention does not normalize saved user writing,
+URLs, filenames, identifiers, version numbers, or other technical data.

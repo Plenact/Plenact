@@ -150,7 +150,7 @@ struct PlanSettingsModulePage: View
                 Text(
                     """
                     Wallpapers, item surfaces, coordinated colors, and saved looks. Studio has its \
-                    own Save and Cancel.
+                    own Save and Cancel
                     """
                 )
             }
@@ -168,7 +168,7 @@ struct PlanSettingsModulePage: View
                 Text(
                     """
                     Choose which sections new Cards show and in what order. Save applies this \
-                    default on this device.
+                    default on this device
                     """
                 )
             }
@@ -185,7 +185,7 @@ struct PlanSettingsModulePage: View
             footer:
             {
                 Text(
-                    "Empty sections return when you uncheck a card. Your content and layout are kept."
+                    "Empty sections return when you uncheck a card. Your content and layout are kept"
                 )
             }
 
@@ -211,7 +211,7 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("The fallback List for Today when no date-specific choice exists.")
+                Text("The fallback List for Today when no date-specific choice exists")
             }
 
         case .focusFilters:
@@ -231,7 +231,7 @@ struct PlanSettingsModulePage: View
                     """
                     An item can match any enabled filter. Up Next includes current or upcoming \
                     schedules and skips ended time slots. Important and bookmarked items can be \
-                    unscheduled. With no filters enabled, all today’s items are eligible.
+                    unscheduled. With no filters enabled, all today’s items are eligible
                     """
                 )
             }
@@ -241,7 +241,7 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("Progress always counts the whole day, even when completed items are hidden.")
+                Text("Progress always counts the whole day, even when completed items are hidden")
             }
 
         case .planning:
@@ -259,7 +259,7 @@ struct PlanSettingsModulePage: View
                 Text(
                     """
                     Existing plans keep their dates. Due date visibility is a default for new \
-                    Cards and can be changed on each Card.
+                    Cards and can be changed on each Card
                     """
                 )
             }
@@ -273,7 +273,7 @@ struct PlanSettingsModulePage: View
                     """
                     Initial setting for new Lists. Each List supplies the initial setting for new \
                     Cards and Notes, which supply it for new checklists. Existing items keep their \
-                    saved choices.
+                    saved choices
                     """
                 )
                     .font(.caption).foregroundStyle(.secondary)
@@ -287,7 +287,7 @@ struct PlanSettingsModulePage: View
                 Text(
                     """
                     Choose the default for new weeks or save a layout as a template. Templates \
-                    have their own save controls.
+                    have their own save controls
                     """
                 )
             }
@@ -302,7 +302,7 @@ struct PlanSettingsModulePage: View
                 Text(
                     """
                     Choose and reorder pinned shortcuts. Done in that editor saves them \
-                    independently.
+                    independently
                     """
                 )
             }
@@ -349,7 +349,7 @@ struct PlanSettingsModulePage: View
             }
             footer:
             {
-                Text("Prepare backups, review portable packages, and access local recovery tools.")
+                Text("Prepare backups, review portable packages, and access local recovery tools")
             }
 
         case .review:
@@ -397,7 +397,7 @@ struct PlanSettingsModulePage: View
                 Rows set preview height; every match remains scrollable. Time ordering uses start, \
                 then due times; untimed items keep their manually chosen positions. Day List \
                 sections stay intact. Turn time ordering off to manually arrange timed Cards and \
-                choose a separate Focus order. Section headings do not count as rows.
+                choose a separate Focus order. Section headings do not count as rows
                 """
             )
         }

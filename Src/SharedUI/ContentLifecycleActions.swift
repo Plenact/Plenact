@@ -16,7 +16,7 @@ import UniformTypeIdentifiers
 /// @section    Purpose
 ///     Keep Search, labels, Calendar, and list pickers from owning duplicate content
 ///
-/// Installs the native trailing Delete action. The owner saves the deletion.
+/// Installs the native trailing Delete action. The owner saves the deletion
 struct ListItemSwipeDelete: ViewModifier
 {
     let enabled: Bool
@@ -133,7 +133,7 @@ struct ContentLifecycleActions: ViewModifier
             Text(
                 """
                 Permanently deletes this \(kind.lowercased()) and its contents and bookmarks. This \
-                cannot be undone. Other retained copies are unchanged.
+                cannot be undone. Other retained copies are unchanged
                 """
             )
         }
@@ -142,13 +142,13 @@ struct ContentLifecycleActions: ViewModifier
 
 
 /// @section Purpose
-///     Retains deleted list items and their media for newest-first Undo.
+///     Retains deleted list items and their media for newest-first Undo
 struct ListSwipeUndo
 {
     private(set) var deletions: [Deletion] = []
 
     /// @section Purpose
-    ///     Retain the deleted Card, List position, adjacent identities, bookmark, and Undo token.
+    ///     Retain the deleted Card, List position, adjacent identities, bookmark, and Undo token
     struct Deletion
     {
         let token = UUID()
@@ -215,7 +215,7 @@ struct ListSwipeUndo
     /// @param[in]  bookmarks  Current saved item identities
     /// @param[in]  reduceMotion  Whether animations should be reduced
     /// @param[in]  cleanMedia  Cleanup callback for released attachment filenames
-    /// @param[in]  ownerID Owner scope when a surface deletes from multiple collections.
+    /// @param[in]  ownerID Owner scope when a surface deletes from multiple collections
     /// @param[in]  save  Callback that saves deletion and reports acceptance
     ///
     /// @return     (Void) no return value
@@ -229,7 +229,7 @@ struct ListSwipeUndo
         else { return }
 
         let current = cards[index]
-        // Rebuild the sequence before pending deletions to retain neighbors for selective Undo.
+        // Rebuild the sequence before pending deletions to retain neighbors for selective Undo
         var original = list
         for pending in deletions.reversed()
             where pending.listID == list.id && pending.ownerID == ownerID
@@ -250,7 +250,7 @@ struct ListSwipeUndo
         )
 
         CardAttachmentStore.retainForUndo(deletion.media, token: deletion.token)
-        // Animate the saved List mutation so UIKit can close the row gap with the swipe.
+        // Animate the saved List mutation so UIKit can close the row gap with the swipe
         let deleted = withAnimation(reduceMotion ? nil : .smooth(duration: 0.35))
         {
             save(card.id)
@@ -283,7 +283,7 @@ struct ListSwipeUndo
         guard restore(deletion) else
         {
             DatabaseActivity.shared.report(
-                "Could not undo the deletion. Your current content has been retained."
+                "Could not undo the deletion. Your current content has been retained"
             )
             return
         }
@@ -320,7 +320,7 @@ struct ListSwipeUndo
 }
 
 /// @section Purpose
-///     Present shared deletion Undo feedback and restore through the owner's checked callback.
+///     Present shared deletion Undo feedback and restore through the owner's checked callback
 struct ListSwipeUndoBanner: ViewModifier
 {
     @Binding var history: ListSwipeUndo
@@ -382,7 +382,7 @@ struct ListSwipeUndoBanner: ViewModifier
     }
 
     /// @fcn ListSwipeUndoBanner.deletionHistory
-    /// @brief Restore individual recent deletions without consuming the other pending records.
+    /// @brief Restore individual recent deletions without consuming the other pending records
     private var deletionHistory: some View
     {
         NavigationStack
@@ -423,7 +423,7 @@ struct ListSwipeUndoBanner: ViewModifier
                 }
                 footer:
                 {
-                    Text("Restore any item to its original List. Other items stay deleted.")
+                    Text("Restore any item to its original List. Other items stay deleted")
                 }
             }
             .navigationTitle("Recently deleted")

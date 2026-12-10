@@ -250,7 +250,7 @@ final class ListCreationDraftModel: ObservableObject
 ///
 /// @section    Purpose
 ///     Keyboard submission creates typed titles in place; multiline paste creates an ordered batch.
-///     The adjacent plus opens the full composer with retained writing prefilled.
+///     The adjacent plus opens the full composer with retained writing prefilled
 ///
 struct InlineListCapture: View
 {
@@ -290,7 +290,7 @@ struct InlineListCapture: View
             {
                 previous, current in
                 // Preserve pasted separators until canonical creation can split them.
-                // Submit once; editing a rejected draft must not save per key.
+                // Submit once; editing a rejected draft must not save per key
                 if current.filter(\.isNewline).count > previous.filter(\.isNewline).count
                 {
                     createInline()
@@ -315,7 +315,7 @@ struct InlineListCapture: View
             .accessibilityLabel(
                 "Add \(list.newItemPresentation.title.lowercased()) to \(list.title)"
             )
-            .accessibilityHint("Opens the full editor with your entered title.")
+            .accessibilityHint("Opens the full editor with your entered title")
             .accessibilityIdentifier("list.inlineCapture.add")
             .anchorPreference(key: InlineCaptureAddButtonBounds.self, value: .bounds)
             {
@@ -380,7 +380,7 @@ struct InlineListCapture: View
             return
         }
 
-        // Keep the owner's reveal request so the new row scrolls into view after submission.
+        // Keep the owner's reveal request so the new row scrolls into view after submission
         isFocused = keepsFocusAfterSubmit
     }
 }
@@ -537,18 +537,18 @@ enum ListItemCreation
 
 
 /// @section Purpose
-///     Geometry for the Day capture button's transition between its row and viewport dock.
+///     Geometry for the Day capture button's transition between its row and viewport dock
 struct InlineCaptureAddButtonBounds: PreferenceKey
 {
     static var defaultValue: Anchor<CGRect>? { nil }
 
     /// @fcn        InlineCaptureAddButtonBounds.reduce
-    /// @brief      Retain the latest available inline Add-button anchor for overlay positioning.
+    /// @brief      Retain the latest available inline Add-button anchor for overlay positioning
     ///
-    /// @param[in,out] value Accumulated inline Add-button anchor.
-    /// @param[in] nextValue Provider of the next available anchor.
+    /// @param[in,out] value Accumulated inline Add-button anchor
+    /// @param[in] nextValue Provider of the next available anchor
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?)
     {
         value = nextValue() ?? value

@@ -69,7 +69,7 @@ enum PersonalCollectionStore
         let data = try JSONEncoder().encode(collections)
         let history = try DayListHistoryStore.recordingLists(
             from: previous, to: collections, defaults: defaults)
-        // Prepare both encodings before publishing; existing owner transactions retain both keys.
+        // Prepare both encodings before publishing; existing owner transactions retain both keys
         defaults.set(history, forKey: DayListHistoryStore.key)
         defaults.set(data, forKey: key)
     }

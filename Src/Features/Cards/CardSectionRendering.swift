@@ -102,7 +102,7 @@ extension CardDetailView
             .accessibilityHint(
                 """
                 Shares the title, body, and attached web links. Does not include photos, videos, \
-                or Details.
+                or Details
                 """
             )
             .accessibilityIdentifier("note.share")
@@ -518,20 +518,20 @@ extension CardDetailView
 }
 
 
-/// Presentation-only completion policy; never rewrites saved section visibility or item content.
+/// Presentation-only completion policy; never rewrites saved section visibility or item content
 @MainActor
 enum CompletedCardSectionPolicy
 {
     static let key = "Plenact.CompletedCards.hideEmptySections"
 
-    /// @brief Enable the calmer completed layout by default, without writing a preference on read.
+    /// @brief Enable the calmer completed layout by default, without writing a preference on read
     static func isEnabled(in defaults: UserDefaults = .standard) -> Bool
     {
         defaults.object(forKey: key) as? Bool ?? true
     }
 
-    /// @brief Keep configured order while suppressing only empty sections of a completed Card.
-    /// @details Retained Activity keeps its options and hidden-row restoration reachable.
+    /// @brief Keep configured order while suppressing only empty sections of a completed Card
+    /// @details Retained Activity keeps its options and hidden-row restoration reachable
     static func sections(for card: KanbanCard, layout: CardSectionLayout, enabled: Bool,
                          hasAdditionalActivity: Bool = false) -> [CardSection]
     {
@@ -541,7 +541,7 @@ enum CompletedCardSectionPolicy
             switch section
             {
             case .quickActions:
-                return false // Creation controls have no retained section content.
+                return false // Creation controls have no retained section content
             case .description:
                 return !PlanRichText.plain(card.funParagraph)
                     .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

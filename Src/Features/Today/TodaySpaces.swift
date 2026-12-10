@@ -7,7 +7,7 @@
 import SwiftUI
 
 /// @section Purpose
-///     Name the three freely accessible spaces surrounding the existing Today experience.
+///     Name the three freely accessible spaces surrounding the existing Today experience
 enum TodaySpace: Int, CaseIterable, Identifiable
 {
     case pre, today, post
@@ -32,7 +32,7 @@ enum TodaySpace: Int, CaseIterable, Identifiable
         }
     }
 
-    /// @brief Let the starting side choose Pre/Post, accepting inward or outward horizontal motion.
+    /// @brief Let the starting side choose Pre/Post, accepting inward or outward horizontal motion
     static func destination(
         from space: Self, startX: CGFloat, width: CGFloat,
         translation: CGSize, keyboardVisible: Bool
@@ -54,7 +54,7 @@ enum TodaySpace: Int, CaseIterable, Identifiable
 }
 
 /// @section Purpose
-///     Make preparation and reflection discoverable without requiring a hidden swipe gesture.
+///     Make preparation and reflection discoverable without requiring a hidden swipe gesture
 struct TodaySpaceNavigation: View
 {
     @Binding var selection: TodaySpace
@@ -85,7 +85,7 @@ struct TodaySpaceNavigation: View
 }
 
 /// @section Purpose
-///     Retain all three screens and their scroll positions while one shared Plan owns editing state.
+///     Retain all three screens and their scroll positions while one shared Plan owns editing state
 struct TodaySpacesView: View
 {
     @Binding var selection: TodaySpace
@@ -110,7 +110,7 @@ struct TodaySpacesView: View
             }
             .contentShape(Rectangle())
             // Let the original Today header background extend behind the status bar.
-            // The window already bounds horizontal pages; vertical clipping cut off its paper.
+            // The window already bounds horizontal pages; vertical clipping cut off its paper
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: selection)
             .background(TodaySpaceSwipeBridge(
                 selection: $selection, isActive: workspaceIsActive,
@@ -135,7 +135,7 @@ struct TodaySpacesView: View
         { _, request in if request > 0 { selection = .pre } }
     }
 
-    /// @brief Keep inactive pages mounted without exposing their controls or accessibility content.
+    /// @brief Keep inactive pages mounted without exposing their controls or accessibility content
     private func page(_ content: AnyView, space: TodaySpace, width: CGFloat) -> some View
     {
         content
@@ -149,7 +149,7 @@ struct TodaySpacesView: View
 
 
 /// @section Purpose
-///     Route the toolbar's preparation shortcut into the existing shared Today session.
+///     Route the toolbar's preparation shortcut into the existing shared Today session
 struct TodayPreparationRequestKey: EnvironmentKey
 {
     static let defaultValue = 0
@@ -166,17 +166,17 @@ extension EnvironmentValues
 
 
 /// @section Purpose
-///     Observe native touch delivery without relying on a parent SwiftUI drag finishing first.
+///     Observe native touch delivery without relying on a parent SwiftUI drag finishing first
 struct TodaySpaceSwipeBridge: UIViewRepresentable
 {
     @Binding var selection: TodaySpace
     let isActive: Bool
     let keyboardVisible: Bool
 
-    /// @brief Keep one coordinator and recognizer for this mounted workspace.
+    /// @brief Keep one coordinator and recognizer for this mounted workspace
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
-    /// @brief Mount a noninteractive marker covering only this workspace's viewport.
+    /// @brief Mount a noninteractive marker covering only this workspace's viewport
     func makeUIView(context: Context) -> Marker
     {
         let view = Marker()
@@ -188,14 +188,14 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         return view
     }
 
-    /// @brief Refresh routing and keyboard state without publishing state during layout.
+    /// @brief Refresh routing and keyboard state without publishing state during layout
     func updateUIView(_ view: Marker, context: Context)
     {
         context.coordinator.parent = self
         context.coordinator.attach(to: view)
     }
 
-    /// @brief Remove the window recognizer when the workspace is dismantled.
+    /// @brief Remove the window recognizer when the workspace is dismantled
     static func dismantleUIView(_ view: Marker, coordinator: Coordinator)
     {
         view.onWindowChange = nil
@@ -203,12 +203,12 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
     }
 
     /// @section Purpose
-    ///     Follow window attachment and detachment as Today is mounted or replaced.
+    ///     Follow window attachment and detachment as Today is mounted or replaced
     final class Marker: UIView
     {
         var onWindowChange: ((Marker) -> Void)?
 
-        /// @brief Notify the coordinator when native gesture registration can change.
+        /// @brief Notify the coordinator when native gesture registration can change
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
@@ -217,7 +217,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
     }
 
     /// @section Purpose
-    ///     Route horizontal native pans only within the visible Today viewport and active tab.
+    ///     Route horizontal native pans only within the visible Today viewport and active tab
     final class Coordinator: NSObject, UIGestureRecognizerDelegate
     {
         var parent: TodaySpaceSwipeBridge
@@ -225,10 +225,10 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         private(set) var pan: UIPanGestureRecognizer?
         private var start: CGPoint = .zero
 
-        /// @brief Retain current bindings without capturing an obsolete page selection.
+        /// @brief Retain current bindings without capturing an obsolete page selection
         init(parent: TodaySpaceSwipeBridge) { self.parent = parent }
 
-        /// @brief Register once on the owning window so nested SwiftUI scroll gestures coexist.
+        /// @brief Register once on the owning window so nested SwiftUI scroll gestures coexist
         func attach(to marker: Marker)
         {
             self.marker = marker
@@ -245,14 +245,14 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             pan = recognizer
         }
 
-        /// @brief Unregister without replacing any native scroll or row-action delegates.
+        /// @brief Unregister without replacing any native scroll or row-action delegates
         func detach()
         {
             if let pan { pan.view?.removeGestureRecognizer(pan) }
             pan = nil
         }
 
-        /// @brief Reject other tabs, presented sheets, keyboard editing, and unrelated windows.
+        /// @brief Reject other tabs, presented sheets, keyboard editing, and unrelated windows
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldReceive touch: UITouch) -> Bool
         {
@@ -260,7 +260,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
                   let marker, let window = marker.window,
                   !hasPresentation(window.rootViewController),
                   marker.bounds.width > 0, marker.bounds.height > 0 else { return false }
-            // Rows own swipe actions, and input controls own editing. Observe open view space.
+            // Rows own swipe actions, and input controls own editing. Observe open view space
             var touched = touch.view
             while let view = touched, view !== window
             {
@@ -281,7 +281,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             return marker.bounds.contains(start)
         }
 
-        /// @brief Decide direction early while retaining the full distance check at release.
+        /// @brief Decide direction early while retaining the full distance check at release
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
         {
             guard parent.isActive, !parent.keyboardVisible,
@@ -296,14 +296,14 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
                 translation: direction, keyboardVisible: parent.keyboardVisible) != nil
         }
 
-        /// @brief Observe alongside scrolling and existing content gestures rather than canceling them.
+        /// @brief Observe alongside scrolling and existing content gestures rather than canceling them
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
         {
             true
         }
 
-        /// @brief Use touch positions because a pan's terminal translation may already be reset.
+        /// @brief Use touch positions because a pan's terminal translation may already be reset
         func complete(at location: CGPoint)
         {
             guard parent.isActive, !parent.keyboardVisible, let marker else { return }
@@ -314,14 +314,14 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             parent.selection = destination
         }
 
-        /// @brief Route once at release, preserving the full start-to-finish touch displacement.
+        /// @brief Route once at release, preserving the full start-to-finish touch displacement
         @objc func handlePan(_ pan: UIPanGestureRecognizer)
         {
             guard pan.state == .ended, let marker else { return }
             complete(at: pan.location(in: marker))
         }
 
-        /// @brief Keep gestures behind modal editors inactive throughout their presentation.
+        /// @brief Keep gestures behind modal editors inactive throughout their presentation
         private func hasPresentation(_ controller: UIViewController?) -> Bool
         {
             guard let controller else { return false }
@@ -333,7 +333,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
 }
 
 /// @section Purpose
-///     Prevent a retained Today page from handling gestures while another main tab is selected.
+///     Prevent a retained Today page from handling gestures while another main tab is selected
 struct TodayWorkspaceActiveKey: EnvironmentKey
 {
     static let defaultValue = true

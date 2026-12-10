@@ -108,7 +108,7 @@ struct PlanSettingsView: View
                     Text(
                         """
                         Save applies your Plan Settings changes. Studio, reminders, shortcuts, and \
-                        templates save in their own editors.
+                        templates save in their own editors
                         """
                     )
                 }

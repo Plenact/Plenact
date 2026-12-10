@@ -146,7 +146,7 @@ final class CreationAttachmentDraft: ObservableObject
                 }
                 else
                 {
-                    notice = "A clipboard image couldn't be prepared. Please try again."
+                    notice = "A clipboard image couldn't be prepared. Please try again"
                 }
             }
         }
@@ -157,7 +157,7 @@ final class CreationAttachmentDraft: ObservableObject
         }
         else
         {
-            notice = "The clipboard does not contain an image or a valid web link."
+            notice = "The clipboard does not contain an image or a valid web link"
         }
     }
 
@@ -227,7 +227,7 @@ final class CreationAttachmentDraft: ObservableObject
                 notice =
                                                 """
                                                 Some attachments couldn't be prepared. Your draft \
-                                                and attachments already added are still here.
+                                                and attachments already added are still here
                                                 """
             }
         }
@@ -394,7 +394,7 @@ struct CreationAttachmentPresentation: ViewModifier
                         source in
 
                         draft.sheet = nil;
-                        draft.notice = source + " isn't available yet."
+                        draft.notice = source + " isn't available yet"
                     },
                     onAddDrawing:
                     {

@@ -62,7 +62,7 @@ struct TodaySectionSnapBehavior: ScrollTargetBehavior
     /// @fcn        TodaySectionSnapBehavior.destination
     /// @brief      Choose an optional Today-section scroll destination
     /// @details    Requires a meaningful swipe into the lower region or back toward the top from it.
-    ///             Returns nil when snapping is disabled or normal scrolling should be preserved.
+    ///             Returns nil when snapping is disabled or normal scrolling should be preserved
     ///
     /// @param[in]  start            Starting horizontal position or original vertical scroll offset in points
     /// @param[in]  proposed         Proposed vertical scroll offset at the end of the gesture
@@ -100,7 +100,7 @@ struct TodaySectionSnapBehavior: ScrollTargetBehavior
         }
 
         // Return from the lower region even when the swipe does not cross the shortcut row.
-        // Use the same reveal threshold in both directions, clamped to reachable content.
+        // Use the same reveal threshold in both directions, clamped to reachable content
         let returnBoundary = min(revealBoundary, maximum)
         if proposed < start, start >= returnBoundary
         {
@@ -196,14 +196,14 @@ struct TodayScrollFadeTracking: ViewModifier
 
 
 /// @section Purpose
-///     Deliver repeated Today toolbar taps without rebuilding or discarding the Today workspace.
+///     Deliver repeated Today toolbar taps without rebuilding or discarding the Today workspace
 struct TodayScrollToTopRequestKey: EnvironmentKey
 {
     static let defaultValue = 0
 }
 
 /// @section Purpose
-///     Expose the repeated Today selection independently of other navigation requests.
+///     Expose the repeated Today selection independently of other navigation requests
 extension EnvironmentValues
 {
     var todayScrollToTopRequest: Int
@@ -214,7 +214,7 @@ extension EnvironmentValues
 }
 
 /// @section Purpose
-///     Return the existing Today scroll view to its beginning when its toolbar tab is tapped again.
+///     Return the existing Today scroll view to its beginning when its toolbar tab is tapped again
 struct TodayScrollToTop: ViewModifier
 {
     static let topID = "today.scroll.beginning"
@@ -222,9 +222,9 @@ struct TodayScrollToTop: ViewModifier
     let animation: Animation?
 
     /// @fcn TodayScrollToTop.body
-    /// @brief Handle each repeated-tab request through the existing scroll view's native reader.
-    /// @param[in] content Today scroll view containing the beginning anchor.
-    /// @return Scrollable content with optional smooth return-to-top behavior.
+    /// @brief Handle each repeated-tab request through the existing scroll view's native reader
+    /// @param[in] content Today scroll view containing the beginning anchor
+    /// @return Scrollable content with optional smooth return-to-top behavior
     func body(content: Content) -> some View
     {
         ScrollViewReader
@@ -240,12 +240,12 @@ struct TodayScrollToTop: ViewModifier
 
 
 /// @section Purpose
-///     Recognize the reflective space by its actual viewport position, independently of snap offsets.
+///     Recognize the reflective space by its actual viewport position, independently of snap offsets
 struct TodayPerspectiveFocusTracking: ViewModifier
 {
     @Binding var isInFocus: Bool
 
-    /// @brief Detect the lower heading approaching the top of the visible scroll area.
+    /// @brief Detect the lower heading approaching the top of the visible scroll area
     func body(content: Content) -> some View
     {
         content.onGeometryChange(for: Bool.self)
@@ -262,15 +262,15 @@ struct TodayPerspectiveFocusTracking: ViewModifier
 
 
 /// @section Purpose
-///     Let the Week browsing action retreat only after lower-Today scrolling settles.
+///     Let the Week browsing action retreat only after lower-Today scrolling settles
 struct TodayBrowseRetreatTracking: ViewModifier
 {
     let isLowerSection: Bool
     @Binding var isHidden: Bool
     @State private var isScrolling = false
 
-    /// @brief Wait for native settling and the measured lower section, in either callback order.
-    /// @details Older systems retain the visible navigation action without native phase reporting.
+    /// @brief Wait for native settling and the measured lower section, in either callback order
+    /// @details Older systems retain the visible navigation action without native phase reporting
     func body(content: Content) -> some View
     {
         if #available(iOS 18.0, *)

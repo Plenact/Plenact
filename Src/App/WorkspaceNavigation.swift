@@ -85,11 +85,11 @@ enum TodayListPickerMode: String, Identifiable
 enum TodayListSelection
 {
     /// @fcn TodayListSelection.toolbarDay
-    /// @brief Resolve today's weekday in the supplied Week using its date-to-List mapping.
-    /// @param[in] week Week whose List identities are available in the composer.
-    /// @param[in] date Current local date used to choose a weekday.
-    /// @param[in] calendar Planning calendar and timezone.
-    /// @return Active matching List, or nil rather than silently choosing a different weekday.
+    /// @brief Resolve today's weekday in the supplied Week using its date-to-List mapping
+    /// @param[in] week Week whose List identities are available in the composer
+    /// @param[in] date Current local date used to choose a weekday
+    /// @param[in] calendar Planning calendar and timezone
+    /// @return Active matching List, or nil rather than silently choosing a different weekday
     static func toolbarDay(in week: DatedPlanningWeek, on date: Date,
                            calendar: Calendar) -> KanbanList?
     {
@@ -510,7 +510,7 @@ struct WorkspacePinnedListView: View
         {
             NavigationStack
             {
-                Text("This list is archived or no longer available.").foregroundStyle(.secondary).padding()
+                Text("This list is archived or no longer available").foregroundStyle(.secondary).padding()
                 .toolbar
                 {
                     ToolbarItem(placement: .confirmationAction)
@@ -525,14 +525,14 @@ struct WorkspacePinnedListView: View
         }
     }
 
-    /// @brief Exit to the original parent, including the screen that presented this session.
+    /// @brief Exit to the original parent, including the screen that presented this session
     func exitSession()
     {
         if let onExit { onExit() }
         else { dismiss() }
     }
 
-    /// @brief Replace the visible owner without stacking another full-screen presentation.
+    /// @brief Replace the visible owner without stacking another full-screen presentation
     private func navigate(_ destination: WorkspaceListReference)
     {
         let current = navigatedReference ?? reference
@@ -701,7 +701,7 @@ private struct OpenTemplateLibraryKey: EnvironmentKey
 
 
 /// @section Purpose
-///     Expose the action that opens Library with its Templates filter selected.
+///     Expose the action that opens Library with its Templates filter selected
 extension EnvironmentValues
 {
     /// Optional workspace action for opening Library with its Templates filter selected

@@ -785,8 +785,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// @brief Preserve completion context inside the existing opaque history interchange payload.
-    /// @details No new top-level native or canonical schema key is introduced.
+    /// @brief Preserve completion context inside the existing opaque history interchange payload
+    /// @details No new top-level native or canonical schema key is introduced
     func encode(to encoder: Encoder) throws
     {
         var values = encoder.container(keyedBy: CodingKeys.self)
@@ -823,7 +823,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         try values.encodeIfPresent(sectionLayout, forKey: .sectionLayout)
     }
 
-    /// Existing persisted Card fields; completion metadata travels in opaque History.
+    /// Existing persisted Card fields; completion metadata travels in opaque History
     private enum CodingKeys: String, CodingKey
     {
         case id
@@ -1213,7 +1213,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         Deep within the \(title) list, a \(word) staged a \
                                         one-creature protest, demanding better lighting and a \
                                         snack table. Management is 'reviewing the request', which \
-                                        is corporate for 'ignoring it politely'.
+                                        is corporate for 'ignoring it politely'
                                         """
             },
             {
@@ -1221,7 +1221,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         Legend has it that this \(word) was smuggled onto the \
                                         \(title) board during a coffee run and has since filed \
-                                        three noise complaints against the stapler.
+                                        three noise complaints against the stapler
                                         """
             },
             {
@@ -1229,7 +1229,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         Nobody remembers hiring the \(word), yet here it sits on \
                                         the \(title) list, quietly rearranging sticky notes into \
-                                        passive-aggressive haiku.
+                                        passive-aggressive haiku
                                         """
             },
             {
@@ -1237,7 +1237,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         According to office folklore, the \(word) on the \(title) \
                                         list once won a staring contest with the printer and \
-                                        hasn't blinked since.
+                                        hasn't blinked since
                                         """
             },
             {
@@ -1245,7 +1245,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         The \(word) insists it is 'just visiting' the \(title) \
                                         list, despite having set up a tiny desk, a tinier chair, \
-                                        and a nameplate that reads 'Regional Manager'.
+                                        and a nameplate that reads 'Regional Manager'
                                         """
             },
             {
@@ -1253,7 +1253,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         Reports from the \(title) list describe a \(word) \
                                         attempting to unionize the paperclips, citing 'unbearable \
-                                        working conditions near the shredder'.
+                                        working conditions near the shredder'
                                         """
             },
             {
@@ -1261,7 +1261,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         This \(word) arrived on the \(title) list via interoffice \
                                         mail, addressed to 'Whoever Needs the Most Chaos Today', \
-                                        and promptly took over the group chat.
+                                        and promptly took over the group chat
                                         """
             },
             {
@@ -1269,7 +1269,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         Witnesses on the \(title) list swear the \(word) can \
                                         predict meetings that will run long, mostly because it \
-                                        brings its own pillow.
+                                        brings its own pillow
                                         """
             },
             {
@@ -1277,7 +1277,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         The \(word) has been spotted on the \(title) list \
                                         rehearsing an acceptance speech for an award that does not \
-                                        exist, in front of an audience that also does not exist.
+                                        exist, in front of an audience that also does not exist
                                         """
             },
             {
@@ -1285,7 +1285,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                                         """
                                         Somewhere between the third and fourth cup of coffee, a \
                                         \(word) wandered onto the \(title) list and decided it was \
-                                        now in charge of snack inventory.
+                                        now in charge of snack inventory
                                         """
             }
         ]
@@ -1297,18 +1297,18 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 }
 
 
-/// One completion experience, retained even when its item is reopened.
+/// One completion experience, retained even when its item is reopened
 /// @section Purpose
-///     Keep optional reflection separate from editable writing and template content.
+///     Keep optional reflection separate from editable writing and template content
 struct ItemCompletionEvent: Codable, Hashable, Identifiable, Sendable
 {
     let id: UUID
-    let completedAt: Date? /* Nil means a legacy completion time was never recorded. */
+    let completedAt: Date? /* Nil means a legacy completion time was never recorded */
     var rating: Int? = nil
     var reflection: String? = nil
-    var reopenedAt: Date? = nil /* Recorded only when this completion is explicitly unchecked. */
+    var reopenedAt: Date? = nil /* Recorded only when this completion is explicitly unchecked */
 
-    /// @brief Create an unrated completion without inventing a legacy timestamp.
+    /// @brief Create an unrated completion without inventing a legacy timestamp
     init(id: UUID = UUID(), completedAt: Date?)
     {
         self.id = id
@@ -1320,7 +1320,7 @@ struct ItemCompletionEvent: Codable, Hashable, Identifiable, Sendable
         case id, completedAt, rating, reflection, reopenedAt
     }
 
-    /// @brief Reject corrupted ratings rather than presenting them as valid completion feedback.
+    /// @brief Reject corrupted ratings rather than presenting them as valid completion feedback
     init(from decoder: Decoder) throws
     {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -1341,15 +1341,15 @@ extension KanbanCard
 {
     private static let completionField = "plenact.completionEvents.v1"
 
-    /// Preserve the distinction between absent and explicitly empty legacy revision history.
+    /// Preserve the distinction between absent and explicitly empty legacy revision history
     private struct CompletionHistoryPayload: Codable
     {
         let events: [ItemCompletionEvent]
         let hadHistory: Bool
     }
 
-    /// @brief Add one deterministic metadata carrier for native and portable serialization only.
-    /// @return User revisions plus opaque completion context; the UI never treats it as a revision.
+    /// @brief Add one deterministic metadata carrier for native and portable serialization only
+    /// @return User revisions plus opaque completion context; the UI never treats it as a revision
     func persistedHistory() throws -> [CardEditRecord]?
     {
         guard let events = completionEvents, let first = events.first else { return editHistory }
@@ -1363,7 +1363,7 @@ extension KanbanCard
         return (editHistory ?? []) + [carrier]
     }
 
-    /// Saved experiences appear newest first; unreflected check-offs do not clutter Activity.
+    /// Saved experiences appear newest first; unreflected check-offs do not clutter Activity
     var completionReflections: [ItemCompletionEvent]
     {
         (completionEvents ?? []).reversed().filter
@@ -1373,7 +1373,7 @@ extension KanbanCard
         }
     }
 
-    /// Completion feedback and later unchecks retain occurrence order without duplicating feedback.
+    /// Completion feedback and later unchecks retain occurrence order without duplicating feedback
     var completionActivity: [ItemCompletionActivityEntry]
     {
         (completionEvents ?? []).reversed().flatMap { event in
@@ -1393,13 +1393,13 @@ extension KanbanCard
         }
     }
 
-    /// Hiding an Activity row never removes its underlying completion or feedback.
+    /// Hiding an Activity row never removes its underlying completion or feedback
     var visibleCompletionActivity: [ItemCompletionActivityEntry]
     {
         completionActivity.filter { !dismissedActivityIDs.contains($0.visibilityID) }
     }
 
-    /// @brief Hide or restore one exact completion Activity row while retaining audit data.
+    /// @brief Hide or restore one exact completion Activity row while retaining audit data
     mutating func setCompletionActivityHidden(_ entryID: String, hidden: Bool) -> Bool
     {
         guard !isEditingLocked, let entry = completionActivity.first(where: { $0.id == entryID })
@@ -1409,14 +1409,14 @@ extension KanbanCard
         return true
     }
 
-    /// The latest completion can be reflected on only while the item remains checked.
+    /// The latest completion can be reflected on only while the item remains checked
     var currentCompletion: ItemCompletionEvent?
     {
         isTitleChecked ? completionEvents?.last : nil
     }
 
-    /// @brief Save optional context for the expected completion; reject stale or invalid drafts.
-    /// @return True when accepted. Earlier completions and their timestamps remain untouched.
+    /// @brief Save optional context for the expected completion; reject stale or invalid drafts
+    /// @return True when accepted. Earlier completions and their timestamps remain untouched
     mutating func setCompletionReflection(eventID: UUID?, rating: Int?, text: String) -> Bool
     {
         guard isTitleChecked, !isSectionDivider, !isEditingLocked,
@@ -1437,7 +1437,7 @@ extension KanbanCard
 }
 
 
-/// Derived Activity entries retain separate identities for feedback and its later uncheck.
+/// Derived Activity entries retain separate identities for feedback and its later uncheck
 struct ItemCompletionActivityEntry: Identifiable
 {
     enum Kind: String
@@ -1446,7 +1446,7 @@ struct ItemCompletionActivityEntry: Identifiable
     }
     let event: ItemCompletionEvent
     let kind: Kind
-    // Adding or clearing feedback updates one completion row instead of replacing its identity.
+    // Adding or clearing feedback updates one completion row instead of replacing its identity
     var id: String
     {
         event.id.uuidString + "/" + (kind == .markedIncomplete ? "markedIncomplete" : "completion")

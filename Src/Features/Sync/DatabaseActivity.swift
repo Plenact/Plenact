@@ -160,7 +160,7 @@ struct DatabaseActivityOverlay: ViewModifier
                             VStack(alignment: .leading, spacing: 2)
                             {
                                 Text(message).font(.subheadline.weight(.semibold))
-                                Text("Please wait a moment.").font(.caption)
+                                Text("Please wait a moment").font(.caption)
                             }
                         }
 

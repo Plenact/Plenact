@@ -1826,3 +1826,72 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(first.bookmarkedCards.isEmpty)
     }
 }
+
+
+/// @section Purpose
+///     Keep creation recency owner-qualified, bounded, and independent of source content
+extension PlenactBoardDocumentTests
+{
+    /// @brief Batch-created Cards and Notes lead history without duplicating opened identities
+    /// @throws Isolated preference creation fails
+    func testCreatedActivityRecentsKeepOwnersOrderAndBound() throws
+    {
+        let suite = "CreationRecents.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let firstOwner = UUID(), secondOwner = UUID()
+        let older = LibraryRecentItem(collectionID: secondOwner, cardID: 1)
+        ActivityRecentStore.remember(older, defaults: defaults)
+        let cards = (1...25).map { KanbanCard(id: $0, word: "Card \($0)", listTitle: "Day") }
+        ActivityRecentStore.rememberCreated(Array(cards.prefix(2)), ownerID: firstOwner, defaults: defaults)
+        XCTAssertEqual(ActivityRecentStore.load(from: defaults), [
+            LibraryRecentItem(collectionID: firstOwner, cardID: 2),
+            LibraryRecentItem(collectionID: firstOwner, cardID: 1), older])
+        ActivityRecentStore.rememberCreated([cards[1]], ownerID: firstOwner, defaults: defaults)
+        XCTAssertEqual(ActivityRecentStore.load(from: defaults).count, 3)
+        ActivityRecentStore.rememberCreated(cards, ownerID: firstOwner, defaults: defaults)
+        let items = ActivityRecentStore.load(from: defaults)
+        XCTAssertEqual(items.count, 20)
+        XCTAssertEqual(items.map(\.cardID), Array((6...25).reversed()))
+        let before = defaults.data(forKey: ActivityRecentStore.key)
+        ActivityRecentStore.rememberCreated([], ownerID: firstOwner, defaults: defaults)
+        ActivityRecentStore.rememberCreated(cards, ownerID: nil, defaults: defaults)
+        XCTAssertEqual(defaults.data(forKey: ActivityRecentStore.key), before)
+    }
+
+    /// @brief Bulk applications record only new active content; discarded Notes leave no shortcut
+    /// @throws Synthetic owner or preference fixture creation fails
+    func testCreatedActivityRecentsIgnoreRetainedArchivedAndDividerRecords() throws
+    {
+        let suite = "CreationRecents.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var previous = PersonalCollection(title: "Plans", kind: .list)
+        let original = KanbanCard(id: 1, word: "Existing", listTitle: "Plans",
+            createdAt: Date(timeIntervalSince1970: 100))
+        var archived = KanbanCard(id: 2, word: "Archived", listTitle: "Plans")
+        archived.presentation = .note
+        previous.lists[0].cards = [original]
+        previous.lists[0].archivedCards = [archived]
+        let baselineCards = previous.lists[0].cards
+        var updated = previous
+        var note = KanbanCard(id: 3, word: "New Note", listTitle: "Plans")
+        note.presentation = .note
+        updated.lists[0].cards.append(contentsOf: [archived, note,
+            KanbanCard(id: 4, word: "---", listTitle: "Plans")])
+        let weekID = UUID()
+        ActivityRecentStore.rememberCreated(in: updated, replacing: previous,
+            ownerID: weekID, defaults: defaults)
+        let expected = LibraryRecentItem(collectionID: weekID, cardID: note.id)
+        XCTAssertEqual(ActivityRecentStore.load(from: defaults), [expected])
+        let replacement = KanbanCard(id: original.id, word: "Replacement", listTitle: "Plans",
+            createdAt: Date(timeIntervalSince1970: 200))
+        updated.lists[0].cards[0] = replacement
+        ActivityRecentStore.rememberCreated(in: updated, replacing: previous,
+            ownerID: weekID, defaults: defaults)
+        XCTAssertEqual(Set(ActivityRecentStore.load(from: defaults).map(\.cardID)), [1, 3])
+        ActivityRecentStore.forget(expected, defaults: defaults)
+        XCTAssertEqual(ActivityRecentStore.load(from: defaults).map(\.cardID), [1])
+        XCTAssertEqual(previous.lists[0].cards, baselineCards)
+    }
+}

@@ -1224,7 +1224,7 @@ extension PlenactBoardDocumentTests
         )
 
         XCTAssertEqual(document.validationMessage,
-            "Registered card assignees need a valid stable user ID."
+            "Registered card assignees need a valid stable user ID"
         )
     }
 
@@ -1248,7 +1248,7 @@ extension PlenactBoardDocumentTests
         )
 
         XCTAssertEqual(document.validationMessage,
-            "Manual card assignees cannot contain a registered user ID."
+            "Manual card assignees cannot contain a registered user ID"
         )
     }
 
@@ -1335,7 +1335,7 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover distinct built-in List subtitles independently of overlapping owner-local IDs.
+///     Cover distinct built-in List subtitles independently of overlapping owner-local IDs
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testBuiltInListSubtitlesUseDistinctConciseDefaults

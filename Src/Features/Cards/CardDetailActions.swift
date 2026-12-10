@@ -92,7 +92,7 @@ extension CardDetailView
 
 
     /// @fcn CardDetailView.saveHeaderPhoto
-    /// @brief Commit header and optional cover together, restoring drafts on save failure.
+    /// @brief Commit header and optional cover together, restoring drafts on save failure
     @discardableResult
     func saveHeaderPhoto(_ placement: CardHeaderPhoto?, useAsCover: Bool = false) -> Bool
     {
@@ -120,13 +120,13 @@ extension CardDetailView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not set this header image. Choose an attached photo.")
+            DatabaseActivity.shared.report("Could not set this header image. Choose an attached photo")
             return false
         }
     }
 
     /// @fcn CardDetailView.useLibraryHeader
-    /// @brief Attach or reuse library artwork without replacing the independent cover.
+    /// @brief Attach or reuse library artwork without replacing the independent cover
     func useLibraryHeader(_ image: ExampleCoverImage) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
@@ -146,7 +146,7 @@ extension CardDetailView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not select this header image.")
+            DatabaseActivity.shared.report("Could not select this header image")
             return false
         }
     }
@@ -187,7 +187,7 @@ extension CardDetailView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not set this cover: \(error.localizedDescription) Choose an attached photo.")
+                "Could not set this cover: \(error.localizedDescription) Choose an attached photo")
         }
     }
 
@@ -598,7 +598,7 @@ extension CardDetailView
         if importFailed
         {
             attachmentNoticeMessage =
-                "One or more selected photos or videos could not be added. Please try again."
+                "One or more selected photos or videos could not be added. Please try again"
             showingAttachmentNotice = true
         }
     }
@@ -727,7 +727,7 @@ extension CardDetailView
                 try? CardAttachmentStore.removeDeletedFiles(
                     Set(imported.flatMap(\.storedFileNames)), keeping: Set(previous.flatMap(\.storedFileNames)))
 
-                attachmentNoticeMessage = "Could not add the clipboard image. Please try again."
+                attachmentNoticeMessage = "Could not add the clipboard image. Please try again"
                 showingAttachmentNotice = true
             }
 
@@ -740,7 +740,7 @@ extension CardDetailView
 
         guard let url = CardAttachmentStore.webURL(from: clipboardText) else
         {
-            attachmentNoticeMessage = "The clipboard does not contain an image or a valid web link."
+            attachmentNoticeMessage = "The clipboard does not contain an image or a valid web link"
             showingAttachmentNotice = true
 
             return
@@ -1202,9 +1202,9 @@ extension CardDetailView
 
     /// @fcn        CardDetailView.toggleCardTitle
     /// @brief      Toggle editable completion, requesting confirmation before completing a past-day
-    ///             item.
+    ///             item
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func toggleCardTitle()
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
@@ -1223,11 +1223,11 @@ extension CardDetailView
 
     /// @fcn        CardDetailView.confirmPastDayCompletion
     /// @brief      Complete the still-matching past-day Card after confirmation without toggling it
-    ///             back.
+    ///             back
     ///
-    /// @param[in] request Previously captured completion request.
+    /// @param[in] request Previously captured completion request
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -2393,7 +2393,7 @@ extension CardDetailView
 
         dismissEditing()
 
-        // Photo placements commit independently from the appearance sheet's older draft.
+        // Photo placements commit independently from the appearance sheet's older draft
         var merged = updated ?? ItemAppearance()
         merged.headerPhoto = appearance?.headerPhoto
         appearance = merged.isEmpty ? nil : merged
@@ -2550,19 +2550,19 @@ extension CardDetailView
 
 
 /// @section Purpose
-///     Commit pasted Note images and their owned media together before updating the editor.
+///     Commit pasted Note images and their owned media together before updating the editor
 extension CardDetailView
 {
     /// @fcn        CardDetailView.pasteInlineNoteImages
     /// @brief      Save inline image placement and owned attachments before publishing the changed
-    ///             Note body.
+    ///             Note body
     ///
-    /// @param[in] images Clipboard images to retain as owned Note media.
-    /// @param[in] body Original attributed Note body.
-    /// @param[in] range Cursor or replacement range in the original attributed body.
+    /// @param[in] images Clipboard images to retain as owned Note media
+    /// @param[in] body Original attributed Note body
+    /// @param[in] range Cursor or replacement range in the original attributed body
     ///
     /// @return     (NSAttributedString?) Updated attributed body, or nil if image insertion cannot
-    ///             be committed.
+    ///             be committed
     func pasteInlineNoteImages(_ images: [UIImage], into body: NSAttributedString, at range: NSRange) -> NSAttributedString?
     {
         guard presentation == .note, !hasDeletedCard, !hasMovedCard, !isEditingLocked,
@@ -2602,7 +2602,7 @@ extension CardDetailView
             try? CardAttachmentStore.removeDeletedFiles(Set(imported.flatMap(\.storedFileNames)),
                                                        keeping: Set(previous.flatMap(\.storedFileNames)))
             attachmentNoticeMessage =
-                "Could not paste the image. Your Note was retained. Please try again."
+                "Could not paste the image. Your Note was retained. Please try again"
             showingAttachmentNotice = true
             return nil
         }
@@ -2611,14 +2611,14 @@ extension CardDetailView
 
 
 /// @section Purpose
-///     Coordinate deferred text persistence with explicit Card-editor lifecycle boundaries.
+///     Coordinate deferred text persistence with explicit Card-editor lifecycle boundaries
 extension CardDetailView
 {
     /// @fcn        CardDetailView.scheduleTextSave
     /// @brief      Schedule a checked Card text save only while the item remains editable and
-    ///             owned.
+    ///             owned
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func scheduleTextSave()
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
@@ -2627,9 +2627,9 @@ extension CardDetailView
 
     /// @fcn        CardDetailView.flushTextEdits
     /// @brief      Flush pending writing and save dirty editor state before accepting a lifecycle
-    ///             boundary.
+    ///             boundary
     ///
-    /// @return     (Bool) True when the editor can accept the requested persistence boundary.
+    /// @return     (Bool) True when the editor can accept the requested persistence boundary
     @discardableResult
     func flushTextEdits() -> Bool
     {
@@ -2651,8 +2651,8 @@ extension CardDetailView
 
 extension CardDetailView
 {
-    /// @brief Save one optional reflection through the existing owner and failure-aware save path.
-    /// @return False retains the sheet and draft for retry without reporting success.
+    /// @brief Save one optional reflection through the existing owner and failure-aware save path
+    /// @return False retains the sheet and draft for retry without reporting success
     func saveCompletionReflection(_ eventID: UUID?, _ rating: Int?, _ text: String) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
@@ -2666,7 +2666,7 @@ extension CardDetailView
 
 extension CardDetailView
 {
-    /// @brief Hide a completion Activity entry only after its owner accepts the visibility update.
+    /// @brief Hide a completion Activity entry only after its owner accepts the visibility update
     @discardableResult
     func hideCompletionActivity(_ entryID: String) -> Bool
     {
@@ -2675,7 +2675,7 @@ extension CardDetailView
         return saveCompletionActivityVisibility(updated)
     }
 
-    /// @brief Restore hidden completion rows without exposing unrelated dismissed generated entries.
+    /// @brief Restore hidden completion rows without exposing unrelated dismissed generated entries
     func restoreCompletionActivity()
     {
         var updated = workingCardSnapshot
@@ -2684,7 +2684,7 @@ extension CardDetailView
         _ = saveCompletionActivityVisibility(updated)
     }
 
-    /// @brief Preserve both live editor state and persisted visibility across later autosaves.
+    /// @brief Preserve both live editor state and persisted visibility across later autosaves
     private func saveCompletionActivityVisibility(_ updated: KanbanCard) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }

@@ -170,7 +170,7 @@ struct KanbanListView: View
     }
 
 
-    /// Explicit footer-menu format; nil preserves the List's normal creation default.
+    /// Explicit footer-menu format; nil preserves the List's normal creation default
     @State private var newItemPresentation: ItemPresentation?
     /// Opens card creation after the active list-actions sheet has dismissed
     @State private var opensNewCardAfterDismissal = false       /* Deferred creation request after another sheet closes */
@@ -250,7 +250,7 @@ struct KanbanListView: View
             }
             .buttonStyle(.plain)
             .accessibilityLabel(dayOpeningLabel)
-            .accessibilityHint("Opens this day's Day view. Back returns to this Week.")
+            .accessibilityHint("Opens this day's Day view. Back returns to this Week")
         }
         else
         {
@@ -483,18 +483,18 @@ struct KanbanListView: View
                         ?
                             """
                             Opens this day. Back returns to this Week. Touch and hold to drag this \
-                            list instead.
+                            list instead
                             """
                         :
                             """
                             Opens this list. Back returns to this Board. Touch and hold to drag \
-                            this list instead.
+                            this list instead
                             """
                         )
                     :
                         """
                         Touch and hold to drag this list. Keep holding near either screen edge to \
-                        move across the board.
+                        move across the board
                         """
                 )
                 .accessibilityAction(named: "Move earlier")
@@ -908,7 +908,7 @@ struct KanbanListView: View
         .frame(height: cardCollectionHeight)
         .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)"))
         // Native swipe presentation survives isEditing = false. Only departed Lists receive
-        // a reset after Board scrolling settles; the incoming List keeps its native identity.
+        // a reset after Board scrolling settles; the incoming List keeps its native identity
         .id(swipeDismissalGeneration)
         .modifier(RevealCreatedContent(lists: [list]))
         .onPreferenceChange(BoardCardHeightPreferenceKey.self)
@@ -1028,7 +1028,7 @@ struct KanbanListView: View
             Text(
                 """
                 Permanently deletes this item, its details, and its bookmark. This cannot be \
-                undone.
+                undone
                 """
             )
         }

@@ -20,7 +20,7 @@ import SwiftUI
 ///
 struct AppRootView: View
 {
-    // Determine setup eligibility before startup creates any workspace stores.
+    // Determine setup eligibility before startup creates any workspace stores
     @State private var firstRunProgress = FirstRunSetup.pending()
     @AppStorage(PlanPreferencesStore.key) var planPreferencesData =     /* Plan preferences data */
         Data()
@@ -277,7 +277,7 @@ struct AppRootView: View
                 """
                 Your current Plenact data and local files will first be copied to an offline \
                 backup. The example month will replace your active plans. To return, choose \
-                Library + → Examples → Restore User Data. An existing original backup will be kept.
+                Library + → Examples → Restore User Data. An existing original backup will be kept
                 """
             )
         }
@@ -299,7 +299,7 @@ struct AppRootView: View
             Text(
                 """
                 Restores the complete offline copy saved before the example month. Changes made in \
-                the example workspace will be replaced.
+                the example workspace will be replaced
                 """
             )
         }
@@ -344,7 +344,7 @@ struct AppRootView: View
         }
         message:
         {
-            Text("Your Week is ready, opened at its first List.")
+            Text("Your Week is ready, opened at its first List")
         }
         .onChange(of: scenePhase)
         {
@@ -433,7 +433,7 @@ struct AppRootView: View
                 do { try FirstRunSetup.save(firstRunProgress) }
                 catch
                 {
-                    workspaceRecoveryError = "Setup progress could not be saved. Please retry."
+                    workspaceRecoveryError = "Setup progress could not be saved. Please retry"
                     return
                 }
             }
@@ -505,7 +505,7 @@ struct AppRootView: View
                 DatabaseActivity.shared.report(
                     """
                     Could not open your calendar weeks: \(error.localizedDescription) Your saved \
-                    data has been retained.
+                    data has been retained
                     """
                 )
             }
@@ -545,7 +545,7 @@ struct AppRootView: View
                     DatabaseActivity.shared.report(
                         """
                         Could not open your calendar weeks: \(error.localizedDescription) Your \
-                        saved data has been retained.
+                        saved data has been retained
                         """
                     )
                 }
@@ -558,7 +558,7 @@ struct AppRootView: View
             {
                 workspaceRecoveryError =
                     """
-                    Could not preserve checklist count settings. Your saved data has been retained.
+                    Could not preserve checklist count settings. Your saved data has been retained
                     """
                 return
             }
@@ -968,13 +968,13 @@ struct AppRootView: View
         { request in
             toolbarComposer(for: request)
         }
-        // Apply outside the sheet modifiers so toolbar presentations receive this capability too.
+        // Apply outside the sheet modifiers so toolbar presentations receive this capability too
         .environment(\.newNoteCreation, NewNoteCreationAccess(create: makeNewNoteSession))
     }
 
 
     /// @fcn AppRootView.toolbarComposer
-    /// @brief Share creation context between the Card sheet and full-screen Note editor.
+    /// @brief Share creation context between the Card sheet and full-screen Note editor
     private func toolbarComposer(for request: ToolbarComposerRequest) -> some View
     {
         QuickNoteComposer(
@@ -1360,7 +1360,7 @@ struct AppRootView: View
                 )
                 .accessibilityHint(
                     """
-                    Tap for contextual creation. Touch and hold for New Note, Card, List, or Board.
+                    Tap for contextual creation. Touch and hold for New Note, Card, List, or Board
                     """
                 )
                 .accessibilityIdentifier("toolbar.new")
@@ -1422,15 +1422,15 @@ struct AppNavigationSurface<Content: View>: View
 
 
 /// @section Purpose
-///     Capture legacy checklist-count defaults once across workspace content and templates.
+///     Capture legacy checklist-count defaults once across workspace content and templates
 extension AppRootView
 {
     /// @fcn        AppRootView.captureChecklistCountCreationDefaults
     /// @brief      Persist initial count choices across workspace content and templates within one
-    ///             recovery transaction.
+    ///             recovery transaction
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Template loading or transactional persistence fails.
+    /// @return     (Void) No return value
+    /// @throws     Template loading or transactional persistence fails
     @MainActor
     private func captureChecklistCountCreationDefaults() throws
     {
@@ -1475,12 +1475,12 @@ extension AppRootView
 
 
 /// @section Purpose
-///     Coordinate setup progress with checked preferences and an optional template default.
+///     Coordinate setup progress with checked preferences and an optional template default
 private extension AppRootView
 {
     /// @fcn AppRootView.saveFirstRunProgress
-    /// @brief Persist setup navigation before publishing the next visible step.
-    /// @return True after the setup record encodes and saves; false retains the current step.
+    /// @brief Persist setup navigation before publishing the next visible step
+    /// @return True after the setup record encodes and saves; false retains the current step
     func saveFirstRunProgress(_ progress: FirstRunSetup.Progress) -> Bool
     {
         do
@@ -1493,8 +1493,8 @@ private extension AppRootView
     }
 
     /// @fcn AppRootView.saveFirstRunPreferences
-    /// @brief Save Week boundaries and chronological preferences without requiring a profile.
-    /// @return True after the existing checked Week-boundary operation accepts the change.
+    /// @brief Save Week boundaries and chronological preferences without requiring a profile
+    /// @return True after the existing checked Week-boundary operation accepts the change
     func saveFirstRunPreferences(_ weekday: Int, _ keepsTimeOrder: Bool) -> Bool
     {
         guard setPlanningFirstWeekday(weekday) else { return false }
@@ -1511,8 +1511,8 @@ private extension AppRootView
     }
 
     /// @fcn AppRootView.saveFirstRunRoutineDraft
-    /// @brief Retain or discard the routine draft while preserving other setup choices.
-    /// @return True after the latest setup state accepts the requested draft change.
+    /// @brief Retain or discard the routine draft while preserving other setup choices
+    /// @return True after the latest setup state accepts the requested draft change
     func saveFirstRunRoutineDraft(_ draft: GuidedRoutineDraft?) -> Bool
     {
         guard var progress = firstRunProgress else { return false }
@@ -1521,8 +1521,8 @@ private extension AppRootView
     }
 
     /// @fcn AppRootView.saveFirstRunRoutine
-    /// @brief Record a saved personal template without applying it or silently choosing a default.
-    /// @return True after the saved-routine outcome is retained in current setup state.
+    /// @brief Record a saved personal template without applying it or silently choosing a default
+    /// @return True after the saved-routine outcome is retained in current setup state
     func saveFirstRunRoutine(_ draft: GuidedRoutineDraft) -> Bool
     {
         guard var progress = firstRunProgress, let template = draft.publishedTemplate
@@ -1536,8 +1536,8 @@ private extension AppRootView
     }
 
     /// @fcn AppRootView.skipFirstRunSetup
-    /// @brief Open the Week without creating a profile, applying a template, or clearing plans.
-    /// @return True after setup completion saves; false keeps setup open for retry.
+    /// @brief Open the Week without creating a profile, applying a template, or clearing plans
+    /// @return True after setup completion saves; false keeps setup open for retry
     func skipFirstRunSetup() -> Bool
     {
         guard let progress = firstRunProgress else { return true }
@@ -1552,8 +1552,8 @@ private extension AppRootView
     }
 
     /// @fcn AppRootView.finishFirstRunSetup
-    /// @brief Finish personalization and open Today without replacing or deleting any user content.
-    /// @return True after the completion marker and optional explicit default routine are saved.
+    /// @brief Finish personalization and open Today without replacing or deleting any user content
+    /// @return True after the completion marker and optional explicit default routine are saved
     func finishFirstRunSetup() -> Bool
     {
         guard let progress = firstRunProgress else { return true }

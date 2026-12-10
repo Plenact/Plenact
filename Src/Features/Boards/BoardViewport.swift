@@ -324,7 +324,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
 
     /// @section Purpose
     ///     Retain the initial List target, travel distance, animation duration, and top
-    ///     requirement.
+    ///     requirement
     struct InitialScroll
     {
         let id: Int
@@ -710,14 +710,14 @@ struct BoardViewportScrollProbe: UIViewRepresentable
 
         /// @fcn        BoardViewportScrollProbe.Coordinator.observeScrollMotion
         /// @brief      Observe one dragging or deceleration session and report its settled end
-        ///             without per-frame tasks.
+        ///             without per-frame tasks
         ///
-        /// @return     (Void) No return value.
+        /// @return     (Void) No return value
         private func observeScrollMotion()
         {
             guard onScrollMotion != nil, scrollMotionTask == nil, let scroll,
                   scroll.isDragging || scroll.isDecelerating else { return }
-            // One observer per motion session, rather than canceling/recreating one every frame.
+            // One observer per motion session, rather than canceling/recreating one every frame
             scrollMotionTask = Task { [weak self] in
                 guard let self, !Task.isCancelled else { return }
                 self.onScrollMotion?(true)
@@ -738,7 +738,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         }
 
 
-        /// Report a return only after the list settles at the top following a scroll away.
+        /// Report a return only after the list settles at the top following a scroll away
         /// @fcn        BoardViewportScrollProbe.Coordinator.observeReturnToTop()
         /// @brief      Report a settled return to the top after scrolling past the summary
         /// @details    Waits for dragging and deceleration to finish before reporting a return to the top
@@ -785,7 +785,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         }
 
 
-        /// Scroll the native rows together so the user can pull back to the original top.
+        /// Scroll the native rows together so the user can pull back to the original top
         /// @fcn        BoardViewportScrollProbe.Coordinator.applyInitialScroll()
         /// @brief      Scroll the summary and Card rows together to the requested offset
         /// @details    Adds range for short Lists and animates native offsets until completion or user
@@ -811,7 +811,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
                       !initialScroll.requiresTop || abs(start.y - top) < 1 else { return }
 
                 // Short days need enough range to scroll the complete overview above the header.
-                // The Day footer independently clamps its resting position to the viewport.
+                // The Day footer independently clamps its resting position to the viewport
                 let bottom = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
                 if bottom < end
                 {
@@ -824,7 +824,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
                     return
                 }
 
-                // Update the native offset each frame so List can lay out entering rows as they scroll in.
+                // Update the native offset each frame so List can lay out entering rows as they scroll in
                 let started = CACurrentMediaTime()
                 while !Task.isCancelled, scroll.window != nil, !scroll.isTracking, !scroll.isDecelerating
                 {

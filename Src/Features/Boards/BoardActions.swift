@@ -63,7 +63,7 @@ extension ContentView
             DatabaseActivity.shared.report(
                 """
                 Could not save Board Appearance: \(error.localizedDescription). Existing settings \
-                have been retained.
+                have been retained
                 """
                 )
             return false
@@ -492,7 +492,7 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "The new List identity could not be reserved. Please try again."
+                "The new List identity could not be reserved. Please try again"
             )
             return
         }
@@ -558,7 +558,7 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "The new Card identities could not be reserved. Your draft is unchanged."
+                "The new Card identities could not be reserved. Your draft is unchanged"
             )
             return false
         }
@@ -592,11 +592,15 @@ extension ContentView
         }
         catch
         {
-            DatabaseActivity.shared.report("Could not save the new item. Your draft is still open.")
+            DatabaseActivity.shared.report("Could not save the new item. Your draft is still open")
             return false
         }
 
         lists = snapshot
+        ActivityRecentStore.rememberCreated(created, ownerID: personalCollectionID
+            ?? planningCalendarAccess?.document.weeks.first {
+                $0.startKey == planningCalendarAccess?.document.currentWeekKey
+            }?.id)
 
         if let card = created.last
         {
@@ -663,7 +667,7 @@ extension ContentView
     ///
     /// @param[in]  snapshot   Proposed remaining lists including archives
     /// @param[in]  bookmarks  Remaining Board-local bookmarks
-    /// @param[in]  action     User-facing operation name when a checked commit fails.
+    /// @param[in]  action     User-facing operation name when a checked commit fails
     ///
     /// @return     (Bool) successful persistence/publication, or false after a reported error
     ///
@@ -694,7 +698,7 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not \(action) content: \(error.localizedDescription) It has been retained.")
+                "Could not \(action) content: \(error.localizedDescription) It has been retained")
 
             return false
         }
@@ -806,7 +810,23 @@ extension ContentView
         let copiedList =                                                                                /* Copied list */
             ListCopying.copy(lists[sourceIndex], into: lists + archivedLists, crossBoard: false)
 
-        lists.insert(copiedList, at: sourceIndex + 1)
+        var snapshot = lists
+        snapshot.insert(copiedList, at: sourceIndex + 1)
+        do
+        {
+            if let onCommitDeletion { try onCommitDeletion(snapshot + archivedLists, savedCardIDs) }
+            else { try KanbanBoardPersistence.saveListsChecked(snapshot + archivedLists) }
+        }
+        catch
+        {
+            DatabaseActivity.shared.report("Could not save the copied List. Your Board is unchanged")
+            return
+        }
+        lists = snapshot
+        ActivityRecentStore.rememberCreated(copiedList.cards, ownerID: personalCollectionID
+            ?? planningCalendarAccess?.document.weeks.first {
+                $0.startKey == planningCalendarAccess?.document.currentWeekKey
+            }?.id)
     }
 
 
@@ -1270,11 +1290,11 @@ extension ContentView
 
     /// @fcn        ContentView.confirmPastDayCompletion
     /// @brief      Clear the pending prompt and apply completion only to the still-matching
-    ///             past-day item.
+    ///             past-day item
     ///
-    /// @param[in] request Previously captured completion request.
+    /// @param[in] request Previously captured completion request
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -1408,7 +1428,7 @@ extension ContentView
         catch
         {
             DatabaseActivity.shared.report(
-                "Unused media was retained because calendar data could not be read."
+                "Unused media was retained because calendar data could not be read"
             );
             return
         }
@@ -1470,7 +1490,7 @@ extension ContentView
             DatabaseActivity.shared.report(
                 """
                 Could not move this card: \(error.localizedDescription) Its content has been \
-                retained.
+                retained
                 """
                 )
         }
@@ -1583,7 +1603,7 @@ extension ContentView
             DatabaseActivity.shared.report(
                 """
                 Could not move this card: \(error.localizedDescription) Its content has been \
-                retained.
+                retained
                 """
                 )
 

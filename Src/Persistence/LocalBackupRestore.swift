@@ -43,13 +43,13 @@ enum LocalBackupRestore
         {
             switch self
             {
-            case .invalid: return "This folder is not a supported, complete native source backup."
-            case .unsafe: return "The backup contains an unsafe or unsupported file entry."
-            case .tooLarge: return "This backup exceeds the current 256 MB review limit."
+            case .invalid: return "This folder is not a supported, complete native source backup"
+            case .unsafe: return "The backup contains an unsafe or unsupported file entry"
+            case .tooLarge: return "This backup exceeds the current 256 MB review limit"
             case .projectionMismatch: return
-                "The saved Board and current Week need reconciliation before restore."
+                "The saved Board and current Week need reconciliation before restore"
             case .reviewRequired: return
-                "The backup reports saved data needing review. Restore has not started."
+                "The backup reports saved data needing review. Restore has not started"
             }
         }
     }
@@ -407,7 +407,7 @@ private struct LocalBackupRestoreKey: EnvironmentKey
 
 
 /// @section Purpose
-///     Expose the root-owned local-backup restoration callbacks through the view environment.
+///     Expose the root-owned local-backup restoration callbacks through the view environment
 extension EnvironmentValues
 {
     /// @fcn EnvironmentValues.localBackupRestore

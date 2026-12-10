@@ -59,11 +59,11 @@ struct QuickNoteComposer: View
 
     /// @fcn        QuickNoteComposer.saveCapture
     /// @brief      Route creation to the selected personal owner or the existing checked List
-    ///             callback.
+    ///             callback
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission.
+    /// @param[in] capture Complete unsaved Card or Note submission
     ///
-    /// @return     (Bool) True only when the selected destination accepts the full submission.
+    /// @return     (Bool) True only when the selected destination accepts the full submission
     private func saveCapture(_ capture: QuickCaptureSubmission) -> Bool
     {
         guard let selectedPersonalID else { return onSaveCapture?(capture) == true }
@@ -72,7 +72,10 @@ struct QuickNoteComposer: View
         {
             let owner = try SchedulingCaptureDestination.add(capture, to: selectedPersonalID,
                 library: access.library, calendar: creationCalendar)
-            return access.saveLibrary(owner)
+            guard access.saveLibrary(owner) else { return false }
+            ActivityRecentStore.rememberCreated(in: owner,
+                replacing: access.library.first { $0.id == selectedPersonalID })
+            return true
         }
         catch { return false }
     }
@@ -139,7 +142,7 @@ struct QuickNoteComposer: View
     }
 
 
-    // System appearance keeps the Card creation colors adaptive.
+    // System appearance keeps the Card creation colors adaptive
     @Environment(\.colorScheme) private var composerColorScheme
 
     @Environment(\.dismiss) private var dismiss         /* Close the full-size editor */
@@ -263,9 +266,9 @@ struct QuickNoteComposer: View
 
 
     /// @fcn        QuickNoteComposer.requestCreation
-    /// @brief      Ask about a different scheduled day before committing a Week-context draft.
+    /// @brief      Ask about a different scheduled day before committing a Week-context draft
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     private func requestCreation()
     {
         if let selectedListID, let source = scheduleDayForList?(selectedListID),
@@ -283,9 +286,9 @@ struct QuickNoteComposer: View
 
     /// @fcn        QuickNoteComposer.commitCreation
     /// @brief      Commit draft content and media together, leaving the editor open when
-    ///             persistence is rejected.
+    ///             persistence is rejected
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     private func commitCreation()
     {
         guard destinationIsAvailable
@@ -352,7 +355,7 @@ struct QuickNoteComposer: View
 
                             """
                             This capture could not be saved. Your draft is still \
-                            open; check its List and try again.
+                            open; check its List and try again
                             """
                         ;
 
@@ -365,7 +368,7 @@ struct QuickNoteComposer: View
 
                         """
                         Your capture couldn't be saved. Your draft is still open; \
-                        please try again.
+                        please try again
                         """
                     ;
 
@@ -379,7 +382,7 @@ struct QuickNoteComposer: View
                 mediaError =
                     """
                     This destination couldn't save attachments. Your draft is \
-                    still open.
+                    still open
                     """
                 ;
 
@@ -466,7 +469,7 @@ struct QuickNoteComposer: View
             Text(
                 """
                 Drawings stay editable. Tap a preview to edit or export it. They are attached when \
-                you tap Add.
+                you tap Add
                 """
             )
             .font(.caption).foregroundStyle(.secondary)
@@ -518,13 +521,13 @@ struct QuickNoteComposer: View
             Toggle("Include times", isOn: $includesDateTime)
             Text(
                 """
-                Both dates are optional. Stop sets the item's due date, so it appears in Calendar.
+                Both dates are optional. Stop sets the item's due date, so it appears in Calendar
                 """
             )
             .font(.caption).foregroundStyle(.secondary)
             if !schedule.isValid(calendar: creationCalendar)
             {
-                Text(includesDateTime ? "Stop must be after Start." : "Stop must be on or after Start.").foregroundStyle(.red)
+                Text(includesDateTime ? "Stop must be after Start" : "Stop must be on or after Start").foregroundStyle(.red)
             }
         }
     }
@@ -617,7 +620,7 @@ struct QuickNoteComposer: View
                 """
                 Audio keeps the recording; Text adds your reviewed transcript to the item's \
                 writing; Both keeps each. Transcription uses Apple’s speech recognition and may \
-                need an internet connection. Nothing is added to your List until you tap Add.
+                need an internet connection. Nothing is added to your List until you tap Add
                 """
             )
             .font(.caption).foregroundStyle(.secondary)
@@ -664,7 +667,7 @@ struct QuickNoteComposer: View
             Text(
                 """
                 Photos are attached when you tap Add. Cancelling leaves your original Quick \
-                capture title in place.
+                capture title in place
                 """
             )
             .font(.caption).foregroundStyle(.secondary)
@@ -684,7 +687,7 @@ struct QuickNoteComposer: View
     {
         guard UIImagePickerController.isSourceTypeAvailable(.camera) else
         {
-            mediaError = "A camera isn't available on this device. Choose Photo library instead."
+            mediaError = "A camera isn't available on this device. Choose Photo library instead"
 
             return
         }
@@ -707,7 +710,7 @@ struct QuickNoteComposer: View
             mediaError =
                                     """
                                     Camera access is unavailable. You can allow it in Settings → \
-                                    Plenact, or choose Photo library.
+                                    Plenact, or choose Photo library
                                     """
         }
     }
@@ -762,7 +765,7 @@ struct QuickNoteComposer: View
             mediaError =
                 """
                 Some photos couldn't be prepared. Your draft and any photos already added are \
-                still here.
+                still here
                 """
         }
     }
@@ -878,8 +881,8 @@ struct QuickNoteComposer: View
 
 
     /// @fcn        QuickNoteComposer.cardCanvas
-    /// @brief      Give Card creation a warm surface while respecting the system dark appearance.
-    /// @return     (Color) adaptive background for the planning form.
+    /// @brief      Give Card creation a warm surface while respecting the system dark appearance
+    /// @return     (Color) adaptive background for the planning form
     private var cardCanvas: Color
     {
         composerColorScheme == .dark
@@ -887,8 +890,8 @@ struct QuickNoteComposer: View
     }
 
     /// @fcn        QuickNoteComposer.cardAccent
-    /// @brief      Keep optional planning controls calm and legible in either appearance.
-    /// @return     (Color) adaptive teal used by the Card creation interface.
+    /// @brief      Keep optional planning controls calm and legible in either appearance
+    /// @return     (Color) adaptive teal used by the Card creation interface
     private var cardAccent: Color
     {
         composerColorScheme == .dark
@@ -897,8 +900,8 @@ struct QuickNoteComposer: View
     }
 
     /// @fcn        QuickNoteComposer.cardWelcome
-    /// @brief      Introduce a small planning intention without requiring more information.
-    /// @return     (some View) compact, accessible introduction above the editable draft.
+    /// @brief      Introduce a small planning intention without requiring more information
+    /// @return     (some View) compact, accessible introduction above the editable draft
     private var cardWelcome: some View
     {
         HStack(alignment: .top, spacing: 14)
@@ -911,11 +914,11 @@ struct QuickNoteComposer: View
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6)
             {
-                Text("A little room to begin.")
+                Text("A little room to begin")
                     .font(.system(.title2, design: .serif).weight(.semibold))
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("One small step is a good place to start.")
+                Text("One small step is a good place to start")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -928,10 +931,10 @@ struct QuickNoteComposer: View
 
     ///
     /// @fcn        QuickNoteComposer.newCardContent
-    /// @brief      Help the user name a next step, choose its home, and add useful context.
+    /// @brief      Help the user name a next step, choose its home, and add useful context
     /// @details    Keeps the existing draft, creation checks, and optional capture tools together.
-    ///             Warm surfaces and a writing-first hierarchy make a title sufficient to begin.
-    /// @return     (some View) adaptive, scrollable New Card planning interface.
+    ///             Warm surfaces and a writing-first hierarchy make a title sufficient to begin
+    /// @return     (some View) adaptive, scrollable New Card planning interface
     ///
     private var newCardContent: some View
     {
@@ -965,14 +968,14 @@ struct QuickNoteComposer: View
             }
             footer:
             {
-                Text("A name is enough to begin. The rest can come later.")
+                Text("A name is enough to begin. The rest can come later")
             }
 
             Section("Make room in")
             {
                 if lists.isEmpty && personalDestinations.isEmpty
                 {
-                    Text("Create a list in Week before adding a card.")
+                    Text("Create a list in Week before adding a card")
                         .foregroundStyle(.secondary)
                 }
                 else
@@ -1036,7 +1039,7 @@ struct QuickNoteComposer: View
             {
                 Text(
                     """
-                    Bring a photo, choose a place, or make time for it. These details are optional.
+                    Bring a photo, choose a place, or make time for it. These details are optional
                     """
                 )
             }
@@ -1327,7 +1330,7 @@ struct QuickNoteComposer: View
                 }
                 else
                 {
-                    mediaError = "This photo couldn't be prepared. Please try again."
+                    mediaError = "This photo couldn't be prepared. Please try again"
                 }
             } .ignoresSafeArea()
         }
@@ -1523,7 +1526,7 @@ struct NewPersonalNoteComposer: View
 
 
 /// @section Purpose
-///     Native title-bar swipe handling that cooperates with the sheet's own pan recognizer.
+///     Native title-bar swipe handling that cooperates with the sheet's own pan recognizer
 private struct ComposerTitleSwipeArea: UIViewRepresentable
 {
     let title: String
@@ -1546,7 +1549,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
     }
 
     /// @section Purpose
-    ///     Recognize composer title-bar swipes while cooperating with the sheet's pan gestures.
+    ///     Recognize composer title-bar swipes while cooperating with the sheet's pan gestures
     final class TitleView: UILabel, UIGestureRecognizerDelegate
     {
         var onSwipe: ((Bool) -> Void)?
@@ -1625,7 +1628,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
 }
 
 /// @section Purpose
-///     Open a persisted Note directly in the regular writing editor without Add or Cancel steps.
+///     Open a persisted Note directly in the regular writing editor without Add or Cancel steps
 private struct AutomaticNewNoteEditor: View
 {
     let create: @MainActor () -> NewNoteSession?
@@ -1636,7 +1639,7 @@ private struct AutomaticNewNoteEditor: View
     @Environment(\.dismiss) private var dismiss
 
     /// @fcn AutomaticNewNoteEditor.begin
-    /// @brief Create once per presentation; rejected saves leave an explicit retry path.
+    /// @brief Create once per presentation; rejected saves leave an explicit retry path
     private func begin()
     {
         guard session == nil else { return }
@@ -1649,7 +1652,7 @@ private struct AutomaticNewNoteEditor: View
     }
 
     /// @fcn AutomaticNewNoteEditor.body
-    /// @brief Reuse the completed Note's controls, checked saves, and keyboard dismissal behavior.
+    /// @brief Reuse the completed Note's controls, checked saves, and keyboard dismissal behavior
     var body: some View
     {
         NavigationStack
@@ -1674,7 +1677,7 @@ private struct AutomaticNewNoteEditor: View
                 VStack(spacing: 20)
                 {
                     ContentUnavailableView("Could not create your Note", systemImage: "note.text",
-                        description: Text("Your list was not changed. Try again when it is available."))
+                        description: Text("Your list was not changed. Try again when it is available"))
                     Button("Try again", action: begin)
                     Button("Back") { dismiss() }
                 }

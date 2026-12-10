@@ -405,7 +405,7 @@ enum MigrationContentConverter
         context:  MigrationContentValues) throws -> [String: Any]
     {
         // Model 1.0 has only an active location. Reject a lossy conversion; native backups
-        // retain the complete source until the portable contract gains location alternatives.
+        // retain the complete source until the portable contract gains location alternatives
         if card.locationOptions?.isEmpty == false
         {
             throw MigrationContentValues.Failure.unsupportedField("card.locationOptions")

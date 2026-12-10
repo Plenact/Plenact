@@ -461,7 +461,7 @@ struct CardPhotoGallery: View
             Text(
                 """
                 Removes the photo and its caption from this item. Photos retained elsewhere are \
-                kept.
+                kept
                 """
             )
         }
@@ -542,7 +542,7 @@ struct CardPhotoGallery: View
             .accessibilityHint(
                 """
                 Opens the full photo. Touch and hold to set it as the cover, or drag it to another \
-                gallery position.
+                gallery position
                 """
             )
             .accessibilityIdentifier("photoGallery.photo.\(photo.id)")
@@ -706,7 +706,7 @@ struct CardPhotoCaptionSheet: View
                         .sentences
                     )
                     .accessibilityIdentifier("photoGallery.captionField")
-                    Text("Shown over the bottom of the photo. Clear the text to remove its caption.")
+                    Text("Shown over the bottom of the photo. Clear the text to remove its caption")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
@@ -789,7 +789,7 @@ struct CardPhotoArrangementSheet: View
                     Text(
                         """
                         Drag the handles to arrange photos. The cover stays separate. Changes are \
-                        saved as you move photos.
+                        saved as you move photos
                         """
                     )
                 }
@@ -948,7 +948,7 @@ final class CaptureAudioPlayback: NSObject, ObservableObject, AVAudioPlayerDeleg
         catch
         {
             isPlaying = false;
-            errorMessage = "This recording couldn't be played. The file may be unavailable."
+            errorMessage = "This recording couldn't be played. The file may be unavailable"
         }
     }
 
@@ -1205,7 +1205,7 @@ struct CardAttachmentPreview: View
                     description: Text(
                         """
                         The image preview is still available, but its editable strokes could not \
-                        be read.
+                        be read
                         """
                         ))
             }
@@ -1216,14 +1216,14 @@ struct CardAttachmentPreview: View
 
 
 /// @section Purpose
-///     Give list-cover images an independent full-screen review action inside navigable rows.
+///     Give list-cover images an independent full-screen review action inside navigable rows
 struct CardPhotoReviewTarget: ViewModifier
 {
     let attachment: KanbanAttachment
     @State private var presentedPhoto: KanbanAttachment?
 
     /// @fcn CardPhotoReviewTarget.body
-    /// @brief Consume the image tap separately from row navigation and show the uncropped original.
+    /// @brief Consume the image tap separately from row navigation and show the uncropped original
     func body(content: Content) -> some View
     {
         content.overlay
@@ -1243,13 +1243,13 @@ struct CardPhotoReviewTarget: ViewModifier
 
 
 /// @section Purpose
-///     Keep empty Picture placeholders navigable while attached pictures open their original.
+///     Keep empty Picture placeholders navigable while attached pictures open their original
 struct OptionalPictureReview: ViewModifier
 {
     let attachment: KanbanAttachment?
 
     /// @fcn OptionalPictureReview.body
-    /// @brief Add photo review only when there is a selected original to display.
+    /// @brief Add photo review only when there is a selected original to display
     @ViewBuilder
     func body(content: Content) -> some View
     {
@@ -1260,7 +1260,7 @@ struct OptionalPictureReview: ViewModifier
 
 
 /// @section Purpose
-///     Isolate image touches from surrounding navigation while preserving native accessibility.
+///     Isolate image touches from surrounding navigation while preserving native accessibility
 struct CardPhotoReviewButton: UIViewRepresentable
 {
     let label: String
@@ -1268,26 +1268,26 @@ struct CardPhotoReviewButton: UIViewRepresentable
     let onReview: () -> Void
 
     /// @section Purpose
-    ///     Keep the current review action available to the native image-only control.
+    ///     Keep the current review action available to the native image-only control
     final class Coordinator: NSObject
     {
         var onReview: () -> Void
 
         /// @fcn Coordinator.init
-        /// @brief Retain the image action without capturing an obsolete SwiftUI state value.
+        /// @brief Retain the image action without capturing an obsolete SwiftUI state value
         init(onReview: @escaping () -> Void) { self.onReview = onReview }
 
         /// @fcn Coordinator.review
-        /// @brief Consume the image button activation independently of list navigation.
+        /// @brief Consume the image button activation independently of list navigation
         @objc func review() { onReview() }
     }
 
     /// @fcn CardPhotoReviewButton.makeCoordinator
-    /// @brief Create one target for the lifetime of the native button.
+    /// @brief Create one target for the lifetime of the native button
     func makeCoordinator() -> Coordinator { Coordinator(onReview: onReview) }
 
     /// @fcn CardPhotoReviewButton.makeUIView
-    /// @brief Place a transparent accessible button over the image's exact visible bounds.
+    /// @brief Place a transparent accessible button over the image's exact visible bounds
     func makeUIView(context: Context) -> UIButton
     {
         let button = UIButton(type: .custom)
@@ -1299,14 +1299,14 @@ struct CardPhotoReviewButton: UIViewRepresentable
     }
 
     /// @fcn CardPhotoReviewButton.sizeThatFits
-    /// @brief Match the image proposal rather than the empty button's intrinsic content size.
+    /// @brief Match the image proposal rather than the empty button's intrinsic content size
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIButton, context: Context) -> CGSize?
     {
         CGSize(width: proposal.width ?? 44, height: proposal.height ?? 44)
     }
 
     /// @fcn CardPhotoReviewButton.updateUIView
-    /// @brief Refresh only the action and accessibility metadata, leaving image layout untouched.
+    /// @brief Refresh only the action and accessibility metadata, leaving image layout untouched
     func updateUIView(_ button: UIButton, context: Context)
     {
         context.coordinator.onReview = onReview

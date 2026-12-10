@@ -901,7 +901,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that hosted Photo Gallery Scrolls Horizontally Without Editing Records
     /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
     ///             `previous?.makeKey`. Checks `XCTAssertTrue(scrollViews(in: controller.view).contains {
-    ///             $0.contentSize.width > $0.bounds.width })`.
+    ///             $0.contentSize.width > $0.bounds.width })`
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -1727,7 +1727,7 @@ extension PlenactBoardDocumentTests
 
         let snapshot = card                                                     /* Persisted snapshot under verification */
         var list     = KanbanList(id: 1, title: "Local", cards: [card])
-        // List creation captures inherited defaults; archive must preserve that owned value.
+        // List creation captures inherited defaults; archive must preserve that owned value
         let ownedSnapshot = try XCTUnwrap(list.cards.first)
 
         list.archiveCard(id: card.id)
@@ -1994,15 +1994,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover cover-image selection from the current converted Card snapshot.
+///     Cover cover-image selection from the current converted Card snapshot
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testConvertedDividerEditorCoverUsesCurrentPictureSnapshot
     /// @brief      Verify a converted divider's cover editor uses its current Picture
-    ///             representation.
+    ///             representation
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testConvertedDividerEditorCoverUsesCurrentPictureSnapshot() throws
     {
@@ -2013,7 +2013,7 @@ extension PlenactBoardDocumentTests
         divider.attachments = [photo]
         var picture = divider
         picture.displayFormat = .picture
-        // Recreate an editor from the converted record, retaining its divider legacy markers.
+        // Recreate an editor from the converted record, retaining its divider legacy markers
         let editor = CardDetailView(card: picture, onTitleToggle: { _ in })
         var current = editor.workingCardSnapshot
         XCTAssertTrue(divider.isSectionDivider)
@@ -2036,11 +2036,11 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Verify independent header/cover placement and lossless native persistence.
+///     Verify independent header/cover placement and lossless native persistence
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testHeaderPhotoPlacementAndNativeRoundTrip
-    /// @brief Preserve independent photo roles and crop while removing placements non-destructively.
+    /// @brief Preserve independent photo roles and crop while removing placements non-destructively
     @MainActor
     func testHeaderPhotoPlacementAndNativeRoundTrip() throws
     {
@@ -2063,7 +2063,7 @@ extension PlenactBoardDocumentTests
         let converter = MigrationContentValues(journal: MigrationIdentityJournal(),
                                               timeZoneID: "America/Chicago", mediaDigests: [:])
         XCTAssertThrowsError(try converter.appearance(native["appearance"], kind: "item_appearance"))
-        // The old portable model must refuse new placement metadata rather than drop it.
+        // The old portable model must refuse new placement metadata rather than drop it
         try card.setHeaderPhoto(nil)
         XCTAssertNil(card.headerAttachment)
         XCTAssertEqual(card.coverAttachment, second)
@@ -2080,7 +2080,7 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn PlenactBoardDocumentTests.testHeaderPhotoRejectsInvalidSelectionsAtomically
-    /// @brief Reject missing/nonphoto attachments, invalid crops, and dividers without mutation.
+    /// @brief Reject missing/nonphoto attachments, invalid crops, and dividers without mutation
     func testHeaderPhotoRejectsInvalidSelectionsAtomically() throws
     {
         let photo = KanbanAttachment(fileName: "header.jpg", mediaKind: .photo)
@@ -2107,11 +2107,11 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Exercise actual Card and Note headers with bundled artwork on an isolated test window.
+///     Exercise actual Card and Note headers with bundled artwork on an isolated test window
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testHostedHeaderPhotosPreserveCardAndNoteContent
-    /// @brief Render both editors with independently selected header and cover originals.
+    /// @brief Render both editors with independently selected header and cover originals
     @MainActor
     func testHostedHeaderPhotosPreserveCardAndNoteContent() async throws
     {
@@ -2159,11 +2159,11 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Keep explicitly chosen cover photos visible in compact Week and Board rows.
+///     Keep explicitly chosen cover photos visible in compact Week and Board rows
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testCompactRowsShowSelectedCoversAndRespectVisibility
-    /// @brief Cover placement adds a short preview even when card detail is compact.
+    /// @brief Cover placement adds a short preview even when card detail is compact
     @MainActor
     func testCompactRowsShowSelectedCoversAndRespectVisibility() throws
     {
@@ -2190,7 +2190,7 @@ extension PlenactBoardDocumentTests
         }
         let covered = height(card, visible: true)
         let hidden = height(card, visible: false)
-        // The uncovered row already reserves a 64-point minimum, absorbing some added height.
+        // The uncovered row already reserves a 64-point minimum, absorbing some added height
         XCTAssertGreaterThan(covered - hidden, 60)
         try card.setCover(nil)
         XCTAssertEqual(height(card, visible: true), hidden, accuracy: 1)
@@ -2199,11 +2199,11 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Keep detail-cover visibility independent from retained photo roles and older layouts.
+///     Keep detail-cover visibility independent from retained photo roles and older layouts
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testCoverSectionVisibilityPreservesPhotoPlacements
-    /// @brief Persist the hidden section across reopening without losing header or cover metadata.
+    /// @brief Persist the hidden section across reopening without losing header or cover metadata
     func testCoverSectionVisibilityPreservesPhotoPlacements() throws
     {
         let legacy = Data(#"{"order":["media"],"hidden":[]}"#.utf8)
@@ -2227,11 +2227,11 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Verify automatic Notes cannot lose content or delete unrelated or previously saved records.
+///     Verify automatic Notes cannot lose content or delete unrelated or previously saved records
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testAutomaticNoteSessionCleansOnlyItsEmptyNewRecord
-    /// @brief Empty return deletes once, and a late callback cannot recreate the removed record.
+    /// @brief Empty return deletes once, and a late callback cannot recreate the removed record
     @MainActor
     func testAutomaticNoteSessionCleansOnlyItsEmptyNewRecord() throws
     {
@@ -2252,7 +2252,7 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn PlenactBoardDocumentTests.testAutomaticNoteRetainsContentMetadataAndFailedDrafts
-    /// @brief Writing, photos, dates and checked save failures prevent destructive empty cleanup.
+    /// @brief Writing, photos, dates and checked save failures prevent destructive empty cleanup
     @MainActor
     func testAutomaticNoteRetainsContentMetadataAndFailedDrafts() throws
     {
@@ -2290,7 +2290,7 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn PlenactBoardDocumentTests.testAutomaticNoteUsesRegularEditorWithoutExplicitAdd
-    /// @brief New Note creates once and renders the regular five-icon editor without submitting Add.
+    /// @brief New Note creates once and renders the regular five-icon editor without submitting Add
     @MainActor
     func testAutomaticNoteUsesRegularEditorWithoutExplicitAdd() async throws
     {
@@ -2347,11 +2347,11 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Cover creation defaults, saved empty Notes, moved identities and final media-save retries.
+///     Cover creation defaults, saved empty Notes, moved identities and final media-save retries
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testAutomaticNoteCleanupHandlesDefaultsMovesAndBookmarks
-    /// @brief Defaults do not retain blank Notes; explicit bookmarks do, and moves retain identity scope.
+    /// @brief Defaults do not retain blank Notes; explicit bookmarks do, and moves retain identity scope
     @MainActor
     func testAutomaticNoteCleanupHandlesDefaultsMovesAndBookmarks() throws
     {
@@ -2384,7 +2384,7 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn PlenactBoardDocumentTests.testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot
-    /// @brief A rejected photo save keeps the editor open until the full snapshot is accepted.
+    /// @brief A rejected photo save keeps the editor open until the full snapshot is accepted
     @MainActor
     func testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot() throws
     {
@@ -2412,14 +2412,14 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Exercise New Note through the same sheet/environment boundary used by the lower toolbar.
+///     Exercise New Note through the same sheet/environment boundary used by the lower toolbar
 private struct AutomaticNoteSheetProbe: View
 {
     let access: NewNoteCreationAccess
     @State private var presented = false
 
     /// @fcn AutomaticNoteSheetProbe.body
-    /// @brief Present the composer full screen with the creation capability outside the modal modifier.
+    /// @brief Present the composer full screen with the creation capability outside the modal modifier
     var body: some View
     {
         Color.clear
@@ -2435,11 +2435,11 @@ private struct AutomaticNoteSheetProbe: View
 }
 
 /// @section Purpose
-///     Prevent the lower-toolbar New Note sheet from silently reverting to the old Add/Cancel form.
+///     Prevent the lower-toolbar New Note sheet from silently reverting to the old Add/Cancel form
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testAutomaticNoteCreationReachesPresentedToolbarSheet
-    /// @brief An actual modal sheet receives the checked creation capability and opens one saved Note.
+    /// @brief An actual modal sheet receives the checked creation capability and opens one saved Note
     @MainActor
     func testAutomaticNoteCreationReachesPresentedToolbarSheet() async throws
     {
@@ -2489,11 +2489,11 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Exercise image actions inside real navigation rows without opening their containing Card.
+///     Exercise image actions inside real navigation rows without opening their containing Card
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testListCoverImageOpensFullScreenWithoutRowNavigation
-    /// @brief Activate the cover's own accessible button and inspect the actual modal presentation.
+    /// @brief Activate the cover's own accessible button and inspect the actual modal presentation
     @MainActor
     func testListCoverImageOpensFullScreenWithoutRowNavigation() async throws
     {
@@ -2567,11 +2567,11 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Verify header-image review is separate from title editing and opens the original full screen.
+///     Verify header-image review is separate from title editing and opens the original full screen
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testHeaderImageReviewOpensFullScreenWithoutEditing
-    /// @brief Activate real Card and Note header buttons and verify modal geometry and no edits.
+    /// @brief Activate real Card and Note header buttons and verify modal geometry and no edits
     @MainActor
     func testHeaderImageReviewOpensFullScreenWithoutEditing() async throws
     {

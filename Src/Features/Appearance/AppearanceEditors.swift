@@ -121,7 +121,7 @@ struct ItemAppearanceSheet: View
                         Text(
                             """
                             Changes how this item is displayed. Its writing, actions, dates, and \
-                            photos are retained.
+                            photos are retained
                             """
                         )
                         .font(.caption)
@@ -131,7 +131,7 @@ struct ItemAppearanceSheet: View
                             Text(
                                 """
                                 Picture uses the selected Card Cover. Save this format, then \
-                                choose a picture in Card Cover if needed.
+                                choose a picture in Card Cover if needed
                                 """
                             )
                             .font(.caption)
@@ -150,12 +150,12 @@ struct ItemAppearanceSheet: View
                          ?
                              """
                              Used as the initial setting for new Cards and Notes in this List. \
-                             Existing items keep their own choice.
+                             Existing items keep their own choice
                              """
                          :
                              """
                              Used as the initial setting for new checklists in this item. Existing \
-                             checklists keep their own choice.
+                             checklists keep their own choice
                              """
                          )
                         .font(.caption).foregroundStyle(.secondary)
@@ -173,7 +173,7 @@ struct ItemAppearanceSheet: View
                     Text(
                         """
                         Inherit uses the parent List or Board setting. This also becomes the \
-                        default for items inside a List.
+                        default for items inside a List
                         """
                     )
                         .font(.caption).foregroundStyle(.secondary)
@@ -200,7 +200,7 @@ struct ItemAppearanceSheet: View
                         Text(
                             """
                             Filled subtitles stay visible. Use Add subtitle from the card menu to \
-                            write one when the empty field is hidden.
+                            write one when the empty field is hidden
                             """
                         )
                         .font(.caption).foregroundStyle(.secondary)
@@ -226,12 +226,12 @@ struct ItemAppearanceSheet: View
                             ?
                                 """
                                 Unchanged follows the Board or existing layout. Individual items \
-                                can override this List.
+                                can override this List
                                 """
                             :
                                 """
                                 Unchanged follows the List, then Board. This changes the list \
-                                preview; opening the item still shows its full contents.
+                                preview; opening the item still shows its full contents
                                 """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -246,13 +246,13 @@ struct ItemAppearanceSheet: View
                         ?
                             """
                             Unchanged follows the Board. Individual Cards and Notes can override \
-                            this List. Colors affect previews only.
+                            this List. Colors affect previews only
                             """
                         :
                             """
                             Unchanged follows the List, then Board. Colors affect previews only; \
                             opened editors, dates, labels, and status indicators keep their own \
-                            styling.
+                            styling
                             """
                     )
                 }
@@ -293,7 +293,7 @@ struct ItemAppearanceSheet: View
                         Text(
                             """
                             Show this List's icon beside its title when opening the List or Day \
-                            view.
+                            view
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -340,7 +340,7 @@ struct ItemAppearanceSheet: View
                         Text(
                             """
                             Only the List surface fades. Cards, text and controls stay fully \
-                            visible. Save applies your choice; Cancel discards it.
+                            visible. Save applies your choice; Cancel discards it
                             """
                         )
                         .font(.caption).foregroundStyle(.secondary)
@@ -348,7 +348,7 @@ struct ItemAppearanceSheet: View
                             """
                             A subtle color behind the items in this Board’s list. Use Board \
                             default inherits the Board’s choice; Default keeps a neutral \
-                            background.
+                            background
                             """
                         )
                         .font(.caption)
@@ -373,7 +373,7 @@ struct ItemAppearanceSheet: View
                         Text(
                             """
                             A soft color behind this item's list and Gallery preview. Default \
-                            keeps the Card neutral; Use Board default follows its Board.
+                            keeps the Card neutral; Use Board default follows its Board
                             """
                         )
                         .font(.caption).foregroundStyle(.secondary)
@@ -394,7 +394,7 @@ struct ItemAppearanceSheet: View
                     .accessibilityIdentifier("appearance.background")
                     Text(
                         """
-                        A soft color across the full header and upper bar, independent of the icon.
+                        A soft color across the full header and upper bar, independent of the icon
                         """
                     )
                     .font(.caption)
@@ -410,7 +410,7 @@ struct ItemAppearanceSheet: View
                         Text(
                             """
                             Header and cover photo changes apply immediately and are \
-                            separate from saving or canceling the icon and background draft.
+                            separate from saving or canceling the icon and background draft
                             """
                         )
                         .font(.caption)
@@ -429,7 +429,7 @@ struct ItemAppearanceSheet: View
                         """
                         Icon and background are optional and independent. Titles, covers, photos, \
                         and other content stay unchanged. Save applies your choices; Cancel \
-                        discards them.
+                        discards them
                         """
                     )
                     .font(.caption)
@@ -613,7 +613,7 @@ struct BoardAppearanceSheet: View
                         Text(
                             """
                             Fades only the surface behind this List's cards. Cards and controls \
-                            stay fully visible. Save applies your choice; Cancel discards it.
+                            stay fully visible. Save applies your choice; Cancel discards it
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -652,7 +652,7 @@ struct BoardAppearanceSheet: View
                     Text(
                         """
                         Sets the default for this Board, its Lists, and their Cards and Notes. \
-                        Individual items can override it.
+                        Individual items can override it
                         """
                     )
                         .font(.caption).foregroundStyle(.secondary)
@@ -665,7 +665,7 @@ struct BoardAppearanceSheet: View
                         """
                         Unchanged keeps the existing layout. Compact emphasizes titles and small \
                         indicators; Detailed includes supporting content. Lists and individual \
-                        items can override this choice.
+                        items can override this choice
                         """
                     )
                     .font(.footnote).foregroundStyle(.secondary)
@@ -678,7 +678,7 @@ struct BoardAppearanceSheet: View
                                                         Unchanged keeps the app defaults. Lists \
                                                         and individual Cards and Notes can \
                                                         override each color independently. Colors \
-                                                        affect previews only.
+                                                        affect previews only
                                                         """
                 )
                 AddItemTextColorSection(
@@ -732,7 +732,7 @@ struct BoardAppearanceSheet: View
                     Text(
                         """
                         A soft tint for Card and Note rows on this Board. Pictures, Dividers, and \
-                        individual item banner colors are retained.
+                        individual item banner colors are retained
                         """
                     )
                     .font(.footnote)
@@ -747,12 +747,12 @@ struct BoardAppearanceSheet: View
                         ?
                             """
                             Save replaces color overrides in active and archived Lists. Icons and \
-                            content are retained.
+                            content are retained
                             """
                         :
                             """
                             New Lists and Lists using Board defaults inherit these colors. \
-                            Individually chosen List colors are retained.
+                            Individually chosen List colors are retained
                             """
                     )
                     .font(.footnote)
@@ -818,7 +818,7 @@ struct BoardAppearanceSheet: View
             }
             catch
             {
-                backgroundError = "This photo could not be opened. Please choose another image."
+                backgroundError = "This photo could not be opened. Please choose another image"
             }
         }
         .alert(
@@ -922,7 +922,7 @@ struct BoardAppearanceSheet: View
             Text(
                 """
                 A personal background for this Board or List. Photos stay on this device. Week and \
-                Day views keep their Plenact background.
+                Day views keep their Plenact background
                 """
             )
             .font(.footnote).foregroundStyle(.secondary)
@@ -982,7 +982,7 @@ struct BoardAppearanceSheet: View
             }
 
             backgroundError =
-                "The background could not be saved. Your current appearance has been kept."
+                "The background could not be saved. Your current appearance has been kept"
         }
     }
 }
@@ -1037,7 +1037,7 @@ struct AddItemTextColorSection: View
             Text(
                 """
                 Changes the Add Card or Add Note text and its + button in this view. Lists can \
-                override their Board's color.
+                override their Board's color
                 """
             )
             .font(.footnote).foregroundStyle(.secondary)
@@ -1212,7 +1212,7 @@ struct ListIconColorPicker: View
 
 
 /// @section Purpose
-///     Choose a single emoji for a card icon without changing the card until Appearance is saved.
+///     Choose a single emoji for a card icon without changing the card until Appearance is saved
 struct EmojiIconPicker: View
 {
     let onChoose: (String) throws -> Void
@@ -1226,8 +1226,8 @@ struct EmojiIconPicker: View
     ]
 
     /// @fcn EmojiIconPicker.choose
-    /// @brief Accept one emoji and close only after its icon has been prepared successfully.
-    /// @param[in] input Emoji selected from the grid or entered with the keyboard.
+    /// @brief Accept one emoji and close only after its icon has been prepared successfully
+    /// @param[in] input Emoji selected from the grid or entered with the keyboard
     private func choose(_ input: String)
     {
         guard let emoji = ItemEmojiReaction.validatedEmoji(input) else { return }
@@ -1236,7 +1236,7 @@ struct EmojiIconPicker: View
             try onChoose(emoji)
             dismiss()
         }
-        catch { message = "Could not prepare this emoji icon. Please try again." }
+        catch { message = "Could not prepare this emoji icon. Please try again" }
     }
 
     var body: some View
@@ -1268,7 +1268,7 @@ struct EmojiIconPicker: View
                         .disabled(ItemEmojiReaction.validatedEmoji(custom) == nil)
                 }
                 header: { Text("Another emoji") }
-                footer: { Text("Use your keyboard’s emoji button to choose any emoji you like.") }
+                footer: { Text("Use your keyboard’s emoji button to choose any emoji you like") }
                 if let message { Text(message).foregroundStyle(.red) }
             }
             .navigationTitle("Emoji icon")
@@ -1285,7 +1285,7 @@ struct EmojiIconPicker: View
 
 
 /// @section Purpose
-///     Share standard, custom-image, and emoji icon choices between Appearance and New Card.
+///     Share standard, custom-image, and emoji icon choices between Appearance and New Card
 struct ItemIconPicker: View
 {
     @Binding var selection: ItemAppearance
@@ -1299,9 +1299,9 @@ struct ItemIconPicker: View
 
 
     /// @fcn ItemIconPicker.init
-    /// @brief Bind only the icon choices to the owner's existing appearance draft.
-    /// @param[in] selection Appearance retaining icon and unrelated visual preferences.
-    /// @param[in] title Section heading for the containing form.
+    /// @brief Bind only the icon choices to the owner's existing appearance draft
+    /// @param[in] selection Appearance retaining icon and unrelated visual preferences
+    /// @param[in] title Section heading for the containing form
     init(selection: Binding<ItemAppearance>, title: String = "Leading icon")
     {
         _selection = selection

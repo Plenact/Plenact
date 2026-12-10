@@ -13,11 +13,11 @@ import SwiftUI
 
 
 /// @section Purpose
-///     Retains only identities and completion state for newest-first Focus Undo.
+///     Retains only identities and completion state for newest-first Focus Undo
 struct FocusCompletionUndoHistory
 {
     /// @section Purpose
-    ///     Retain only the identity and presentation needed to undo a Focus completion.
+    ///     Retain only the identity and presentation needed to undo a Focus completion
     struct Entry
     {
         let token = UUID()
@@ -315,11 +315,11 @@ struct TodayHomeView: View
 
     /// @fcn        TodayHomeView.restoreFocusDeletion
     /// @brief      Merge a Focus deletion with current Lists and bookmarks before requesting
-    ///             checked restoration.
+    ///             checked restoration
     ///
-    /// @param[in] deletion Retained deletion snapshot and its restoration metadata.
+    /// @param[in] deletion Retained deletion snapshot and its restoration metadata
     ///
-    /// @return     (Bool) True only when the owner callback accepts the restoration.
+    /// @return     (Bool) True only when the owner callback accepts the restoration
     private func restoreFocusDeletion(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
         guard let restore = onRestoreDeletedCard,
@@ -634,8 +634,7 @@ struct TodayHomeView: View
                 Spacer(minLength: 0)
                 Text("Browse this week")
                 .font(.system(size: browseTextSize))
-                Image(systemName: "rectangle.3.group")
-                .font(.system(size: browseIconSize))
+                browseWeekIcon
                 Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
@@ -649,6 +648,33 @@ struct TodayHomeView: View
 
         .buttonStyle(.plain)
         .padding(.horizontal, 4)
+    }
+
+
+    /// @fcn TodayHomeView.browseWeekIcon
+    /// @brief Fill the three familiar Week rectangles with the perspective artwork's warm palette
+    /// @return A decorative icon that scales with the existing Browse this week control
+    private var browseWeekIcon: some View
+    {
+        Canvas { context, size in
+            let tiles: [(CGRect, Color)] = [
+                (CGRect(x: 0, y: 0, width: 0.49, height: 0.48),
+                 Color(red: 0.83, green: 0.65, blue: 0.35)),
+                (CGRect(x: 0.08, y: 0.58, width: 0.40, height: 0.40),
+                 Color(red: 0.35, green: 0.55, blue: 0.52)),
+                (CGRect(x: 0.61, y: 0.08, width: 0.39, height: 0.84),
+                 Color(red: 0.58, green: 0.67, blue: 0.52))
+            ]
+            for (tile, color) in tiles
+            {
+                let rect = CGRect(x: tile.minX * size.width, y: tile.minY * size.height,
+                    width: tile.width * size.width, height: tile.height * size.height)
+                context.fill(Path(roundedRect: rect, cornerRadius: size.height * 0.08),
+                    with: .color(color))
+            }
+        }
+        .frame(width: browseIconSize * 1.22, height: browseIconSize)
+        .accessibilityHidden(true)
     }
 
 
@@ -863,7 +889,7 @@ struct TodayHomeView: View
             workspaceSelection: $todaySpace, centerContent: AnyView(centerContent))
     }
 
-    /// @brief Preserve the existing capture, Focus, shortcuts, and lower perspective screen.
+    /// @brief Preserve the existing capture, Focus, shortcuts, and lower perspective screen
     private var centerContent: some View         /* Today planning workspace               */
     {                           /* Today screen and list-selection sheets */
         NavigationStack
@@ -1120,7 +1146,7 @@ struct TodayHomeView: View
                                 showsPerspectivePlan = true
                             })
                     }
-                    // Keep reflection distinct without a long blank break after browsing the Week.
+                    // Keep reflection distinct without a long blank break after browsing the Week
                     .modifier(TodayPerspectiveFocusTracking(isInFocus: $perspectiveInFocus))
                     .padding(.top, UIDevice.current.userInterfaceIdiom == .phone ? 56 : 16)
                     .onGeometryChange(for: CGFloat.self)
@@ -1750,9 +1776,9 @@ struct TodayHomeView: View
                 .accessibilityHint(
                     selectedTodayList.map
                     {
-                                                "Adds to \($0.title)."
+                                                "Adds to \($0.title)"
                     }
-                    ?? "Choose today's list before adding a card."
+                    ?? "Choose today's list before adding a card"
                 )
                 .offset(x: -31)
 
@@ -1824,7 +1850,7 @@ struct TodayHomeView: View
 }
 
 
-/// One Focus check-off notice keeps Undo and the matching optional reflection together.
+/// One Focus check-off notice keeps Undo and the matching optional reflection together
 struct FocusCompletionNotice: View
 {
     let presentationTitle: String
@@ -1833,7 +1859,7 @@ struct FocusCompletionNotice: View
     let onReflection: (() -> Void)?
     let onDismiss: () -> Void
 
-    /// @brief Present both actions within a single surface, without resizing or reordering the list.
+    /// @brief Present both actions within a single surface, without resizing or reordering the list
     var body: some View
     {
         VStack(alignment: .leading, spacing: 4)
@@ -1887,7 +1913,7 @@ struct FocusCompletionNotice: View
 
 extension TodayHomeView
 {
-    /// Wait for the combined notice and the reflection editor's actual dismissal completion.
+    /// Wait for the combined notice and the reflection editor's actual dismissal completion
     private var readyFocusCelebrationID: UUID?
     {
         guard focusCompletionUndo.entries.isEmpty, focusReflectionEditor == nil,
@@ -1895,7 +1921,7 @@ extension TodayHomeView
         return pendingFocusCelebration?.id
     }
 
-    /// @brief Present praise after feedback has cleared; Undo or changed plans cancel it safely.
+    /// @brief Present praise after feedback has cleared; Undo or changed plans cancel it safely
     private func presentQueuedFocusCelebration() async
     {
         guard let pending = pendingFocusCelebration, readyFocusCelebrationID == pending.id else { return }
@@ -1912,6 +1938,6 @@ extension TodayHomeView
         withAnimation(.easeOut(duration: 0.3)) { focusCelebrationToken = UUID() }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         UIAccessibility.post(notification: .announcement,
-            argument: "Today's Focus is complete. You made room for what mattered.")
+            argument: "Today's Focus is complete. You made room for what mattered")
     }
 }

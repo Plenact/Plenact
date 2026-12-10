@@ -40,10 +40,10 @@ final class LegacyWorkspaceExportTests: XCTestCase
 
     /// @fcn        testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials
     /// @brief      Verify the export includes reviewed history and settings while excluding
-    ///             credential preferences.
+    ///             credential preferences
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials() throws
     {
         try fixture { defaults, domain, root in
@@ -65,10 +65,10 @@ final class LegacyWorkspaceExportTests: XCTestCase
 
     /// @fcn        LegacyWorkspaceExportTests.testUserDataArchiveCreatesZIPAndReportsFailure
     /// @brief      Verify ZIP creation and failure reporting without removing the original backup
-    ///             directory.
+    ///             directory
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testUserDataArchiveCreatesZIPAndReportsFailure() throws
     {
         try fixture { defaults, domain, root in
@@ -271,11 +271,11 @@ final class LegacyWorkspaceExportTests: XCTestCase
 }
 
 /// @section Purpose
-///     Keep new header placement metadata and attached originals in the native backup.
+///     Keep new header placement metadata and attached originals in the native backup
 extension LegacyWorkspaceExportTests
 {
     /// @fcn LegacyWorkspaceExportTests.testHeaderPhotoNativeBackupPreservesOriginalBytes
-    /// @brief Native export retains the complete board bytes containing independent header crops.
+    /// @brief Native export retains the complete board bytes containing independent header crops
     func testHeaderPhotoNativeBackupPreservesOriginalBytes() throws
     {
         try fixture { defaults, domain, root in

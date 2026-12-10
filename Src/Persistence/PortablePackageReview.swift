@@ -45,19 +45,19 @@ enum PortablePackageReview
                 return
                     """
                     Choose the saved portable test folder, or its PortableTestPackage subfolder. \
-                    Its format must be supported.
+                    Its format must be supported
                     """
             case .integrity:
                 return
                     """
                     The package files do not match their integrity information. No data was \
-                    imported.
+                    imported
                     """
             case .relationships:
                 return
                     """
                     Some portable record identities or references need review. No data was \
-                    imported.
+                    imported
                     """
             }
         }

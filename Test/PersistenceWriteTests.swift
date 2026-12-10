@@ -1,7 +1,7 @@
 // -------------------------------------------------------------------------------------------------
 // @file       PersistenceWriteTests.swift
 // @brief      Verified preference writes and planning-store rollback regression coverage
-// @details    Uses isolated preference suites and injected write failures; never reads user data.
+// @details    Uses isolated preference suites and injected write failures; never reads user data
 // -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import Foundation
@@ -9,7 +9,7 @@ import XCTest
 
 
 /// @section Purpose
-///     Inject synchronization and readback failures without replacing normal preference storage.
+///     Inject synchronization and readback failures without replacing normal preference storage
 @MainActor
 private final class VerifiedWriteTestDefaults: UserDefaults
 {
@@ -17,17 +17,17 @@ private final class VerifiedWriteTestDefaults: UserDefaults
     var corruptsNextDataWrite = false
 
     /// @fcn VerifiedWriteTestDefaults.synchronize
-    /// @brief Reject synchronization only while a fixture requests it.
-    /// @return True when synchronization is enabled and the underlying store accepts it.
+    /// @brief Reject synchronization only while a fixture requests it
+    /// @return True when synchronization is enabled and the underlying store accepts it
     override func synchronize() -> Bool
     {
         acceptsSynchronization && super.synchronize()
     }
 
     /// @fcn VerifiedWriteTestDefaults.set
-    /// @brief Corrupt one candidate Data write while allowing rollback to use the real store.
-    /// @param[in] value Candidate property-list value.
-    /// @param[in] defaultName Preference key under test.
+    /// @brief Corrupt one candidate Data write while allowing rollback to use the real store
+    /// @param[in] value Candidate property-list value
+    /// @param[in] defaultName Preference key under test
     override func set(_ value: Any?, forKey defaultName: String)
     {
         if corruptsNextDataWrite, value is Data
@@ -44,12 +44,12 @@ private final class VerifiedWriteTestDefaults: UserDefaults
 
 
 /// @section Purpose
-///     Verify rollback and each planning store's unchanged failure contract.
+///     Verify rollback and each planning store's unchanged failure contract
 extension PlenactBoardDocumentTests
 {
     /// @fcn testVerifiedPreferenceWriteRestoresExactPreviousValue
-    /// @brief A failed synchronization restores arbitrary prior values and removes new keys.
-    /// @throws Isolated preference-suite creation fails.
+    /// @brief A failed synchronization restores arbitrary prior values and removes new keys
+    /// @throws Isolated preference-suite creation fails
     @MainActor
     func testVerifiedPreferenceWriteRestoresExactPreviousValue() throws
     {
@@ -69,8 +69,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn testVerifiedPreferenceWriteRejectsMismatchedReadbackAndAllowsRetry
-    /// @brief A changed readback cannot report success, and a later valid write succeeds.
-    /// @throws Isolated preference-suite creation fails.
+    /// @brief A changed readback cannot report success, and a later valid write succeeds
+    /// @throws Isolated preference-suite creation fails
     @MainActor
     func testVerifiedPreferenceWriteRejectsMismatchedReadbackAndAllowsRetry() throws
     {
@@ -92,8 +92,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn testPlanningStoresRetainWriteErrorsAndOriginalDocuments
-    /// @brief All three stores restore failed initial/updated writes and keep their public error.
-    /// @throws Fixture construction or accepted baseline persistence fails.
+    /// @brief All three stores restore failed initial/updated writes and keep their public error
+    /// @throws Fixture construction or accepted baseline persistence fails
     @MainActor
     func testPlanningStoresRetainWriteErrorsAndOriginalDocuments() throws
     {
@@ -110,9 +110,9 @@ extension PlenactBoardDocumentTests
                                             end: end, calendar: calendar)
 
         /// @fcn rejected
-        /// @brief Require the unchanged write error and byte-for-byte preservation of the key.
-        /// @param[in] key Store key being saved.
-        /// @param[in] save Store-specific checked operation.
+        /// @brief Require the unchanged write error and byte-for-byte preservation of the key
+        /// @param[in] key Store key being saved
+        /// @param[in] save Store-specific checked operation
         func rejected(_ key: String, _ save: () throws -> Void)
         {
             let before = defaults.data(forKey: key)

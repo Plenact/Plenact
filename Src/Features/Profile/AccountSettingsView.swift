@@ -341,7 +341,7 @@ struct AccountSettingsView: View
     }
 
 
-    /// Optional local-only fields shared by initial setup and later Account editing.
+    /// Optional local-only fields shared by initial setup and later Account editing
     private var optionalProfileFields: some View
     {
         Group
@@ -400,7 +400,7 @@ struct AccountSettingsView: View
                                 Text(
                                     """
                                     Your profile is stored on this device; no online account is \
-                                    created.
+                                    created
                                     """
                                 )
                                     .font(.footnote).foregroundStyle(.secondary)
@@ -459,7 +459,7 @@ struct AccountSettingsView: View
                             }
 
                             .accessibilityLabel("Choose profile icon")
-                            .accessibilityHint("Choose an icon or use your initials.")
+                            .accessibilityHint("Choose an icon or use your initials")
 
                             TextField("Display name", text: $displayName).textInputAutocapitalization(.sentences)
                             .textContentType(.name)
@@ -518,7 +518,7 @@ struct AccountSettingsView: View
                                 Text(
                                     """
                                     Removing this profile keeps all Board cards, labels, and \
-                                    attachments.
+                                    attachments
                                     """
                                 )
                             }
@@ -580,7 +580,7 @@ struct AccountSettingsView: View
                                 keep their dates. Due date visibility is a default for new cards \
                                 and can be changed on each card. Cards without a due date show no \
                                 date. The default Today list is used only when no list has been \
-                                chosen for that date.
+                                chosen for that date
                                 """
                             )
                         }
@@ -640,7 +640,7 @@ struct AccountSettingsView: View
                                 """
                                 Navigation labels appear beneath the Today, Week, New, Calendar, \
                                 and Saved icons. Plenact also follows system Dynamic Type, \
-                                VoiceOver, contrast, and Reduce Motion settings.
+                                VoiceOver, contrast, and Reduce Motion settings
                                 """
                             )
                         }
@@ -660,7 +660,7 @@ struct AccountSettingsView: View
                             Text(
                                 """
                                 Profile settings are separate from your Board, labels, and \
-                                attachments.
+                                attachments
                                 """
                             )
                             .font(.footnote)
@@ -736,7 +736,7 @@ struct AccountSettingsView: View
             }
             message:
             {
-                Text("Your Board, labels, and attachments will remain on this device.")
+                Text("Your Board, labels, and attachments will remain on this device")
             }
         }
 
@@ -803,7 +803,7 @@ struct NewCardColorDefaultsSection: View
                 """
                 Give each new Card a saved color from a soft palette. The switches work \
                 independently. Existing items, Notes, and section dividers keep their colors. \
-                Change or reset an individual Card's colors in Appearance.
+                Change or reset an individual Card's colors in Appearance
                 """
             )
         }
@@ -887,7 +887,7 @@ struct TodayFocusSettingsSection: View
                 Focus order uses start dates, then due dates when no start is set. The row count \
                 controls how many items fit in the preview at once, not how many match. Scroll \
                 inside Focus to reach every additional match. Section headings do not count as \
-                items; progress always counts the whole day.
+                items; progress always counts the whole day
                 """
             )
         }

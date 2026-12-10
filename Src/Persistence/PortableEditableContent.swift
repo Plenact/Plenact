@@ -34,18 +34,18 @@ struct PortableEditableContent
             switch self
             {
             case .invalid:
-                return "Some portable record identities or values are inconsistent."
+                return "Some portable record identities or values are inconsistent"
             case .unsupported:
                 return
                     """
                     This package includes a feature the current editable importer cannot safely \
-                    preserve.
+                    preserve
                     """
             case .dateContextRequired:
                 return
                     """
                     The original date/time context cannot be safely applied. For this test, the \
-                    Simulator timezone must match the package’s original timezone.
+                    Simulator timezone must match the package’s original timezone
                     """
             }
         }

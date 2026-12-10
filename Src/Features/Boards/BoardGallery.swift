@@ -163,7 +163,7 @@ struct BoardGalleryView: View
 
                 if lists.isEmpty
                 {
-                    Text("Add a list to start your gallery.").foregroundStyle(.white.opacity(0.8))
+                    Text("Add a list to start your gallery").foregroundStyle(.white.opacity(0.8))
                 }
             } .padding(16).padding(.bottom, 16)
             .background(BoardViewportScrollProbe(memory: viewportMemory, key: "gallery"))

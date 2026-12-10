@@ -1433,12 +1433,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Verify repeated Today-tab requests move an existing native scroll view back to its beginning.
+///     Verify repeated Today-tab requests move an existing native scroll view back to its beginning
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testTodayTabRequestScrollsExistingContentToTop
-    /// @brief Exercise actual scroll movement for repeated requests with and without reduced motion.
-    /// @throws Synthetic hosting or scroll-view discovery fails.
+    /// @brief Exercise actual scroll movement for repeated requests with and without reduced motion
+    /// @throws Synthetic hosting or scroll-view discovery fails
     @MainActor
     func testTodayTabRequestScrollsExistingContentToTop() async throws
     {
@@ -1454,7 +1454,7 @@ extension PlenactBoardDocumentTests
         }
 
         /// @fcn testTodayTabRequestScrollsExistingContentToTop.content
-        /// @brief Build stable scroll content while changing only its toolbar request value.
+        /// @brief Build stable scroll content while changing only its toolbar request value
         func content(_ request: Int, reduced: Bool) -> AnyView
         {
             AnyView(ScrollView {
@@ -1468,7 +1468,7 @@ extension PlenactBoardDocumentTests
         }
 
         /// @fcn testTodayTabRequestScrollsExistingContentToTop.scrollView
-        /// @brief Find the native scrolling surface rendered by the synthetic Today content.
+        /// @brief Find the native scrolling surface rendered by the synthetic Today content
         func scrollView(_ view: UIView) -> UIScrollView?
         {
             if let scroll = view as? UIScrollView { return scroll }
@@ -1498,12 +1498,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Restrict Focus celebrations to actual final check-offs, once per local day.
+///     Restrict Focus celebrations to actual final check-offs, once per local day
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testFocusCelebrationRequiresFinalAcceptedCompletion
-    /// @brief Ignore partial, failed, empty, historical, and repeated completion attempts.
-    /// @throws Isolated preference suite or local-day fixture creation fails.
+    /// @brief Ignore partial, failed, empty, historical, and repeated completion attempts
+    /// @throws Isolated preference suite or local-day fixture creation fails
     func testFocusCelebrationRequiresFinalAcceptedCompletion() throws
     {
         let suite = "Plenact.Focus.Celebration." + UUID().uuidString
@@ -1545,8 +1545,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn PlenactBoardDocumentTests.testFocusCelebrationPresentationRenders
-    /// @brief Capture the encouragement card without creating or completing any user content.
-    /// @throws Synthetic hosting scene setup fails.
+    /// @brief Capture the encouragement card without creating or completing any user content
+    /// @throws Synthetic hosting scene setup fails
     @MainActor
     func testFocusCelebrationPresentationRenders() async throws
     {
@@ -1578,12 +1578,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Keep emoji icons compatible with existing saved appearance and image rendering.
+///     Keep emoji icons compatible with existing saved appearance and image rendering
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testEmojiIconsRenderAndRoundTripAppearance
-    /// @brief Preserve single and joined emoji in bounded transparent PNG icons without new schemas.
-    /// @throws Emoji rendering or appearance encoding fails.
+    /// @brief Preserve single and joined emoji in bounded transparent PNG icons without new schemas
+    /// @throws Emoji rendering or appearance encoding fails
     @MainActor
     func testEmojiIconsRenderAndRoundTripAppearance() throws
     {
@@ -1608,8 +1608,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn PlenactBoardDocumentTests.testEmojiIconSelectorRendersWithoutSelecting
-    /// @brief Capture the emoji chooser while ensuring viewing it does not commit an icon.
-    /// @throws Synthetic hosting scene setup fails.
+    /// @brief Capture the emoji chooser while ensuring viewing it does not commit an icon
+    /// @throws Synthetic hosting scene setup fails
     @MainActor
     func testEmojiIconSelectorRendersWithoutSelecting() async throws
     {
@@ -1643,7 +1643,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Praise waits for the notice and editor without consuming the daily claim prematurely.
+    /// Praise waits for the notice and editor without consuming the daily claim prematurely
     func testDeferredFocusCelebrationWaitsForFeedbackDismissal() throws
     {
         let domain = "Plenact.DeferredCelebration." + UUID().uuidString
@@ -1666,7 +1666,7 @@ extension PlenactBoardDocumentTests
                                      editorIsPresented: false, now: date, defaults: defaults))
     }
 
-    /// Undo, changing Lists, added unfinished work, and day rollover prevent stale praise.
+    /// Undo, changing Lists, added unfinished work, and day rollover prevent stale praise
     func testDeferredFocusCelebrationRevalidatesLiveCompletion() throws
     {
         let domain = "Plenact.DeferredCelebration." + UUID().uuidString
@@ -1697,7 +1697,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// @brief Verify first entry, the five-minute boundary, repeat visits, and Reduce Motion.
+    /// @brief Verify first entry, the five-minute boundary, repeat visits, and Reduce Motion
     func testPerspectiveEntranceRespectsVisitCooldownAndReduceMotion()
     {
         XCTAssertTrue(TodayPerspectiveEntrance.shouldAnimate(
@@ -1706,7 +1706,7 @@ extension PlenactBoardDocumentTests
             lastVisit: 1000, now: 1299, reduceMotion: false))
         XCTAssertTrue(TodayPerspectiveEntrance.shouldAnimate(
             lastVisit: 1000, now: 1300, reduceMotion: false))
-        // A return at 1299 restarts the cooldown rather than retaining the first visit's time.
+        // A return at 1299 restarts the cooldown rather than retaining the first visit's time
         XCTAssertFalse(TodayPerspectiveEntrance.shouldAnimate(
             lastVisit: 1299, now: 1301, reduceMotion: false))
         XCTAssertFalse(TodayPerspectiveEntrance.shouldAnimate(
@@ -1720,7 +1720,7 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Observe real viewport geometry and retreat state with a short, inset lower section.
+///     Observe real viewport geometry and retreat state with a short, inset lower section
 private final class PerspectiveRetreatProbeModel: ObservableObject
 {
     @Published var isLower = false
@@ -1728,7 +1728,7 @@ private final class PerspectiveRetreatProbeModel: ObservableObject
 }
 
 /// @section Purpose
-///     Reproduce a lower section whose scroll destination is clamped before its heading reaches top.
+///     Reproduce a lower section whose scroll destination is clamped before its heading reaches top
 private struct PerspectiveRetreatProbe: View
 {
     @ObservedObject var model: PerspectiveRetreatProbeModel
@@ -1754,7 +1754,7 @@ private struct PerspectiveRetreatProbe: View
 
 extension PlenactBoardDocumentTests
 {
-    /// @brief Verify a clamped lower destination hides browsing and returning to top restores it.
+    /// @brief Verify a clamped lower destination hides browsing and returning to top restores it
     @MainActor
     func testBrowseRetreatUsesVisibleSectionWithScrollInsets() async throws
     {
@@ -1775,7 +1775,7 @@ extension PlenactBoardDocumentTests
             previous?.makeKeyAndVisible()
         }
         try await Task.sleep(for: .milliseconds(300))
-        /// @brief Find the hosted native scroll view for exercising real content geometry.
+        /// @brief Find the hosted native scroll view for exercising real content geometry
         func scrollView(in view: UIView) -> UIScrollView?
         {
             (view as? UIScrollView) ?? view.subviews.compactMap { scrollView(in: $0) }.first
@@ -1797,14 +1797,14 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Drive a hosted three-space session without remounting the shared planning editor.
+///     Drive a hosted three-space session without remounting the shared planning editor
 private final class TodaySpacesProbeModel: ObservableObject
 {
     @Published var selection: TodaySpace = .today
 }
 
 /// @section Purpose
-///     Render the production workspace using isolated planning storage.
+///     Render the production workspace using isolated planning storage
 private struct TodaySpacesProbe: View
 {
     @ObservedObject var model: TodaySpacesProbeModel
@@ -1820,7 +1820,7 @@ private struct TodaySpacesProbe: View
 
 extension PlenactBoardDocumentTests
 {
-    /// @brief Route by starting side for both inward and outward swipes, preserving other gestures.
+    /// @brief Route by starting side for both inward and outward swipes, preserving other gestures
     func testTodaySpacesRestrictHorizontalNavigationToDeliberateEdgeSwipes()
     {
         func target(_ page: TodaySpace, _ start: CGFloat, _ dx: CGFloat,
@@ -1849,7 +1849,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(target(.today, 100, -100, keyboard: true))
     }
 
-    /// @brief Page browsing retains the saved plan without automatically writing or duplicating it.
+    /// @brief Page browsing retains the saved plan without automatically writing or duplicating it
     @MainActor
     func testTodaySpacesRenderWithoutChangingSavedPlan() async throws
     {
@@ -1896,7 +1896,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// @brief Verify actual native registration, state refresh, and cleanup in a hosted window.
+    /// @brief Verify actual native registration, state refresh, and cleanup in a hosted window
     @MainActor
     func testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace() async throws
     {
@@ -1906,7 +1906,7 @@ extension PlenactBoardDocumentTests
         let window = UIWindow(windowScene: scene)
         var selection: TodaySpace = .today
         let binding = Binding(get: { selection }, set: { selection = $0 })
-        /// @brief Exercise production mounting with live activity and keyboard inputs.
+        /// @brief Exercise production mounting with live activity and keyboard inputs
         func probe(active: Bool, keyboard: Bool) -> AnyView
         {
             AnyView(TodaySpaceSwipeBridge(
@@ -1923,7 +1923,7 @@ extension PlenactBoardDocumentTests
             previous?.makeKeyAndVisible()
         }
         try await Task.sleep(for: .milliseconds(200))
-        /// @brief Find only this feature's native observers, leaving system recognizers alone.
+        /// @brief Find only this feature's native observers, leaving system recognizers alone
         func observers() -> [UIPanGestureRecognizer]
         {
             (window.gestureRecognizers ?? []).compactMap
@@ -1965,14 +1965,14 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Supply measured pan deltas to the native delegate without inventing UIKit touch events.
+///     Supply measured pan deltas to the native delegate without inventing UIKit touch events
 private final class TodayNativeSwipeTestPan: UIPanGestureRecognizer
 {
     var point: CGPoint = .zero
 
-    /// @brief Reproduce a recognizer whose translation has reset despite a valid touch location.
+    /// @brief Reproduce a recognizer whose translation has reset despite a valid touch location
     override func translation(in view: UIView?) -> CGPoint { .zero }
 
-    /// @brief Retain the touch location independently of the reset translation.
+    /// @brief Retain the touch location independently of the reset translation
     override func location(in view: UIView?) -> CGPoint { point }
 }

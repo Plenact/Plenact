@@ -1512,7 +1512,7 @@ struct ContentView: View
             }
             .task(id: lastReportedVisibleListID)
             {
-                // Programmatic jumps may not enter native dragging/deceleration.
+                // Programmatic jumps may not enter native dragging/deceleration
                 do { try await Task.sleep(for: .milliseconds(200)) }
                 catch { return }
                 guard !Task.isCancelled else { return }
@@ -1866,7 +1866,7 @@ struct ContentView: View
                         DatabaseActivity.shared.report(
                             """
                             Could not open this Calendar card because it is no longer in the \
-                            active list. Its retained content has not been changed.
+                            active list. Its retained content has not been changed
                             """
                         )
                         return

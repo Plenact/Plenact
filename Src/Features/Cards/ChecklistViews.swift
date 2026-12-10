@@ -802,7 +802,7 @@ struct ChecklistBlock: View
         }
         message:
         {
-            Text("Delete “\(checklist.title)” and all of its items? This cannot be undone.")
+            Text("Delete “\(checklist.title)” and all of its items? This cannot be undone")
         }
         .sheet(item: $typeDraft)
         {
@@ -835,7 +835,7 @@ struct ChecklistBlock: View
         }
         message:
         {
-            Text("Enter a title and an optional subtitle for this checklist.")
+            Text("Enter a title and an optional subtitle for this checklist")
         }
     }
 }
@@ -1254,9 +1254,9 @@ struct ChecklistTextField: UIViewRepresentable
         }
 
 
-        /// @brief Change native focus after SwiftUI finishes its current view-graph transaction.
+        /// @brief Change native focus after SwiftUI finishes its current view-graph transaction
         /// @details Coalesces requests and rechecks the latest binding and mounted field so a stale
-        ///          request cannot reclaim focus after dismissal or navigation.
+        ///          request cannot reclaim focus after dismissal or navigation
         func updateFocus(for field: UITextField)
         {
             guard parent.focus != field.isFirstResponder, !focusUpdatePending else { return }

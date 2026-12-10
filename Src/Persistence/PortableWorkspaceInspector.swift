@@ -81,7 +81,7 @@ struct PortableWorkspaceInspector: View
         {
             Section
             {
-                Text("Installed portable test copy. Your main workspace is unchanged.")
+                Text("Installed portable test copy. Your main workspace is unchanged")
                 LabeledContent("Cards", value: String(package.cardCount))
                 LabeledContent("Lists", value: String(package.listCount))
                 LabeledContent("Verified original files", value: String(package.mediaCount))

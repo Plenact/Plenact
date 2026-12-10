@@ -238,7 +238,7 @@ struct TodayCalendarView: View
 
                         if selectedDayCards.isEmpty
                         {
-                            Text("No cards with a start or due date on this day.")
+                            Text("No cards with a start or due date on this day")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         }

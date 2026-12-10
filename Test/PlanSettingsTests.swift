@@ -67,7 +67,7 @@ final class PlanSettingsTests: XCTestCase
 
     /// @section Purpose
     ///     Share synthetic planning preferences, weekday selection, and save counts across test
-    ///     pages.
+    ///     pages
     private final class Draft: ObservableObject
     {
         @Published var preferences = LocalProfilePreferences()          /* Planning and display choices */
@@ -294,12 +294,12 @@ final class PlanSettingsTests: XCTestCase
 
 
 /// @section Purpose
-///     Verify first-run state is resumable, optional, and never a destructive data reset.
+///     Verify first-run state is resumable, optional, and never a destructive data reset
 extension PlanSettingsTests
 {
     /// @fcn PlanSettingsTests.testFirstRunEligibilityResumeAndCompletionPreserveWorkspace
-    /// @brief Distinguish a fresh install from existing data and retain explicitly unfinished setup.
-    /// @throws Synthetic suite creation or setup encoding fails.
+    /// @brief Distinguish a fresh install from existing data and retain explicitly unfinished setup
+    /// @throws Synthetic suite creation or setup encoding fails
     func testFirstRunEligibilityResumeAndCompletionPreserveWorkspace() throws
     {
         let suite = "Plenact.FirstRun.Tests." + UUID().uuidString
@@ -324,8 +324,8 @@ extension PlanSettingsTests
     }
 
     /// @fcn PlanSettingsTests.testFreshWeekIsNeutralAndJmrRequiresExplicitSelection
-    /// @brief Keep fresh Weeks empty while retaining Jmr and every other existing template.
-    /// @throws Synthetic defaults, routine validation, or template application fails.
+    /// @brief Keep fresh Weeks empty while retaining Jmr and every other existing template
+    /// @throws Synthetic defaults, routine validation, or template application fails
     func testFreshWeekIsNeutralAndJmrRequiresExplicitSelection() throws
     {
         let suite = "Plenact.FirstRun.Neutral." + UUID().uuidString
@@ -355,8 +355,8 @@ extension PlanSettingsTests
     }
 
     /// @fcn PlanSettingsTests.testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates
-    /// @brief Reject an unavailable selected routine while retaining progress and saved template bytes.
-    /// @throws Fixture suite or template encoding fails.
+    /// @brief Reject an unavailable selected routine while retaining progress and saved template bytes
+    /// @throws Fixture suite or template encoding fails
     func testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates() throws
     {
         let suite = "Plenact.FirstRun.Failure." + UUID().uuidString
@@ -376,8 +376,8 @@ extension PlanSettingsTests
     }
 
     /// @fcn PlanSettingsTests.testFirstRunScreensRenderWithoutWriting
-    /// @brief Render each setup stage on a phone using an isolated template library and no save actions.
-    /// @throws Scene, hosting, or fixture setup fails.
+    /// @brief Render each setup stage on a phone using an isolated template library and no save actions
+    /// @throws Scene, hosting, or fixture setup fails
     func testFirstRunScreensRenderWithoutWriting() async throws
     {
         let suite = "Plenact.FirstRun.Render." + UUID().uuidString
@@ -433,12 +433,12 @@ extension PlanSettingsTests
 
 
 /// @section Purpose
-///     Check personal routine drafts, isolated publication, and saved-template conflict protection.
+///     Check personal routine drafts, isolated publication, and saved-template conflict protection
 extension PlanSettingsTests
 {
     /// @fcn PlanSettingsTests.testGuidedRoutineDraftPublicationAndConflict
-    /// @brief Retain a draft, publish idempotently, and reject overwriting another template edit.
-    /// @throws Synthetic defaults, draft creation, or checked publication fails.
+    /// @brief Retain a draft, publish idempotently, and reject overwriting another template edit
+    /// @throws Synthetic defaults, draft creation, or checked publication fails
     func testGuidedRoutineDraftPublicationAndConflict() throws
     {
         let suite = "Plenact.Routine.Draft." + UUID().uuidString
@@ -482,8 +482,8 @@ extension PlanSettingsTests
     }
 
     /// @fcn PlanSettingsTests.testGuidedWeekAnchorsAndSavedOnlyDefault
-    /// @brief Map each weekday correctly and permit an explicitly saved Week as the future default.
-    /// @throws Synthetic defaults, capture, or checked template storage fails.
+    /// @brief Map each weekday correctly and permit an explicitly saved Week as the future default
+    /// @throws Synthetic defaults, capture, or checked template storage fails
     func testGuidedWeekAnchorsAndSavedOnlyDefault() throws
     {
         let suite = "Plenact.Routine.Week." + UUID().uuidString
@@ -514,8 +514,8 @@ extension PlanSettingsTests
             defaults: defaults).hasContent)
     }
     /// @fcn PlanSettingsTests.testGuidedRoutineScreensRenderWithoutPublishing
-    /// @brief Render the creator and its shared editor without writing templates or live plans.
-    /// @throws Hosting scene or empty routine capture fails.
+    /// @brief Render the creator and its shared editor without writing templates or live plans
+    /// @throws Hosting scene or empty routine capture fails
     func testGuidedRoutineScreensRenderWithoutPublishing() async throws
     {
         let suite = "Plenact.Routine.Render." + UUID().uuidString
@@ -583,12 +583,12 @@ extension PlanSettingsTests
 
 
 /// @section Purpose
-///     Keep Skip setup independent of template application and workspace reset operations.
+///     Keep Skip setup independent of template application and workspace reset operations
 extension PlanSettingsTests
 {
     /// @fcn PlanSettingsTests.testSkippingSetupPreservesPlansAndAbsentProfile
-    /// @brief Skip even a pending default choice without changing templates, plans, or user details.
-    /// @throws Synthetic preferences or setup encoding fails.
+    /// @brief Skip even a pending default choice without changing templates, plans, or user details
+    /// @throws Synthetic preferences or setup encoding fails
     func testSkippingSetupPreservesPlansAndAbsentProfile() throws
     {
         let suite = "Plenact.FirstRun.Skip." + UUID().uuidString

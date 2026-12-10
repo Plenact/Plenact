@@ -87,7 +87,7 @@ struct PlanningTemplateLibraryRows: View
         catch
         {
             library = nil;
-            message = "Templates couldn't be read. Your saved data has been retained. Please retry."
+            message = "Templates couldn't be read. Your saved data has been retained. Please retry"
         }
     }
 
@@ -125,7 +125,7 @@ struct PlanningTemplateLibraryRows: View
             message =
                 """
                 Templates couldn't be saved, or changed elsewhere. Close this draft and retry \
-                after reloading.
+                after reloading
                 """
             ;
 
@@ -148,7 +148,7 @@ struct PlanningTemplateLibraryRows: View
     {
         guard let access, let week = access.document.week(for: sourceDate) else
         {
-            message = "There is no saved plan for that date yet. Open and plan its week first.";
+            message = "There is no saved plan for that date yet. Open and plan its week first";
 
             return
         }
@@ -161,7 +161,7 @@ struct PlanningTemplateLibraryRows: View
         }
         catch
         {
-            message = "That day has no active list to save as a template."
+            message = "That day has no active list to save as a template"
         }
     }
 
@@ -213,7 +213,7 @@ struct PlanningTemplateLibraryRows: View
                         Text(
                             """
                             Applied once when a new week is created. Existing weeks keep their \
-                            plans. Editing a template affects future applications only.
+                            plans. Editing a template affects future applications only
                             """
                         )
                     }
@@ -339,7 +339,7 @@ struct PlanningTemplateLibraryRows: View
                                 Text(
                                     """
                                     Applied days and weeks remain. Deleting the default switches \
-                                    new weeks to Empty week.
+                                    new weeks to Empty week
                                     """
                                 )
                             }
@@ -388,7 +388,7 @@ struct PlanningTemplateLibraryRows: View
                             """
                             Includes active lists, Cards, Notes, checklists and media. New copies \
                             start unchecked, with dates shifted to their destination. Archives and \
-                            activity history are excluded.
+                            activity history are excluded
                             """
                         )
                     }
@@ -558,10 +558,10 @@ struct PlanningTemplateEditor: View
                         Text(
                             """
                             Add just one useful item to begin. Choose Add item under a day, then \
-                            tap it to edit.
+                            tap it to edit
                             """
                         )
-                        Text("Times, subtitles, locations, and checklists are optional.")
+                        Text("Times, subtitles, locations, and checklists are optional")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button("Look at examples", systemImage: "book") { showsExamples = true }
                     }
@@ -573,7 +573,7 @@ struct PlanningTemplateEditor: View
                     Text(
                         """
                         These are reusable items. Completion and activity history reset when \
-                        applied.
+                        applied
                         """
                     )
                     .font(.footnote).foregroundStyle(.secondary)
@@ -643,14 +643,14 @@ struct PlanningTemplateEditor: View
                 {
                     Text(
                         """
-                        Add at least one titled item and check its times. Your draft remains open.
+                        Add at least one titled item and check its times. Your draft remains open
                         """
                     )
                 }
                 else { Text(
                     """
                     Your draft is still open. Check the template name and retry, or close it and \
-                    reload Templates if another window made changes.
+                    reload Templates if another window made changes
                     """
                 ) }
             }
@@ -729,7 +729,7 @@ struct PlanningTemplateListEditor: View
                 Text(
                     """
                     The new item's identity could not be reserved. Your template draft is \
-                    unchanged. Please retry.
+                    unchanged. Please retry
                     """
                 )
             }
@@ -929,13 +929,13 @@ struct PlanningTemplateCardEditor: View
                 }
                 if isGuided, !CardScheduleRules.isValid(card)
                 {
-                    Text("Finish must be after Start when both include a time.")
+                    Text("Finish must be after Start when both include a time")
                         .font(.footnote).foregroundStyle(.red)
                 }
 
                 Text(isGuided
-                    ? "Times follow the day you choose when applying this routine."
-                    : "Dates shift from the template's original day to the day you apply it.")
+                    ? "Times follow the day you choose when applying this routine"
+                    : "Dates shift from the template's original day to the day you apply it")
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
@@ -1110,7 +1110,7 @@ struct PlanningTemplateApplyView: View
         catch
         {
             preview = nil;
-            message = "This template couldn't be prepared. Your plans have not changed."
+            message = "This template couldn't be prepared. Your plans have not changed"
         }
     }
 
@@ -1138,7 +1138,7 @@ struct PlanningTemplateApplyView: View
         }
         catch
         {
-            message = "Your saved calendar couldn't be read. Please retry after reopening the app.";
+            message = "Your saved calendar couldn't be read. Please retry after reopening the app";
 
             return
         }
@@ -1148,7 +1148,7 @@ struct PlanningTemplateApplyView: View
             message =
                 """
                 This week changed while you were previewing it. Refresh the preview before \
-                applying.
+                applying
                 """
             ;
 
@@ -1167,7 +1167,7 @@ struct PlanningTemplateApplyView: View
             message =
                 """
                 The applied items' identities could not be reserved. Your plans have not changed. \
-                Your preview is still open.
+                Your preview is still open
                 """
 
             return
@@ -1180,6 +1180,8 @@ struct PlanningTemplateApplyView: View
 
         if saved
         {
+            ActivityRecentStore.rememberCreated(in: committed.week.collection,
+                replacing: baseline?.collection, ownerID: committed.week.id)
             onApplied?(committed.week)
             if let completion = ManualWeekOpening.completion(week: committed.week,
                 kind: template.kind, mode: mode, hadBaseline: baseline != nil)
@@ -1192,7 +1194,7 @@ struct PlanningTemplateApplyView: View
         else
         {
             message =
-                "The template couldn't be applied. Your preview is still open; refresh and retry."
+                "The template couldn't be applied. Your preview is still open; refresh and retry"
         }
     }
 
@@ -1211,7 +1213,7 @@ struct PlanningTemplateApplyView: View
                             """
                             Includes Important and Bookmarked examples for Today’s Focus. Untimed \
                             examples include an all-day item for Up Next. Only content applied to \
-                            today appears in Today’s Focus.
+                            today appears in Today’s Focus
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -1234,11 +1236,11 @@ struct PlanningTemplateApplyView: View
                 {
                     Text(
                         mode == .add
-                        ? "Adds independent, unchecked copies. Existing items are kept."
+                        ? "Adds independent, unchecked copies. Existing items are kept"
                         :
                             """
                             Replaces active items in the selected day or dated week lists. \
-                            Archives and undated lists are retained.
+                            Archives and undated lists are retained
                             """
                     )
                 }
@@ -1331,12 +1333,12 @@ struct PlanningTemplateApplyView: View
                     ?
                         """
                         Active items in this week's dated lists will be replaced by the preview. \
-                        Archives and undated lists are kept.
+                        Archives and undated lists are kept
                         """
                     :
                         """
                         Active items in this day will be replaced by the preview. Other days, \
-                        archives and undated lists are kept.
+                        archives and undated lists are kept
                         """
                 )
             }
@@ -1518,6 +1520,8 @@ struct LibraryQuickTemplateComposer: View
                 return false
             }
 
+            ActivityRecentStore.rememberCreated(in: updated.collection,
+                replacing: current.collection, ownerID: updated.id)
             let previousIDs =                                                   /* Previous i ds */
                 Set(current.collection.lists.flatMap(\.cards).map(\.id))
 
@@ -1568,7 +1572,7 @@ struct LibraryQuickTemplateComposer: View
                     ContentUnavailableView(
                         "No Week destination", systemImage: "calendar",
                         description: Text(
-                            "Open your current Week, then try this starting point again."
+                            "Open your current Week, then try this starting point again"
                         )
                     )
                     .toolbar
@@ -1632,7 +1636,7 @@ struct LibraryExampleWeekTemplateButton: View
             catch
             {
                 message =
-                    "Saved templates couldn't be read. Your data has been retained; please retry."
+                    "Saved templates couldn't be read. Your data has been retained; please retry"
             }
         }
         .sheet(item: $editing)

@@ -155,7 +155,7 @@ enum ActivityFocusSelection
 
 
 /// @section Purpose
-///     Updates only the completion field of a live, editable Activity item.
+///     Updates only the completion field of a live, editable Activity item
 enum ActivityCardCompletion
 {
     /// @fcn        ActivityCardCompletion.updatedList(_:cardID:checked:)
@@ -225,11 +225,11 @@ enum ToolbarRevisitDestination: String, CaseIterable, Identifiable
         switch self
         {
         case .recent:
-                    "Pick up where you left off."
+                    "Pick up where you left off"
         case .bookmarked:
-                    "Return to something you kept."
+                    "Return to something you kept"
         case .archived:
-                    "Find collections you put away."
+                    "Find collections you put away"
         }
     }
 }
@@ -594,12 +594,12 @@ struct SavedCardsView: View
                         Image(systemName: "chevron.down").font(.caption)
                     } .frame(minHeight: 44)
                 } .disabled(availableFocusLabels.isEmpty)
-                browserCollapsePrompt("Cards and notes using this label across your Week and Plans.")
+                browserCollapsePrompt("Cards and notes using this label across your Week and Plans")
             }
             else
             {
                 browserCollapsePrompt(
-                    "Unfinished items that are overdue or due within the next 7 days."
+                    "Unfinished items that are overdue or due within the next 7 days"
                 )
             }
 
@@ -608,9 +608,9 @@ struct SavedCardsView: View
                 Text(
                     focus == .labels
                     ? (availableFocusLabels.isEmpty
-                        ? "Add labels to a card or note to browse them here."
-                        : "No items match this label and search.")
-                    : "Nothing due soon matches this view."
+                        ? "Add labels to a card or note to browse them here"
+                        : "No items match this label and search")
+                    : "Nothing due soon matches this view"
                 )
                 .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -710,7 +710,7 @@ struct SavedCardsView: View
         {
             if week.startKey == access.document.currentWeekKey
             {
-                // Activity receives active lists; retain archived lists in the persisted Week.
+                // Activity receives active lists; retain archived lists in the persisted Week
                 for liveList in lists
                 {
                     if let index = week.collection.lists.firstIndex(where: { $0.id == liveList.id })
@@ -988,8 +988,8 @@ struct SavedCardsView: View
         {
             Text(
                 query.isEmpty
-                ? "Recently opened Cards and Notes will appear here." :
-                    "No recent items match your search."
+                ? "Recently created or opened Cards and Notes will appear here" :
+                    "No recent items match your search"
             )
             .font(.subheadline).foregroundStyle(.secondary)
         }
@@ -1212,7 +1212,7 @@ struct SavedCardsView: View
         {
             if revisit == nil && focus == .saved
             {
-                browserCollapsePrompt("Bookmarked cards and notes across your Week and Plans.")
+                browserCollapsePrompt("Bookmarked cards and notes across your Week and Plans")
                     .padding(.horizontal, 16).padding(.top, 12)
             }
             if revisit == nil && focus != .saved
@@ -1230,7 +1230,7 @@ struct SavedCardsView: View
                             systemImage: "bookmark"
                         )
                         .font(.headline)
-                        Text("Open a card and tap the bookmark to keep it here.")
+                        Text("Open a card and tap the bookmark to keep it here")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     }
@@ -1283,7 +1283,7 @@ struct SavedCardsView: View
                                 }
 
                                 .buttonStyle(.plain)
-                                .accessibilityHint("Opens this saved item.")
+                                .accessibilityHint("Opens this saved item")
                                 .accessibilityActions
                                 {
                                     Button("Archive Card")
@@ -1355,7 +1355,7 @@ struct SavedCardsView: View
                                 .accessibilityHint(
                                     """
                                     Opens this item in \(result.collectionTitle), \
-                                    \(result.listTitle).
+                                    \(result.listTitle)
                                     """
                                     )
                             }
@@ -1428,7 +1428,7 @@ struct SavedCardsView: View
                     Text(
                         """
                         Restored boards appear in Plans. Restoring a Week Board creates a separate \
-                        board and leaves your current Week unchanged.
+                        board and leaves your current Week unchanged
                         """
                     )
                     .font(.caption)
@@ -1444,8 +1444,8 @@ struct SavedCardsView: View
                     "No archived collections", systemImage: "archivebox",
                     description: Text(
                         query.isEmpty
-                        ? "Collections you archive will be available here."
-                        : "No archived collections match this search."))
+                        ? "Collections you archive will be available here"
+                        : "No archived collections match this search"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1598,7 +1598,7 @@ struct SavedCardsView: View
             Text(
                 """
                 Removes recent shortcuts from Activity and Plans. Your cards, notes, and Saved \
-                items stay intact.
+                items stay intact
                 """
             )
         }
@@ -1666,7 +1666,7 @@ struct SavedCardsView: View
             Text(
                 """
                 Permanently deletes this retained collection, active and archived lists/cards, and \
-                bookmarks. This cannot be undone.
+                bookmarks. This cannot be undone
                 """
             )
         }
@@ -1706,7 +1706,7 @@ struct SavedCardsView: View
         }
         message:
         {
-            Text("Permanently deletes the card and its bookmark from Week. This cannot be undone.")
+            Text("Permanently deletes the card and its bookmark from Week. This cannot be undone")
         }
 
         .sheet(item: $inspectingBoard)
@@ -1751,7 +1751,7 @@ struct SavedCardsView: View
                             DatabaseActivity.shared.report(
                                 """
                                 Could not delete archived content: \(error.localizedDescription) \
-                                It has been retained.
+                                It has been retained
                                 """
                             )
                         }

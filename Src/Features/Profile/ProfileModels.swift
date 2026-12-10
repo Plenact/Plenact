@@ -1231,7 +1231,7 @@ struct LocalProfile: Identifiable, Hashable, Codable
 
 
 /// @section Purpose
-///     Retain an uncommitted timed drop and build a conflict-checked rescheduling snapshot.
+///     Retain an uncommitted timed drop and build a conflict-checked rescheduling snapshot
 struct DayDropReschedule: Identifiable
 {
     let id = UUID()
@@ -1248,8 +1248,8 @@ struct DayDropReschedule: Identifiable
     let initialFinish: Date
 
     /// @fcn DayDropReschedule.init
-    /// @brief Capture only an unlocked timed drop displaced by the enabled chronological policy.
-    /// @return A pending draft, or nil for an ordinary, locked, untimed, or invalid drop.
+    /// @brief Capture only an unlocked timed drop displaced by the enabled chronological policy
+    /// @return A pending draft, or nil for an ordinary, locked, untimed, or invalid drop
     init?(source: [KanbanCard], proposed: [KanbanCard], movedCardID: Int,
           ownerID: UUID, listID: Int, day: Date, calendar: Calendar)
     {
@@ -1291,10 +1291,10 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.matches
-    /// @brief Compare Day identity using the planning calendar, not redraw-dependent timestamps.
-    /// @param[in] representedDay Date supplied by the current Day presentation.
-    /// @param[in] listID Owner-local List identity currently displayed.
-    /// @return True for the same local day and List, even when their clock components differ.
+    /// @brief Compare Day identity using the planning calendar, not redraw-dependent timestamps
+    /// @param[in] representedDay Date supplied by the current Day presentation
+    /// @param[in] listID Owner-local List identity currently displayed
+    /// @return True for the same local day and List, even when their clock components differ
     func matches(representedDay: Date?, listID: Int) -> Bool
     {
         guard let representedDay, listID == self.listID else { return false }
@@ -1302,8 +1302,8 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.duration
-    /// @brief Compare mixed time-only endpoints on a shared day before preserving elapsed duration.
-    /// @return Positive timed duration, or nil when a full valid timed pair is unavailable.
+    /// @brief Compare mixed time-only endpoints on a shared day before preserving elapsed duration
+    /// @return Positive timed duration, or nil when a full valid timed pair is unavailable
     private static func duration(
         of card: KanbanCard, day: Date, calendar: Calendar
     ) -> TimeInterval?
@@ -1321,8 +1321,8 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.anchor
-    /// @brief Put a time-only endpoint on the shared civil day without retaining its storage date.
-    /// @return Anchored clock value, or nil if the calendar cannot construct it.
+    /// @brief Put a time-only endpoint on the shared civil day without retaining its storage date
+    /// @return Anchored clock value, or nil if the calendar cannot construct it
     private static func anchor(_ value: Date, on day: Date, calendar: Calendar) -> Date?
     {
         let parts = calendar.dateComponents([.hour, .minute, .second], from: value)
@@ -1331,8 +1331,8 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.suggestion
-    /// @brief Suggest a five-minute time between neighboring timed items within the target section.
-    /// @return A same-day suggestion, or nil when the neighboring clocks do not permit one.
+    /// @brief Suggest a five-minute time between neighboring timed items within the target section
+    /// @return A same-day suggestion, or nil when the neighboring clocks do not permit one
     private static func suggestion(in proposed: [KanbanCard], movedCardID: Int,
                                    day: Date, calendar: Calendar) -> Date?
     {
@@ -1365,8 +1365,8 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.updatedCard
-    /// @brief Apply selected timed endpoints while retaining untouched date-only metadata.
-    /// @return Updated Card, or nil when both times are removed or endpoint ordering is invalid.
+    /// @brief Apply selected timed endpoints while retaining untouched date-only metadata
+    /// @return Updated Card, or nil when both times are removed or endpoint ordering is invalid
     func updatedCard(
         start: Date?, finish: Date?, base: KanbanCard? = nil
     ) -> KanbanCard?
@@ -1382,7 +1382,7 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @section Purpose
-    ///     Explain rejected rescheduling without exposing private Card content or storage paths.
+    ///     Explain rejected rescheduling without exposing private Card content or storage paths
     enum Failure: LocalizedError, Equatable
     {
         case owner, destination, order, schedule, invalidTimes, rejectedSave
@@ -1392,24 +1392,24 @@ struct DayDropReschedule: Identifiable
             switch self
             {
             case .owner:
-                "This Week is no longer available. Cancel and reopen the Day."
+                "This Week is no longer available. Cancel and reopen the Day"
             case .destination:
-                "This Day List changed or is no longer available. Cancel and try the drop again."
+                "This Day List changed or is no longer available. Cancel and try the drop again"
             case .order:
-                "Cards in this List changed while rescheduling. Cancel and try the drop again."
+                "Cards in this List changed while rescheduling. Cancel and try the drop again"
             case .schedule:
-                "This item's schedule or editing permission changed. Cancel and reopen it."
+                "This item's schedule or editing permission changed. Cancel and reopen it"
             case .invalidTimes:
-                "Keep at least one time and choose a valid Start and Finish range."
+                "Keep at least one time and choose a valid Start and Finish range"
             case .rejectedSave:
-                "The Week could not be saved. Your draft is retained; try Reschedule again."
+                "The Week could not be saved. Your draft is retained; try Reschedule again"
             }
         }
     }
 
     /// @fcn DayDropReschedule.validationFailure
-    /// @brief Validate the live owner, List, and schedule while retaining unrelated metadata.
-    /// @return Specific rejection reason, or nil when the reschedule can be submitted.
+    /// @brief Validate the live owner, List, and schedule while retaining unrelated metadata
+    /// @return Specific rejection reason, or nil when the reschedule can be submitted
     func validationFailure(in current: DatedPlanningWeek, start: Date?, finish: Date?) -> Failure?
     {
         guard current.id == ownerID else { return .owner }
@@ -1420,8 +1420,8 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.contentFailure
-    /// @brief Check ordering and endpoints while allowing unrelated history and appearance edits.
-    /// @return Conflict reason, or nil when the live Card can receive the new times safely.
+    /// @brief Check ordering and endpoints while allowing unrelated history and appearance edits
+    /// @return Conflict reason, or nil when the live Card can receive the new times safely
     private func contentFailure(in current: [KanbanCard], start: Date?, finish: Date?) -> Failure?
     {
         let ids = current.map(\.id)
@@ -1437,8 +1437,8 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.saving
-    /// @brief Validate the live Week owner and publish a candidate only after its save is accepted.
-    /// @return Saved Week snapshot, or nil on stale identity, invalid endpoints, or rejected save.
+    /// @brief Validate the live Week owner and publish a candidate only after its save is accepted
+    /// @return Saved Week snapshot, or nil on stale identity, invalid endpoints, or rejected save
     func saving(in current: DatedPlanningWeek, start: Date?, finish: Date?,
                 save: (DatedPlanningWeek) -> Bool) -> DatedPlanningWeek?
     {
@@ -1452,8 +1452,8 @@ struct DayDropReschedule: Identifiable
     }
 
     /// @fcn DayDropReschedule.applying
-    /// @brief Merge the proposed placement with live content, then sort only within each section.
-    /// @return Updated List contents, or nil if identity, schedule, or List order conflicts.
+    /// @brief Merge the proposed placement with live content, then sort only within each section
+    /// @return Updated List contents, or nil if identity, schedule, or List order conflicts
     func applying(to current: [KanbanCard], start: Date?, finish: Date?) -> [KanbanCard]?
     {
         guard contentFailure(in: current, start: start, finish: finish) == nil,

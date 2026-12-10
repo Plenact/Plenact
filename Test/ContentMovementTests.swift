@@ -92,7 +92,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that single List View Mode Persists Without Converting Or Reordering Content
     /// @details    Exercises `list.setSingleListViewMode`, `anotherDay.setSingleListViewMode`. Checks
     ///             `XCTAssertEqual(list.singleListViewMode, .cards)`; `XCTAssertEqual(restored.singleListViewMode,
-    ///             .noteList)`.
+    ///             .noteList)`
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation

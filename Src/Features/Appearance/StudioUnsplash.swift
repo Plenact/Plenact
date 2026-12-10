@@ -221,7 +221,7 @@ struct StudioUnsplashPicker: View
                     Text(
                         """
                         Online photos retain linked photographer credits. Configure your \
-                        application's access key to enable search.
+                        application's access key to enable search
                         """
                     )
                     .font(.caption)
@@ -256,7 +256,7 @@ struct StudioUnsplashPicker: View
                             {
                                 self.error =
                                     """
-                                    Search failed. Check the access key, connection, and API quota.
+                                    Search failed. Check the access key, connection, and API quota
                                     """
                             }
                         }

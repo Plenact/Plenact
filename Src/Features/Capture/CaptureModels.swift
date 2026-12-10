@@ -33,7 +33,7 @@ struct QuickCaptureTemplatesView: View
             {
                 VStack(alignment: .leading, spacing: 16)
                 {
-                    Text("Choose a starting point. Make it your own.")
+                    Text("Choose a starting point. Make it your own")
                     .foregroundStyle(.secondary)
                     Picker("Template type", selection: $filter)
                     {
@@ -71,7 +71,7 @@ struct QuickCaptureTemplatesView: View
                     Text(
                         """
                         Templates stay on this device. Nothing is added until you review the draft \
-                        and tap Add.
+                        and tap Add
                         """
                     )
                     .font(.caption)
@@ -144,7 +144,7 @@ struct QuickCaptureTemplatesView: View
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Opens an editable draft. Does not add an item yet.")
+        .accessibilityHint("Opens an editable draft. Does not add an item yet")
     }
 }
 
@@ -475,19 +475,19 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
         switch self
         {
         case .usefulStep:
-                    "Name an activity and choose a manageable next step."
+                    "Name an activity and choose a manageable next step"
         case .smallPlan:
-                    "Describe a goal, prepare, and take the next steps."
+                    "Describe a goal, prepare, and take the next steps"
         case .errands:
-                    "Keep a few errands together in an editable checklist."
+                    "Keep a few errands together in an editable checklist"
         case .idea:
-                    "Explore a thought without committing to a plan."
+                    "Explore a thought without committing to a plan"
         case .reference:
-                    "Keep useful information, context, and links."
+                    "Keep useful information, context, and links"
         case .reflection:
-                    "Notice what happened and what you want to take forward."
+                    "Notice what happened and what you want to take forward"
         case .blankCard, .blankNote:
-                    "Start with space for your own words."
+                    "Start with space for your own words"
         }
     }
 
@@ -587,28 +587,29 @@ enum MultilineEntry
 
 /// @section Purpose
 ///     Prepares creation without publishing a new Week or changing the source before checked
-///     saving.
+///     saving
 enum WeekToolbarCaptureCreation
 {
     /// @section Purpose
-    ///     Return the modified Week and the List that received the toolbar capture.
+    ///     Return the modified Week and the List that received the toolbar capture
     struct Result
     {
         let week: DatedPlanningWeek
         let listID: Int
+        let createdCards: [KanbanCard]
     }
 
     /// @fcn        WeekToolbarCaptureCreation.make
     /// @brief      Build the selected Week's creation snapshot while preserving the entered
-    ///             schedule and attachments.
+    ///             schedule and attachments
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission.
-    /// @param[in] source Week supplying the initial owner-local List context.
-    /// @param[in] selectedDay Explicit destination day chosen by the user, if any.
-    /// @param[in] document Planning calendar containing the saved Weeks.
+    /// @param[in] capture Complete unsaved Card or Note submission
+    /// @param[in] source Week supplying the initial owner-local List context
+    /// @param[in] selectedDay Explicit destination day chosen by the user, if any
+    /// @param[in] document Planning calendar containing the saved Weeks
     ///
-    /// @return     (Result) Modified Week and the List that received the new items.
-    /// @throws     Destination, title, identity allocation, or schedule validation fails.
+    /// @return     (Result) Modified Week and the List that received the new items
+    /// @throws     Destination, title, identity allocation, or schedule validation fails
     static func make(_ capture: QuickCaptureSubmission, source: DatedPlanningWeek,
                      selectedDay: Date?, document: PlanningCalendarDocument) throws -> Result
     {
@@ -646,24 +647,24 @@ enum WeekToolbarCaptureCreation
         }
         week.collection.lists[index].cards.append(contentsOf: created)
         DaySections.reveal(created[0].id, in: &week.collection.lists[index].cards)
-        return Result(week: week, listID: listID)
+        return Result(week: week, listID: listID, createdCards: created)
     }
 }
 
 
 /// @section Purpose
-///     Day context for Week-toolbar drafts; never changes the entered schedule to match a List.
+///     Day context for Week-toolbar drafts; never changes the entered schedule to match a List
 enum WeekToolbarDateContext
 {
     /// @fcn        WeekToolbarDateContext.seed
     /// @brief      Seed the focused day with the current clock rounded down to a five-minute
-    ///             boundary.
+    ///             boundary
     ///
-    /// @param[in] day Represented local day.
-    /// @param[in] now Clock used for retention or local-day calculations.
-    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    /// @param[in] day Represented local day
+    /// @param[in] now Clock used for retention or local-day calculations
+    /// @param[in] calendar Calendar and timezone used for date interpretation
     ///
-    /// @return     (Date) Focused-day date with a five-minute clock seed.
+    /// @return     (Date) Focused-day date with a five-minute clock seed
     static func seed(on day: Date, now: Date = .now, calendar: Calendar = .current) -> Date
     {
         let clock = calendar.dateComponents([.hour, .minute], from: now)
@@ -673,13 +674,13 @@ enum WeekToolbarDateContext
 
     /// @fcn        WeekToolbarDateContext.proposedDay
     /// @brief      Offer the Start day, or Finish fallback, only when it differs from the source
-    ///             day.
+    ///             day
     ///
-    /// @param[in] schedule Entered optional Start and Finish values.
-    /// @param[in] sourceDay Day represented by the initially selected List.
-    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    /// @param[in] schedule Entered optional Start and Finish values
+    /// @param[in] sourceDay Day represented by the initially selected List
+    /// @param[in] calendar Calendar and timezone used for date interpretation
     ///
-    /// @return     (Date?) Different scheduled day, or nil when no destination choice is needed.
+    /// @return     (Date?) Different scheduled day, or nil when no destination choice is needed
     static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date,
                             calendar: Calendar = .current) -> Date?
     {
@@ -691,11 +692,11 @@ enum WeekToolbarDateContext
 
 
 /// @section Purpose
-///     Keeps personal collection identities separate from owner-local day List IDs.
+///     Keeps personal collection identities separate from owner-local day List IDs
 enum SchedulingCaptureDestination
 {
     /// @section Purpose
-    ///     Keep owner-local List IDs distinct from stable personal-collection destination UUIDs.
+    ///     Keep owner-local List IDs distinct from stable personal-collection destination UUIDs
     enum Selection: Hashable
     {
         case list(Int)
@@ -704,12 +705,12 @@ enum SchedulingCaptureDestination
 
     /// @fcn        SchedulingCaptureDestination.choices
     /// @brief      Return eligible scheduling Lists in On the Table, In the Queue, and Scheduled
-    ///             order.
+    ///             order
     ///
-    /// @param[in] library Current personal collections.
+    /// @param[in] library Current personal collections
     ///
     /// @return     ([PersonalCollection]) Active scheduling-List owners in the requested menu
-    ///             order.
+    ///             order
     static func choices(in library: [PersonalCollection]) -> [PersonalCollection]
     {
         let titles = ["On the Table", "In the Queue", "Scheduled"]
@@ -719,16 +720,16 @@ enum SchedulingCaptureDestination
 
     /// @fcn        SchedulingCaptureDestination.add
     /// @brief      Build a creation snapshot for the selected personal collection using its stable
-    ///             owner identity.
+    ///             owner identity
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission.
-    /// @param[in] ownerID Stable collection or Week owner identifier.
-    /// @param[in] library Current personal collections.
-    /// @param[in] calendar Calendar and timezone used for date interpretation.
+    /// @param[in] capture Complete unsaved Card or Note submission
+    /// @param[in] ownerID Stable collection or Week owner identifier
+    /// @param[in] library Current personal collections
+    /// @param[in] calendar Calendar and timezone used for date interpretation
     ///
     /// @return     (PersonalCollection) Updated personal collection; the caller remains responsible
-    ///             for saving it.
-    /// @throws     Destination, title, identity allocation, or schedule validation fails.
+    ///             for saving it
+    /// @throws     Destination, title, identity allocation, or schedule validation fails
     static func add(_ capture: QuickCaptureSubmission, to ownerID: UUID,
         library: [PersonalCollection], calendar: Calendar) throws -> PersonalCollection
     {
@@ -746,7 +747,7 @@ enum SchedulingCaptureDestination
 
 
 /// @section Purpose
-///     Present toolbar creation with one immutable snapshot instead of separate sheet-state values.
+///     Present toolbar creation with one immutable snapshot instead of separate sheet-state values
 struct ToolbarComposerRequest: Identifiable
 {
     let id = UUID()
@@ -757,13 +758,13 @@ struct ToolbarComposerRequest: Identifiable
     let calendar: Calendar
 
     /// @fcn ToolbarComposerRequest.init
-    /// @brief Freeze the destination choices and validate the selected identity against those choices.
-    /// @param[in] lists Lists actually shown by the composer.
-    /// @param[in] selectedListID Resolved owner-local destination, if available.
-    /// @param[in] presentation Requested Card or Note format.
-    /// @param[in] scheduleDate Selected weekday's optional scheduling anchor.
-    /// @param[in] calendar Planning calendar used for today's fallback.
-    /// @param[in] now Current instant; injectable for weekday regression checks.
+    /// @brief Freeze the destination choices and validate the selected identity against those choices
+    /// @param[in] lists Lists actually shown by the composer
+    /// @param[in] selectedListID Resolved owner-local destination, if available
+    /// @param[in] presentation Requested Card or Note format
+    /// @param[in] scheduleDate Selected weekday's optional scheduling anchor
+    /// @param[in] calendar Planning calendar used for today's fallback
+    /// @param[in] now Current instant; injectable for weekday regression checks
     init(lists: [KanbanList], selectedListID: Int?, presentation: ItemPresentation,
          scheduleDate: Date?, calendar: Calendar, now: Date = .now)
     {
@@ -777,7 +778,7 @@ struct ToolbarComposerRequest: Identifiable
 }
 
 /// @section Purpose
-///     Scope automatic cleanup to the single Note created by this editing session.
+///     Scope automatic cleanup to the single Note created by this editing session
 @MainActor
 final class NewNoteSession: ObservableObject
 {
@@ -789,7 +790,7 @@ final class NewNoteSession: ObservableObject
     private(set) var closed = false
 
     /// @fcn NewNoteSession.init
-    /// @brief Retain the confirmed new identity and checked owner operations.
+    /// @brief Retain the confirmed new identity and checked owner operations
     init(ownerID: UUID, card: KanbanCard, savedIDs: Binding<Set<Int>>,
          persist: @escaping (KanbanCard, UUID, Bool) -> Bool)
     {
@@ -801,7 +802,7 @@ final class NewNoteSession: ObservableObject
     }
 
     /// @fcn NewNoteSession.hasContent
-    /// @brief Treat metadata and media as intentional content, including photo-only Notes.
+    /// @brief Treat metadata and media as intentional content, including photo-only Notes
     static func hasContent(_ card: KanbanCard,
                            baselineAppearance: ItemAppearance? = nil) -> Bool
     {
@@ -818,7 +819,7 @@ final class NewNoteSession: ObservableObject
     }
 
     /// @fcn NewNoteSession.save
-    /// @brief Accept only this session's identity and publish only a successful save.
+    /// @brief Accept only this session's identity and publish only a successful save
     func save(_ card: KanbanCard) -> Bool
     {
         guard !closed, card.id == initialCard.id, persist(card, ownerID, false) else { return false }
@@ -827,14 +828,14 @@ final class NewNoteSession: ObservableObject
     }
 
     /// @fcn NewNoteSession.finish
-    /// @brief Delete only a still-empty new Note; failure keeps the session and editor open.
+    /// @brief Delete only a still-empty new Note; failure keeps the session and editor open
     func finish(_ card: KanbanCard, movedOwnerID: UUID? = nil, isSaved: Bool = false) -> Bool
     {
         guard !closed, card.createdAt == initialCard.createdAt,
               card.id == initialCard.id || movedOwnerID != nil else { return false }
         let removing = !Self.hasContent(card, baselineAppearance: initialCard.appearance)
             && !isSaved && (movedOwnerID != nil || !savedIDs.wrappedValue.contains(card.id))
-        // Confirm the complete final snapshot, including any previously rejected media edit.
+        // Confirm the complete final snapshot, including any previously rejected media edit
         guard persist(card, movedOwnerID ?? ownerID, removing) else { return false }
         latest = card
         closed = true
@@ -842,7 +843,7 @@ final class NewNoteSession: ObservableObject
     }
 
     /// @fcn NewNoteSession.delete
-    /// @brief Remove this new Note only after its owner confirms the save.
+    /// @brief Remove this new Note only after its owner confirms the save
     func delete() -> Bool
     {
         guard !closed, persist(latest, ownerID, true) else { return false }
@@ -852,14 +853,14 @@ final class NewNoteSession: ObservableObject
 }
 
 /// @section Purpose
-///     Let creation surfaces request a persisted Note without guessing owner-local identities.
+///     Let creation surfaces request a persisted Note without guessing owner-local identities
 struct NewNoteCreationAccess
 {
     var create: (@MainActor (UUID?, Int?, String, String, String) -> NewNoteSession?)? = nil
 }
 
 /// @section Purpose
-///     Leave previews and non-workspace drafts on their existing explicit creation path.
+///     Leave previews and non-workspace drafts on their existing explicit creation path
 private struct NewNoteCreationAccessKey: EnvironmentKey
 {
     static let defaultValue = NewNoteCreationAccess()
@@ -868,7 +869,7 @@ private struct NewNoteCreationAccessKey: EnvironmentKey
 extension EnvironmentValues
 {
     /// @fcn EnvironmentValues.newNoteCreation
-    /// @brief Supply the workspace's checked automatic-Note creation boundary.
+    /// @brief Supply the workspace's checked automatic-Note creation boundary
     var newNoteCreation: NewNoteCreationAccess
     {
         get { self[NewNoteCreationAccessKey.self] }

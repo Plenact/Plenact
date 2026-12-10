@@ -334,7 +334,7 @@ extension PlenactBoardDocumentTests
     /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `PlanningRoutineStore.newWeek`. Checks
     ///             `XCTAssertTrue(prepared.hasContent)`;
     ///             `XCTAssertTrue(prepared.collection.lists.flatMap(\.cards).allSatisfy { !$0.isTitleChecked &&
-    ///             $0.comments.isEmpty })`.
+    ///             $0.comments.isEmpty })`
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -2048,15 +2048,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover Day History rollback and recovery-journal compatibility using isolated preferences.
+///     Cover Day History rollback and recovery-journal compatibility using isolated preferences
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testDayHistoryPersistsDeletionAndRestoresContentPositionAndBookmark
     /// @brief      Verify persisted Day deletion history restores the Card, neighboring position,
-    ///             and bookmark.
+    ///             and bookmark
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testDayHistoryPersistsDeletionAndRestoresContentPositionAndBookmark() throws
     {
         let suite = "Plenact.DayHistoryTests." + UUID().uuidString
@@ -2106,10 +2106,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        testDayHistoryTracksEditsAndMovesWithoutTreatingMovesAsDeletions
     /// @brief      Verify Day history records edits and moves without misclassifying moved items as
-    ///             deleted.
+    ///             deleted
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testDayHistoryTracksEditsAndMovesWithoutTreatingMovesAsDeletions() throws
     {
         let suite = "Plenact.DayHistoryTests." + UUID().uuidString
@@ -2138,10 +2138,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        PlenactBoardDocumentTests.testDayHistoryRollsBackWithFailedCalendarTransaction
     /// @brief      Verify a failed calendar transaction rolls history back together with its source
-    ///             content.
+    ///             content
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testDayHistoryRollsBackWithFailedCalendarTransaction() throws
     {
@@ -2173,15 +2173,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover Day History rollback and recovery-journal compatibility using isolated preferences.
+///     Cover Day History rollback and recovery-journal compatibility using isolated preferences
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testDayHistoryDoesNotBreakRecoveryOfOlderTransactionJournals
     /// @brief      Verify recovery remains compatible with journals written before Day History was
-    ///             tracked.
+    ///             tracked
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testDayHistoryDoesNotBreakRecoveryOfOlderTransactionJournals() throws
     {
@@ -2203,16 +2203,16 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Inject a failed preference synchronization while preparing a recovery journal.
+///     Inject a failed preference synchronization while preparing a recovery journal
 @MainActor
 private final class JournalPreparationTestDefaults: UserDefaults
 {
     var acceptsSynchronization = true
     /// @fcn        JournalPreparationTestDefaults.synchronize
     /// @brief      Inject synchronization rejection while retaining normal UserDefaults behavior
-    ///             when enabled.
+    ///             when enabled
     ///
-    /// @return     (Bool) True only when synchronization is enabled and the superclass accepts it.
+    /// @return     (Bool) True only when synchronization is enabled and the superclass accepts it
     override func synchronize() -> Bool
     {
         acceptsSynchronization && super.synchronize()
@@ -2220,15 +2220,15 @@ private final class JournalPreparationTestDefaults: UserDefaults
 }
 
 /// @section Purpose
-///     Cover Day History rollback and recovery-journal compatibility using isolated preferences.
+///     Cover Day History rollback and recovery-journal compatibility using isolated preferences
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testFailedJournalPreparationRetainsContentAndIdentifiesRecoveryBeforeRetry
     /// @brief      Verify journal-preparation failure preserves content and blocks retry until
-    ///             pending recovery is handled.
+    ///             pending recovery is handled
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testFailedJournalPreparationRetainsContentAndIdentifiesRecoveryBeforeRetry() throws
     {

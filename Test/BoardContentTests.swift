@@ -1147,7 +1147,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that card Display Profiles Resolve Card Then List Then Board
     /// @details    Exercises `board.resolvedCardDetail`. Checks `XCTAssertEqual(board.resolvedCardDetail(card: nil,
     ///             list: nil), .detailed)`; `XCTAssertEqual(board.resolvedCardDetail(card: nil, list: nil, fallback:
-    ///             .compact), .compact)`.
+    ///             .compact), .compact)`
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -2072,14 +2072,16 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Keep shortcut creation tied to its owner even when multiple Lists share a numeric identity.
+///     Keep shortcut creation tied to its owner even when multiple Lists share a numeric identity
 extension PlenactBoardDocumentTests
 {
     /// @fcn testTodayShortcutCreationKeepsOwnerAndChecksSave
-    /// @brief Create Cards in each personal shortcut without changing another owner or losing content.
-    /// @throws A fixture destination cannot be resolved.
+    /// @brief Create Cards in each personal shortcut without changing another owner or losing content
+    /// @throws A fixture destination cannot be resolved
     func testTodayShortcutCreationKeepsOwnerAndChecksSave() throws
     {
+        let priorRecentData = UserDefaults.standard.data(forKey: ActivityRecentStore.key)
+        defer { UserDefaults.standard.set(priorRecentData, forKey: ActivityRecentStore.key) }
         let owners = ["On the Table", "In the Queue", "Scheduled"].map {
             PersonalCollection(title: $0, kind: .list)
         }
@@ -2109,11 +2111,15 @@ extension PlenactBoardDocumentTests
                 })
             acceptsSave = false
             let before = library
+            let historyBeforeFailure = UserDefaults.standard.data(forKey: ActivityRecentStore.key)
             XCTAssertFalse(request.save(capture, access: access))
+            XCTAssertEqual(UserDefaults.standard.data(forKey: ActivityRecentStore.key), historyBeforeFailure)
             XCTAssertEqual(library, before)
             acceptsSave = true
             XCTAssertTrue(request.save(capture, access: access))
             let saved = try XCTUnwrap(library.first { $0.id == owner.id }?.lists.first?.cards.last)
+            XCTAssertEqual(ActivityRecentStore.load().first,
+                LibraryRecentItem(collectionID: owner.id, cardID: saved.id))
             XCTAssertEqual(saved.word, capture.title)
             XCTAssertEqual(saved.presentation, .card)
             XCTAssertEqual(saved.subtitleOverride, capture.subtitle)
@@ -2130,11 +2136,11 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Keep quick navigation owner-qualified, date-correct, and separate from row gestures.
+///     Keep quick navigation owner-qualified, date-correct, and separate from row gestures
 extension PlenactBoardDocumentTests
 {
-    /// @brief Verify both directions of the loop, missing destinations, and a renamed mapped Day.
-    /// @throws Synthetic calendar or destination fixtures cannot be resolved.
+    /// @brief Verify both directions of the loop, missing destinations, and a renamed mapped Day
+    /// @throws Synthetic calendar or destination fixtures cannot be resolved
     func testQuickNavigationLoopUsesTodayAndExactOwners() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2176,7 +2182,7 @@ extension PlenactBoardDocumentTests
             WorkspaceListReference(ownerID: UUID(), listID: stops[1].listID), in: library))
     }
 
-    /// @brief Accept inward lower-edge gestures and reject row starts, outward or vertical swipes.
+    /// @brief Accept inward lower-edge gestures and reject row starts, outward or vertical swipes
     func testQuickNavigationSwipesStayInLowerEdgeTargets()
     {
         XCTAssertTrue(QuickListNavigation.acceptsSwipe(startX: 8,
@@ -2202,7 +2208,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// @brief Every loop destination uses the original parent's exit rather than a local dismissal.
+    /// @brief Every loop destination uses the original parent's exit rather than a local dismissal
     @MainActor
     func testQuickNavigationExitUsesOriginalParentForEveryDestination()
     {

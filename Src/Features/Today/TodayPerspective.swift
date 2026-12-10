@@ -51,7 +51,7 @@ struct TodayPerspectiveSection: View
                 Text("A little perspective")
                 .font(.title3.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
-                Text("Pause, notice, and make room for what’s next.")
+                Text("Pause, notice, and make room for what’s next")
                 .font(.subheadline).foregroundStyle(.secondary)
             }
 
@@ -67,7 +67,7 @@ struct TodayPerspectiveSection: View
                 }
                 .aspectRatio(2.8, contentMode: .fit)
                 .frame(maxWidth: 460, maxHeight: 150)
-                // Observe the reserved slot, not the moving artwork. Clip it at the panel edge.
+                // Observe the reserved slot, not the moving artwork. Clip it at the panel edge
                 .clipped()
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: Bool.self)
@@ -88,7 +88,7 @@ struct TodayPerspectiveSection: View
             VStack(alignment: .leading, spacing: 10)
             {
                 heading("Close the loop", symbol: "arrow.triangle.2.circlepath")
-                Text("Plans can change. Give unfinished things a next step when you’re ready.")
+                Text("Plans can change. Give unfinished things a next step when you’re ready")
                 .font(.subheadline).foregroundStyle(.secondary)
                 ReviewRhythmPanel(onOpen: onReview, onSettings: onSettings)
             }
@@ -127,7 +127,7 @@ struct TodayPerspectiveSection: View
                 heading("A glance at tomorrow", symbol: "sunrise")
                 if tomorrowList == nil
                 {
-                    Text("A little room to think ahead. Tomorrow’s Day list isn’t set up yet.")
+                    Text("A little room to think ahead. Tomorrow’s Day list isn’t set up yet")
                     .font(.subheadline).foregroundStyle(.secondary)
                 }
                 else if tomorrowItems.isEmpty
@@ -135,7 +135,7 @@ struct TodayPerspectiveSection: View
                     Text(
                         """
                         No unfinished items on tomorrow’s Day list. Leave room, or give something \
-                        a place.
+                        a place
                         """
                     )
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -177,8 +177,8 @@ struct TodayPerspectiveSection: View
     }
 
 
-    /// @brief Welcome a new lower-section visit without replaying during ordinary scrolling.
-    /// @details Keep the cooldown across navigation; only an entry updates the visit timestamp.
+    /// @brief Welcome a new lower-section visit without replaying during ordinary scrolling
+    /// @details Keep the cooldown across navigation; only an entry updates the visit timestamp
     private func updateLandscapeVisibility(_ isVisible: Bool)
     {
         guard landscapeVisible != isVisible else { return }
@@ -221,16 +221,16 @@ struct TodayPerspectiveSection: View
 
 
 /// @section Purpose
-///     Offer a quiet decorative pause when the completed-items panel is absent.
+///     Offer a quiet decorative pause when the completed-items panel is absent
 private struct TodayPerspectiveLandscape: View
 {
     @Environment(\.colorScheme) private var colorScheme
 
     /// @fcn TodayPerspectiveLandscape.body
-    /// @brief Draw a sunrise and rolling hills without competing with planning controls.
+    /// @brief Draw a sunrise and rolling hills without competing with planning controls
     /// @details Normalized paths scale to the available width; the bounded height leaves tomorrow
-    ///          within reach. The parent animates its entrance without adding an accessibility stop.
-    /// @return A softly faded landscape in warm gold and muted teal.
+    ///          within reach. The parent animates its entrance without adding an accessibility stop
+    /// @return A softly faded landscape in warm gold and muted teal
     var body: some View
     {
         Canvas { context, size in
@@ -292,11 +292,11 @@ private struct TodayPerspectiveLandscape: View
 
 
 /// @section Purpose
-///     Decide whether a lower-Today visit deserves a fresh entrance, without a repeating timer.
+///     Decide whether a lower-Today visit deserves a fresh entrance, without a repeating timer
 struct TodayPerspectiveEntrance
 {
-    /// @brief Animate the first visit or a return after five minutes away from the previous visit.
-    /// @details Clock changes and Reduce Motion show the artwork immediately.
+    /// @brief Animate the first visit or a return after five minutes away from the previous visit
+    /// @details Clock changes and Reduce Motion show the artwork immediately
     static func shouldAnimate(lastVisit: Double, now: Double, reduceMotion: Bool) -> Bool
     {
         !reduceMotion && (lastVisit == 0 || now - lastVisit >= 5 * 60)

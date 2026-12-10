@@ -91,7 +91,7 @@ extension AppRootView
             DatabaseActivity.shared.report(
                 """
                 Could not change the start of the week: \(error.localizedDescription) Your plans \
-                have been retained.
+                have been retained
                 """
                 )
             return false
@@ -377,7 +377,7 @@ extension AppRootView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not prepare this week from its template. Your saved plans were retained.")
+                "Could not prepare this week from its template. Your saved plans were retained")
             return nil
         }
     }
@@ -513,7 +513,7 @@ extension AppRootView
             DatabaseActivity.shared.report(
                 """
                 Could not save this week: \(error.localizedDescription) Your content has been \
-                retained.
+                retained
                 """
                 )
             return false
@@ -809,7 +809,7 @@ extension AppRootView
                     DatabaseActivity.shared.report(
                         """
                         Could not undo the section move. Content may have changed since it moved; \
-                        your current edits have been retained.
+                        your current edits have been retained
                         """
                     )
                     return false
@@ -821,7 +821,7 @@ extension AppRootView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not move this section. Your content has been retained."
+                "Could not move this section. Your content has been retained"
             )
             return false
         }
@@ -1002,7 +1002,7 @@ extension AppRootView
             DatabaseActivity.shared.report(
                 """
                 Could not move this list: \(error.localizedDescription) Its content has been \
-                retained.
+                retained
                 """
                 )
             return false
@@ -1679,7 +1679,7 @@ extension AppRootView
             DatabaseActivity.shared.report(
                 """
                 Could not move this item: \(error.localizedDescription) Its content has been \
-                retained.
+                retained
                 """
                 )
             return nil
@@ -1769,13 +1769,13 @@ extension AppRootView
             ?
                 """
                 Your saved Plenact data and local files have been restored. Changes made while \
-                exploring the example month have been replaced.
+                exploring the example month have been replaced
                 """
             :
                 """
                 Your original Plenact data is saved offline on this device. Explore the example \
                 month, then return to Library + → Examples → Restore User Data to bring it back. \
-                Loading another example month will keep that original backup.
+                Loading another example month will keep that original backup
                 """
         }
         catch
@@ -1789,7 +1789,7 @@ extension AppRootView
                                     """
                                     The data switch could not finish: \
                                     \(error.localizedDescription) Your saved data and any existing \
-                                    offline backup have been retained. Please retry.
+                                    offline backup have been retained. Please retry
                                     """
         }
 
@@ -1922,7 +1922,7 @@ extension AppRootView
         else
         {
             DatabaseActivity.shared.report(
-                "Could not save the previous Week Board, so the example was not loaded."
+                "Could not save the previous Week Board, so the example was not loaded"
             )
             return false
         }
@@ -1936,7 +1936,11 @@ extension AppRootView
             let example      = try PlanningTemplateApplication.apply(                           /* Seeded example content     */
                 template, to: current, date: date, calendar: document.calendar, mode: .replace)
 
-            return savePlanningWeek(example, exampleImportantIDs: importantIDs, replaceImportant: true)
+            guard savePlanningWeek(example, exampleImportantIDs: importantIDs,
+                replaceImportant: true) else { return false }
+            ActivityRecentStore.rememberCreated(in: example.collection,
+                replacing: current.collection, ownerID: example.id)
+            return true
         }
         catch
         {
@@ -1965,7 +1969,7 @@ extension AppRootView
             })
         else
         {
-            DatabaseActivity.shared.report("The saved Week Board snapshot could not be restored.")
+            DatabaseActivity.shared.report("The saved Week Board snapshot could not be restored")
             return false
         }
 
@@ -1974,7 +1978,7 @@ extension AppRootView
         guard restored.id == current.id else
         {
             DatabaseActivity.shared.report(
-                "Return to the original week before restoring this example load."
+                "Return to the original week before restoring this example load"
             )
             return false
         }
@@ -2005,7 +2009,7 @@ extension AppRootView
     /// @fcn        AppRootView.openToolbarItem(_:)
     /// @brief      Open the requested Card or Note creation flow
     /// @details    Uses an open personal List's Note action when available; otherwise seeds the
-    ///             shared composer with today's weekday in the displayed or current Week.
+    ///             shared composer with today's weekday in the displayed or current Week
     ///
     /// @param[in]  presentation  Card or Note presentation requested for the new item
     ///
@@ -2052,8 +2056,8 @@ extension AppRootView
 
 
     /// @fcn AppRootView.presentToolbarComposer
-    /// @brief Present the sheet and its initial destination together as a single request.
-    /// @param[in] presentation Requested Card or Note format.
+    /// @brief Present the sheet and its initial destination together as a single request
+    /// @param[in] presentation Requested Card or Note format
     func presentToolbarComposer(_ presentation: ItemPresentation)
     {
         let request = ToolbarComposerRequest(
@@ -2087,7 +2091,7 @@ extension AppRootView
     /// @brief      Select a lower-toolbar destination and prepare its context
     /// @details    A repeated Today tap returns its content to the top. A repeated Week tap opens
     ///             its visible Day. Entering Week from another tab ensures today's
-    ///             List and returns navigation to the Week root; Activity clears stale Revisit selection.
+    ///             List and returns navigation to the Week root; Activity clears stale Revisit selection
     ///
     /// @param[in]  destination  Lower-toolbar destination to select
     ///
@@ -2373,7 +2377,7 @@ extension AppRootView
             DatabaseActivity.shared.report(
                 """
                 Could not archive the Week Board: \(error.localizedDescription) The board has not \
-                been removed.
+                been removed
                 """
                 )
         }
@@ -2472,7 +2476,7 @@ extension AppRootView
             DatabaseActivity.shared.report(
                 """
                 Could not delete Week contents: \(error.localizedDescription) They have been \
-                retained.
+                retained
                 """
                 )
         }
@@ -2507,7 +2511,7 @@ extension AppRootView
             updatedCalendar = document
         }
 
-        // Publish deletion and its recovery history together, only after every save succeeds.
+        // Publish deletion and its recovery history together, only after every save succeeds
         try DailyReviewTransaction.perform
         {
             if let document = updatedCalendar { try PlanningCalendarStore.save(document) }
@@ -2558,7 +2562,7 @@ extension AppRootView
             DatabaseActivity.shared.report(
                 """
                 Could not delete the collection: \(error.localizedDescription) It has been \
-                retained.
+                retained
                 """
                 )
 
@@ -2588,7 +2592,7 @@ extension AppRootView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not archive the list: \(error.localizedDescription) It has been retained.")
+                "Could not archive the list: \(error.localizedDescription) It has been retained")
             return false
         }
     }
@@ -2620,7 +2624,7 @@ extension AppRootView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not delete the list: \(error.localizedDescription) It has been retained.")
+                "Could not delete the list: \(error.localizedDescription) It has been retained")
 
             return false
         }
@@ -2648,7 +2652,7 @@ extension AppRootView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not archive the card: \(error.localizedDescription) It has been retained.")
+                "Could not archive the card: \(error.localizedDescription) It has been retained")
             return false
         }
     }
@@ -2703,7 +2707,7 @@ extension AppRootView
         catch
         {
             DatabaseActivity.shared.report(
-                "Could not delete the card: \(error.localizedDescription) It has been retained.")
+                "Could not delete the card: \(error.localizedDescription) It has been retained")
 
             return false
         }

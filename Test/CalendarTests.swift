@@ -335,7 +335,7 @@ extension PlenactBoardDocumentTests
     /// @details    Exercises `TodayListPins.loadInitialCollections`, `seeded.map`, `seeded.allSatisfy`. Checks
     ///             `XCTAssertEqual(seeded.map(\.title), ["On the Table", "In the Queue", "Scheduled"])`;
     ///             `XCTAssertTrue(seeded.allSatisfy { $0.kind == .list && $0.lists.count == 1 &&
-    ///             $0.lists[0].allCards.isEmpty })`.
+    ///             $0.lists[0].allCards.isEmpty })`
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -372,7 +372,7 @@ extension PlenactBoardDocumentTests
 
         var cleared = seeded    /* Value after clearing choices */
 
-        // Starter Lists are intentionally empty; exercise retained edits with explicit user content.
+        // Starter Lists are intentionally empty; exercise retained edits with explicit user content
         cleared[1].lists[0].cards = [
             cleared[1].lists[0].makeItem(id: 0, title: "My first plan")
         ]
@@ -738,7 +738,7 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems
     /// @brief      Verify that library Plate Ranks Urgency And Excludes Completed Archived And Undated Items
     /// @details    Exercises `PlanningDate.date`, `LibraryPlateSelection.items`, `selected.map`. Checks
-    ///             Verifies today's items exclude future dates and suppress undated Important fallback.
+    ///             Verifies today's items exclude future dates and suppress undated Important fallback
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -1685,15 +1685,15 @@ extension PlenactBoardDocumentTests
 
 /// @section Purpose
 ///     Cover Coming Soon selection, local-day cutoffs, and schedule precision with synthetic
-///     records.
+///     records
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit
     /// @brief      Verify that Coming Soon ranks Cards and Notes across owners and applies the
-    ///             ten-item limit.
+    ///             ten-item limit
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit() throws
     {
         let now = try XCTUnwrap(PlanningDate.date("2026-11-29"))
@@ -1734,14 +1734,14 @@ extension PlenactBoardDocumentTests
 
 /// @section Purpose
 ///     Cover Coming Soon selection, local-day cutoffs, and schedule precision with synthetic
-///     records.
+///     records
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testComingSoonUsesEarlierStartOrEndAndListsEachItemOnce
-    /// @brief      Verify earliest eligible endpoint selection without duplicate Coming Soon items.
+    /// @brief      Verify earliest eligible endpoint selection without duplicate Coming Soon items
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testComingSoonUsesEarlierStartOrEndAndListsEachItemOnce() throws
     {
         let day = try XCTUnwrap(PlanningDate.date("2026-11-29"))
@@ -1782,15 +1782,15 @@ extension PlenactBoardDocumentTests
 
 /// @section Purpose
 ///     Cover Coming Soon selection, local-day cutoffs, and schedule precision with synthetic
-///     records.
+///     records
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testComingSoonFiltersAtLocalMidnightBeforeApplyingLimit
     /// @brief      Verify that local-midnight filtering occurs before the Coming Soon limit is
-    ///             applied.
+    ///             applied
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testComingSoonFiltersAtLocalMidnightBeforeApplyingLimit() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1816,7 +1816,7 @@ extension PlenactBoardDocumentTests
             card.startDate = midnight.addingTimeInterval(offset)
             owner.lists[0].cards.append(card)
         }
-        // A past start must not hide an ongoing item's eligible end date.
+        // A past start must not hide an ongoing item's eligible end date
         owner.lists[0].cards[0].dueDateKind = .dateAndTime
         owner.lists[0].cards[0].dueDate = now.addingTimeInterval(7200)
         let marked = [LibraryRecentItem(collectionID: owner.id, cardID: 1)]
@@ -1832,15 +1832,15 @@ extension PlenactBoardDocumentTests
 
 /// @section Purpose
 ///     Cover Coming Soon selection, local-day cutoffs, and schedule precision with synthetic
-///     records.
+///     records
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testUndatedListScheduleRetainsStartAndFinishWithTheirPrecision
     /// @brief      Verify that personal-List schedules retain both endpoints and their assigned
-    ///             precision.
+    ///             precision
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testUndatedListScheduleRetainsStartAndFinishWithTheirPrecision() throws
     {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -1873,15 +1873,15 @@ extension PlenactBoardDocumentTests
 
 /// @section Purpose
 ///     Cover Coming Soon selection, local-day cutoffs, and schedule precision with synthetic
-///     records.
+///     records
 extension PlenactBoardDocumentTests
 {
     /// @fcn        PlenactBoardDocumentTests.testComingSoonUsesUndatedImportantOnlyWhenTodayIsEmpty
     /// @brief      Verify that undated Important items appear only when today's dated candidates
-    ///             are exhausted.
+    ///             are exhausted
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testComingSoonUsesUndatedImportantOnlyWhenTodayIsEmpty() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1892,13 +1892,13 @@ extension PlenactBoardDocumentTests
         var owner = PersonalCollection(title: "Plans", kind: .list)
         /// @fcn        PlenactBoardDocumentTests.card
         /// @brief      Build a synthetic Card with optional dated endpoints for Coming Soon
-        ///             selection.
+        ///             selection
         ///
-        /// @param[in] id Synthetic Card identity.
-        /// @param[in] start Optional Start endpoint.
-        /// @param[in] end Optional Finish endpoint for the synthetic Card.
+        /// @param[in] id Synthetic Card identity
+        /// @param[in] start Optional Start endpoint
+        /// @param[in] end Optional Finish endpoint for the synthetic Card
         ///
-        /// @return     (KanbanCard) Card carrying the fixture schedule.
+        /// @return     (KanbanCard) Card carrying the fixture schedule
         func card(_ id: Int, start: Date? = nil, end: Date? = nil) -> KanbanCard
         {
             KanbanCard(id: id, word: "Item \(id)", listTitle: "Plans",
@@ -1911,12 +1911,12 @@ extension PlenactBoardDocumentTests
         let marked = [2, 3, 5].map { LibraryRecentItem(collectionID: owner.id, cardID: $0) }
         /// @fcn        PlenactBoardDocumentTests.selected
         /// @brief      Return selected Coming Soon Card IDs for the fixture at the requested clock
-        ///             and limit.
+        ///             and limit
         ///
-        /// @param[in] limit Maximum number of Coming Soon items to return.
-        /// @param[in] now Optional clock override for Coming Soon eligibility.
+        /// @param[in] limit Maximum number of Coming Soon items to return
+        /// @param[in] now Optional clock override for Coming Soon eligibility
         ///
-        /// @return     ([Int]) Selected fixture Card IDs in Coming Soon order.
+        /// @return     ([Int]) Selected fixture Card IDs in Coming Soon order
         func selected(_ limit: Int? = 10, now: Date? = nil) -> [Int]
         {
             LibraryPlateSelection.items(in: [owner], important: marked,
@@ -1939,14 +1939,14 @@ extension PlenactBoardDocumentTests
 
 /// @section Purpose
 ///     Cover Coming Soon selection, local-day cutoffs, and schedule precision with synthetic
-///     records.
+///     records
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testScheduleEditingRejectsEqualAndReversedTimesButAllowsSameDayDates
-    /// @brief      Verify strict timed endpoint ordering while allowing equal date-only days.
+    /// @brief      Verify strict timed endpoint ordering while allowing equal date-only days
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testScheduleEditingRejectsEqualAndReversedTimesButAllowsSameDayDates() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1976,10 +1976,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        testExplicitDateShiftPreservesTimedDurationAcrossDaylightSaving
     /// @brief      Verify that an explicit day shift preserves elapsed timed duration across a DST
-    ///             change.
+    ///             change
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testExplicitDateShiftPreservesTimedDurationAcrossDaylightSaving() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2006,14 +2006,14 @@ extension PlenactBoardDocumentTests
 
 /// @section Purpose
 ///     Cover Coming Soon selection, local-day cutoffs, and schedule precision with synthetic
-///     records.
+///     records
 extension PlenactBoardDocumentTests
 {
     /// @fcn        PlenactBoardDocumentTests.testComingSoonDeleteRequiresDeliberateUpwardSwipe
     /// @brief      Verify upward intent and travel thresholds independently of horizontal shelf
-    ///             browsing.
+    ///             browsing
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func testComingSoonDeleteRequiresDeliberateUpwardSwipe()
     {
         XCTAssertFalse(LibraryPlateSwipe.commits(CGSize(width: -150, height: -20)))
@@ -2025,10 +2025,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        testComingSoonDeletesOriginalAndUndoRestoresPositionAndBookmark
     /// @brief      Verify source-item deletion and Undo restoration of content, position, and
-    ///             bookmark.
+    ///             bookmark
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testComingSoonDeletesOriginalAndUndoRestoresPositionAndBookmark() throws
     {
@@ -2079,12 +2079,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover uncommitted timed drops, section placement, endpoint validation, and stale edits.
+///     Cover uncommitted timed drops, section placement, endpoint validation, and stale edits
 extension PlenactBoardDocumentTests
 {
     /// @fcn testTimedDropRescheduleSuggestsGapAndPreservesDurationAndMetadata
-    /// @brief Verify a conflicting drop suggests a gap without changing data until applied.
-    /// @throws Fixture dates or expected draft records cannot be constructed.
+    /// @brief Verify a conflicting drop suggests a gap without changing data until applied
+    /// @throws Fixture dates or expected draft records cannot be constructed
     func testTimedDropRescheduleSuggestsGapAndPreservesDurationAndMetadata() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2128,8 +2128,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems
-    /// @brief Verify impossible gaps are explicit and finish-only schedules remain supported.
-    /// @throws Fixture dates or draft records cannot be constructed.
+    /// @brief Verify impossible gaps are explicit and finish-only schedules remain supported
+    /// @throws Fixture dates or draft records cannot be constructed
     func testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2160,8 +2160,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates
-    /// @brief Verify time-only storage dates do not accidentally create a multi-day duration.
-    /// @throws Fixture dates or the pending rescheduling draft cannot be constructed.
+    /// @brief Verify time-only storage dates do not accidentally create a multi-day duration
+    /// @throws Fixture dates or the pending rescheduling draft cannot be constructed
     func testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2181,8 +2181,8 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(request.initialFinish.timeIntervalSince(request.initialStart), 3600)
     }
     /// @fcn testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves
-    /// @brief Verify section placement is saved atomically and rejects stale or failed owners.
-    /// @throws Fixture dates, Week mapping, or rescheduling drafts cannot be constructed.
+    /// @brief Verify section placement is saved atomically and rejects stale or failed owners
+    /// @throws Fixture dates, Week mapping, or rescheduling drafts cannot be constructed
     func testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2227,8 +2227,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits
-    /// @brief Reproduce metadata changes after a presentation captured its Week snapshot.
-    /// @throws Fixture dates, live Week resolution, or the saved result cannot be constructed.
+    /// @brief Reproduce metadata changes after a presentation captured its Week snapshot
+    /// @throws Fixture dates, live Week resolution, or the saved result cannot be constructed
     func testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2280,8 +2280,8 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay
-    /// @brief Reproduce Today's Date.now entry path across redraws while preserving Day isolation.
-    /// @throws Fixture dates or the rescheduling draft cannot be constructed.
+    /// @brief Reproduce Today's Date.now entry path across redraws while preserving Day isolation
+    /// @throws Fixture dates or the rescheduling draft cannot be constructed
     func testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2335,12 +2335,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Keep toolbar creation defaults tied to the current local weekday instead of List order.
+///     Keep toolbar creation defaults tied to the current local weekday instead of List order
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testToolbarCreationDefaultsToTodayWeekday
-    /// @brief Resolve Friday in current and other Weeks even when its List has been renamed.
-    /// @throws Fixed calendar fixture construction fails.
+    /// @brief Resolve Friday in current and other Weeks even when its List has been renamed
+    /// @throws Fixed calendar fixture construction fails
     func testToolbarCreationDefaultsToTodayWeekday() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2366,12 +2366,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Verify composer presentation freezes a usable destination alongside its visible List choices.
+///     Verify composer presentation freezes a usable destination alongside its visible List choices
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testToolbarComposerRequestRetainsFridaySelection
-    /// @brief Resolve a missing or stale initial selection to Friday and preserve a mapped rename.
-    /// @throws Fixed calendar fixture creation fails.
+    /// @brief Resolve a missing or stale initial selection to Friday and preserve a mapped rename
+    /// @throws Fixed calendar fixture creation fails
     func testToolbarComposerRequestRetainsFridaySelection() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2403,7 +2403,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Single endpoints show only their value while retaining semantic Start/Finish editor context.
+    /// Single endpoints show only their value while retaining semantic Start/Finish editor context
     func testSingleSchedulePreviewOmitsContextAndPreservesEndpointIdentity() throws
     {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
@@ -2429,7 +2429,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
-    /// Dated Lists keep same-day suppression and both-endpoint context; formatting never edits dates.
+    /// Dated Lists keep same-day suppression and both-endpoint context; formatting never edits dates
     func testSingleSchedulePreviewKeepsDayRulesAndBothEndpointLabels() throws
     {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
@@ -2455,12 +2455,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Protect selective recent-deletion recovery from ordering and checked-save regressions.
+///     Protect selective recent-deletion recovery from ordering and checked-save regressions
 extension PlenactBoardDocumentTests
 {
     /// @fcn testSelectiveDeletionUndoPreservesOrderAndPendingItems
-    /// @brief Restore C and D individually, preserving other deletions, bookmarks, and later edits.
-    /// @throws A retained deletion or restoration fixture cannot be resolved.
+    /// @brief Restore C and D individually, preserving other deletions, bookmarks, and later edits
+    /// @throws A retained deletion or restoration fixture cannot be resolved
     @MainActor
     func testSelectiveDeletionUndoPreservesOrderAndPendingItems() throws
     {
@@ -2523,8 +2523,8 @@ extension PlenactBoardDocumentTests
 extension PlenactBoardDocumentTests
 {
     /// @fcn testSelectiveDeletionUndoSeparatesOwnersWithMatchingListIDs
-    /// @brief Neighbor reconstruction must not borrow Cards from another Coming Soon owner.
-    /// @throws A retained deletion cannot be found.
+    /// @brief Neighbor reconstruction must not borrow Cards from another Coming Soon owner
+    /// @throws A retained deletion cannot be found
     @MainActor
     func testSelectiveDeletionUndoSeparatesOwnersWithMatchingListIDs() throws
     {

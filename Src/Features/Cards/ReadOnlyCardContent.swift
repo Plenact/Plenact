@@ -43,7 +43,7 @@ struct ReadOnlyCardContent: View
                 }
                 if showsUnlockHint
                 {
-                    Text("Use Unlock editing in the actions menu to make changes.")
+                    Text("Use Unlock editing in the actions menu to make changes")
                     .font(.caption).foregroundStyle(.secondary)
                 }
 

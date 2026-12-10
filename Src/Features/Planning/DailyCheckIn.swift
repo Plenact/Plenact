@@ -269,7 +269,7 @@ struct TodayVisionView: View
                         Text(
                             """
                             A look at today's Day List and items with a start or due date today. \
-                            Nothing moves unless you confirm it.
+                            Nothing moves unless you confirm it
                             """
                         ).foregroundStyle(.secondary)
                         if candidates.isEmpty
@@ -277,7 +277,7 @@ struct TodayVisionView: View
                             Text(
                                 """
                                 Nothing dated for today needs attention. You can choose any \
-                                priorities in the next step.
+                                priorities in the next step
                                 """
                             )
                         }
@@ -324,7 +324,7 @@ struct TodayVisionView: View
                         Text(
                             """
                             On the Table isn't available. You can still plan using items in their \
-                            current locations.
+                            current locations
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -336,7 +336,7 @@ struct TodayVisionView: View
                     {
                         if plan.priorities.isEmpty
                         {
-                            Text("A small plan is enough. Choose what deserves your attention.").foregroundStyle(
+                            Text("A small plan is enough. Choose what deserves your attention").foregroundStyle(
                                 .secondary)
                         }
 
@@ -379,7 +379,7 @@ struct TodayVisionView: View
                         Text(
                             """
                             Use Edit to reorder or remove links. The original items stay where \
-                            they are.
+                            they are
                             """
                         )
                     }
@@ -410,7 +410,7 @@ struct TodayVisionView: View
                         Text(
                             """
                             These reflections are optional. Choose a plan that fits the day you \
-                            have.
+                            have
                             """
                         )
                         .foregroundStyle(.secondary)
@@ -432,7 +432,7 @@ struct TodayVisionView: View
                     Text(
                         """
                         Each step saves your plan so you can return later. Confirmed moves are \
-                        saved immediately and are not undone by leaving this flow.
+                        saved immediately and are not undone by leaving this flow
                         """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -532,7 +532,7 @@ struct TodayVisionView: View
                     """
                     Moves ‘\(transfer?.card.word ?? "")’ from Scheduled to On the Table and \
                     selects it for today. Dates, times, and details are retained. This does not \
-                    create a second item.
+                    create a second item
                     """
                 )
             }
@@ -548,7 +548,7 @@ struct TodayVisionView: View
                     """
                     Your draft is still open. The saved plan may have changed, or saving failed. \
                     Return to your plan to review it and retry. Any confirmed item moves remain \
-                    saved.
+                    saved
                     """
                 )
             }
@@ -563,7 +563,7 @@ struct TodayVisionView: View
                 Text(
                     """
                     The source or destination may have changed, or saving failed. Your original \
-                    item has been retained. Please try again.
+                    item has been retained. Please try again
                     """
                 )
             }
@@ -925,7 +925,7 @@ struct DailyHistoryReviewView: View
                     Text(
                         """
                         Saved records only. Save an open Check-in or plan before reviewing its \
-                        changes here.
+                        changes here
                         """
                     ).font(
                         .caption
@@ -972,7 +972,7 @@ struct DailyHistoryReviewView: View
 
                             Text("\(counts.notes) Notes · \(counts.unavailable) unavailable links").font(.caption)
                             .foregroundStyle(.secondary)
-                            Text("Progress reflects your linked items now.").font(.caption).foregroundStyle(.secondary)
+                            Text("Progress reflects your linked items now").font(.caption).foregroundStyle(.secondary)
                         }
 
                         Text("\(plan.checkInHistory.count) saved Check-ins")
@@ -997,7 +997,7 @@ struct DailyHistoryReviewView: View
                             Text(
                                 """
                                 Saved priorities are context; completion at each Check-in is \
-                                recorded below.
+                                recorded below
                                 """
                             ).font(
                                 .caption
@@ -1009,7 +1009,7 @@ struct DailyHistoryReviewView: View
                     {
                         if plan.checkInHistory.isEmpty
                         {
-                            Text("No saved Check-ins for this day.").foregroundStyle(.secondary)
+                            Text("No saved Check-ins for this day").foregroundStyle(.secondary)
                         }
 
                         ForEach(plan.checkInHistory.sorted
@@ -1065,7 +1065,7 @@ struct DailyHistoryReviewView: View
                                     Text(
                                         """
                                         Retained from the original Check-in. A plan and progress \
-                                        snapshot was not recorded at that time.
+                                        snapshot was not recorded at that time
                                         """
                                     ).font(.caption).foregroundStyle(.secondary)
                                 }
@@ -1107,7 +1107,7 @@ struct DailyHistoryReviewView: View
                 {
                     Section
                     {
-                        Text("No saved plan or Check-ins for this day.").foregroundStyle(.secondary)
+                        Text("No saved plan or Check-ins for this day").foregroundStyle(.secondary)
                     }
                 }
             }
@@ -1375,7 +1375,7 @@ struct TodayCheckInView: View
                 {
                     Text("A moment to reset").font(.title2.bold())
                     Text(date.formatted(date: .complete, time: .omitted)).foregroundStyle(.secondary)
-                    Text("Notice where you are, adjust your plan, and choose one useful next step.").foregroundStyle(
+                    Text("Notice where you are, adjust your plan, and choose one useful next step").foregroundStyle(
                         .secondary)
                 }
 
@@ -1403,7 +1403,7 @@ struct TodayCheckInView: View
 
                     if plan.priorities.isEmpty
                     {
-                        Text("You can start a plan now, even without a morning review.").foregroundStyle(.secondary)
+                        Text("You can start a plan now, even without a morning review").foregroundStyle(.secondary)
                     }
                 }
 
@@ -1486,7 +1486,7 @@ struct TodayCheckInView: View
                     Text(
                         """
                         Use Edit to reorder or set a priority aside. Removing a link keeps the \
-                        original item in place. Your next focus is optional.
+                        original item in place. Your next focus is optional
                         """
                     )
                 }
@@ -1518,7 +1518,7 @@ struct TodayCheckInView: View
 
                         if selectedMood == nil
                         {
-                            Text("Enter one emoji and a feeling of up to 40 characters.").font(.caption)
+                            Text("Enter one emoji and a feeling of up to 40 characters").font(.caption)
                             .foregroundStyle(.secondary)
                         }
                         else if let selectedMood
@@ -1533,7 +1533,7 @@ struct TodayCheckInView: View
                 }
                 footer:
                 {
-                    Text("Optional. Choose what fits this moment; each new Check-in starts fresh.")
+                    Text("Optional. Choose what fits this moment; each new Check-in starts fresh")
                 }
 
                 Section("What changed?")
@@ -1570,7 +1570,7 @@ struct TodayCheckInView: View
                         """
                         Each Save adds a timestamped entry to Daily review and updates your shared \
                         daily plan. Plan adjustments stay open when returning to Plan; an unsaved \
-                        Check-in note or mood must be saved here.
+                        Check-in note or mood must be saved here
                         """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -1644,7 +1644,7 @@ struct TodayCheckInView: View
                 Text(
                     """
                     Your edits are still open. The saved plan may have changed, or saving failed. \
-                    Return to Plan to save or reopen it before retrying.
+                    Return to Plan to save or reopen it before retrying
                     """
                 )
             }
@@ -1753,7 +1753,7 @@ struct TodayPlanSummaryPanel: View
                 Text(
                     """
                     Your saved plan couldn't be read. Open Today's Plan to review the issue. Your \
-                    records have been kept unchanged.
+                    records have been kept unchanged
                     """
                 ).foregroundStyle(.secondary)
             }
@@ -1777,7 +1777,7 @@ struct TodayPlanSummaryPanel: View
                     Text(
                         """
                         What deserves your attention today? Choose a Card or Note, or add a new \
-                        priority in your plan.
+                        priority in your plan
                         """
                     ).foregroundStyle(.secondary)
                 }
@@ -1835,7 +1835,7 @@ struct TodayPlanSummaryPanel: View
                 Text(
                     """
                     Choose a few priorities, leave room for real life, and take one useful step. \
-                    Your morning vision, check-in, and evening review all connect here.
+                    Your morning vision, check-in, and evening review all connect here
                     """
                 ).foregroundStyle(.secondary)
             }

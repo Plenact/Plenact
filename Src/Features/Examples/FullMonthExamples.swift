@@ -770,12 +770,12 @@ struct FullMonthExample: Sendable
                         """
                         A little progress, a useful discovery, and room to begin again tomorrow.
 
-                        This is fictional example content.
+                        This is fictional example content
                         """
                     :
                         """
                         One manageable step toward a calmer, more intentional day. Example content \
-                        you can edit freely.
+                        you can edit freely
                         """,
                     subtitleOverride: "", presentation: note ? .note : .card, createdAt: date,
                     startDateKind: timed ? .dateAndTime : .date, dueDateKind: timed ? .dateAndTime : .date)

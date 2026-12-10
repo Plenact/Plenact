@@ -99,35 +99,35 @@ enum PlenactHelpCatalog
         PlenactHelpSection(title: title, paragraphs: paragraphs)
     }
 
-    /// @brief Explain the connected List loop and the protected lower-edge gesture space.
+    /// @brief Explain the connected List loop and the protected lower-edge gesture space
     static let quickNavigation = PlenactHelpArticle(
         id: "quick-navigation", group: "Make Plenact your own", title: "Quick navigation",
         summary: "Move between your Day and the Lists that keep life moving",
         symbol: "arrow.left.arrow.right", sections: [
             section("A connected path",
-                "Today's Day ⇄ On the Table ⇄ In the Queue ⇄ Scheduled ⇄ today's Day.",
+                "Today's Day ⇄ On the Table ⇄ In the Queue ⇄ Scheduled ⇄ today's Day",
                 """
                 On these three personal Lists, tap the bottom-left corner for the previous stop \
                 or the bottom-right corner for the next. On a Day, the left corner remains Back; \
-                the right opens On the Table. Returning to Day through the loop always opens today.
+                the right opens On the Table. Returning to Day through the loop always opens today
                 """,
                 """
                 The upper Back arrow leaves the loop and returns to the screen where you entered. \
-                It does not retrace your corner taps, however many times you circle through.
+                It does not retrace your corner taps, however many times you circle through
                 """),
             section("Swipe inward from a lower edge",
                 """
                 Near the bottom corner, swipe right from the left edge to follow its left-corner \
                 action, or swipe left from the right edge to follow its right-corner action. Keep \
                 the swipe mostly horizontal. These gestures use the lower shortcut strip, leaving \
-                Cards and their swipe-to-delete controls available above it.
+                Cards and their swipe-to-delete controls available above it
                 """),
             section("Available when there is room",
                 """
                 Shortcuts sit above the lower toolbar and hide while the keyboard is open. Linked \
                 destinations must exist and be active; unavailable or ambiguous destinations are \
                 not chosen for you. Use the visible Back controls whenever you prefer. The \
-                lower-left shortcut follows your lower-corner Back preference in Account & Settings.
+                lower-left shortcut follows your lower-corner Back preference in Account & Settings
                 """)])
 
     static let articles: [PlenactHelpArticle] = [
@@ -141,12 +141,12 @@ enum PlenactHelpCatalog
                     """
                     Choose something you want to care for: your health, a relationship, your home, \
                     meaningful work, or a hope you have kept putting off. A useful plan makes room \
-                    for your life, including rest.
+                    for your life, including rest
                     """,
                     """
                     Ask: What would make this day meaningful? Choose a small enough step that you \
                     can actually begin. A priority is a choice of attention, not a promise to \
-                    finish everything.
+                    finish everything
                     """
                 ),
                 section(
@@ -154,24 +154,24 @@ enum PlenactHelpCatalog
                     """
                     On the Table holds things you hope to accomplish today, time permitting. In \
                     the Queue holds worthwhile ideas, unfinished work, and backburner items. \
-                    Scheduled holds work you intend to return to at a particular time.
+                    Scheduled holds work you intend to return to at a particular time
                     """,
                     """
                     A dated calendar List gives an item a place on a day. Moving an item there \
                     preserves its existing date fields; it does not rewrite them. Putting \
-                    something in Scheduled alone does not assign a date or create a reminder.
+                    something in Scheduled alone does not assign a date or create a reminder
                     """
                 ),
                 section(
                     "Keep the plan realistic",
                     """
                     Start with one to three priorities if that feels manageable. Consider your \
-                    available time, energy, commitments, and risks. Leave space for interruptions.
+                    available time, energy, commitments, and risks. Leave space for interruptions
                     """,
                     """
                     If the day changes, use Today's Check-in to adjust. Keeping, pausing, or \
                     letting go of work can be a thoughtful decision. Success does not require \
-                    empty Lists or a perfect streak.
+                    empty Lists or a perfect streak
                     """
                 ),
                 section(
@@ -179,7 +179,7 @@ enum PlenactHelpCatalog
                     """
                     Use daily reviews to learn from experience. Weekly Review helps you see \
                     patterns and choose next week's direction. Periodic Review connects those \
-                    weeks to objectives that matter over a longer period.
+                    weeks to objectives that matter over a longer period
                     """
                 )
             ]),
@@ -196,7 +196,7 @@ enum PlenactHelpCatalog
                     looks within the selected catalog. Use opens a draft for review; replacing \
                     current Week content still asks for confirmation, and using an example month \
                     retains its backup/restore flow. The + menu's browse shortcuts open these same \
-                    Library views.
+                    Library views
                     """
                 ),
                 section(
@@ -211,7 +211,7 @@ enum PlenactHelpCatalog
                     and Add to existing or explicitly confirm Replace. Copies start unchecked and \
                     scheduled dates shift to the target; applied plans remain independent. Choose \
                     Empty week to turn automatic templates off. Existing weeks are never refilled \
-                    automatically.
+                    automatically
                     """
                 ),
                 section(
@@ -222,7 +222,7 @@ enum PlenactHelpCatalog
                     room to write; Checklist starts an editable action list. Photo offers Take \
                     photo or Photo library, with previews and removal before Add. A camera \
                     requires permission and supported hardware. Photos are attached only when you \
-                    tap Add; cancelling returns your original typed title to Quick capture.
+                    tap Add; cancelling returns your original typed title to Quick capture
                     """
                 ),
                 section(
@@ -236,7 +236,7 @@ enum PlenactHelpCatalog
                     saved image, then Edit drawing, to make changes. The Export drawing menu \
                     offers PNG with a white or transparent background and JPEG with a white \
                     background. Use the share sheet to Save to Files, Save Image, AirDrop, or \
-                    share. Exporting does not flatten the original drawing.
+                    share. Exporting does not flatten the original drawing
                     """
                 ),
                 section(
@@ -246,7 +246,7 @@ enum PlenactHelpCatalog
                     Stop dates. You can choose either, both, or neither, and include times. Stop \
                     sets the item’s due date; it must be on or after Start. These dates use the \
                     same fields as Calendar and item details. Start and stop dates are also \
-                    available within the other Today capture editors.
+                    available within the other Today capture editors
                     """
                 ),
                 section(
@@ -256,14 +256,14 @@ enum PlenactHelpCatalog
                     (up to 60 seconds). Review the recording and edit the transcript before Add. \
                     Audio keeps a playable attachment; Text adds your reviewed transcript to the \
                     item’s writing; Both saves each. Existing writing is retained. Recording again \
-                    asks before replacing the draft recording and transcript.
+                    asks before replacing the draft recording and transcript
                     """,
                     """
                     Microphone access is requested when you record. Speech access is requested \
                     when transcribing; Apple’s speech recognition may need a connection depending \
                     on device and language. If transcription is unavailable, retry, type the text, \
                     or choose Audio. Leaving the app stops recording, and cancelling the capture \
-                    removes its temporary recording without adding an item.
+                    removes its temporary recording without adding an item
                     """
                 ),
                 section(
@@ -271,7 +271,7 @@ enum PlenactHelpCatalog
                     """
                     Use New in the bottom toolbar to create a Card for something to do or a Note \
                     for something to remember. Give it a clear title and choose its destination. \
-                    Today also offers Quick capture for today's dated List.
+                    Today also offers Quick capture for today's dated List
                     """
                 ),
                 section(
@@ -279,11 +279,11 @@ enum PlenactHelpCatalog
                     """
                     On Today, open Pre to shape your day. Choose \
                     priorities links existing Cards or Notes. Add priority creates a new original \
-                    item and selects it for the plan.
+                    item and selects it for the plan
                     """,
                     """
                     Add saves the original item immediately. If you later discard the plan's \
-                    unsaved link, that original item remains in its List.
+                    unsaved link, that original item remains in its List
                     """
                 ),
                 section(
@@ -291,7 +291,7 @@ enum PlenactHelpCatalog
                     """
                     Write an optional intention, note constraints or concerns, and save. Open a \
                     priority from Today's Plan to work with the original item. Complete Cards as \
-                    you finish tasks; Notes are supporting context, not unfinished tasks.
+                    you finish tasks; Notes are supporting context, not unfinished tasks
                     """
                 ),
                 section(
@@ -299,7 +299,7 @@ enum PlenactHelpCatalog
                     """
                     Use the Check-in when circumstances change and the evening Review when you are \
                     ready to close the day. You can begin any flow without having completed the \
-                    earlier ones.
+                    earlier ones
                     """
                 )
             ], opensPlan: true),
@@ -312,7 +312,7 @@ enum PlenactHelpCatalog
                     """
                     Cards are useful for actions, with completion, details, dates, checklists, \
                     labels, and attachments. Notes hold writing and reference material. Choose the \
-                    format that helps you understand the item.
+                    format that helps you understand the item
                     """
                 ),
                 section(
@@ -320,7 +320,7 @@ enum PlenactHelpCatalog
                     """
                     A List gathers related items. A Board groups multiple Lists, useful for a \
                     project or a way of organizing work. Library's All, Lists, and Boards filters \
-                    help you find those spaces. Labels provide another way to find related content.
+                    help you find those spaces. Labels provide another way to find related content
                     """
                 ),
                 section(
@@ -328,12 +328,12 @@ enum PlenactHelpCatalog
                     """
                     Use On the Table for today's possibilities, In the Queue for later, and \
                     Scheduled for planned work. Their Reference Cards explain each List and \
-                    include a short practice checklist.
+                    include a short practice checklist
                     """,
                     """
                     You can edit, archive, or delete those welcome Cards. They do not return just \
                     because a List becomes empty. Reference-labelled content stays out of \
-                    automatic unfinished-work processing.
+                    automatic unfinished-work processing
                     """
                 ),
                 section(
@@ -342,7 +342,7 @@ enum PlenactHelpCatalog
                     Appearance settings let you adjust supported backgrounds, colors, and display \
                     profiles. Keep the structure simple until you know what helps you. Working \
                     roles currently recognize the default List names, so keep those names during \
-                    this first testing week.
+                    this first testing week
                     """
                 )
             ]),
@@ -371,13 +371,13 @@ enum PlenactHelpCatalog
                     """
                     Set Start date or Due date on a Card when a date matters. Include a time when \
                     needed. A dated List and the item's explicit date fields are separate: moving \
-                    a Card preserves those fields.
+                    a Card preserves those fields
                     """,
                     """
                     Planning rhythm on Today offers daily and weekly reviews. Optional review \
                     reminders can be enabled in Review invitations & reminders; these are general \
                     review invitations, not per-Card deadline alerts. Check item dates \
-                    deliberately.
+                    deliberately
                     """
                 )
             ]),
@@ -391,7 +391,7 @@ enum PlenactHelpCatalog
                     """
                     Open Today. Pre holds your vision, priorities, and intention. Post holds \
                     Check-in, Today's Review, Daily review, Weekly Review, and Periodic Review. \
-                    Return to the center whenever you are ready to act.
+                    Return to the center whenever you are ready to act
                     """
                 ),
                 section(
@@ -399,12 +399,12 @@ enum PlenactHelpCatalog
                     """
                     Morning: choose what matters. Midday: adapt to reality. Evening: notice \
                     progress and decide what comes next. Weekly: look for patterns and review the \
-                    Queue. Periodically: step back and assess your objectives.
+                    Queue. Periodically: step back and assess your objectives
                     """,
                     """
                     These are invitations, not obligations. Skip a session, leave fields blank, or \
                     begin again whenever it is useful. Weekly and Periodic Reviews work with \
-                    missing daily or weekly records.
+                    missing daily or weekly records
                     """
                 ),
                 section(
@@ -413,11 +413,11 @@ enum PlenactHelpCatalog
                     Vision, Check-in, and evening Review use the same day's plan. Changes to \
                     priorities, intention, constraints, and concerns are shared. Every saved \
                     Check-in retains a timestamped note, plan, and progress snapshot. Daily review \
-                    shows these records for today or a previous day.
+                    shows these records for today or a previous day
                     """,
                     """
                     Priorities link original items. Removing a priority link does not delete or \
-                    move its source. Completion reflects the live source Card.
+                    move its source. Completion reflects the live source Card
                     """
                 ),
                 section(
@@ -425,11 +425,11 @@ enum PlenactHelpCatalog
                     """
                     Use Save, Save progress, or Save and continue within the flow. Saved steps can \
                     be resumed. Text you have not saved is not guaranteed to survive closing the \
-                    app.
+                    app
                     """,
                     """
                     Confirmed item moves, completions, and archives take effect immediately. \
-                    Leaving the flow does not undo a confirmed action.
+                    Leaving the flow does not undo a confirmed action
                     """
                 )
             ], opensPlan: true),
@@ -442,19 +442,19 @@ enum PlenactHelpCatalog
                     """
                     Open Today → Pre → Start today's vision. Review work assigned to today or \
                     matching today's dates. Completed and Reference-labelled items are excluded \
-                    from suggestions.
+                    from suggestions
                     """,
                     """
                     Where available, a Scheduled item can be moved to On the Table after \
                     confirmation. This is optional; you can choose priorities in their current \
-                    locations.
+                    locations
                     """
                 ),
                 section(
                     "2. Choose your priorities",
                     """
                     Choose existing Cards or Notes, or use Add priority if something new comes to \
-                    mind. Use Edit to reorder or remove priority links. A short list can be enough.
+                    mind. Use Edit to reorder or remove priority links. A short list can be enough
                     """
                 ),
                 section(
@@ -462,7 +462,7 @@ enum PlenactHelpCatalog
                     """
                     Record an optional intention, available time or energy, and concerns. Save and \
                     continue keeps each step; Save today's vision finishes the flow. Return later \
-                    to revise it.
+                    to revise it
                     """
                 )
             ], opensPlan: true),
@@ -475,7 +475,7 @@ enum PlenactHelpCatalog
                     """
                     Open Today → Post → Check in now. The progress count includes priority tasks, \
                     with Notes and unavailable links shown separately. You do not need a morning \
-                    plan to begin.
+                    plan to begin
                     """
                 ),
                 section(
@@ -483,11 +483,11 @@ enum PlenactHelpCatalog
                     """
                     Use Edit to reorder or set a priority link aside. Choose or add priorities \
                     when new work matters. Focus on this next marks one unfinished Card or Note as \
-                    your next focus; tap it again to clear the choice.
+                    your next focus; tap it again to clear the choice
                     """,
                     """
                     The next focus appears in Today's Plan. It stops displaying when its source is \
-                    completed, removed from priorities, or unavailable.
+                    completed, removed from priorities, or unavailable
                     """
                 ),
                 section(
@@ -497,7 +497,7 @@ enum PlenactHelpCatalog
                     Great, Good, Okay, Low, or Struggling, or choose Custom… and enter one emoji \
                     using the emoji keyboard plus a feeling of up to 40 characters. Save check-in \
                     records the mood with this entry, even without a note. Daily review displays \
-                    it beside the time. Earlier entries keep their own moods.
+                    it beside the time. Earlier entries keep their own moods
                     """
                 ),
                 section(
@@ -507,7 +507,7 @@ enum PlenactHelpCatalog
                     priority progress, next focus, saved Check-ins, and evening reflections. Use \
                     Review day or Saved days to revisit earlier days. Historical Check-ins keep \
                     their original context even when priorities change. Older Check-ins retain \
-                    their original note and focus; their progress snapshot is unavailable.
+                    their original note and focus; their progress snapshot is unavailable
                     """
                 ),
                 section(
@@ -516,7 +516,7 @@ enum PlenactHelpCatalog
                     Capture what changed and revisit your intention, constraints, and concerns. \
                     Save check-in adds a new record and updates the same daily plan used in the \
                     evening. Each new Check-in starts with an empty note while carrying forward \
-                    your current plan and next focus. Save your note before leaving.
+                    your current plan and next focus. Save your note before leaving
                     """
                 )
             ], opensPlan: true),
@@ -529,7 +529,7 @@ enum PlenactHelpCatalog
                     """
                     Open Today → Post → Start today's review. Look at completed work and your \
                     chosen priorities. Learning, resting, or making room for something important \
-                    can also be progress.
+                    can also be progress
                     """
                 ),
                 section(
@@ -537,23 +537,23 @@ enum PlenactHelpCatalog
                     """
                     Review unfinished Cards from today and On the Table, plus deliberately \
                     selected priorities. Reference Cards are excluded; Notes enter processing only \
-                    when selected as priorities.
+                    when selected as priorities
                     """,
                     """
                     Leave an item in place, carry it to tomorrow, return it to In the Queue, \
                     choose a calendar day, mark a Card complete, or archive it. Each item action \
-                    asks for confirmation and saves immediately.
+                    asks for confirmation and saves immediately
                     """,
                     """
                     Keeping work is valid. You do not have to empty On the Table. Moves preserve \
-                    existing dates and details; Archive keeps the item recoverable.
+                    existing dates and details; Archive keeps the item recoverable
                     """
                 ),
                 section(
                     "3. Leave yourself a starting point",
                     """
                     Record what helped, what was difficult, and a thought for tomorrow. Save \
-                    today's review completes it. You can revisit today's saved review later.
+                    today's review completes it. You can revisit today's saved review later
                     """
                 )
             ], opensPlan: true),
@@ -567,11 +567,11 @@ enum PlenactHelpCatalog
                     """
                     Open Today → Post → Weekly review. Choose a date in the week you want or open \
                     a saved week. The app follows your calendar's week boundary. Save edits before \
-                    switching weeks.
+                    switching weeks
                     """,
                     """
                     Read available daily intentions, reflections, Check-in changes, and saved \
-                    achievements. Missing days do not need catching up. Add highlights and lessons.
+                    achievements. Missing days do not need catching up. Add highlights and lessons
                     """
                 ),
                 section(
@@ -579,11 +579,11 @@ enum PlenactHelpCatalog
                     """
                     Decide which unfinished In the Queue Cards to keep, schedule on a chosen day, \
                     complete, or archive. Reference Cards, Notes, and completed Cards are not \
-                    automatically processed. Confirmed actions save immediately.
+                    automatically processed. Confirmed actions save immediately
                     """,
                     """
                     Even in a past-week review, this is the live Queue. Decisions affect the \
-                    current item now. Keeping worthwhile items in the Queue is a valid outcome.
+                    current item now. Keeping worthwhile items in the Queue is a valid outcome
                     """
                 ),
                 section(
@@ -591,11 +591,11 @@ enum PlenactHelpCatalog
                     """
                     Choose next week's direction and linked priorities. Note constraints and \
                     risks. Use Edit to order links. These priorities guide next week; they do not \
-                    move items or automatically populate daily plans.
+                    move items or automatically populate daily plans
                     """,
                     """
                     Save progress keeps your current step. Save and continue advances, and Save \
-                    weekly review marks completion. Open a saved week to return later.
+                    weekly review marks completion. Open a saved week to return later
                     """
                 )
             ], opensPlan: true),
@@ -609,7 +609,7 @@ enum PlenactHelpCatalog
                     """
                     Open Today → Post → Periodic review. Name your checkpoint and choose From and \
                     Through dates. Use the same date for a single-day checkpoint. Dates stay fixed \
-                    after you begin; start a new checkpoint for another range.
+                    after you begin; start a new checkpoint for another range
                     """
                 ),
                 section(
@@ -617,19 +617,19 @@ enum PlenactHelpCatalog
                     """
                     Read saved weekly reflections overlapping your range, then capture highlights, \
                     achievements, and lessons. Overlapping weeks are included in full and use \
-                    their current saved content. You can begin without any saved weekly reviews.
+                    their current saved content. You can begin without any saved weekly reviews
                     """
                 ),
                 section(
                     "2. Assess your objectives",
                     """
                     New checkpoints carry objectives forward from the latest saved review ending \
-                    before the new period. Earlier reviews keep their own objective records.
+                    before the new period. Earlier reviews keep their own objective records
                     """,
                     """
                     For each objective, record progress and a next step. Choose Active, Achieved, \
                     Paused, or Let go. You can add new objectives. Previous evidence remains \
-                    visible while the new period's progress begins blank. No objective is required.
+                    visible while the new period's progress begins blank. No objective is required
                     """
                 ),
                 section(
@@ -637,12 +637,12 @@ enum PlenactHelpCatalog
                     """
                     Record direction for the next period, link useful priorities, and consider \
                     risks and constraints. Objectives and links do not automatically create or \
-                    move Cards.
+                    move Cards
                     """,
                     """
                     Save progress or Save and continue, then Save periodic review to complete it. \
                     Open a saved checkpoint to revisit your reflections. This first version does \
-                    not automatically schedule the next checkpoint.
+                    not automatically schedule the next checkpoint
                     """
                 )
             ], opensPlan: true),
@@ -655,12 +655,12 @@ enum PlenactHelpCatalog
                     """
                     Morning: choose a small plan. Midday: open Check-in once, or whenever \
                     circumstances change. Evening: save a brief review. Try Weekly Review when \
-                    useful, and create a Periodic checkpoint when you want to step back.
+                    useful, and create a Periodic checkpoint when you want to step back
                     """,
                     """
                     Notice which prompts help you make a choice and which feel unclear. There is \
                     no need to fill every field, test every option at once, or complete missed \
-                    sessions.
+                    sessions
                     """
                 ),
                 section(
@@ -668,7 +668,7 @@ enum PlenactHelpCatalog
                     """
                     Note which screen or flow you used, what you expected, what happened, and \
                     roughly when. A screenshot can help explain a layout or navigation issue. \
-                    Bring questions as often as they arise.
+                    Bring questions as often as they arise
                     """
                 ),
                 section(
@@ -676,16 +676,16 @@ enum PlenactHelpCatalog
                     """
                     Older daily plans are stored but do not yet have a direct date browser. Weekly \
                     and Periodic Reviews have saved-record selectors. Working roles currently use \
-                    default List names.
+                    default List names
                     """,
                     """
                     Morning transfers do not yet share the evening and weekly \
                     interruption-recovery journal. If a moved priority becomes unavailable after \
-                    an interruption, find its original item at the destination and choose it again.
+                    an interruption, find its original item at the destination and choose it again
                     """,
                     """
                     Accessibility and physical-device behavior still need hands-on validation. \
-                    Your experience during this first week will guide the next improvements.
+                    Your experience during this first week will guide the next improvements
                     """
                 )
             ]),
@@ -698,11 +698,11 @@ enum PlenactHelpCatalog
                     """
                     Daily plans, weekly reviews, and periodic checkpoints are saved locally inside \
                     Plenact. Cards and Notes remain in their own Lists and Boards. Planning Rhythm \
-                    cloud sync and user-facing export are not implemented.
+                    cloud sync and user-facing export are not implemented
                     """,
                     """
                     Saving a review updates its latest record. This is not an immutable history of \
-                    every edit. Unsaved text is not an automatic recovery draft.
+                    every edit. Unsaved text is not an automatic recovery draft
                     """
                 ),
                 section(
@@ -711,12 +711,12 @@ enum PlenactHelpCatalog
                     Full-month examples replace the currently loaded workspace after keeping a \
                     verified offline copy. While that backup is active, Library + → Examples → \
                     Restore User Data restores the original workspace, including saved Planning \
-                    Rhythm records.
+                    Rhythm records
                     """,
                     """
                     Save current work before switching. Restoring the original workspace replaces \
                     edits made in the example workspace. Preview an example first when you only \
-                    want to look.
+                    want to look
                     """
                 ),
                 section(
@@ -725,7 +725,7 @@ enum PlenactHelpCatalog
                     An archived, removed, or cross-Board moved source can leave an unavailable \
                     priority link. The saved title remains as context. Find the current original \
                     and choose it again; remove the old link when appropriate. Removing a link \
-                    alone does not delete the source.
+                    alone does not delete the source
                     """
                 )
             ])
@@ -778,7 +778,7 @@ struct LibraryHelpRows: View
                 Text(
                     """
                     Start with what matters to you. Build a rhythm that fits your life, and return \
-                    whenever you need a reset.
+                    whenever you need a reset
                     """
                 ).foregroundStyle(.secondary)
             } .padding(.vertical, 6)

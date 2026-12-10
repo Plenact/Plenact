@@ -674,7 +674,7 @@ struct DrawingCaptureEditor: View
             cleanExport();
 
             errorMessage =
-                "The image couldn't be exported. Your drawing is still here; please try again."
+                "The image couldn't be exported. Your drawing is still here; please try again"
         }
     }
 
@@ -786,7 +786,7 @@ struct DrawingCaptureEditor: View
 
                                     """
                                     The drawing couldn't be saved. Your changes are still here; \
-                                    please try again.
+                                    please try again
                                     """
                         }
                     } .disabled(!state.hasMarks)

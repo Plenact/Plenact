@@ -1214,15 +1214,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations.
+///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testNewCardFiveMinutePickerKeepsVisibleDateAndTimeFields
     /// @brief      Verify the compact five-minute picker has a visible, usable size in the creation
-    ///             form.
+    ///             form
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testNewCardFiveMinutePickerKeepsVisibleDateAndTimeFields() async throws
     {
@@ -1248,12 +1248,12 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(300))
         host.view.layoutIfNeeded()
         /// @fcn        PlenactBoardDocumentTests.findPicker
-        /// @brief      Find the hosted native date picker recursively within its view hierarchy.
+        /// @brief      Find the hosted native date picker recursively within its view hierarchy
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        /// @param[in] view Root native view to inspect or use for gesture coordinates
         ///
         /// @return     (UIDatePicker?) Native date picker, or nil when it is not present in the
-        ///             hierarchy.
+        ///             hierarchy
         func findPicker(in view: UIView) -> UIDatePicker?
         {
             if let picker = view as? UIDatePicker { return picker }
@@ -1269,15 +1269,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations.
+///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testCardTimeFieldWheelUsesFiveMinuteStepsAndKeepsSelectedDay
     /// @brief      Verify the native time wheel uses five-minute increments without changing its
-    ///             selected day.
+    ///             selected day
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testCardTimeFieldWheelUsesFiveMinuteStepsAndKeepsSelectedDay() async throws
     {
@@ -1302,12 +1302,12 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(300))
         host.view.layoutIfNeeded()
         /// @fcn        PlenactBoardDocumentTests.findPicker
-        /// @brief      Find the hosted native date picker recursively within its view hierarchy.
+        /// @brief      Find the hosted native date picker recursively within its view hierarchy
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        /// @param[in] view Root native view to inspect or use for gesture coordinates
         ///
         /// @return     (UIDatePicker?) Native date picker, or nil when it is not present in the
-        ///             hierarchy.
+        ///             hierarchy
         func findPicker(in view: UIView) -> UIDatePicker?
         {
             if let picker = view as? UIDatePicker { return picker }
@@ -1329,24 +1329,24 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations.
+///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
     /// @fcn        PlenactBoardDocumentTests.testCreationFormsFocusTitlesWithoutReplacingDraftText
     /// @brief      Verify creation forms activate their title inputs without replacing retained
-    ///             draft writing.
+    ///             draft writing
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testCreationFormsFocusTitlesWithoutReplacingDraftText() async throws
     {
         /// @fcn        PlenactBoardDocumentTests.descendants
-        /// @brief      Flatten the hosted view and all of its descendants for focus assertions.
+        /// @brief      Flatten the hosted view and all of its descendants for focus assertions
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        /// @param[in] view Root native view to inspect or use for gesture coordinates
         ///
-        /// @return     ([UIView]) The root view followed by its recursive descendants.
+        /// @return     ([UIView]) The root view followed by its recursive descendants
         func descendants(_ view: UIView) -> [UIView]
         {
             [view] + view.subviews.flatMap(descendants)
@@ -1409,15 +1409,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations.
+///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testWeekToolbarDatesSeedFocusedDayAndOnlyPromptForDifferentDay
     /// @brief      Verify Week toolbar date seeds use the focused day and propose only a different
-    ///             scheduled day.
+    ///             scheduled day
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testWeekToolbarDatesSeedFocusedDayAndOnlyPromptForDifferentDay() throws
     {
         let calendar = Calendar.current
@@ -1440,10 +1440,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        testWeekToolbarCaptureHonorsCurrentOrSelectedDayWithoutChangingSchedule
     /// @brief      Verify source-day and selected-day creation preserve the user's entered
-    ///             schedule.
+    ///             schedule
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testWeekToolbarCaptureHonorsCurrentOrSelectedDayWithoutChangingSchedule() throws
     {
@@ -1474,16 +1474,19 @@ extension PlenactBoardDocumentTests
         let nextWeek = try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: tuesday))
         let future = try WeekToolbarCaptureCreation.make(capture, source: source,
             selectedDay: nextWeek, document: document)
+        XCTAssertEqual(future.createdCards.map(\.word), [capture.title])
+        XCTAssertEqual(future.createdCards.map(\.id),
+            future.week.list(on: nextWeek)?.cards.suffix(future.createdCards.count).map(\.id))
         XCTAssertNotEqual(future.week.startKey, source.startKey)
         XCTAssertEqual(future.week.list(on: nextWeek)?.cards.last?.word, capture.title)
         XCTAssertEqual(document.weeks.count, 1, "Preparation must not persist a new Week")
     }
     /// @fcn        testSchedulingCaptureDestinationsAreOrderedAndOwnerQualified
     /// @brief      Verify scheduling-List menu order, archived-List exclusion, and UUID-qualified
-    ///             creation.
+    ///             creation
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testSchedulingCaptureDestinationsAreOrderedAndOwnerQualified() throws
     {
         let table = PersonalCollection(title: "On the Table", kind: .list)
@@ -1523,12 +1526,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Verify optional New Card locations remain empty by default and survive checked creation paths.
+///     Verify optional New Card locations remain empty by default and survive checked creation paths
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testNewCardLocationDefaultsAndCreationPaths
-    /// @brief Preserve locations and icons across day Lists, inline creation, and scheduling.
-    /// @throws Capture validation, fixture setup, or item encoding fails.
+    /// @brief Preserve locations and icons across day Lists, inline creation, and scheduling
+    /// @throws Capture validation, fixture setup, or item encoding fails
     func testNewCardLocationDefaultsAndCreationPaths() throws
     {
         let calendar = Calendar.current
@@ -1576,12 +1579,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Render the ordinary New Card form, independent of specialized Note and capture-mode layouts.
+///     Render the ordinary New Card form, independent of specialized Note and capture-mode layouts
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testNewCardLocationFormRendersWithoutSaving
-    /// @brief Capture the actual New Card layout so the Location row can be visually verified.
-    /// @throws Hosting scene or screenshot creation fails.
+    /// @brief Capture the actual New Card layout so the Location row can be visually verified
+    /// @throws Hosting scene or screenshot creation fails
     @MainActor
     func testNewCardLocationFormRendersWithoutSaving() async throws
     {
@@ -1617,12 +1620,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Apply creation icon choices without resetting unrelated visual preferences.
+///     Apply creation icon choices without resetting unrelated visual preferences
 extension PlenactBoardDocumentTests
 {
     /// @fcn PlenactBoardDocumentTests.testCreationIconChoicePreservesDefaultsAndExplicitNone
-    /// @brief Distinguish untouched defaults, a chosen standard icon, and an explicit None choice.
-    /// @throws A standard icon fixture is unavailable.
+    /// @brief Distinguish untouched defaults, a chosen standard icon, and an explicit None choice
+    /// @throws A standard icon fixture is unavailable
     func testCreationIconChoicePreservesDefaultsAndExplicitNone() throws
     {
         var card = KanbanCard(id: 1, word: "New card", listTitle: "Friday")

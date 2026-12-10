@@ -40,7 +40,7 @@ func setListAppearance(_ listID: Int, appearance: ItemAppearance?, in lists: ino
     else
     {
         DatabaseActivity.shared.report(
-            "Could not change this List's appearance. Its content has been retained."
+            "Could not change this List's appearance. Its content has been retained"
         )
         return false
     }
@@ -106,7 +106,7 @@ func editBoardList(
     catch
     {
         DatabaseActivity.shared.report(
-            "Could not edit this list: \(error.localizedDescription) Its content has been retained.")
+            "Could not edit this list: \(error.localizedDescription) Its content has been retained")
         return false
     }
 }

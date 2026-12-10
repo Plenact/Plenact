@@ -258,7 +258,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
 
                 return copy
             }
-            // Fresh assignment avoids copying old feedback through the List's History tracking.
+            // Fresh assignment avoids copying old feedback through the List's History tracking
             collection.lists[index].cards = []
             collection.lists[index].cards = reusableCards
         }
@@ -306,7 +306,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
 
         /// @section Purpose
         ///     Describe a bundled routine slot with its title and Start and Finish clock
-        ///     components.
+        ///     components
         typealias Slot = (title: String, startHour: Int, startMinute: Int, stopHour: Int, stopMinute: Int)
 
         let weekdays: [Slot] = [        /* Ordered weekday values */
@@ -367,7 +367,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
                                 )))
                     ],
                     descriptionOverride: slot.title == "Gym"
-                    ? "Choose what fits today: gym, meditation, walking, or massage." : "",
+                    ? "Choose what fits today: gym, meditation, walking, or massage" : "",
                     subtitleOverride: "",
                     todayFocusTitle: slot.title == "Morning Starbucks Pow-wow" ? ExampleCardLocations.morningFocusTitle : nil,
                     appearance: routineAppearance(for: slot.title),
@@ -387,7 +387,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         template.collection = BuiltInCardSubtitles.collection(template.collection)
         return template.demonstratingFocus()
     }()
-    /// Insert an unnamed divider after the morning planning Card in each bundled routine day.
+    /// Insert an unnamed divider after the morning planning Card in each bundled routine day
     /// @fcn        PlanningRoutineLibrary.addingMorningDividers(to:)
     /// @brief      Insert an unnamed divider after the morning planning Card
     /// @details    Uses fresh Card identities and skips days already containing a divider at that position
@@ -828,7 +828,7 @@ enum PlanningRoutineStore
 
         if (result.bundledRoutineRevision ?? 0) < 8
         {
-            // Seed-only repair in memory; custom copy and scheduled workspace Cards stay intact.
+            // Seed-only repair in memory; custom copy and scheduled workspace Cards stay intact
             let seeds = PlanningRoutineLibrary.seeded.templates
             for index in result.templates.indices
             {

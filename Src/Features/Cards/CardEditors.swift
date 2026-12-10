@@ -305,7 +305,7 @@ struct CardLayoutEditor: View
                 }
                 footer:
                 {
-                    Text("Hide the cover in this Card view without changing its photo or list preview.")
+                    Text("Hide the cover in this Card view without changing its photo or list preview")
                 }
 
                 Section
@@ -343,7 +343,7 @@ struct CardLayoutEditor: View
                     Text(
                         """
                         Drag to reorder sections. Turn a section off to hide it. Its content is \
-                        kept.
+                        kept
                         """
                     )
                 }
@@ -480,7 +480,7 @@ struct CardDateEditorSheet: View
                         Text(
                             """
                             Finish must be after Start when both include times. For date-only \
-                            values, Finish can be on the same day as Start or later.
+                            values, Finish can be on the same day as Start or later
                             """
                         )
                             .font(.footnote).foregroundStyle(.red)
@@ -629,7 +629,7 @@ struct ChecklistItemTypeEditor: View
                     TextField("https://example.com", text: $urlText).keyboardType(.URL).textInputAutocapitalization(
                         .never
                     ).autocorrectionDisabled()
-                    Text("Enter a complete http or https website address.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Enter a complete http or https website address").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Checklist item type").navigationBarTitleDisplayMode(.inline)
@@ -981,7 +981,7 @@ struct CardEditHistorySheet: View
                 {
                     if card.revisions.isEmpty
                     {
-                        Text("Saved changes will appear here.")
+                        Text("Saved changes will appear here")
                             .foregroundStyle(.secondary)
                     }
                     else
@@ -1023,7 +1023,7 @@ struct CardEditHistorySheet: View
                 Text(
                     """
                     This revision includes fields changed again later. Undo will restore their \
-                    earlier values.
+                    earlier values
                     """
                 )
             }
@@ -1039,7 +1039,7 @@ struct CardEditHistorySheet: View
             {
                 Text(
                     """
-                    This permanently removes saved revisions and their undo actions for this item.
+                    This permanently removes saved revisions and their undo actions for this item
                     """
                 )
             }
@@ -1053,7 +1053,7 @@ struct CardEditHistorySheet: View
             }
             message:
             {
-                Text("The selected changes could not be restored to this item.")
+                Text("The selected changes could not be restored to this item")
             }
         }
     }
@@ -1207,7 +1207,7 @@ struct CardEditHistorySheet: View
 
 
 /// @section Purpose
-///     Native five-minute date/time picker with compact and wheel presentations.
+///     Native five-minute date/time picker with compact and wheel presentations
 struct FiveMinuteDatePicker: UIViewRepresentable
 {
     @Binding var selection: Date
@@ -1219,18 +1219,18 @@ struct FiveMinuteDatePicker: UIViewRepresentable
     @Environment(\.timeZone) private var timeZone
 
     /// @fcn        FiveMinuteDatePicker.makeCoordinator
-    /// @brief      Bridge native date-picker changes into the current SwiftUI selection binding.
+    /// @brief      Bridge native date-picker changes into the current SwiftUI selection binding
     ///
-    /// @return     (Coordinator) Coordinator retained for this native view bridge.
+    /// @return     (Coordinator) Coordinator retained for this native view bridge
     func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
 
     /// @fcn        FiveMinuteDatePicker.makeUIView
     /// @brief      Create a native date picker with five-minute increments and the requested
-    ///             presentation.
+    ///             presentation
     ///
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator
     ///
-    /// @return     (UIDatePicker) Configured native view.
+    /// @return     (UIDatePicker) Configured native view
     func makeUIView(context: Context) -> UIDatePicker
     {
         let picker = UIDatePicker()
@@ -1244,13 +1244,13 @@ struct FiveMinuteDatePicker: UIViewRepresentable
 
     /// @fcn        FiveMinuteDatePicker.sizeThatFits
     /// @brief      Provide usable compact or wheel dimensions so native date controls do not
-    ///             collapse.
+    ///             collapse
     ///
-    /// @param[in] proposal Size proposed by the SwiftUI layout.
-    /// @param[in] uiView Existing native view being measured or updated.
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    /// @param[in] proposal Size proposed by the SwiftUI layout
+    /// @param[in] uiView Existing native view being measured or updated
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator
     ///
-    /// @return     (CGSize?) Usable native picker dimensions for its presentation style.
+    /// @return     (CGSize?) Usable native picker dimensions for its presentation style
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIDatePicker, context: Context) -> CGSize?
     {
         if style == .wheels
@@ -1258,19 +1258,19 @@ struct FiveMinuteDatePicker: UIViewRepresentable
             return CGSize(width: proposal.width ?? 320, height: 180)
         }
         // Compact UIKit pickers can report no intrinsic width before their first layout.
-        // Supply a usable ideal size instead of letting SwiftUI collapse them to a tiny pill.
+        // Supply a usable ideal size instead of letting SwiftUI collapse them to a tiny pill
         let fitting = uiView.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         return CGSize(width: max(220, fitting.width), height: max(36, fitting.height))
     }
 
     /// @fcn        FiveMinuteDatePicker.updateUIView
     /// @brief      Refresh date-picker context and selection without animating programmatic
-    ///             updates.
+    ///             updates
     ///
-    /// @param[in] picker Native date picker supplying or receiving the current selection.
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    /// @param[in] picker Native date picker supplying or receiving the current selection
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func updateUIView(_ picker: UIDatePicker, context: Context)
     {
         context.coordinator.selection = $selection
@@ -1282,23 +1282,23 @@ struct FiveMinuteDatePicker: UIViewRepresentable
     }
 
     /// @section Purpose
-    ///     Forward native five-minute picker changes to the current SwiftUI date binding.
+    ///     Forward native five-minute picker changes to the current SwiftUI date binding
     final class Coordinator: NSObject
     {
         var selection: Binding<Date>
         /// @fcn        FiveMinuteDatePicker.Coordinator.init
-        /// @brief      Retain the selection binding for native date-picker callbacks.
+        /// @brief      Retain the selection binding for native date-picker callbacks
         ///
-        /// @param[in] selection SwiftUI date binding retained by the coordinator.
+        /// @param[in] selection SwiftUI date binding retained by the coordinator
         ///
-        /// @return     (FiveMinuteDatePicker.Coordinator) Initialized Coordinator.
+        /// @return     (FiveMinuteDatePicker.Coordinator) Initialized Coordinator
         init(selection: Binding<Date>) { self.selection = selection }
         /// @fcn        FiveMinuteDatePicker.Coordinator.changed
-        /// @brief      Write the native picker's selected date into its SwiftUI binding.
+        /// @brief      Write the native picker's selected date into its SwiftUI binding
         ///
-        /// @param[in] picker Native date picker supplying or receiving the current selection.
+        /// @param[in] picker Native date picker supplying or receiving the current selection
         ///
-        /// @return     (Void) No return value.
+        /// @return     (Void) No return value
         @objc func changed(_ picker: UIDatePicker) { selection.wrappedValue = picker.date }
     }
 }

@@ -735,7 +735,7 @@ struct CardCoverLibrary: View
                     Text(
                         """
                         Choose an illustration to use as this card's cover. Your existing photos \
-                        stay attached.
+                        stay attached
                         """
                     )
                     .font(.subheadline)
@@ -784,7 +784,7 @@ struct CardCoverLibrary: View
                                 ", current cover" :
                                 ""
                             ))
-                            .accessibilityHint("Use this illustration as the card cover.")
+                            .accessibilityHint("Use this illustration as the card cover")
                         }
                     }
                 }
@@ -947,7 +947,7 @@ struct CardCoverPicker: View
                         )
                         """
                     )
-                    .accessibilityHint("Use this attached photo as the card cover.")
+                    .accessibilityHint("Use this attached photo as the card cover")
                 }
             }
 
@@ -968,7 +968,7 @@ struct CardCoverPicker: View
 }
 
 /// @section Purpose
-///     Render a crop of an attached original without modifying the stored image.
+///     Render a crop of an attached original without modifying the stored image
 struct CardHeaderPhotoSurface: View
 {
     let attachment: KanbanAttachment
@@ -976,7 +976,7 @@ struct CardHeaderPhotoSurface: View
     @State private var image: UIImage?
 
     /// @fcn CardHeaderPhotoSurface.body
-    /// @brief Decode off the main thread and position the image within its header crop.
+    /// @brief Decode off the main thread and position the image within its header crop
     var body: some View
     {
         GeometryReader { geometry in
@@ -1014,7 +1014,7 @@ struct CardHeaderPhotoSurface: View
 }
 
 /// @section Purpose
-///     Keep title editing and toolbar controls above an independently tappable header image.
+///     Keep title editing and toolbar controls above an independently tappable header image
 struct CardHeaderPhotoBackground: ViewModifier
 {
     let card: KanbanCard
@@ -1022,7 +1022,7 @@ struct CardHeaderPhotoBackground: ViewModifier
     let onView: (KanbanAttachment) -> Void
 
     /// @fcn CardHeaderPhotoBackground.body
-    /// @brief Expose image review only through uncovered header space and accessibility.
+    /// @brief Expose image review only through uncovered header space and accessibility
     func body(content: Content) -> some View
     {
         content.background
@@ -1048,7 +1048,7 @@ struct CardHeaderPhotoBackground: ViewModifier
 }
 
 /// @section Purpose
-///     Preview a header crop locally and save only when the user confirms the selection.
+///     Preview a header crop locally and save only when the user confirms the selection
 struct CardHeaderCropEditor: View
 {
     let attachment: KanbanAttachment
@@ -1058,7 +1058,7 @@ struct CardHeaderCropEditor: View
     @Environment(\.dismiss) private var dismiss
 
     /// @fcn CardHeaderCropEditor.init
-    /// @brief Begin an isolated draft of the existing header placement.
+    /// @brief Begin an isolated draft of the existing header placement
     init(attachment: KanbanAttachment, placement: CardHeaderPhoto,
          onSave: @escaping (CardHeaderPhoto) -> Bool)
     {
@@ -1068,7 +1068,7 @@ struct CardHeaderCropEditor: View
     }
 
     /// @fcn CardHeaderCropEditor.body
-    /// @brief Offer focal positioning and zoom without saving on every slider change.
+    /// @brief Offer focal positioning and zoom without saving on every slider change
     var body: some View
     {
         NavigationStack
@@ -1088,12 +1088,12 @@ struct CardHeaderCropEditor: View
                         .accessibilityLabel("Vertical position")
                     Slider(value: $draft.zoom, in: 1...2)
                         .accessibilityLabel("Zoom")
-                    Text("Only the header crop changes. Your original photo stays intact.")
+                    Text("Only the header crop changes. Your original photo stays intact")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if failed
                 {
-                    Text("Could not save this crop. Your draft is retained.")
+                    Text("Could not save this crop. Your draft is retained")
                         .foregroundStyle(.red)
                 }
             }
@@ -1119,13 +1119,13 @@ struct CardHeaderCropEditor: View
 
 
 /// @section Purpose
-///     Resolve the title header's lower edge in the complete detail view's coordinates.
+///     Resolve the title header's lower edge in the complete detail view's coordinates
 struct CardHeaderBounds: PreferenceKey
 {
     static var defaultValue: Anchor<CGRect>? { nil }
 
     /// @fcn CardHeaderBounds.reduce
-    /// @brief Retain the visible title header anchor from the current editor.
+    /// @brief Retain the visible title header anchor from the current editor
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?)
     {
         value = nextValue() ?? value
@@ -1133,13 +1133,13 @@ struct CardHeaderBounds: PreferenceKey
 }
 
 /// @section Purpose
-///     Draw one continuous image through the top safe area, navigation controls, and title.
+///     Draw one continuous image through the top safe area, navigation controls, and title
 struct FullWidthCardHeaderPhoto: ViewModifier
 {
     let card: KanbanCard
 
     /// @fcn FullWidthCardHeaderPhoto.body
-    /// @brief Extend artwork to screen edges without changing content or control positions.
+    /// @brief Extend artwork to screen edges without changing content or control positions
     func body(content: Content) -> some View
     {
         content.backgroundPreferenceValue(CardHeaderBounds.self)

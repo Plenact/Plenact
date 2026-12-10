@@ -8,7 +8,7 @@ import SwiftUI
 
 
 /// @section Purpose
-///     Help a new user personalize Plenact without requiring an online account or a demo routine.
+///     Help a new user personalize Plenact without requiring an online account or a demo routine
 struct FirstRunSetupView: View
 {
     let progress: FirstRunSetup.Progress
@@ -38,7 +38,7 @@ struct FirstRunSetupView: View
     @State private var showsExamples = false
     @State private var showsStartingPointOptions = false
 
-    /// @brief Distinguish the ready handoff from choosing an initial starting point.
+    /// @brief Distinguish the ready handoff from choosing an initial starting point
     private var startingPointIsReady: Bool
     {
         progress.step == .startingPoint
@@ -46,37 +46,37 @@ struct FirstRunSetupView: View
     }
 
     /// @fcn FirstRunSetupView.advance
-    /// @brief Persist the requested setup step before changing the visible page.
-    /// @param[in] step Next setup stage selected by an explicit user action.
+    /// @brief Persist the requested setup step before changing the visible page
+    /// @param[in] step Next setup stage selected by an explicit user action
     private func advance(_ step: FirstRunSetup.Step)
     {
         var next = progress
         next.step = step
-        if !onProgress(next) { message = "Setup progress could not be saved. Please try again." }
+        if !onProgress(next) { message = "Setup progress could not be saved. Please try again" }
     }
 
     /// @fcn FirstRunSetupView.finish
-    /// @brief Leave setup only after its completion marker and optional default choice save.
+    /// @brief Leave setup only after its completion marker and optional default choice save
     private func finish()
     {
         if !onFinish()
-        { message = "Setup could not finish saving. Your plans are retained. Retry." }
+        { message = "Setup could not finish saving. Your plans are retained. Retry" }
     }
 
     /// @fcn FirstRunSetupView.skip
-    /// @brief Leave setup through its separate owner action without applying pending choices.
+    /// @brief Leave setup through its separate owner action without applying pending choices
     private func skip()
     {
         if !(onSkip?() ?? false)
-        { message = "Setup could not finish saving. Your plans are retained. Retry." }
+        { message = "Setup could not finish saving. Your plans are retained. Retry" }
     }
 
     /// @fcn FirstRunSetupView.reloadTemplates
-    /// @brief Read the existing library without applying content or choosing a default routine.
+    /// @brief Read the existing library without applying content or choosing a default routine
     private func reloadTemplates()
     {
         do { templates = try PlanningRoutineStore.load(from: defaults).templates }
-        catch { message = "Templates could not be read. Your saved templates are retained." }
+        catch { message = "Templates could not be read. Your saved templates are retained" }
     }
 
     var body: some View
@@ -162,7 +162,7 @@ struct FirstRunSetupView: View
                     if !onProgress(next)
                     {
                         message = """
-                        Template applied. Setup progress could not be saved; please retry.
+                        Template applied. Setup progress could not be saved; please retry
                         """
                     }
                 })
@@ -210,12 +210,12 @@ struct FirstRunSetupView: View
         {
             Image(systemName: "square.stack.3d.up.fill")
                 .font(.system(size: 60)).foregroundStyle(.teal).accessibilityHidden(true)
-            Text("Make room for your life.").font(.largeTitle.bold())
-            Text("Your plans, your pace. A few quick choices will help you make Plenact your own.")
+            Text("Make room for your life").font(.largeTitle.bold())
+            Text("Your plans, your pace. A few quick choices will help you make Plenact your own")
             Text(
                 """
                 Create a local profile, choose your preferences, then start fresh or choose a \
-                template. You can skip any step and change these choices later.
+                template. You can skip any step and change these choices later
                 """
             ).foregroundStyle(.secondary)
             Button("Let's begin") { advance(.profile) }
@@ -233,7 +233,7 @@ struct FirstRunSetupView: View
             Text(
                 """
                 Your name and optional avatar are stored on this device. This does not create \
-                an online account or enable cloud synchronization.
+                an online account or enable cloud synchronization
                 """
             ).foregroundStyle(.secondary)
             if let profile
@@ -258,7 +258,7 @@ struct FirstRunSetupView: View
         VStack(alignment: .leading, spacing: 20)
         {
             Text("Your planning preferences").font(.largeTitle.bold())
-            Text("Start with the basics. More options are available in Account & Settings.")
+            Text("Start with the basics. More options are available in Account & Settings")
                 .foregroundStyle(.secondary)
             Picker("Week starts on", selection: $firstWeekday)
             {
@@ -266,12 +266,12 @@ struct FirstRunSetupView: View
                 Text("Monday").tag(2)
             }.pickerStyle(.segmented)
             Toggle("Keep Day Lists in time order", isOn: $keepsTimeOrder)
-            Text("Timed items stay in chronological order within their sections.")
+            Text("Timed items stay in chronological order within their sections")
                 .font(.footnote).foregroundStyle(.secondary)
             Button("Save and continue")
             {
                 if onPreferences(firstWeekday, keepsTimeOrder) { advance(.startingPoint) }
-                else { message = "These preferences could not be saved. Please retry." }
+                else { message = "These preferences could not be saved. Please retry" }
             }
             .buttonStyle(.borderedProminent).tint(.teal)
             .accessibilityIdentifier("setup.preferences.save")
@@ -310,7 +310,7 @@ struct FirstRunSetupView: View
                             if !onProgress(next)
                             {
                                 message = """
-                                The default-routine choice could not be saved. Please retry.
+                                The default-routine choice could not be saved. Please retry
                                 """
                             }
                         }))
@@ -321,7 +321,7 @@ struct FirstRunSetupView: View
                 Text(
                     """
                     Make a small routine of your own, choose a template, or begin with an empty \
-                    Week. There is no one right way to start.
+                    Week. There is no one right way to start
                     """
                 ).foregroundStyle(.secondary)
             }
@@ -337,13 +337,13 @@ struct FirstRunSetupView: View
             Text(
                 """
                 Your profile and preferences are always available from the profile icon on Today. \
-                Templates and examples are available in Library.
+                Templates and examples are available in Library
                 """
             ).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
-    /// @brief Keep optional routine and example choices secondary once setup is ready.
+    /// @brief Keep optional routine and example choices secondary once setup is ready
     private var startingPointOptions: some View
     {
         VStack(alignment: .leading, spacing: 20)
@@ -395,7 +395,7 @@ struct FirstRunSetupView: View
                     Button(template.name)
                     {
                         example = LibraryExamplePreview(title: template.name,
-                            summary: "Read-only example. Browsing does not change your plans.",
+                            summary: "Read-only example. Browsing does not change your plans",
                             lists: template.collection.lists)
                     }.padding(.vertical, 6)
                 }
@@ -403,7 +403,7 @@ struct FirstRunSetupView: View
         }
     }
 
-    /// @brief Celebrate readiness without implying a saved-only template has been applied.
+    /// @brief Celebrate readiness without implying a saved-only template has been applied
     private var startingPointWelcome: some View
     {
         VStack(alignment: .leading, spacing: 18)
@@ -420,14 +420,14 @@ struct FirstRunSetupView: View
                     .offset(x: 34, y: 30)
             }
             .accessibilityHidden(true)
-            Text("You're ready to begin.")
+            Text("You're ready to begin")
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            Text("A little room for what matters. A beginning that's yours.")
+            Text("A little room for what matters. A beginning that's yours")
                 .font(.title3).foregroundStyle(.secondary)
             Text(progress.appliedTemplateName != nil
-                ? "Your starting point is in place. Open Today and take a small step at your pace."
-                : "Your template is saved in Library for whenever you need it. Let's open Today.")
+                ? "Your starting point is in place. Open Today and take a small step at your pace"
+                : "Your template is saved in Library for whenever you need it. Let's open Today")
                 .font(.body)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -439,7 +439,7 @@ struct FirstRunSetupView: View
         .accessibilityIdentifier("setup.ready")
     }
 
-    /// @brief Keep the explicit, checked finish action visible above the bottom safe area.
+    /// @brief Keep the explicit, checked finish action visible above the bottom safe area
     private var beginDayAction: some View
     {
         VStack(spacing: 10)
@@ -461,7 +461,7 @@ struct FirstRunSetupView: View
             }
             .buttonStyle(.borderedProminent).tint(.teal)
             .accessibilityIdentifier("setup.finish")
-            .accessibilityHint("Finishes setup and opens Today. Your plans are retained.")
+            .accessibilityHint("Finishes setup and opens Today. Your plans are retained")
         }
         .frame(maxWidth: 620)
         .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 12)
@@ -474,7 +474,7 @@ struct FirstRunSetupView: View
 
 
 /// @section Purpose
-///     Bring every welcome entry gently upward once launch artwork has finished revealing the app.
+///     Bring every welcome entry gently upward once launch artwork has finished revealing the app
 struct FirstRunWelcomeEntrance: ViewModifier
 {
     let isReady: Bool
@@ -482,9 +482,9 @@ struct FirstRunWelcomeEntrance: ViewModifier
     @State private var revealed = false
 
     /// @fcn FirstRunWelcomeEntrance.body
-    /// @brief Animate the setup surface once, retaining its position during subsequent setup steps.
-    /// @param[in] content Setup navigation and its presented editors.
-    /// @return Full-height setup surface with a reduced-motion fade alternative.
+    /// @brief Animate the setup surface once, retaining its position during subsequent setup steps
+    /// @param[in] content Setup navigation and its presented editors
+    /// @return Full-height setup surface with a reduced-motion fade alternative
     func body(content: Content) -> some View
     {
         GeometryReader
@@ -498,7 +498,7 @@ struct FirstRunWelcomeEntrance: ViewModifier
                 .task(id: isReady)
                 {
                     guard isReady, !revealed else { return }
-                    // Allow the offscreen starting position to render before animating entry.
+                    // Allow the offscreen starting position to render before animating entry
                     try? await Task.sleep(for: .milliseconds(50))
                     guard !Task.isCancelled else { return }
                     withAnimation(.easeOut(duration: reducesMotion ? 0.25 : 0.6))

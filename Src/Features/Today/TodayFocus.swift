@@ -104,7 +104,7 @@ struct TodayFocusSection: View
     let chronological:     Bool                 /* Time-ordered entries                                   */
 
     /// @section Purpose
-    ///     Retain the Focus row, original position, and token while its completion animates.
+    ///     Retain the Focus row, original position, and token while its completion animates
     private struct CompletingRow
     {
         let entry: TodayFocusEntry
@@ -684,7 +684,7 @@ struct TodayFocusSection: View
                 .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.7), value: collapsingRowIDs.contains(card.id))
                 .allowsHitTesting(completingRows[card.id] == nil)
                 .environment(\.defaultMinListRowHeight, 0)
-                // Leave a clear lane for the List's vertical scroll indicator beside the row arrow.
+                // Leave a clear lane for the List's vertical scroll indicator beside the row arrow
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 12))
                 .listRowSeparator(collapsingRowIDs.contains(card.id) || entry.id == displayEntries.last?.id ? .hidden : .visible, edges: .bottom)
                 .listRowBackground(Color.clear)
@@ -808,7 +808,7 @@ struct TodayFocusSection: View
                 {
                     if cards.isEmpty
                     {
-                        Text("This list is ready for its first card.")
+                        Text("This list is ready for its first card")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     }
@@ -863,7 +863,7 @@ struct TodayFocusSection: View
             }
             else
             {
-                Text("No list for today.")
+                Text("No list for today")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
@@ -944,7 +944,7 @@ struct TodayFocusSection: View
         message:
         {
             card in
-            Text("Permanently delete “\(card.word)”? This cannot be undone.")
+            Text("Permanently delete “\(card.word)”? This cannot be undone")
         }
         .onChange(of: cards)
         {
@@ -969,7 +969,7 @@ struct TodayFocusSection: View
             do
             {
                 // A stable section task survives native row recycling. Its key changes when
-                // canonical completion arrives, so an older snapshot cannot skip the fade.
+                // canonical completion arrives, so an older snapshot cannot skip the fade
                 try await Task.sleep(for: .milliseconds(35))
                 let pending = completingRows
                 let departing = pending.keys.filter
@@ -987,7 +987,7 @@ struct TodayFocusSection: View
                 if departing.isEmpty && retained.isEmpty
                 {
                     // A rejected edit must not leave its checkbox disabled indefinitely.
-                    // A successful save changes completionWorkKey and cancels this fallback.
+                    // A successful save changes completionWorkKey and cancels this fallback
                     try await Task.sleep(for: .seconds(1))
                     for (id, row) in pending where completingRows[id]?.token == row.token
                     {
@@ -1361,12 +1361,12 @@ private struct TodayFocusSelectionStyle: ButtonStyle
 
 
 /// @section Purpose
-///     Recognize a user-confirmed final Focus completion and retain one celebration per local day.
+///     Recognize a user-confirmed final Focus completion and retain one celebration per local day
 enum TodayFocusCelebration
 {
     static let key = "Plenact.TodayFocus.CelebratedDay.v1"
 
-    /// @brief Recognize a final check-off without consuming the once-per-day celebration.
+    /// @brief Recognize a final check-off without consuming the once-per-day celebration
     static func isEligible(before: [KanbanCard], after: [KanbanCard], changedID: Int,
                            date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool
     {
@@ -1380,15 +1380,15 @@ enum TodayFocusCelebration
     }
 
     /// @fcn TodayFocusCelebration.claim
-    /// @brief Celebrate only an accepted last-item completion in today's nonempty List.
-    /// @param[in] before List items before the user's completion action.
-    /// @param[in] after Canonical saved items after the action.
-    /// @param[in] changedID Identity the user checked.
-    /// @param[in] date Represented Focus date.
-    /// @param[in] now Current instant, injectable for local-day checks.
-    /// @param[in] calendar Calendar defining the user's local day.
-    /// @param[in] defaults Preferences retaining the last celebrated day.
-    /// @return True once per day after a genuine transition to all items completed.
+    /// @brief Celebrate only an accepted last-item completion in today's nonempty List
+    /// @param[in] before List items before the user's completion action
+    /// @param[in] after Canonical saved items after the action
+    /// @param[in] changedID Identity the user checked
+    /// @param[in] date Represented Focus date
+    /// @param[in] now Current instant, injectable for local-day checks
+    /// @param[in] calendar Calendar defining the user's local day
+    /// @param[in] defaults Preferences retaining the last celebrated day
+    /// @return True once per day after a genuine transition to all items completed
     static func claim(before: [KanbanCard], after: [KanbanCard], changedID: Int,
                       date: Date, now: Date = .now, calendar: Calendar = .current,
                       defaults: UserDefaults = .standard) -> Bool
@@ -1403,7 +1403,7 @@ enum TodayFocusCelebration
 }
 
 /// @section Purpose
-///     Offer a brief, quiet acknowledgement of completing Today's Focus without blocking the app.
+///     Offer a brief, quiet acknowledgement of completing Today's Focus without blocking the app
 struct TodayFocusCelebrationView: View
 {
     var body: some View
@@ -1414,10 +1414,10 @@ struct TodayFocusCelebrationView: View
                 .font(.system(size: 38, weight: .medium))
                 .foregroundStyle(.teal)
                 .accessibilityHidden(true)
-            Text("You made room for what mattered.")
+            Text("You made room for what mattered")
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
-            Text("Today’s Focus is complete.")
+            Text("Today’s Focus is complete")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -1435,7 +1435,7 @@ struct TodayFocusCelebrationView: View
 }
 
 
-/// A final accepted check-off waits for both feedback surfaces to close before celebration.
+/// A final accepted check-off waits for both feedback surfaces to close before celebration
 struct DeferredFocusCelebration: Identifiable
 {
     let id = UUID()
@@ -1444,7 +1444,7 @@ struct DeferredFocusCelebration: Identifiable
     let changedID: Int
     let date: Date
 
-    /// @brief Revalidate live completion and ownership before consuming the daily celebration.
+    /// @brief Revalidate live completion and ownership before consuming the daily celebration
     func claim(after: [KanbanCard], currentListID: Int?, noticeIsVisible: Bool,
                editorIsPresented: Bool, now: Date = .now, calendar: Calendar = .current,
                defaults: UserDefaults = .standard) -> Bool

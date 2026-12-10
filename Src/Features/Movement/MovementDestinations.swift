@@ -257,7 +257,7 @@ struct SectionMoveSheet: View
                 {
                     Text(
                         "Move “" + (heading.sectionHeading ?? "Section")
-                        + "” and everything beneath it up to the next named section.")
+                        + "” and everything beneath it up to the next named section")
                 }
 
                 Section("Destination")
@@ -302,9 +302,9 @@ struct SectionMoveSheet: View
                                 """
                                 Dated items move by the same number of days. Time-only schedules \
                                 keep their clock times. From a general list, the earliest dated \
-                                item anchors the shift.
+                                item anchors the shift
                                 """
-                            : "Keep all existing dates and times."
+                            : "Keep all existing dates and times"
                         )
                         .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -315,7 +315,7 @@ struct SectionMoveSheet: View
                     Text(
                         """
                         An Undo action remains available after moving, including when you navigate \
-                        to another view.
+                        to another view
                         """
                     )
                     .font(.footnote).foregroundStyle(.secondary)
@@ -374,7 +374,7 @@ struct SectionMoveSheet: View
             }
             message:
             {
-                Text("Your content has been retained. Check the destination and try again.")
+                Text("Your content has been retained. Check the destination and try again")
             }
         }
     }

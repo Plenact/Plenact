@@ -84,7 +84,7 @@ struct PersonalListExamplesView: View
                         """
                         Explore Lists and Boards and make them your own. Selecting an example \
                         opens a draft; only Save adds it to Plans. Your Week and existing \
-                        collections stay unchanged.
+                        collections stay unchanged
                         """
                     )
                     .foregroundStyle(.secondary)
@@ -114,7 +114,7 @@ struct PersonalListExamplesView: View
                             Loading replaces your current Week Board, including archived Week \
                             content. Your previous Week Board is retained on this device for Undo \
                             Last Load. Personal Lists and Boards stay unchanged. Nothing is \
-                            uploaded.
+                            uploaded
                             """
                         )
                         .font(.subheadline)
@@ -149,7 +149,7 @@ struct PersonalListExamplesView: View
                                     Includes pictures, notes, named dividers, checklists, dates, \
                                     labels, bookmarks, color overrides, and archived examples. \
                                     Dates are illustrative and relative to when you create the \
-                                    draft.
+                                    draft
                                     """
                                 )
                                 .font(.caption).foregroundStyle(.secondary)
@@ -294,7 +294,7 @@ struct PersonalListExamplesView: View
                                                             """
                                                             The example Week Board could not be \
                                                             loaded. Your current Week Board was \
-                                                            not changed.
+                                                            not changed
                                                             """
                 }
             }
@@ -308,7 +308,7 @@ struct PersonalListExamplesView: View
             Text(
                 """
                 This replaces the current active and archived Week lists and cards. Your previous \
-                Week Board is kept locally for undo. Personal collections stay unchanged.
+                Week Board is kept locally for undo. Personal collections stay unchanged
                 """
             )
         }
@@ -326,7 +326,7 @@ struct PersonalListExamplesView: View
                 }
                 else
                 {
-                    operationError = "The saved Week Board snapshot could not be restored."
+                    operationError = "The saved Week Board snapshot could not be restored"
                 }
             }
 
@@ -339,7 +339,7 @@ struct PersonalListExamplesView: View
             Text(
                 """
                 This replaces the current Week Board, including edits made since loading the \
-                example, with the saved Week Board from before the last load.
+                example, with the saved Week Board from before the last load
                 """
             )
         }
@@ -425,7 +425,7 @@ struct LibraryDaySectionExamples: View
                     template in
                     DisclosureGroup
                     {
-                        Text("Three colored sections, six example items. Make this rhythm your own.")
+                        Text("Three colored sections, six example items. Make this rhythm your own")
                         .font(.subheadline).foregroundStyle(.secondary)
                         ForEach(template.collection.lists.flatMap(\.cards).filter
                             {
@@ -470,7 +470,7 @@ struct LibraryDaySectionExamples: View
                 Text(
                     """
                     Explore a daily rhythm, a build session, or a workout journey. Preview freely, \
-                    then choose a day to apply. Existing plans stay unchanged until you confirm.
+                    then choose a day to apply. Existing plans stay unchanged until you confirm
                     """
                 )
             }

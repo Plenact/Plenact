@@ -633,19 +633,19 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
 
 
 /// @section Purpose
-///     Resolve legacy inheritance when taking an initial, saved creation-default snapshot.
+///     Resolve legacy inheritance when taking an initial, saved creation-default snapshot
 enum ChecklistCompletedCountVisibility
 {
     /// @fcn        ChecklistCompletedCountVisibility.resolve
     /// @brief      Choose the most specific completed-count setting, falling back to the app
-    ///             default.
+    ///             default
     ///
-    /// @param[in] app App-level count visibility default.
-    /// @param[in] list Optional List-level visibility choice.
-    /// @param[in] card Optional Card-level count visibility choice.
-    /// @param[in] checklist Optional checklist-level visibility choice.
+    /// @param[in] app App-level count visibility default
+    /// @param[in] list Optional List-level visibility choice
+    /// @param[in] card Optional Card-level count visibility choice
+    /// @param[in] checklist Optional checklist-level visibility choice
     ///
-    /// @return     (Bool) Resolved visibility choice.
+    /// @return     (Bool) Resolved visibility choice
     static func resolve(app: Bool, list: Bool? = nil, card: Bool? = nil, checklist: Bool? = nil) -> Bool
     {
         checklist ?? card ?? list ?? app
@@ -655,17 +655,17 @@ enum ChecklistCompletedCountVisibility
 
 /// @section Purpose
 ///     Capture a parent's current choice once. Explicit saved choices never follow later parent
-///     changes.
+///     changes
 enum ChecklistCountCreationDefaults
 {
     /// @fcn        ChecklistCountCreationDefaults.checklists
     /// @brief      Capture missing checklist count choices, including retained nested action
-    ///             details.
+    ///             details
     ///
-    /// @param[in] values Source checklists or Lists to copy.
-    /// @param[in] parent Count visibility choice captured from the parent at creation.
+    /// @param[in] values Source checklists or Lists to copy
+    /// @param[in] parent Count visibility choice captured from the parent at creation
     ///
-    /// @return     ([KanbanChecklist]) Checklist copies with missing count choices captured.
+    /// @return     ([KanbanChecklist]) Checklist copies with missing count choices captured
     static func checklists(_ values: [KanbanChecklist], parent: Bool) -> [KanbanChecklist]
     {
         values.map { list in
@@ -686,12 +686,12 @@ enum ChecklistCountCreationDefaults
     }
 
     /// @fcn        ChecklistCountCreationDefaults.card
-    /// @brief      Capture the Card's initial count choice and propagate it into its checklists.
+    /// @brief      Capture the Card's initial count choice and propagate it into its checklists
     ///
-    /// @param[in] original Original Card snapshot.
-    /// @param[in] parent Count visibility choice captured from the parent at creation.
+    /// @param[in] original Original Card snapshot
+    /// @param[in] parent Count visibility choice captured from the parent at creation
     ///
-    /// @return     (KanbanCard) Card with captured count defaults.
+    /// @return     (KanbanCard) Card with captured count defaults
     static func card(_ original: KanbanCard, parent: Bool) -> KanbanCard
     {
         var card = original
@@ -705,12 +705,12 @@ enum ChecklistCountCreationDefaults
 
     /// @fcn        ChecklistCountCreationDefaults.lists
     /// @brief      Capture List defaults for both active and archived Cards without replacing
-    ///             explicit choices.
+    ///             explicit choices
     ///
-    /// @param[in] values Source checklists or Lists to copy.
-    /// @param[in] parent Count visibility choice captured from the parent at creation.
+    /// @param[in] values Source checklists or Lists to copy
+    /// @param[in] parent Count visibility choice captured from the parent at creation
     ///
-    /// @return     ([KanbanList]) List copies with the requested seed subtitles or count defaults.
+    /// @return     ([KanbanList]) List copies with the requested seed subtitles or count defaults
     static func lists(_ values: [KanbanList], parent: Bool) -> [KanbanList]
     {
         values.map { original in

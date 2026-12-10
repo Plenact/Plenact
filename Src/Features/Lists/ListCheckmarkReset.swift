@@ -142,7 +142,7 @@ struct ListCheckmarkReset: Equatable
                 "card/\(card.id)/\(card.createdAt?.timeIntervalSince1970 ?? 0)"
 
             card.isTitleChecked = change(key, card.isTitleChecked)
-            // Reset/Undo restores flags; it is not a newly experienced completion.
+            // Reset/Undo restores flags; it is not a newly experienced completion
             card.completionEvents = original.completionEvents
             card.checklists = transform(card.checklists, path: key, change: change)
 

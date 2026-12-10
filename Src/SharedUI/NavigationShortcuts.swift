@@ -137,11 +137,11 @@ struct LowerCornerBackShortcut: ViewModifier
 
     /// @fcn        LowerCornerBackShortcut.cornerTargets
     /// @brief      Position Back and On the Table targets at the lower logical corners for the
-    ///             layout direction.
+    ///             layout direction
     ///
-    /// @param[in] height Height available to the lower-corner targets.
+    /// @param[in] height Height available to the lower-corner targets
     ///
-    /// @return     (some View) View containing the requested workspace controls.
+    /// @return     (some View) View containing the requested workspace controls
     private func cornerTargets(height: CGFloat) -> some View
     {
         ZStack
@@ -204,12 +204,12 @@ struct LowerCornerBackShortcut: ViewModifier
 
 
 /// @section Purpose
-///     Resolve the Day–Table–Queue–Scheduled loop without guessing owner-local List identities.
+///     Resolve the Day–Table–Queue–Scheduled loop without guessing owner-local List identities
 enum QuickListNavigation
 {
     static let names = ["On the Table", "In the Queue", "Scheduled"]
 
-    /// @brief Match only an active personal List's actual owner and destination.
+    /// @brief Match only an active personal List's actual owner and destination
     static func index(of reference: WorkspaceListReference?,
         in library: [PersonalCollection]) -> Int?
     {
@@ -220,7 +220,7 @@ enum QuickListNavigation
         return names.firstIndex(of: owner.title)
     }
 
-    /// @brief Resolve a neighbor only when its destination is available and unambiguous.
+    /// @brief Resolve a neighbor only when its destination is available and unambiguous
     static func neighbor(from reference: WorkspaceListReference?, isDay: Bool, forward: Bool,
         access: PlanningCalendarAccess, now: Date = .now) -> WorkspaceListReference?
     {
@@ -252,7 +252,7 @@ enum QuickListNavigation
         return WorkspaceListReference(ownerID: owner.id, listID: list.id)
     }
 
-    /// @brief Accept deliberate inward swipes starting at a physical lower edge of an 88pt target.
+    /// @brief Accept deliberate inward swipes starting at a physical lower edge of an 88pt target
     static func acceptsSwipe(startX: CGFloat, translation: CGSize, fromLeft: Bool) -> Bool
     {
         guard (0...88).contains(startX), abs(translation.width) >= 60,
@@ -264,7 +264,7 @@ enum QuickListNavigation
 
 
 /// @section Purpose
-///     Connect the standalone Library List renderer to the same navigation session as Day Lists.
+///     Connect the standalone Library List renderer to the same navigation session as Day Lists
 struct LinkedListQuickNavigation: ViewModifier
 {
     let reference: WorkspaceListReference?
@@ -272,7 +272,7 @@ struct LinkedListQuickNavigation: ViewModifier
     @Environment(\.planningCalendarAccess) private var access
     @State private var destination: WorkspaceListReference?
 
-    /// @brief Resolve each lower-corner action without changing content or creating missing Lists.
+    /// @brief Resolve each lower-corner action without changing content or creating missing Lists
     private func neighbor(_ forward: Bool) -> WorkspaceListReference?
     {
         guard let access else { return nil }
@@ -280,7 +280,7 @@ struct LinkedListQuickNavigation: ViewModifier
             forward: forward, access: access)
     }
 
-    /// @brief Name the actual neighboring List for assistive navigation.
+    /// @brief Name the actual neighboring List for assistive navigation
     private func label(_ forward: Bool) -> String
     {
         guard let target = neighbor(forward) else { return "Back" }
@@ -288,7 +288,7 @@ struct LinkedListQuickNavigation: ViewModifier
             ?? "today's Day view")
     }
 
-    /// @brief Install protected lower-edge controls and a single shared navigation session.
+    /// @brief Install protected lower-edge controls and a single shared navigation session
     func body(content: Content) -> some View
     {
         let linked = QuickListNavigation.index(of: reference, in: access?.library ?? []) != nil

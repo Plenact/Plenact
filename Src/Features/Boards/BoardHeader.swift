@@ -364,13 +364,13 @@ struct BoardHeader: View
         )
         .accessibilityHint(
             titleOverflows || subtitleOverflows
-            ? "Slide long text to read it. Board options has first and last list actions."
+            ? "Slide long text to read it. Board options has first and last list actions"
             : onJumpToFirstList == nil
             ? ""
             :
                 """
                 Swipe left to jump to the last list, or right to the first list. Board options \
-                also has these actions.
+                also has these actions
                 """
         )
     }
@@ -442,7 +442,7 @@ struct BoardHeader: View
                 .accessibilityHint(
                     """
                     Pinch the board to adjust zoom. Tap to reset to the other zoom preset, or \
-                    adjust this control.
+                    adjust this control
                     """
                 )
                 .accessibilityAdjustableAction
@@ -504,7 +504,7 @@ struct BoardHeader: View
         }
         message:
         {
-            Text("All lists and cards will be kept on this device. Restore the board from Saved.")
+            Text("All lists and cards will be kept on this device. Restore the board from Saved")
         }
 
         .confirmationDialog(deleteBoardTitle + "?", isPresented: $confirmsDeleteBoard, titleVisibility: .visible)
@@ -523,7 +523,7 @@ struct BoardHeader: View
             Text(
                 """
                 Removes all active and archived lists, cards, and bookmarks in this board. Other \
-                boards and retained archive copies are unchanged.
+                boards and retained archive copies are unchanged
                 """
             )
         }
@@ -628,7 +628,7 @@ struct BoardSettingsView: View
                     Text(
                         """
                         Applies to Board and Today card rows on this device. Turning this off \
-                        keeps every cover selection and attachment.
+                        keeps every cover selection and attachment
                         """
                     )
                 }
@@ -743,7 +743,7 @@ struct BoardSettingsView: View
             }
             message:
             {
-                Text("This updates the member name on every assigned card.")
+                Text("This updates the member name on every assigned card")
             }
 
             .confirmationDialog(
@@ -789,7 +789,7 @@ struct BoardSettingsView: View
             {
                 Text(
                     """
-                    This removes the member from all card assignments. Existing comments are kept.
+                    This removes the member from all card assignments. Existing comments are kept
                     """
                 )
             }

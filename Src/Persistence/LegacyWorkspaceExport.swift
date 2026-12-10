@@ -50,15 +50,15 @@ enum LegacyWorkspaceExport
             switch self
             {
             case .unsafeFile: return
-                "A media file could not be safely included. Your saved data is unchanged."
+                "A media file could not be safely included. Your saved data is unchanged"
             case .changedSource: return
-                "Saved data changed during backup. Please try again after imports finish."
+                "Saved data changed during backup. Please try again after imports finish"
             case .tooLarge: return
                 """
                 This backup exceeds the current 256 MB export limit. Nothing was removed or \
-                truncated.
+                truncated
                 """
-            case .missingDomain: return "The app’s saved preference domain could not be identified."
+            case .missingDomain: return "The app’s saved preference domain could not be identified"
             }
         }
     }

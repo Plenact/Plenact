@@ -146,15 +146,15 @@ enum SampleData
         )
         let planningDetail = actionDetail(      /* Planning subcard */
             title: "Prepare",
-            description: "Collect the context needed before starting the \(card.word) activity.",
+            description: "Collect the context needed before starting the \(card.word) activity",
             steps: ["Choose the next clear step", "Gather anything needed"],
-            comment: "This detail stays with the checklist action."
+            comment: "This detail stays with the checklist action"
         )
         let reviewDetail = actionDetail(        /* Review subcard */
             title: "Review",
-            description: "Capture what worked and what should happen next for \(card.word).",
+            description: "Capture what worked and what should happen next for \(card.word)",
             steps: ["Note the result", "Choose a follow-up action"],
-            comment: "A short review can make the next session easier."
+            comment: "A short review can make the next session easier"
         )
         let detailActions = [           /* Owned subcard actions */
             KanbanChecklistItem(
@@ -390,12 +390,12 @@ enum DefaultListTutorial
             of:
                                 """
                                 This welcome card is yours to edit, archive, or delete. It will \
-                                not return when the List becomes empty.
+                                not return when the List becomes empty
                                 """,
             with:
                 """
                 This guide stays here for this visit. Your Cards and Notes are separate from this \
-                guidance.
+                guidance
                 """
             )
         card.presentation = .note
@@ -610,7 +610,7 @@ enum DefaultListTutorial
                                 calendar.
 
                                 This welcome card is yours to edit, archive, or delete. It will \
-                                not return when the List becomes empty.
+                                not return when the List becomes empty
                                 """
             steps = [
                                 "Capture one idea or backburner task",
@@ -635,7 +635,7 @@ enum DefaultListTutorial
                                 Table. Mark it complete when it is finished.
 
                                 This welcome card is yours to edit, archive, or delete. It will \
-                                not return when the List becomes empty.
+                                not return when the List becomes empty
                                 """
             steps = [
                                 "Add a task and set its Start date or Due date",
@@ -669,7 +669,7 @@ enum DefaultListTutorial
 
 
 /// @section Purpose
-///     Authored seed-only copy. Never used by ordinary Card creation or saved workspace loading.
+///     Authored seed-only copy. Never used by ordinary Card creation or saved workspace loading
 enum BuiltInCardSubtitles
 {
     static let authored: [String: String] = [
@@ -728,11 +728,11 @@ enum BuiltInCardSubtitles
 
     /// @fcn        BuiltInCardSubtitles.lists
     /// @brief      Enrich active seed Cards with subtitles without rewriting existing meaningful
-    ///             captions.
+    ///             captions
     ///
-    /// @param[in] source Source seed content or Week snapshot.
+    /// @param[in] source Source seed content or Week snapshot
     ///
-    /// @return     ([KanbanList]) List copies with the requested seed subtitles or count defaults.
+    /// @return     ([KanbanList]) List copies with the requested seed subtitles or count defaults
     static func lists(_ source: [KanbanList]) -> [KanbanList]
     {
         source.map
@@ -745,11 +745,11 @@ enum BuiltInCardSubtitles
     }
 
     /// @fcn        BuiltInCardSubtitles.collection
-    /// @brief      Return a seed collection whose active Cards carry authored or derived subtitles.
+    /// @brief      Return a seed collection whose active Cards carry authored or derived subtitles
     ///
-    /// @param[in] source Source seed content or Week snapshot.
+    /// @param[in] source Source seed content or Week snapshot
     ///
-    /// @return     (PersonalCollection) Seed collection enriched with Card subtitles.
+    /// @return     (PersonalCollection) Seed collection enriched with Card subtitles
     static func collection(_ source: PersonalCollection) -> PersonalCollection
     {
         var result = source
@@ -759,12 +759,12 @@ enum BuiltInCardSubtitles
 
     /// @fcn        BuiltInCardSubtitles.enriched
     /// @brief      Fill a missing seed subtitle while preserving dividers and authored user-facing
-    ///             captions.
+    ///             captions
     ///
-    /// @param[in] source Source seed content or Week snapshot.
+    /// @param[in] source Source seed content or Week snapshot
     ///
     /// @return     (KanbanCard) Seed Card preserving an existing caption or receiving a new
-    ///             subtitle.
+    ///             subtitle
     static func enriched(_ source: KanbanCard) -> KanbanCard
     {
         guard !source.isSectionDivider else { return source }

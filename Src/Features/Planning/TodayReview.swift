@@ -390,7 +390,7 @@ struct TodayReviewView: View
                             Text(
                                 """
                                 Progress isn't always a checked box. Take a moment to notice what \
-                                you learned or made room for.
+                                you learned or made room for
                                 """
                             ).foregroundStyle(.secondary)
                         }
@@ -406,7 +406,7 @@ struct TodayReviewView: View
                     {
                         if plan.priorities.isEmpty
                         {
-                            Text("You can review today even without a morning plan.").foregroundStyle(.secondary)
+                            Text("You can review today even without a morning plan").foregroundStyle(.secondary)
                         }
 
                         ForEach(plan.priorities)
@@ -440,7 +440,7 @@ struct TodayReviewView: View
                         Text(
                             """
                             Give each item a decision, or leave it for later. Keeping work is a \
-                            valid outcome; no List has to be empty.
+                            valid outcome; no List has to be empty
                             """
                         ).foregroundStyle(.secondary)
 
@@ -449,7 +449,7 @@ struct TodayReviewView: View
 
                         if unfinished.isEmpty
                         {
-                            Text("Nothing else needs a decision right now.")
+                            Text("Nothing else needs a decision right now")
                         }
 
                         ForEach(unfinished)
@@ -586,7 +586,7 @@ struct TodayReviewView: View
                     Text(
                         """
                         Steps save your progress. Confirmed item actions are immediate and are not \
-                        undone by leaving the review.
+                        undone by leaving the review
                         """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -638,13 +638,13 @@ struct TodayReviewView: View
                         """
                         Keeps ‘\(pendingSource?.card.word ?? "")’ on the same Table and records \
                         your decision for tomorrow. No copy is created and existing dates are \
-                        unchanged.
+                        unchanged
                         """
                     :
                         """
                         Applies this decision to ‘\(pendingSource?.card.word ?? "")’ and saves it \
                         in today's review. Moves preserve existing dates and details. Archive \
-                        retains the item for restoration; nothing is permanently deleted.
+                        retains the item for restoration; nothing is permanently deleted
                         """
                 )
             }
@@ -703,7 +703,7 @@ struct TodayReviewView: View
                     """
                     The item or saved plan may have changed, or saving failed. Your draft is still \
                     open. Return to your plan and retry. No successful review decision has been \
-                    recorded for the failed action.
+                    recorded for the failed action
                     """
                 )
             }
@@ -1136,7 +1136,7 @@ struct WeeklyReviewView: View
     {
         guard let pending, let action, let saved = access?.applyWeeklyReview?(pending, action, draft, baseline) else
         {
-            error = "The item or review changed, or saving failed. Your draft remains open.";
+            error = "The item or review changed, or saving failed. Your draft remains open";
 
             return
         }
@@ -1195,7 +1195,7 @@ struct WeeklyReviewView: View
                     Text(
                         """
                         Save current edits before switching weeks. Reviews follow your calendar's \
-                        week boundaries; saved weeks retain their original boundaries.
+                        week boundaries; saved weeks retain their original boundaries
                         """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -1204,7 +1204,7 @@ struct WeeklyReviewView: View
                 {
                     Section
                     {
-                        Text("Saved records could not be opened. They have been kept unchanged.");
+                        Text("Saved records could not be opened. They have been kept unchanged");
 
                         Button("Try again")
                         {
@@ -1293,7 +1293,7 @@ struct WeeklyReviewView: View
                         Text(
                             """
                             Keep worthwhile work for later. The Queue does not have to be empty. \
-                            These are today's live Queue items, even when reviewing a past week.
+                            These are today's live Queue items, even when reviewing a past week
                             """
                         ).foregroundStyle(.secondary)
                         if queue.isEmpty
@@ -1301,7 +1301,7 @@ struct WeeklyReviewView: View
                             Text(
                                 """
                                 No unfinished Queue Cards need a decision. Reference Cards and \
-                                Notes are left in place.
+                                Notes are left in place
                                 """
                             )
                         }
@@ -1412,7 +1412,7 @@ struct WeeklyReviewView: View
                         Text(
                             """
                             These links guide next week; they do not automatically move items or \
-                            replace daily plans. Use Edit to reorder or remove links.
+                            replace daily plans. Use Edit to reorder or remove links
                             """
                         )
                     }
@@ -1462,7 +1462,7 @@ struct WeeklyReviewView: View
                         Text(
                             """
                             Confirmed item actions save immediately. Other edits save with Save \
-                            progress or Save and continue.
+                            progress or Save and continue
                             """
                         ).font(.footnote).foregroundStyle(.secondary)
                     } .disabled(!loaded)
@@ -1548,7 +1548,7 @@ struct WeeklyReviewView: View
                 Text(
                     """
                     Applies to ‘\(pending?.card.word ?? "")’ now and saves this review. Moves \
-                    preserve dates and details. Archive keeps the item recoverable.
+                    preserve dates and details. Archive keeps the item recoverable
                     """
                 )
             }

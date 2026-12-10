@@ -46,14 +46,14 @@ struct TodayListDetailView: View
     var onQuickNavigate: ((WorkspaceListReference) -> Void)? = nil
     @State private var showsQuickNavigationHelp = false
 
-    /// @brief Avoid navigating away from an inline draft, detail editor, or active reorder gesture.
+    /// @brief Avoid navigating away from an inline draft, detail editor, or active reorder gesture
     private var canQuickNavigate: Bool
     {
         editMode != .active && keyboardDetailPath.isEmpty
             && inlineCaptureDraft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// @brief Resolve quick navigation against the current canonical owner snapshot.
+    /// @brief Resolve quick navigation against the current canonical owner snapshot
     private func quickDestination(forward: Bool) -> WorkspaceListReference?
     {
         guard canQuickNavigate, let access = planningCalendarAccess else { return nil }
@@ -64,14 +64,14 @@ struct TodayListDetailView: View
             forward: forward, access: access)
     }
 
-    /// @brief Navigate within a shared session, or begin one from a standalone Day/List.
+    /// @brief Navigate within a shared session, or begin one from a standalone Day/List
     private func openQuickDestination(_ reference: WorkspaceListReference)
     {
         if let onQuickNavigate { onQuickNavigate(reference) }
         else { openedCornerList = reference }
     }
 
-    /// @brief Keep Back on Days and ordinary Lists; the three linked Lists use their previous stop.
+    /// @brief Keep Back on Days and ordinary Lists; the three linked Lists use their previous stop
     private var quickLeadingAction: (() -> Void)?
     {
         let reference = dayMovementSource.map {
@@ -85,7 +85,7 @@ struct TodayListDetailView: View
         return { openQuickDestination(destination) }
     }
 
-    /// @brief Describe the actual destination for VoiceOver.
+    /// @brief Describe the actual destination for VoiceOver
     private func quickLabel(forward: Bool) -> String
     {
         guard let destination = quickDestination(forward: forward) else { return "Back" }
@@ -120,7 +120,7 @@ struct TodayListDetailView: View
     let onOpenWeek:        ()    -> Void        /* Open this list in the Week workspace     */
     let onPermanentDelete: (Int) -> Bool        /* Parent's save-first Week deletion result */
 
-    /// Checked archive operation supplied by the canonical Week or personal owner.
+    /// Checked archive operation supplied by the canonical Week or personal owner
     var onArchiveCard: ((Int) -> Bool)? = nil
 
     var onRestoreDeletedCard: (([KanbanList], Set<Int>) -> Bool)? = nil
@@ -359,7 +359,7 @@ struct TodayListDetailView: View
             DatabaseActivity.shared.report(
                 """
                 Could not move this card: \(error.localizedDescription) Its content has been \
-                retained.
+                retained
                 """
                 )
             return false
@@ -751,7 +751,7 @@ struct TodayListDetailView: View
 
 
     /// @section Purpose
-    ///     Propagate the Day footer anchor for positioning the floating creation control.
+    ///     Propagate the Day footer anchor for positioning the floating creation control
     private struct DayFooterBounds: PreferenceKey
     {
         static var defaultValue: Anchor<CGRect>? { nil }
@@ -777,7 +777,7 @@ struct TodayListDetailView: View
     private var dayBackdrop: some View
     {
     // Keep decorative scheduling-list chrome at the screen bottom while the
-    // foreground List continues to avoid the keyboard for inline capture.
+    // foreground List continues to avoid the keyboard for inline capture
     ZStack
     {
         if let personalListBackground
@@ -819,12 +819,12 @@ struct TodayListDetailView: View
 
     /// @fcn        TodayListDetailView.dayAddButtonOverlay
     /// @brief      Keep Day creation within reach while respecting the footer, keyboard, and edit
-    ///             mode.
+    ///             mode
     ///
-    /// @param[in] anchor Optional inline Add-button anchor.
-    /// @param[in] focusedList List receiving the new Day item.
+    /// @param[in] anchor Optional inline Add-button anchor
+    /// @param[in] focusedList List receiving the new Day item
     ///
-    /// @return     (some View) View containing the requested workspace controls.
+    /// @return     (some View) View containing the requested workspace controls
     private func dayAddButtonOverlay(anchor: Anchor<CGRect>?, focusedList: KanbanList) -> some View
     {
         GeometryReader
@@ -882,7 +882,7 @@ struct TodayListDetailView: View
                     \(focusedList.title)
                     """
                 )
-                .accessibilityHint("Opens the full editor with your entered title.")
+                .accessibilityHint("Opens the full editor with your entered title")
                 .accessibilityIdentifier("list.inlineCapture.add")
                 .contextMenu
                 {
@@ -1375,8 +1375,8 @@ struct TodayListDetailView: View
                         Image(systemName: "clock")
                         VStack(alignment: .leading, spacing: 4)
                         {
-                            Text("Scheduled cards stay in time order.").font(.subheadline.weight(.semibold))
-                            Text("Change this card’s time or turn off time ordering to move it.").font(.caption)
+                            Text("Scheduled cards stay in time order").font(.subheadline.weight(.semibold))
+                            Text("Change this card’s time or turn off time ordering to move it").font(.caption)
                         }
                     }
                     .padding(14)
@@ -1901,11 +1901,11 @@ struct TodayListDetailView: View
 
     /// @fcn        TodayListDetailView.confirmPastDayCompletion
     /// @brief      Confirm the original Day and item identity before marking an unfinished Card
-    ///             complete.
+    ///             complete
     ///
-    /// @param[in] request Previously captured completion request.
+    /// @param[in] request Previously captured completion request
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     private func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -1916,7 +1916,7 @@ struct TodayListDetailView: View
               !lists[owner].cards[index].isSectionDivider,
               !lists[owner].cards[index].isTitleChecked
         else { return }
-        // Set true rather than toggle: a concurrent completion must never be undone by confirmation.
+        // Set true rather than toggle: a concurrent completion must never be undone by confirmation
         let before = lists[owner].cards[index]
         lists[owner].cards[index].isTitleChecked = true
         completionSuggestion = CompletionReflectionRequest(
@@ -2009,7 +2009,7 @@ struct TodayListDetailView: View
             UIAccessibility.post(notification: .announcement, argument:
                 """
                 Scheduled cards stay in time order. Change this card’s time or turn off time \
-                ordering to move it.
+                ordering to move it
                 """
                 )
         }
@@ -2018,8 +2018,8 @@ struct TodayListDetailView: View
 
 
     /// @fcn TodayListDetailView.saveDayReschedule
-    /// @brief Save the live Week snapshot before publishing a confirmed timed-drop edit.
-    /// @return True only when owner, day, item identity, and the checked save still match.
+    /// @brief Save the live Week snapshot before publishing a confirmed timed-drop edit
+    /// @return True only when owner, day, item identity, and the checked save still match
     private func saveDayReschedule(
         _ request: DayDropReschedule, start: Date?, finish: Date?
     ) -> Bool
@@ -2074,7 +2074,7 @@ struct TodayListDetailView: View
     {
         guard let onArchiveCard else
         {
-            DatabaseActivity.shared.report("Could not archive this item. Its owner is unavailable.")
+            DatabaseActivity.shared.report("Could not archive this item. Its owner is unavailable")
             return false
         }
         return onArchiveCard(cardID)
@@ -2183,11 +2183,11 @@ struct TodayListDetailView: View
     }
 
     /// @fcn        TodayListDetailView.restoreDayHistory
-    /// @brief      Validate owner, day, List, retention, and media before requesting recovery.
+    /// @brief      Validate owner, day, List, retention, and media before requesting recovery
     ///
-    /// @param[in] entry History or recovery entry being processed.
+    /// @param[in] entry History or recovery entry being processed
     ///
-    /// @return     (Bool) True only when the recovery callback accepts the restored content.
+    /// @return     (Bool) True only when the recovery callback accepts the restored content
     private func restoreDayHistory(_ entry: DayListHistoryStore.Entry) -> Bool
     {
         guard let day = representedDate,
@@ -2341,6 +2341,7 @@ struct TodayListDetailView: View
             DaySections.reveal(first.id, in: &updated.cards)
         }
 
+        let recentOwnerID: UUID
         if var week = access.document.weeks.first(where:
             {
                 week in
@@ -2364,10 +2365,8 @@ struct TodayListDetailView: View
         {
             week.collection.lists[index] = updated
 
-            guard access.saveWeek(week) else
-            {
-                return false
-            }
+            guard access.saveWeek(week) else { return false }
+            recentOwnerID = week.id
         }
         else if var owner = access.library.first(where:
             {
@@ -2380,10 +2379,8 @@ struct TodayListDetailView: View
         {
             owner.lists[index] = updated
 
-            guard access.saveLibrary(owner) else
-            {
-                return false
-            }
+            guard access.saveLibrary(owner) else { return false }
+            recentOwnerID = owner.id
         }
         else
         {
@@ -2391,6 +2388,7 @@ struct TodayListDetailView: View
         }
 
         lists[listIndex] = updated
+        ActivityRecentStore.rememberCreated(created, ownerID: recentOwnerID)
 
         if let card = created.last
         {
@@ -2403,7 +2401,7 @@ struct TodayListDetailView: View
 
 
 /// @section Purpose
-///     Edit a conflicting timed drop locally and commit only after explicit Reschedule.
+///     Edit a conflicting timed drop locally and commit only after explicit Reschedule
 private struct DayDropRescheduleSheet: View
 {
     let request: DayDropReschedule
@@ -2416,8 +2414,8 @@ private struct DayDropRescheduleSheet: View
     @Binding var failureMessage: String?
 
     /// @fcn DayDropRescheduleSheet.init
-    /// @brief Seed local endpoint controls without changing the underlying Card or List.
-    /// @return Isolated rescheduling editor retaining its checked-save callback.
+    /// @brief Seed local endpoint controls without changing the underlying Card or List
+    /// @return Isolated rescheduling editor retaining its checked-save callback
     init(request: DayDropReschedule, failureMessage: Binding<String?>,
          onSave: @escaping (Date?, Date?) -> Bool)
     {
@@ -2462,7 +2460,7 @@ private struct DayDropRescheduleSheet: View
                     Text(
                         """
                         This item stays in this Day List. Its new time determines its position \
-                        within the chosen section.
+                        within the chosen section
                         """
                     ).font(.footnote).foregroundStyle(.secondary)
                     if request.suggestedTime == nil
@@ -2470,7 +2468,7 @@ private struct DayDropRescheduleSheet: View
                         Text(
                             """
                             There is no five-minute time gap at that position. Choose a time; \
-                            automatic ordering may place the Card elsewhere in the section.
+                            automatic ordering may place the Card elsewhere in the section
                             """
                         ).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -2492,7 +2490,7 @@ private struct DayDropRescheduleSheet: View
                     Text(
                         """
                         With both times enabled, changing Start moves Finish to preserve duration. \
-                        Finish can be adjusted separately.
+                        Finish can be adjusted separately
                         """
                     )
                         .font(.footnote).foregroundStyle(.secondary)
@@ -2500,7 +2498,7 @@ private struct DayDropRescheduleSheet: View
                     {
                         Text(
                             """
-                            Keep at least one time. Finish must be after Start when both are timed.
+                            Keep at least one time. Finish must be after Start when both are timed
                             """
                         )
                             .font(.footnote).foregroundStyle(.red)
@@ -2546,7 +2544,7 @@ private struct DayDropRescheduleSheet: View
 
 extension TodayListDetailView
 {
-    /// @brief Let a hosting navigation session replace destinations without nested modal covers.
+    /// @brief Let a hosting navigation session replace destinations without nested modal covers
     func quickNavigation(_ action: ((WorkspaceListReference) -> Void)?) -> Self
     {
         var copy = self

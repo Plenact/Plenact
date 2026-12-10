@@ -61,8 +61,8 @@ struct AppReturnSession
     /// @brief Consume one background interval and resolve its return behavior
     /// @param[in] instant Monotonic arrival time, including device sleep
     /// @param[in] protected Whether an item/editor is currently open
-    /// @param[in] destination Active tab; Week and Today retain their browsing context.
-    /// @return True only for Library/Activity after five minutes without protected open work.
+    /// @param[in] destination Active tab; Week and Today retain their browsing context
+    /// @return True only for Library/Activity after five minutes without protected open work
     mutating func becameActive(
         at instant: ContinuousClock.Instant, protected: Bool, destination: AppDestination
     ) -> Bool
@@ -115,7 +115,7 @@ private struct AppReturnTargetKey: EnvironmentKey
 
 
 /// @section Purpose
-///     Expose root workspace return actions through the view environment.
+///     Expose root workspace return actions through the view environment
 extension EnvironmentValues
 {
     var appReturnTargetListID: Int?     /* App return target list ID */
@@ -191,7 +191,7 @@ private struct AppReturnProtection: ViewModifier
 
 
 /// @section Purpose
-///     Protect interactive content from automatic workspace return navigation.
+///     Protect interactive content from automatic workspace return navigation
 extension View
 {
     /// Mark an open item or unfinished editor as protected from automatic return resets
@@ -284,7 +284,7 @@ struct AppReturnWindowProbe: UIViewRepresentable
 
 
 /// @section Purpose
-///     Coordinate return behavior across saved navigation and the visible workspace.
+///     Coordinate return behavior across saved navigation and the visible workspace
 extension AppRootView
 {
     var hasProtectedAppReturnContext: Bool      /* Protected App Return Context */
@@ -327,7 +327,7 @@ extension AppRootView
         switch selectedDestination
         {
         case .today, .board:
-            // Ordinary foreground returns must not reset the Week's day or either scroll axis.
+            // Ordinary foreground returns must not reset the Week's day or either scroll axis
             break
 
         case .lists:
@@ -405,7 +405,7 @@ struct ManualWeekOpening
 
 
 /// @section Purpose
-///     Open the centered Week List as a Day when the Week toolbar button is tapped again.
+///     Open the centered Week List as a Day when the Week toolbar button is tapped again
 extension AppRootView
 {
     /// @fcn AppRootView.completeManualWeek
@@ -440,14 +440,14 @@ extension AppRootView
 
 
 /// @section Purpose
-///     Scoped to the Week tab so personal Boards never respond to its toolbar shortcut.
+///     Scoped to the Week tab so personal Boards never respond to its toolbar shortcut
 private struct WeekOpenVisibleDayRequestKey: EnvironmentKey
 {
     static let defaultValue = 0
 }
 
 /// @section Purpose
-///     Pass requests to open the currently visible Week day through the environment.
+///     Pass requests to open the currently visible Week day through the environment
 extension EnvironmentValues
 {
     var weekOpenVisibleDayRequest: Int
@@ -459,14 +459,14 @@ extension EnvironmentValues
 
 
 /// @section Purpose
-///     Report the viewed Week owner and List identity to toolbar creation context.
+///     Report the viewed Week owner and List identity to toolbar creation context
 private struct WeekToolbarListViewedKey: EnvironmentKey
 {
     static let defaultValue: (UUID, Int) -> Void = { _, _ in }
 }
 
 /// @section Purpose
-///     Report the currently viewed Week List for contextual toolbar creation.
+///     Report the currently viewed Week List for contextual toolbar creation
 extension EnvironmentValues
 {
     var weekToolbarListViewed: (UUID, Int) -> Void

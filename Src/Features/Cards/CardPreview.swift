@@ -554,7 +554,7 @@ struct KanbanCardView: View
         }
         message:
         {
-            Text("Enter a new title for this \(card.displayFormat.title.lowercased()).")
+            Text("Enter a new title for this \(card.displayFormat.title.lowercased())")
         }
 
         .confirmationDialog("Delete \(card.word)?", isPresented: $isConfirmingDelete, titleVisibility: .visible)
@@ -918,7 +918,7 @@ struct SingleListNoteRow: View
         }
         message:
         {
-            Text("Permanently deletes this item and its details. This cannot be undone.")
+            Text("Permanently deletes this item and its details. This cannot be undone")
         }
     }
 }

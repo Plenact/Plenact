@@ -434,7 +434,7 @@ struct ListInfoEditorSheet: View
                     Text(
                         """
                         Leave empty to hide the subtitle. Renaming a weekday list makes it an \
-                        ordinary list; Today creates a new weekday list when needed.
+                        ordinary list; Today creates a new weekday list when needed
                         """
                     )
                 }
@@ -450,7 +450,7 @@ struct ListInfoEditorSheet: View
                         }
                     }
                     .accessibilityIdentifier("list-editor-default")
-                    Text("Applies only to new items. Existing items keep their display format.")
+                    Text("Applies only to new items. Existing items keep their display format")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }

@@ -556,7 +556,7 @@ enum NewCardAppearanceDefaults
 
 
 /// @section Purpose
-///     A self-contained image icon retained with each item that uses it.
+///     A self-contained image icon retained with each item that uses it
 struct CustomItemIcon: Codable, Hashable, Identifiable, Sendable
 {
     let id: UUID
@@ -565,7 +565,7 @@ struct CustomItemIcon: Codable, Hashable, Identifiable, Sendable
 }
 
 /// @section Purpose
-///     Stores reusable image icons and the bundled routine choices.
+///     Stores reusable image icons and the bundled routine choices
 enum CustomItemIconLibrary
 {
     static let key = "Plenact.CustomItemIcons.v1"
@@ -607,10 +607,10 @@ enum CustomItemIconLibrary
     }
 
     /// @fcn CustomItemIconLibrary.renderEmoji
-    /// @brief Render one validated emoji as a transparent icon using the existing image format.
-    /// @param[in] input One emoji, including supported joined or skin-tone sequences.
-    /// @return PNG image bytes suitable for the reusable icon library.
-    /// @throws Input is not one emoji or image encoding fails.
+    /// @brief Render one validated emoji as a transparent icon using the existing image format
+    /// @param[in] input One emoji, including supported joined or skin-tone sequences
+    /// @return PNG image bytes suitable for the reusable icon library
+    /// @throws Input is not one emoji or image encoding fails
     @MainActor
     static func renderEmoji(_ input: String) throws -> Data
     {
@@ -660,13 +660,13 @@ enum CustomItemIconLibrary
 
 
 /// @section Purpose
-///     Apply explicit creation icon choices while retaining unrelated appearance defaults.
+///     Apply explicit creation icon choices while retaining unrelated appearance defaults
 enum CreationIconSelection
 {
     /// @fcn CreationIconSelection.apply
-    /// @brief Leave default icons alone until the user makes a choice, including explicit None.
-    /// @param[in] selection Optional icon draft; nil means the picker was untouched.
-    /// @param[in,out] card New item retaining its existing colors and other appearance values.
+    /// @brief Leave default icons alone until the user makes a choice, including explicit None
+    /// @param[in] selection Optional icon draft; nil means the picker was untouched
+    /// @param[in,out] card New item retaining its existing colors and other appearance values
     static func apply(_ selection: ItemAppearance?, to card: inout KanbanCard)
     {
         guard let selection else { return }
@@ -679,7 +679,7 @@ enum CreationIconSelection
 
 
 /// @section Purpose
-///     Reference one attached original photo and retain its independent header crop.
+///     Reference one attached original photo and retain its independent header crop
 struct CardHeaderPhoto: Codable, Hashable, Sendable
 {
     var attachmentID: UUID
@@ -688,7 +688,7 @@ struct CardHeaderPhoto: Codable, Hashable, Sendable
     var zoom: Double = 1
 
     /// @fcn CardHeaderPhoto.isValid
-    /// @brief Accept finite crop coordinates and a bounded enlargement of the original.
+    /// @brief Accept finite crop coordinates and a bounded enlargement of the original
     var isValid: Bool
     {
         horizontalPosition.isFinite && verticalPosition.isFinite && zoom.isFinite
@@ -698,11 +698,11 @@ struct CardHeaderPhoto: Codable, Hashable, Sendable
 }
 
 /// @section Purpose
-///     Feature attached photos independently in the opened header and list cover.
+///     Feature attached photos independently in the opened header and list cover
 extension KanbanCard
 {
     /// @fcn KanbanCard.headerAttachment
-    /// @brief Resolve an owned photo while tolerating old or missing placement metadata.
+    /// @brief Resolve an owned photo while tolerating old or missing placement metadata
     var headerAttachment: KanbanAttachment?
     {
         guard !isSectionDivider, let header = appearance?.headerPhoto, header.isValid else { return nil }
@@ -710,10 +710,10 @@ extension KanbanCard
     }
 
     /// @fcn KanbanCard.setHeaderPhoto
-    /// @brief Validate a header placement without copying or removing the attached original.
-    /// @param[in] placement Attached photo and crop, or nil to remove only the header placement.
-    /// @param[in] useAsCover Whether to also select this same original for list previews.
-    /// @throws Missing photo, divider selection, or invalid crop values.
+    /// @brief Validate a header placement without copying or removing the attached original
+    /// @param[in] placement Attached photo and crop, or nil to remove only the header placement
+    /// @param[in] useAsCover Whether to also select this same original for list previews
+    /// @throws Missing photo, divider selection, or invalid crop values
     mutating func setHeaderPhoto(_ placement: CardHeaderPhoto?, useAsCover: Bool = false) throws
     {
         if let placement

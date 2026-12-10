@@ -246,7 +246,7 @@ struct StudioSurfaceEditor: View
             catch
             {
                 self.error =
-                    "Artwork could not be applied. Check the connection and Unsplash access key."
+                    "Artwork could not be applied. Check the connection and Unsplash access key"
             }
         }
     }
@@ -273,7 +273,7 @@ struct StudioSurfaceEditor: View
                     VStack(alignment: .leading, spacing: 8)
                     {
                         Text("A little room to think").font(.headline).foregroundStyle(draftTitleColor?.color ?? .primary)
-                        Text("Your words stay readable over your artwork.").font(draftItalic == true ? .subheadline.italic() : .subheadline)
+                        Text("Your words stay readable over your artwork").font(draftItalic == true ? .subheadline.italic() : .subheadline)
                         .foregroundStyle(draftTextColor?.color ?? .secondary)
                         Label("0/3 steps", systemImage: "checklist").font(.caption)
                     }
@@ -380,7 +380,7 @@ struct StudioSurfaceEditor: View
                             catch
                             {
                                 self.error =
-                                    "This background could not be opened. Please try again."
+                                    "This background could not be opened. Please try again"
                             }
                         }
                         label:
@@ -404,7 +404,7 @@ struct StudioSurfaceEditor: View
                 Text(
                     """
                     Choose a photo for this background. New Notes rotate through this collection \
-                    unless you choose a creation default.
+                    unless you choose a creation default
                     """
                 )
                     .font(.caption).foregroundStyle(.secondary)
@@ -439,7 +439,7 @@ struct StudioSurfaceEditor: View
                 Text(
                     """
                     Imported images remain in My art. Done applies this look to the appearance \
-                    draft.
+                    draft
                     """
                 )
                     .font(.caption).foregroundStyle(.secondary)
@@ -654,7 +654,7 @@ struct StudioLibraryView: View
                 if artworks.isEmpty
                 {
                     ContentUnavailableView("Your art belongs here", systemImage: "paintpalette",
-                        description: Text("Save a look or import an image from a background editor."))
+                        description: Text("Save a look or import an image from a background editor"))
                 }
 
                 ForEach(artworks)
@@ -720,7 +720,7 @@ struct StudioLibraryView: View
             }
             .safeAreaInset(edge: .bottom)
             {
-                Text("Removing a saved look keeps artwork already used by your Cards and views.")
+                Text("Removing a saved look keeps artwork already used by your Cards and views")
                 .font(.caption).padding().background(.regularMaterial)
             }
             .alert("Rename artwork", isPresented: Binding(get:

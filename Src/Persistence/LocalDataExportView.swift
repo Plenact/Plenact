@@ -102,11 +102,11 @@ struct LocalDataExportView: View
         {
             Section
             {
-                Text("Preserve your saved Plenact data and original media in a local backup folder.")
+                Text("Preserve your saved Plenact data and original media in a local backup folder")
                 Text(
                     """
                     This prepares for the new data model. It does not convert your workspace or \
-                    turn on cloud synchronization.
+                    turn on cloud synchronization
                     """
                 )
                     .font(.footnote)
@@ -133,11 +133,11 @@ struct LocalDataExportView: View
                     LabeledContent("Saved stores", value: String(backup.storeCount))
                     LabeledContent("Media files", value: String(backup.mediaCount))
                     Text(backup.reviewCodes.isEmpty
-                        ? "Source data preserved. Portable conversion is the next step."
+                        ? "Source data preserved. Portable conversion is the next step"
                         :
                             """
                             Source data preserved with items needing review. The report is \
-                            included in the backup.
+                            included in the backup
                             """
                         )
                     if !backup.reviewCodes.isEmpty
@@ -153,7 +153,7 @@ struct LocalDataExportView: View
                     Text(
                         """
                         Confirm where the saved dates/times were entered. This first converter \
-                        supports Central and UTC, 1900–2100.
+                        supports Central and UTC, 1900–2100
                         """
                     )
                         .font(.footnote)
@@ -166,7 +166,7 @@ struct LocalDataExportView: View
                             """
                             This backup preserves all current edits and portable import evidence. \
                             Use Export supported Card edits in the Editable Simulator workspace \
-                            section for a portable test package.
+                            section for a portable test package
                             """
                         )
                             .font(.footnote)
@@ -184,7 +184,7 @@ struct LocalDataExportView: View
                             Text(
                                 """
                                 Some saved planning data or historical references need review. The \
-                                original writing and source data are preserved.
+                                original writing and source data are preserved
                                 """
                             )
                                 .font(.footnote)
@@ -199,7 +199,7 @@ struct LocalDataExportView: View
                             Text(
                                 """
                                 Some appearance details need review or a final data-model mapping. \
-                                The originals and details remain in the exported preview.
+                                The originals and details remain in the exported preview
                                 """
                             )
                                 .font(.footnote)
@@ -214,7 +214,7 @@ struct LocalDataExportView: View
                             Text(
                                 """
                                 Some saved settings or shortcut references need review. The \
-                                originals and details are preserved in the report.
+                                originals and details are preserved in the report
                                 """
                             )
                                 .font(.footnote)
@@ -229,7 +229,7 @@ struct LocalDataExportView: View
                         Text(
                             """
                             Original files are linked and checked in this backup. Asset ownership \
-                            and cloud transfer are still pending.
+                            and cloud transfer are still pending
                             """
                         )
                             .font(.footnote)
@@ -242,7 +242,7 @@ struct LocalDataExportView: View
                         Text(
                             """
                             Bookmarks and importance are prepared separately. Linking them to your \
-                            verified account is still pending.
+                            verified account is still pending
                             """
                         )
                             .font(.footnote)
@@ -257,7 +257,7 @@ struct LocalDataExportView: View
                             """
                             The preview includes converted records, stable identities and a report \
                             of remaining work. Complete workspace conversion and cloud account \
-                            linking are still pending.
+                            linking are still pending
                             """
                         )
                             .font(.footnote)
@@ -272,7 +272,7 @@ struct LocalDataExportView: View
                             """
                             Uses a synthetic test owner. Your original backup stays included. \
                             Independent export review is required before portable import; cloud \
-                            synchronization stays off.
+                            synchronization stays off
                             """
                         )
                             .font(.footnote)
@@ -326,7 +326,7 @@ struct LocalDataExportView: View
                     """
                     Reviews portable records and original files without using the source backup. \
                     Installation requires the separate confirmation below and creates only an \
-                    isolated test copy.
+                    isolated test copy
                     """
                 )
                     .font(.footnote)
@@ -345,7 +345,7 @@ struct LocalDataExportView: View
                 }
                 else
                 {
-                    Text("No portable test copy is currently installed.")
+                    Text("No portable test copy is currently installed")
                 }
                 if canUndoPortable
                 {
@@ -360,7 +360,7 @@ struct LocalDataExportView: View
                             message =
                                 """
                                 Previous isolated test state restored. Your main workspace is \
-                                unchanged.
+                                unchanged
                                 """
                         }
                         catch
@@ -368,7 +368,7 @@ struct LocalDataExportView: View
                             message =
                                 """
                                 The previous portable test state could not be verified. Nothing \
-                                was changed.
+                                was changed
                                 """
                         }
                     }
@@ -376,7 +376,7 @@ struct LocalDataExportView: View
                 Text(
                     """
                     This test copy is separate from your main workspace. It retains the complete \
-                    portable snapshot and original files; inspection is read-only.
+                    portable snapshot and original files; inspection is read-only
                     """
                 )
                     .font(.footnote)
@@ -394,7 +394,7 @@ struct LocalDataExportView: View
                 }
                 else
                 {
-                    Text("Choose a portable test package above to prepare an editable import.")
+                    Text("Choose a portable test package above to prepare an editable import")
                 }
                 if (try? FullMonthExampleStore.live().hasPortableImportBackup) == true
                 {
@@ -422,7 +422,7 @@ struct LocalDataExportView: View
                     names and library order/defaults, existing List and Collection metadata, \
                     appearance and new-item defaults, plus existing Card content, checklists, \
                     comments, photos, completion, scheduling, deletion and history. Other changes \
-                    stop export; local backups preserve all changes.
+                    stop export; local backups preserve all changes
                     """
                 )
                     .font(.footnote)
@@ -458,7 +458,7 @@ struct LocalDataExportView: View
                     """
                     This restores the original local backup, including its saved settings. The \
                     current Simulator workspace is retained for undo. It does not import Model 1.0 \
-                    cloud data.
+                    cloud data
                     """
                 )
                     .font(.footnote)
@@ -471,7 +471,7 @@ struct LocalDataExportView: View
                     """
                     The folder contains private writing and media. Choose a destination you trust. \
                     Only saved changes are included; finish editing before preparing a fresh \
-                    backup.
+                    backup
                     """
                 )
                     .font(.footnote)
@@ -497,7 +497,7 @@ struct LocalDataExportView: View
                 reviewedRestore = nil
                 reviewedRestore = try LocalBackupRestore.review(at: url)
                 message =
-                    "Backup verified. Review the counts before confirming the Simulator restore."
+                    "Backup verified. Review the counts before confirming the Simulator restore"
             }
             catch
             {
@@ -527,7 +527,7 @@ struct LocalDataExportView: View
                 portableReview = try PortablePackageReview.review(at: url)
                 message =
                     """
-                    Portable package integrity and core references reviewed. No data was imported.
+                    Portable package integrity and core references reviewed. No data was imported
                     """
             }
             catch
@@ -535,7 +535,7 @@ struct LocalDataExportView: View
                 if (error as NSError).code != NSUserCancelledError
                 {
                     message = (error as? PortablePackageReview.Failure)?.errorDescription
-                        ?? "The portable package could not be reviewed. No data was imported."
+                        ?? "The portable package could not be reviewed. No data was imported"
                 }
             }
         }
@@ -552,7 +552,7 @@ struct LocalDataExportView: View
             {
                 message =
                     """
-                    The retained portable test copy needs review. Your main workspace is unchanged.
+                    The retained portable test copy needs review. Your main workspace is unchanged
                     """
             }
         }
@@ -574,7 +574,7 @@ struct LocalDataExportView: View
                     message =
                         """
                         Portable test copy installed and read back from disk. Your main workspace \
-                        is unchanged.
+                        is unchanged
                         """
                 }
                 catch
@@ -582,7 +582,7 @@ struct LocalDataExportView: View
                     message =
                         """
                         The isolated test copy could not be installed. The previous test state and \
-                        main workspace are preserved.
+                        main workspace are preserved
                         """
                 }
             }
@@ -593,7 +593,7 @@ struct LocalDataExportView: View
             Text(
                 """
                 Retains the previous isolated test state for undo. Your main workspace, settings \
-                and original backup are not replaced. This does not enable cloud synchronization.
+                and original backup are not replaced. This does not enable cloud synchronization
                 """
             )
         }
@@ -615,7 +615,7 @@ struct LocalDataExportView: View
                 Your full current workspace will be retained for undo. The portable records will \
                 open in the normal editing views. Keep the original package. Portable export \
                 supports Card text, completion, scheduling, deletion and history; other changes \
-                currently require a local backup.
+                currently require a local backup
                 """
             )
         }
@@ -633,7 +633,7 @@ struct LocalDataExportView: View
                 """
                 Restores the full retained pre-import workspace. The imported workspace and its \
                 changes are also retained in local recovery history before the previous workspace \
-                is restored.
+                is restored
                 """
             )
         }
@@ -653,7 +653,7 @@ struct LocalDataExportView: View
             Text(
                 """
                 Replaces this Simulator’s saved workspace and settings with the reviewed backup. A \
-                verified copy of its current data is retained for undo.
+                verified copy of its current data is retained for undo
                 """
             )
         }
@@ -677,13 +677,13 @@ struct LocalDataExportView: View
                 message =
                     """
                     Portable test package saved with its original backup. Independent review and \
-                    portable recovery testing are still required.
+                    portable recovery testing are still required
                     """
 
             case .failure:
 
                 message =
-                    "The test package was not saved. You can choose a destination and try again."
+                    "The test package was not saved. You can choose a destination and try again"
             }
         }
         .fileExporter(isPresented: $savingEdited, document: editedDocument,
@@ -696,12 +696,12 @@ struct LocalDataExportView: View
                 message =
                     """
                     Edited portable test package saved with its exact native backup. Your \
-                    workspace and Undo are unchanged.
+                    workspace and Undo are unchanged
                     """
 
             case .failure:
 
-                message = "The edited package was not saved. You can try again."
+                message = "The edited package was not saved. You can try again"
             }
 
             editedDocument = nil
@@ -712,7 +712,7 @@ struct LocalDataExportView: View
         }
         message:
         {
-            Text(editedExportError ?? "Your workspace is unchanged. Please try again.")
+            Text(editedExportError ?? "Your workspace is unchanged. Please try again")
         }
         .navigationTitle("Local backup")
         .navigationBarTitleDisplayMode(.inline)
@@ -725,13 +725,13 @@ struct LocalDataExportView: View
             {
             case .success:
 
-                message = "Backup saved. Your Plenact workspace is unchanged."
+                message = "Backup saved. Your Plenact workspace is unchanged"
 
             case .failure(let error):
                 if (error as NSError).code != NSUserCancelledError
                 {
                     message =
-                        "The backup could not be saved. Please choose a destination and try again."
+                        "The backup could not be saved. Please choose a destination and try again"
                 }
             }
         }
@@ -807,7 +807,7 @@ struct LocalDataExportView: View
                 message =
                     """
                     Portable test package prepared. Save it to Files for independent review. No \
-                    data was installed or uploaded.
+                    data was installed or uploaded
                     """
             }
             catch
@@ -815,7 +815,7 @@ struct LocalDataExportView: View
                 message =
                     """
                     The portable test package needs review. Save the backup and preview so the \
-                    remaining items can be checked. Your original data is unchanged.
+                    remaining items can be checked. Your original data is unchanged
                     """
             }
         }
@@ -858,19 +858,19 @@ struct LocalDataExportView: View
                 preview = prepared
                 message =
                     """
-                    Migration preview prepared. Complete workspace conversion is still in progress.
+                    Migration preview prepared. Complete workspace conversion is still in progress
                     """
             }
             catch MigrationIdentityJournal.Failure.unsupported
             {
-                message = "The existing migration journal needs a newer app. It has been preserved."
+                message = "The existing migration journal needs a newer app. It has been preserved"
             }
             catch MigrationBackupReader.Failure.pendingRecovery
             {
                 message =
                     """
                     Finish recovering the pending review before converting this backup. Your \
-                    backup is preserved.
+                    backup is preserved
                     """
             }
             catch
@@ -878,7 +878,7 @@ struct LocalDataExportView: View
                 message =
                     """
                     The migration preview needs review. Your source backup and existing identity \
-                    journal have been preserved.
+                    journal have been preserved
                     """
             }
         }
@@ -920,7 +920,7 @@ struct LocalDataExportView: View
             catch
             {
                 message = (error as? LegacyWorkspaceExport.Failure)?.errorDescription
-                    ?? "A complete backup could not be prepared. Your saved data is unchanged."
+                    ?? "A complete backup could not be prepared. Your saved data is unchanged"
             }
         }
     }
@@ -928,18 +928,18 @@ struct LocalDataExportView: View
 
 
 /// @section Purpose
-///     Creates a shareable ZIP containing the unchanged native backup directory.
+///     Creates a shareable ZIP containing the unchanged native backup directory
 enum UserDataExportArchive
 {
     /// @fcn        UserDataExportArchive.create
     /// @brief      Coordinate a ZIP of the native backup directory and copy it to the chosen
-    ///             temporary URL.
+    ///             temporary URL
     ///
-    /// @param[in] directory Frozen native backup directory to archive.
-    /// @param[in] destination Temporary ZIP file URL to create.
+    /// @param[in] directory Frozen native backup directory to archive
+    /// @param[in] destination Temporary ZIP file URL to create
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Archive coordination or file copying fails, or no ZIP is produced.
+    /// @return     (Void) No return value
+    /// @throws     Archive coordination or file copying fails, or no ZIP is produced
     static func create(directory: URL, destination: URL) throws
     {
         var coordinationError: NSError?
@@ -970,7 +970,7 @@ enum UserDataExportArchive
 
 
 /// @section Purpose
-///     Presents the saved-data export without exposing migration controls.
+///     Presents the saved-data export without exposing migration controls
 struct UserDataExportView: View
 {
     @State private var preparation: Task<Void, Never>?
@@ -987,12 +987,12 @@ struct UserDataExportView: View
         {
             Section
             {
-                Text("Save or share a copy of your saved Plenact data.")
+                Text("Save or share a copy of your saved Plenact data")
                 Text(
                     """
                     Includes Cards, Notes, Lists, Boards, templates, history, saved settings, \
                     profile information, and original attachments. Save any open edits before \
-                    creating your export.
+                    creating your export
                     """
                 )
                 .font(.footnote)
@@ -1018,7 +1018,7 @@ struct UserDataExportView: View
                     Text(
                         """
                         Your saved source data is preserved. The included report identifies \
-                        items needing review; this export is not a verified complete recovery copy.
+                        items needing review; this export is not a verified complete recovery copy
                         """
                     )
                     .font(.footnote)
@@ -1034,14 +1034,14 @@ struct UserDataExportView: View
                     """
                     The ZIP may contain private writing, locations, and photos. It is not \
                     password protected. Passwords and login credentials are not included. \
-                    Nothing is uploaded unless you choose a sharing destination.
+                    Nothing is uploaded unless you choose a sharing destination
                     """
                 )
                 Text(
                     """
                     This is a native Plenact data export, not a portable interchange file. \
                     In-app restore on iPhone is not available yet. Exports currently support \
-                    up to 256 MB of source data; larger exports stop without truncating data.
+                    up to 256 MB of source data; larger exports stop without truncating data
                     """
                 )
             }
@@ -1066,9 +1066,9 @@ struct UserDataExportView: View
 
     /// @fcn        UserDataExportView.prepare
     /// @brief      Capture saved data and build a shareable ZIP, cleaning up on cancellation or
-    ///             failure.
+    ///             failure
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     @MainActor
     private func prepare()
     {
@@ -1114,15 +1114,15 @@ struct UserDataExportView: View
             {
                 removeTemporaryFiles()
                 errorMessage = (error as? LegacyWorkspaceExport.Failure)?.errorDescription
-                    ?? "The export could not be created. Your saved data is unchanged. Try again."
+                    ?? "The export could not be created. Your saved data is unchanged. Try again"
             }
         }
     }
 
     /// @fcn        UserDataExportView.removeTemporaryFiles
-    /// @brief      Remove this export session's temporary directory and clear its share URL.
+    /// @brief      Remove this export session's temporary directory and clear its share URL
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     private func removeTemporaryFiles()
     {
         if let temporaryRoot { try? FileManager.default.removeItem(at: temporaryRoot) }

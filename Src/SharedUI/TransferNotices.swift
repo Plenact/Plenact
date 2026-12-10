@@ -158,7 +158,7 @@ final class TransferConfirmationPresenter
         undoHost = host
 
         UIAccessibility.post(notification: .announcement, argument: confirmation.message +
-            " Undo available."
+            " Undo available"
         )
 
         // UIKit may add a presentation above the root view during navigation.
@@ -411,7 +411,7 @@ struct SectionUndoToast: View
             Spacer()
             VStack(alignment: .leading, spacing: 8)
             {
-                Text(failed ? "Couldn't undo this move. Your current content has been retained." : message).font(
+                Text(failed ? "Couldn't undo this move. Your current content has been retained" : message).font(
                     .subheadline.weight(.medium)
                 ).fixedSize(horizontal: false, vertical: true)
                 HStack

@@ -27,7 +27,7 @@ private struct PortableWorkspaceImportKey: EnvironmentKey
 
 
 /// @section Purpose
-///     Expose root-owned portable workspace activation requests through the view environment.
+///     Expose root-owned portable workspace activation requests through the view environment
 extension EnvironmentValues
 {
     /// @fcn EnvironmentValues.portableWorkspaceImport
@@ -48,7 +48,7 @@ extension EnvironmentValues
 
 
 /// @section Purpose
-///     Coordinate portable workspace activation after the previous navigation tree is removed.
+///     Coordinate portable workspace activation after the previous navigation tree is removed
 extension AppRootView
 {
     /// @fcn AppRootView.performPortableWorkspaceImport
@@ -76,7 +76,7 @@ extension AppRootView
                 try reloadWorkspaceFromStorage()
 
                 workspaceNotice =
-                    "Your workspace from before the editable portable import is restored."
+                    "Your workspace from before the editable portable import is restored"
             }
             else if let package = pendingPortableImport, let domain = Bundle.main.bundleIdentifier
             {
@@ -112,7 +112,7 @@ extension AppRootView
                 workspaceNotice =
                     """
                     Portable data loaded into your editable Simulator workspace. The previous \
-                    workspace is retained for undo. Cloud synchronization is off.
+                    workspace is retained for undo. Cloud synchronization is off
                     """
             }
             else

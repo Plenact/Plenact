@@ -741,7 +741,7 @@ struct ReviewRhythmSettingsView: View
                         Notifications are optional and use local time. They repeat at your chosen \
                         times, even if you already reviewed or skipped the in-app invitation. \
                         Later postpones only the invitation on Today. Nothing is sent to another \
-                        person.
+                        person
                         """
                     )
                     .foregroundStyle(.secondary)
@@ -803,7 +803,7 @@ struct ReviewRhythmSettingsView: View
                                             Your choices are saved. iOS notifications are not \
                                             allowed; invitations on Today still work. You can \
                                             allow notifications in iOS Settings or turn the \
-                                            notification switches off.
+                                            notification switches off
                                             """
                                 }
                             }
@@ -814,7 +814,7 @@ struct ReviewRhythmSettingsView: View
                                         """
                                         Could not finish saving reminders: \
                                         \(error.localizedDescription). Your Cards and Notes are \
-                                        unchanged.
+                                        unchanged
                                         """
                             }
                         }

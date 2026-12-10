@@ -583,6 +583,8 @@ extension PlenactBoardDocumentTests
     @MainActor
     func testAddingDailyPrioritySavesCanonicalCardOrNoteAndRejectsFailedDestinations() throws
     {
+        let priorRecentData = UserDefaults.standard.data(forKey: ActivityRecentStore.key)
+        defer { UserDefaults.standard.set(priorRecentData, forKey: ActivityRecentStore.key) }
         let week     = DatedPlanningWeek.make(for: .now)                                /* Synthetic week fixture    */
         let document =                                                                  /* Working calendar document */
             PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week])
@@ -624,6 +626,8 @@ extension PlenactBoardDocumentTests
                     title: "  New priority  ", body: "Useful context", presentation: kind, destination: target,
                     access: access, attachments: [link]))
 
+            XCTAssertEqual(ActivityRecentStore.load().first,
+                LibraryRecentItem(collectionID: owner.id, cardID: source.card.id))
             XCTAssertEqual(source.card.id, 91)
             XCTAssertEqual(source.card.word, "New priority")
             XCTAssertEqual(source.card.descriptionOverride, "Useful context")
@@ -658,10 +662,12 @@ extension PlenactBoardDocumentTests
                 false
             })
 
+        let historyBeforeFailure = UserDefaults.standard.data(forKey: ActivityRecentStore.key)
         XCTAssertNil(
             DailyPriorityCreation.create(
                 title: "Keep draft", body: "", presentation: .card, destination: target, access: failed))
 
+        XCTAssertEqual(UserDefaults.standard.data(forKey: ActivityRecentStore.key), historyBeforeFailure)
         let missing =                                                           /* Unavailable reference or input */
             WorkspaceListReference(ownerID: UUID(), listID: target.listID)
 
@@ -973,7 +979,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that legacy Typed Checklist Items Seed Retained Payloads
     /// @details    Exercises `.linkedCard`, `JSONSerialization.jsonObject`, `json.removeValue`. Checks
     ///             `XCTAssertEqual(restored.retainedCardID, 12)`; `XCTAssertEqual(restored.content,
-    ///             .linkedCard(cardID: 12))`.
+    ///             .linkedCard(cardID: 12))`
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -2343,15 +2349,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors
 extension PlenactBoardDocumentTests
 {
     /// @fcn        PlenactBoardDocumentTests.testInlineNoteImageRoundTripsAtCursorWithOwnedMedia
     /// @brief      Verify image paste preserves cursor placement, owned attachments, and the
-    ///             encoded Note body.
+    ///             encoded Note body
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testInlineNoteImageRoundTripsAtCursorWithOwnedMedia() async throws
     {
@@ -2375,12 +2381,12 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(300))
         host.view.layoutIfNeeded()
         /// @fcn        PlenactBoardDocumentTests.findBody
-        /// @brief      Find the hosted rich-text editor used for inline-image assertions.
+        /// @brief      Find the hosted rich-text editor used for inline-image assertions
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        /// @param[in] view Root native view to inspect or use for gesture coordinates
         ///
         /// @return     (PlanRichTextView?) Rich-text editor, or nil when it is not present in the
-        ///             hierarchy.
+        ///             hierarchy
         func findBody(in view: UIView) -> PlanRichTextView?
         {
             if let body = view as? PlanRichTextView, body.pasteImages != nil { return body }
@@ -2416,10 +2422,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        PlenactBoardDocumentTests.testInlineImagePasteFailurePreservesTextAndSelection
     /// @brief      Verify a rejected image paste preserves the Note's original writing and cursor
-    ///             selection.
+    ///             selection
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testInlineImagePasteFailurePreservesTextAndSelection() throws
     {
@@ -2446,14 +2452,14 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors
 extension PlenactBoardDocumentTests
 {
     /// @fcn        PlenactBoardDocumentTests.testTextSaveSchedulerFlushCancelAndFailureRetry
-    /// @brief      Verify explicit text-save flush, cancellation, and retry after a rejected save.
+    /// @brief      Verify explicit text-save flush, cancellation, and retry after a rejected save
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testTextSaveSchedulerFlushCancelAndFailureRetry() async throws
     {
@@ -2481,10 +2487,10 @@ extension PlenactBoardDocumentTests
     }
 
     /// @fcn        testTextSaveSchedulerQuietPeriodAndContinuousTypingCheckpoint
-    /// @brief      Verify both quiet-period saving and checkpoints during continuous typing.
+    /// @brief      Verify both quiet-period saving and checkpoints during continuous typing
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testTextSaveSchedulerQuietPeriodAndContinuousTypingCheckpoint() async throws
     {
@@ -2515,10 +2521,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        testNoteBodyTypingBatchesUpdatesAndFlushesWhenEditorLeaves
     /// @brief      Verify Note typing is batched and pending writing is flushed when the editor
-    ///             leaves.
+    ///             leaves
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testNoteBodyTypingBatchesUpdatesAndFlushesWhenEditorLeaves() async throws
     {
@@ -2542,11 +2548,11 @@ extension PlenactBoardDocumentTests
         }
         try await Task.sleep(for: .milliseconds(200))
         /// @fcn        PlenactBoardDocumentTests.find
-        /// @brief      Find the hosted text input needed for this editing regression.
+        /// @brief      Find the hosted text input needed for this editing regression
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        /// @param[in] view Root native view to inspect or use for gesture coordinates
         ///
-        /// @return     (PlanRichTextView?) Matching text input, or nil when absent.
+        /// @return     (PlanRichTextView?) Matching text input, or nil when absent
         func find(_ view: UIView) -> PlanRichTextView?
         {
             if let editor = view as? PlanRichTextView, editor.pasteImages != nil { return editor }
@@ -2571,15 +2577,15 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors
 extension PlenactBoardDocumentTests
 {
     /// @fcn        testContinuousTypingCheckpointsShareRevisionWithoutMergingCompletion
     /// @brief      Verify continuous writing shares a revision while completion remains a separate
-    ///             action.
+    ///             action
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testContinuousTypingCheckpointsShareRevisionWithoutMergingCompletion() throws
     {
         let time = Date()
@@ -2602,14 +2608,14 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Cover inline Note images and deferred writing saves with hosted synthetic editors.
+///     Cover inline Note images and deferred writing saves with hosted synthetic editors
 extension PlenactBoardDocumentTests
 {
     /// @fcn        PlenactBoardDocumentTests.testChecklistItemTypingBatchesAndFlushesOnExit
-    /// @brief      Verify checklist-item writing is batched and flushed when its editor exits.
+    /// @brief      Verify checklist-item writing is batched and flushed when its editor exits
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testChecklistItemTypingBatchesAndFlushesOnExit() async throws
     {
@@ -2636,11 +2642,11 @@ extension PlenactBoardDocumentTests
         }
         try await Task.sleep(for: .milliseconds(250))
         /// @fcn        PlenactBoardDocumentTests.find
-        /// @brief      Find the hosted text input needed for this editing regression.
+        /// @brief      Find the hosted text input needed for this editing regression
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates.
+        /// @param[in] view Root native view to inspect or use for gesture coordinates
         ///
-        /// @return     (UITextField?) Matching text input, or nil when absent.
+        /// @return     (UITextField?) Matching text input, or nil when absent
         func find(_ view: UIView) -> UITextField?
         {
             if let field = view as? UITextField, field.text == "Initial" { return field }
@@ -2664,10 +2670,10 @@ extension PlenactBoardDocumentTests
 
     /// @fcn        testChecklistTypingGroupsRevisionsWithoutGroupingCheckmarks
     /// @brief      Verify checklist writing revisions coalesce without grouping independent
-    ///             checkmark changes.
+    ///             checkmark changes
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testChecklistTypingGroupsRevisionsWithoutGroupingCheckmarks() throws
     {
         let now = Date()
@@ -2675,13 +2681,13 @@ extension PlenactBoardDocumentTests
             checklists: [KanbanChecklist(title: "Steps", items: ["Initial"])])
         /// @fcn        PlenactBoardDocumentTests.replacing
         /// @brief      Return a Card with the fixture checklist title and completion state
-        ///             replaced.
+        ///             replaced
         ///
-        /// @param[in] card Complete Card or Note record.
-        /// @param[in] title Replacement fixture checklist title.
-        /// @param[in] completed Replacement checklist-item completion state.
+        /// @param[in] card Complete Card or Note record
+        /// @param[in] title Replacement fixture checklist title
+        /// @param[in] completed Replacement checklist-item completion state
         ///
-        /// @return     (KanbanCard) Updated fixture Card with the requested checklist values.
+        /// @return     (KanbanCard) Updated fixture Card with the requested checklist values
         func replacing(_ card: KanbanCard, title: String, completed: Bool) -> KanbanCard
         {
             var result = card
@@ -2708,7 +2714,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Verify legacy checked items never receive an invented completion timestamp on decode.
+    /// Verify legacy checked items never receive an invented completion timestamp on decode
     func testCompletionReflectionLegacyAndRoundTrip() throws
     {
         var card = KanbanCard(id: 501, word: "Synthetic", listTitle: "Today", isTitleChecked: true,
@@ -2724,7 +2730,7 @@ extension PlenactBoardDocumentTests
                                                from: JSONEncoder().encode(card)), card)
     }
 
-    /// Verify completion cycles remain distinct and movement preserves every retained experience.
+    /// Verify completion cycles remain distinct and movement preserves every retained experience
     func testCompletionReflectionReopenRetainsEarlierExperience() throws
     {
         var card = KanbanCard(id: 502, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -2754,7 +2760,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(restored.isTitleChecked)
     }
 
-    /// Optional rating and text are independent; locked, invalid, and stale drafts are rejected.
+    /// Optional rating and text are independent; locked, invalid, and stale drafts are rejected
     func testCompletionReflectionValidationAndClearing() throws
     {
         var card = KanbanCard(id: 503, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -2779,7 +2785,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(card.currentCompletion?.id, event.id)
     }
 
-    /// Invalid persisted ratings are rejected instead of silently normalized.
+    /// Invalid persisted ratings are rejected instead of silently normalized
     func testCompletionReflectionRejectsCorruptRating() throws
     {
         let event = ItemCompletionEvent(completedAt: .now)
@@ -2790,7 +2796,7 @@ extension PlenactBoardDocumentTests
             from: JSONSerialization.data(withJSONObject: raw)))
     }
 
-    /// Captured routines must not copy completion feedback, even through revision payloads.
+    /// Captured routines must not copy completion feedback, even through revision payloads
     func testCompletionReflectionTemplateStartsFresh() throws
     {
         let date = Date.now
@@ -2814,7 +2820,7 @@ extension PlenactBoardDocumentTests
             .contains("Private experience"))
     }
 
-    /// The real detail save boundary preserves other fields and propagates owner save failures.
+    /// The real detail save boundary preserves other fields and propagates owner save failures
     @MainActor
     func testCompletionReflectionDetailSaveAndFailure() throws
     {
@@ -2838,7 +2844,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(failed.lastSavedHistoryCard, card)
     }
 
-    /// The existing opaque history payload preserves reflections without adding a schema field.
+    /// The existing opaque history payload preserves reflections without adding a schema field
     @MainActor
     func testCompletionReflectionPortableHistoryPreservesContext() throws
     {
@@ -2873,7 +2879,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Existing checkmarks, unchecked items, dividers, and locked items do not raise invitations.
+    /// Existing checkmarks, unchecked items, dividers, and locked items do not raise invitations
     func testCompletionSuggestionRequiresNewAcceptedCompletion() throws
     {
         let before = KanbanCard(id: 701, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -2891,7 +2897,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(CompletionReflectionRequest(before: before, after: after, listID: 1))
     }
 
-    /// An invitation merges into current content and rejects a newer completion or missing item.
+    /// An invitation merges into current content and rejects a newer completion or missing item
     func testCompletionSuggestionMergesLiveContentAndRejectsStaleRequest() throws
     {
         let before = KanbanCard(id: 702, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -2915,7 +2921,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(request.card(in: []))
     }
 
-    /// A failed owner binding cannot report a successful reflection save.
+    /// A failed owner binding cannot report a successful reflection save
     @MainActor
     func testCompletionSuggestionRejectsReadOnlyOwnerBinding() throws
     {
@@ -2933,7 +2939,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Undo from the combined notice changes completion only and retains its recorded experience.
+    /// Undo from the combined notice changes completion only and retains its recorded experience
     func testCombinedCompletionUndoRetainsReflectionAndInvalidatesInvitation() throws
     {
         let before = KanbanCard(id: 801, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -2958,7 +2964,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Activity shows saved feedback once per completion, newest first, even after reopening.
+    /// Activity shows saved feedback once per completion, newest first, even after reopening
     func testActivityCompletionReflectionsUseSavedEventsWithoutDuplicates() throws
     {
         var card = KanbanCard(id: 901, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -2987,7 +2993,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Each uncheck is dated, retained with its completion, and shown once in Activity.
+    /// Each uncheck is dated, retained with its completion, and shown once in Activity
     func testUncheckingCompletionRecordsActivityWithoutLosingReflection() throws
     {
         var card = KanbanCard(id: 902, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -3012,7 +3018,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(Set(restored.completionActivity.map(\.id)).count, 4)
     }
 
-    /// Unchecking an old checked item records the current uncheck without inventing completion time.
+    /// Unchecking an old checked item records the current uncheck without inventing completion time
     func testLegacyUncheckActivityKeepsUnknownCompletionTime() throws
     {
         var card = KanbanCard(id: 903, word: "Legacy", listTitle: "Today", isTitleChecked: true,
@@ -3029,7 +3035,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Completion appears immediately without feedback; adding/removing feedback updates that same row.
+    /// Completion appears immediately without feedback; adding/removing feedback updates that same row
     func testActivityIncludesUnratedCompletionAndRetainsRowIdentity() throws
     {
         var card = KanbanCard(id: 904, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -3055,7 +3061,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Hidden rows stay hidden across edits/reloads, while completion and reflection remain intact.
+    /// Hidden rows stay hidden across edits/reloads, while completion and reflection remain intact
     func testHidingCompletionActivityPreservesHistoryAndUsesStableIdentity() throws
     {
         var card = KanbanCard(id: 905, word: "Synthetic", listTitle: "Today", checklists: [])
@@ -3084,7 +3090,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(card.setCompletionActivityHidden(entry.id, hidden: true))
     }
 
-    /// Checked owner failures leave the visible entry and live editor dismissal state unchanged.
+    /// Checked owner failures leave the visible entry and live editor dismissal state unchanged
     @MainActor
     func testHideCompletionActivityRespectsCheckedSaveFailure() throws
     {
@@ -3108,7 +3114,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Restoring completion visibility keeps unrelated generated Activity dismissals intact.
+    /// Restoring completion visibility keeps unrelated generated Activity dismissals intact
     @MainActor
     func testRestoreCompletionActivityKeepsOtherHiddenEntries() throws
     {
@@ -3130,7 +3136,7 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Completing hides only empty sections; reopening or disabling restores the configured layout.
+    /// Completing hides only empty sections; reopening or disabling restores the configured layout
     @MainActor
     func testCompletedCardEmptySectionsArePresentationOnly() throws
     {
@@ -3158,7 +3164,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(layout.hidden, [])
     }
 
-    /// Populated sections, defined checklist groups, and Activity restore controls remain.
+    /// Populated sections, defined checklist groups, and Activity restore controls remain
     @MainActor
     func testCompletedCardSectionsRetainContentAndExplicitLayout() throws
     {
@@ -3183,7 +3189,7 @@ extension PlenactBoardDocumentTests
                        layout.sections)
     }
 
-    /// The global preference defaults on, persists explicit choices, and is backed up.
+    /// The global preference defaults on, persists explicit choices, and is backed up
     @MainActor
     func testCompletedCardSectionPreferencePersistsAndIsBackedUp() throws
     {
@@ -3211,12 +3217,12 @@ extension PlenactBoardDocumentTests
 
 
 /// @section Purpose
-///     Exercise detail construction after completion and reopening, including retained reflections.
+///     Exercise detail construction after completion and reopening, including retained reflections
 extension PlenactBoardDocumentTests
 {
     /// @fcn testCustomCardDetailReopensAfterRepeatedCompletionCycles
-    /// @brief Mount Card/Note detail and reflection views after checked/unchecked round trips.
-    /// @throws Synthetic card serialization or native scene discovery fails.
+    /// @brief Mount Card/Note detail and reflection views after checked/unchecked round trips
+    /// @throws Synthetic card serialization or native scene discovery fails
     @MainActor
     func testCustomCardDetailReopensAfterRepeatedCompletionCycles() async throws
     {

@@ -84,7 +84,7 @@ struct PlenactBoardDocument: Codable, Equatable
         boardKey == "shared-demo"
         else
         {
-            return "Unsupported Board document version or missing board key."
+            return "Unsupported Board document version or missing board key"
         }
 
 
@@ -97,7 +97,7 @@ struct PlenactBoardDocument: Codable, Equatable
             {
                 return
                     """
-                    Archived lists are stored locally and cannot be published to the shared Board.
+                    Archived lists are stored locally and cannot be published to the shared Board
                     """
             }
 
@@ -106,7 +106,7 @@ struct PlenactBoardDocument: Codable, Equatable
             {
                 return
                     """
-                    Archived cards are stored locally and cannot be published to the shared Board.
+                    Archived cards are stored locally and cannot be published to the shared Board
                     """
             }
 
@@ -116,7 +116,7 @@ struct PlenactBoardDocument: Codable, Equatable
             !list.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else
             {
-                return "Each Board list needs a unique nonnegative ID and a title."
+                return "Each Board list needs a unique nonnegative ID and a title"
             }
 
 
@@ -131,7 +131,7 @@ struct PlenactBoardDocument: Codable, Equatable
                     return
                         """
                         Each Board card needs a unique nonnegative ID, title, and matching list \
-                        title.
+                        title
                         """
                 }
 
@@ -143,7 +143,7 @@ struct PlenactBoardDocument: Codable, Equatable
 
                     guard !displayName.isEmpty else
                     {
-                        return "Each card assignee needs a display name."
+                        return "Each card assignee needs a display name"
                     }
 
 
@@ -155,7 +155,7 @@ struct PlenactBoardDocument: Codable, Equatable
                         UUID(uuidString: userID) != nil
                         else
                         {
-                            return "Registered card assignees need a valid stable user ID."
+                            return "Registered card assignees need a valid stable user ID"
                         }
 
 
@@ -163,7 +163,7 @@ struct PlenactBoardDocument: Codable, Equatable
 
                         guard assignee.userID == nil else
                         {
-                            return "Manual card assignees cannot contain a registered user ID."
+                            return "Manual card assignees cannot contain a registered user ID"
                         }
                     }
                 }

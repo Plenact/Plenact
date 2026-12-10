@@ -47,18 +47,18 @@ struct MigrationPreview
         }
         if code == "original_timezone_confirmation_required"
         {
-            return "Choose the original timezone above, then prepare the preview again."
+            return "Choose the original timezone above, then prepare the preview again"
         }
         if code == "board_week_projection_conflict"
         {
-            return "The saved Board and current Week differ and need review before conversion."
+            return "The saved Board and current Week differ and need review before conversion"
         }
         if code.contains("timezone") || code.contains("date_range")
         {
             return
                 """
                 Some saved dates use a timezone or date range this first converter does not \
-                support yet.
+                support yet
                 """
         }
         if code.hasPrefix("unsupported_source_fields:")
@@ -66,12 +66,12 @@ struct MigrationPreview
             return
                 """
                 The backup includes fields this converter does not support yet. The originals are \
-                preserved.
+                preserved
                 """
         }
         return
             """
-            Some content needs review before conversion. The backup and report retain the details.
+            Some content needs review before conversion. The backup and report retain the details
             """
     }
 

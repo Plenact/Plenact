@@ -230,7 +230,7 @@ struct TodaySearchView: View
                 }
                 else if results.isEmpty
                 {
-                    searchEmptyState(title: "No results", detail: "Try another word or phrase.")
+                    searchEmptyState(title: "No results", detail: "Try another word or phrase")
                 }
                 else
                 {

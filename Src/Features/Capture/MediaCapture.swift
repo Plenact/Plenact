@@ -65,7 +65,7 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
         guard granted else
         {
             errorMessage =
-                "Microphone access is unavailable. You can allow it in Settings → Plenact."
+                "Microphone access is unavailable. You can allow it in Settings → Plenact"
             ;
 
             return
@@ -112,7 +112,7 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
             try? FileManager.default.removeItem(at: url)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 
-            errorMessage = "Recording couldn't start. Your draft is still here; please try again."
+            errorMessage = "Recording couldn't start. Your draft is still here; please try again"
         }
     }
 
@@ -165,7 +165,7 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
             if !flag
             {
                 self.errorMessage =
-                    "Recording was interrupted. Preview the recording before saving."
+                    "Recording was interrupted. Preview the recording before saving"
             }
         }
     }
@@ -212,7 +212,7 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
                                     """
                                     Speech recognition is unavailable. You can enable it in \
                                     Settings, keep the recording as Audio, or enter the transcript \
-                                    yourself.
+                                    yourself
                                     """
 
             return
@@ -223,7 +223,7 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
             isTranscribing = false;
 
             errorMessage =
-                "Speech recognition isn't available right now. Retry later or save Audio instead."
+                "Speech recognition isn't available right now. Retry later or save Audio instead"
             ;
 
             return
@@ -267,7 +267,7 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
 
                                 """
                                 Transcription couldn't finish. Review any text below, retry, or \
-                                save Audio instead.
+                                save Audio instead
                                 """
                     }
                 }
@@ -296,7 +296,7 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
             self.cancelTranscription()
 
             self.errorMessage =
-                "Transcription took too long. Retry, enter text yourself, or save Audio instead."
+                "Transcription took too long. Retry, enter text yourself, or save Audio instead"
         }
     }
 

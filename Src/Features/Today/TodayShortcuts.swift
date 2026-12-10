@@ -216,7 +216,7 @@ struct TodayShortcutEditor: View
                 }
                 footer:
                 {
-                    Text("Drag to reorder. Removing a shortcut keeps its list and cards.")
+                    Text("Drag to reorder. Removing a shortcut keeps its list and cards")
                 }
 
                 ForEach(owners.filter(\.isActive))
@@ -358,7 +358,7 @@ struct TodayShortcutGrid: View
                     }
                 }
                 .accessibilityHint("Opens " + destination.owner.title + ", " + destination.list.title
-                    + ". Touch and hold to create a Note or Card.")
+                    + ". Touch and hold to create a Note or Card")
             }
         }
     }
@@ -366,14 +366,14 @@ struct TodayShortcutGrid: View
 
 
 /// @section Purpose
-///     Holds the outgoing screen over the destination until its first frame is ready to dissolve.
+///     Holds the outgoing screen over the destination until its first frame is ready to dissolve
 @MainActor
 enum TodayShortcutTransition
 {
     /// @fcn        TodayShortcutTransition.capture
-    /// @brief      Render the foreground key window for the outgoing Today shortcut transition.
+    /// @brief      Render the foreground key window for the outgoing Today shortcut transition
     ///
-    /// @return     (UIImage?) Rendered outgoing screen, or nil if capture is unavailable.
+    /// @return     (UIImage?) Rendered outgoing screen, or nil if capture is unavailable
     static func capture() -> UIImage?
     {
         let windows = UIApplication.shared.connectedScenes
@@ -393,18 +393,18 @@ enum TodayShortcutTransition
 }
 
 /// @section Purpose
-///     Bridge the captured outgoing Today screen into a one-shot native fade overlay.
+///     Bridge the captured outgoing Today screen into a one-shot native fade overlay
 struct TodayShortcutFadeCurtain: UIViewRepresentable
 {
     let image: UIImage
     let onFinished: () -> Void
 
     /// @fcn        TodayShortcutFadeCurtain.makeUIView
-    /// @brief      Create the snapshot curtain and attach its completion callback.
+    /// @brief      Create the snapshot curtain and attach its completion callback
     ///
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator
     ///
-    /// @return     (CurtainView) Configured native view.
+    /// @return     (CurtainView) Configured native view
     func makeUIView(context: Context) -> CurtainView
     {
         let view = CurtainView(image: image)
@@ -415,16 +415,16 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
     }
 
     /// @fcn        TodayShortcutFadeCurtain.updateUIView
-    /// @brief      Keep the initial snapshot and one-shot fade intact during SwiftUI updates.
+    /// @brief      Keep the initial snapshot and one-shot fade intact during SwiftUI updates
     ///
-    /// @param[in] uiView Existing one-shot curtain; intentionally unchanged.
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator.
+    /// @param[in] uiView Existing one-shot curtain; intentionally unchanged
+    /// @param[in] context SwiftUI bridge context containing the retained coordinator
     ///
-    /// @return     (Void) No return value.
+    /// @return     (Void) No return value
     func updateUIView(_ uiView: CurtainView, context: Context) {}
 
     /// @section Purpose
-    ///     Fade an attached Today snapshot once and signal when the transition can release it.
+    ///     Fade an attached Today snapshot once and signal when the transition can release it
     final class CurtainView: UIImageView
     {
         var onFinished: (() -> Void)?
@@ -432,15 +432,15 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
 
         /// @fcn        TodayShortcutFadeCurtain.CurtainView.didMoveToWindow
         /// @brief      Start the curtain fade once attached and release the snapshot when it
-        ///             finishes.
+        ///             finishes
         ///
-        /// @return     (Void) No return value.
+        /// @return     (Void) No return value
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
             guard window != nil, !started else { return }
             started = true
-            // Allow the full-screen destination and its snapshot to reach the display first.
+            // Allow the full-screen destination and its snapshot to reach the display first
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05)
             {
                 [weak self] in
@@ -463,7 +463,7 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
 
 
 /// @section Purpose
-///     Keep a shortcut's owner-qualified destination and requested editor together.
+///     Keep a shortcut's owner-qualified destination and requested editor together
 struct TodayShortcutCreation: Identifiable
 {
     let id = UUID()
@@ -471,8 +471,8 @@ struct TodayShortcutCreation: Identifiable
     let presentation: ItemPresentation
 
     /// @fcn TodayShortcutCreation.save
-    /// @brief Resolve the live destination and publish the entire capture through its checked owner.
-    /// @return True only when the current owner accepts the new items.
+    /// @brief Resolve the live destination and publish the entire capture through its checked owner
+    /// @return True only when the current owner accepts the new items
     func save(_ capture: QuickCaptureSubmission, access: PlanningCalendarAccess) -> Bool
     {
         let week = access.document.weeks.first { $0.id == reference.ownerID }
@@ -488,24 +488,27 @@ struct TodayShortcutCreation: Identifiable
             startingAt: nextID, calendar: access.document.calendar) else { return false }
         owner.lists[index].cards.append(contentsOf: items)
         if let first = items.first { DaySections.reveal(first.id, in: &owner.lists[index].cards) }
+        let saved: Bool
         if var week
         {
             week.collection = owner
-            return access.saveWeek(week)
+            saved = access.saveWeek(week)
         }
-        return access.saveLibrary(owner)
+        else { saved = access.saveLibrary(owner) }
+        if saved { ActivityRecentStore.rememberCreated(items, ownerID: reference.ownerID) }
+        return saved
     }
 }
 
 /// @section Purpose
-///     Reuse the existing Card composer and automatic Note editor for a pinned List.
+///     Reuse the existing Card composer and automatic Note editor for a pinned List
 struct TodayShortcutComposer: View
 {
     let request: TodayShortcutCreation
     @Environment(\.planningCalendarAccess) private var access
 
     /// @fcn TodayShortcutComposer.body
-    /// @brief Present only the selected active List and keep its checked creation routing.
+    /// @brief Present only the selected active List and keep its checked creation routing
     var body: some View
     {
         if let access,
@@ -527,7 +530,7 @@ struct TodayShortcutComposer: View
         else
         {
             ContentUnavailableView("List unavailable", systemImage: "tray",
-                description: Text("This List was archived or removed."))
+                description: Text("This List was archived or removed"))
         }
     }
 }

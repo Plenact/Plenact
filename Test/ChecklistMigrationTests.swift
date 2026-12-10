@@ -48,7 +48,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     /// @section Purpose
-    ///     Mount a newly requested checklist immediately after editing a custom location.
+    ///     Mount a newly requested checklist immediately after editing a custom location
     private struct LocationChecklistFocusProbe: View
     {
         @ObservedObject var model: EditingModel
@@ -71,8 +71,8 @@ final class ChecklistMigrationTests: XCTestCase
         }
     }
 
-    /// @brief Checklist auto-focus after location editing must not re-enter the SwiftUI graph.
-    /// @throws A synthetic scene or mounted native checklist editor cannot be found.
+    /// @brief Checklist auto-focus after location editing must not re-enter the SwiftUI graph
+    /// @throws A synthetic scene or mounted native checklist editor cannot be found
     @MainActor
     func testChecklistAutofocusAfterHomeLocationRemainsResponsive() async throws
     {
@@ -579,15 +579,15 @@ final class ChecklistMigrationTests: XCTestCase
 
 
 /// @section Purpose
-///     Cover checklist subtitles and creation-time completed-count defaults across saved copies.
+///     Cover checklist subtitles and creation-time completed-count defaults across saved copies
 extension ChecklistMigrationTests
 {
     /// @fcn        ChecklistMigrationTests.testChecklistSubtitleRoundTripAndLegacyCompatibility
     /// @brief      Verify checklist subtitle encoding and compatibility with records created before
-    ///             subtitles existed.
+    ///             subtitles existed
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testChecklistSubtitleRoundTripAndLegacyCompatibility() throws
     {
         let id = UUID()
@@ -608,10 +608,10 @@ extension ChecklistMigrationTests
     }
 
     /// @fcn        testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore
-    /// @brief      Verify nested checklist subtitles survive completion reset and restoration.
+    /// @brief      Verify nested checklist subtitles survive completion reset and restoration
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore() throws
     {
         let inner = KanbanChecklist(title: "Inner", subtitle: "Nested context", items: ["A"], completed: 1)
@@ -632,10 +632,10 @@ extension ChecklistMigrationTests
 
     /// @fcn        testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion
     /// @brief      Verify template capture retains checklist subtitles while clearing completed
-    ///             states.
+    ///             states
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion() throws
     {
         let date = Date.now
@@ -654,10 +654,10 @@ extension ChecklistMigrationTests
 
     /// @fcn        testPortableExportRefusesUnsupportedChecklistSubtitleRatherThanDroppingIt
     /// @brief      Verify portable conversion rejects unsupported checklist subtitles rather than
-    ///             losing them.
+    ///             losing them
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
     func testPortableExportRefusesUnsupportedChecklistSubtitleRatherThanDroppingIt() throws
     {
@@ -669,15 +669,15 @@ extension ChecklistMigrationTests
 
 
 /// @section Purpose
-///     Cover checklist subtitles and creation-time completed-count defaults across saved copies.
+///     Cover checklist subtitles and creation-time completed-count defaults across saved copies
 extension ChecklistMigrationTests
 {
     /// @fcn        ChecklistMigrationTests.testLegacyCompletedCountResolutionForInitialCapture
     /// @brief      Verify the most specific legacy count-visibility choice is used during initial
-    ///             capture.
+    ///             capture
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testLegacyCompletedCountResolutionForInitialCapture() throws
     {
         XCTAssertTrue(ChecklistCompletedCountVisibility.resolve(app: true))
@@ -688,7 +688,7 @@ extension ChecklistMigrationTests
         XCTAssertTrue(ChecklistCompletedCountVisibility.resolve(app: true, list: false, card: true))
         XCTAssertTrue(ChecklistCompletedCountVisibility.resolve(app: false, list: true, card: false, checklist: true))
         XCTAssertFalse(ChecklistCompletedCountVisibility.resolve(app: true, list: false, card: true, checklist: false))
-        // Legacy nil values are resolved only while capturing the initial snapshot.
+        // Legacy nil values are resolved only while capturing the initial snapshot
         var override: Bool? = false
         XCTAssertFalse(ChecklistCompletedCountVisibility.resolve(app: true, checklist: override))
         override = nil
@@ -698,10 +698,10 @@ extension ChecklistMigrationTests
 
     /// @fcn        testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse
     /// @brief      Verify count-visibility overrides preserve an explicit false value through
-    ///             encoding.
+    ///             encoding
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse() throws
     {
         var preferences = LocalProfilePreferences()
@@ -731,15 +731,15 @@ extension ChecklistMigrationTests
 
 
 /// @section Purpose
-///     Cover checklist subtitles and creation-time completed-count defaults across saved copies.
+///     Cover checklist subtitles and creation-time completed-count defaults across saved copies
 extension ChecklistMigrationTests
 {
     /// @fcn        testCompletedCountDefaultsAreCapturedAtEachCreationBoundary
     /// @brief      Verify count defaults are captured at List, Card, and checklist creation
-    ///             boundaries.
+    ///             boundaries
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testCompletedCountDefaultsAreCapturedAtEachCreationBoundary() throws
     {
         var app = LocalProfilePreferences(showsChecklistCompletedCount: false)
@@ -767,15 +767,15 @@ extension ChecklistMigrationTests
 
     /// @fcn        testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch
     /// @brief      Verify captured legacy count choices remain stable after parent changes and
-    ///             reload.
+    ///             reload
     ///
-    /// @return     (Void) No return value.
-    /// @throws     Fixture setup, decoding, or checked operations fail.
+    /// @return     (Void) No return value
+    /// @throws     Fixture setup, decoding, or checked operations fail
     func testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch() throws
     {
         let checklist = KanbanChecklist(title: "Legacy checklist", items: ["Step"])
         let card = KanbanCard(id: 50, word: "Legacy card", listTitle: "Legacy List", checklists: [checklist])
-        // Decode a legacy shape to exercise absent settings, rather than the new creation initializer.
+        // Decode a legacy shape to exercise absent settings, rather than the new creation initializer
         let raw: [String: Any] = ["id": 49, "title": "Legacy List", "cards": [
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(card))]]
         let legacy = try JSONDecoder().decode(KanbanList.self, from: JSONSerialization.data(withJSONObject: raw))
@@ -791,13 +791,13 @@ extension ChecklistMigrationTests
 
 
 /// @section Purpose
-///     Exercise real native paste through the checklist entry and checked Card save callback.
+///     Exercise real native paste through the checklist entry and checked Card save callback
 extension ChecklistMigrationTests
 {
     /// @fcn testMultilinePasteCreatesSeparateChecklistItems
-    /// @brief A pasted list becomes ordered, independent actions without changing prior completion.
-    /// @details Sends native paste to the actual Add item field and checks the saved Card snapshot.
-    /// @throws Hosting, editor discovery, or paste assertions fail.
+    /// @brief A pasted list becomes ordered, independent actions without changing prior completion
+    /// @details Sends native paste to the actual Add item field and checks the saved Card snapshot
+    /// @throws Hosting, editor discovery, or paste assertions fail
     @MainActor
     func testMultilinePasteCreatesSeparateChecklistItems() async throws
     {
@@ -827,9 +827,9 @@ extension ChecklistMigrationTests
         try await Task.sleep(for: .milliseconds(350))
 
         /// @fcn entry
-        /// @brief Locate the native multiline Add item editor by its stable identifier.
-        /// @param[in] view Hosted native subtree.
-        /// @return Matching text view, or nil while the editor has not mounted.
+        /// @brief Locate the native multiline Add item editor by its stable identifier
+        /// @param[in] view Hosted native subtree
+        /// @return Matching text view, or nil while the editor has not mounted
         func entry(in view: UIView) -> UIView?
         {
             if let field = view as? UITextField,
@@ -841,7 +841,7 @@ extension ChecklistMigrationTests
         }
         let field = try XCTUnwrap(entry(in: host.view))
         XCTAssertTrue(field.becomeFirstResponder())
-        // Use the native paste pipeline without reading or changing the user's clipboard.
+        // Use the native paste pipeline without reading or changing the user's clipboard
         let provider = NSItemProvider(object: "1\n2\n3\n4\n5" as NSString)
         if let text = field as? UITextField { text.paste(itemProviders: [provider]) }
         if let text = field as? UITextView { text.paste(itemProviders: [provider]) }

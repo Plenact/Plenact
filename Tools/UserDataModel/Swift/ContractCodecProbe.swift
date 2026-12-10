@@ -92,7 +92,7 @@ struct PortableContentDocument: Codable
     let payload:        [String: PortableJSONValue]     /* Canonical record payload */
 
     /// @section Purpose
-    ///     Map prototype envelope fields to the published wire-format names.
+    ///     Map prototype envelope fields to the published wire-format names
     enum CodingKeys: String, CodingKey
     {
         case modelVersion = "user_data_model_version"

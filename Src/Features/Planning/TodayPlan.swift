@@ -158,19 +158,19 @@ enum DailyPlanStore
             case .unsupported:
                             """
                             This saved plan format needs a newer version of Plenact. Your saved \
-                            data has been kept.
+                            data has been kept
                             """
             case .corrupt:
-                            "Your saved plans could not be read. They have been kept unchanged."
+                            "Your saved plans could not be read. They have been kept unchanged"
             case .conflict:
                                     """
                                     This plan changed while it was open. Close and reopen it \
-                                    before saving so the other changes are kept.
+                                    before saving so the other changes are kept
                                     """
             case .write:
                             """
                             The plan could not be saved. Your changes are still open; please try \
-                            again.
+                            again
                             """
             }
         }
@@ -493,7 +493,7 @@ struct TodayPlanView: View
     }
 
 
-    /// @brief Advance an unedited workspace to the current day, preserving unsaved older drafts.
+    /// @brief Advance an unedited workspace to the current day, preserving unsaved older drafts
     private func refreshWorkspaceDay()
     {
         guard centerContent != nil, !hasChanges,
@@ -617,7 +617,7 @@ struct TodayPlanView: View
                         Text(
                             """
                             Unavailable: archived, removed, or moved to another Board. Remove this \
-                            link and choose the item again if needed.
+                            link and choose the item again if needed
                             """
                         )
                         .font(.caption).foregroundStyle(.secondary)
@@ -640,7 +640,7 @@ struct TodayPlanView: View
             )
     }
 
-    /// @brief Present preparation or reflection from the same baseline-backed daily draft.
+    /// @brief Present preparation or reflection from the same baseline-backed daily draft
     private func planForm(space: TodaySpace?) -> some View
     {
         Form
@@ -660,8 +660,8 @@ struct TodayPlanView: View
                          ? "Notice, adjust, and carry forward" : "A clear plan for today")
                     .font(.title.weight(.bold))
                     Text(space == .post
-                        ? "Pause at your pace. Notice what happened and choose what comes next."
-                        : "Choose what matters, leave room for real life, and take one useful step.")
+                        ? "Pause at your pace. Notice what happened and choose what comes next"
+                        : "Choose what matters, leave room for real life, and take one useful step")
                     .foregroundStyle(.secondary)
                     if let workspaceSelection
                     {
@@ -725,7 +725,7 @@ struct TodayPlanView: View
                 Text(
                     """
                     Plan your morning, adjust during the day, and reflect in the evening. Save \
-                    within each flow to keep your progress.
+                    within each flow to keep your progress
                     """
                 )
             }
@@ -772,7 +772,7 @@ struct TodayPlanView: View
                 {
                     if draft.priorities.isEmpty
                     {
-                        Text("Start with a Card or Note you would like to give attention to today.")
+                        Text("Start with a Card or Note you would like to give attention to today")
                         .foregroundStyle(.secondary)
                     }
 
@@ -817,7 +817,7 @@ struct TodayPlanView: View
                         """
                         Priorities link to existing items. Choosing, reordering, or removing a \
                         priority does not move or delete the original. Swipe to remove a link; use \
-                        Edit to reorder.
+                        Edit to reorder
                         """
                     )
                 }
@@ -858,8 +858,8 @@ struct TodayPlanView: View
 
                 Text(
                     hasChanges
-                    ? "You have unsaved changes. Tap Save to keep your plan on this device."
-                    : "Your plan stays on this device. Item status updates as your work changes."
+                    ? "You have unsaved changes. Tap Save to keep your plan on this device"
+                    : "Your plan stays on this device. Item status updates as your work changes"
                 )
                 .font(.footnote).foregroundStyle(.secondary)
                 if centerContent != nil && hasChanges
@@ -873,7 +873,7 @@ struct TodayPlanView: View
 
 
 
-    /// @brief Keep each side independently scrollable while sharing draft and save controls.
+    /// @brief Keep each side independently scrollable while sharing draft and save controls
     private func planPage(space: TodaySpace?) -> some View
     {
         NavigationStack
@@ -1124,7 +1124,7 @@ struct DailyPriorityPicker: View
                     Text(
                         """
                         Choose existing Cards and Notes. Their locations and contents stay \
-                        unchanged.
+                        unchanged
                         """
                     ).font(
                         .subheadline
@@ -1133,7 +1133,7 @@ struct DailyPriorityPicker: View
 
                 if matches.isEmpty
                 {
-                    Text("No active Cards or Notes match.").foregroundStyle(.secondary)
+                    Text("No active Cards or Notes match").foregroundStyle(.secondary)
                 }
 
                 ForEach(matches)
@@ -1273,6 +1273,9 @@ enum DailyPriorityCreation
 
         NewCardAppearanceDefaults.apply(to: &card)
         owner.lists[index].cards.append(card)
+        // Return the canonical value after the List applies its creation display defaults
+        card = owner.lists[index].cards.last ?? card
+
 
         let saved: Bool         /* Saved state under review */
 
@@ -1291,6 +1294,7 @@ enum DailyPriorityCreation
             return nil
         }
 
+        ActivityRecentStore.rememberCreated([card], ownerID: destination.ownerID)
         return PlanningSearchResult(
             weekKey: week?.startKey, collectionID: owner.id,
             collectionTitle: week?.rangeTitle ?? owner.title, listID: destination.listID,
@@ -1366,7 +1370,7 @@ struct NewDailyPriorityView: View
                 })
             else
             {
-                error = "The item could not be saved. Your draft and attachments are still here."
+                error = "The item could not be saved. Your draft and attachments are still here"
 
                 return
             }
@@ -1374,7 +1378,7 @@ struct NewDailyPriorityView: View
         catch
         {
             self.error =
-                "Attachments couldn't be saved. Your draft is still here; please try again."
+                "Attachments couldn't be saved. Your draft is still here; please try again"
             ;
 
             return
@@ -1453,7 +1457,7 @@ struct NewDailyPriorityView: View
                     } .pickerStyle(.navigationLink)
                     if destinations.isEmpty
                     {
-                        Text("Create a List in Plans first, then return here.").foregroundStyle(.secondary)
+                        Text("Create a List in Plans first, then return here").foregroundStyle(.secondary)
                     }
                 }
 
@@ -1463,7 +1467,7 @@ struct NewDailyPriorityView: View
                         """
                         Add saves the original item in this List and selects it in your plan. Tap \
                         Save on Today's Plan to keep the priority link. Canceling this composer \
-                        creates nothing.
+                        creates nothing
                         """
                     )
                     .font(.footnote).foregroundStyle(.secondary)

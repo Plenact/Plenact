@@ -197,7 +197,7 @@ enum LibraryPlateSelection
     /// @brief      Rank unfinished content by its earlier assigned start or end date
     /// @details    Chooses the earlier start/end falling on the current local day. Only when no
     ///             incomplete items qualify today does undated Important content become eligible.
-    ///             Excludes other dated days, completed items, archived sources, and dividers.
+    ///             Excludes other dated days, completed items, archived sources, and dividers
     ///
     /// @param[in]  collections  Personal collection values available to the operation
     /// @param[in]  important    Importance selections or the Important filter state
@@ -227,7 +227,7 @@ enum LibraryPlateSelection
                 {
                     let marked =                        /* Owner-qualified importance state */
                         important.contains(LibraryRecentItem(collectionID: collection.id, cardID: card.id))
-                    // Time-only fields have no calendar day and cannot enter the dated shelf.
+                    // Time-only fields have no calendar day and cannot enter the dated shelf
                     let assignedStart = card.startDateKind.includesDate ? card.startDate : nil
                     let assignedEnd = card.dueDateKind.includesDate ? card.dueDate : nil
                     let start = assignedStart.flatMap
@@ -238,7 +238,7 @@ enum LibraryPlateSelection
                     {
                         calendar.isDate($0, inSameDayAs: today) ? $0 : nil
                     }
-                    // Dated items outside today are never treated as undated priorities.
+                    // Dated items outside today are never treated as undated priorities
                     if start == nil && end == nil && (assignedStart != nil || assignedEnd != nil)
                     {
                         continue
@@ -449,7 +449,7 @@ struct LibraryLabelMatchesView: View
             {
                 if matches.isEmpty
                 {
-                    Text("No active cards or notes match this label.").foregroundStyle(.secondary)
+                    Text("No active cards or notes match this label").foregroundStyle(.secondary)
                 }
 
                 ForEach(matches)
@@ -531,26 +531,26 @@ struct LibraryLabelMatchesView: View
 
 
 /// @section Purpose
-///     Upward intent is locked at gesture recognition so horizontal browsing never becomes Delete.
+///     Upward intent is locked at gesture recognition so horizontal browsing never becomes Delete
 enum LibraryPlateSwipe
 {
     /// @fcn        LibraryPlateSwipe.isUpward
     /// @brief      Recognize upward intent only when vertical movement clearly exceeds horizontal
-    ///             movement.
+    ///             movement
     ///
-    /// @param[in] translation Gesture translation measured in points.
+    /// @param[in] translation Gesture translation measured in points
     ///
-    /// @return     (Bool) True when the translation expresses predominantly upward movement.
+    /// @return     (Bool) True when the translation expresses predominantly upward movement
     static func isUpward(_ translation: CGSize) -> Bool
     {
         translation.height < 0 && -translation.height > abs(translation.width) * 1.5
     }
     /// @fcn        LibraryPlateSwipe.commits
-    /// @brief      Require upward intent and at least 64 points of travel before committing Delete.
+    /// @brief      Require upward intent and at least 64 points of travel before committing Delete
     ///
-    /// @param[in] translation Gesture translation measured in points.
+    /// @param[in] translation Gesture translation measured in points
     ///
-    /// @return     (Bool) True when upward movement reaches the deletion threshold.
+    /// @return     (Bool) True when upward movement reaches the deletion threshold
     static func commits(_ translation: CGSize) -> Bool
     {
         isUpward(translation) && translation.height <= -64
@@ -558,7 +558,7 @@ enum LibraryPlateSwipe
 }
 
 /// @section Purpose
-///     Separate Coming Soon tap navigation from upward deletion using mutually exclusive gestures.
+///     Separate Coming Soon tap navigation from upward deletion using mutually exclusive gestures
 struct LibraryPlateSwipeButton: View
 {
     let item: LibraryPlateItem
@@ -577,7 +577,7 @@ struct LibraryPlateSwipeButton: View
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onOpen() }
         .accessibilityHint(item.card.isEditingLocked
-            ? "Opens this item directly" : "Opens this item. Swipe up to delete, with Undo available.")
+            ? "Opens this item directly" : "Opens this item. Swipe up to delete, with Undo available")
         .accessibilityAction(named: "Delete")
         {
             if !item.card.isEditingLocked { onDelete() }
@@ -600,7 +600,7 @@ struct LibraryPlateSwipeButton: View
                 if upwardIntent == nil { upwardIntent = LibraryPlateSwipe.isUpward(value.translation) }
                 if upwardIntent == true { lift = max(-80, min(0, value.translation.height)) }
             }
-            // Tap cannot succeed after the drag has recognized, even if deletion removes the tile.
+            // Tap cannot succeed after the drag has recognized, even if deletion removes the tile
             .exclusively(before: TapGesture())
             .onEnded
             {
@@ -620,18 +620,18 @@ struct LibraryPlateSwipeButton: View
 }
 
 /// @section Purpose
-///     Validates owner-qualified shelf references against the latest source before deleting.
+///     Validates owner-qualified shelf references against the latest source before deleting
 enum LibraryPlateLifecycle
 {
     /// @fcn        LibraryPlateLifecycle.deleting
     /// @brief      Build a deletion snapshot from a matching active owner and unlocked, non-divider
-    ///             item.
+    ///             item
     ///
-    /// @param[in] item Owner-qualified Coming Soon item.
-    /// @param[in] owner Current collection snapshot.
+    /// @param[in] item Owner-qualified Coming Soon item
+    /// @param[in] owner Current collection snapshot
     ///
     /// @return     (PersonalCollection?) Updated owner snapshot, or nil when deletion is no longer
-    ///             eligible.
+    ///             eligible
     static func deleting(_ item: LibraryPlateItem, from owner: PersonalCollection) -> PersonalCollection?
     {
         guard owner.id == item.collection.id, owner.isActive,

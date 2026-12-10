@@ -590,7 +590,7 @@ struct PeriodicReviewView: View
                 {
                     Section
                     {
-                        Text("Saved records could not be opened. They have been kept unchanged.");
+                        Text("Saved records could not be opened. They have been kept unchanged");
 
                         Button("Try again", action: load)
                     }
@@ -634,7 +634,7 @@ struct PeriodicReviewView: View
                                     Text(
                                         """
                                         No saved weekly reviews overlap this period. You can \
-                                        reflect and plan without them.
+                                        reflect and plan without them
                                         """
                                     ).foregroundStyle(.secondary)
                                 }
@@ -677,7 +677,7 @@ struct PeriodicReviewView: View
                                     """
                                     Weeks overlapping the chosen dates are included in full. These \
                                     are current saved weekly reflections, not a frozen historical \
-                                    summary.
+                                    summary
                                     """
                                 )
                             }
@@ -704,7 +704,7 @@ struct PeriodicReviewView: View
                                     """
                                     Objectives carry forward from the latest saved checkpoint \
                                     ending before this period. Changes here belong to this \
-                                    checkpoint; earlier reviews keep their original record.
+                                    checkpoint; earlier reviews keep their original record
                                     """
                                 ).foregroundStyle(.secondary)
                             }
@@ -763,7 +763,7 @@ struct PeriodicReviewView: View
                                 Text(
                                     """
                                     Pause or let go of an objective when it no longer fits. No \
-                                    objective is required to finish a review.
+                                    objective is required to finish a review
                                     """
                                 )
                             }
@@ -809,7 +809,7 @@ struct PeriodicReviewView: View
                                     """
                                     These links support your direction without moving items or \
                                     replacing weekly or daily plans. Use Edit to reorder or remove \
-                                    links.
+                                    links
                                     """
                                 )
                             }
@@ -859,7 +859,7 @@ struct PeriodicReviewView: View
                             Text(
                                 """
                                 Use the same date for a single-day checkpoint. The dates stay \
-                                fixed after you begin.
+                                fixed after you begin
                                 """
                             )
                             .font(.footnote).foregroundStyle(.secondary)

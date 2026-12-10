@@ -200,7 +200,7 @@ struct SessionListGuidance: View
             }
 
             // Initial entry and header toggles expand the row and slide its content in one
-            // transaction, so the list/capture below follows the same entrance curve.
+            // transaction, so the list/capture below follows the same entrance curve
             withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 1.9))
             {
                 hasPreparedLayout = true
@@ -241,7 +241,7 @@ struct SessionListGuidance: View
 
 /// @section Purpose
 ///     Blends the toolbar fade into a tapered glow as the built-in guide appears. Animating the
-///     masks themselves keeps both edges soft throughout the card's slide.
+///     masks themselves keeps both edges soft throughout the card's slide
 struct SessionListGuidanceFade: View, Animatable
 {
     var tint: Color

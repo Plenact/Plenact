@@ -1031,6 +1031,7 @@ struct CardDetailView: View
                 {                                               /* Original Note creation timestamp displayed below its body */
                     NoteCreationDateLabel(createdAt: createdAt)
                     .accessibilityIdentifier("note.creationDate")
+                    .onTapGesture { hideNoteDetailsForWriting(.subtitle) }
                 }
             }
             .padding(.horizontal, appearance?.background == nil ? 0 : 20)
@@ -1074,6 +1075,7 @@ struct CardDetailView: View
                 .completedItemTitle(titleChecked, font: .largeTitle.weight(.bold))
                 .focused($focusedField, equals: .title)
                 .accessibilityLabel("Note title")
+                .simultaneousGesture(TapGesture().onEnded { hideNoteDetailsForWriting(.title) })
                 .onChange(of: titleText)
                 {
                     _, newValue in
@@ -1110,6 +1112,7 @@ struct CardDetailView: View
                 onCommitEdit: { _ = flushTextEdits() }
             )
             .accessibilityLabel("Note body")
+            .simultaneousGesture(TapGesture().onEnded { hideNoteDetailsForWriting(.description) })
             .onChange(of: descriptionText)
             {
                 scheduleTextSave()
@@ -2073,8 +2076,9 @@ struct CardDetailView: View
             .onChange(of: focusedField)
             {
                 _, field in
-                if field != nil
+                if let field
                 {
+                    hideNoteDetailsForWriting(field)
                     richTextFocusedField = nil
                 }
 

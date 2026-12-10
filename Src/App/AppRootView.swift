@@ -1080,13 +1080,14 @@ struct AppRootView: View
             openWeekOnDay:
             {
                 requestedWeek, date in
-                guard let week = preparePlanningWeek(requestedWeek) else
+                guard var week = preparePlanningWeek(requestedWeek) else
                 {
                     return
                 }
 
-                let listID =                                                                    /* Owner-local List identifier */
-                    week.dayListIDs[PlanningDate.key(date, calendar: document.calendar)]
+                let before = week
+                let listID = week.prepareDay(date)
+                if week != before, !savePlanningWeek(week) { return }
 
                 weekRootRequest += 1
                 displayedPlanningListID = listID

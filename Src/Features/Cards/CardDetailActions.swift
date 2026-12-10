@@ -43,6 +43,7 @@ extension CardDetailView
                 isFocused in
                 if isFocused
                 {
+                    hideNoteDetailsForWriting(field)
                     focusedField = nil
                     richTextFocusedField = field
                 }
@@ -53,6 +54,16 @@ extension CardDetailView
             })
     }
 
+
+    /// @fcn CardDetailView.hideNoteDetailsForWriting(_:)
+    /// @brief Lower Note information when returning to title, subtitle, or body editing
+    /// @return Keeps writing focus and draft text intact; other fields and Cards are unchanged
+    func hideNoteDetailsForWriting(_ field: EditableField)
+    {
+        guard presentation == .note,
+              field == .title || field == .subtitle || field == .description else { return }
+        showsNoteDetails = false
+    }
 
     ///
     /// @fcn        CardDetailView.dismissEditing

@@ -2547,3 +2547,42 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(history.deletions.count, 2)
     }
 }
+
+
+/// @section Purpose
+///     Preserve exact-day Week routing from Today without changing the live planning date
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testTodayHeaderCalendarRoutesExistingAndUnpreparedWeeksWithoutSaving
+    /// @brief Dispatch the selected day to its exact Week; browsing itself never saves
+    /// @throws Calendar fixture construction fails
+    func testTodayHeaderCalendarRoutesExistingAndUnpreparedWeeksWithoutSaving() throws
+    {
+        let calendar = routineCalendar()
+        let today = try XCTUnwrap(PlanningDate.date("2026-12-10", calendar: calendar))
+        let chosen = try XCTUnwrap(PlanningDate.date("2026-12-17", calendar: calendar))
+        let current = DatedPlanningWeek.make(for: today, calendar: calendar)
+        let future = DatedPlanningWeek.make(for: chosen, calendar: calendar)
+        let document = PlanningCalendarDocument(currentWeekKey: current.startKey,
+            firstWeekday: calendar.firstWeekday, weeks: [current, future])
+        var saves = 0
+        var routed: [(DatedPlanningWeek, Date)] = []
+        var access = PlanningCalendarAccess(document: document, library: [],
+            saveWeek: { _ in saves += 1; return true }, openCurrentWeek: {}, openToday: {},
+            openLibraryCard: { _ in }, saveLibrary: { _ in saves += 1; return true })
+        access.openWeekOnDay = { routed.append(($0, $1)) }
+        XCTAssertTrue(access.navigateToWeek(on: chosen))
+        XCTAssertEqual(routed.last?.0.id, future.id)
+        XCTAssertEqual(routed.last?.1, chosen)
+        XCTAssertEqual(access.document.currentWeekKey, current.startKey)
+        let unprepared = try XCTUnwrap(calendar.date(byAdding: .day, value: 21, to: chosen))
+        XCTAssertTrue(access.navigateToWeek(on: unprepared))
+        XCTAssertEqual(routed.last?.0.startKey, PlanningDate.weekKey(unprepared, calendar: calendar))
+        XCTAssertEqual(routed.last?.1, unprepared)
+        XCTAssertEqual(saves, 0)
+        XCTAssertEqual(access.document, document)
+        access.openWeekOnDay = nil
+        XCTAssertFalse(access.navigateToWeek(on: today))
+        XCTAssertEqual(routed.count, 2)
+    }
+}

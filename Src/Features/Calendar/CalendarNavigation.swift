@@ -56,6 +56,19 @@ struct PlanningCalendarAccess
 
     var completeManualWeek: ((ManualWeekOpening) -> Void)? = nil        /* Complete manual week callback */
 
+    /// @fcn PlanningCalendarAccess.navigateToWeek(on:)
+    /// @brief Route a selected date to its owning Week without changing Today or saving on cancel
+    /// @details The root navigation callback prepares an unavailable Week and its selected Day
+    /// @return True when the request was dispatched to an exact-day Week navigation callback
+    func navigateToWeek(on date: Date) -> Bool
+    {
+        guard let openWeekOnDay else { return false }
+        let week = document.week(for: date)
+            ?? DatedPlanningWeek.make(for: date, calendar: document.calendar)
+        openWeekOnDay(week, date)
+        return true
+    }
+
     var allRetainedLists: [KanbanList]          /* All retained lists */
     {
         document.weeks.flatMap

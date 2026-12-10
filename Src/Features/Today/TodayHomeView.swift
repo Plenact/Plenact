@@ -145,6 +145,8 @@ struct TodayHomeView: View
     @State private var isFocusReflectionPresented = false
     @State private var pendingFocusCelebration: DeferredFocusCelebration?
     @State private var focusCelebrationToken: UUID?
+    @State private var showsHeaderCalendar = false
+    @State private var pendingHeaderDay: Date?
     @State private var focusDate                       = Date.now                       /* Focus date                           */
     @State private var perspectiveSectionTop:  CGFloat = 0                              /* Perspective section top              */
     @State private var browseRetreated = false
@@ -227,20 +229,28 @@ struct TodayHomeView: View
     {                                           /* Today's heading and account controls */
         HStack(alignment: .center, spacing: 0)
         {
-            VStack(alignment: .leading, spacing: 4)
+            Button { showsHeaderCalendar = true } label:
             {
-                Text("Today")
-                .font(.largeTitle.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityAction(named: Text("Open Pre · Shape your day"))
-                { todaySpace = .pre }
-                .accessibilityAction(named: Text("Open Post · Check in and reflect"))
-                { todaySpace = .post }
-                Text(Date.now.formatted(date: .complete, time: .omitted))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4)
+                {
+                    Text("Today")
+                    .font(.largeTitle.weight(.bold))
+                    Text(Date.now.formatted(date: .complete, time: .omitted))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityLabel("Today, " + Date.now.formatted(date: .complete, time: .omitted))
+            .accessibilityHint("Choose a date to open its list in Week view")
+            .accessibilityIdentifier("today.chooseDay")
+            .accessibilityAction(named: Text("Open Pre · Shape your day"))
+            { todaySpace = .pre }
+            .accessibilityAction(named: Text("Open Post · Check in and reflect"))
+            { todaySpace = .post }
 
 
             Spacer()
@@ -1344,6 +1354,24 @@ struct TodayHomeView: View
             {
                 TodayShortcutComposer(request: $0)
                     .environment(\.workspaceBottomBarHeight, 0)
+            }
+            .sheet(isPresented: $showsHeaderCalendar, onDismiss:
+            {
+                guard let date = pendingHeaderDay else { return }
+                pendingHeaderDay = nil
+                guard planningCalendarAccess?.navigateToWeek(on: date) == true else
+                {
+                    DatabaseActivity.shared.report("This day could not be opened. Please try again")
+                    return
+                }
+            })
+            {
+                PlanningDaySelector(initialDate: focusDate)
+                { date in
+                    pendingHeaderDay = date
+                    showsHeaderCalendar = false
+                }
+                .environment(\.calendar, planningCalendarAccess?.document.calendar ?? .current)
             }
             .sheet(item: $reviewRoute)
             {

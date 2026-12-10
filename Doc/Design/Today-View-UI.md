@@ -19,7 +19,7 @@ The Today slogan supports unrestricted horizontal dragging for manual reading, i
 - Up to six My shortcuts List destinations, configured through Account & Settings
 - Browse this week as the route into the broader current-week plan
 
-Today’s date is informational. Pre and Post now flank the existing Today screen: Pre contains
+Tapping the Today title or date opens Choose day; confirming opens that date’s List in Week view. Cancel leaves Today unchanged. Pre and Post now flank the existing Today screen: Pre contains
 vision, linked priorities, intention, constraints, and concerns; Post contains Check-in, Today’s
 Review, Daily review, Weekly review, and Periodic review. The center header has no page buttons:
 a horizontal swipe starting in its leftmost 45 percent opens Pre; starting in its rightmost

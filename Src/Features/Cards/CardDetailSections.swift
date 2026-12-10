@@ -91,6 +91,7 @@ struct DetailSection<Content: View>: View
     var trailing:       String?                 /* The optional trailing symbol of the detail section */
     var trailingAction: (() -> Void)?           /* The optional action for the trailing symbol        */
     let showsBackground: Bool
+    let expansionRequest: Int
 
     @ViewBuilder let content: () -> Content     /* Content rendered beneath the section heading */
 
@@ -115,11 +116,13 @@ struct DetailSection<Content: View>: View
         title:                String,
         collapsible:          Bool    = false,
         showsBackground:      Bool    = true,
+        expansionRequest:     Int = 0,
         trailing:             String? = nil,
         trailingAction:       (()          -> Void)? = nil,
         @ViewBuilder content: @escaping () -> Content
     )
     {
+        self.expansionRequest = expansionRequest
         self.collapsible = collapsible
         self.showsBackground = showsBackground
         self.title = title                      /* The title of the detail section                    */
@@ -193,6 +196,7 @@ struct DetailSection<Content: View>: View
             .accessibilityHidden(isCollapsed)
         }
 
+        .onChange(of: expansionRequest) { _, _ in isCollapsed = false }
         .padding(16)
         .background
         {

@@ -1976,3 +1976,85 @@ private final class TodayNativeSwipeTestPan: UIPanGestureRecognizer
     /// @brief Retain the touch location independently of the reset translation
     override func location(in view: UIView?) -> CGPoint { point }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testAddedCardContentRequestsOnlyRelevantSections()
+    {
+        var before = KanbanCard(id: 12, word: "Plan", listTitle: "Monday", checklists: [], descriptionOverride: "")
+        before.sectionLayout = CardSectionLayout()
+        before.sectionLayout?.hidden = [.details]
+        var after = before
+        after.checklists = [KanbanChecklist(title: "Steps", items: ["Begin"])]
+        after.location = "Home"
+        after.comments = [KanbanComment(author: "Me", body: "Ready")]
+        XCTAssertEqual(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true),
+                       [.checklists, .details, .activity])
+        XCTAssertEqual(after.sectionLayout, before.sectionLayout)
+        XCTAssertTrue(CardContentExpansionPolicy.sections(before: before, after: after, enabled: false).isEmpty)
+        XCTAssertTrue(CardContentExpansionPolicy.sections(before: after, after: before, enabled: true).isEmpty)
+
+        before = after
+        let checklist = before.checklists[0]
+        after.checklists = [KanbanChecklist(id: checklist.id, title: checklist.title,
+                                          items: checklist.items + ["Continue"])]
+        XCTAssertEqual(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true), [.checklists])
+        before = after
+        after.isTitleChecked = true
+        XCTAssertEqual(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true), [.activity])
+        before = after
+        after.isTitleChecked = false
+        XCTAssertTrue(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true).isEmpty)
+        before = after
+        after.word = "Renamed"
+        after.checklists.reverse()
+        XCTAssertTrue(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true).isEmpty)
+    }
+
+    @MainActor
+    func testSectionExpansionPreferenceDefaultsOnAndValidatesBackupType()
+    {
+        let name = "Plenact.SectionExpansion.Tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertTrue(CardContentExpansionPolicy.isEnabled(in: defaults))
+        defaults.set(false, forKey: CardContentExpansionPolicy.key)
+        XCTAssertFalse(CardContentExpansionPolicy.isEnabled(in: defaults))
+        XCTAssertTrue(LegacyStoreValidation.includes(CardContentExpansionPolicy.key))
+        XCTAssertNil(LegacyStoreValidation.check(key: CardContentExpansionPolicy.key, value: NSNumber(value: false)))
+        XCTAssertEqual(LegacyStoreValidation.check(key: CardContentExpansionPolicy.key, value: "false"), "wrong_storage_type")
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testSectionExpansionRecognizesNoteMediaAndDescriptionWithoutOpeningForLogs()
+    {
+        var before = KanbanCard(id: 15, word: "Thought", listTitle: "Monday", checklists: [], descriptionOverride: "")
+        before.presentation = .note
+        let photo = KanbanAttachment(fileName: "synthetic.png", mediaKind: .photo)
+        before.attachments = [photo]
+        var after = before
+        after.coverAttachmentID = photo.id
+        after.descriptionOverride = "A useful thought"
+        after.startDate = .now
+        after = after.recordingEdits(from: before)
+        XCTAssertEqual(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true),
+                       [.media, .description, .details])
+        before = after
+        after.word = "A better title"
+        after = after.recordingEdits(from: before)
+        XCTAssertTrue(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true).isEmpty)
+        var legacy = before
+        legacy.descriptionOverride = nil
+        var renamed = legacy
+        renamed.word = "Another title"
+        XCTAssertTrue(CardContentExpansionPolicy.sections(before: legacy, after: renamed, enabled: true).isEmpty)
+        after.attachments?.append(KanbanAttachment(fileName: "another.png", mediaKind: .photo))
+        XCTAssertEqual(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true), [.media])
+    }
+}

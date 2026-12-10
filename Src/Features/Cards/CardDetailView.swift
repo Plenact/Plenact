@@ -102,6 +102,8 @@ struct CardDetailView: View
     @State var showsDueDateInList: Bool                                         /* Due Date In List visibility    */
     @State var sectionLayout:      CardSectionLayout                            /* Section layout                 */
     @AppStorage(CompletedCardSectionPolicy.key) private var hidesEmptyCompletedSections = true
+    @AppStorage(CardContentExpansionPolicy.key) var expandsSectionsOnAdd = true
+    @State var sectionExpansionRequests: [CardSection: Int] = [:]
     @State var showsLayoutEditor = false                                        /* Layout Editor visibility       */
     @Environment(\.workspaceBottomBarHeight) var workspaceBottomBarHeight       /* Workspace bottom bar height    */
     @Environment(\.workspaceBottomBarTopInset) private var workspaceBottomBarTopInset

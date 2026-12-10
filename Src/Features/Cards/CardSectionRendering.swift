@@ -173,7 +173,8 @@ extension CardDetailView
                sectionLayout.hidesCover != true, let cover = workingCardSnapshot.coverAttachment
             {
                 DetailSection(title: "Cover image", collapsible: true,
-                              showsBackground: !showsArtworkBehindSections)
+                              showsBackground: !showsArtworkBehindSections,
+                              expansionRequest: sectionExpansionRequests[.media, default: 0])
                 {
                     selectedCoverPreview(cover)
                     .accessibilityIdentifier("card.selectedCoverPreview")
@@ -204,7 +205,8 @@ extension CardDetailView
         case .description:
             if presentation == .card
             {
-                DetailSection(title: "Description", collapsible: true, showsBackground: !showsArtworkBehindSections)
+                DetailSection(title: "Description", collapsible: true, showsBackground: !showsArtworkBehindSections,
+                              expansionRequest: sectionExpansionRequests[.description, default: 0])
                 {
                     RichTextEditor(
                         placeholder: "Description", text: descriptionEditingBinding,
@@ -226,7 +228,8 @@ extension CardDetailView
         //****************************************************************************//
 
         case .details:
-            DetailSection(title: "Details", collapsible: true, showsBackground: !showsArtworkBehindSections)
+            DetailSection(title: "Details", collapsible: true, showsBackground: !showsArtworkBehindSections,
+                              expansionRequest: sectionExpansionRequests[.details, default: 0])
             {
                 CardLocationRow(location: location,
                     optionCount: CardLocationChoices.values(active: location, alternatives: locationOptions).count,
@@ -357,7 +360,8 @@ extension CardDetailView
 
         case .checklists:
             DetailSection(
-                title: "Checklists", collapsible: true, showsBackground: !showsArtworkBehindSections, trailing:
+                title: "Checklists", collapsible: true, showsBackground: !showsArtworkBehindSections,
+                expansionRequest: sectionExpansionRequests[.checklists, default: 0], trailing:
                     "plus",
                 trailingAction:
                 {
@@ -560,5 +564,58 @@ enum CompletedCardSectionPolicy
                     || !card.completionActivity.isEmpty
             }
         }
+    }
+}
+
+
+/// Reveal newly added content without changing the user's saved Layout choices
+@MainActor
+enum CardContentExpansionPolicy
+{
+    static let key = "Plenact.Cards.expandSectionsOnAdd"
+
+    static func isEnabled(in defaults: UserDefaults = .standard) -> Bool
+    {
+        defaults.object(forKey: key) as? Bool ?? true
+    }
+
+    static func sections(before: KanbanCard, after: KanbanCard, enabled: Bool) -> Set<CardSection>
+    {
+        guard enabled, before.id == after.id else { return [] }
+        var result: Set<CardSection> = []
+        if after.checklists.contains(where: { checklist in
+            guard let previous = before.checklists.first(where: { $0.id == checklist.id }) else { return true }
+            let oldIDs = Set(previous.items.map(\.id))
+            return checklist.items.contains { !oldIDs.contains($0.id) }
+        }) { result.insert(.checklists) }
+
+        let oldAttachments = Set((before.attachments ?? []).map(\.id))
+        if (after.attachments ?? []).contains(where: { !oldAttachments.contains($0.id) })
+            || (after.coverAttachmentID != nil && after.coverAttachmentID != before.coverAttachmentID)
+        { result.insert(.media) }
+
+        let oldDescription = PlanRichText.plain(before.descriptionOverride ?? "")
+        let newDescription = PlanRichText.plain(after.descriptionOverride ?? "")
+        if oldDescription != newDescription,
+           !newDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        { result.insert(.description) }
+
+        if after.labelIDs.contains(where: { !before.labelIDs.contains($0) })
+            || after.members.contains(where: { !before.members.contains($0) })
+            || (after.startDate != nil && after.startDate != before.startDate)
+            || (after.dueDate != nil && after.dueDate != before.dueDate)
+            || (after.location?.isEmpty == false && after.location != before.location)
+            || (after.locationOptions ?? []).contains(where: { !(before.locationOptions ?? []).contains($0) })
+        { result.insert(.details) }
+
+        let oldComments = Set(before.comments.map(\.id))
+        if after.comments.contains(where: { !oldComments.contains($0.id) })
+            || (after.completionEvents ?? []).contains(where: { event in
+                guard let previous = before.completionEvents?.first(where: { $0.id == event.id }) else { return true }
+                return (event.rating != nil && event.rating != previous.rating)
+                    || (event.reflection?.isEmpty == false && event.reflection != previous.reflection)
+            })
+        { result.insert(.activity) }
+        return result
     }
 }

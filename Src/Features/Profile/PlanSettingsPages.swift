@@ -93,6 +93,7 @@ struct PlanSettingsModulePage: View
     @Binding var preferences: LocalProfilePreferences           /* Planning and display choices */
     @Binding var firstWeekday: Int                              /* Calendar week boundary       */
     var completedSectionPreference: Binding<Bool> = .constant(true)
+    var expandSectionsPreference: Binding<Bool> = .constant(true)
     let lists: [KanbanList]                                     /* Ordered List records         */
     let onSave: ()      -> Void                                 /* Persist the edited value     */
     let onStudio: ()    -> Void                                 /* Studio callback              */
@@ -171,6 +172,17 @@ struct PlanSettingsModulePage: View
                     default on this device
                     """
                 )
+            }
+
+            Section
+            {
+                Toggle("Expand sections when adding content", isOn: expandSectionsPreference)
+                    .accessibilityIdentifier("settings.cards.expandSectionsOnAdd")
+            }
+            header: { Text("Cards & Notes") }
+            footer:
+            {
+                Text("Show newly added content in collapsed sections. Sections hidden in Layout keep their setting")
             }
 
             Section

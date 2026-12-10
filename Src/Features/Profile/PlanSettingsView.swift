@@ -21,6 +21,7 @@ struct PlanSettingsView: View
     @State private var preferences                     =                /* Planning and display choices    */
         PlanPreferencesStore.load()
     @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
+    @State private var expandsSectionsOnAdd = CardContentExpansionPolicy.isEnabled()
     @State private var firstWeekday                    = 1              /* Calendar week boundary          */
     @State private var loaded                          = false          /* Initial load completed          */
     @State private var showsTemplates                  = false          /* Templates visibility            */
@@ -46,6 +47,7 @@ struct PlanSettingsView: View
         {
             return false
         }
+        UserDefaults.standard.set(expandsSectionsOnAdd, forKey: CardContentExpansionPolicy.key)
         PlanPreferencesStore.save(preferences)
         UserDefaults.standard.set(hidesEmptyCompletedSections,
                                   forKey: CompletedCardSectionPolicy.key)
@@ -118,6 +120,7 @@ struct PlanSettingsView: View
                 page in
                 PlanSettingsModulePage(page: page, preferences: $preferences, firstWeekday: $firstWeekday,
                     completedSectionPreference: $hidesEmptyCompletedSections,
+                    expandSectionsPreference: $expandsSectionsOnAdd,
                     lists: lists, onSave: commitAndDismiss,
                     onStudio: {
                         showsStudio = true
@@ -188,6 +191,7 @@ struct PlanSettingsView: View
 
             if preferences != PlanPreferencesStore.load() || firstWeekday != savedFirstWeekday
                 || hidesEmptyCompletedSections != CompletedCardSectionPolicy.isEnabled()
+                || expandsSectionsOnAdd != CardContentExpansionPolicy.isEnabled()
             {
                 confirmsTemplateNavigation = true
             }

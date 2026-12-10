@@ -287,6 +287,7 @@ struct ChecklistActionDetailView: View
 ///
 struct ChecklistBlock: View
 {
+    @AppStorage(CardContentExpansionPolicy.key) private var expandsSectionsOnAdd = true
     let checklist: KanbanChecklist                                                                      /* The checklist data rendered by the block                                */
     var onChangeCompletedCount: ((Bool) -> Void)? = nil
     let linkedCardsByID:                                                                                /* Linked cards by ID                                                      */
@@ -792,6 +793,12 @@ struct ChecklistBlock: View
         }
 
         .padding(.vertical, 6)
+        .onChange(of: checklist.items.map(\.id)) { previous, current in
+            if expandsSectionsOnAdd, !Set(current).subtracting(previous).isEmpty
+            {
+                isCollapsed = false
+            }
+        }
         .alert("Delete checklist?", isPresented: $confirmsDeletion)
         {
             Button("Cancel", role: .cancel)

@@ -999,6 +999,22 @@ extension CardDetailView
             completionSuggestion = invitation
         }
         else if !updatedCard.isTitleChecked { completionSuggestion = nil }
+        let addedSections = CardContentExpansionPolicy.sections(
+            before: lastSavedHistoryCard, after: updatedCard, enabled: expandsSectionsOnAdd)
+        for section in addedSections
+        {
+            sectionExpansionRequests[section, default: 0] += 1
+        }
+        if addedSections.contains(.activity)
+        {
+            isActivityCollapsed = false
+            activityFilter = .all
+        }
+        if presentation == .note,
+           !addedSections.intersection([.details, .checklists, .activity]).isEmpty
+        {
+            showsNoteDetails = true
+        }
         lastSavedHistoryCard = updatedCard
 
         return true

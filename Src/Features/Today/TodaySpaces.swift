@@ -104,8 +104,8 @@ struct TodaySpacesView: View
         { geometry in
             ZStack
             {
-                page(pre, space: .pre, width: geometry.size.width)
                 page(center, space: .today, width: geometry.size.width)
+                page(pre, space: .pre, width: geometry.size.width)
                 page(post, space: .post, width: geometry.size.width)
             }
             .contentShape(Rectangle())
@@ -135,13 +135,15 @@ struct TodaySpacesView: View
         { _, request in if request > 0 { selection = .pre } }
     }
 
-    /// @brief Keep inactive pages mounted without exposing their controls or accessibility content
+    /// @brief Keep Today stationary beneath the side panels while retaining each screen's state
     private func page(_ content: AnyView, space: TodaySpace, width: CGFloat) -> some View
     {
         content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .offset(x: reduceMotion ? 0 : CGFloat(space.rawValue - selection.rawValue) * width)
-        .opacity(reduceMotion && selection != space ? 0 : 1)
+        .offset(x: space == .today || reduceMotion || selection == space
+            ? 0 : (space == .pre ? -width : width))
+        .opacity(reduceMotion && space != .today && selection != space ? 0 : 1)
+        .zIndex(space == .today ? 0 : 1)
         .allowsHitTesting(selection == space)
         .accessibilityHidden(selection != space)
     }

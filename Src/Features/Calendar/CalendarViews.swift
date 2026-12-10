@@ -7,6 +7,7 @@
 // --------------------------------------------------------------------------------------------------
 import CryptoKit
 import SwiftUI
+import UIKit
 
 
 ///
@@ -928,6 +929,8 @@ struct PlanningWeekSelector: View
 struct PlanningDaySelector: View
 {
     @State private var date: Date                       /* Date used by this operation    */
+    let selectsImmediately: Bool
+    @Environment(\.calendar) private var calendar
     let onSelect:            (Date) -> Void             /* Handle the selected value      */
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
 
@@ -938,13 +941,15 @@ struct PlanningDaySelector: View
     /// @details    Retains the date-selection callback and stores the initial date as editable local state
     ///
     /// @param[in]  initialDate  Date initially selected when the view opens
-    /// @param[in]  onSelect     Callback invoked after the user confirms a selection
+    /// @param[in]  selectsImmediately Navigate on a day tap and use swipe-down dismissal
+    /// @param[in]  onSelect     Callback invoked after the user selects or confirms a day
     ///
     /// @return     (PlanningDaySelector) initialized instance
     ///
-    init(initialDate: Date, onSelect: @escaping (Date) -> Void)
+    init(initialDate: Date, selectsImmediately: Bool = false, onSelect: @escaping (Date) -> Void)
     {
         _date = State(initialValue: initialDate)
+        self.selectsImmediately = selectsImmediately
         self.onSelect = onSelect
     }
 
@@ -952,31 +957,117 @@ struct PlanningDaySelector: View
     {
         NavigationStack
         {
-            DatePicker("Choose a day", selection: $date, displayedComponents: .date)
-            .datePickerStyle(.graphical)
+            Group
+            {
+                if selectsImmediately
+                {
+                    ImmediatePlanningDayCalendar(initialDate: date, calendar: calendar)
+                    { selected in
+                        dismiss()
+                        onSelect(selected)
+                    }
+                }
+                else
+                {
+                    DatePicker("Choose a day", selection: $date, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                }
+            }
             .padding()
             .navigationTitle("Choose day")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
-                ToolbarItem(placement: .cancellationAction)
+                if !selectsImmediately
                 {
-                    Button("Cancel")
+                    ToolbarItem(placement: .cancellationAction)
                     {
-                        dismiss()
+                        Button("Cancel")
+                        {
+                            dismiss()
+                        }
                     }
-                }
 
-                ToolbarItem(placement: .confirmationAction)
-                {
-                    Button("Show day")
+                    ToolbarItem(placement: .confirmationAction)
                     {
-                        dismiss();
-                        onSelect(date)
+                        Button("Show day")
+                        {
+                            dismiss();
+                            onSelect(date)
+                        }
                     }
                 }
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(selectsImmediately ? .visible : .automatic)
+    }
+}
+
+
+/// @section Purpose
+///     Select a navigation day with one tap, including today's initially displayed date
+struct ImmediatePlanningDayCalendar: UIViewRepresentable
+{
+    let initialDate: Date
+    let calendar: Calendar
+    let onSelect: (Date) -> Void
+
+    /// @fcn ImmediatePlanningDayCalendar.makeCoordinator
+    /// @brief Keep one selection callback per calendar presentation
+    /// @return Delegate retaining the active calendar and selection action
+    func makeCoordinator() -> Coordinator { Coordinator(calendar: calendar, onSelect: onSelect) }
+
+    /// @fcn ImmediatePlanningDayCalendar.makeUIView(context:)
+    /// @brief Show the initial month without preselecting a day or emitting navigation
+    /// @return Native single-date calendar whose day taps immediately confirm navigation
+    func makeUIView(context: Context) -> UICalendarView
+    {
+        let view = UICalendarView()
+        view.calendar = calendar
+        view.locale = calendar.locale ?? .current
+        view.selectionBehavior = UICalendarSelectionSingleDate(delegate: context.coordinator)
+        view.setVisibleDateComponents(calendar.dateComponents([.year, .month, .day],
+            from: initialDate), animated: false)
+        view.accessibilityIdentifier = "today.dayCalendar"
+        return view
+    }
+
+    /// @fcn ImmediatePlanningDayCalendar.updateUIView(_:context:)
+    /// @brief Preserve the user's browsed month during SwiftUI updates
+    /// @return Refresh the callback without resetting visible dates or selecting a day
+    func updateUIView(_ uiView: UICalendarView, context: Context)
+    {
+        context.coordinator.onSelect = onSelect
+    }
+
+    /// @section Purpose
+    ///     Convert a deliberate date selection once without navigating during month browsing
+    final class Coordinator: NSObject, UICalendarSelectionSingleDateDelegate
+    {
+        let calendar: Calendar
+        var onSelect: (Date) -> Void
+        private var selected = false
+
+        /// @fcn Coordinator.init(calendar:onSelect:)
+        /// @brief Retain the displayed calendar and exact-day navigation action
+        /// @return Delegate for a single calendar presentation
+        init(calendar: Calendar, onSelect: @escaping (Date) -> Void)
+        {
+            self.calendar = calendar
+            self.onSelect = onSelect
+        }
+
+        /// @fcn Coordinator.dateSelection(_:didSelectDate:)
+        /// @brief Dispatch only the first deliberate selection, including a tap on today
+        /// @return Leaves nil selections and repeated callbacks without navigation effects
+        func dateSelection(_ selection: UICalendarSelectionSingleDate,
+                           didSelectDate dateComponents: DateComponents?)
+        {
+            guard !selected, let dateComponents,
+                  let date = calendar.date(from: dateComponents) else { return }
+            selected = true
+            onSelect(date)
+        }
     }
 }

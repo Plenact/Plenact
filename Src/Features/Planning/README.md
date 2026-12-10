@@ -7,7 +7,7 @@ Today now connects three spaces: **Pre** for vision, priorities, intention, capa
 and daily, weekly, and periodic reviews. In the center, a horizontal swipe from the left side opens
 Pre; one from the right side opens Post. Inward edge and outward side swipes are both accepted. The center header retains its original layout without
 page buttons. Pre/Post retain navigation controls and inward edge swipes back to the center.
-VoiceOver actions on the Today heading also open either side. Tapping Today’s title or date opens Choose day, then the confirmed day’s List in Week view. Holding the Today toolbar action
+VoiceOver actions on the Today heading also open either side. Tapping Today’s title or date opens Choose day; one day tap opens its List in Week view. Swipe down to dismiss without navigating. Holding the Today toolbar action
 opens Pre; tapping Today again returns to the center and scrolls it to the top.
 
 A single `TodayPlanView` owns the draft and persistence baseline across both side spaces. Switching

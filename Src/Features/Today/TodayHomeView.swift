@@ -1366,7 +1366,7 @@ struct TodayHomeView: View
                 }
             })
             {
-                PlanningDaySelector(initialDate: focusDate)
+                PlanningDaySelector(initialDate: focusDate, selectsImmediately: true)
                 { date in
                     pendingHeaderDay = date
                     showsHeaderCalendar = false

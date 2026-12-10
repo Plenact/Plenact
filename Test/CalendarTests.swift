@@ -2586,3 +2586,50 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(routed.count, 2)
     }
 }
+
+
+/// @section Purpose
+///     Keep the Today date picker free of confirmation steps without navigating on presentation
+extension PlenactBoardDocumentTests
+{
+    /// @fcn PlenactBoardDocumentTests.testTodayImmediateCalendarStartsUnselectedAndDispatchesTodayOnce
+    /// @brief Month browsing leaves navigation untouched; the first selected day dispatches once
+    /// @throws Native calendar or synthetic window setup fails
+    @MainActor
+    func testTodayImmediateCalendarStartsUnselectedAndDispatchesTodayOnce() async throws
+    {
+        let calendar = routineCalendar()
+        let today = try XCTUnwrap(PlanningDate.date("2026-12-10", calendar: calendar))
+        var selections: [Date] = []
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap {
+            $0 as? UIWindowScene
+        }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView:
+            PlanningDaySelector(initialDate: today, selectsImmediately: true) { selections.append($0) }
+                .environment(\.calendar, calendar))
+        window.rootViewController = host
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(250))
+        host.view.layoutIfNeeded()
+        func calendars(_ view: UIView) -> [UICalendarView]
+        { (view as? UICalendarView).map { [$0] } ?? view.subviews.flatMap(calendars) }
+        let native = try XCTUnwrap(calendars(host.view).first)
+        let selection = try XCTUnwrap(native.selectionBehavior as? UICalendarSelectionSingleDate)
+        XCTAssertNil(selection.selectedDate)
+        XCTAssertTrue(selections.isEmpty)
+        let nextMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: today))
+        native.setVisibleDateComponents(calendar.dateComponents([.year, .month], from: nextMonth),
+            animated: false)
+        XCTAssertTrue(selections.isEmpty)
+        selection.delegate?.dateSelection(selection, didSelectDate: nil)
+        XCTAssertTrue(selections.isEmpty)
+        let chosen = calendar.dateComponents([.year, .month, .day], from: today)
+        selection.delegate?.dateSelection(selection, didSelectDate: chosen)
+        selection.delegate?.dateSelection(selection, didSelectDate: chosen)
+        XCTAssertEqual(selections, [calendar.startOfDay(for: today)])
+    }
+}

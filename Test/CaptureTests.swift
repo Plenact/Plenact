@@ -1646,3 +1646,88 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(card.appearance?.accent, original.accent)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testMultilineNoteCreationKeepsOneRecordAndRemainingBody() throws
+    {
+        let input = "  Morning thoughts  \nFirst paragraph\n\nSecond paragraph  "
+        let list = KanbanList(id: 8, title: "Ideas", cards: [], newItemPresentation: .note)
+        let notes = list.makeItems(startingAt: 20, titles: input, description: "Existing body")
+        XCTAssertEqual(notes.count, 1)
+        XCTAssertEqual(notes[0].word, "Morning thoughts")
+        XCTAssertEqual(notes[0].descriptionOverride, "First paragraph\n\nSecond paragraph  \n\nExisting body")
+        XCTAssertEqual(notes[0].presentation, .note)
+        var collection = PersonalCollection(title: "Ideas", kind: .list)
+        try collection.addNote(title: input, body: "")
+        XCTAssertEqual(collection.lists[0].cards.count, 1)
+        XCTAssertEqual(collection.lists[0].cards[0].word, notes[0].word)
+        XCTAssertEqual(collection.lists[0].cards[0].descriptionOverride, "First paragraph\n\nSecond paragraph  ")
+        XCTAssertEqual(list.makeItems(startingAt: 30, titles: "Single title")[0].word, "Single title")
+        XCTAssertTrue(list.makeItems(startingAt: 30, titles: " \n ").isEmpty)
+        let cards = list.makeItems(startingAt: 30, titles: "One\nTwo", presentation: .card)
+        XCTAssertEqual(cards.map(\.word), ["One", "Two"])
+    }
+
+    @MainActor
+    func testNoteFirstLineSplitPreservesRichBodyAndLineSeparators() throws
+    {
+        let text = NSMutableAttributedString(string: "Title\r\nBody\n\nLast line")
+        text.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 17),
+                          range: (text.string as NSString).range(of: "Body"))
+        let result = try XCTUnwrap(NoteCreationText.split(PlanRichText.encode(text), existingBody: "Kept"))
+        XCTAssertEqual(result.title, "Title")
+        XCTAssertEqual(PlanRichText.plain(result.body), "Body\n\nLast line\n\nKept")
+        XCTAssertTrue(PlanRichText.runs(result.body)?.contains { $0.bold && $0.text.contains("Body") } == true)
+        XCTAssertNil(NoteCreationText.split("Single line"))
+        XCTAssertEqual(NoteCreationText.split("Heading\n")?.body, "")
+        XCTAssertEqual(NoteCreationText.split("\n  \nHeading\u{2028}Body")?.title, "Heading")
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testNewNoteEditorSplitsTitleAndUntitledBodyInput() async throws
+    {
+        func textViews(_ view: UIView) -> [UITextView]
+        {
+            (view as? UITextView).map { [$0] } ?? view.subviews.flatMap(textViews)
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for fromTitle in [true, false]
+        {
+            let note = KanbanCard(id: 123, word: fromTitle ? "Initial title" : "", listTitle: "Ideas",
+                                  checklists: [], descriptionOverride: "Existing body", presentation: .note)
+            var saved: KanbanCard?
+            let host = UIHostingController(rootView: CardDetailView(card: note,
+                onSaveChecked: { saved = $0; return true }, focusesNewNoteTitle: true))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(300))
+            let input = try XCTUnwrap(textViews(host.view).first {
+                $0.text == (fromTitle ? note.word : "Existing body")
+            })
+            input.text = "A new idea\nFirst paragraph\n\nNext step"
+            input.delegate?.textViewDidChange?(input)
+            try await Task.sleep(for: .milliseconds(250))
+            XCTAssertTrue(TextEditSaveScheduler.flushAll())
+            XCTAssertEqual(saved?.word, "A new idea")
+            XCTAssertEqual(PlanRichText.plain(saved?.descriptionOverride ?? ""),
+                "First paragraph\n\nNext step" + (fromTitle ? "\n\nExisting body" : ""))
+            XCTAssertTrue(textViews(host.view).contains { $0.text == "A new idea" })
+        }
+    }
+}

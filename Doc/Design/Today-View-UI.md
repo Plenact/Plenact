@@ -292,3 +292,10 @@ Native Today swipe observation coexists with scroll and row gestures and is scop
 Today tab and its visible viewport. Presented sheets and keyboard editing disable it. Routing uses
 the full touch-start/release positions rather than the pan's resettable terminal translation.
 The observer is removed when the workspace is dismantled; it does not replace native delegates.
+
+
+## Multiline Note creation
+
+New Note title input uses the first nonblank line as the title and keeps subsequent lines as one Note body, including blank paragraphs and supported rich-text formatting. This applies to inline List capture, Week/Day and Board creation, personal Lists, and the lower toolbar's New Note editor. Cards and checklist-item input retain their separate-item batch behavior
+
+During a new Note editing session, multiline title entry moves into the body automatically and focuses writing there. Multiline body input also supplies the title when it is still empty. Existing body text is kept after the moved text, separated by a blank paragraph. Reopening an existing Note does not reinterpret its title or body

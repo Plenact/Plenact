@@ -1081,6 +1081,7 @@ struct CardDetailView: View
                 .onChange(of: titleText)
                 {
                     _, newValue in
+                    splitNewNoteWriting(newValue, fromTitle: true)
                     scheduleTextSave()
                 }
             }
@@ -1117,6 +1118,7 @@ struct CardDetailView: View
             .simultaneousGesture(TapGesture().onEnded { hideNoteDetailsForWriting(.description) })
             .onChange(of: descriptionText)
             {
+                splitNewNoteWriting(descriptionText, fromTitle: false)
                 scheduleTextSave()
             }
         )

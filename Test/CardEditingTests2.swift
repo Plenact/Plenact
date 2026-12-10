@@ -572,6 +572,7 @@ extension PlenactBoardDocumentTests
             titleEditor.delegate?.textViewDidChange?(titleEditor)
 
             try await Task.sleep(for: .milliseconds(150))
+            XCTAssertTrue(TextEditSaveScheduler.flushAll())
 
             var expected = fixture      /* Expected result for comparison */
 
@@ -600,6 +601,7 @@ extension PlenactBoardDocumentTests
             editor.delegate?.textViewDidChange?(editor)
 
             try await Task.sleep(for: .milliseconds(150))
+            XCTAssertTrue(TextEditSaveScheduler.flushAll())
 
             expected.descriptionOverride = editor.text
             expected.editHistory = try XCTUnwrap(emitted.last?.editHistory)

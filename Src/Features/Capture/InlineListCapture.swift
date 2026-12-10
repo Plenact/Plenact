@@ -249,7 +249,7 @@ final class ListCreationDraftModel: ObservableObject
 /// Provides quick inline creation and full-composer access
 ///
 /// @section    Purpose
-///     Keyboard submission creates typed titles in place; multiline paste creates an ordered batch.
+///     Keyboard submission creates typed titles in place; multiline paste creates an ordered Card batch or one titled Note
 ///     The adjacent plus opens the full composer with retained writing prefilled
 ///
 struct InlineListCapture: View
@@ -289,7 +289,7 @@ struct InlineListCapture: View
             .onChange(of: draft.title)
             {
                 previous, current in
-                // Preserve pasted separators until canonical creation can split them.
+                // Preserve pasted separators until canonical creation can interpret them
                 // Submit once; editing a rejected draft must not save per key
                 if current.filter(\.isNewline).count > previous.filter(\.isNewline).count
                 {
@@ -420,7 +420,7 @@ struct InlineListCaptureDraft
         }
 
         let capture = QuickCaptureSubmission(           /* Pending new-item capture */
-            listID: list.id, title: trimmed, body: "",
+            listID: list.id, title: list.newItemPresentation == .note && title.contains(where: \.isNewline) ? title : trimmed, body: "",
             subtitle: "", presentation: list.newItemPresentation, actions: nil, attachments: [], schedule: nil)
 
         guard onCreate(capture) else

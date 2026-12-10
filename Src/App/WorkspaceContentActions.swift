@@ -461,8 +461,9 @@ extension AppRootView
         }) else { return nil }
         let maximum = owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1
         guard maximum < Int.max else { return nil }
-        var card = KanbanCard(id: maximum + 1, word: title, listTitle: owner.lists[index].title,
-                              checklists: [], descriptionOverride: body, subtitleOverride: subtitle,
+        let writing = NoteCreationText.split(title, existingBody: body)
+        var card = KanbanCard(id: maximum + 1, word: writing?.title ?? title, listTitle: owner.lists[index].title,
+                              checklists: [], descriptionOverride: writing?.body ?? body, subtitleOverride: subtitle,
                               presentation: .note, createdAt: .now)
         NewCardAppearanceDefaults.apply(to: &card, preferences: PlanPreferencesStore.load(),
                                         origin: .createdHere)

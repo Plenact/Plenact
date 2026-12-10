@@ -339,7 +339,7 @@ struct QuickNoteComposer: View
                                 attachments in
                                 saveCapture(
                                     QuickCaptureSubmission(
-                                        listID: selectedListID ?? 0, title: trimmedTitle, body: body,
+                                        listID: selectedListID ?? 0, title: presentation == .note ? title : trimmedTitle, body: body,
                                         subtitle: subtitle.trimmingCharacters(
                                             in: .whitespacesAndNewlines), presentation: presentation,
                                         actions: actionTitles, attachments: attachments + additional,
@@ -390,7 +390,7 @@ struct QuickNoteComposer: View
             }
 
             onSave(
-                selectedListID ?? 0, trimmedTitle, body,
+                selectedListID ?? 0, presentation == .note ? title : trimmedTitle, body,
                 subtitle.trimmingCharacters(in: .whitespacesAndNewlines), presentation, actionTitles)
         }
 

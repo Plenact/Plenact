@@ -2641,6 +2641,19 @@ extension CardDetailView
 ///     Coordinate deferred text persistence with explicit Card-editor lifecycle boundaries
 extension CardDetailView
 {
+    /// Promote multiline writing only during the new Note editing session
+    func splitNewNoteWriting(_ text: String, fromTitle: Bool)
+    {
+        guard focusesNewNoteTitle, presentation == .note, !isEditingLocked,
+              fromTitle || titleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let writing = NoteCreationText.split(text, existingBody: fromTitle ? descriptionText : "")
+        else { return }
+        titleText = writing.title
+        hasEditedDescription = true
+        descriptionText = writing.body
+        focusedField = .description
+    }
+
     /// @fcn        CardDetailView.scheduleTextSave
     /// @brief      Schedule a checked Card text save only while the item remains editable and
     ///             owned

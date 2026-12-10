@@ -481,7 +481,8 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         + 1                                                                                     /* Next identity beyond all retained collection records */
         var destination = lists[listIndex]                                                      /* Column snapshot receiving the new Note               */
         var note        = destination.makeItem(                                                 /* Note content record                                  */
-            id: nextCardID, title: trimmedTitle, description: body, createdAt: createdAt,
+            id: nextCardID, title: presentation == .note && title.contains(where: \.isNewline) ? title : trimmedTitle,
+            description: body, createdAt: createdAt,
             presentationOverride: presentation, actions: actions, creationPreferences: creationPreferences, origin: origin)     /* New record carrying the draft's content and creation time */
 
         note.presentation = presentation

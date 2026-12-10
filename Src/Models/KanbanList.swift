@@ -270,6 +270,10 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         isDivider
         ? ItemPresentation.card
         : (presentationOverride ?? newItemPresentation)         /* Item kind selected for the new record */
+        let noteText = presentation == .note
+            ? NoteCreationText.split(title, existingBody: description ?? "") : nil
+        let itemTitle = noteText?.title ?? title
+        let itemDescription = noteText?.body ?? description
         let checklists: [KanbanChecklist]? =                    /* Owned checklist groups                */
         presentation == .note
         ? []
@@ -285,9 +289,9 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
         var card = KanbanCard(          /* Card under consideration */
-            id: id, word: KanbanCard.namedDividerHeading(title) ?? title, listTitle: self.title, isDivider: isDivider,
+            id: id, word: KanbanCard.namedDividerHeading(itemTitle) ?? itemTitle, listTitle: self.title, isDivider: isDivider,
             checklists: checklists,
-            descriptionOverride: presentation == .note ? (description ?? "") : description,
+            descriptionOverride: presentation == .note ? (itemDescription ?? "") : description,
             subtitleOverride: subtitle.trimmingCharacters(in: .whitespacesAndNewlines),
             presentation: presentation,
             createdAt: createdAt
@@ -598,7 +602,7 @@ extension KanbanList
 {
     ///
     /// @fcn        KanbanList.makeItems
-    /// @brief      Create cards or notes from a multiline title submission
+    /// @brief      Create a Card batch or one first-line-titled Note from multiline input
     /// @details    Allocates sequential IDs, interprets divider syntax, and applies supplied content, actions,
     ///             presentation, and creation preferences to the generated items
     ///
@@ -610,7 +614,7 @@ extension KanbanList
     /// @param[in]  actions              Action lines or contextual keyboard actions supplied by the caller
     /// @param[in]  creationPreferences  User defaults to apply only to newly created items
     ///
-    /// @return     ([KanbanCard]) newly allocated cards, notes, or dividers corresponding to the usable title lines
+    /// @return     ([KanbanCard]) newly allocated Card lines or one Note retaining subsequent lines as its body
     ///
     func makeItems(
         startingAt id:       Int,
@@ -623,7 +627,16 @@ extension KanbanList
         origin:              CardHistoryOrigin       = .createdHere
     ) -> [KanbanCard]
     {
-        MultilineEntry.titles(titles).enumerated().map
+        if (presentation ?? newItemPresentation) == .note,
+           !titles.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+            return [makeItem(id: id, title: titles.contains(where: \.isNewline)
+                ? titles : titles.trimmingCharacters(in: .whitespacesAndNewlines),
+                description: description, subtitle: subtitle,
+                presentationOverride: .note, actions: actions, creationPreferences: creationPreferences,
+                origin: origin)]
+        }
+        return MultilineEntry.titles(titles).enumerated().map
         {
             offset, title in
             makeItem(

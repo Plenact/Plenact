@@ -554,6 +554,40 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
 
 
 ///
+/// Split new Note writing into a first-line title and the remaining body
+/// Existing rich body text and blank paragraph spacing are retained
+struct NoteCreationText
+{
+    let title: String
+    let body: String
+
+    static func split(_ text: String, existingBody: String = "") -> NoteCreationText?
+    {
+        let attributed = PlanRichText.attributed(text)
+        let source = attributed.string as NSString
+        guard source.rangeOfCharacter(from: .newlines).location != NSNotFound else { return nil }
+        var cursor = 0
+        while cursor < source.length
+        {
+            let line = source.lineRange(for: NSRange(location: cursor, length: 0))
+            let title = source.substring(with: line).trimmingCharacters(in: .whitespacesAndNewlines)
+            cursor = NSMaxRange(line)
+            guard !title.isEmpty else { continue }
+            let remainder = attributed.attributedSubstring(from:
+                NSRange(location: cursor, length: source.length - cursor))
+            let body = NSMutableAttributedString(attributedString: remainder)
+            if !existingBody.isEmpty
+            {
+                if body.length > 0 { body.append(NSAttributedString(string: "\n\n")) }
+                body.append(PlanRichText.attributed(existingBody))
+            }
+            return NoteCreationText(title: title, body: PlanRichText.encode(body))
+        }
+        return nil
+    }
+}
+
+
 /// Normalizes multiline item-title submissions
 ///
 /// @section    Purpose

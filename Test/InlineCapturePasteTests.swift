@@ -87,11 +87,11 @@ final class InlineCapturePasteTests: XCTestCase
         if let input = field as? UITextView { input.paste(itemProviders: [provider]) }
     }
 
-    /// @fcn testInlinePasteCreatesSeparateCardsAndNotesInEachDestination
-    /// @brief Create one item per nonblank line in Monday and the three personal Lists
+    /// @fcn testInlinePasteCreatesCardBatchesAndOneNoteInEachDestination
+    /// @brief Create separate Cards or one first-line-titled Note through native paste
     /// @details Check order, presentation, unique IDs, one batch, and no composer opening
     /// @throws Hosting or native input discovery fails
-    func testInlinePasteCreatesSeparateCardsAndNotesInEachDestination() async throws
+    func testInlinePasteCreatesCardBatchesAndOneNoteInEachDestination() async throws
     {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }.first)
@@ -116,11 +116,15 @@ final class InlineCapturePasteTests: XCTestCase
             XCTAssertTrue(field.becomeFirstResponder())
             paste(" 1 \r\n2\r\n\r\n3\r\n4\r\n5\r\n", into: field)
             try await Task.sleep(for: .milliseconds(250))
-            XCTAssertEqual(owner.list.cards.map(\.word), ["1", "2", "3", "4", "5"], title)
+            XCTAssertEqual(owner.list.cards.map(\.word), kind == .note ? ["1"] : ["1", "2", "3", "4", "5"], title)
+            if kind == .note
+            {
+                XCTAssertEqual(owner.list.cards.first?.descriptionOverride, "2\r\n\r\n3\r\n4\r\n5\r\n")
+            }
             XCTAssertTrue(owner.list.cards.allSatisfy {
                 $0.presentation == kind && $0.listTitle == title
             })
-            XCTAssertEqual(Set(owner.list.cards.map(\.id)).count, 5)
+            XCTAssertEqual(Set(owner.list.cards.map(\.id)).count, kind == .note ? 1 : 5)
             XCTAssertEqual(owner.attempts, 1)
             XCTAssertEqual(owner.composerOpens, 0)
             XCTAssertEqual(owner.draft.title, "")
@@ -166,7 +170,8 @@ final class InlineCapturePasteTests: XCTestCase
         if let text = field as? UITextView { text.insertText("\n") }
         if let text = field as? UITextField { text.insertText("\n") }
         try await Task.sleep(for: .milliseconds(250))
-        XCTAssertEqual(owner.list.cards.map(\.word), ["1", "2", "3", "4", "5X"])
+        XCTAssertEqual(owner.list.cards.map(\.word), ["1"])
+        XCTAssertEqual(owner.list.cards.first?.descriptionOverride, "2\n3\n4\n5X\n")
         XCTAssertEqual(owner.attempts, 2)
         XCTAssertEqual(owner.draft.title, "")
     }

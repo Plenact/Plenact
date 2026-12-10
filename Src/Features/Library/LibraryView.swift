@@ -1606,11 +1606,16 @@ struct BoardListsView: View
         }
         label:
         {
-            Image(systemName: browseFilter.symbol)
-            .font(.system(size: 22.5, weight: .medium))
-            .foregroundStyle(Color(red: 177.0 / 255, green: 143.0 / 255, blue: 112.0 / 255))
-            .padding(5)
-            .frame(width: 32, height: 44)
+            HStack(spacing: 6)
+            {
+                Image(systemName: browseFilter.symbol)
+                .font(.system(size: 22.5, weight: .medium))
+                .foregroundStyle(Color(red: 177.0 / 255, green: 143.0 / 255, blue: 112.0 / 255))
+                .padding(5)
+                .frame(width: 32, height: 44)
+                Text("Library").font(.largeTitle.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(0.5)
+            }
             .contentShape(Rectangle())
         }
         .popover(isPresented: $showsCollectionFilter, arrowEdge: .top)
@@ -1645,12 +1650,7 @@ struct BoardListsView: View
         {
             HStack(spacing: 0)
             {
-                HStack(spacing: 6)
-                {
-                    collectionFilterMenu
-                    Text("Library").font(.largeTitle.weight(.bold))
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                }
+                collectionFilterMenu
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button
                 {

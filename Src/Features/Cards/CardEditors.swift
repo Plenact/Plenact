@@ -386,8 +386,8 @@ struct CardLayoutEditor: View
 /// Edits scheduling values as an explicit draft
 ///
 /// @section    Purpose
-///     Allows calendar and clock choices to change together and publishes them only when the user
-///     saves
+///     Selecting a different day saves and dismisses when valid; clock and precision edits retain
+///     explicit Save confirmation
 ///
 struct CardDateEditorSheet: View
 {
@@ -462,6 +462,15 @@ struct CardDateEditorSheet: View
                     {
                         DatePicker("Date", selection: $date, displayedComponents: .date)
                         .datePickerStyle(.graphical)
+                        .onChange(of: date)
+                        {
+                            previous, selected in
+                            guard !calendar.isDate(previous, inSameDayAs: selected), validSchedule else { return }
+                            if onSave(kind.normalized(selected, calendar: calendar), kind)
+                            {
+                                dismiss()
+                            }
+                        }
                     }
 
                     if kind.includesTime

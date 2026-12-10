@@ -1895,3 +1895,89 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(previous.lists[0].cards, baselineCards)
     }
 }
+
+
+private struct CardDateDismissProbe: View
+{
+    let date: Date
+    let kind: CardDateKind
+    let opposite: Date?
+    let onSave: (Date?, CardDateKind) -> Bool
+    @State private var presented = true
+
+    var body: some View
+    {
+        Text("Parent")
+            .sheet(isPresented: $presented)
+            {
+                CardDateEditorSheet(title: "Start date", date: date, kind: kind,
+                    oppositeDate: opposite, oppositeKind: .date, onSave: onSave)
+            }
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testCardDateSelectionSavesAndDismissesOnlyAfterAcceptance() async throws
+    {
+        func pickers(_ view: UIView) -> [UIDatePicker]
+        {
+            (view as? UIDatePicker).map { [$0] } ?? view.subviews.flatMap(pickers)
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let initial = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 9)))
+        let selected = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: initial))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for (kind, accepts, invalid) in [(CardDateKind.date, true, false), (.dateAndTime, true, false),
+                                        (.date, false, false), (.date, true, true)]
+        {
+            var saves: [(Date?, CardDateKind)] = []
+            let host = UIHostingController(rootView: CardDateDismissProbe(date: initial, kind: kind,
+                opposite: invalid ? initial : nil, onSave: { date, kind in
+                    saves.append((date, kind))
+                    return accepts
+                }).environment(\.calendar, calendar))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(400))
+            let sheet = try XCTUnwrap(host.presentedViewController)
+            let picker = try XCTUnwrap(pickers(sheet.view).first { $0.datePickerMode == .date })
+            XCTAssertTrue(saves.isEmpty)
+            picker.setDate(initial, animated: false)
+            picker.sendActions(for: .valueChanged)
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertTrue(saves.isEmpty, "Reselecting the same day must keep the editor open")
+            picker.setDate(selected, animated: false)
+            picker.sendActions(for: .valueChanged)
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertEqual(saves.count, invalid ? 0 : 1)
+            if !invalid
+            {
+                XCTAssertEqual(saves.first?.0, kind.normalized(selected, calendar: calendar))
+                XCTAssertEqual(saves.first?.1, kind)
+            }
+            if accepts && !invalid
+            {
+                for _ in 0..<15
+                {
+                    if host.presentedViewController == nil { break }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+            }
+            XCTAssertEqual(host.presentedViewController == nil, accepts && !invalid)
+            host.dismiss(animated: false)
+            window.rootViewController = nil
+        }
+    }
+}

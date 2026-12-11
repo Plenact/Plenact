@@ -157,23 +157,10 @@ enum CardBackgroundPortfolio
             throw CocoaError(.fileReadInvalidFileName)
         }
 
-        let asset = assetName(at: index)                                /* Bundled image identity  */
-        let name  = asset + ".jpg"                                      /* Portable local filename */
-        let root  = try directory ?? StudioArtworkStore.directory()     /* Owned artwork storage   */
-        let url   = root.appendingPathComponent(name)                   /* Immutable image path    */
-
-        if !FileManager.default.fileExists(atPath: url.path)
-        {
-            guard let data = UIImage(named: asset)?.jpegData(compressionQuality: 0.86) else
-            {
-                throw CocoaError(.fileReadCorruptFile)
-            }
-
-            try data.write(to: url, options: .atomic)
-        }
-
-        return StudioSurface(material: .photo, strength: 1, readability: 0.35, photoFileName: name)
+        return try BundledBackgroundArtwork.surface(asset: assetName(at: index),
+            readability: 0.35, directory: directory)
     }
+
 
     /// Advance only after a usable photo has been prepared; a saved Note keeps its chosen photo
     /// @fcn        CardBackgroundPortfolio.nextSurface(defaults:directory:)
@@ -193,6 +180,70 @@ enum CardBackgroundPortfolio
 
         defaults.set((index + 1) % titles.count, forKey: rotationKey)
         return surface
+    }
+}
+
+
+/// Original paper and pattern artwork, selected explicitly without changing Note photo rotation
+/// @section Purpose
+///     Reuse the portable local-photo representation for a second bundled collection
+enum PaperBackgroundPortfolio
+{
+    static let titles = ["Cotton paper", "White canvas", "Soft folds", "Sky birds", "Blush dots",
+        "Quiet shore", "Open sky", "Collected paper", "Mint horizon", "Travel daydream",
+        "Watercolor tide", "Sage village", "Lemon lines", "Blue grid", "Slate weave", "Warm cork",
+        "Dusk linen", "Warm stone", "Charcoal cloth"]
+
+    static func assetName(at index: Int) -> String
+    {
+        String(format: "PaperBackground%02d", index + 1)
+    }
+
+    static func surface(at index: Int, directory: URL? = nil) throws -> StudioSurface
+    {
+        guard titles.indices.contains(index) else { throw CocoaError(.fileReadInvalidFileName) }
+        return try BundledBackgroundArtwork.surface(asset: assetName(at: index),
+            readability: index >= 13 ? 0.6 : 0.35, directory: directory)
+    }
+}
+
+/// Supplied geometric wallpapers, available for individual items and new-item defaults
+enum RenderedBackgroundPortfolio
+{
+    static let titles = ["Prism dusk", "Golden facets", "Spectrum folds", "Twilight mosaic",
+        "Color blocks", "Midnight facets", "Neon tunnel", "Pastel facets", "Peach lattice",
+        "Prism lights", "Golden angles"]
+
+    static func assetName(at index: Int) -> String
+    {
+        String(format: "RenderedBackground%02d", index + 1)
+    }
+
+    static func surface(at index: Int, directory: URL? = nil) throws -> StudioSurface
+    {
+        guard titles.indices.contains(index) else { throw CocoaError(.fileReadInvalidFileName) }
+        return try BundledBackgroundArtwork.surface(asset: assetName(at: index),
+            readability: 0.55, directory: directory)
+    }
+}
+
+/// Store one immutable copy through the same ownership and backup path as imported artwork
+private enum BundledBackgroundArtwork
+{
+    static func surface(asset: String, readability: Double, directory: URL?) throws -> StudioSurface
+    {
+        let name = asset + ".jpg"
+        let root = try directory ?? StudioArtworkStore.directory()
+        let url = root.appendingPathComponent(name)
+        if !FileManager.default.fileExists(atPath: url.path)
+        {
+            guard let data = UIImage(named: asset)?.jpegData(compressionQuality: 0.86) else
+            {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            try data.write(to: url, options: .atomic)
+        }
+        return StudioSurface(material: .photo, strength: 1, readability: readability, photoFileName: name)
     }
 }
 

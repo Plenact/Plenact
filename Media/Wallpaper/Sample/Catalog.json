@@ -1,0 +1,135 @@
+[
+  {
+    "index": 1,
+    "name": "Cotton paper",
+    "prompt": "warm ivory handmade writing paper with very fine soft cotton fibers, nearly uniform warm off-white",
+    "source": "IMG_6383.PNG",
+    "asset": "PaperBackground01"
+  },
+  {
+    "index": 2,
+    "name": "White canvas",
+    "prompt": "almost-white artist canvas with extremely fine soft woven linen crosshatch, cool neutral white, flat even tone",
+    "source": "IMG_6384.PNG",
+    "asset": "PaperBackground02"
+  },
+  {
+    "index": 3,
+    "name": "Soft folds",
+    "prompt": "pale cool-gray paper with broad very shallow softly crumpled folds, delicate realistic irregular creases, subtle low contrast",
+    "source": "IMG_6385.PNG",
+    "asset": "PaperBackground03"
+  },
+  {
+    "index": 4,
+    "name": "Sky birds",
+    "prompt": "pale icy blue paper with a delicate evenly scattered repeat of tiny white abstract flying birds and a few barely visible powder-gray bird silhouettes, airy evenly spaced pattern, all shapes small",
+    "source": "IMG_6386.PNG",
+    "asset": "PaperBackground04"
+  },
+  {
+    "index": 5,
+    "name": "Blush dots",
+    "prompt": "very pale warm blush-cream paper with tiny muted peach polka dots in a loose regular diagonal lattice, subtle and low contrast",
+    "source": "IMG_6387.PNG",
+    "asset": "PaperBackground05"
+  },
+  {
+    "index": 6,
+    "name": "Quiet shore",
+    "prompt": "minimal luminous seashore background, pale turquoise rippling shallow water only at the very top fifth, gently curving thin white foam toward an expansive nearly blank warm ivory sandy area filling the lower four fifths, washed sunlit pastel photographic texture",
+    "source": "IMG_6388.PNG",
+    "asset": "PaperBackground06"
+  },
+  {
+    "index": 7,
+    "name": "Open sky",
+    "prompt": "soft powder blue sky with a few large white fluffy cumulus clouds near the upper right and upper left edges and one soft low cloud, broad calm blue open center, light airy natural photographic atmosphere",
+    "source": "IMG_6389.PNG",
+    "asset": "PaperBackground07"
+  },
+  {
+    "index": 8,
+    "name": "Collected paper",
+    "prompt": "antique warm cream scrapbook paper, faint layered torn-paper impressions only along the far upper right edge, subtle fibrous texture across a clear empty center, no printed words, no legible or illegible writing or stamps",
+    "source": "IMG_6390.PNG",
+    "asset": "PaperBackground08"
+  },
+  {
+    "index": 9,
+    "name": "Mint horizon",
+    "prompt": "pale mint aqua watercolor paper with two very subtle overlapping low rolling sage and pale seafoam hills occupying only the bottom fifth, almost flat quiet turquoise upper four fifths, no sun no other objects",
+    "source": "IMG_6391.PNG",
+    "asset": "PaperBackground09"
+  },
+  {
+    "index": 10,
+    "name": "Travel daydream",
+    "prompt": "vintage warm parchment collage with broad empty central writing space, a tiny original hand-drawn Eiffel Tower silhouette low at the right, small old-fashioned travel car low at the left, a soft powder blue paper cloud near the upper right edge with three small pale raindrops, muted faded collage on paper, minimal tiny decorative elements at edges, no text no stamps no lettering",
+    "source": "IMG_6392.PNG",
+    "asset": "PaperBackground10"
+  },
+  {
+    "index": 11,
+    "name": "Watercolor tide",
+    "prompt": "soft abstract watercolor wash on textured paper, diffused blue and turquoise pigments melting into pale lavender toward the lower edge, no recognizable objects, quiet softly luminous low-contrast center",
+    "source": "IMG_6393.PNG",
+    "asset": "PaperBackground11"
+  },
+  {
+    "index": 12,
+    "name": "Sage village",
+    "prompt": "flat pale warm sage writing paper, with a tiny simple darker sage silhouette of small village rooftops and little square windows running across the very bottom eighth only, cut paper illustration, broad completely calm upper area",
+    "source": "IMG_6394.PNG",
+    "asset": "PaperBackground12"
+  },
+  {
+    "index": 13,
+    "name": "Lemon lines",
+    "prompt": "pale butter-yellow writing paper with fine subtle evenly spaced horizontal ruled lines across the whole surface, very light warm ochre lines, no margins no notebook edge no holes",
+    "source": "IMG_6395.PNG",
+    "asset": "PaperBackground13"
+  },
+  {
+    "index": 14,
+    "name": "Blue grid",
+    "prompt": "muted desaturated denim-blue blueprint writing paper, tiny delicate low-contrast lighter blue square grid covering the whole surface, perfectly front-facing flat subtle textured paper, no technical diagrams",
+    "source": "IMG_6396.PNG",
+    "asset": "PaperBackground14"
+  },
+  {
+    "index": 15,
+    "name": "Slate weave",
+    "prompt": "deep muted blue-slate finely woven fabric, subtle organic mottled fibers and barely visible crosshatch, uniform quiet low-contrast surface for white text, no shapes no vignette",
+    "source": "IMG_6397.PNG",
+    "asset": "PaperBackground15"
+  },
+  {
+    "index": 16,
+    "name": "Warm cork",
+    "prompt": "warm medium caramel cork or fine brown leather-like paper, tiny natural dark flecks and softly mottled grain, uniform flat low-contrast material surface",
+    "source": "IMG_6398.PNG",
+    "asset": "PaperBackground16"
+  },
+  {
+    "index": 17,
+    "name": "Dusk linen",
+    "prompt": "muted deep dusty violet-gray linen writing surface with almost imperceptible fine fabric texture, quiet uniform flat color for light text",
+    "source": "IMG_6399.PNG",
+    "asset": "PaperBackground17"
+  },
+  {
+    "index": 18,
+    "name": "Warm stone",
+    "prompt": "muted medium warm taupe-gray lightly textured paper, extremely subtle plaster-like fine grain, quiet uniform flat color for light text",
+    "source": "IMG_6400.PNG",
+    "asset": "PaperBackground18"
+  },
+  {
+    "index": 19,
+    "name": "Charcoal cloth",
+    "prompt": "near-black warm charcoal tightly woven fabric, barely visible fine graphite crosshatch fibers, quiet deep matte uniform surface for white text",
+    "source": "IMG_6401.PNG",
+    "asset": "PaperBackground19"
+  }
+]

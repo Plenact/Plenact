@@ -2393,3 +2393,90 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(restored.locationOptions, original.locationOptions)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testPaperBackgroundsRetainOwnedImagesAndLeavePhotoRotationAlone() throws
+    {
+        let suite = "Plenact.PaperBackground.Tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer
+        {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: root)
+        }
+        defaults.set(4, forKey: CardBackgroundPortfolio.rotationKey)
+        XCTAssertEqual(PaperBackgroundPortfolio.titles.count, 19)
+        var filenames = Set<String>()
+        for index in PaperBackgroundPortfolio.titles.indices
+        {
+            let image = try XCTUnwrap(UIImage(named: PaperBackgroundPortfolio.assetName(at: index)))
+            XCTAssertEqual(image.size.width / image.size.height, 2.0 / 3.0, accuracy: 0.001)
+            let surface = try PaperBackgroundPortfolio.surface(at: index, directory: root)
+            let name = try XCTUnwrap(surface.photoFileName)
+            XCTAssertTrue(filenames.insert(name).inserted)
+            XCTAssertEqual(surface.material, .photo)
+            let bytes = try Data(contentsOf: root.appendingPathComponent(name))
+            XCTAssertNotNil(UIImage(data: bytes))
+            XCTAssertEqual(try PaperBackgroundPortfolio.surface(at: index, directory: root), surface)
+            var card = KanbanCard(id: 1, word: "Keep my writing", listTitle: "Ideas", checklists: [],
+                                  descriptionOverride: "A useful next step", presentation: index % 2 == 0 ? .note : .card)
+            card.appearance = ItemAppearance()
+            card.appearance?.studioSurface = surface
+            XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card)), card)
+        }
+        XCTAssertThrowsError(try PaperBackgroundPortfolio.surface(at: -1, directory: root))
+        XCTAssertThrowsError(try PaperBackgroundPortfolio.surface(at: 19, directory: root))
+        XCTAssertEqual(defaults.integer(forKey: CardBackgroundPortfolio.rotationKey), 4)
+        let next = try CardBackgroundPortfolio.nextSurface(defaults: defaults, directory: root)
+        XCTAssertEqual(next.photoFileName, CardBackgroundPortfolio.assetName(at: 4) + ".jpg")
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testRenderedWallpapersSupportCardAndNoteCreationDefaults() throws
+    {
+        let suite = "Plenact.RenderedBackground.Tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer
+        {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: root)
+        }
+        XCTAssertEqual(RenderedBackgroundPortfolio.titles.count, 11)
+        var filenames = Set<String>()
+        for index in RenderedBackgroundPortfolio.titles.indices
+        {
+            XCTAssertNotNil(UIImage(named: RenderedBackgroundPortfolio.assetName(at: index)))
+            let surface = try RenderedBackgroundPortfolio.surface(at: index, directory: root)
+            let name = try XCTUnwrap(surface.photoFileName)
+            XCTAssertTrue(filenames.insert(name).inserted)
+            XCTAssertNotNil(UIImage(data: try Data(contentsOf: root.appendingPathComponent(name))))
+            var settings = StudioSettings()
+            settings.defaultCardSurface = surface
+            settings.defaultNoteSurface = surface
+            let reopened = try JSONDecoder().decode(StudioSettings.self, from: JSONEncoder().encode(settings))
+            for presentation in [ItemPresentation.card, .note]
+            {
+                var item = KanbanCard(id: 1, word: "New item", listTitle: "Ideas", checklists: [],
+                                      presentation: presentation)
+                StudioSettings.apply(to: &item, settings: reopened, defaults: defaults)
+                XCTAssertEqual(item.appearance?.studioSurface, surface)
+                StudioSettings.apply(to: &item, settings: StudioSettings(), defaults: defaults)
+                XCTAssertEqual(item.appearance?.studioSurface, surface)
+            }
+        }
+        XCTAssertNil(defaults.object(forKey: CardBackgroundPortfolio.rotationKey))
+        XCTAssertThrowsError(try RenderedBackgroundPortfolio.surface(at: -1, directory: root))
+        XCTAssertThrowsError(try RenderedBackgroundPortfolio.surface(at: 11, directory: root))
+    }
+}

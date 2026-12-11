@@ -253,6 +253,46 @@ struct StudioSurfaceEditor: View
 
 
 
+    /// Share selection, preview and failure handling across bundled artwork collections
+    private func backgroundGrid(titles: [String], assetName: @escaping (Int) -> String,
+                                surface: @escaping (Int) throws -> StudioSurface) -> some View
+    {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 12)
+        {
+            ForEach(titles.indices, id: \.self)
+            {
+                index in
+                Button
+                {
+                    do
+                    {
+                        draft = try surface(index)
+                    }
+                    catch
+                    {
+                        self.error =
+                            "This background could not be opened. Please try again"
+                    }
+                }
+                label:
+                {
+                    VStack(spacing: 5)
+                    {
+                        Image(assetName(index))
+                            .resizable().scaledToFill().frame(height: 90).clipped()
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        Text(titles[index])
+                            .font(.caption).lineLimit(2)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Use " + titles[index] +
+                    " background"
+                )
+            }
+        }
+    }
+
     ///
     /// @fcn        StudioSurfaceEditor.body
     /// @brief      Compose the native personalization interface for this destination
@@ -364,42 +404,29 @@ struct StudioSurfaceEditor: View
                 }
             }
 
+            Section("Color & Geometry")
+            {
+                backgroundGrid(titles: RenderedBackgroundPortfolio.titles,
+                    assetName: { RenderedBackgroundPortfolio.assetName(at: $0) },
+                    surface: { try RenderedBackgroundPortfolio.surface(at: $0) })
+                Text("Facets, color and geometric patterns. Adjust Readability to suit your writing")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("Paper & Patterns")
+            {
+                backgroundGrid(titles: PaperBackgroundPortfolio.titles,
+                    assetName: { PaperBackgroundPortfolio.assetName(at: $0) },
+                    surface: { try PaperBackgroundPortfolio.surface(at: $0) })
+                Text("Paper, patterns and quiet scenes for your writing. Adjust Readability to suit your text")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             Section("Background portfolio")
             {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 12)
-                {
-                    ForEach(CardBackgroundPortfolio.titles.indices, id: \.self)
-                    {
-                        index in
-                        Button
-                        {
-                            do
-                            {
-                                draft = try CardBackgroundPortfolio.surface(at: index)
-                            }
-                            catch
-                            {
-                                self.error =
-                                    "This background could not be opened. Please try again"
-                            }
-                        }
-                        label:
-                        {
-                            VStack(spacing: 5)
-                            {
-                                Image(CardBackgroundPortfolio.assetName(at: index))
-                                    .resizable().scaledToFill().frame(height: 90).clipped()
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                                Text(CardBackgroundPortfolio.titles[index])
-                                    .font(.caption).lineLimit(2)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Use " + CardBackgroundPortfolio.titles[index] +
-                            " background"
-                        )
-                    }
-                }
+                backgroundGrid(titles: CardBackgroundPortfolio.titles,
+                    assetName: { CardBackgroundPortfolio.assetName(at: $0) },
+                    surface: { try CardBackgroundPortfolio.surface(at: $0) })
 
                 Text(
                     """

@@ -40,3 +40,17 @@ Selecting a bundled image first writes its immutable JPEG into `PlenactStudioArt
 
 Focused native tests cover all 15 bundled images, unique sequence and wraparound, reopened rotation preferences, failed preparation without cursor advancement, photo encoding/decoding, Note creation, explicit Plain preference, repeat application, and unchanged Card defaults. Existing Studio creation-default and material round-trip tests are also included in the focused run.
 
+
+
+## Paper & Patterns
+
+A separate collection adds 19 original paper, pattern, watercolor and quiet-scene backgrounds. The finished source JPEGs live in `Media/Wallpaper/Sample`; [usage instructions](../../Media/Wallpaper/Sample/info/README.md), [the labeled preview](../../Media/Wallpaper/Sample/info/Preview.jpg) and [the collection catalog](../../Media/Wallpaper/Sample/info/Catalog.json) are alongside them. These JPEGs match the bundled asset images
+
+These assets use `PaperBackground01` through `PaperBackground19`, and the same local-photo storage helper as the existing photographs. They appear in the artwork editor for Cards and Notes and are selected explicitly. The original 15-photo Note rotation, existing saved appearances and persisted schema remain unchanged
+
+
+## Color & Geometry
+
+The 11 supplied images in `Media/Wallpaper/Rendered` are bundled unchanged as `RenderedBackground01` through `RenderedBackground11`. [Collection usage and mapping](../../Media/Wallpaper/Rendered/README.md) lists each picker name and source file
+
+The shared background editor exposes these choices for existing Cards and Notes and for Studio's New Card/New Note defaults. The default readability wash is 0.55 and remains adjustable. Selecting a background uses the existing owned-artwork storage and portable photo representation. No default or saved item changes automatically

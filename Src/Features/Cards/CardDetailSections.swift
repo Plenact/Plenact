@@ -332,3 +332,89 @@ struct SectionCollapseButton: View
         .accessibilityLabel(isCollapsed ? "Expand \(title)" : "Collapse \(title)")
     }
 }
+
+
+/// Always-visible label access shared by Card and Note headings
+struct CardHeaderLabels: View
+{
+    let labels: [KanbanLabel]
+    let canEdit: Bool
+    let onEdit: () -> Void
+
+    var body: some View
+    {
+        HeaderLabelFlowLayout(spacing: 6)
+        {
+            ForEach(labels)
+            {
+                label in
+                Button(action: onEdit)
+                {
+                    Text(label.name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        .background(label.color.color.opacity(0.28), in: RoundedRectangle(cornerRadius: 7))
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7))
+                        .frame(minHeight: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canEdit)
+                .accessibilityLabel("Label: " + label.name)
+                .accessibilityHint(canEdit ? "Edit labels" : "")
+                .accessibilityIdentifier("card.headerLabel." + label.id)
+            }
+        }
+        .accessibilityIdentifier("card.headerLabels")
+    }
+}
+
+/// Wrap labels within the available width, including long names and larger text sizes
+struct HeaderLabelFlowLayout: Layout
+{
+    var spacing: CGFloat = 6
+
+    private func arrangement(width: CGFloat, subviews: Subviews) -> (CGSize, [CGRect])
+    {
+        let width = max(1, width)
+        var frames: [CGRect] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        for view in subviews
+        {
+            let ideal = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: min(ideal.width, width), height: nil))
+            if x > 0 && x + size.width > width
+            {
+                y += rowHeight + spacing
+                x = 0
+                rowHeight = 0
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return (CGSize(width: width, height: y + rowHeight), frames)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+    {
+        let width = proposal.width ?? subviews.reduce(CGFloat.zero) {
+            $0 + $1.sizeThatFits(.unspecified).width + spacing
+        }
+        return arrangement(width: width, subviews: subviews).0
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+    {
+        let frames = arrangement(width: bounds.width, subviews: subviews).1
+        for (index, frame) in frames.enumerated()
+        {
+            subviews[index].place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                anchor: .topLeading, proposal: ProposedViewSize(frame.size))
+        }
+    }
+}

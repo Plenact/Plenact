@@ -1998,7 +1998,7 @@ extension PlenactBoardDocumentTests
                 XCTAssertTrue(card.checklists.isEmpty)
                 XCTAssertTrue(card.comments.isEmpty)
                 XCTAssertTrue(card.members.isEmpty)
-                XCTAssertTrue(card.labelIDs.isEmpty)
+                XCTAssertFalse(card.labelIDs.isEmpty)
 
                 for attachment in card.attachments ?? []
                 {
@@ -2326,5 +2326,38 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(upgraded.templates[index].collection.lists.flatMap(\.cards)
             .filter { $0.word == "Morning Starbucks Pow-wow" }
             .allSatisfy { $0.locationOptions == ExampleCardLocations.morningLocationOptions })
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testAllBuiltInExamplesAndTemplatesHaveResolvableLabels() throws
+    {
+        let catalog = Set(LabelLibrary.starter.includingDayAreas.labels.map(\.id))
+        var groups = [SampleData.lists]
+        groups += PlanningRoutineLibrary.seeded.templates.map { $0.collection.lists }
+        groups += PersonalListExample.allCases.map { $0.makeCollection(existingTitles: []).lists }
+        groups += PersonalBoardExample.allCases.map { $0.makeCollection(existingTitles: []).lists }
+        groups += MixedListTemplate.allCases.map { $0.makeCollection(existingTitles: []).lists }
+        let month = FullMonthExample.make()
+        groups += month.document.weeks.map { $0.collection.lists }
+        groups += month.collections.map(\.lists)
+        for lists in groups
+        {
+            for card in lists.flatMap(\.allCards) where !card.isSectionDivider
+            {
+                XCTAssertFalse(card.labelIDs.isEmpty, card.word)
+                XCTAssertTrue(Set(card.labelIDs).isSubset(of: catalog), card.word)
+            }
+        }
+        var custom = KanbanCard(id: 1, word: "Gym", listTitle: "Work", checklists: [])
+        custom.labelIDs = ["my-own-label"]
+        XCTAssertEqual(BuiltInCardLabels.enriched(custom), custom)
+        custom.labelIDs = []
+        XCTAssertEqual(BuiltInCardLabels.enriched(custom).labelIDs, ["day-health"])
+        let divider = KanbanCard(id: 2, word: "--- Morning", listTitle: "Monday", checklists: [])
+        XCTAssertEqual(BuiltInCardLabels.enriched(divider), divider)
     }
 }

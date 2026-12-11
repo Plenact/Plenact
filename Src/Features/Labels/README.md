@@ -10,7 +10,7 @@ This is an implemented local feature. Labels are not synchronized between users 
 4. Tap **Create and add label** to add the new label to the current card.
 5. Tap **Save** to save the card assignments and any new library entries. **Cancel** discards changes made in the sheet.
 
-Selected labels appear as colored chips in the card Details view and on board cards. Board cards show up to three chips followed by a count when more labels are assigned.
+Selected labels appear as wrapping, readable chips beneath Card and Note headings, including when a Note’s information panel is closed. Tap a heading chip to open the existing label picker; locked items display their labels without allowing edits. Unlabeled items omit the row. Labels also remain in Details and on board cards. Board cards show up to three chips followed by a count when more labels are assigned.
 
 ## Design Model
 
@@ -37,3 +37,5 @@ Treat label IDs as persisted references. Removing or changing a label definition
 ## Product and Privacy Boundary
 
 Labels organize local board content. They do not imply account membership, access control, secure classification, team sharing, or cloud synchronization. Avoid using labels as a substitute for an explicit private/shared ownership model if collaboration is added later.
+
+Built-in demo Lists, Boards, mixed templates, routines and full-month examples receive a relevant starter label when an item has no authored assignment. Existing assignments are retained, dividers are skipped, and this factory-only preparation does not rewrite saved user content or custom templates

@@ -985,3 +985,24 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(lists[0].cards, [note, card, divider])
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testHeaderLabelsWrapForNarrowWidthsAndLargeText() throws
+    {
+        let labels = LabelLibrary.starter.includingDayAreas.labels.prefix(8).map { $0 }
+        let single = UIHostingController(rootView: CardHeaderLabels(labels: [labels[0]], canEdit: true, onEdit: {}))
+        let wrapped = UIHostingController(rootView: CardHeaderLabels(labels: labels, canEdit: true, onEdit: {}))
+        let large = UIHostingController(rootView: CardHeaderLabels(labels: labels, canEdit: false, onEdit: {})
+            .environment(\.dynamicTypeSize, .accessibility3))
+        let limit = CGSize(width: 220, height: 3000)
+        let one = single.sizeThatFits(in: limit)
+        let many = wrapped.sizeThatFits(in: limit)
+        let accessible = large.sizeThatFits(in: limit)
+        XCTAssertLessThanOrEqual(many.width, limit.width)
+        XCTAssertGreaterThan(many.height, one.height)
+        XCTAssertGreaterThan(accessible.height, many.height)
+    }
+}

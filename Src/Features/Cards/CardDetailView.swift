@@ -817,6 +817,15 @@ struct CardDetailView: View
     }
 
 
+    var headerLabels: some View
+    {
+        CardHeaderLabels(labels: selectedLabels, canEdit: !isEditingLocked)
+        {
+            dismissEditing()
+            activeSheet = .labels
+        }
+    }
+
     var reactionStrip: some View        /* Reaction strip */
     {
         ItemReactionStrip(
@@ -1034,6 +1043,10 @@ struct CardDetailView: View
                     NoteCreationDateLabel(createdAt: createdAt)
                     .accessibilityIdentifier("note.creationDate")
                     .onTapGesture { hideNoteDetailsForWriting(.subtitle) }
+                }
+                if !selectedLabels.isEmpty
+                {
+                    NoteEditorComponent { AnyView(headerLabels) }
                 }
             }
             .padding(.horizontal, appearance?.background == nil ? 0 : 20)
@@ -1628,6 +1641,10 @@ struct CardDetailView: View
                     if presentation == .card
                     {
                         editableCardHeading
+                        if !selectedLabels.isEmpty
+                        {
+                            headerLabels.padding(.horizontal, 16)
+                        }
                     }
 
 

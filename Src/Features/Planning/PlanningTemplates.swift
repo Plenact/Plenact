@@ -384,7 +384,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         template.id = jmrID
 
         template.collection.lists = addingMorningDividers(to: template.collection.lists)
-        template.collection = BuiltInCardSubtitles.collection(template.collection)
+        template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
         return template.demonstratingFocus()
     }()
     /// Insert an unnamed divider after the morning planning Card in each bundled routine day
@@ -554,7 +554,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
 
             template.id = id
 
-            template.collection = BuiltInCardSubtitles.collection(template.collection)
+            template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
             return template.demonstratingFocus()
         }
     }()
@@ -596,7 +596,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
                 .map
                 {
                     var template = $0
-                    template.collection = BuiltInCardSubtitles.collection(template.collection)
+                    template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
                     return template
                 },
             defaultWeekID: nil, bundledRoutineRevision: 9)

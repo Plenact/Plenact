@@ -355,7 +355,7 @@ enum SampleData
         }
 
 
-        return BuiltInCardSubtitles.lists(initializedLists)
+        return BuiltInCardLabels.lists(BuiltInCardSubtitles.lists(initializedLists))
     }()
 }
 
@@ -792,5 +792,56 @@ enum BuiltInCardSubtitles
             }
         }
         return card
+    }
+}
+
+
+/// Supply useful labels only while constructing built-in demonstration content
+/// Existing assignments and divider rows remain untouched
+enum BuiltInCardLabels
+{
+    static func enriched(_ source: KanbanCard) -> KanbanCard
+    {
+        guard !source.isSectionDivider, source.labelIDs.isEmpty else { return source }
+        var result = source
+        let groups: [(String, [String])] = [
+            ("day-spirit", ["church", "prayer", "worship"]),
+            ("finance-budget", ["budget", "bill", "bank", "finance"]),
+            ("day-health", ["wake", "sleep", "gym", "walk", "stretch", "health", "rest", "recharge", "fitness"]),
+            ("leisure-travel", ["travel", "trip", "vacation", "explore", "pack"]),
+            ("day-home", ["home", "meal*", "grocer*", "laundry", "tidy", "garden*", "errand*", "shopping", "clean*"]),
+            ("casual-social", ["friend", "family", "connect", "coffee", "pow-wow", "conversation"]),
+            ("leisure-hobby", ["creativ*", "hobby", "sketch*", "read*", "idea*"]),
+            ("day-work", ["work", "meeting", "project", "client", "study", "deadline", "task", "priorit*"])
+        ]
+        func match(_ text: String) -> String?
+        {
+            let words = text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted)
+            return groups.first { group in group.1.contains { keyword in
+                words.contains { word in
+                    keyword.hasSuffix("*") ? word.hasPrefix(String(keyword.dropLast())) : word == keyword
+                }
+            } }?.0
+        }
+        result.labelIDs = [match(source.word) ?? match(source.listTitle) ?? "day-personal"]
+        return result
+    }
+
+    static func lists(_ source: [KanbanList]) -> [KanbanList]
+    {
+        source.map
+        {
+            var list = $0
+            list.cards = list.cards.map(enriched)
+            list.archivedCards = list.archivedCards.map(enriched)
+            return list
+        }
+    }
+
+    static func collection(_ source: PersonalCollection) -> PersonalCollection
+    {
+        var result = source
+        result.lists = lists(result.lists)
+        return result
     }
 }

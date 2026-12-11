@@ -294,7 +294,7 @@ enum PersonalListExample: String, CaseIterable, Identifiable
         }
 
 
-        return BuiltInCardSubtitles.collection(collection)
+        return BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(collection))
     }
 }
 
@@ -703,7 +703,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         retained.isArchived = true;
 
         board.lists.append(retained)
-        return BuiltInCardSubtitles.collection(board)
+        return BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(board))
     }
 }
 
@@ -871,7 +871,7 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
             return card
         }
 
-        return BuiltInCardSubtitles.collection(collection)
+        return BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(collection))
     }
 }
 
@@ -904,6 +904,6 @@ extension PersonalCollection
         draft.collectionDescription = "A week of plans, everyday actions, and room for reflection"
         draft.lists = SampleData.lists
 
-        return BuiltInCardSubtitles.collection(draft)
+        return BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(draft))
     }
 }

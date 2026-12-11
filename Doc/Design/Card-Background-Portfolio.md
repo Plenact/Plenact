@@ -54,3 +54,10 @@ These assets use `PaperBackground01` through `PaperBackground19`, and the same l
 The 11 supplied images in `Media/Wallpaper/Rendered` are bundled unchanged as `RenderedBackground01` through `RenderedBackground11`. [Collection usage and mapping](../../Media/Wallpaper/Rendered/README.md) lists each picker name and source file
 
 The shared background editor exposes these choices for existing Cards and Notes and for Studio's New Card/New Note defaults. The default readability wash is 0.55 and remains adjustable. Selecting a background uses the existing owned-artwork storage and portable photo representation. No default or saved item changes automatically
+
+
+## Selection feedback
+
+All three bundled artwork collections mark the current draft image with a checkmark, accent border and selected accessibility trait. Identity follows the photo filename while the material is Photo, so adjusting readability or framing keeps the selected image marked. Choosing a different material clears the image selection indicator
+
+Selection feedback is derived from the editor draft rather than stored separately. Cancel leaves the owner appearance unchanged; reopening marks the retained image. Done updates the parent appearance draft, whose existing Save/Cancel controls still decide whether the Card or Note keeps the change

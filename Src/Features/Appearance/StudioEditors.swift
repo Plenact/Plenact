@@ -262,6 +262,8 @@ struct StudioSurfaceEditor: View
             ForEach(titles.indices, id: \.self)
             {
                 index in
+                let isSelected = draft.material == .photo
+                    && draft.photoFileName == assetName(index) + ".jpg"
                 Button
                 {
                     do
@@ -281,6 +283,23 @@ struct StudioSurfaceEditor: View
                         Image(assetName(index))
                             .resizable().scaledToFill().frame(height: 90).clipped()
                             .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay
+                            {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 3)
+                            }
+                            .overlay(alignment: .topTrailing)
+                            {
+                                if isSelected
+                                {
+                                    Image(systemName: "checkmark")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                        .padding(5)
+                                        .background(Color.accentColor, in: Circle())
+                                        .padding(5)
+                                }
+                            }
                         Text(titles[index])
                             .font(.caption).lineLimit(2)
                     }
@@ -289,6 +308,9 @@ struct StudioSurfaceEditor: View
                 .accessibilityLabel("Use " + titles[index] +
                     " background"
                 )
+                .accessibilityValue(isSelected ? "Selected" : "")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier("studio.background." + assetName(index))
             }
         }
     }

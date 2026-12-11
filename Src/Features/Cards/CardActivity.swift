@@ -180,12 +180,16 @@ struct ActivitySwipeRow<Content: View>: View
 
             .buttonStyle(.plain)
             .accessibilityLabel(deletionAccessibilityLabel)
+            .frame(width: -horizontalOffset, alignment: .trailing)
+            .clipped()
+            .allowsHitTesting(horizontalOffset < 0)
+            .accessibilityHidden(horizontalOffset == 0)
 
             content()
             .padding(.vertical, 7)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background)
+            .contentShape(Rectangle())
             .offset(x: horizontalOffset)
             .simultaneousGesture(
 

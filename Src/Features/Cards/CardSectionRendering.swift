@@ -472,13 +472,6 @@ extension CardDetailView
                 }
             }
             .padding(16)
-            .background
-            {
-                if !showsArtworkBehindSections
-                {
-                    Rectangle().fill(.background)
-                }
-            }
             .overlay(alignment: .bottom)
             {
                 Divider()

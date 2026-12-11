@@ -181,6 +181,8 @@ struct AppRootView: View
                     .environment(\.planningCalendarAccess, planningCalendarAccess)
                     .allowsHitTesting(!launchOverlayVisible)
                     .accessibilityHidden(launchOverlayVisible)
+                    .transition(.opacity)
+                    .zIndex(0.5)
             }
             else if hasLoadedBoard
             {
@@ -189,6 +191,7 @@ struct AppRootView: View
                     navigationContent
                 }
                 .id(workspaceGeneration)
+                .transition(.opacity)
                 .allowsHitTesting(!launchOverlayVisible)
                 .accessibilityHidden(launchOverlayVisible)
             }
@@ -1564,8 +1567,11 @@ private extension AppRootView
         do
         {
             try FirstRunSetup.finish(progress)
-            firstRunProgress = nil
-            selectedDestination = .today
+            withAnimation(.easeInOut(duration: reduceLaunchMotion ? 0.2 : 0.65))
+            {
+                selectedDestination = .today
+                firstRunProgress = nil
+            }
             return true
         }
         catch { return false }

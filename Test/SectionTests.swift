@@ -1867,7 +1867,8 @@ extension PlenactBoardDocumentTests
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
         let model = TodaySpacesProbeModel()
-        let host = UIHostingController(rootView: TodaySpacesProbe(model: model, defaults: defaults))
+        let host = UIHostingController(rootView: TodaySpacesProbe(model: model, defaults: defaults)
+            .environment(\.colorScheme, .light).environment(\.dynamicTypeSize, .large))
         window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)
         window.rootViewController = host
         window.makeKeyAndVisible()
@@ -1877,8 +1878,15 @@ extension PlenactBoardDocumentTests
             window.rootViewController = nil
             previous?.makeKeyAndVisible()
         }
-        for page in [TodaySpace.today, .pre, .post, .pre, .today]
+        let cases: [(TodaySpace, ColorScheme, DynamicTypeSize)] = [
+            (.today, .light, .large), (.pre, .light, .large), (.post, .light, .large),
+            (.pre, .light, .large), (.today, .light, .large),
+            (.pre, .dark, .accessibility2), (.post, .dark, .accessibility2)
+        ]
+        for (page, scheme, textSize) in cases
         {
+            host.rootView = TodaySpacesProbe(model: model, defaults: defaults)
+                .environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, textSize)
             model.selection = page
             try await Task.sleep(for: .milliseconds(450))
             XCTAssertEqual(defaults.data(forKey: DailyPlanStore.key), before)
@@ -1886,7 +1894,7 @@ extension PlenactBoardDocumentTests
             let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image
             { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) }
             let attachment = XCTAttachment(image: image)
-            attachment.name = "Today space \(page.rawValue)"
+            attachment.name = "Today space \(page.rawValue) \(scheme) \(textSize)"
             attachment.lifetime = .keepAlways
             add(attachment)
         }

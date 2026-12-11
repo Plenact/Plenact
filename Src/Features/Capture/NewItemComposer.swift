@@ -885,8 +885,7 @@ struct QuickNoteComposer: View
     /// @return     (Color) adaptive background for the planning form
     private var cardCanvas: Color
     {
-        composerColorScheme == .dark
-            ? Color(.systemGroupedBackground) : Color(red: 0.98, green: 0.96, blue: 0.93)
+        PlanningFormPalette.canvas(for: composerColorScheme)
     }
 
     /// @fcn        QuickNoteComposer.cardAccent
@@ -894,9 +893,7 @@ struct QuickNoteComposer: View
     /// @return     (Color) adaptive teal used by the Card creation interface
     private var cardAccent: Color
     {
-        composerColorScheme == .dark
-            ? Color(red: 0.48, green: 0.83, blue: 0.80)
-            : Color(red: 0.13, green: 0.40, blue: 0.39)
+        PlanningFormPalette.accent(for: composerColorScheme)
     }
 
     /// @fcn        QuickNoteComposer.cardWelcome

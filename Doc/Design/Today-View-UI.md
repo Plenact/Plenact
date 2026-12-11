@@ -299,3 +299,10 @@ The observer is removed when the workspace is dismantled; it does not replace na
 New Note title input uses the first nonblank line as the title and keeps subsequent lines as one Note body, including blank paragraphs and supported rich-text formatting. This applies to inline List capture, Week/Day and Board creation, personal Lists, and the lower toolbar's New Note editor. Cards and checklist-item input retain their separate-item batch behavior
 
 During a new Note editing session, multiline title entry moves into the body automatically and focuses writing there. Multiline body input also supplies the title when it is still empty. Existing body text is kept after the moved text, separated by a blank paragraph. Reopening an existing Note does not reinterpret its title or body
+
+
+## Pre and Post visual continuity
+
+Preparation and reflection share New Card's adaptive warm cream canvas and muted teal controls through `PlanningFormPalette`. Compact serif introductions, sunrise/moon symbol tiles, softly backed form sections and matching navigation chrome make the side spaces feel related to the Center Today view. Dark appearance uses system dark surfaces with a lighter teal accent
+
+Center Today and its lower perspective space retain their existing presentation. Side pages still slide over the stationary Center, keep independent scrolling and share the same baseline-backed plan draft. Existing Save, discard, priority linking and review entry points are unchanged. The rendering regression includes light appearance and dark appearance with accessibility text sizing, and verifies browsing does not change the saved plan

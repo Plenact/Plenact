@@ -356,6 +356,7 @@ enum DailyPlanStore
 ///
 struct TodayPlanView: View
 {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @State private var date:     Date                                   /* Date used by this operation    */
@@ -647,27 +648,9 @@ struct TodayPlanView: View
         {
             Section
             {
-                VStack(alignment: .leading, spacing: 8)
-                {
-                    Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(.secondary)
-                    if let space
-                    {
-                        Label(space == .pre ? "Before your next step" : "A moment to notice",
-                            systemImage: space == .pre ? "sunrise" : "moon.stars")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(.tint)
-                    }
-                    Text(space == .post
-                         ? "Notice, adjust, and carry forward" : "A clear plan for today")
-                    .font(.title.weight(.bold))
-                    Text(space == .post
-                        ? "Pause at your pace. Notice what happened and choose what comes next"
-                        : "Choose what matters, leave room for real life, and take one useful step")
-                    .foregroundStyle(.secondary)
-                    if let workspaceSelection
-                    {
-                        TodaySpaceNavigation(selection: workspaceSelection)
-                    }
-                } .padding(.vertical, 6)
+                TodayPlanWelcome(date: date, space: space, selection: workspaceSelection)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             }
 
             Section
@@ -729,6 +712,7 @@ struct TodayPlanView: View
                     """
                 )
             }
+            .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
 
             if space != .pre
             {
@@ -763,6 +747,7 @@ struct TodayPlanView: View
                         .font(.headline).frame(minHeight: 44)
                     } .disabled(access == nil)
                 }
+                .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
 
             }
 
@@ -821,6 +806,7 @@ struct TodayPlanView: View
                         """
                     )
                 }
+                .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
 
                 Section("Your intention")
                 {
@@ -829,6 +815,7 @@ struct TodayPlanView: View
                         text: $draft.intention, axis: .vertical)
                     .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
                 }
+                .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
 
                 Section("Make room for")
                 {
@@ -837,6 +824,7 @@ struct TodayPlanView: View
                         text: $draft.constraints, axis: .vertical)
                     .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
                 }
+                .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
 
                 Section("Risks or concerns")
                 {
@@ -845,6 +833,7 @@ struct TodayPlanView: View
                         text: $draft.concerns, axis: .vertical)
                     .textInputAutocapitalization(.sentences).lineLimit(2 ... 6)
                 }
+                .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
 
             }
 
@@ -868,7 +857,11 @@ struct TodayPlanView: View
                     { confirmsDiscard = true }
                 }
             }
-        }
+            .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
+            }
+        .scrollContentBackground(.hidden)
+        .background(PlanningFormPalette.canvas(for: colorScheme))
+        .tint(PlanningFormPalette.accent(for: colorScheme))
     }
 
 
@@ -894,7 +887,10 @@ struct TodayPlanView: View
                     planForm(space: space).disabled(!loaded)
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background { PlanningFormPalette.canvas(for: colorScheme).ignoresSafeArea() }
+            .tint(PlanningFormPalette.accent(for: colorScheme))
+            .toolbarBackground(PlanningFormPalette.canvas(for: colorScheme), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationTitle(space == .pre ? "Pre" : space == .post ? "Post" : "Today's Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
@@ -921,6 +917,7 @@ struct TodayPlanView: View
                 }
             }
         }
+        .tint(PlanningFormPalette.accent(for: colorScheme))
     }
 
     var body: some View
@@ -1552,5 +1549,54 @@ struct NewDailyPriorityView: View
         {
             Text(error ?? "")
         }
+    }
+}
+
+
+/// A compact, welcoming introduction using the same visual language as New Card
+private struct TodayPlanWelcome: View
+{
+    let date: Date
+    let space: TodaySpace?
+    let selection: Binding<TodaySpace>?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View
+    {
+        VStack(alignment: .leading, spacing: 16)
+        {
+            Text(date.formatted(date: .complete, time: .omitted))
+                .font(.caption).foregroundStyle(.secondary)
+            HStack(alignment: .top, spacing: 14)
+            {
+                Image(systemName: space == .post ? "moon.stars.fill" : "sun.horizon.fill")
+                    .font(.title2)
+                    .foregroundStyle(PlanningFormPalette.accent(for: colorScheme))
+                    .frame(width: 48, height: 48)
+                    .background(PlanningFormPalette.accent(for: colorScheme).opacity(0.10),
+                        in: RoundedRectangle(cornerRadius: 16))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 8)
+                {
+                    Text(space == .post ? "A moment to notice" : "Before your next step")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(PlanningFormPalette.accent(for: colorScheme))
+                    Text(space == .post ? "A little room to reflect" : "A clear plan for today")
+                        .font(.system(.title2, design: .serif).weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(space == .post
+                        ? "Pause at your pace. Notice what happened and choose what comes next"
+                        : "Choose what matters, leave room for real life, and take one useful step")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let selection
+            {
+                TodaySpaceNavigation(selection: selection)
+            }
+        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

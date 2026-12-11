@@ -14,6 +14,27 @@ import SwiftUI
 import UIKit
 
 
+/// Shared warm planning colors for New Card and the preparation/reflection spaces
+enum PlanningFormPalette
+{
+    static func canvas(for scheme: ColorScheme) -> Color
+    {
+        scheme == .dark ? Color(.systemGroupedBackground) : Color(red: 0.98, green: 0.96, blue: 0.93)
+    }
+
+    static func accent(for scheme: ColorScheme) -> Color
+    {
+        scheme == .dark ? Color(red: 0.48, green: 0.83, blue: 0.80)
+            : Color(red: 0.13, green: 0.40, blue: 0.39)
+    }
+
+    static func panel(for scheme: ColorScheme) -> Color
+    {
+        scheme == .dark ? Color(.secondarySystemGroupedBackground) : Color.white.opacity(0.78)
+    }
+}
+
+
 ///
 /// Maps stored List tints to SwiftUI colors
 ///

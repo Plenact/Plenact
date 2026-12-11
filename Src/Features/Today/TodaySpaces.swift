@@ -57,6 +57,8 @@ enum TodaySpace: Int, CaseIterable, Identifiable
 ///     Make preparation and reflection discoverable without requiring a hidden swipe gesture
 struct TodaySpaceNavigation: View
 {
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.colorScheme) private var colorScheme
     @Binding var selection: TodaySpace
 
     var body: some View
@@ -67,15 +69,31 @@ struct TodaySpaceNavigation: View
             { space in
                 Button { selection = space } label:
                 {
-                    Label(space == .pre ? "Pre" : space == .post ? "Post" : "Today",
-                          systemImage: space.symbol)
+                    Group
+                    {
+                        if textSize.isAccessibilitySize
+                        {
+                            VStack(spacing: 4)
+                            {
+                                Image(systemName: space.symbol)
+                                Text(space == .pre ? "Pre" : space == .post ? "Post" : "Today")
+                                    .lineLimit(1).minimumScaleFactor(0.8)
+                            }
+                            .padding(.vertical, 6)
+                        }
+                        else
+                        {
+                            Label(space == .pre ? "Pre" : space == .post ? "Post" : "Today",
+                                  systemImage: space.symbol)
+                        }
+                    }
                     .font(.caption.weight(selection == space ? .semibold : .regular))
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(selection == space ? Color.accentColor.opacity(0.12) : .clear,
+                    .background(selection == space ? PlanningFormPalette.accent(for: colorScheme).opacity(0.12) : .clear,
                                 in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(selection == space ? Color.primary : Color.secondary)
+                .foregroundStyle(selection == space ? PlanningFormPalette.accent(for: colorScheme) : Color.secondary)
                 .accessibilityLabel(space.title)
                 .accessibilityAddTraits(selection == space ? .isSelected : [])
                 .accessibilityIdentifier("today.space.\(space.rawValue)")

@@ -1066,6 +1066,8 @@ struct AudioAttachmentPlayer: View
 struct CardAttachmentPreview: View
 {
     let attachment: KanbanAttachment    /* The media attachment to preview */
+    var onRemoveCover: (() -> Void)? = nil
+    var onUpdateCover: (() -> Void)? = nil
 
     var onSaveDrawing:                   ((KanbanAttachment) -> Bool)? =        /* Save drawing callback     */
         nil
@@ -1139,7 +1141,22 @@ struct CardAttachmentPreview: View
 
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Attachment")
+            .navigationTitle(onUpdateCover == nil ? "Attachment" : "Cover image")
+            .safeAreaInset(edge: .bottom)
+            {
+                if let onUpdateCover, let onRemoveCover
+                {
+                    HStack
+                    {
+                        Button("Remove Cover", systemImage: "photo.badge.minus", action: onRemoveCover)
+                        Spacer()
+                        Button("Update Cover", systemImage: "photo", action: onUpdateCover)
+                    }
+                    .buttonStyle(.bordered)
+                    .padding()
+                    .background(.bar)
+                }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {

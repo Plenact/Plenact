@@ -2438,6 +2438,13 @@ struct CardDetailView: View
                 case .attachmentPreview(let attachment):        /* Media selected for preview */
                     CardAttachmentPreview(
                         attachment: attachment,
+                        onRemoveCover: !isEditingLocked && attachment.id == coverAttachmentID ? {
+                            setCover(nil)
+                            if coverAttachmentID == nil { activeSheet = nil }
+                        } : nil,
+                        onUpdateCover: !isEditingLocked && attachment.id == coverAttachmentID ? {
+                            activeSheet = .cover
+                        } : nil,
                         onSaveDrawing:
                         {
                             replacement in

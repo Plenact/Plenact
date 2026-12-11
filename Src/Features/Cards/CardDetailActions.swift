@@ -493,6 +493,14 @@ extension CardDetailView
         .buttonStyle(.plain)
         .accessibilityLabel("Open selected cover")
         .accessibilityValue(cover.caption ?? "No caption")
+        .contextMenu
+        {
+            if !isEditingLocked
+            {
+                Button("Update Cover", systemImage: "photo") { activeSheet = .cover }
+                Button("Remove Cover", systemImage: "photo.badge.minus") { setCover(nil) }
+            }
+        }
     }
 
 

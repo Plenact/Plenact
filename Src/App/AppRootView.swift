@@ -1219,35 +1219,38 @@ struct AppRootView: View
 
     var libraryTab: some View           /* Library tab                                        */
     {                                   /* Personal collection directory and creation actions */
-        BoardListsView(
-            retainedWeekLists: lists + (calendarDocument?.weeks.flatMap
+        AppNavigationSurface
+        {
+            BoardListsView(
+                retainedWeekLists: lists + (calendarDocument?.weeks.flatMap
+                    {
+                        $0.collection.lists
+                    }
+                    ?? []),
+                collections: $collections,
+                newListRequest: newLibraryListRequest,
+                templateLibraryRequest: templateLibraryRequest,
+                toolbarCollectionRequest: $toolbarCollectionRequest,
+                registerListNewNote: registerPersonalListNewNote,
+                onOpenSaved: openSavedDestination,
+                onLoadExampleWeek: loadExampleWeek,
+                onUndoExampleWeek: undoExampleWeek,
+                onLoadExampleMonth:
                 {
-                    $0.collection.lists
+                    confirmsExampleMonth = true
+                },
+                onRestoreUserData:
+                {
+                    confirmsRestoreUserData = true
+                },
+                hasUserDataBackup: (try? FullMonthExampleStore.live().hasUserData) ?? false,
+                savedPersonalCardTarget: savedPersonalCardTarget,
+                onClearSavedPersonalCardTarget:
+                {
+                    savedPersonalCardTarget = nil
                 }
-                ?? []),
-            collections: $collections,
-            newListRequest: newLibraryListRequest,
-            templateLibraryRequest: templateLibraryRequest,
-            toolbarCollectionRequest: $toolbarCollectionRequest,
-            registerListNewNote: registerPersonalListNewNote,
-            onOpenSaved: openSavedDestination,
-            onLoadExampleWeek: loadExampleWeek,
-            onUndoExampleWeek: undoExampleWeek,
-            onLoadExampleMonth:
-            {
-                confirmsExampleMonth = true
-            },
-            onRestoreUserData:
-            {
-                confirmsRestoreUserData = true
-            },
-            hasUserDataBackup: (try? FullMonthExampleStore.live().hasUserData) ?? false,
-            savedPersonalCardTarget: savedPersonalCardTarget,
-            onClearSavedPersonalCardTarget:
-            {
-                savedPersonalCardTarget = nil
-            }
-        )
+            )
+        }
         .environment(\.appReturnResetRequest, libraryReturnResetRequest)
         .tabItem
         {

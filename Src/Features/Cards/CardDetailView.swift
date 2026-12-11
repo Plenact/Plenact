@@ -994,7 +994,7 @@ struct CardDetailView: View
     {                                                   /* Inline Note title and body editor */
         VStack(alignment: .leading, spacing: 18)
         {
-            NoteEditorComponent { noteEditorHeader }
+            CardDetailComponent { noteEditorHeader }
 
             if reactions?.isEmpty == false
             {
@@ -1002,7 +1002,7 @@ struct CardDetailView: View
             }
 
 
-            NoteEditorComponent { noteEditorBody }
+            CardDetailComponent { noteEditorBody }
 
 
             if let cover = workingCardSnapshot.coverAttachment
@@ -1033,8 +1033,8 @@ struct CardDetailView: View
             {
                 HStack(alignment: .top, spacing: 8)
                 {
-                    NoteEditorComponent { noteTitleAndLocation }
-                    NoteEditorComponent { noteHeaderActions }
+                    CardDetailComponent { noteTitleAndLocation }
+                    CardDetailComponent { noteHeaderActions }
                 }
 
 
@@ -1046,7 +1046,7 @@ struct CardDetailView: View
                 }
                 if !selectedLabels.isEmpty
                 {
-                    NoteEditorComponent { AnyView(headerLabels) }
+                    CardDetailComponent { AnyView(headerLabels) }
                 }
             }
             .padding(.horizontal, appearance?.background == nil ? 0 : 20)
@@ -1071,7 +1071,7 @@ struct CardDetailView: View
                 .tint(Color.primary.opacity(0.8))
                 .accessibilityIdentifier("note.locationPicker")
 
-                NoteEditorComponent { noteTitleInput }
+                CardDetailComponent { noteTitleInput }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         )
@@ -1203,9 +1203,40 @@ struct CardDetailView: View
     }
 
 
-    private var recordActionsMenu: some View    /* Actions for the current record */
+    private var recordActionsMenu: some View
     {
-        Menu
+        CardDetailComponent
+        {
+            AnyView(
+                Menu
+                {
+                    CardDetailComponent { recordHistoryActions }
+                    if !isEditingLocked
+                    {
+                        CardDetailComponent { recordEditableActions }
+                        CardDetailComponent { recordContentActions }
+                        CardDetailComponent { recordLifecycleActions }
+                    }
+                }
+                label:
+                {
+                    Image(systemName: "ellipsis")
+                    .font(.title2)
+                    .foregroundStyle(presentation == .note ? Color.primary.opacity(0.8) : Color.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                }
+
+                .tint(presentation == .note ? Color.primary.opacity(0.8) : Color.accentColor)
+                .accessibilityLabel("\(displayFormat.title) actions")
+            )
+        }
+    }
+
+    /// Bound action construction without changing menu order or checked callbacks
+    private var recordHistoryActions: AnyView
+    {
+        AnyView(Group
         {
             Button("Info & History", systemImage: "clock.arrow.circlepath")
             {
@@ -1239,188 +1270,197 @@ struct CardDetailView: View
                 .accessibilityIdentifier("card.editingLockAction")
             }
 
-            if !isEditingLocked
-            {
-                if displayFormat != .divider
-                {
-                    Button("Add reaction", systemImage: "face.smiling")
-                    {
-                        dismissEditing();
-
-                        activeSheet = .reactions
-                    }
-
-                    if relocatedCard != nil || libraryImportance != nil
-                    {
-                        Button(
-                            currentImportanceLevel > 0
-                            ? "Increase importance" : "Mark important", systemImage: "star.fill"
-                        )
-                        {
-                            adjustCurrentImportance(by: 1)
-                        }
-                        .disabled(currentImportanceLevel >= 5)
-                        if currentImportanceLevel > 0
-                        {
-                            Button("Decrease importance", systemImage: "star")
-                            {
-                                adjustCurrentImportance(by: -1)
-                            }
-                        }
-                    }
-
-                    Toggle(
-                        "Show reactions in previews",
-                        isOn: Binding(
-                            get:
-                            {
-                                showsReactionsInPreviews != false
-                            },
-                            set:
-                            {
-                                visible in
-
-                                let previous =                  /* Previous value for comparison */
-                                    showsReactionsInPreviews
-
-                                showsReactionsInPreviews = visible
-
-                                if !syncCardState()
-                                {
-                                    showsReactionsInPreviews = previous
-                                }
-                            }))
-                    Toggle(
-                        "Show due date in lists",
-                        isOn: Binding(
-                            get:
-                            {
-                                showsDueDateInList
-                            },
-                            set:
-                            {
-                                visible in
-
-                                let previous =          /* Previous value for comparison */
-                                    showsDueDateInList
-
-                                showsDueDateInList = visible
-
-                                if !syncCardState()
-                                {
-                                    showsDueDateInList = previous
-                                }
-                            }))
-                }
-
-                if displayFormat == .card, appearance?.hidesSubtitle(subtitleText) == true
-                {
-                    Button("Add subtitle", systemImage: "text.badge.plus")
-                    {
-                        editingHeaderField = .subtitle
-                    }
-                }
-
-                Button("Today’s Focus title", systemImage: "textformat")
-                {
-                    dismissEditing()
-                    focusTitleDraft = lastSavedHistoryCard.todayFocusTitle ?? ""
-                    showsFocusTitleEditor = true
-                }
-                .disabled(onTitleToggle == nil && onUpdateMovedNote == nil && relocatedCard == nil)
-
-                Button("Appearance", systemImage: "paintpalette")
-                {
-                    dismissEditing()
-
-                    activeSheet = .appearance
-                }
-                .disabled(onTitleToggle == nil)
-
-                if displayFormat != .divider
-                {
-                    Button
-                    {
-                        richTextFocusedField = .description
-                    }
-                    label:
-                    {
-                        Label("Edit description", systemImage: "text.alignleft")
-                    }
-
-                    if cardMovementAccess.move != nil
-                    {
-                        CardDestinationMenu(
-                            card: workingCardSnapshot,
-                            onMoved:
-                            {
-                                hasMovedCard = true;
-
-                                closeDetail()
-                            }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
-                            sourceListID: relocatedCard?.listID)
-                    }
-                    else
-                    {
-                        moveCardMenu
-                        {
-                            Label(
-                                "Move \(displayFormat.title.lowercased())",
-                                systemImage: "arrowshape.turn.up.right")
-                        }
-                    }
-
-                    Button
-                    {
-                        showsNoteDetails = true
-                        activityFilter = .all
-                    }
-                    label:
-                    {
-                        Label("Show all activity", systemImage: "clock.arrow.circlepath")
-                    }
-                }
-
-
-                if onArchive != nil, displayFormat != .divider
-                {                                               /* Available archive callback for an actionable record */
-                    Button
-                    {
-                        if archiveCurrentRecord() { closeDetail() }
-                    }
-                    label:
-                    {
-                        Label("Archive \(displayFormat.title)", systemImage: "archivebox")
-                    }
-                }
-
-
-                if onDelete != nil
-                {
-                    Button(role: .destructive)
-                    {
-                        showingDeleteConfirmation = true
-                    }
-                    label:
-                    {
-                        Label("Delete \(displayFormat.title)", systemImage: "trash")
-                    }
-                }
-            }
-        }
-        label:
-        {
-            Image(systemName: "ellipsis")
-            .font(.title2)
-            .foregroundStyle(presentation == .note ? Color.primary.opacity(0.8) : Color.secondary)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
-
-        .tint(presentation == .note ? Color.primary.opacity(0.8) : Color.accentColor)
-        .accessibilityLabel("\(displayFormat.title) actions")
+        })
     }
 
+    /// Bound action construction without changing menu order or checked callbacks
+    private var recordEditableActions: AnyView
+    {
+        AnyView(Group
+        {
+            if displayFormat != .divider
+            {
+                Button("Add reaction", systemImage: "face.smiling")
+                {
+                    dismissEditing();
+
+                    activeSheet = .reactions
+                }
+
+                if relocatedCard != nil || libraryImportance != nil
+                {
+                    Button(
+                        currentImportanceLevel > 0
+                        ? "Increase importance" : "Mark important", systemImage: "star.fill"
+                    )
+                    {
+                        adjustCurrentImportance(by: 1)
+                    }
+                    .disabled(currentImportanceLevel >= 5)
+                    if currentImportanceLevel > 0
+                    {
+                        Button("Decrease importance", systemImage: "star")
+                        {
+                            adjustCurrentImportance(by: -1)
+                        }
+                    }
+                }
+
+                Toggle(
+                    "Show reactions in previews",
+                    isOn: Binding(
+                        get:
+                        {
+                            showsReactionsInPreviews != false
+                        },
+                        set:
+                        {
+                            visible in
+
+                            let previous =                  /* Previous value for comparison */
+                                showsReactionsInPreviews
+
+                            showsReactionsInPreviews = visible
+
+                            if !syncCardState()
+                            {
+                                showsReactionsInPreviews = previous
+                            }
+                        }))
+                Toggle(
+                    "Show due date in lists",
+                    isOn: Binding(
+                        get:
+                        {
+                            showsDueDateInList
+                        },
+                        set:
+                        {
+                            visible in
+
+                            let previous =          /* Previous value for comparison */
+                                showsDueDateInList
+
+                            showsDueDateInList = visible
+
+                            if !syncCardState()
+                            {
+                                showsDueDateInList = previous
+                            }
+                        }))
+            }
+
+            if displayFormat == .card, appearance?.hidesSubtitle(subtitleText) == true
+            {
+                Button("Add subtitle", systemImage: "text.badge.plus")
+                {
+                    editingHeaderField = .subtitle
+                }
+            }
+
+            Button("Today’s Focus title", systemImage: "textformat")
+            {
+                dismissEditing()
+                focusTitleDraft = lastSavedHistoryCard.todayFocusTitle ?? ""
+                showsFocusTitleEditor = true
+            }
+            .disabled(onTitleToggle == nil && onUpdateMovedNote == nil && relocatedCard == nil)
+
+            Button("Appearance", systemImage: "paintpalette")
+            {
+                dismissEditing()
+
+                activeSheet = .appearance
+            }
+            .disabled(onTitleToggle == nil)
+
+        })
+    }
+
+    /// Bound action construction without changing menu order or checked callbacks
+    private var recordContentActions: AnyView
+    {
+        AnyView(Group
+        {
+            if displayFormat != .divider
+            {
+                Button
+                {
+                    richTextFocusedField = .description
+                }
+                label:
+                {
+                    Label("Edit description", systemImage: "text.alignleft")
+                }
+
+                if cardMovementAccess.move != nil
+                {
+                    CardDestinationMenu(
+                        card: workingCardSnapshot,
+                        onMoved:
+                        {
+                            hasMovedCard = true;
+
+                            closeDetail()
+                        }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
+                        sourceListID: relocatedCard?.listID)
+                }
+                else
+                {
+                    moveCardMenu
+                    {
+                        Label(
+                            "Move \(displayFormat.title.lowercased())",
+                            systemImage: "arrowshape.turn.up.right")
+                    }
+                }
+
+                Button
+                {
+                    showsNoteDetails = true
+                    activityFilter = .all
+                }
+                label:
+                {
+                    Label("Show all activity", systemImage: "clock.arrow.circlepath")
+                }
+            }
+
+
+        })
+    }
+
+    /// Bound action construction without changing menu order or checked callbacks
+    private var recordLifecycleActions: AnyView
+    {
+        AnyView(Group
+        {
+            if onArchive != nil, displayFormat != .divider
+            {                                               /* Available archive callback for an actionable record */
+                Button
+                {
+                    if archiveCurrentRecord() { closeDetail() }
+                }
+                label:
+                {
+                    Label("Archive \(displayFormat.title)", systemImage: "archivebox")
+                }
+            }
+
+
+            if onDelete != nil
+            {
+                Button(role: .destructive)
+                {
+                    showingDeleteConfirmation = true
+                }
+                label:
+                {
+                    Label("Delete \(displayFormat.title)", systemImage: "trash")
+                }
+            }
+        })
+    }
 
     /// @fcn CardDetailView.archiveCurrentRecord
     /// @brief Save pending writing and archive through the current owner before allowing dismissal
@@ -1628,7 +1668,7 @@ struct CardDetailView: View
                 if presentation == .note
                 {
                     // Keep the Note editor’s generic type out of the Card layout
-                    AnyView(NoteEditorComponent { AnyView(noteEditor) })
+                    AnyView(CardDetailComponent { AnyView(noteEditor) })
                 }
 
 
@@ -2468,10 +2508,10 @@ struct CardDetailView: View
 }
 
 
-/// Render each Note component in its own SwiftUI body evaluation.
-/// A concrete child releases the parent's construction stack before resolving child metadata.
+/// Render each detail component in its own SwiftUI body evaluation
+/// A concrete child releases the parent's construction stack before resolving child metadata
 /// Wrapping an eagerly evaluated getter in AnyView alone does not provide that stack boundary
-private struct NoteEditorComponent: View
+private struct CardDetailComponent: View
 {
     let content: () -> AnyView
 

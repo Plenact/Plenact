@@ -58,3 +58,14 @@ This persisted interval uses absolute wall-clock dates, so changing the clock ca
 ## Today quick-add preview
 
 Today’s empty or whitespace-only quick-add Plus opens a new Card composer without creating a record. A typed title keeps the inline creation and Week reveal. After the newly created Card has scrolled into view, an untouched Week preview returns to Today after 1.5 seconds using the existing fade and Reduce Motion behavior. Touches, scrolling, typing, protected editors, navigation away, or leaving the foreground cancel that return. Full-editor saves retain their existing navigation behavior. The transient preview adds no persistence keys and does not change the daily opening’s 1.25-second delay.
+
+
+## Card and Note opening stack overflow — December 11, 2026
+
+Physical iPhone reports from December 10 and 11 repeatedly stopped in `CardDetailView.recordActionsMenu` during detail-header construction. Rebuilding the current source and running `testCustomCardDetailReopensAfterRepeatedCompletionCycles` on the same iPhone 15 Pro Max reproduced the failure. The resulting report explicitly recorded `Thread stack size exceeded`, with `___chkstk_darwin` and an outlined copy of `CardDetailView` beneath the menu-builder closure
+
+The action menu now defers its construction through a concrete `CardDetailComponent` and builds history/lock, editable appearance, content/navigation and archive/delete actions through separate type-erased child boundaries. Existing actions, ordering, lock conditions and checked-save callbacks are retained. The former Note-only component is shared with this menu, preserving its existing deferred Note-editor boundaries
+
+The existing root-size regression also detected a 9,624-byte navigation value. Giving the Library tab the same deferred `AppNavigationSurface` boundary as the other tabs reduced that value to 2,888 bytes; the root body remained 6,400 bytes. These value sizes remain construction-risk indicators rather than a measurement of total stack use
+
+Four focused tests passed on both the Simulator and physical iPhone: repeated completion/reopening for Cards and Notes, hosted Note writing, new-Note multiline editing and the root navigation-size guard. The same physical-device reopening test failed before the fix and passed afterward. The owner then confirmed Cards and Notes open normally from Lists and Today’s Focus, including the upper-right actions menu. No saved content, schema, signing configuration or optimization setting was changed

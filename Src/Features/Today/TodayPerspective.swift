@@ -87,9 +87,6 @@ struct TodayPerspectiveSection: View
 
             VStack(alignment: .leading, spacing: 10)
             {
-                heading("Close the loop", symbol: "arrow.triangle.2.circlepath")
-                Text("Plans can change. Give unfinished things a next step when you’re ready")
-                .font(.subheadline).foregroundStyle(.secondary)
                 ReviewRhythmPanel(onOpen: onReview, onSettings: onSettings)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

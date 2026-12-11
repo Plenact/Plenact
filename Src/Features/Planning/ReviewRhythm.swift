@@ -504,6 +504,7 @@ struct ReviewRhythmPanel: View
     let onSettings:  ()                  -> Void                                        /* Settings callback             */
     var defaults:    UserDefaults = .standard                                           /* Preference storage domain     */
     var nowOverride: Date?        = nil                                                 /* Now override                  */
+    @State private var showsAllClear = false
     @Environment(\.planningCalendarAccess) private var access                           /* Checked calendar operations   */
     @AppStorage(ReviewRhythmStore.key) private var preferencesData          =           /* Preferences data              */
         Data()
@@ -567,12 +568,37 @@ struct ReviewRhythmPanel: View
 
             let now = nowOverride ?? timeline.date      /* Current reference instant */
 
+            let dueKinds = ReviewRhythmKind.allCases.filter { due($0, at: now) }
+
             VStack(alignment: .leading, spacing: 12)
             {
-                ForEach(ReviewRhythmKind.allCases.filter
+                Button
+                {
+                    if let kind = dueKinds.first
                     {
-                        due($0, at: now)
-                    }, id: \.self)
+                        onOpen(ReviewRhythmRoute(kind: kind, date: now))
+                    }
+                    else
+                    {
+                        showsAllClear = true
+                    }
+                }
+                label:
+                {
+                    VStack(alignment: .leading, spacing: 10)
+                    {
+                        Label("Close the loop", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.headline)
+                        Text("Plans can change. Give unfinished things a next step when you’re ready")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(dueKinds.isEmpty ? "Check your review status" : "Open the next review")
+
+                ForEach(dueKinds, id: \.self)
                 {
                     kind in
                     VStack(alignment: .leading, spacing: 8)
@@ -625,6 +651,14 @@ struct ReviewRhythmPanel: View
                     Spacer()
                 } .font(.subheadline)
             }
+        }
+        .alert("You’re all clear", isPresented: $showsAllClear)
+        {
+            Button("Got it", role: .cancel) { }
+        }
+        message:
+        {
+            Text("No review invitations are waiting right now. You can still start a review from Planning rhythm whenever you’re ready")
         }
     }
 }

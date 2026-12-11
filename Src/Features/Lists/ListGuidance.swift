@@ -83,6 +83,18 @@ struct SessionListGuidance: View
     }
 
 
+    /// Retract the guide and its reserved space together while keeping capture available
+    private func dismissGuidance()
+    {
+        guard isVisible else { return }
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 1.9))
+        {
+            isVisible = false
+            onVisibilityChange(false)
+            hasPreparedLayout = false
+        }
+    }
+
     var body: some View         /* Session List Guidance layout */
     {
         VStack(spacing: 0)
@@ -109,6 +121,17 @@ struct SessionListGuidance: View
                     .padding(.vertical, 4)
                 }
                 .buttonStyle(.plain)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 16)
+                        .onEnded { value in
+                            guard value.translation.height < -40,
+                                  abs(value.translation.height) > abs(value.translation.width) * 1.25
+                            else { return }
+                            dismissGuidance()
+                        }
+                )
+                .accessibilityAction(named: Text("Dismiss information"), dismissGuidance)
+                .accessibilityHint("Read the guide, or swipe up to dismiss this information")
                 .accessibilityIdentifier("list.sessionGuidance")
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self)
@@ -182,14 +205,7 @@ struct SessionListGuidance: View
             }
             else if isVisible
             {
-                // Retract the card and its reserved row together, using the entrance curve.
-                // Capture remains available and follows the shrinking row back toward the header
-                withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 1.9))
-                {
-                    isVisible = false
-                    onVisibilityChange(false)
-                    hasPreparedLayout = false
-                }
+                dismissGuidance()
 
                 return
             }

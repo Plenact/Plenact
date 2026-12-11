@@ -56,34 +56,31 @@ struct TodayPerspectiveSection: View
             }
 
 
-            if completed.isEmpty
-            {
-                GeometryReader
-                { proxy in
-                    TodayPerspectiveLandscape()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .opacity(landscapeRevealed ? 1 : 0)
-                    .offset(y: landscapeRevealed ? 0 : proxy.size.height)
-                }
-                .aspectRatio(2.8, contentMode: .fit)
-                .frame(maxWidth: 460, maxHeight: 150)
-                // Observe the reserved slot, not the moving artwork. Clip it at the panel edge
-                .clipped()
-                .frame(maxWidth: .infinity)
-                .onGeometryChange(for: Bool.self)
-                { proxy in
-                    guard let viewport = proxy.bounds(of: .scrollView(axis: .vertical))
-                    else { return false }
-                    let slot = CGRect(origin: .zero, size: proxy.size)
-                    let visible = viewport.intersection(slot)
-                    return !visible.isNull && visible.width > 0
-                        && visible.height > 0
-                }
-                action: { isVisible in
-                    updateLandscapeVisibility(isVisible)
-                }
-                .onDisappear { updateLandscapeVisibility(false) }
+            GeometryReader
+            { proxy in
+                TodayPerspectiveLandscape(sunriseProgress: landscapeRevealed ? 1 : 0)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .opacity(landscapeRevealed ? 1 : 0)
+                .offset(y: landscapeRevealed ? 0 : proxy.size.height)
             }
+            .aspectRatio(2.8, contentMode: .fit)
+            .frame(maxWidth: 460, maxHeight: 150)
+            // Observe the reserved slot, not the moving artwork. Clip it at the panel edge
+            .clipped()
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: Bool.self)
+            { proxy in
+                guard let viewport = proxy.bounds(of: .scrollView(axis: .vertical))
+                else { return false }
+                let slot = CGRect(origin: .zero, size: proxy.size)
+                let visible = viewport.intersection(slot)
+                return !visible.isNull && visible.width > 0
+                    && visible.height > 0
+            }
+            action: { isVisible in
+                updateLandscapeVisibility(isVisible)
+            }
+            .onDisappear { updateLandscapeVisibility(false) }
 
             VStack(alignment: .leading, spacing: 10)
             {
@@ -218,10 +215,17 @@ struct TodayPerspectiveSection: View
 
 
 /// @section Purpose
-///     Offer a quiet decorative pause when the completed-items panel is absent
-private struct TodayPerspectiveLandscape: View
+///     Offer a quiet decorative pause above the lower Today panels
+private struct TodayPerspectiveLandscape: View, Animatable
 {
     @Environment(\.colorScheme) private var colorScheme
+    var sunriseProgress: Double
+
+    var animatableData: Double
+    {
+        get { sunriseProgress }
+        set { sunriseProgress = newValue }
+    }
 
     /// @fcn TodayPerspectiveLandscape.body
     /// @brief Draw a sunrise and rolling hills without competing with planning controls
@@ -234,17 +238,6 @@ private struct TodayPerspectiveLandscape: View
             let dark = colorScheme == .dark
             let gold = Color(red: 0.83, green: 0.65, blue: 0.35)
             let teal = Color(red: 0.35, green: 0.55, blue: 0.52)
-            let center = CGPoint(x: size.width * 0.61, y: size.height * 0.40)
-            let radius = size.height * 0.20
-            let glow = CGRect(x: center.x - radius * 2.6, y: center.y - radius * 2.6,
-                              width: radius * 5.2, height: radius * 5.2)
-            context.fill(Path(ellipseIn: glow), with: .radialGradient(
-                Gradient(colors: [gold.opacity(dark ? 0.18 : 0.20), .clear]),
-                center: center, startRadius: 0, endRadius: radius * 2.6))
-            context.fill(Path(ellipseIn: CGRect(
-                x: center.x - radius, y: center.y - radius,
-                width: radius * 2, height: radius * 2)),
-                with: .color(gold.opacity(dark ? 0.65 : 0.60)))
 
             var distant = Path()
             distant.move(to: CGPoint(x: 0, y: size.height * 0.82))
@@ -257,6 +250,39 @@ private struct TodayPerspectiveLandscape: View
             distant.addLine(to: CGPoint(x: size.width, y: size.height))
             distant.addLine(to: CGPoint(x: 0, y: size.height))
             distant.closeSubpath()
+            context.drawLayer { skyContext in
+                // Keep the rising sun behind the hillside even though the hills are translucent
+                var sky = Path(CGRect(origin: .zero, size: size))
+                sky.addPath(distant)
+                skyContext.clip(to: sky, style: FillStyle(eoFill: true))
+                let remainingRise = (1 - min(1, max(0, sunriseProgress))) * size.height * 0.65
+                let center = CGPoint(x: size.width * 0.61 - remainingRise,
+                                     y: size.height * 0.40 + remainingRise)
+                let radius = size.height * 0.20
+                let glowRadius = radius * 1.8
+                let glow = CGRect(x: center.x - glowRadius, y: center.y - glowRadius,
+                                  width: glowRadius * 2, height: glowRadius * 2)
+                skyContext.fill(Path(ellipseIn: glow), with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: gold.opacity(dark ? 0.30 : 0.34), location: 0),
+                        .init(color: gold.opacity(dark ? 0.18 : 0.22), location: 0.34),
+                        .init(color: gold.opacity(0.07), location: 0.65),
+                        .init(color: .clear, location: 1)
+                    ]),
+                    center: center, startRadius: 0, endRadius: glowRadius))
+                let sunRadius = radius * 1.12
+                let sunColor = gold.opacity(dark ? 0.825 : 0.80)
+                skyContext.fill(Path(ellipseIn: CGRect(
+                    x: center.x - sunRadius, y: center.y - sunRadius,
+                    width: sunRadius * 2, height: sunRadius * 2)),
+                    with: .radialGradient(Gradient(stops: [
+                        .init(color: sunColor, location: 0),
+                        .init(color: sunColor, location: 0.78),
+                        .init(color: gold.opacity(0.35), location: 0.92),
+                        .init(color: .clear, location: 1)
+                    ]), center: center, startRadius: 0, endRadius: sunRadius))
+
+            }
             context.fill(distant, with: .color(teal.opacity(dark ? 0.28 : 0.19)))
 
             var near = Path()

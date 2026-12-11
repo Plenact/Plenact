@@ -28,6 +28,7 @@ struct AppRootView: View
         TodayWelcomeCue()
     @Environment(\.accessibilityReduceMotion) var reduceLaunchMotion    /* Reduce launch motion  */
 
+    @State var returnToTodayFadeID: UUID?
     @State var isSwitchingWorkspace = false                                                     /* Switching Workspace state                    */
     @State var isRestoringWorkspace = false                                                     /* Restoring Workspace state                    */
     @State var pendingPortableImport: ReviewedPortablePackage?                                  /* Pending portable import                      */
@@ -132,6 +133,12 @@ struct AppRootView: View
     /// @return     (some View) loading surface or configured app navigation
     /// @post       The task assigns the loaded snapshot and marks initial loading complete
     ///
+    /// Keep cold launches on their existing launch reveal instead of adding a second fade
+    func beginTodayReturnFade()
+    {
+        if !launchOverlayVisible { returnToTodayFadeID = UUID() }
+    }
+
     var body: some View         /* Primary app navigation                   */
     {                           /* Primary Today and Board navigation shell */
         ZStack
@@ -194,6 +201,16 @@ struct AppRootView: View
                 .transition(.opacity)
                 .allowsHitTesting(!launchOverlayVisible)
                 .accessibilityHidden(launchOverlayVisible)
+            }
+
+            if let fadeID = returnToTodayFadeID, !launchOverlayVisible
+            {
+                AppReturnTodayFade(reducesMotion: reduceLaunchMotion)
+                {
+                    if returnToTodayFadeID == fadeID { returnToTodayFadeID = nil }
+                }
+                .id(fadeID)
+                .zIndex(0.75)
             }
 
             if launchOverlayVisible, workspaceRecoveryError == nil, !isSwitchingWorkspace
@@ -383,6 +400,7 @@ struct AppRootView: View
                 welcomeCue.leftForeground()
                 if phase == .background, hasLoadedBoard
                 {
+                    returnToTodayFadeID = nil
                     if let defaults = UserDefaults(suiteName: AppDailyOpening.domain)           /* Local navigation store */
                     {
                         AppDailyOpening.recordDeparture(at: .now, defaults: defaults)

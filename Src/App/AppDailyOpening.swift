@@ -110,6 +110,7 @@ extension AppRootView
         }
         dailyOverview.cancel()
         dailyOverviewFade.cancel()
+        beginTodayReturnFade()
         selectedDestination = .today
         return true
     }

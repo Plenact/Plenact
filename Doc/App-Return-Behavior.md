@@ -69,3 +69,8 @@ The action menu now defers its construction through a concrete `CardDetailCompon
 The existing root-size regression also detected a 9,624-byte navigation value. Giving the Library tab the same deferred `AppNavigationSurface` boundary as the other tabs reduced that value to 2,888 bytes; the root body remained 6,400 bytes. These value sizes remain construction-risk indicators rather than a measurement of total stack use
 
 Four focused tests passed on both the Simulator and physical iPhone: repeated completion/reopening for Cards and Notes, hosted Note writing, new-Note multiline editing and the root navigation-size guard. The same physical-device reopening test failed before the fix and passed afterward. The owner then confirmed Cards and Notes open normally from Lists and Today’s Focus, including the upper-right actions menu. No saved content, schema, signing configuration or optimization setting was changed
+
+
+## Gentle return to Today — December 11, 2026
+
+An eligible eight-hour background return reveals Today beneath a warm canvas fade over 0.65 seconds, or 0.2 seconds with Reduce Motion. Cold launches retain the launch reveal without a second fade. Leaving for the background cancels the pending reveal. The existing absence threshold, one-shot consumption and open-work protection remain unchanged

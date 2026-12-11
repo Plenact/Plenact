@@ -475,3 +475,36 @@ extension EnvironmentValues
         set { self[WeekToolbarListViewedKey.self] = newValue }
     }
 }
+
+
+/// Reveal Today gently after a long background absence without animating navigation or saved content
+struct AppReturnTodayFade: View
+{
+    let reducesMotion: Bool
+    let onFinished: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var opacity = 1.0
+
+    var body: some View
+    {
+        PlanningFormPalette.canvas(for: colorScheme)
+            .ignoresSafeArea()
+            .opacity(opacity)
+            .accessibilityHidden(true)
+            .task
+            {
+                do
+                {
+                    // Let Today mount beneath the opaque surface before revealing it
+                    try await Task.sleep(for: .milliseconds(50))
+                    withAnimation(.easeInOut(duration: reducesMotion ? 0.2 : 0.65))
+                    {
+                        opacity = 0
+                    }
+                    try await Task.sleep(for: .milliseconds(reducesMotion ? 200 : 650))
+                    onFinished()
+                }
+                catch { }
+            }
+    }
+}

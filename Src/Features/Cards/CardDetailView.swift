@@ -667,8 +667,9 @@ struct CardDetailView: View
         }
         .sheet(isPresented: $showsHeaderLibrary)
         {
-            CardCoverLibrary(selectedImage: workingCardSnapshot.headerAttachment?.exampleImage,
-                             onSelect: useLibraryHeader)
+            CardHeaderImageLibrary(
+                selectedImage: workingCardSnapshot.headerAttachment?.exampleImage,
+                onSelect: useLibraryHeader, onImport: importHeaderPhoto)
         }
         .sheet(isPresented: $showsHeaderCrop)
         {
@@ -1034,7 +1035,7 @@ struct CardDetailView: View
                 .accessibilityIdentifier("note.selectedCoverPreview")
             }
 
-            if !noteGalleryAttachments.isEmpty
+            if !noteGalleryAttachments.isEmpty || workingCardSnapshot.headerAttachment != nil
             {
                 attachmentGallery
             }

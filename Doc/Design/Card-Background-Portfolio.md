@@ -1,5 +1,7 @@
 # Card background portfolio
 
+See [Card and Note images](Card-and-Note-Images.md) for the six image roles and the distinction between backgrounds, covers, headers, attachments, inline images, and custom icons
+
 Created November 8, 2026 with the built-in image_gen tool, one generation per image. These are AI-generated photographic backgrounds, bundled for offline use; no personal Photos library access is involved.
 
 ![Portfolio preview](Card-Background-Portfolio-preview.jpg)

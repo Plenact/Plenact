@@ -136,6 +136,34 @@ extension CardDetailView
         }
     }
 
+    /// Import one Photos selection and commit its header placement together with ownership
+    func importHeaderPhoto(_ data: Data, _ fileExtension: String) -> Bool
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
+        do
+        {
+            let photo = try CardAttachmentStore.saveMedia(
+                data, kind: .photo, fileExtension: fileExtension)
+            let previousAttachments = attachments
+            attachments.append(photo)
+            guard saveHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id)) else
+            {
+                attachments = previousAttachments
+                if let fileName = photo.fileName
+                {
+                    try? CardAttachmentStore.removeDeletedFiles([fileName], keeping: [])
+                }
+                return false
+            }
+            return true
+        }
+        catch
+        {
+            DatabaseActivity.shared.report("Could not import this header image")
+            return false
+        }
+    }
+
     /// @fcn CardDetailView.useLibraryHeader
     /// @brief Attach or reuse library artwork without replacing the independent cover
     func useLibraryHeader(_ image: ExampleCoverImage) -> Bool
@@ -349,7 +377,7 @@ extension CardDetailView
     {
         let photos = visibleAttachments.filter          /* Photo selections or gallery entries */
         {
-            $0.kind == .photo
+            $0.kind == .photo && $0.id != workingCardSnapshot.headerAttachment?.id
         }
 
         let otherMedia = visibleAttachments.filter      /* Other media */
@@ -359,7 +387,7 @@ extension CardDetailView
 
         return VStack(alignment: .leading, spacing: 16)
         {
-            if !photos.isEmpty
+            if !photos.isEmpty || workingCardSnapshot.headerAttachment != nil
             {
                 CardPhotoGallery(
                     photos: photos,
@@ -374,6 +402,9 @@ extension CardDetailView
                     onSetCover:
                     {
                         setCover($0)
+                    },
+                    onOpenHeader: workingCardSnapshot.headerAttachment.map { photo in
+                        { activeSheet = .attachmentPreview(photo) }
                     }
                 )
                 .padding(16)
@@ -451,7 +482,17 @@ extension CardDetailView
 
         do
         {
-            try updated.reorderGalleryPhotos(ids)
+            // Keep featured header and inline Note originals in their existing slots
+            let visibleIDs = noteGalleryAttachments.filter {
+                $0.kind == .photo && $0.id != updated.headerAttachment?.id
+            }.map(\.id)
+            guard ids.count == visibleIDs.count, Set(ids) == Set(visibleIDs) else { return false }
+            var order = ids.makeIterator()
+            let visibleSet = Set(visibleIDs)
+            let completeOrder = updated.galleryPhotos.map { photo in
+                visibleSet.contains(photo.id) ? order.next()! : photo.id
+            }
+            try updated.reorderGalleryPhotos(completeOrder)
             guard syncCardState(attachments: updated.attachments ?? []) else
             {
                 return false

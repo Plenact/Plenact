@@ -188,7 +188,7 @@ extension CardDetailView
                 let visibleAttachments = workingCardSnapshot    /* Visible attachments                          */
                 .attachmentsExcludingCover                      /* Gallery records excluding the featured cover */
 
-                if !visibleAttachments.isEmpty
+                if !visibleAttachments.isEmpty || workingCardSnapshot.headerAttachment != nil
                 {
                     attachmentGallery(visibleAttachments)
                 }
@@ -552,7 +552,7 @@ enum CompletedCardSectionPolicy
             case .checklists:
                 return !card.checklists.isEmpty
             case .media:
-                return !card.attachmentsExcludingCover.isEmpty
+                return card.headerAttachment != nil || !card.attachmentsExcludingCover.isEmpty
                     || (layout.hidesCover != true && card.coverAttachment != nil)
             case .details:
                 return card.startDate != nil || card.dueDate != nil

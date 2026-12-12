@@ -23,6 +23,7 @@ Product, UX, architecture, demonstrations, and engineering references. Current b
 
 ## Supporting references
 
+- [Card and Note images](Design/Card-and-Note-Images.md) — six image roles, placement versus attachment ownership, and consistent terminology
 - [Engineering lessons](Lessons/README.md) — reflections on complexity, verification, maintainability, and building Plenact with AI
 - [Personal emoji reactions](Design/Emoji-Reactions.md) — expressive Card/Note marks, local authorship, persistence, and future sharing boundaries
 - [Slide to read long headers](Design/Sliding-Header-Text.md) — manual title/subtitle reading, editing, accessibility, and gesture boundaries

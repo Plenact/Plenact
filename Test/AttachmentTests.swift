@@ -2626,3 +2626,45 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    /// Browsing headers must render without importing media or changing a placement
+    @MainActor
+    func testHeaderBrowserRendersBundledArtworkWithoutSelecting() async throws
+    {
+        for image in CardHeaderImageLibrary.defaults
+        {
+            XCTAssertNotNil(try CardAttachmentStore.coverThumbnail(
+                for: KanbanAttachment(mediaKind: .photo, exampleImage: image)))
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKey()
+        }
+        let browser = CardHeaderImageLibrary(selectedImage: .sunrise,
+            onSelect: { _ in XCTFail("Browsing must not select a header"); return false },
+            onImport: { _, _ in XCTFail("Browsing must not import a photo"); return false })
+        let controller = UIHostingController(rootView: browser)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(800))
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let snapshot = XCTAttachment(image: image)
+        snapshot.name = "Header Image browser"
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+        try image.pngData()?.write(to: FileManager.default.temporaryDirectory
+            .appendingPathComponent("plenact-header-browser.png"))
+    }
+}

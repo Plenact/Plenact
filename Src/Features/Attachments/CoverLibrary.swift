@@ -641,6 +641,7 @@ struct CardCoverLibrary: View
 {
     let selectedImage: ExampleCoverImage?                       /* Current library cover, if any                    */
     let onSelect:      (ExampleCoverImage) -> Bool              /* Owner validates and publishes an explicit choice */
+    var selectsHeader = false
     @State private var query = ""                               /* Search text                                      */
     @State private var category: CoverCategory?                 /* nil shows All Covers                             */
     @Environment(\.dynamicTypeSize) private var textSize        /* Use a single column for accessibility text       */
@@ -733,10 +734,9 @@ struct CardCoverLibrary: View
                     }
 
                     Text(
-                        """
-                        Choose an illustration to use as this card's cover. Your existing photos \
-                        stay attached
-                        """
+                        selectsHeader
+                        ? "Choose an illustration for the header. Your cover and existing photos stay as they are"
+                        : "Choose an illustration to use as this card's cover. Your existing photos stay attached"
                     )
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -781,10 +781,10 @@ struct CardCoverLibrary: View
 
                             .buttonStyle(.plain)
                             .accessibilityLabel(image.title + (selectedImage == image ?
-                                ", current cover" :
+                                (selectsHeader ? ", current header" : ", current cover") :
                                 ""
                             ))
-                            .accessibilityHint("Use this illustration as the card cover")
+                            .accessibilityHint(selectsHeader ? "Use this illustration as the header image" : "Use this illustration as the card cover")
                         }
                     }
                 }
@@ -1165,6 +1165,129 @@ struct FullWidthCardHeaderPhoto: ViewModifier
                         .accessibilityHidden(true)
                 }
             }
+        }
+    }
+}
+
+
+/// Header-specific entry point with wide offline artwork and independent photo/cover browsing
+struct CardHeaderImageLibrary: View
+{
+    let selectedImage: ExampleCoverImage?
+    let onSelect: (ExampleCoverImage) -> Bool
+    let onImport: (Data, String) -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var showsCovers = false
+    @State private var importing = false
+    @State private var failed = false
+
+    // Reuse bundled originals, presenting this quieter selection as landscape header strips
+    static let defaults: [ExampleCoverImage] = [
+        .sunrise, .mistyHills, .forestPath, .riverFlow,
+        .rainbowSky, .moonAndCloud, .wildflowerTrail, .beachSunrise
+    ]
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            ScrollView
+            {
+                VStack(alignment: .leading, spacing: 16)
+                {
+                    Text("Plenact headers").font(.headline).padding(.horizontal)
+                    Text("Choose a little scenery for the top of your Card or Note")
+                        .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal)
+                    LazyVStack(spacing: 12)
+                    {
+                        ForEach(Array(Self.defaults.enumerated()), id: \.element)
+                        { index, image in
+                            Button
+                            {
+                                if onSelect(image) { dismiss() } else { failed = true }
+                            }
+                            label:
+                            {
+                                CardCoverPreview(
+                                    attachment: KanbanAttachment(mediaKind: .photo, exampleImage: image),
+                                    height: index.isMultiple(of: 3) ? 132 : 88)
+                                .overlay(alignment: .bottomLeading)
+                                {
+                                    Label(image.title, systemImage: selectedImage == image
+                                          ? "checkmark.circle.fill" : "photo")
+                                        .font(.subheadline.weight(.medium))
+                                        .padding(8).background(.regularMaterial, in: Capsule())
+                                        .padding(10)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(image.title)
+                            .accessibilityValue(selectedImage == image ? "Selected header" : "")
+                            .accessibilityHint("Use this artwork as the header image")
+                        }
+                    }
+                    VStack(spacing: 12)
+                    {
+                        PhotosPicker(selection: $selectedPhoto, matching: .images)
+                        {
+                            Label("Choose from Photos", systemImage: "photo.on.rectangle")
+                                .frame(maxWidth: .infinity, alignment: .leading).padding()
+                        }
+                        Button { showsCovers = true }
+                        label:
+                        {
+                            Label("Open Cover Image Library", systemImage: "rectangle.stack")
+                                .frame(maxWidth: .infinity, alignment: .leading).padding()
+                        }
+                        Text("Your cover stays as it is. You can adjust the header crop after choosing")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.bordered).padding(.horizontal)
+                }
+                .padding(.vertical)
+                .disabled(importing)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("Header Image")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction)
+                {
+                    Button("Cancel") { dismiss() }.disabled(importing)
+                }
+            }
+            .overlay { if importing { ProgressView("Adding header image").padding().background(.regularMaterial) } }
+            .interactiveDismissDisabled(importing)
+            .sheet(isPresented: $showsCovers)
+            {
+                CardCoverLibrary(selectedImage: selectedImage, onSelect: { image in
+                    let saved = onSelect(image)
+                    if saved { dismiss() } else { failed = true }
+                    return saved
+                }, selectsHeader: true)
+            }
+            .task(id: selectedPhoto)
+            {
+                guard let photo = selectedPhoto else { return }
+                importing = true
+                defer { importing = false }
+                do
+                {
+                    guard let data = try await photo.loadTransferable(type: Data.self),
+                          !Task.isCancelled else { failed = !Task.isCancelled; return }
+                    let ext = photo.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+                    if onImport(data, ext) { dismiss() } else { failed = true }
+                }
+                catch { if !Task.isCancelled { failed = true } }
+                selectedPhoto = nil
+            }
+            .alert("Could not set header image", isPresented: $failed)
+            {
+                Button("Got it", role: .cancel) { }
+            }
+            message: { Text("Your previous header is unchanged. Please try another image") }
         }
     }
 }

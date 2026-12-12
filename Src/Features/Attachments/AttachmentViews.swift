@@ -383,8 +383,13 @@ struct CardPhotoGallery: View
     let onRemove:                (KanbanAttachment) -> Void     /* Remove callback                     */
     let onSetCover:              (UUID)             -> Void     /* Set cover callback                  */
 
+    var onOpenHeader: (() -> Void)? = nil
+
     @ScaledMetric(relativeTo: .body) private var photoWidth  = 220      /* Photo width            */
     @ScaledMetric(relativeTo: .body) private var photoHeight = 180      /* Photo height           */
+    @State private var isCollapsed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(CardContentExpansionPolicy.key) private var expandsSectionsOnAdd = true
     @State private var showsArrangement = false                         /* Arrangement visibility */
 
     @State private var captionPhoto: KanbanAttachment?          /* Caption photo */
@@ -398,30 +403,39 @@ struct CardPhotoGallery: View
             {
                 HStack
                 {
-                    Text("Gallery").font(.headline)
+                    galleryHeading
                     Spacer()
                     galleryControls
                 }
 
                 VStack(alignment: .leading, spacing: 8)
                 {
-                    Text("Gallery").font(.headline)
+                    galleryHeading
                     galleryControls
                 }
             }
 
-            ScrollView(.horizontal)
+            if !isCollapsed
             {
-                LazyHStack(alignment: .top, spacing: 12)
+                ScrollView(.horizontal)
                 {
-                    ForEach(Array(photos.enumerated()), id: \.element.id)
+                    LazyHStack(alignment: .top, spacing: 12)
                     {
-                        index, photo in
-                        photoTile(photo, index: index)
+                        ForEach(Array(photos.enumerated()), id: \.element.id)
+                        {
+                            index, photo in
+                            photoTile(photo, index: index)
+                        }
                     }
                 }
+                .accessibilityIdentifier("photoGallery.row")
             }
-            .accessibilityIdentifier("photoGallery.row")
+        }
+        .onChange(of: photos.map(\.id)) { previous, current in
+            if expandsSectionsOnAdd && !Set(current).subtracting(previous).isEmpty
+            {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isCollapsed = false }
+            }
         }
         .accessibilityIdentifier("photoGallery")
         .sheet(item: $captionPhoto)
@@ -482,6 +496,33 @@ struct CardPhotoGallery: View
     }
 
 
+    private var galleryHeading: some View
+    {
+        Button
+        {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2))
+            {
+                isCollapsed.toggle()
+            }
+        }
+        label:
+        {
+            HStack(spacing: 8)
+            {
+                Text("Gallery").font(.headline).foregroundStyle(.primary)
+                Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Gallery")
+        .accessibilityValue(isCollapsed ? "Collapsed" : "Expanded")
+        .accessibilityHint(isCollapsed ? "Show gallery photos" : "Hide gallery photos")
+        .accessibilityIdentifier("photoGallery.toggle")
+    }
+
     private var galleryControls: some View      /* Gallery controls */
     {
         HStack(spacing: 12)
@@ -498,6 +539,16 @@ struct CardPhotoGallery: View
                 Label("Add photos", systemImage: "photo.badge.plus")
             }
             .accessibilityIdentifier("photoGallery.add")
+            if let onOpenHeader
+            {
+                Button(action: onOpenHeader)
+                {
+                    Image(systemName: "rectangle.topthird.inset.filled")
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("View header image")
+                .accessibilityIdentifier("photoGallery.header")
+            }
         }
         .font(.subheadline)
         .frame(minHeight: 44)

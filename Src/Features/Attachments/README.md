@@ -6,7 +6,9 @@ Users can choose supported media through the system photo picker, add a valid `h
 
 ### Photo Gallery
 
-Cards and Notes share a horizontal **Gallery** of their existing photo attachments. The selected cover is shown separately, once; videos and links retain their own **Attachments** grid. Use the existing Add Attachment entry for the first photo, then **Add photos** in the Gallery for more.
+Cards and Notes share a horizontal **Gallery** of their existing photo attachments. The selected cover is shown separately, once; the active header photo is also omitted from the Gallery strip and is accessible through **View header image** beside **Add photos**, including when it is the only photo or also serves as the cover. These are presentation choices; the originals remain attached. Other videos and links retain their own **Attachments** grid. Use the existing Add Attachment entry for the first photo, then **Add photos** in the Gallery for more.
+
+Tap **Gallery** or its chevron to collapse or expand the photo strip in either a Card or Note. Collapse is local presentation state and leaves photos, captions, and order unchanged. **Add photos** remains available; adding a new gallery photo expands the strip when the existing automatic section-expansion setting is enabled
 
 Each photo's options menu offers **Add/Edit caption**, **Move earlier/later**, **Set as Cover**, and confirmed **Remove photo**. Drag a photo onto another Gallery photo to reorder it, or use **Arrange** and the native reorder handles. Menu movement is an alternative to drag gestures. Removal can be canceled and removes only the current item's reference; it does not directly delete image bytes.
 

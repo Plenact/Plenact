@@ -115,7 +115,33 @@ struct FirstRunSetupView: View
                 if startingPointIsReady { beginDayAction }
                 else
                 {
-                    skipSetupAction
+                    VStack(spacing: 0)
+                    {
+                        if progress.step == .profile
+                        {
+                            setupPrimaryAction(profile == nil ? "Create your profile" : "Continue",
+                                symbol: profile == nil ? "person.crop.circle.badge.plus" : "arrow.right")
+                            {
+                                if profile == nil { showsProfile = true }
+                                else { advance(.preferences) }
+                            }
+                            .accessibilityIdentifier(profile == nil ? "setup.profile" : "setup.profile.continue")
+                            .padding(.horizontal, 24).padding(.top, 12)
+                        }
+                        else if progress.step == .preferences
+                        {
+                            setupPrimaryAction("Save and continue", symbol: "arrow.right")
+                            {
+                                if onPreferences(firstWeekday, keepsTimeOrder) { advance(.startingPoint) }
+                                else { message = "These preferences could not be saved. Please retry" }
+                            }
+                            .accessibilityIdentifier("setup.preferences.save")
+                            .padding(.horizontal, 24).padding(.top, 12)
+                        }
+                        skipSetupAction
+                    }
+                    .frame(maxWidth: 620).frame(maxWidth: .infinity)
+                    .background(Color(.systemGroupedBackground))
                 }
             }
             .navigationTitle(progress.step == .welcome ? "Welcome to Plenact" : "Your setup")
@@ -225,28 +251,43 @@ struct FirstRunSetupView: View
     {
         VStack(alignment: .leading, spacing: 20)
         {
-            Text("Your profile").font(.largeTitle.bold())
-            Text("What should Plenact call you?")
-            Text(
-                """
-                Your name and optional avatar are stored on this device. This does not create \
-                an online account or enable cloud synchronization
-                """
-            ).foregroundStyle(.secondary)
+            setupHeading("Your profile", subtitle: "A beginning that feels like you",
+                symbol: "person.crop.circle", detail: "What should Plenact call you?")
             if let profile
             {
-                HStack
+                Button { showsProfile = true } label:
                 {
-                    ProfileAvatarView(profile: profile, size: 48,
-                        photoData: ProfileAvatarPhotoStore.load(profile.avatarPhotoFileName))
-                    Text(profile.displayName).font(.headline)
+                    HStack(spacing: 14)
+                    {
+                        ProfileAvatarView(profile: profile, size: 52,
+                            photoData: ProfileAvatarPhotoStore.load(profile.avatarPhotoFileName))
+                        VStack(alignment: .leading, spacing: 4)
+                        {
+                            Text(profile.displayName).font(.headline)
+                            Text("Make your profile your own").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
                 }
+                .buttonStyle(.plain).accessibilityIdentifier("setup.profile")
             }
-            Button(profile == nil ? "Create your profile" : "Edit your profile")
-            { showsProfile = true }
-                .buttonStyle(.borderedProminent).tint(.teal)
-                .accessibilityIdentifier("setup.profile")
-            Button(profile == nil ? "Skip for now" : "Continue") { advance(.preferences) }
+            else
+            {
+                VStack(alignment: .leading, spacing: 12)
+                {
+                    Label("A little more you", systemImage: "sparkles").font(.headline)
+                    Text("Add your name, choose a picture, and make a little room for what matters to you")
+                        .foregroundStyle(.secondary)
+                }
+                .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+                setupSecondaryAction("Continue without a profile") { advance(.preferences) }
+            }
+            Text("Your name and optional picture stay on this device. No online account is created")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -254,25 +295,26 @@ struct FirstRunSetupView: View
     {
         VStack(alignment: .leading, spacing: 20)
         {
-            Text("Your planning preferences").font(.largeTitle.bold())
-            Text("Start with the basics. More options are available in Account")
-                .foregroundStyle(.secondary)
-            Picker("Week starts on", selection: $firstWeekday)
+            setupHeading("Your planning preferences", subtitle: "Find a rhythm that works for you",
+                symbol: "calendar", detail: "A couple of small choices to help your days feel familiar")
+            VStack(alignment: .leading, spacing: 18)
             {
-                Text("Sunday").tag(1)
-                Text("Monday").tag(2)
-            }.pickerStyle(.segmented)
-            Toggle("Keep Day Lists in time order", isOn: $keepsTimeOrder)
-            Text("Timed items stay in chronological order within their sections")
-                .font(.footnote).foregroundStyle(.secondary)
-            Button("Save and continue")
-            {
-                if onPreferences(firstWeekday, keepsTimeOrder) { advance(.startingPoint) }
-                else { message = "These preferences could not be saved. Please retry" }
+                Label("Your week begins", systemImage: "calendar.badge.clock").font(.headline)
+                Picker("Week starts on", selection: $firstWeekday)
+                {
+                    Text("Sunday").tag(1)
+                    Text("Monday").tag(2)
+                }.pickerStyle(.segmented)
+                Divider()
+                Toggle("Keep Day Lists in time order", isOn: $keepsTimeOrder).tint(.teal)
+                Text("Timed items stay in chronological order within their sections")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
-            .buttonStyle(.borderedProminent).tint(.teal)
-            .accessibilityIdentifier("setup.preferences.save")
-            Button("Use current settings") { advance(.startingPoint) }
+            .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+            setupSecondaryAction("Use current settings") { advance(.startingPoint) }
+            Text("You can adjust these choices anytime in Account → Settings")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -281,7 +323,12 @@ struct FirstRunSetupView: View
         VStack(alignment: .leading, spacing: 20)
         {
             if startingPointIsReady { startingPointWelcome }
-            else { Text("Your starting point").font(.largeTitle.bold()) }
+            else
+            {
+                setupHeading("Your starting point", subtitle: "One small beginning is enough",
+                    symbol: "sun.horizon", detail:
+                    "Make a small routine, choose a template, or leave your Week open. There is no one right way to start")
+            }
             if let name = progress.appliedTemplateName
             {
                 Label("Applied \(name)", systemImage: "checkmark.circle.fill")
@@ -313,15 +360,6 @@ struct FirstRunSetupView: View
                         }))
                 }
             }
-            else
-            {
-                Text(
-                    """
-                    Make a small routine of your own, choose a template, or begin with an empty \
-                    Week. There is no one right way to start
-                    """
-                ).foregroundStyle(.secondary)
-            }
             if startingPointIsReady
             {
                 DisclosureGroup("Adjust my starting point", isExpanded: $showsStartingPointOptions)
@@ -343,61 +381,152 @@ struct FirstRunSetupView: View
     /// @brief Keep optional routine and example choices secondary once setup is ready
     private var startingPointOptions: some View
     {
-        VStack(alignment: .leading, spacing: 20)
+        VStack(alignment: .leading, spacing: 14)
         {
-            Button(progress.routineDraft == nil ? "Create my own routine"
-                : (progress.routineDraft?.stage == .saved
-                    ? "View my saved routine" : "Continue my routine"),
-                systemImage: "square.and.pencil")
-            { showsRoutineCreator = true }
-                .buttonStyle(.borderedProminent).tint(.teal)
-                .accessibilityIdentifier("setup.routine.create")
-            DisclosureGroup("Choose a template", isExpanded: $showsTemplates)
+            Button { showsRoutineCreator = true } label:
             {
-                ForEach(templates)
-                { template in
-                    Button { selectedTemplate = template } label: {
-                        HStack
+                setupChoiceLabel(progress.routineDraft == nil ? "Create my own routine"
+                    : (progress.routineDraft?.stage == .saved ? "View my saved routine" : "Continue my routine"),
+                    subtitle: "Start small with the things that matter to you", symbol: "square.and.pencil")
+                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.teal.opacity(0.18), lineWidth: 1))
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("setup.routine.create")
+            DisclosureGroup(isExpanded: $showsTemplates)
+            {
+                VStack(spacing: 0)
+                {
+                    ForEach(templates)
+                    {
+                        template in
+                        Divider().padding(.vertical, 8)
+                        Button { selectedTemplate = template } label:
                         {
-                            VStack(alignment: .leading)
+                            HStack(spacing: 12)
                             {
-                                Text(template.name)
-                                if template.id == PlanningRoutineLibrary.jmrID
+                                VStack(alignment: .leading, spacing: 4)
                                 {
-                                    Text("Justin's optional example routine")
+                                    Text(template.name).font(.subheadline.weight(.semibold))
+                                    if template.id == PlanningRoutineLibrary.jmrID
+                                    {
+                                        Text("Justin's optional example routine").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Text("\(template.itemCount) items · \(template.kind.rawValue)")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
-                                Text("\(template.itemCount) items · \(template.kind.rawValue)")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption)
-                        }.padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain)
                     }
+                    if templates.isEmpty { Button("Retry loading templates", action: reloadTemplates) }
                 }
-                if templates.isEmpty { Button("Retry loading templates", action: reloadTemplates) }
             }
+            label:
+            {
+                setupChoiceLabel("Choose a template", subtitle: "Borrow a little structure and make it yours",
+                    symbol: "rectangle.stack")
+            }
+            .tint(.teal).padding(20)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
             if progress.appliedTemplateName == nil && progress.savedTemplateName == nil
             {
-                Button(progress.freshWorkspace && !(access?.document.weeks.contains {
-                    $0.hasContent
-                } ?? false) ? "Start fresh" : "Keep my current plans", action: finish)
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("setup.fresh")
+                Button(action: finish)
+                {
+                    setupChoiceLabel(progress.freshWorkspace && !(access?.document.weeks.contains { $0.hasContent } ?? false)
+                        ? "Start fresh" : "Keep my current plans",
+                        subtitle: "Room to shape your day at your own pace", symbol: "leaf")
+                        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("setup.fresh")
             }
-            DisclosureGroup("Explore examples without applying", isExpanded: $showsExamples)
+            DisclosureGroup(isExpanded: $showsExamples)
             {
                 ForEach(templates)
-                { template in
+                {
+                    template in
                     Button(template.name)
                     {
                         example = LibraryExamplePreview(title: template.name,
                             summary: "Read-only example. Browsing does not change your plans",
                             lists: template.collection.lists)
-                    }.padding(.vertical, 6)
+                    }
+                    .frame(minHeight: 44).padding(.top, 6)
                 }
             }
+            label:
+            {
+                setupChoiceLabel("Explore examples", subtitle: "Look around without changing your plans", symbol: "book")
+            }
+            .tint(.teal).padding(20)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
         }
+    }
+
+    /// Shared visual language for the middle steps and the ready-to-begin celebration.
+    private func setupHeading(_ title: String, subtitle: String, symbol: String, detail: String) -> some View
+    {
+        VStack(alignment: .leading, spacing: 14)
+        {
+            Image(systemName: symbol)
+                .font(.system(size: 30, weight: .light)).foregroundStyle(.teal)
+                .frame(width: 64, height: 64).background(.teal.opacity(0.10), in: Circle())
+                .accessibilityHidden(true)
+            Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            Text(subtitle).font(.title3).foregroundStyle(.secondary)
+            Text(detail).font(.subheadline)
+        }
+        .padding(22).frame(maxWidth: .infinity, alignment: .leading)
+        .background(LinearGradient(colors: [.teal.opacity(0.09), .orange.opacity(0.06)],
+            startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func setupChoiceLabel(_ title: String, subtitle: String, symbol: String) -> some View
+    {
+        HStack(alignment: .top, spacing: 14)
+        {
+            Image(systemName: symbol).font(.title3).foregroundStyle(.teal)
+                .frame(width: 30, height: 30).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5)
+            {
+                Text(title).font(.headline).foregroundStyle(Color.primary)
+                Text(subtitle).font(.subheadline).foregroundStyle(Color.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading)
+    }
+
+    private func setupPrimaryAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View
+    {
+        Button(action: action)
+        {
+            HStack(spacing: 12)
+            {
+                Text(title).fontWeight(.semibold)
+                Spacer(minLength: 8)
+                Image(systemName: symbol).accessibilityHidden(true)
+            }
+            .font(.headline).padding(.vertical, 14).padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(.teal, in: RoundedRectangle(cornerRadius: 26))
+            .foregroundStyle(.white).contentShape(RoundedRectangle(cornerRadius: 26))
+        }.buttonStyle(.plain)
+    }
+
+    private func setupSecondaryAction(_ title: String, action: @escaping () -> Void) -> some View
+    {
+        Button(action: action)
+        {
+            Text(title).font(.subheadline)
+                .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(.secondary)
     }
 
     /// @brief Celebrate readiness without implying a saved-only template has been applied

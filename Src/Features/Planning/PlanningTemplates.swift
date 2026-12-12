@@ -285,6 +285,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
 ///
 struct PlanningRoutineLibrary: Codable, Equatable
 {
+    var revisions: [PlanningTemplateRevision]? = nil
     var version = 1                                     /* Serialized format version   */
     var templates:     [PlanningRoutineTemplate]        /* Reusable planning templates */
     var defaultWeekID: UUID?                            /* Default week ID             */
@@ -642,6 +643,22 @@ enum PlanningRoutineStore
             throw CocoaError(.coderReadCorrupt)
         }
 
+        if let revisions = value.revisions
+        {
+            guard Set(revisions.map(\.id)).count == revisions.count,
+                  revisions.allSatisfy({ revision in
+                      value.templates.contains { $0.id == revision.template.id }
+                      && !revision.summary.isEmpty
+                      && (revision.savedAt?.timeIntervalSinceReferenceDate.isFinite ?? true)
+                  })
+            else { throw CocoaError(.coderReadCorrupt) }
+            for revision in revisions
+            {
+                try validate(PlanningRoutineLibrary(templates: [revision.template], defaultWeekID: nil,
+                    bundledRoutineRevision: 9))
+            }
+        }
+
         for template in value.templates
         {
             let lists = template.collection.lists       /* Ordered List records */
@@ -897,20 +914,29 @@ enum PlanningRoutineStore
     /// @throws     Explicit failures include `CocoaError(.fileWriteFileExists)`, `CocoaError(.fileWriteUnknown)`.
     ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
+    @discardableResult
     static func save(
         _ value:     PlanningRoutineLibrary,
         baseline:    PlanningRoutineLibrary,
-        to defaults: UserDefaults = .standard
-    ) throws
+        to defaults: UserDefaults = .standard,
+        restoring revision: PlanningTemplateRevision? = nil
+    ) throws -> PlanningRoutineLibrary
     {
         guard try load(from: defaults) == baseline else
         {
             throw CocoaError(.fileWriteFileExists)
         }
 
-        try validate(value)
+        if let revision
+        {
+            guard baseline.revisions?.contains(revision) == true,
+                  value.templates.contains(revision.template)
+            else { throw CocoaError(.validationMissingMandatoryProperty) }
+        }
+        let recorded = value.recordingChanges(from: baseline, at: .now, restoring: revision)
+        try validate(recorded)
 
-        let data     = try JSONEncoder().encode(value)          /* Encoded record bytes          */
+        let data     = try JSONEncoder().encode(recorded)          /* Encoded record bytes          */
         let previous = defaults.data(forKey: key)               /* Previous value for comparison */
 
         defaults.set(data, forKey: key)
@@ -927,6 +953,7 @@ enum PlanningRoutineStore
 
             throw CocoaError(.fileWriteUnknown)
         }
+        return recorded
     }
 
 
@@ -941,10 +968,16 @@ enum PlanningRoutineStore
     /// @return     (Set<String>) file names referenced by stored reusable templates
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
+    private static func retainedTemplates(from defaults: UserDefaults) throws -> [PlanningRoutineTemplate]
+    {
+        let library = try load(from: defaults)
+        return library.templates + (library.revisions ?? []).map(\.template)
+    }
+
     static func retainedFiles(from defaults: UserDefaults = .standard) throws -> Set<String>
     {
         Set(
-            try load(from: defaults).templates.flatMap
+            try retainedTemplates(from: defaults).flatMap
             {
                 $0.collection.lists
             } .flatMap(\.allCards)

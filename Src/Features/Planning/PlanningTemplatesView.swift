@@ -62,6 +62,7 @@ struct PlanningTemplateLibraryRows: View
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations  */
     @State private var sourceDate = Date.now                            /* Source date                  */
     @State var editing:  PlanningRoutineTemplate?                       /* Current editing destination  */
+    @State private var historyTemplate: PlanningRoutineTemplate?
     @State var deleting: PlanningRoutineTemplate?                       /* Item awaiting deletion       */
 
     @State private var library: PlanningRoutineLibrary?         /* Retained library contents     */
@@ -114,9 +115,7 @@ struct PlanningTemplateLibraryRows: View
         change(&next)
         do
         {
-            try PlanningRoutineStore.save(next, baseline: baseline, to: defaults);
-
-            library = next;
+            library = try PlanningRoutineStore.save(next, baseline: baseline, to: defaults)
 
             return true
         }
@@ -262,6 +261,11 @@ struct PlanningTemplateLibraryRows: View
                                         Button("Edit template", systemImage: "pencil")
                                         {
                                             editing = template
+                                        }
+
+                                        Button("Version history", systemImage: "clock.arrow.circlepath")
+                                        {
+                                            historyTemplate = template
                                         }
 
                                         Button("Duplicate", systemImage: "plus.square.on.square")
@@ -431,6 +435,11 @@ struct PlanningTemplateLibraryRows: View
         .task
         {
             reload()
+        }
+        .sheet(item: $historyTemplate, onDismiss: reload)
+        {
+            template in
+            PlanningTemplateHistoryView(templateID: template.id, defaults: defaults)
         }
         .sheet(item: $editing)
         {

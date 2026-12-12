@@ -474,10 +474,10 @@ extension PlanSettingsTests
         var changed = saved
         let index = try XCTUnwrap(changed.templates.firstIndex { $0.id == template.id })
         changed.templates[index].name = "Edited elsewhere"
-        try PlanningRoutineStore.save(changed, baseline: saved, to: defaults)
+        let changedSaved = try PlanningRoutineStore.save(changed, baseline: saved, to: defaults)
         draft.template?.name = "My next version"
         XCTAssertThrowsError(try draft.publish(to: defaults))
-        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), changed)
+        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), changedSaved)
         XCTAssertEqual(draft.template?.name, "My next version")
     }
 

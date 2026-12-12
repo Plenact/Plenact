@@ -945,8 +945,9 @@ extension PlenactBoardDocumentTests
         updated.templates[0].name = "My work routine";
         updated.defaultWeekID = nil
 
-        try PlanningRoutineStore.save(updated, baseline: baseline, to: defaults)
-        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), updated)
+        let saved = try PlanningRoutineStore.save(updated, baseline: baseline, to: defaults)
+        XCTAssertEqual(saved.templates, updated.templates)
+        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), saved)
         XCTAssertThrowsError(try PlanningRoutineStore.save(baseline, baseline: baseline, to: defaults))
 
         let retained =                                          /* State retained for recovery */

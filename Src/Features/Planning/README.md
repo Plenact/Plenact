@@ -135,3 +135,14 @@ Reflections & questions always opens the question collection and dated history, 
 `PersonalReflection.swift` owns the versioned device-local `Plenact.PersonalReflections.v1` document. Reading does not create data; explicit writes verify readback and reject corrupt/unsupported records or stale edits. Native backup validation recognizes the store, and the existing complete example-workspace backup retains/restores it. There is no portable-model adapter or automatic Card/Note creation in this first increment. AI discussion, cross-reflection interpretation, reminder notifications, and guided revisiting remain future work
 
 Try: Today → scroll down → Reflect → write a sentence → Save → choose optional usefulness feedback → Done. Reopen Reflections & questions, edit the response, and try the question collection. Another question and Not now affect only the invitation; disabling it preserves the history
+
+
+### Template version history
+
+Library → Templates → a Day or Week template’s … menu → Version history shows saved snapshots, change summaries, timestamps, and read-only previews. The current template’s first changed save also captures its previous content as “Before version history”; its original save time is unknown. New templates start with a creation revision. Unchanged saves and changing the default Week selection do not add revisions
+
+Restore this version requires confirmation, uses the same optimistic library comparison as editing, and appends a new revision. Previous versions remain available, making restoration reversible. Only the selected reusable template changes; existing scheduled plans are independent. Duplicates start their own history. Deleting a template removes its history with it
+
+Optional `PlanningRoutineLibrary.revisions` stores full `PlanningTemplateRevision` snapshots in the existing `Plenact.PlanningTemplates.v1` payload, committed alongside the current templates. Older libraries decode without revisions. Historical attachments participate in retention. Native backups preserve revision bytes and media. Portable Model 1.0 has no revision representation: its strict converter refuses revision-bearing libraries rather than silently discarding history. Cloud synchronization is not implemented here
+
+`PlanningTemplateHistoryTests` covers first edits, no-op saves, reversible restores, conflicts, invalid snapshots, independent copy/delete behavior, media retention, native backup preservation, and read-only rendering

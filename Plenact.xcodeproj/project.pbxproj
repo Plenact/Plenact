@@ -231,6 +231,9 @@
 		E8114D7DEF439006563B50B5 /* LibrarySavedFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82FFFBA17FC0A1CC5430F55 /* LibrarySavedFilterTests.swift */; };
 		008EA2C2B3228D1203B51703 /* ProfilePersonalDirection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE6DAEA65FC74A9B5EF8D5C /* ProfilePersonalDirection.swift */; };
 		BDA760547EEC3ED1047794EC /* ProfilePersonalDirectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4CD314BD9209256C76D14B /* ProfilePersonalDirectionTests.swift */; };
+		F1FC6D8A38F467DECE0F6E7F /* PlanningTemplateHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7387DA23932ED557B6DF033F /* PlanningTemplateHistory.swift */; };
+		D5370F9FA8C9FBBC7565CEF4 /* PlanningTemplateHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23B1FCB82E5C5B70C7E56FE7 /* PlanningTemplateHistoryView.swift */; };
+		4A963F8E27D9328CC991C30D /* PlanningTemplateHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05B2F5A091DC55DB364D0180 /* PlanningTemplateHistoryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -472,6 +475,9 @@
 		B82FFFBA17FC0A1CC5430F55 /* LibrarySavedFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySavedFilterTests.swift; sourceTree = "<group>"; };
 		ABE6DAEA65FC74A9B5EF8D5C /* ProfilePersonalDirection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePersonalDirection.swift; sourceTree = "<group>"; };
 		2D4CD314BD9209256C76D14B /* ProfilePersonalDirectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePersonalDirectionTests.swift; sourceTree = "<group>"; };
+		7387DA23932ED557B6DF033F /* PlanningTemplateHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningTemplateHistory.swift; sourceTree = "<group>"; };
+		23B1FCB82E5C5B70C7E56FE7 /* PlanningTemplateHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningTemplateHistoryView.swift; sourceTree = "<group>"; };
+		05B2F5A091DC55DB364D0180 /* PlanningTemplateHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningTemplateHistoryTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -786,6 +792,8 @@
 				762DC4911BC1925EC58E4C76 /* DailyCheckIn.swift */,
 				091604E8008D5305B5BF1449 /* LibraryHelp.swift */,
 				742C9DFA09BEF482E06DEE76 /* PeriodicReview.swift */,
+				7387DA23932ED557B6DF033F /* PlanningTemplateHistory.swift */,
+				23B1FCB82E5C5B70C7E56FE7 /* PlanningTemplateHistoryView.swift */,
 				EC1057499C24CC453FE3D322 /* PlanningTemplates.swift */,
 				0213D4143124CEAC7DA7A726 /* PlanningTemplatesView.swift */,
 				2156197204B0EECD8369023F /* PersonalReflection.swift */,
@@ -847,6 +855,7 @@
 				D17672CAD55F2CFE79A1AED6 /* PersonalReflectionTests.swift */,
 				45208F0EBE65C77753614E27 /* PlanReminderTests.swift */,
 				DCFD6A6A2C8219CD70AB3FFE /* SectionTests.swift */,
+				05B2F5A091DC55DB364D0180 /* PlanningTemplateHistoryTests.swift */,
 				C7D7519D31D4DFEF37FAA997 /* TemplateExampleTests.swift */,
 			);
 			path = Test;
@@ -1204,6 +1213,8 @@
 				1DB0738AFB80C7986E864C86 /* DailyCheckIn.swift in Sources */,
 				08A09DCAB2E9248383B2A44B /* LibraryHelp.swift in Sources */,
 				08F6A25AB945FB7EA97B9E2F /* PeriodicReview.swift in Sources */,
+				F1FC6D8A38F467DECE0F6E7F /* PlanningTemplateHistory.swift in Sources */,
+				D5370F9FA8C9FBBC7565CEF4 /* PlanningTemplateHistoryView.swift in Sources */,
 				DEA5A0F7A7EFE4C497E29B09 /* PlanningTemplates.swift in Sources */,
 				EAB0ACC7B723B1BEA8F30584 /* PlanningTemplatesView.swift in Sources */,
 				AB813D4A38DD53B2D929C875 /* PersonalReflection.swift in Sources */,
@@ -1310,6 +1321,7 @@
 				14AF8700B8037E462A2C9DB6 /* PlanReminderTests.swift in Sources */,
 				773DB037175F9C712735E9D8 /* SectionTests.swift in Sources */,
 				4781246B1034CE0F92022FC8 /* PresentationFixtures.swift in Sources */,
+				4A963F8E27D9328CC991C30D /* PlanningTemplateHistoryTests.swift in Sources */,
 				1D526530BF6AD805D3C7A9F9 /* TemplateExampleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

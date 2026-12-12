@@ -34,6 +34,13 @@ enum CardAttachmentSource: String, CaseIterable, Identifiable
     case link
     case clipboard
 
+    /// Display order keeps capture, connected services, and import tools distinct.
+    static let menuGroups: [[Self]] = [
+        [.camera, .photoOrVideo, .drawing, .clipboard, .link],
+        [.trello, .confluence, .jira],
+        [.file, .qrCode, .documentScanner],
+    ]
+
     ///
     /// @fcn        CardAttachmentSource.id
     /// @brief      Expose the source token as its stable identity
@@ -67,7 +74,7 @@ enum CardAttachmentSource: String, CaseIterable, Identifiable
         case .file:
                     "File"
         case .documentScanner:
-                    "Document scanner"
+                    "Document Scanner"
         case .qrCode:
                     "QR code"
         case .camera:
@@ -196,30 +203,37 @@ struct CardAttachmentSourceSheet: View
         {
             List
             {
-                ForEach(CardAttachmentSource.allCases)
+                ForEach(CardAttachmentSource.menuGroups.indices, id: \.self)
                 {
-                    source in
+                    group in
+                    Section
+                    {
+                        ForEach(CardAttachmentSource.menuGroups[group])
+                        {
+                            source in
 
-                    if source == .photoOrVideo
-                    {
-                        PhotosPicker(
-                            selection: $photoSelection, maxSelectionCount: 12, matching: .any(of: [.images, .videos])
-                        )
-                        {
-                            Label(source.title, systemImage: source.symbolName)
-                            .foregroundStyle(.primary)
-                        }
-                    }
-                    else
-                    {
-                        Button
-                        {
-                            select(source)
-                        }
-                        label:
-                        {
-                            Label(source.title, systemImage: source.symbolName)
-                            .foregroundStyle(.primary)
+                            if source == .photoOrVideo
+                            {
+                                PhotosPicker(
+                                    selection: $photoSelection, maxSelectionCount: 12, matching: .any(of: [.images, .videos])
+                                )
+                                {
+                                    Label(source.title, systemImage: source.symbolName)
+                                    .foregroundStyle(.primary)
+                                }
+                            }
+                            else
+                            {
+                                Button
+                                {
+                                    select(source)
+                                }
+                                label:
+                                {
+                                    Label(source.title, systemImage: source.symbolName)
+                                    .foregroundStyle(.primary)
+                                }
+                            }
                         }
                     }
                 }

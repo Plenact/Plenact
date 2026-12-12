@@ -60,6 +60,8 @@ struct TodaySpaceNavigation: View
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
     @Binding var selection: TodaySpace
+    var confirmsSwitches = false
+    @State private var pendingSpace: TodaySpace?
 
     var body: some View
     {
@@ -67,7 +69,12 @@ struct TodaySpaceNavigation: View
         {
             ForEach(TodaySpace.allCases)
             { space in
-                Button { selection = space } label:
+                Button
+                {
+                    guard space != selection else { return }
+                    if confirmsSwitches && selection != .today && space != .today { pendingSpace = space }
+                    else { selection = space }
+                } label:
                 {
                     Group
                     {
@@ -99,6 +106,21 @@ struct TodaySpaceNavigation: View
                 .accessibilityIdentifier("today.space.\(space.rawValue)")
             }
         }
+        .alert("Move to \(pendingSpace.map { $0 == .pre ? "Pre" : $0 == .post ? "Post" : "Today" } ?? "Today")?",
+               isPresented: Binding(get: { pendingSpace != nil }, set: { if !$0 { pendingSpace = nil } }))
+        {
+            Button("Stay here", role: .cancel) { pendingSpace = nil }
+            Button("Yes, switch")
+            {
+                if let pendingSpace { selection = pendingSpace }
+                pendingSpace = nil
+            }
+        }
+        message:
+        {
+            Text("Take your time here, or move on whenever you're ready")
+        }
+        .onChange(of: selection) { _, _ in pendingSpace = nil }
     }
 }
 

@@ -650,7 +650,7 @@ struct TodayPlanView: View
             {
                 TodayPlanWelcome(date: date, space: space, selection: workspaceSelection)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: space == nil ? 4 : 0, leading: 0, bottom: 4, trailing: 0))
             }
 
             Section
@@ -663,16 +663,22 @@ struct TodayPlanView: View
                     }
                     label:
                     {
-                        Label(
-                            draft.visionStep != nil
+                        Label
+                        {
+                            Text(draft.visionStep != nil
                             ? "Resume today's vision"
                             : (draft.visionCompletedAt == nil ? "Start today's vision" :
                                 "Revisit today's vision"
-                            ),
-                            systemImage: "sunrise"
-                        )
+                            ))
+                        }
+                        icon:
+                        {
+                            TodayVisionSunrise()
+                        }
                         .font(.headline).frame(minHeight: 44)
-                    } .disabled(access == nil)
+                    }
+                    .disabled(access == nil)
+                    .listRowBackground(PlanningFormPalette.panel(for: colorScheme).opacity(0.48))
                 }
                 if space != .pre
                 {
@@ -859,6 +865,7 @@ struct TodayPlanView: View
             }
             .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
             }
+        .contentMargins(.top, space == nil ? nil : 0, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(PlanningFormPalette.canvas(for: colorScheme))
         .tint(PlanningFormPalette.accent(for: colorScheme))
@@ -895,24 +902,53 @@ struct TodayPlanView: View
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
-                ToolbarItem(placement: .cancellationAction)
+                if let workspaceSelection
                 {
-                    if let workspaceSelection
+                    ToolbarItem(placement: .topBarLeading)
                     {
-                        Button("Today") { workspaceSelection.wrappedValue = .today }
+                        Menu
+                        {
+                            if loadError == nil
+                            {
+                                if space != .post { EditButton() }
+                                Button(action: save)
+                                {
+                                    Label("Save", systemImage: "checkmark")
+                                }
+                                .disabled(!loaded || (!hasChanges && baseline != nil))
+                                Divider()
+                            }
+                            Button { workspaceSelection.wrappedValue = .today } label:
+                            {
+                                Label("Today", systemImage: "sun.max")
+                            }
+                        }
+                        label:
+                        {
+                            Image(systemName: "line.3.horizontal")
+                                .scaleEffect(0.75)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(space == .pre ? "Pre actions" : "Post actions")
+                        .accessibilityIdentifier(space == .pre ? "today.pre.menu" : "today.post.menu")
                     }
-                    else
+                    .transparentPlanMenuBackground()
+                }
+                else
+                {
+                    ToolbarItem(placement: .cancellationAction)
                     {
                         Button(hasChanges ? "Cancel" : "Done", action: close)
                     }
-                }
-
-                ToolbarItemGroup(placement: .confirmationAction)
-                {
-                    if loadError == nil
+                    ToolbarItemGroup(placement: .confirmationAction)
                     {
-                        if space != .post { EditButton() }
-                        Button("Save", action: save).disabled(!loaded || (!hasChanges && baseline != nil))
+                        if loadError == nil
+                        {
+                            if space != .post { EditButton() }
+                            Button("Save", action: save).disabled(!loaded || (!hasChanges && baseline != nil))
+                        }
                     }
                 }
             }
@@ -1567,6 +1603,10 @@ private struct TodayPlanWelcome: View
         {
             Text(date.formatted(date: .complete, time: .omitted))
                 .font(.caption).foregroundStyle(.secondary)
+            if let selection
+            {
+                TodaySpaceNavigation(selection: selection, confirmsSwitches: space == .pre || space == .post)
+            }
             HStack(alignment: .top, spacing: 14)
             {
                 Image(systemName: space == .post ? "moon.stars.fill" : "sun.horizon.fill")
@@ -1591,12 +1631,46 @@ private struct TodayPlanWelcome: View
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if let selection
-            {
-                TodaySpaceNavigation(selection: selection)
-            }
         }
-        .padding(.vertical, 8)
+        .padding(.top, space == nil ? 8 : 6)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private extension ToolbarContent
+{
+    @ToolbarContentBuilder
+    func transparentPlanMenuBackground() -> some ToolbarContent
+    {
+        if #available(iOS 26.0, *)
+        {
+            self.sharedBackgroundVisibility(.hidden)
+        }
+        else
+        {
+            self
+        }
+    }
+}
+
+/// A quiet sunrise accent that remains still when motion is reduced.
+private struct TodayVisionSunrise: View
+{
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View
+    {
+        Image(systemName: "sunrise.fill")
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(Color(red: 0.91, green: 0.57, blue: 0.16), Color.teal)
+            .phaseAnimator(reduceMotion ? [false] : [false, true]) { icon, risen in
+                icon
+                    .offset(y: risen ? -2 : 1)
+                    .shadow(color: .orange.opacity(risen ? 0.25 : 0.08), radius: risen ? 4 : 1)
+            } animation: { _ in
+                .easeInOut(duration: 3)
+            }
+            .accessibilityHidden(true)
     }
 }

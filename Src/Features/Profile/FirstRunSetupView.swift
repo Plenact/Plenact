@@ -83,31 +83,45 @@ struct FirstRunSetupView: View
     {
         NavigationStack
         {
-            ScrollView
-            {
-                VStack(alignment: .leading, spacing: 24)
+            ScrollViewReader
+            { scroll in
+                ScrollView
                 {
-                    Text("\(min(progress.step.rawValue + 1, 4)) of 4")
-                        .font(.caption).foregroundStyle(.secondary)
-                    ProgressView(value: Double(min(progress.step.rawValue + 1, 4)), total: 4)
-                        .tint(.teal)
-                    switch progress.step
+                    VStack(alignment: .leading, spacing: 24)
                     {
-                    case .welcome: welcome
-                    case .profile: profileStep
-                    case .preferences: preferencesStep
-                    case .startingPoint: startingPoint
-                    case .finished: EmptyView()
-                    }
-                    if let message
-                    {
-                        Text(message).font(.footnote).foregroundStyle(.red)
-                    }
+                        Text("\(min(progress.step.rawValue + 1, 4)) of 4")
+                            .font(.caption).foregroundStyle(.secondary)
+                        ProgressView(value: Double(min(progress.step.rawValue + 1, 4)), total: 4)
+                            .tint(.teal)
+                        switch progress.step
+                        {
+                        case .welcome: welcome
+                        case .profile: profileStep
+                        case .preferences: preferencesStep
+                        case .startingPoint: startingPoint
+                        case .finished: EmptyView()
+                        }
+                        if let message
+                        {
+                            Text(message).font(.footnote).foregroundStyle(.red)
+                        }
 
+                    }
+                    .padding(24)
+                    .frame(maxWidth: 620, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(24)
-                .frame(maxWidth: 620, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .task(id: showsTemplates)
+                {
+                    guard showsTemplates else { return }
+                    // Let the expanded content finish its layout before revealing the choices.
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeInOut(duration: 0.35))
+                    {
+                        scroll.scrollTo("setup.templateChoices", anchor: .top)
+                    }
+                }
             }
             .background(Color(.systemGroupedBackground))
             .safeAreaInset(edge: .bottom, spacing: 0)
@@ -276,14 +290,20 @@ struct FirstRunSetupView: View
             }
             else
             {
-                VStack(alignment: .leading, spacing: 12)
+                Button { showsProfile = true } label:
                 {
-                    Label("A little more you", systemImage: "sparkles").font(.headline)
-                    Text("Add your name, choose a picture, and make a little room for what matters to you")
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 12)
+                    {
+                        Label("A little more you", systemImage: "sparkles").font(.headline)
+                        Text("Add your name, choose a picture, and make a little room for what matters to you")
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+                    .contentShape(Rectangle())
                 }
-                .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("setup.profile.introduction")
                 setupSecondaryAction("Continue without a profile") { advance(.preferences) }
             }
             Text("Your name and optional picture stay on this device. No online account is created")
@@ -491,6 +511,7 @@ struct FirstRunSetupView: View
             }
             .tint(.teal).padding(20)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+            .id("setup.templateChoices")
             if progress.appliedTemplateName == nil && progress.savedTemplateName == nil
             {
                 Button(action: finish)

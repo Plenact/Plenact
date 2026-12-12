@@ -420,7 +420,14 @@ enum CardLocationChoices
 ///     Save
 struct CardLocationOptionsSheet: View
 {
-    private let savedPlaces: [SavedPlace]
+    private let suppliedSavedPlaces: [SavedPlace]?
+    @AppStorage(LocalProfileStore.storageKey) private var profileData = Data()
+    @State private var showsSavedPlaces = false
+    private var savedPlaces: [SavedPlace]
+    {
+        (suppliedSavedPlaces ?? (try? JSONDecoder().decode(LocalProfile.self, from: profileData))?.savedPlaces ?? [])
+            .filter(\.isValid)
+    }
     let onSave: (String?, [String]) -> Bool
     @State private var active: String?
     @State private var options: [String]
@@ -447,7 +454,7 @@ struct CardLocationOptionsSheet: View
     init(location: String?, options: [String], savedPlaces: [SavedPlace]? = nil,
          onSave: @escaping (String?, [String]) -> Bool)
     {
-        self.savedPlaces = (savedPlaces ?? LocalProfileStore.load()?.savedPlaces ?? []).filter(\.isValid)
+        self.suppliedSavedPlaces = savedPlaces
         self.onSave = onSave
         _active = State(initialValue: CardLocation.normalized(location))
         _options = State(initialValue: CardLocationChoices.values(active: location, alternatives: options))
@@ -475,7 +482,7 @@ struct CardLocationOptionsSheet: View
                 {
                     if savedPlaces.isEmpty
                     {
-                        Text("Keep useful addresses in Account → Settings → Your Account → Saved places to find them here")
+                        Text("Save Home, Work, or another familiar address to choose it here")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     ForEach(savedPlaces)
@@ -507,6 +514,10 @@ struct CardLocationOptionsSheet: View
                         .buttonStyle(.plain)
                         .accessibilityLabel("Use saved place " + place.name + ", " + place.address)
                     }
+                    Button("Manage saved places", systemImage: "mappin.and.ellipse")
+                    { showsSavedPlaces = true }
+                        .accessibilityHint("Add, edit, reorder, or remove the places saved in your profile")
+                        .accessibilityIdentifier("card.locations.manageSavedPlaces")
                 }
                 header: { Text("Saved places") }
                 footer:
@@ -576,6 +587,7 @@ struct CardLocationOptionsSheet: View
                 }
             }
         }
+        .sheet(isPresented: $showsSavedPlaces) { SavedPlacesManager() }
         .sheet(item: $editing)
         {
             draft in

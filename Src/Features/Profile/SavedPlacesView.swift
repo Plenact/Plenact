@@ -136,3 +136,117 @@ private struct SavedPlaceEditor: View
         .presentationDetents([.large])
     }
 }
+
+
+extension Notification.Name
+{
+    static let localProfilePlacesChanged = Notification.Name("Plenact.LocalProfilePlacesChanged")
+}
+
+/// Save only places into the latest profile, retaining unrelated edits and rejecting stale place drafts.
+@MainActor
+enum SavedPlacesProfileUpdate
+{
+    static func save(_ places: [SavedPlace], replacing baseline: LocalProfile,
+                     defaults: UserDefaults = .standard) throws
+    {
+        guard var current = LocalProfileStore.load(from: defaults), current.id == baseline.id,
+              current.savedPlaces == baseline.savedPlaces else { throw CocoaError(.fileWriteFileExists) }
+        let normalized = places.map(\.normalized)
+        guard normalized.allSatisfy(\.isValid), Set(normalized.map(\.id)).count == normalized.count
+        else { throw CocoaError(.coderInvalidValue) }
+        current.savedPlaces = normalized.isEmpty ? nil : normalized
+        let bytes = try JSONEncoder().encode(current)
+        defaults.set(bytes, forKey: LocalProfileStore.storageKey)
+        guard defaults.data(forKey: LocalProfileStore.storageKey) == bytes else { throw CocoaError(.fileWriteUnknown) }
+    }
+}
+
+/// Standalone profile-place editor, reachable without leaving a Card or Note's Locations draft.
+struct SavedPlacesManager: View
+{
+    @Environment(\.dismiss) private var dismiss
+    @State private var baseline = LocalProfileStore.load()
+    @State private var places = LocalProfileStore.load()?.savedPlaces ?? []
+    @State private var showsProfile = false
+    @State private var confirmsDiscard = false
+    @State private var error: String?
+
+    private var hasChanges: Bool { places != (baseline?.savedPlaces ?? []) }
+
+    private func save()
+    {
+        guard let baseline else { return }
+        do
+        {
+            try SavedPlacesProfileUpdate.save(places, replacing: baseline)
+            NotificationCenter.default.post(name: .localProfilePlacesChanged, object: nil)
+            dismiss()
+        }
+        catch
+        {
+            self.error = "Your saved places could not be updated. Your draft is still here. If your profile changed elsewhere, reopen Saved places and try again"
+        }
+    }
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            Group
+            {
+                if let baseline
+                {
+                    SavedPlacesView(places: $places, maps: baseline.preferences.preferredMapsApp,
+                        canSave: hasChanges, onSave: save)
+                }
+                else
+                {
+                    ContentUnavailableView
+                    {
+                        Label("A home for your places", systemImage: "mappin.and.ellipse")
+                    }
+                    description:
+                    {
+                        Text("Create a local profile to keep Home, Work, and other useful addresses together")
+                    }
+                    actions:
+                    {
+                        Button("Create your profile") { showsProfile = true }
+                            .disabled(UserDefaults.standard.object(forKey: LocalProfileStore.storageKey) != nil)
+                    }
+                    .navigationTitle("Saved places")
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction)
+                {
+                    Button("Cancel") { if hasChanges { confirmsDiscard = true } else { dismiss() } }
+                }
+            }
+        }
+        .interactiveDismissDisabled(hasChanges)
+        .confirmationDialog("Discard saved-place changes?", isPresented: $confirmsDiscard, titleVisibility: .visible)
+        {
+            Button("Discard changes", role: .destructive) { dismiss() }
+            Button("Keep editing", role: .cancel) {}
+        }
+        .alert("Saved places not updated", isPresented: Binding(get: { error != nil },
+            set: { if !$0 { error = nil } }))
+        {
+            Button("OK") { error = nil }
+        }
+        message: { Text(error ?? "") }
+        .sheet(isPresented: $showsProfile)
+        {
+            AccountSettingsView(profile: nil, lists: [], onSave: { profile in
+                LocalProfileStore.save(profile)
+                baseline = profile
+                places = profile.savedPlaces ?? []
+                NotificationCenter.default.post(name: .localProfilePlacesChanged, object: nil)
+            }, onRemove: {})
+        }
+    }
+}

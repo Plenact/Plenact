@@ -319,3 +319,56 @@ final class SavedPlacesTests: XCTestCase
     #endif
 
 }
+
+
+extension SavedPlacesTests
+{
+    func testDirectPlacesSaveMergesUnrelatedProfileEdits() throws
+    {
+        try isolated { defaults, _ in
+            let baseline = LocalProfile(displayName: "Jordan", savedPlaces: [home])
+            LocalProfileStore.save(baseline, to: defaults)
+            var updated = baseline
+            updated.displayName = "Jordan Updated"
+            LocalProfileStore.save(updated, to: defaults)
+            var preferences = updated.preferences
+            preferences.preferredMapsApp = .google
+            PlanPreferencesStore.save(preferences, to: defaults)
+            let preferenceBytes = defaults.data(forKey: PlanPreferencesStore.key)
+            try SavedPlacesProfileUpdate.save([home, work], replacing: baseline, defaults: defaults)
+            XCTAssertEqual(defaults.data(forKey: PlanPreferencesStore.key), preferenceBytes)
+            let saved = try XCTUnwrap(LocalProfileStore.load(from: defaults))
+            XCTAssertEqual(saved.displayName, "Jordan Updated")
+            XCTAssertEqual(saved.savedPlaces, [home, work])
+            XCTAssertEqual(saved.id, baseline.id)
+        }
+    }
+
+    func testDirectPlacesSaveRejectsChangedPlacesOrRemovedProfile() throws
+    {
+        try isolated { defaults, _ in
+            let baseline = LocalProfile(displayName: "Jordan", savedPlaces: [home])
+            var updated = baseline
+            updated.savedPlaces = [work]
+            LocalProfileStore.save(updated, to: defaults)
+            let retained = defaults.data(forKey: LocalProfileStore.storageKey)
+            XCTAssertThrowsError(try SavedPlacesProfileUpdate.save([], replacing: baseline, defaults: defaults))
+            XCTAssertEqual(defaults.data(forKey: LocalProfileStore.storageKey), retained)
+            LocalProfileStore.remove(from: defaults)
+            XCTAssertThrowsError(try SavedPlacesProfileUpdate.save([home], replacing: baseline, defaults: defaults))
+            XCTAssertNil(LocalProfileStore.load(from: defaults))
+        }
+    }
+
+    func testDirectPlacesCanClearWithoutChangingExistingItemLocation() throws
+    {
+        try isolated { defaults, _ in
+            let baseline = LocalProfile(displayName: "Jordan", savedPlaces: [home])
+            LocalProfileStore.save(baseline, to: defaults)
+            let item = KanbanCard(id: 1, word: "Keep my address", listTitle: "List", location: home.address)
+            try SavedPlacesProfileUpdate.save([], replacing: baseline, defaults: defaults)
+            XCTAssertNil(LocalProfileStore.load(from: defaults)?.savedPlaces)
+            XCTAssertEqual(item.location, home.address)
+        }
+    }
+}

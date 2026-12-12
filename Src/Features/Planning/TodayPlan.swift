@@ -379,6 +379,8 @@ struct TodayPlanView: View
 
     @State private var baseline: DailyPlan?                     /* Original state for comparison */
     @State private var loadError: String?                       /* Load error                    */
+    @State private var savedFeedbackID: UUID?
+    @State private var savedFeedbackSpace: TodaySpace?
     @State private var saveError: String?                       /* Save error                    */
     @State private var openedItem:  PlanningSearchResult?       /* Opened item                   */
 
@@ -479,13 +481,22 @@ struct TodayPlanView: View
     ///
     private func save()
     {
+        savedFeedbackID = nil
         do
         {
             baseline = try DailyPlanStore.save(draft, replacing: baseline, to: defaults)
             draft = baseline!
 
             if centerContent == nil { dismiss() }
-            else { refreshWorkspaceDay() }
+            else
+            {
+                refreshWorkspaceDay()
+                if let space = workspaceSelection?.wrappedValue, space != .today
+                {
+                    savedFeedbackSpace = space
+                    savedFeedbackID = UUID()
+                }
+            }
         }
         catch
         {
@@ -952,6 +963,23 @@ struct TodayPlanView: View
                     }
                 }
             }
+            .overlay(alignment: .topTrailing)
+            {
+                if savedFeedbackID != nil, space == savedFeedbackSpace,
+                   workspaceSelection?.wrappedValue == space
+                {
+                    Label("Saved", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(PlanningFormPalette.accent(for: colorScheme))
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.trailing, 20).padding(.top, 8)
+                        .accessibilityIdentifier("today.plan.saved")
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.18), value: savedFeedbackID)
         }
         .tint(PlanningFormPalette.accent(for: colorScheme))
     }
@@ -972,10 +1000,20 @@ struct TodayPlanView: View
                 planPage(space: nil)
             }
         }
+        .task(id: savedFeedbackID)
+        {
+            guard let feedback = savedFeedbackID else { return }
+            UIAccessibility.post(notification: .announcement, argument: "Saved")
+            do { try await Task.sleep(for: .seconds(2)) }
+            catch { return }
+            if savedFeedbackID == feedback { savedFeedbackID = nil }
+        }
+        .onDisappear { savedFeedbackID = nil }
+        .onChange(of: hasChanges) { _, changed in if changed { savedFeedbackID = nil } }
         .onChange(of: PlanningDate.key(representedDate, calendar: planCalendar))
-        { _, _ in refreshWorkspaceDay() }
+        { _, _ in savedFeedbackID = nil; refreshWorkspaceDay() }
         .onChange(of: workspaceSelection?.wrappedValue)
-        { _, _ in refreshWorkspaceDay() }
+        { _, _ in savedFeedbackID = nil; refreshWorkspaceDay() }
         .task
         {
             if !loaded

@@ -251,6 +251,8 @@ struct AppRootView: View
         { _, presented in
             if presented { NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil) }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .localProfilePlacesChanged))
+        { _ in profile = LocalProfileStore.load() }
         .onChange(of: selectedDestination)
         {
             _, destination in

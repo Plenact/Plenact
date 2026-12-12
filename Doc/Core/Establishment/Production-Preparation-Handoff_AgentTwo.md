@@ -2682,7 +2682,7 @@ A useful first outcome is a trustworthy scope and a validated recovery improveme
 - [Board and Scheduled views](../Design/Board-and-Scheduled-Views.md).
 - [Checklist actions architecture](../Design/Checklist-Actions-Architecture.md).
 - [Local profile architecture](../Design/Local-Profile-Architecture.md).
-- [Historical product opens](../../Work/Opens.md).
+- [Historical product opens](../../Work/OPENS.md).
 
 Read status caveats in this handoff when older proposals conflict with current source.
 

@@ -45,3 +45,11 @@ subtitles, planning reflections, captions, checklist text and rich-text bodies.
 Search, email, URLs, usernames and emoji retain their existing input behavior;
 label/category names retain word capitalization and color hex input stays uppercase.
 These keyboard traits do not rewrite existing content.
+
+## Optional personal direction
+
+Your profile’s More profile options (during setup), and the optional fields in Account & Settings afterward, now include A little more you. Three collapsible groups collect What matters to me, Who I’m becoming, and A reminder to myself. Suggested values are optional and can be removed; custom values typed with commas are included when the parent profile Save is used, without a separate Add action. Cancel discards the draft, and new direction edits block accidental swipe dismissal
+
+`ProfilePersonalDirection` is an optional `LocalProfile.personalDirection` Codable field, retaining selected/custom values and the user’s own direction and reminder wording. It normalizes surrounding whitespace and duplicate value names without rewriting prose. Empty data remains nil, preserving the original profile encoding when unused. Existing profiles decode with no direction. Parent profile Save/reload and native backup retain the fields; previews and avatar-only profiles do not write them
+
+This first increment is a place to record and revisit personal statements, not an automated personalization engine. It does not display the reminder on Today, alter reflection questions, schedule an alert, or send these words to AI. Cloud/portable-profile schema support still needs explicit implementation; the strict existing portable converter refuses unsupported profile fields rather than silently dropping them

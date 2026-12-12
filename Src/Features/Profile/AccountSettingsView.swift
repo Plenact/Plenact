@@ -137,6 +137,8 @@ struct AccountSettingsView: View
     @State private var createdAt:                    Date                               /* Draft creation date               */
     @State private var displayName:                  String                             /* Draft display name                */
     @State private var email:                        String                             /* Draft local email                 */
+    @State private var personalDirection: ProfilePersonalDirection
+    @State private var customValues = ""
     @State private var context:                      String                             /* Draft planning context            */
     @State private var avatarColor:                  ProfileAvatarColor                 /* Draft avatar color                */
     @State private var avatarIcon:                   ProfileAvatarIcon                  /* Draft avatar icon                 */
@@ -223,6 +225,7 @@ struct AccountSettingsView: View
         _displayName = State(initialValue: profile?.displayName ?? "")
         _email = State(initialValue: profile?.email ?? "")
         _context = State(initialValue: profile?.context ?? "")
+        _personalDirection = State(initialValue: profile?.personalDirection ?? .init())
         _avatarColor = State(initialValue: profile?.avatarColor ?? .teal)
         _avatarIcon = State(initialValue: profile?.avatarIcon ?? .initials)
         _avatarForegroundColor = State(initialValue: profile?.avatarForegroundColor ?? .white)
@@ -332,7 +335,8 @@ struct AccountSettingsView: View
                 keepsDayListsInTimeOrder: keepsDayListsInTimeOrder,
                 preferredMapsApp: preferredMapsApp,
                 showsChecklistCompletedCount: showsChecklistCompletedCount
-            )
+            ),
+            personalDirection: personalDirection.normalized(adding: customValues)
         )
 
         onSave(updatedProfile)
@@ -351,6 +355,7 @@ struct AccountSettingsView: View
                 .textInputAutocapitalization(.never)
             TextField("Planning context (optional)", text: $context)
                 .textInputAutocapitalization(.sentences)
+            ProfilePersonalDirectionFields(direction: $personalDirection, customValues: $customValues)
         }
     }
 
@@ -693,6 +698,8 @@ struct AccountSettingsView: View
                     listPinData = TodayListPins.encode(pins)
                 }
             }
+            .interactiveDismissDisabled(personalDirection.normalized(adding: customValues)
+                != (profile?.personalDirection ?? ProfilePersonalDirection()).normalized())
             .databaseActivityOverlay()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar

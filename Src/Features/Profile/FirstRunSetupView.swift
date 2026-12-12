@@ -297,25 +297,84 @@ struct FirstRunSetupView: View
         {
             setupHeading("Your planning preferences", subtitle: "Find a rhythm that works for you",
                 symbol: "calendar", detail: "A couple of small choices to help your days feel familiar")
-            VStack(alignment: .leading, spacing: 18)
+            VStack(alignment: .leading, spacing: 16)
             {
-                Label("Your week begins", systemImage: "calendar.badge.clock").font(.headline)
-                Picker("Week starts on", selection: $firstWeekday)
+                Label("Your week begins", systemImage: "calendar.badge.clock")
+                    .font(.headline)
+                ViewThatFits(in: .horizontal)
                 {
-                    Text("Sunday").tag(1)
-                    Text("Monday").tag(2)
-                }.pickerStyle(.segmented)
-                Divider()
-                Toggle("Keep Day Lists in time order", isOn: $keepsTimeOrder).tint(.teal)
-                Text("Timed items stay in chronological order within their sections")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    HStack(spacing: 12)
+                    {
+                        weekStartChoice("Sunday", weekday: 1)
+                        weekStartChoice("Monday", weekday: 2)
+                    }
+                    VStack(spacing: 12)
+                    {
+                        weekStartChoice("Sunday", weekday: 1)
+                        weekStartChoice("Monday", weekday: 2)
+                    }
+                }
             }
             .padding(20).frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
-            setupSecondaryAction("Use current settings") { advance(.startingPoint) }
+            Toggle(isOn: $keepsTimeOrder)
+            {
+                VStack(alignment: .leading, spacing: 8)
+                {
+                    Label("Keep Day Lists in time order", systemImage: "clock")
+                        .font(.headline)
+                    Text("Timed items stay in chronological order within their sections")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .tint(.teal).padding(20)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+            Button { advance(.startingPoint) } label:
+            {
+                HStack(spacing: 12)
+                {
+                    Text("Use current settings")
+                    Spacer(minLength: 8)
+                    Image(systemName: "arrow.right").accessibilityHidden(true)
+                }
+                .font(.subheadline).foregroundStyle(Color.secondary)
+                .padding(18).frame(maxWidth: .infinity, minHeight: 52)
+                .background(Color(.secondarySystemGroupedBackground).opacity(0.5),
+                    in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 20))
+            }.buttonStyle(.plain)
             Text("You can adjust these choices anytime in Account → Settings")
                 .font(.footnote).foregroundStyle(.secondary)
         }
+    }
+
+    /// Selectable tiles keep the week boundary explicit without saving until Continue.
+    private func weekStartChoice(_ title: String, weekday: Int) -> some View
+    {
+        let selected = firstWeekday == weekday
+        return Button { firstWeekday = weekday } label:
+        {
+            HStack(spacing: 12)
+            {
+                Text(title).font(.headline).fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 4)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? Color.teal : Color.secondary.opacity(0.5))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Color.primary)
+            .padding(16).frame(maxWidth: .infinity, minHeight: 64)
+            .background(selected ? Color.teal.opacity(0.10) : Color(.tertiarySystemGroupedBackground),
+                in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18)
+                .stroke(selected ? Color.teal.opacity(0.6) : Color.primary.opacity(0.08), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Week starts on " + title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("setup.weekStart." + String(weekday))
     }
 
     private var startingPoint: some View

@@ -478,3 +478,141 @@ struct ListSwipeUndoBanner: ViewModifier
         }
     }
 }
+
+
+extension Notification.Name
+{
+    static let listSwipeActionsShouldReset = Notification.Name("Plenact.ListSwipeActionsShouldReset")
+}
+
+/// Recreate only the native List surface, retaining its owner's data, dialogs and Undo state.
+/// SwiftUI exposes no binding for a native row's currently open swipe actions.
+struct ResetListSwipeActions: ViewModifier
+{
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var generation = 0
+    @State private var viewport = ListSwipeViewport()
+
+    func body(content: Content) -> some View
+    {
+        ZStack
+        {
+            content
+                .background(ListSwipeViewportProbe(viewport: viewport, generation: generation))
+                .id(generation)
+        }
+            .onDisappear(perform: reset)
+            .onChange(of: scenePhase) { _, phase in if phase != .active { reset() } }
+            .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset)) { _ in reset() }
+    }
+
+    private func reset()
+    {
+        generation &+= 1
+        viewport.capture(generation: generation)
+    }
+}
+
+/// Transient native viewport memory; nothing is written to user storage.
+@MainActor
+private final class ListSwipeViewport
+{
+    weak var scroll: UIScrollView?
+    private var pendingOffset: CGPoint?
+    private(set) var generation = 0
+
+    func capture(generation: Int)
+    {
+        self.generation = generation
+        if let scroll { pendingOffset = scroll.contentOffset }
+        scroll = nil
+    }
+
+    func attach(_ scroll: UIScrollView)
+    {
+        self.scroll = scroll
+        guard let offset = pendingOffset else { return }
+        scroll.layoutIfNeeded()
+        let top = -scroll.adjustedContentInset.top
+        let bottom = max(top, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
+        scroll.setContentOffset(CGPoint(x: offset.x, y: min(bottom, max(top, offset.y))), animated: false)
+        pendingOffset = nil
+    }
+}
+
+private struct ListSwipeViewportProbe: UIViewRepresentable
+{
+    let viewport: ListSwipeViewport
+    let generation: Int
+
+    final class Marker: UIView
+    {
+        var attach: ((UIView) -> Void)?
+        override func didMoveToWindow()
+        {
+            super.didMoveToWindow()
+            if window != nil { attach?(self) }
+        }
+    }
+
+    func makeUIView(context: Context) -> Marker
+    {
+        let marker = Marker()
+        marker.isUserInteractionEnabled = false
+        marker.attach = { marker in locate(from: marker) }
+        return marker
+    }
+
+    func updateUIView(_ marker: Marker, context: Context) { locate(from: marker) }
+
+    private func locate(from marker: UIView)
+    {
+        DispatchQueue.main.async { [weak marker] in
+            guard let marker, marker.window != nil, generation == viewport.generation else { return }
+            var parent = marker.superview
+            for _ in 0 ..< 10
+            {
+                guard let view = parent else { break }
+                if let scroll = view as? UIScrollView
+                {
+                    if scroll is UICollectionView || scroll is UITableView { viewport.attach(scroll) }
+                    return // Never select a sibling List beyond an enclosing scroll container.
+                }
+                if let scroll = descendant(in: view) { viewport.attach(scroll); return }
+                parent = view.superview
+            }
+        }
+    }
+
+    private func descendant(in view: UIView) -> UIScrollView?
+    {
+        if let scroll = view as? UIScrollView
+        { return scroll is UICollectionView || scroll is UITableView ? scroll : nil }
+        for child in view.subviews
+        {
+            if let scroll = descendant(in: child) { return scroll }
+        }
+        return nil
+    }
+}
+
+
+/// Let native row cleanup render before starting a user-requested navigation transition.
+@MainActor
+enum ListSwipeNavigation
+{
+    private static var pending: Task<Void, Never>?
+
+    static func perform(_ navigate: @escaping @MainActor () -> Void)
+    {
+        pending?.cancel()
+        NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
+        pending = Task
+        {
+            do { try await Task.sleep(for: .milliseconds(260)) }
+            catch { return }
+            pending = nil
+            navigate()
+        }
+    }
+}

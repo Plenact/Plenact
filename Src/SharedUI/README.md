@@ -35,3 +35,9 @@ corner hops were made. When entered from an already-presented Day or Library Lis
 uses that original presenter's exit callback, so Back reaches its parent rather than exposing a
 second List surface underneath. Standalone Library Lists use `LinkedListQuickNavigation`
 to enter that session. The searchable Quick navigation help article also appears in Day/List options.
+
+Native Card/Note Lists use `ResetListSwipeActions` to clear revealed row actions when their surface disappears, the scene becomes inactive, or navigation posts `listSwipeActionsShouldReset`. Only the native List surface is recreated; owner data, deletion confirmations, and Undo state remain outside that identity. Transient viewport capture restores the previous scroll offset. Boards retain their existing per-column swipe cleanup and viewport memory, resetting potentially exposed columns on navigation and inactivity without changing ordinary paging identities
+
+User navigation through tabs, Card/Note entry, Today spaces, primary shortcuts, and toolbar creation uses `ListSwipeNavigation.perform` to request row cleanup before changing presentation state. It allows a 260 ms render interval (including the Focus row’s 220 ms slide-back animation) and coalesces repeated requests to the latest destination. Scene inactivity still resets immediately because system locking/backgrounding cannot be delayed. Shortcut transition snapshots are captured after cleanup so they do not retain an exposed Delete button
+
+Today’s Focus uses a controlled `SlidingFocusDeleteAction` instead of rebuilding its List. Navigation cleanup slides the exposed action back over 220 ms, keeps only one row exposed, and respects Reduce Motion. The existing owner callbacks still handle deletion and Undo; full-swipe deletion is not enabled

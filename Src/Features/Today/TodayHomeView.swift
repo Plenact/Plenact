@@ -227,7 +227,7 @@ struct TodayHomeView: View
     {                                           /* Today's heading and account controls */
         HStack(alignment: .center, spacing: 0)
         {
-            Button { showsHeaderCalendar = true } label:
+            Button { ListSwipeNavigation.perform { showsHeaderCalendar = true } } label:
             {
                 VStack(alignment: .leading, spacing: 4)
                 {
@@ -269,9 +269,9 @@ struct TodayHomeView: View
             {
                 if profile == nil, let openFirstRunSetup
                 {
-                    openFirstRunSetup()
+                    ListSwipeNavigation.perform { openFirstRunSetup() }
                 }
-                else { showsAccountSettings = true }
+                else { ListSwipeNavigation.perform { showsAccountSettings = true } }
             }
             label:
             {
@@ -591,12 +591,12 @@ struct TodayHomeView: View
             {
                 reference in
                 guard openedShortcut == nil else { return }
-                shortcutSourceImage = reduceWelcomeMotion ? nil : TodayShortcutTransition.capture()
-                var transaction = Transaction(animation: nil)
-                transaction.disablesAnimations = true
-                withTransaction(transaction)
+                ListSwipeNavigation.perform
                 {
-                    openedShortcut = reference
+                    shortcutSourceImage = reduceWelcomeMotion ? nil : TodayShortcutTransition.capture()
+                    var transaction = Transaction(animation: nil)
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { openedShortcut = reference }
                 }
             }, onCreate:
             {
@@ -1065,14 +1065,17 @@ struct TodayHomeView: View
                             onSwipeDeleteCard: swipeDeleteFocusCard,
                             onOpenTodayList:
                             {
-                                focusedListID = focus?.id
-                                showsTodayList = focus != nil
+                                ListSwipeNavigation.perform
+                                {
+                                    focusedListID = focus?.id
+                                    showsTodayList = focus != nil
+                                }
                             },
                             onOpenTodayWeek:
                             {
                                 if let focus
                                 {
-                                    onOpenBoardList(focus.id)
+                                    ListSwipeNavigation.perform { onOpenBoardList(focus.id) }
                                 }
                             }
                         )
@@ -1313,6 +1316,13 @@ struct TodayHomeView: View
             }
 
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: showsAccountSettings || showsHeaderCalendar || showsTodayList
+                || openedShortcut != nil || openedFocusCard != nil || reviewRoute != nil
+                || showsReviewRhythmSettings || showsPerspectivePlan
+                || shortcutCardCreation != nil || shortcutNoteCreation != nil)
+            { _, presented in
+                if presented { NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil) }
+            }
             .fullScreenCover(item: $openedShortcut, onDismiss: { shortcutSourceImage = nil })
             {
                 reference in

@@ -939,3 +939,162 @@ extension AppReturnTests
         }
     }
 }
+
+
+extension AppReturnTests
+{
+    func testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition() async throws
+    {
+        func screen(_ phase: ScenePhase) -> some View
+        {
+            List(0 ..< 80, id: \.self) { index in
+                Text("Synthetic row \(index)").swipeActions { Button("Delete") {} }
+            }
+            .modifier(ResetListSwipeActions())
+            .environment(\.scenePhase, phase)
+        }
+        func nativeList(in view: UIView) -> UIScrollView?
+        {
+            if let scroll = view as? UIScrollView, scroll is UICollectionView || scroll is UITableView
+            { return scroll }
+            return view.subviews.lazy.compactMap { nativeList(in: $0) }.first
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = UIHostingController(rootView: screen(.active))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        try await Task.sleep(for: .milliseconds(250))
+        host.view.layoutIfNeeded()
+        let first = try XCTUnwrap(nativeList(in: host.view))
+        first.setContentOffset(CGPoint(x: 0, y: 350), animated: false)
+        let navigated = expectation(description: "List cleanup renders before navigation")
+        ListSwipeNavigation.perform
+        {
+            XCTAssertFalse(nativeList(in: host.view) === first)
+            navigated.fulfill()
+        }
+        await fulfillment(of: [navigated], timeout: 2)
+        try await Task.sleep(for: .milliseconds(100))
+        host.view.layoutIfNeeded()
+        let second = try XCTUnwrap(nativeList(in: host.view))
+        XCTAssertFalse(first === second)
+        XCTAssertEqual(second.contentOffset.y, 350, accuracy: 5)
+        host.rootView = screen(.inactive)
+        try await Task.sleep(for: .milliseconds(250))
+        host.view.layoutIfNeeded()
+        let third = try XCTUnwrap(nativeList(in: host.view))
+        XCTAssertFalse(second === third)
+        XCTAssertEqual(third.contentOffset.y, 350, accuracy: 5)
+    }
+}
+
+
+extension AppReturnTests
+{
+    func testSwipeCleanupIsRequestedBeforeOnlyLatestNavigationRuns() async throws
+    {
+        var resets = 0
+        var visited: [String] = []
+        let observer = NotificationCenter.default.addObserver(forName: .listSwipeActionsShouldReset,
+            object: nil, queue: .main) { _ in resets += 1 }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        ListSwipeNavigation.perform { visited.append("First") }
+        ListSwipeNavigation.perform { visited.append("Latest") }
+        XCTAssertEqual(resets, 2)
+        XCTAssertTrue(visited.isEmpty)
+        try await Task.sleep(for: .milliseconds(350))
+        XCTAssertEqual(visited, ["Latest"])
+    }
+}
+
+
+extension AppReturnTests
+{
+    func testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList() async throws
+    {
+        try XCTSkipIf(UIAccessibility.isReduceMotionEnabled, "Slide motion is intentionally disabled by accessibility settings")
+        final class Model: ObservableObject
+        {
+            @Published var exposed: Int? = 1
+            var deletions = 0
+        }
+        struct Fixture: View
+        {
+            @ObservedObject var model: Model
+            var body: some View
+            {
+                List
+                {
+                    Text("Synthetic Focus item")
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .modifier(SlidingFocusDeleteAction(cardID: 1, exposedID: $model.exposed)
+                        { model.deletions += 1 })
+                }
+                .environment(\.scenePhase, .active)
+            }
+        }
+        func redPixels(_ image: UIImage) throws -> Int
+        {
+            let cg = try XCTUnwrap(image.cgImage)
+            let width = cg.width, height = cg.height
+            var pixels = [UInt8](repeating: 0, count: width * height * 4)
+            let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return stride(from: 0, to: pixels.count, by: 4).reduce(0) { total, index in
+                total + (pixels[index] > 180 && pixels[index + 1] < 120 && pixels[index + 2] < 120 ? 1 : 0)
+            }
+        }
+        let model = Model()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = UIHostingController(rootView: Fixture(model: model))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 400)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        try await Task.sleep(for: .milliseconds(250))
+        func snapshot(_ name: String) throws -> Int
+        {
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+            }
+            try image.pngData()?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent(name + ".png"))
+            return try redPixels(image)
+        }
+        let before = try snapshot("focus-delete-before")
+        NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
+        try await Task.sleep(for: .milliseconds(80))
+        let during = try snapshot("focus-delete-during")
+        try await Task.sleep(for: .milliseconds(220))
+        let after = try snapshot("focus-delete-after")
+        print("FOCUS_DELETE_RED_PIXELS", before, during, after)
+        XCTAssertGreaterThan(before, 500)
+        XCTAssertGreaterThan(during, 0, "The action should remain visible partway through its closing slide")
+        XCTAssertLessThan(during, before)
+        XCTAssertEqual(after, 0)
+        XCTAssertNil(model.exposed)
+        XCTAssertEqual(model.deletions, 0)
+    }
+}
+
+
+extension AppReturnTests
+{
+    func testFocusSwipeReleaseCannotActivateCardCompletionOrDateTap()
+    {
+        let start = ContinuousClock.now
+        var guardState = FocusSwipeTapGuard()
+        XCTAssertTrue(guardState.allowsTap(at: start))
+        guardState.recordSwipe(at: start)
+        XCTAssertFalse(guardState.allowsTap(at: start))
+        XCTAssertFalse(guardState.allowsTap(at: start.advanced(by: .milliseconds(249))))
+        XCTAssertTrue(guardState.allowsTap(at: start.advanced(by: .milliseconds(250))))
+        guardState.recordSwipe(at: start.advanced(by: .seconds(1)))
+        XCTAssertFalse(guardState.allowsTap(at: start.advanced(by: .seconds(1))))
+    }
+}

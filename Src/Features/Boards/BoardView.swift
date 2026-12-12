@@ -611,7 +611,11 @@ struct ContentView: View
     ///
     var body: some View                         /* Board layout and navigation     */
     {                                           /* Board scene and list collection */
-        NavigationStack(path: $navigationPath)
+        NavigationStack(path: Binding(get: { navigationPath }, set: { destination in
+            if destination.count > navigationPath.count
+            { ListSwipeNavigation.perform { navigationPath = destination } }
+            else { navigationPath = destination }
+        }))
         {
             GeometryReader
             {
@@ -1526,11 +1530,14 @@ struct ContentView: View
 
                 viewportMemory.scheduleSave()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset))
+            { _ in swipeDismissal.resetAll() }
             .onChange(of: scenePhase)
             {
                 _, value in
                 if value != .active
                 {
+                    swipeDismissal.resetAll()
                     persistViewport()
                 }
                 else
@@ -1543,6 +1550,7 @@ struct ContentView: View
                 list: isStandaloneListView ? lists.first?.appearance : nil))
             .onDisappear
             {
+                swipeDismissal.resetAll()
                 swipeUndo.expire()
                 persistViewport()
             }

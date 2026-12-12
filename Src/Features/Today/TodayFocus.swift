@@ -253,6 +253,7 @@ struct TodayFocusSection: View
     {
         Button
         {
+            guard focusSwipeTapGuard.allowsTap() else { return }
             editsStartDate = isStart
             editingDateCard = card
         }
@@ -264,7 +265,7 @@ struct TodayFocusSection: View
         .buttonStyle(.borderless)
         .highPriorityGesture(TapGesture().onEnded
         {
-            guard !card.isEditingLocked else
+            guard focusSwipeTapGuard.allowsTap(), !card.isEditingLocked else
             {
                 return
             }
@@ -313,6 +314,8 @@ struct TodayFocusSection: View
 
     @State private var selectedFocusCard: KanbanCard?           /* Pending item retained during visible tap feedback */
     @State private var editingDateCard: KanbanCard?             /* Editing date card                                 */
+    @State private var focusSwipeTapGuard = FocusSwipeTapGuard()
+    @State private var exposedDeleteCardID: Int?
     @State private var deletingCard: KanbanCard?                /* Deleting card                                     */
 
     @ScaledMetric(relativeTo: .caption) private var headingHeight: CGFloat = 28         /* Heading height */
@@ -570,6 +573,7 @@ struct TodayFocusSection: View
                     {
                         Button
                         {
+                            guard focusSwipeTapGuard.allowsTap() else { return }
                             toggleCompletion(entry)
                         }
                         label:
@@ -593,6 +597,7 @@ struct TodayFocusSection: View
 
                         Button
                         {
+                            guard focusSwipeTapGuard.allowsTap() else { return }
                             selectedFocusCard = card
                         }
                         label:
@@ -683,31 +688,20 @@ struct TodayFocusSection: View
                 .clipped()
                 .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.7), value: collapsingRowIDs.contains(card.id))
                 .allowsHitTesting(completingRows[card.id] == nil)
+                .modifier(SlidingFocusDeleteAction(cardID: card.id, exposedID: $exposedDeleteCardID,
+                    onSwipe: {
+                        focusSwipeTapGuard.recordSwipe()
+                        selectedFocusCard = nil
+                    })
+                {
+                    if let onSwipeDeleteCard { onSwipeDeleteCard(card) }
+                    else { deletingCard = card }
+                })
                 .environment(\.defaultMinListRowHeight, 0)
                 // Leave a clear lane for the List's vertical scroll indicator beside the row arrow
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 12))
                 .listRowSeparator(collapsingRowIDs.contains(card.id) || entry.id == displayEntries.last?.id ? .hidden : .visible, edges: .bottom)
                 .listRowBackground(Color.clear)
-                .swipeActions(edge: .trailing, allowsFullSwipe: false)
-                {
-                    Button
-                    {
-                        if let onSwipeDeleteCard
-                        {
-                            onSwipeDeleteCard(card)
-                        }
-                        else
-                        {
-                            deletingCard = card
-                        }
-                    }
-                    label:
-                    {
-                        Label("Delete", systemImage: "trash")
-                    }
-                    .tint(.red)
-                    .accessibilityIdentifier("today.focus.swipeDelete")
-                }
             }
         }
         .listStyle(.plain)
@@ -741,7 +735,7 @@ struct TodayFocusSection: View
                 return
             }
 
-            onOpenCard(current)
+            ListSwipeNavigation.perform { onOpenCard(current) }
 
             selectedFocusCard = nil
         }
@@ -1452,5 +1446,96 @@ struct DeferredFocusCelebration: Identifiable
         guard !noticeIsVisible, !editorIsPresented, currentListID == listID else { return false }
         return TodayFocusCelebration.claim(before: before, after: after, changedID: changedID,
                                           date: date, now: now, calendar: calendar, defaults: defaults)
+    }
+}
+
+
+/// Keep the row mounted so a revealed Delete action can slide closed before navigation.
+struct SlidingFocusDeleteAction: ViewModifier
+{
+    let cardID: Int
+    @Binding var exposedID: Int?
+    var onSwipe: () -> Void = {}
+    let onDelete: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var drag: CGFloat = 0
+    @ScaledMetric(relativeTo: .body) private var actionWidth: CGFloat = 82
+
+    private var isOpen: Bool { exposedID == cardID }
+    private var offset: CGFloat { min(0, max(-actionWidth, (isOpen ? -actionWidth : 0) + drag)) }
+
+    func body(content: Content) -> some View
+    {
+        content
+            .offset(x: offset)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 18)
+                    .updating($drag) { value, state, _ in
+                        guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                        state = value.translation.width
+                    }
+                    .onChanged { value in
+                        guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                        onSwipe()
+                    }
+                    .onEnded { value in
+                        guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                        onSwipe()
+                        let target = (isOpen ? -actionWidth : 0) + value.translation.width
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22))
+                        { exposedID = target < -actionWidth * 0.35 ? cardID : nil }
+                    })
+            .overlay(alignment: .trailing)
+            {
+                Button(role: .destructive)
+                {
+                    close()
+                    onDelete()
+                }
+                label:
+                {
+                    Label("Delete", systemImage: "trash")
+                        .font(.caption.weight(.semibold))
+                        .frame(width: actionWidth, height: 44)
+                        .foregroundStyle(.white)
+                        .background(.red, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                .offset(x: actionWidth + offset)
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(!isOpen)
+                .accessibilityIdentifier("today.focus.swipeDelete")
+
+            }
+        .clipped()
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: isOpen)
+        .accessibilityAction(named: "Delete", onDelete)
+        .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset)) { _ in close() }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { close() } }
+        .onDisappear { if isOpen { exposedID = nil } }
+    }
+
+    private func close()
+    {
+        guard isOpen else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { exposedID = nil }
+    }
+}
+
+
+/// A horizontal swipe's release must not activate an underlying row Button.
+struct FocusSwipeTapGuard
+{
+    private var blockedUntil: ContinuousClock.Instant?
+
+    mutating func recordSwipe(at instant: ContinuousClock.Instant = .now)
+    {
+        blockedUntil = instant.advanced(by: .milliseconds(250))
+    }
+
+    func allowsTap(at instant: ContinuousClock.Instant = .now) -> Bool
+    {
+        blockedUntil.map { instant >= $0 } ?? true
     }
 }

@@ -918,7 +918,7 @@ struct TodayPlanView: View
                                 .disabled(!loaded || (!hasChanges && baseline != nil))
                                 Divider()
                             }
-                            Button { workspaceSelection.wrappedValue = .today } label:
+                            Button { ListSwipeNavigation.perform { workspaceSelection.wrappedValue = .today } } label:
                             {
                                 Label("Today", systemImage: "sun.max")
                             }

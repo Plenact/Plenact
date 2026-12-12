@@ -247,9 +247,14 @@ struct AppRootView: View
             applyExampleCardLocations()
             launchMaintenanceFinished = true
         }
+        .onChange(of: showsToolbarCalendar || centerNewComposerRequest != nil || centerNewNoteRequest != nil)
+        { _, presented in
+            if presented { NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil) }
+        }
         .onChange(of: selectedDestination)
         {
             _, destination in
+            NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
             _ = TextEditSaveScheduler.flushAll()
             if destination != .board
             {

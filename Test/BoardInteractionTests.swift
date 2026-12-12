@@ -2875,3 +2875,23 @@ private final class SimulatedBoardRowPan: UIPanGestureRecognizer
         CGPoint(x: view?.bounds.midX ?? 0, y: view?.bounds.midY ?? 0)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testBoardSwipeActionsResetOnExitWithoutChangingUnexposedLists()
+    {
+        var cleanup = BoardSwipeDismissalState()
+        cleanup.exposed(1)
+        cleanup.exposed(2)
+        cleanup.left(1, for: 2)
+        cleanup.resetAll()
+        XCTAssertEqual(cleanup.generations, [1: 1, 2: 1])
+        XCTAssertTrue(cleanup.pending.isEmpty)
+        XCTAssertTrue(cleanup.potentiallyExposed.isEmpty)
+        cleanup.resetAll()
+        cleanup.settle(isScrolling: false)
+        XCTAssertEqual(cleanup.generations, [1: 1, 2: 1])
+        XCTAssertEqual(cleanup.generation(for: 3), 0)
+    }
+}

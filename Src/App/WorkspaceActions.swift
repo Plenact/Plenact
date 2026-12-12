@@ -2017,6 +2017,11 @@ extension AppRootView
     ///
     func openToolbarItem(_ presentation: ItemPresentation)
     {
+        ListSwipeNavigation.perform { presentToolbarItem(presentation) }
+    }
+
+    private func presentToolbarItem(_ presentation: ItemPresentation)
+    {
         if selectedDestination == .lists, presentation == .note, let action = activePersonalListNewNote
         {
             action()
@@ -2154,7 +2159,7 @@ extension AppRootView
 
         return Button
         {
-            selectToolbarDestination(destination)
+            ListSwipeNavigation.perform { selectToolbarDestination(destination) }
         }
         label:
         {
@@ -2212,7 +2217,7 @@ extension AppRootView
                     }
 
                 case .second:
-                    selectToolbarDestination(destination)
+                    ListSwipeNavigation.perform { selectToolbarDestination(destination) }
                 }
             }
         )

@@ -324,7 +324,7 @@ struct BoardListsView: View
 
         return Button
         {
-            openLibrarySearchResult(result)
+            ListSwipeNavigation.perform { openLibrarySearchResult(result) }
         }
         label:
         {
@@ -376,7 +376,7 @@ struct BoardListsView: View
                     mostRecentlyOpenedListID = collection.id
                 }
 
-                openedCollection = collection
+                ListSwipeNavigation.perform { openedCollection = collection }
             }
             label:
             {
@@ -2456,7 +2456,10 @@ struct BoardListsView: View
                 if let selected = savedFilters.selected
                 {
                     LibrarySavedFilterRows(filter: selected, collections: collections, query: searchText,
-                        onOpen: { savedFilters.openedItem = $0 },
+                        onOpen: {
+                            let target = $0
+                            ListSwipeNavigation.perform { savedFilters.openedItem = target }
+                        },
                         onToggle: { savedFilters.toggleCompletion($0, access: planningAccess) },
                         onDelete: deleteSavedFilterItem)
                 }
@@ -2583,6 +2586,7 @@ struct BoardListsView: View
             }
 
             .id(appReturnResetRequest)
+            .modifier(ResetListSwipeActions())
             .listRowSpacing(7)
             .listSectionSpacing(.custom(0))
             .contentMargins(.top, 12, for: .scrollContent)
@@ -2685,10 +2689,13 @@ struct BoardListsView: View
                 browseLabelLibrary = LabelLibraryStore.load()
                 savedFilters.reload()
             }
+            .onChange(of: savedFilters.selectedID)
+            { _, _ in NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil) }
             .onChange(of: browseFilter)
             {
                 _, filter in
 
+                NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
                 libraryEditMode = .inactive
                 if filter != .labels { savedFilters.selectedID = nil }
 

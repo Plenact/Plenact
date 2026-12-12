@@ -73,7 +73,7 @@ struct TodaySpaceNavigation: View
                 {
                     guard space != selection else { return }
                     if confirmsSwitches && selection != .today && space != .today { pendingSpace = space }
-                    else { selection = space }
+                    else { ListSwipeNavigation.perform { selection = space } }
                 } label:
                 {
                     Group
@@ -112,7 +112,7 @@ struct TodaySpaceNavigation: View
             Button("Stay here", role: .cancel) { pendingSpace = nil }
             Button("Yes, switch")
             {
-                if let pendingSpace { selection = pendingSpace }
+                if let pendingSpace { ListSwipeNavigation.perform { selection = pendingSpace } }
                 pendingSpace = nil
             }
         }
@@ -164,6 +164,7 @@ struct TodaySpacesView: View
         { _ in keyboardVisible = false }
         .onChange(of: selection)
         { _, _ in
+            NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
             if keyboardVisible
             {
                 UIApplication.shared.sendAction(
@@ -353,7 +354,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             guard let destination = TodaySpace.destination(
                 from: parent.selection, startX: start.x, width: marker.bounds.width,
                 translation: delta, keyboardVisible: parent.keyboardVisible) else { return }
-            parent.selection = destination
+            ListSwipeNavigation.perform { self.parent.selection = destination }
         }
 
         /// @brief Route once at release, preserving the full start-to-finish touch displacement

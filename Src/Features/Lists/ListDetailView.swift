@@ -67,6 +67,11 @@ struct TodayListDetailView: View
     /// @brief Navigate within a shared session, or begin one from a standalone Day/List
     private func openQuickDestination(_ reference: WorkspaceListReference)
     {
+        ListSwipeNavigation.perform { presentQuickDestination(reference) }
+    }
+
+    private func presentQuickDestination(_ reference: WorkspaceListReference)
+    {
         if let onQuickNavigate { onQuickNavigate(reference) }
         else { openedCornerList = reference }
     }
@@ -908,7 +913,11 @@ struct TodayListDetailView: View
 
     private var dayContent: some View                   /* Day content                                           */
     {                                                   /* Focused-list Board surface and card-detail navigation */
-        NavigationStack(path: $keyboardDetailPath)
+        NavigationStack(path: Binding(get: { keyboardDetailPath }, set: { destination in
+            if destination.count > keyboardDetailPath.count
+            { ListSwipeNavigation.perform { keyboardDetailPath = destination } }
+            else { keyboardDetailPath = destination }
+        }))
         {
             ZStack
             {

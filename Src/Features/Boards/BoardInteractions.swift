@@ -1642,6 +1642,15 @@ struct BoardSwipeDismissalState
     /// @return     (Void) No return value
     mutating func exposed(_ listID: Int) { potentiallyExposed.insert(listID) }
 
+    /// Clear exposed actions when leaving the Board or interrupting the app, without waiting for paging.
+    mutating func resetAll()
+    {
+        for listID in potentiallyExposed.union(pending)
+        { generations[listID, default: 0] &+= 1 }
+        potentiallyExposed.removeAll()
+        pending.removeAll()
+    }
+
     /// @fcn        BoardSwipeDismissalState.generation
     /// @brief      Read the List-specific reset generation without changing its native identity
     ///

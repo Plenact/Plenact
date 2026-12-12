@@ -102,7 +102,7 @@ struct ProfileAvatarView: View
 ///
 struct AccountSettingsView: View
 {
-    private enum Destination: Hashable { case settings }
+    private enum Destination: Hashable { case settings, account }
 
     let isFirstRunProfile: Bool
     @Environment(\.openFirstRunSetup) private var openFirstRunSetup
@@ -126,6 +126,7 @@ struct AccountSettingsView: View
     @State private var email:                        String                             /* Draft local email                 */
     @State private var personalDirection: ProfilePersonalDirection
     @State private var customValues = ""
+    @State private var savedPlaces: [SavedPlace]
     @State private var context:                      String                             /* Draft planning context            */
     @State private var avatarColor:                  ProfileAvatarColor                 /* Draft avatar color                */
     @State private var avatarIcon:                   ProfileAvatarIcon                  /* Draft avatar icon                 */
@@ -197,6 +198,7 @@ struct AccountSettingsView: View
         _email = State(initialValue: profile?.email ?? "")
         _context = State(initialValue: profile?.context ?? "")
         _personalDirection = State(initialValue: profile?.personalDirection ?? .init())
+        _savedPlaces = State(initialValue: profile?.savedPlaces ?? [])
         _avatarColor = State(initialValue: profile?.avatarColor ?? .teal)
         _avatarIcon = State(initialValue: profile?.avatarIcon ?? .initials)
         _avatarForegroundColor = State(initialValue: profile?.avatarForegroundColor ?? .white)
@@ -252,7 +254,7 @@ struct AccountSettingsView: View
         }
 
 
-        let updatedProfile = LocalProfile(      /* Completed profile */
+        let draftedProfile = LocalProfile(      /* Completed profile */
             id: profileID,
             createdAt: createdAt,
             displayName: trimmedDisplayName,
@@ -263,8 +265,11 @@ struct AccountSettingsView: View
             avatarForegroundColor: avatarForegroundColor,
             avatarPhotoFileName: photoFileName,
             preferences: preferences,
-            personalDirection: personalDirection.normalized(adding: customValues)
+            personalDirection: personalDirection.normalized(adding: customValues),
+            savedPlaces: savedPlaces
         )
+
+        let updatedProfile = DevelopmentSavedPlaces.applying(to: draftedProfile, isNew: profile == nil)
 
         UserDefaults.standard.set(hidesEmptyCompletedSections, forKey: CompletedCardSectionPolicy.key)
         UserDefaults.standard.set(expandsSectionsOnAdd, forKey: CardContentExpansionPolicy.key)
@@ -279,11 +284,7 @@ struct AccountSettingsView: View
     {
         Group
         {
-            TextField("Email (optional)", text: $email)
-                .textContentType(.emailAddress).keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-            TextField("Planning context (optional)", text: $context)
-                .textInputAutocapitalization(.sentences)
+            ProfilePlanningContextFields(context: $context)
             ProfilePersonalDirectionFields(direction: $personalDirection, customValues: $customValues)
         }
     }
@@ -294,26 +295,42 @@ struct AccountSettingsView: View
     {
         Form
         {
-            Section
+            ForEach(PlanSettingsGroup.allCases)
             {
-                ForEach(PlanSettingsPage.menuPages)
+                group in
+                Section
                 {
-                    page in
-                    if page == .review
+                    ForEach(group.pages)
                     {
-                        Button { showsReviewRhythmSettings = true } label: { PlanSettingsMenuRow(page: page) }
-                            .foregroundStyle(.primary)
+                        page in
+                        if page == .review
+                        {
+                            Button { showsReviewRhythmSettings = true } label: { PlanSettingsMenuRow(page: page) }
+                                .foregroundStyle(.primary)
+                        }
+                        else
+                        {
+                            NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
+                                .accessibilityIdentifier("settings.page." + page.rawValue)
+                        }
                     }
-                    else
+                    if group == .information, profile != nil, !isFirstRunProfile
                     {
-                        NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
-                            .accessibilityIdentifier("settings.page." + page.rawValue)
+                        NavigationLink(value: Destination.account)
+                        {
+                            Label("Your Account", systemImage: "person.crop.circle")
+                        }
+                        .accessibilityIdentifier("settings.page.account")
                     }
                 }
-            }
-            footer:
-            {
-                Text("Save applies your profile and settings changes. Studio, reminders, shortcuts, and templates save in their own editors")
+                header: { Text(group.title) }
+                footer:
+                {
+                    if group == .information
+                    {
+                        Text("Save applies your profile and settings changes. Studio, reminders, shortcuts, and templates save in their own editors")
+                    }
+                }
             }
         }
         .navigationTitle("Settings")
@@ -330,6 +347,82 @@ struct AccountSettingsView: View
             guard !didLoadWeekStart else { return }
             firstWeekday = planningAccess?.document.firstWeekday ?? Calendar.current.firstWeekday
             didLoadWeekStart = true
+        }
+    }
+
+    /// Keep reference details and profile removal behind the Account settings directory.
+    private var accountManagement: some View
+    {
+        Form
+        {
+            Section
+            {
+                TextField("Email (optional)", text: $email)
+                    .textContentType(.emailAddress).keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("Email")
+                    .accessibilityIdentifier("account.email")
+            }
+            header: { Text("Email") }
+            footer: { Text("Optional contact information, stored with your local profile") }
+            Section
+            {
+                NavigationLink
+                {
+                    SavedPlacesView(places: $savedPlaces, maps: preferences.preferredMapsApp,
+                        canSave: !trimmedDisplayName.isEmpty, onSave: saveProfile)
+                }
+                label:
+                {
+                    Label("Saved places", systemImage: "mappin.and.ellipse")
+                }
+                .accessibilityIdentifier("account.savedPlaces")
+            }
+            footer: { Text("Home, Work, and other addresses you want close at hand") }
+            if let profile
+            {
+                Section
+                {
+                    LabeledContent("Created", value: profile.createdAt.formatted(date: .abbreviated, time: .omitted))
+                    Button("Remove local profile", role: .destructive) { confirmsRemoval = true }
+                        .accessibilityIdentifier("account.removeLocalProfile")
+                }
+                header: { Text("Local Profile") }
+                footer: { Text("Removing this profile keeps all Board cards, labels, and attachments") }
+            }
+        }
+        .navigationTitle("Your Account")
+        .navigationBarTitleDisplayMode(.inline)
+        .modifier(StudioFormWallpaper(destination: .settings))
+        .toolbar
+        {
+            ToolbarItem(placement: .confirmationAction)
+            {
+                Button("Save", action: saveProfile).disabled(trimmedDisplayName.isEmpty)
+            }
+        }
+        .confirmationDialog(
+            "Remove local profile?",
+            isPresented: $confirmsRemoval,
+            titleVisibility: .visible
+        )
+        {
+            Button("Remove profile", role: .destructive)
+            {
+                onRemove()
+                ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
+                dismiss()
+            }
+
+
+            Button("Cancel", role: .cancel)
+            {
+            }
+        }
+        message:
+        {
+            Text("Your Board, labels, and attachments will remain on this device")
         }
     }
 
@@ -442,9 +535,34 @@ struct AccountSettingsView: View
                         .accessibilityLabel("Choose profile icon")
                         .accessibilityHint("Choose an icon or use your initials")
 
-                        TextField("Display name", text: $displayName).textInputAutocapitalization(.sentences)
-                        .textContentType(.name)
-                        .focused($profileNameFocused)
+                        HStack(spacing: 12)
+                        {
+                            VStack(alignment: .leading, spacing: 6)
+                            {
+                                Text("Display name").font(.caption).foregroundStyle(.secondary)
+                                TextField("Your name", text: $displayName)
+                                    .textInputAutocapitalization(.sentences)
+                                    .textContentType(.name)
+                                    .focused($profileNameFocused)
+                                    .submitLabel(.done)
+                                    .onSubmit { profileNameFocused = false }
+                                    .accessibilityLabel("Display name")
+                                    .accessibilityHint("Edit your name, then choose Save")
+                                    .accessibilityIdentifier("account.displayName")
+                            }
+                            Button
+                            {
+                                profileNameFocused = true
+                            }
+                            label:
+                            {
+                                Image(systemName: "pencil")
+                                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).foregroundStyle(.teal)
+                            .accessibilityLabel("Edit display name")
+                            .accessibilityIdentifier("account.editDisplayName")
+                        }
 
                         if isFirstRunProfile
                         {
@@ -478,37 +596,20 @@ struct AccountSettingsView: View
 
 
                     }
-                    if let profile, !isFirstRunProfile
-                    {               /* Existing profile being edited */
-                        Section
-                        {
-                            LabeledContent(
-                                "Created", value: profile.createdAt.formatted(date: .abbreviated, time: .omitted))
 
-                            Button("Remove local profile", role: .destructive)
-                            {
-                                confirmsRemoval = true
-                            }
-                        }
-                        header:
-                        {
-                            Text("Local Profile")
-                        }
-                        footer:
-                        {
-                            Text(
-                                """
-                                Removing this profile keeps all Board cards, labels, and \
-                                attachments
-                                """
-                            )
-                        }
-                    }
                 }
             }
             .background(Color(.systemGroupedBackground))
 
-            .navigationDestination(for: Destination.self) { _ in settingsDirectory }
+            .navigationDestination(for: Destination.self)
+            {
+                destination in
+                switch destination
+                {
+                case .settings: settingsDirectory
+                case .account: accountManagement
+                }
+            }
             .navigationDestination(for: PlanSettingsPage.self) { page in settingsPage(page) }
             .sheet(isPresented: $showsStudio) { NavigationStack { StudioSettingsView() } }
             .sheet(isPresented: $showsTemplates) { PlanningTemplatesView() }
@@ -535,7 +636,8 @@ struct AccountSettingsView: View
                 }
             }
             .interactiveDismissDisabled(personalDirection.normalized(adding: customValues)
-                != (profile?.personalDirection ?? ProfilePersonalDirection()).normalized())
+                != (profile?.personalDirection ?? ProfilePersonalDirection()).normalized()
+                || savedPlaces != (profile?.savedPlaces ?? []))
             .databaseActivityOverlay()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
@@ -572,28 +674,7 @@ struct AccountSettingsView: View
                 }
             }
 
-            .confirmationDialog(
-                "Remove local profile?",
-                isPresented: $confirmsRemoval,
-                titleVisibility: .visible
-            )
-            {
-                Button("Remove profile", role: .destructive)
-                {
-                    onRemove()
-                    ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
-                    dismiss()
-                }
 
-
-                Button("Cancel", role: .cancel)
-                {
-                }
-            }
-            message:
-            {
-                Text("Your Board, labels, and attachments will remain on this device")
-            }
         }
 
         .presentationDetents([.height(620), .large], selection: $profileSheetDetent)

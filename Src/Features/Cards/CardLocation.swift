@@ -386,6 +386,13 @@ enum CardLocationChoices
         card.locationOptions = choices.count > 1 ? choices : nil
     }
 
+    /// Copy an address into a location draft without retaining a mutable profile reference.
+    static func selecting(_ place: SavedPlace, alternatives: [String]) -> (active: String?, options: [String])
+    {
+        let address = CardLocation.normalized(place.address)
+        return (address, values(active: nil, alternatives: alternatives + [address].compactMap { $0 }))
+    }
+
     /// @fcn        CardLocationChoices.values
     /// @brief      Normalize and deduplicate location choices case-insensitively, placing the
     ///             active location first
@@ -413,6 +420,7 @@ enum CardLocationChoices
 ///     Save
 struct CardLocationOptionsSheet: View
 {
+    private let savedPlaces: [SavedPlace]
     let onSave: (String?, [String]) -> Bool
     @State private var active: String?
     @State private var options: [String]
@@ -436,8 +444,10 @@ struct CardLocationOptionsSheet: View
     /// @param[in] onSave Checked callback; false keeps the draft open
     ///
     /// @return     (CardLocationOptionsSheet) Initialized CardLocationOptionsSheet
-    init(location: String?, options: [String], onSave: @escaping (String?, [String]) -> Bool)
+    init(location: String?, options: [String], savedPlaces: [SavedPlace]? = nil,
+         onSave: @escaping (String?, [String]) -> Bool)
     {
+        self.savedPlaces = (savedPlaces ?? LocalProfileStore.load()?.savedPlaces ?? []).filter(\.isValid)
         self.onSave = onSave
         _active = State(initialValue: CardLocation.normalized(location))
         _options = State(initialValue: CardLocationChoices.values(active: location, alternatives: options))
@@ -461,6 +471,49 @@ struct CardLocationOptionsSheet: View
         {
             List
             {
+                Section
+                {
+                    if savedPlaces.isEmpty
+                    {
+                        Text("Keep useful addresses in Account → Settings → Your Account → Saved places to find them here")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    ForEach(savedPlaces)
+                    {
+                        place in
+                        Button
+                        {
+                            let choice = CardLocationChoices.selecting(place, alternatives: options)
+                            active = choice.active
+                            options = choice.options
+                            save()
+                        }
+                        label:
+                        {
+                            HStack(spacing: 12)
+                            {
+                                Image(systemName: active == CardLocation.normalized(place.address)
+                                    ? "checkmark.circle.fill" : "mappin.and.ellipse")
+                                    .foregroundStyle(.teal)
+                                VStack(alignment: .leading, spacing: 4)
+                                {
+                                    Text(place.name).font(.headline).foregroundStyle(Color.primary)
+                                    Text(place.address).font(.caption).foregroundStyle(Color.secondary)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Use saved place " + place.name + ", " + place.address)
+                    }
+                }
+                header: { Text("Saved places") }
+                footer:
+                {
+                    if !savedPlaces.isEmpty
+                    { Text("Choosing a saved place copies its address into this item") }
+                }
                 Section("Choose where")
                 {
                     ForEach(options, id: \.self)

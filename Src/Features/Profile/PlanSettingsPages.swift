@@ -14,8 +14,7 @@ enum PlanSettingsPage: String, CaseIterable, Identifiable
 {
     case appearance, focus, planning, review, navigation, display, maps, data, focusFilters
 
-    static let menuPages: [Self] =                                                      /* Menu pages */
-        [.appearance, .focus, .planning, .review, .navigation, .display, .maps, .data]
+    static var menuPages: [Self] { PlanSettingsGroup.allCases.flatMap(\.pages) }
 
     var id: String      /* Record or view identity */
     {
@@ -50,6 +49,34 @@ enum PlanSettingsPage: String, CaseIterable, Identifiable
         case .display: "textformat.size"
         case .maps: "map"
         case .data: "externaldrive"
+        }
+    }
+}
+
+
+/// One grouping policy keeps every settings directory consistent and complete.
+enum PlanSettingsGroup: String, CaseIterable, Identifiable
+{
+    case planning, appearance, navigation, information
+    var id: String { rawValue }
+    var title: String
+    {
+        switch self
+        {
+        case .planning: "Planning & rhythm"
+        case .appearance: "Appearance & accessibility"
+        case .navigation: "Navigation & tools"
+        case .information: "Data & account"
+        }
+    }
+    var pages: [PlanSettingsPage]
+    {
+        switch self
+        {
+        case .planning: [.focus, .planning, .review]
+        case .appearance: [.appearance, .display]
+        case .navigation: [.navigation, .maps]
+        case .information: [.data]
         }
     }
 }

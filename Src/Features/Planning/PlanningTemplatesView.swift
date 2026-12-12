@@ -1112,8 +1112,9 @@ struct PlanningTemplateApplyView: View
 
         do
         {
+            let source = DevelopmentSavedPlaces.applyingLocations(to: template, profile: LocalProfileStore.load())
             preview = try PlanningTemplateApplication.apply(
-                template, to: target, date: date, calendar: access.document.calendar, mode: mode)
+                source, to: target, date: date, calendar: access.document.calendar, mode: mode)
             exampleImportantIDs = PlanningTemplateApplication.exampleImportantIDs(template, in: target)
         }
         catch

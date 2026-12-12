@@ -1048,7 +1048,9 @@ enum PlanningRoutineStore
             return blank
         }
 
-        return try PlanningTemplateApplication.apply(template, to: blank, date: date, calendar: calendar, mode: .add)
+        let source = DevelopmentSavedPlaces.applyingLocations(to: template,
+            profile: LocalProfileStore.load(from: defaults))
+        return try PlanningTemplateApplication.apply(source, to: blank, date: date, calendar: calendar, mode: .add)
     }
 }
 

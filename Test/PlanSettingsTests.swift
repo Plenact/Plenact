@@ -15,6 +15,13 @@ import XCTest
 @MainActor
 final class PlanSettingsTests: XCTestCase
 {
+    func testSettingsGroupsKeepEveryDestinationAccessibleExactlyOnce()
+    {
+        let pages = PlanSettingsGroup.allCases.flatMap(\.pages)
+        XCTAssertEqual(Set(pages), Set(PlanSettingsPage.allCases.filter { $0 != .focusFilters }))
+        XCTAssertEqual(pages.count, Set(pages).count)
+    }
+
     /// Verify a saved layout seeds new Cards and respects explicit layouts and other item types
     /// @fcn        PlanSettingsTests.testDefaultCardLayoutSeedsNewCardsAndResetsForFutureCards()
     /// @brief      Verify default card layout seeds new cards and resets for future cards

@@ -1100,6 +1100,7 @@ struct LocalProfile: Identifiable, Hashable, Codable
     let createdAt:             Date                             /* Profile creation date                           */
     var displayName:           String                           /* User-facing name                                */
     var personalDirection: ProfilePersonalDirection? = nil
+    var savedPlaces: [SavedPlace]? = nil
     var email:                 String                           /* Optional local email                            */
     var context:               String                           /* Optional planning role                          */
     var avatarColor:           ProfileColor                     /* Avatar background color                         */
@@ -1118,6 +1119,7 @@ struct LocalProfile: Identifiable, Hashable, Codable
     private enum CodingKeys: String, CodingKey
     {
         case personalDirection
+        case savedPlaces
         case id
         case createdAt
         case displayName
@@ -1161,7 +1163,8 @@ struct LocalProfile: Identifiable, Hashable, Codable
             ?? .white,
             avatarPhotoFileName: try container.decodeIfPresent(String.self, forKey: .avatarPhotoFileName),
             preferences: try container.decode(LocalProfilePreferences.self, forKey: .preferences),
-            personalDirection: try container.decodeIfPresent(ProfilePersonalDirection.self, forKey: .personalDirection)
+            personalDirection: try container.decodeIfPresent(ProfilePersonalDirection.self, forKey: .personalDirection),
+            savedPlaces: try container.decodeIfPresent([SavedPlace].self, forKey: .savedPlaces)
         )
     }
 
@@ -1217,11 +1220,13 @@ struct LocalProfile: Identifiable, Hashable, Codable
         avatarForegroundColor: ProfileColor            = .white,
         avatarPhotoFileName:   String?                 = nil,
         preferences:           LocalProfilePreferences = LocalProfilePreferences(),
-        personalDirection:     ProfilePersonalDirection? = nil
+        personalDirection:     ProfilePersonalDirection? = nil,
+        savedPlaces:           [SavedPlace]? = nil
     )
     {
         let direction = personalDirection?.normalized()
         self.personalDirection = direction?.isEmpty == false ? direction : nil
+        self.savedPlaces = savedPlaces?.isEmpty == false ? savedPlaces : nil
         self.id = id
         self.createdAt = createdAt
         self.displayName = displayName

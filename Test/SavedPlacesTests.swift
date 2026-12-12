@@ -1,0 +1,321 @@
+import SwiftUI
+import XCTest
+@testable import Plenact
+
+@MainActor
+final class SavedPlacesTests: XCTestCase
+{
+    private let home = SavedPlace(name: "Home", address: "12 Example Street, Exampleville")
+    private let work = SavedPlace(name: "Work", address: "40 Sample Avenue, Exampleville")
+
+    private func isolated(_ body: (UserDefaults, String) throws -> Void) throws
+    {
+        let domain = "Plenact.SavedPlaces.Tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        try body(defaults, domain)
+    }
+
+    func testLegacyProfileOmitsPlacesAndStillDecodes() throws
+    {
+        let profile = LocalProfile(displayName: "Jordan")
+        let bytes = try JSONEncoder().encode(profile)
+        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        XCTAssertNil(raw["savedPlaces"])
+        XCTAssertNil(try JSONDecoder().decode(LocalProfile.self, from: bytes).savedPlaces)
+        XCTAssertNil(LocalProfile(displayName: "Jordan", savedPlaces: []).savedPlaces)
+    }
+
+    func testNamedAddressValidationAndNormalizationKeepIdentity() throws
+    {
+        let place = SavedPlace(name: " Home ", address: "  12 Café Street\nExampleville & District  ")
+        XCTAssertTrue(place.isValid)
+        XCTAssertEqual(place.normalized.id, place.id)
+        XCTAssertEqual(place.normalized.name, "Home")
+        XCTAssertEqual(place.normalized.address, "12 Café Street\nExampleville & District")
+        XCTAssertFalse(SavedPlace(name: " ", address: "Somewhere").isValid)
+        XCTAssertFalse(SavedPlace(name: "Home", address: "\n ").isValid)
+        let url = try XCTUnwrap(PreferredMapsApp.apple.placeURL(for: place.normalized.address))
+        let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertTrue(query.contains { $0.value == place.normalized.address })
+    }
+
+    func testProfileSaveReloadRetainsOrderEditsAndOtherProfileFields() throws
+    {
+        try isolated { defaults, _ in
+            let direction = ProfilePersonalDirection(values: ["Connection"], becoming: "Be present")
+            var profile = LocalProfile(displayName: "Jordan", email: "jordan@example.test", context: "A new season",
+                personalDirection: direction, savedPlaces: [home, work])
+            LocalProfileStore.save(profile, to: defaults)
+            XCTAssertEqual(LocalProfileStore.load(from: defaults), profile)
+            profile = try XCTUnwrap(LocalProfileStore.load(from: defaults))
+            profile.savedPlaces?.swapAt(0, 1)
+            profile.savedPlaces?[1].address = "18 New Example Street"
+            profile.preferences.usesLargeControls = true
+            LocalProfileStore.save(profile, to: defaults)
+            let loaded = try XCTUnwrap(LocalProfileStore.load(from: defaults))
+            XCTAssertEqual(loaded.savedPlaces?.map(\.name), ["Work", "Home"])
+            XCTAssertEqual(loaded.savedPlaces?.last?.id, home.id)
+            XCTAssertEqual(loaded.savedPlaces?.last?.address, "18 New Example Street")
+            XCTAssertEqual(loaded.personalDirection, direction)
+            XCTAssertEqual(loaded.email, profile.email)
+            XCTAssertEqual(loaded.context, profile.context)
+        }
+    }
+
+    func testSelectingPlaceCopiesAddressForCardsAndNotesAndDeduplicatesOptions() throws
+    {
+        var source = home
+        let selection = CardLocationChoices.selecting(source, alternatives: [work.address, " " + home.address + " "])
+        XCTAssertEqual(selection.active, home.address)
+        XCTAssertEqual(selection.options, [work.address, home.address])
+        for presentation in [ItemPresentation.card, .note]
+        {
+            var item = KanbanCard(id: 1, word: "A useful step", listTitle: "Today", presentation: presentation)
+            CardLocationChoices.apply(active: selection.active, alternatives: selection.options, to: &item)
+            source.address = "A changed saved address"
+            XCTAssertEqual(item.location, home.address)
+            XCTAssertEqual(item.locationOptions, [home.address, work.address])
+            XCTAssertEqual(item.presentation, presentation)
+            XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(item)).location,
+                home.address)
+            source = home
+        }
+    }
+
+    func testDeletingSavedPlaceDoesNotChangeExistingItemOrWorkspace() throws
+    {
+        try isolated { defaults, _ in
+            var profile = LocalProfile(displayName: "Jordan", savedPlaces: [home, work])
+            let item = KanbanCard(id: 4, word: "Already planned", listTitle: "Today", location: home.address)
+            let bytes = try JSONEncoder().encode(item)
+            defaults.set(bytes, forKey: "Plenact.SavedPlaceTest.Item")
+            profile.savedPlaces?.removeAll { $0.id == home.id }
+            LocalProfileStore.save(profile, to: defaults)
+            XCTAssertEqual(LocalProfileStore.load(from: defaults)?.savedPlaces, [work])
+            XCTAssertEqual(defaults.data(forKey: "Plenact.SavedPlaceTest.Item"), bytes)
+            LocalProfileStore.remove(from: defaults)
+            XCTAssertEqual(defaults.data(forKey: "Plenact.SavedPlaceTest.Item"), bytes)
+        }
+    }
+
+    func testNativeBackupKeepsNamedAddressesInProfileBytes() throws
+    {
+        try isolated { defaults, domain in
+            let profile = LocalProfile(displayName: "Jordan", savedPlaces: [home, work])
+            LocalProfileStore.save(profile, to: defaults)
+            let bytes = try XCTUnwrap(defaults.data(forKey: LocalProfileStore.storageKey))
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let backup = try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root)
+            let data = try XCTUnwrap(backup.files.fileWrappers?["Preferences.plist"]?.regularFileContents)
+            let values = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+            XCTAssertEqual(values[LocalProfileStore.storageKey] as? Data, bytes)
+            XCTAssertEqual(try JSONDecoder().decode(LocalProfile.self, from: bytes).savedPlaces, [home, work])
+        }
+    }
+
+    func testSavedPlacesAndLocationPickerRenderWithoutSavingOrOpeningMaps() async throws
+    {
+        let before = UserDefaults.standard.data(forKey: LocalProfileStore.storageKey)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)
+        let places = [home, work]
+        let views: [(String, AnyView)] = [
+            ("Saved-places-account", AnyView(NavigationStack {
+                SavedPlacesView(places: .constant(places), maps: .apple, canSave: true,
+                    onSave: { XCTFail("Rendering must not save the profile") })
+            })),
+            ("Saved-places-locations", AnyView(CardLocationOptionsSheet(location: work.address,
+                options: [work.address], savedPlaces: places) { _, _ in
+                    XCTFail("Rendering must not save an item"); return false
+                }))
+        ]
+        for (name, view) in views
+        {
+            window.rootViewController = UIHostingController(rootView: view)
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(300))
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+            XCTAssertEqual(UserDefaults.standard.data(forKey: LocalProfileStore.storageKey), before)
+        }
+    }
+    #if DEBUG
+    private var developmentDefaults: DevelopmentSavedPlaces.Configuration
+    {
+        .init(version: 1, profileName: "Example User", places: [
+            .init(name: "Home", address: "12 Example Street, Exampleville"),
+            .init(name: "Work", address: "40 Sample Avenue, Exampleville")
+        ])
+    }
+
+    func testDevelopmentDefaultsOnlySeedNewMatchingProfiles() throws
+    {
+        let original = LocalProfile(displayName: " example   USER ", email: "example@example.test",
+            context: "A new season", personalDirection: .init(values: ["Health"]))
+        let seeded = DevelopmentSavedPlaces.applying(developmentDefaults, to: original, isNew: true)
+        XCTAssertEqual(seeded.savedPlaces?.map(\.name), ["Home", "Work"])
+        XCTAssertEqual(Set(seeded.savedPlaces?.map(\.id) ?? []).count, 2)
+        XCTAssertEqual(seeded.id, original.id)
+        XCTAssertEqual(seeded.createdAt, original.createdAt)
+        XCTAssertEqual(seeded.email, original.email)
+        XCTAssertEqual(seeded.context, original.context)
+        XCTAssertEqual(seeded.preferences, original.preferences)
+        XCTAssertEqual(seeded.personalDirection, original.personalDirection)
+        let another = LocalProfile(displayName: "Someone Else")
+        XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: another, isNew: true), another)
+    }
+
+    func testDevelopmentDefaultsNeverOverwriteEditedOrClearedPlaces() throws
+    {
+        var profile = LocalProfile(displayName: "Example User")
+        XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: profile, isNew: false), profile)
+        profile.savedPlaces = [home]
+        XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: profile, isNew: true), profile)
+        profile.savedPlaces = []
+        XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: profile, isNew: false), profile)
+    }
+
+    func testInvalidDevelopmentDefaultsLeaveProfileUntouched() throws
+    {
+        let profile = LocalProfile(displayName: "Example User")
+        var invalid = developmentDefaults
+        invalid.version = 2
+        XCTAssertEqual(DevelopmentSavedPlaces.applying(invalid, to: profile, isNew: true), profile)
+        invalid = developmentDefaults
+        invalid.places[0].address = " "
+        XCTAssertEqual(DevelopmentSavedPlaces.applying(invalid, to: profile, isNew: true), profile)
+        invalid = developmentDefaults
+        invalid.profileName = " "
+        XCTAssertEqual(DevelopmentSavedPlaces.applying(invalid, to: profile, isNew: true), profile)
+    }
+
+    func testOptionalBundledDevelopmentConfigurationAppliesWithoutSaving() throws
+    {
+        guard let url = Bundle.main.url(forResource: "PlenactDevelopmentPlaces", withExtension: "json")
+        else { throw XCTSkip("Local development defaults are optional on other checkouts") }
+        let before = UserDefaults.standard.data(forKey: LocalProfileStore.storageKey)
+        let configuration = try JSONDecoder().decode(DevelopmentSavedPlaces.Configuration.self,
+            from: Data(contentsOf: url))
+        let profile = LocalProfile(displayName: configuration.profileName)
+        let seeded = DevelopmentSavedPlaces.applying(to: profile, isNew: true)
+        XCTAssertEqual(seeded.savedPlaces?.count, configuration.places.count)
+        if configuration.templatePlaces != nil || configuration.templateAddresses != nil
+        {
+            let templateBytes = UserDefaults.standard.data(forKey: PlanningRoutineStore.key)
+            for name in [configuration.profileName] + (configuration.profileAliases ?? [])
+            {
+                let matching = DevelopmentSavedPlaces.applying(to: LocalProfile(displayName: name), isNew: true)
+                let routine = DevelopmentSavedPlaces.applyingLocations(to: PlanningRoutineLibrary.jmr, profile: matching)
+                var verified = 0
+                for card in routine.collection.lists.flatMap(\.cards)
+                {
+                    let label = configuration.templatePlaces?[card.word]
+                    let address = label.flatMap { label in matching.savedPlaces?.first { $0.name == label }?.address }
+                        ?? configuration.templateAddresses?[card.word]
+                    if let address
+                    {
+                        // Avoid putting private fixture addresses in failure output.
+                        XCTAssertTrue(card.location == address)
+                        verified += 1
+                    }
+                }
+                XCTAssertGreaterThan(verified, 0)
+            }
+            XCTAssertEqual(UserDefaults.standard.data(forKey: PlanningRoutineStore.key), templateBytes)
+        }
+        XCTAssertEqual(UserDefaults.standard.data(forKey: LocalProfileStore.storageKey), before)
+    }
+
+    private var routineDevelopmentDefaults: DevelopmentSavedPlaces.Configuration
+    {
+        var configuration = developmentDefaults
+        configuration.profileAliases = ["Example"]
+        configuration.templatePlaces = ["Wake": "Home", "Sleep": "Home", "Morning Starbucks Pow-wow": "Café", "Gym": "Gym"]
+        configuration.templateAddresses = ["Car Wash": "99 Sample Wash Road, Exampleville"]
+        return configuration
+    }
+
+    private var routineDevelopmentProfile: LocalProfile
+    {
+        LocalProfile(displayName: "Example", savedPlaces: [home,
+            SavedPlace(name: "Café", address: "20 Sample Coffee Street, Exampleville"),
+            SavedPlace(name: "Gym", address: "30 Sample Fitness Street, Exampleville")])
+    }
+
+    func testDevelopmentAliasReceivesNewProfileDefaults() throws
+    {
+        let profile = LocalProfile(displayName: " EXAMPLE ")
+        let result = DevelopmentSavedPlaces.applying(routineDevelopmentDefaults, to: profile, isNew: true)
+        XCTAssertEqual(result.savedPlaces?.map(\.name), ["Home", "Work"])
+    }
+
+    func testJmrDevelopmentLocationsFillEveryMatchingCardWithoutChangingTemplate() throws
+    {
+        let source = PlanningRoutineLibrary.jmr
+        let profile = routineDevelopmentProfile
+        let updated = DevelopmentSavedPlaces.applyingLocations(routineDevelopmentDefaults, to: source, profile: profile)
+        let expected = ["Wake": home.address, "Sleep": home.address,
+            "Morning Starbucks Pow-wow": profile.savedPlaces![1].address,
+            "Gym": profile.savedPlaces![2].address, "Car Wash": "99 Sample Wash Road, Exampleville"]
+        let originals = Dictionary(uniqueKeysWithValues: source.collection.lists.flatMap(\.cards).map { ($0.id, $0) })
+        var counts: [String: Int] = [:]
+        for item in updated.collection.lists.flatMap(\.cards)
+        {
+            if let address = expected[item.word]
+            {
+                XCTAssertEqual(item.location, address)
+                XCTAssertNil(item.locationOptions)
+                counts[item.word, default: 0] += 1
+            }
+            else { XCTAssertEqual(item, originals[item.id]) }
+        }
+        XCTAssertEqual(counts["Wake"], 7)
+        XCTAssertEqual(counts["Sleep"], 7)
+        XCTAssertEqual(counts["Morning Starbucks Pow-wow"], 7)
+        XCTAssertGreaterThan(counts["Gym"] ?? 0, 0)
+        XCTAssertEqual(counts["Car Wash"], 1)
+        XCTAssertEqual(source, PlanningRoutineLibrary.jmr)
+
+        let date = try XCTUnwrap(PlanningDate.date("2026-12-14", calendar: source.calendar))
+        var existing = DatedPlanningWeek.make(for: date, calendar: source.calendar)
+        existing.collection.lists[0].cards = [KanbanCard(id: 9999, word: "Existing Wake", listTitle: "Monday",
+            location: "A retained personal address")]
+        let applied = try PlanningTemplateApplication.apply(updated, to: existing, date: date,
+            calendar: source.calendar, mode: .add)
+        XCTAssertTrue(applied.collection.lists.flatMap(\.cards).contains {
+            $0.id == 9999 && $0.location == "A retained personal address"
+        })
+        XCTAssertEqual(existing.collection.lists[0].cards[0].location, "A retained personal address")
+    }
+
+    func testDevelopmentRoutineLocationsSkipOtherProfilesTemplatesAndAuthoredPlaces() throws
+    {
+        let source = PlanningRoutineLibrary.jmr
+        XCTAssertEqual(DevelopmentSavedPlaces.applyingLocations(routineDevelopmentDefaults, to: source,
+            profile: LocalProfile(displayName: "Someone else")), source)
+        var copy = source
+        copy.id = UUID()
+        XCTAssertEqual(DevelopmentSavedPlaces.applyingLocations(routineDevelopmentDefaults, to: copy,
+            profile: routineDevelopmentProfile), copy)
+        var authored = source
+        let first = try XCTUnwrap(authored.collection.lists[0].cards.firstIndex { $0.word == "Wake" })
+        authored.collection.lists[0].cards[first].location = "My authored destination"
+        let second = try XCTUnwrap(authored.collection.lists[1].cards.firstIndex { $0.word == "Wake" })
+        authored.collection.lists[1].cards[second].isEditingLocked = true
+        let updated = DevelopmentSavedPlaces.applyingLocations(routineDevelopmentDefaults, to: authored,
+            profile: routineDevelopmentProfile)
+        XCTAssertEqual(updated.collection.lists[0].cards[first], authored.collection.lists[0].cards[first])
+        XCTAssertEqual(updated.collection.lists[1].cards[second], authored.collection.lists[1].cards[second])
+    }
+    #endif
+
+}

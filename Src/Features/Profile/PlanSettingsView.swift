@@ -78,41 +78,34 @@ struct PlanSettingsView: View
         {
             Form
             {
-                Section
+                ForEach(PlanSettingsGroup.allCases)
                 {
-                    ForEach(PlanSettingsPage.menuPages)
+                    group in
+                    Section
                     {
-                        page in
-                        if page == .review
+                        ForEach(group.pages)
                         {
-                            Button
+                            page in
+                            if page == .review
                             {
-                                showsReviewRhythmSettings = true
+                                Button { showsReviewRhythmSettings = true } label: { PlanSettingsMenuRow(page: page) }
+                                    .foregroundStyle(.primary)
                             }
-                            label:
+                            else
                             {
-                                PlanSettingsMenuRow(page: page)
+                                NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
+                                    .accessibilityIdentifier("settings.page." + page.rawValue)
                             }
-                            .foregroundStyle(.primary)
-                        }
-                        else
-                        {
-                            NavigationLink(value: page)
-                            {
-                                Label(page.title, systemImage: page.symbol)
-                            }
-                            .accessibilityIdentifier("settings.page." + page.rawValue)
                         }
                     }
-                }
-                footer:
-                {
-                    Text(
-                        """
-                        Save applies your Plan Settings changes. Studio, reminders, shortcuts, and \
-                        templates save in their own editors
-                        """
-                    )
+                    header: { Text(group.title) }
+                    footer:
+                    {
+                        if group == .information
+                        {
+                            Text("Save applies your Plan Settings changes. Studio, reminders, shortcuts, and templates save in their own editors")
+                        }
+                    }
                 }
             }
             .navigationDestination(for: PlanSettingsPage.self)

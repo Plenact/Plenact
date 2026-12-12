@@ -1,0 +1,3 @@
+// A harmless tracked input keeps this optional on other checkouts.
+PLENACT_DEVELOPMENT_PLACES_INPUT = $(SRCROOT)/Work/Development/README.md
+#include? "SavedPlaces.local.xcconfig"

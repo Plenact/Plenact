@@ -59,3 +59,33 @@ This first increment is a place to record and revisit personal statements, not a
 Account → gear → Settings offers eight destinations: Appearance & Studio, Today’s Focus, Planning, Reminders & Alarms, Navigation & Shortcuts, Display & Accessibility, Maps, and Your Data. Focus inclusion filters have their own short page. Your Data groups local backup and user-data export; identity and profile removal remain in Account
 
 Account editing owns one complete `LocalProfilePreferences` draft rather than separate copies of every preference field. Back retains that draft; Save in the directory or Account applies the complete edit, and Cancel in Account discards it. Completed-card visibility and automatic section expansion join that same transaction. Studio, reminders, personal reflection settings, shortcuts, templates, and the default Card layout retain their existing independent save controls
+
+
+## Collapsible personal context
+
+Account groups Planning context and A little more you into separate disclosure rows, initially collapsed. Each header includes a short preview of its current words when populated. A little more you contains the existing values, becoming, and reminder categories; collapsing any level retains the parent-owned draft, including custom values awaiting Save
+
+`ProfilePlanningContextFields.swift` provides the multiline “What is shaping your days right now?” prompt and a Personal reflections entry. It opens the same `PersonalReflectionHistory` used by Today, with the same questions, saved responses and independent save controls. Opening or closing reflections does not save or discard the Account draft. Context remains optional profile text, not an automatic scheduling or personalization input
+
+
+Account → gear → Settings → Your Account holds the profile creation date and confirmed local-profile removal. The row follows Your Data and appears only for an existing profile. Those controls no longer occupy the main Account form; removal still keeps Boards, Cards, labels and attachments and uses the existing confirmation flow
+
+Optional Email is edited in Settings → Your Account alongside local-profile details, rather than in the main profile form or initial setup. It remains part of the parent Account draft: Back keeps edits, Save in Your Account applies the full profile draft, and Cancel in Account discards unsaved changes. Existing email values remain stored and unchanged until an explicit Save
+
+Settings directories share `PlanSettingsGroup`: Planning & rhythm (Focus, Planning, Reminders), Appearance & accessibility (Studio, Display), Navigation & tools (Shortcuts, Maps), and Data & account (Your Data, followed by the Account-only Your Account route). Section headings change presentation only; preference drafts, save controls and all destination identifiers remain intact
+
+
+## Saved places
+
+Account → Settings → Your Account → Saved places manages named addresses such as Home or Work. Add/Update edits the Account draft; Save in Saved places, Your Account, Settings, or Account publishes it. Back keeps draft edits, Cancel in Account discards them, and pending place changes block accidental sheet dismissal. Places can be reordered, edited, removed, and opened in the selected Maps app
+
+`SavedPlace.swift` defines stable UUID/name/address records. Optional `LocalProfile.savedPlaces` preserves old-profile decoding and omits the key when unused. Existing profile copies and preference updates retain the field; native backup/export keeps the complete profile bytes. Addresses are entered manually without location permission. Cloud synchronization and portable profile-schema support remain separate work; the strict portable converter refuses unsupported profile fields rather than discarding them
+
+The shared Card/Note Locations picker reads saved places when opened. Selecting one copies the address into the ordinary location-options draft and uses the existing checked item Save path. Address alternatives are deduplicated; existing choices remain available. Names stay in the profile, while items retain independent address strings, so later profile edits or removal do not rewrite scheduled content or existing maps destinations. New-item and template location pickers use the same component
+
+`SavedPlacesTests` covers legacy profiles, normalization, invalid drafts, profile round trips, order and identity, independent Card/Note copies, deletion boundaries, native backup bytes, and read-only screen rendering
+
+
+Debug builds can optionally seed saved places on the first save of a matching new profile via `DevelopmentSavedPlaces`. The private configuration is kept outside committed source under Work/Development; Release uses neither the private input nor the seed code. Existing profiles and intentionally cleared places are never reseeded. See [local development defaults](../../../Work/Development/README.md) for setup and disabling the shortcut
+
+The private Debug shortcut can also define profile-name aliases and Jmr title-to-place mappings. Matching profiles receive current Saved places addresses only in newly generated Jmr instances and previews. A private direct-address mapping supports development-only destinations without adding extra saved places. Existing Weeks, stored templates, other template IDs, editing locks, and authored location overrides are preserved

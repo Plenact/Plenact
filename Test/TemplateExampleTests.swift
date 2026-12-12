@@ -304,7 +304,8 @@ extension PlenactBoardDocumentTests
 
             let before = original                                                               /* State before the operation */
             let result = try PlanningTemplateApplication.apply(                                 /* Result being assembled     */
-                template, to: original, date: date, calendar: calendar, mode: .add)
+                template, to: original, date: date, calendar: calendar, mode: .add,
+                now: calendar.startOfDay(for: date))
             let id   =                                                                          /* Dated List identifier      */
                 try XCTUnwrap(result.dayListIDs[PlanningDate.key(date, calendar: calendar)])
             let list = try XCTUnwrap(result.collection.lists.first                              /* Synthetic list fixture     */

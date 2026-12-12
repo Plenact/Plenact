@@ -21,6 +21,12 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     let id:                    Int              /* Stable numeric identifier for the card             */
     var editHistory: [CardEditRecord]? = nil    /* Saved content changes; absent on legacy records    */
     var completionEvents: [ItemCompletionEvent]? = nil /* Experiences; absent on legacy data */
+    private var inactive: Bool? = nil
+    var isInactive: Bool
+    {
+        get { inactive == true }
+        set { inactive = newValue ? true : nil }
+    }
     var planReminder: PlanItemReminder? = nil
     var todayFocusTitle: String? = nil
 
@@ -216,7 +222,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             showsReactionsInPreviews: showsReactionsInPreviews,
             isEditingLocked: isEditingLocked,
             editHistory: editHistory,
-            location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder
+            location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder,
+            isInactive: isInactive
         )
     }
 
@@ -641,9 +648,11 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         location:                 String?              = nil,
         locationOptions:          [String]?            = nil,
         completionEvents:         [ItemCompletionEvent]? = nil,
-        planReminder:             PlanItemReminder? = nil
+        planReminder:             PlanItemReminder? = nil,
+        isInactive:               Bool = false
     )
     {
+        self.inactive = isInactive ? true : nil
         self.planReminder = planReminder
         self.completionEvents = completionEvents?.isEmpty == true ? nil : completionEvents
         self.editHistory = editHistory
@@ -761,6 +770,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             locationOptions: try container.decodeIfPresent([String].self, forKey: .locationOptions)
         )
 
+        inactive = try container.decodeIfPresent(Bool.self, forKey: .inactive) == true ? true : nil
         planReminder = try container.decodeIfPresent(PlanItemReminder.self, forKey: .planReminder)
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
         let markers = (editHistory ?? []).filter
@@ -794,6 +804,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     func encode(to encoder: Encoder) throws
     {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(inactive, forKey: .inactive)
         try values.encodeIfPresent(planReminder, forKey: .planReminder)
         try values.encodeIfPresent(id, forKey: .id)
         try values.encodeIfPresent(try persistedHistory(), forKey: .editHistory)
@@ -831,6 +842,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     /// Existing persisted Card fields; completion metadata travels in opaque History
     private enum CodingKeys: String, CodingKey
     {
+        case inactive
         case planReminder
         case id
         case editHistory
@@ -1459,4 +1471,28 @@ struct ItemCompletionActivityEntry: Identifiable
     }
     var timestamp: Date? { kind == .markedIncomplete ? event.reopenedAt : event.completedAt }
     var visibilityID: String { "completion/" + id }
+}
+
+
+extension KanbanCard
+{
+    /// Classify only a newly applied template instance; ordinary overdue items never auto-deactivate.
+    func templateScheduleHasElapsed(at now: Date, calendar: Calendar, on day: Date? = nil) -> Bool
+    {
+        guard !isSectionDivider else { return false }
+        func resolved(_ value: Date?, _ kind: CardDateKind) -> (Date, CardDateKind)?
+        {
+            guard let value else { return nil }
+            if kind.includesDate { return (value, kind) }
+            guard let day else { return nil }
+            let parts = calendar.dateComponents([.hour, .minute, .second], from: value)
+            guard let mapped = calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0,
+                second: parts.second ?? 0, of: day) else { return nil }
+            return (mapped, .dateAndTime)
+        }
+        let endpoint = resolved(dueDate, dueDateKind) ?? resolved(startDate, startDateKind)
+        guard let (date, kind) = endpoint else { return false }
+        if kind.includesTime { return date < now }
+        return calendar.startOfDay(for: date) < calendar.startOfDay(for: now)
+    }
 }

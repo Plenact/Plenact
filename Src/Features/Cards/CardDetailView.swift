@@ -824,11 +824,27 @@ struct CardDetailView: View
 
     var headerLabels: some View
     {
-        CardHeaderLabels(labels: selectedLabels, canEdit: !isEditingLocked)
+        AnyView(VStack(alignment: .leading, spacing: 8)
         {
-            dismissEditing()
-            activeSheet = .labels
-        }
+            if workingCardSnapshot.isInactive
+            {
+                HStack
+                {
+                    Label("Inactive", systemImage: "pause.circle").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Activate") { setInactive(false) }
+                        .disabled(isEditingLocked)
+                        .accessibilityHint("Include this item in Focus, Coming Soon, reminders, and planned time")
+                        .accessibilityIdentifier("card.activate")
+                }
+                .font(.subheadline)
+            }
+            CardHeaderLabels(labels: selectedLabels, canEdit: !isEditingLocked)
+            {
+                dismissEditing()
+                activeSheet = .labels
+            }
+        })
     }
 
     var reactionStrip: some View        /* Reaction strip */
@@ -861,6 +877,7 @@ struct CardDetailView: View
         var updated = (relocatedCard?.card ?? card).replacingLocation(id: recordID, listTitle: currentListTitle)
             /* Complete record assembled from working editor state */
 
+        updated.isInactive = lastSavedHistoryCard.isInactive
         updated.isEditingLocked = isEditingLocked
         updated.showsReactionsInPreviews = showsReactionsInPreviews
         updated.reactions = reactions
@@ -1050,7 +1067,7 @@ struct CardDetailView: View
                     .accessibilityIdentifier("note.creationDate")
                     .onTapGesture { hideNoteDetailsForWriting(.subtitle) }
                 }
-                if !selectedLabels.isEmpty
+                if !selectedLabels.isEmpty || workingCardSnapshot.isInactive
                 {
                     CardDetailComponent { AnyView(headerLabels) }
                 }
@@ -1246,6 +1263,10 @@ struct CardDetailView: View
         {
             if displayFormat != .divider && !isEditingLocked
             {
+                Button(lastSavedHistoryCard.isInactive ? "Activate" : "Mark inactive",
+                       systemImage: lastSavedHistoryCard.isInactive ? "play.circle" : "pause.circle")
+                { setInactive(!lastSavedHistoryCard.isInactive) }
+                .accessibilityIdentifier("card.activeStatus")
                 Button("Reminder & Alarm", systemImage: "bell.badge")
                 {
                     dismissEditing()
@@ -1695,7 +1716,7 @@ struct CardDetailView: View
                     if presentation == .card
                     {
                         editableCardHeading
-                        if !selectedLabels.isEmpty
+                        if !selectedLabels.isEmpty || workingCardSnapshot.isInactive
                         {
                             headerLabels.padding(.horizontal, 16)
                         }

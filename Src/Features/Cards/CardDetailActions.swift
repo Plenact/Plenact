@@ -1029,6 +1029,16 @@ extension CardDetailView
     }
 
 
+    /// Keep activation as an explicit checked content edit, including its history.
+    func setInactive(_ inactive: Bool)
+    {
+        guard !isEditingLocked, !hasDeletedCard, !hasMovedCard else { return }
+        var updated = workingCardSnapshot
+        updated.isInactive = inactive
+        if !saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
+        { DatabaseActivity.shared.report("The item’s active status could not be saved. Please try again") }
+    }
+
     /// @fcn        CardDetailView.clearRevisionHistory()
     /// @brief      Save the removal of earlier item revisions
     /// @details    Requires an editable retained item with revisions and saves the cleared history snapshot

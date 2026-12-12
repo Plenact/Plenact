@@ -30,7 +30,7 @@ enum FirstRunSetup
         var appliedTemplateID: UUID?
         var appliedTemplateName: String?
         var appliedWeekTemplate = false
-        var useAsDefault = false
+        var useAsDefault = true
         var routineDraft: GuidedRoutineDraft?
         var savedTemplateID: UUID?
         var savedTemplateName: String?
@@ -81,22 +81,29 @@ enum FirstRunSetup
     }
 
     /// @fcn FirstRunSetup.finish
-    /// @brief Complete setup, optionally making an explicitly selected Week template the default
+    /// @brief Complete setup and commit the selected Week template’s future-Week preference
     /// @param[in] progress Last accepted setup state
     /// @param[in] defaults Preference domain containing the template library and setup record
     /// @throws The selected template is unavailable, template saving fails, or encoding fails
     static func finish(_ progress: Progress, in defaults: UserDefaults = .standard) throws
     {
-        if progress.useAsDefault,
-           let id = progress.defaultTemplateID
-                ?? progress.appliedTemplateID ?? progress.savedTemplateID
+        if let id = progress.defaultTemplateID ?? progress.appliedTemplateID ?? progress.savedTemplateID,
+           progress.useAsDefault || progress.appliedWeekTemplate || progress.savedTemplateID != nil
         {
             let baseline = try PlanningRoutineStore.load(from: defaults)
-            guard baseline.templates.contains(where: { $0.id == id && $0.kind == .week }) else
-            { throw CocoaError(.validationMissingMandatoryProperty) }
+            let selected = baseline.templates.first { $0.id == id }
             var library = baseline
-            library.defaultWeekID = id
-            try PlanningRoutineStore.save(library, baseline: baseline, to: defaults)
+            if progress.useAsDefault
+            {
+                guard selected?.kind == .week else { throw CocoaError(.validationMissingMandatoryProperty) }
+                library.defaultWeekID = id
+            }
+            else if progress.appliedWeekTemplate || selected?.kind == .week
+            {
+                // Turning this off must also clear an earlier default, so future Weeks really are blank.
+                library.defaultWeekID = nil
+            }
+            if library != baseline { try PlanningRoutineStore.save(library, baseline: baseline, to: defaults) }
         }
         var completed = progress
         completed.step = .finished

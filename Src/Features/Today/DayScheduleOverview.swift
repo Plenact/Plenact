@@ -494,7 +494,7 @@ struct DayTimeDistribution
     {
         let tasks = cards.filter        /* Linked priority tasks */
         {
-            $0.displayFormat == .card
+            $0.displayFormat == .card && !$0.isInactive
         }
 
         taskCount = tasks.count

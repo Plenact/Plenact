@@ -619,3 +619,41 @@ extension PlanSettingsTests
         }
     }
 }
+
+
+extension PlanSettingsTests
+{
+    func testSetupFutureWeeksDefaultOnAndRetainsExplicitOffWhenResumed() throws
+    {
+        let suite = "Plenact.Setup.DefaultWeek.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var progress = FirstRunSetup.Progress(freshWorkspace: true)
+        XCTAssertTrue(progress.useAsDefault)
+        progress.useAsDefault = false
+        try FirstRunSetup.save(progress, to: defaults)
+        XCTAssertFalse(try XCTUnwrap(FirstRunSetup.pending(in: defaults)).useAsDefault)
+    }
+
+    func testTurningFutureWeeksOffClearsPriorDefaultWithoutChangingCurrentPlans() throws
+    {
+        let suite = "Plenact.Setup.BlankWeeks.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let baseline = try PlanningRoutineStore.load(from: defaults)
+        var library = baseline
+        library.defaultWeekID = PlanningRoutineLibrary.jmrID
+        try PlanningRoutineStore.save(library, baseline: baseline, to: defaults)
+        let current = Data("Retained current plans".utf8)
+        defaults.set(current, forKey: PlanningCalendarStore.key)
+        var progress = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: false)
+        progress.appliedTemplateID = PlanningRoutineLibrary.jmrID
+        progress.appliedWeekTemplate = true
+        progress.useAsDefault = false
+        try FirstRunSetup.finish(progress, in: defaults)
+        XCTAssertNil(try PlanningRoutineStore.load(from: defaults).defaultWeekID)
+        XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), current)
+        XCTAssertFalse(try PlanningRoutineStore.newWeek(for: .now.addingTimeInterval(7 * 86400),
+            calendar: .current, defaults: defaults).hasContent)
+    }
+}

@@ -959,7 +959,7 @@ struct TodayHomeView: View
                         let cards =                     /* Card records under consideration */
                         focus?.cards.filter
                         {
-                            !$0.isSectionDivider
+                            !$0.isSectionDivider && !$0.isInactive
                         }
 
                         ?? []           /* Actionable records in the weekday list   */

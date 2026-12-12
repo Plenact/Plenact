@@ -3276,3 +3276,43 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testInactiveCardAndUnlabeledNoteRenderActivationWithoutLosingState() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        defer
+        {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for presentation in [ItemPresentation.card, .note]
+        {
+            let card = KanbanCard(id: 1, word: "An earlier template item", listTitle: "Saturday",
+                checklists: [], presentation: presentation, isInactive: true)
+            var emissions: [KanbanCard] = []
+            let host = UIHostingController(rootView: NavigationStack
+            {
+                CardDetailView(card: card, onTitleToggle: { emissions.append($0) })
+            })
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(400))
+            host.view.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("plenact-inactive-\(presentation.rawValue).png")
+            try image.pngData()?.write(to: url)
+            print("INACTIVE_DETAIL_RENDER", url.path)
+            XCTAssertTrue(emissions.allSatisfy(\.isInactive))
+        }
+    }
+}

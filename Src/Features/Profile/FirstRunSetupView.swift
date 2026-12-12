@@ -37,6 +37,8 @@ struct FirstRunSetupView: View
     @State private var showsTemplates = false
     @State private var showsExamples = false
     @State private var showsStartingPointOptions = false
+    @State private var confirmsSkipSetup = false
+    @State private var showsBlankWeekNotice = false
 
     /// @brief Distinguish the ready handoff from choosing an initial starting point
     private var startingPointIsReady: Bool
@@ -194,7 +196,7 @@ struct FirstRunSetupView: View
                     next.appliedTemplateID = template.id
                     next.appliedTemplateName = template.name
                     next.appliedWeekTemplate = template.kind == .week
-                    next.useAsDefault = false
+                    next.useAsDefault = template.kind == .week
                     next.defaultTemplateID = template.id
                     if !onProgress(next)
                     {
@@ -224,6 +226,23 @@ struct FirstRunSetupView: View
                     pendingCreatedTemplate = template
                     showsRoutineCreator = false
                 }, onDiscard: { onRoutineDraft?(nil) ?? false }, defaults: defaults)
+        }
+        .alert("Skip Getting Started?", isPresented: $confirmsSkipSetup)
+        {
+            Button("Keep setting up", role: .cancel) {}
+            Button("Skip setup", action: skip)
+        }
+        message:
+        {
+            Text("Getting Started helps you make Plenact your own with a profile, planning preferences, and an optional starting routine. You can keep it simple and adjust these choices later")
+        }
+        .alert("New Weeks will start blank", isPresented: $showsBlankWeekNotice)
+        {
+            Button("Got it", role: .cancel) {}
+        }
+        message:
+        {
+            Text("Plenact won’t automatically add a routine to new Weeks. You can shape each Week yourself or turn this option back on. Your current plans stay as they are")
         }
         .sheet(item: $example)
         { preview in
@@ -430,7 +449,11 @@ struct FirstRunSetupView: View
                         set: { value in
                             var next = progress
                             next.useAsDefault = value
-                            if !onProgress(next)
+                            if onProgress(next)
+                            {
+                                if !value { showsBlankWeekNotice = true }
+                            }
+                            else
                             {
                                 message = """
                                 The default-routine choice could not be saved. Please retry
@@ -648,7 +671,7 @@ struct FirstRunSetupView: View
     /// Keep the secondary skip action centered above the bottom safe area
     private var skipSetupAction: some View
     {
-        Button(action: skip)
+        Button { confirmsSkipSetup = true } label:
         {
             Text("Skip setup")
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
@@ -658,7 +681,7 @@ struct FirstRunSetupView: View
         .foregroundStyle(.secondary)
         .buttonStyle(.plain)
         .accessibilityIdentifier("setup.skip")
-        .accessibilityHint("Finish setup now and return to these choices later")
+        .accessibilityHint("Review the benefits of Getting Started and confirm before skipping")
         .padding(.horizontal, 24)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)

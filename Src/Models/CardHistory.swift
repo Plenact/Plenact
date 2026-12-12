@@ -209,7 +209,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
             "location": "Location", "locationOptions": "Location options", "dueDate": "Due date", "dueDateKind": "Due date", "checklists":
                 "Checklists",
             "members": "Members", "labelIDs": "Labels", "attachments": "Attachments",
-            "coverAttachmentID": "Cover image", "editingLocked": "Editing lock",
+            "coverAttachmentID": "Cover image", "editingLocked": "Editing lock", "inactive": "Active status",
             "appearance": "Appearance", "reactions": "Reactions",
             "showsDueDateInList": "Date visibility", "showsReactionsInPreviews":
                 "Reaction visibility",

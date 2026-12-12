@@ -261,6 +261,11 @@ struct KanbanCardView: View
     {                                                                   /* Compact card summary and card actions */
         VStack(alignment: .leading, spacing: compactCards ? 2 : (labelsInFooter ? 5 : 9))
         {
+            if card.isInactive
+            {
+                Label("Inactive", systemImage: "pause.circle")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
             if (card.displayFormat == .title || card.displayFormat == .text) && !compactCards
             {
                 HStack(alignment: .top, spacing: 8)
@@ -842,6 +847,11 @@ struct SingleListNoteRow: View
 
                 VStack(alignment: .leading, spacing: 5)
                 {
+                    if card.isInactive
+                    {
+                        Label("Inactive", systemImage: "pause.circle")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
                     Text(card.word).completedItemTitle(card.isTitleChecked, font: .body.weight(.medium), color: .primary)
                     .lineLimit(2)
                     if !preview.isEmpty

@@ -943,7 +943,7 @@ struct LocalProfilePreferences: Hashable, Codable
                     heading = name
                 }
             }
-            else if (!todayFocusHidesCompleted || !card.isTitleChecked)
+            else if !card.isInactive && (!todayFocusHidesCompleted || !card.isTitleChecked)
             && ((!todayFocusIncludesImportant && !todayFocusIncludesBookmarked && !todayFocusIncludesUpNext)
                 || (todayFocusIncludesUpNext
                     && TodayFocusEntry(card: card, sectionID: sectionID, heading: heading).isUpNext(

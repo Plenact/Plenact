@@ -138,7 +138,7 @@ enum PlanReminderPlanner
             {
                 let dayKey = week.dayListIDs.first { $0.value == list.id }?.key
                 let day = dayKey.flatMap { PlanningDate.date($0, calendar: document?.calendar ?? .current) }
-                for card in list.cards where !card.isSectionDivider
+                for card in list.cards where !card.isSectionDivider && !card.isInactive
                 {
                     result.append(PlanReminderItem(source: PlanningSearchResult(
                         weekKey: week.startKey, collectionID: week.id, collectionTitle: week.rangeTitle,
@@ -150,7 +150,7 @@ enum PlanReminderPlanner
         {
             for list in owner.lists where !list.isArchived
             {
-                for card in list.cards where !card.isSectionDivider
+                for card in list.cards where !card.isSectionDivider && !card.isInactive
                 {
                     result.append(PlanReminderItem(source: PlanningSearchResult(
                         weekKey: nil, collectionID: owner.id, collectionTitle: owner.title,
@@ -181,7 +181,7 @@ enum PlanReminderPlanner
         {
             let card = item.source.card
             let override = card.planReminder ?? PlanItemReminder()
-            guard !card.isTitleChecked, !card.isSectionDivider, override.mode != .off,
+            guard !card.isTitleChecked, !card.isSectionDivider, !card.isInactive, override.mode != .off,
                   preferences.includesNotes || card.presentation != .note else { continue }
             let start = timedDate(card.startDate, kind: card.startDateKind, day: item.day, calendar: calendar)
             let finish = timedDate(card.dueDate, kind: card.dueDateKind, day: item.day, calendar: calendar)

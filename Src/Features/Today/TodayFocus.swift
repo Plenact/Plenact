@@ -803,9 +803,21 @@ struct TodayFocusSection: View
                 {
                     if cards.isEmpty
                     {
-                        Text("This list is ready for its first card")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        if list?.cards.contains(where: { !$0.isSectionDivider && $0.isInactive }) == true
+                        {
+                            VStack(alignment: .leading, spacing: 8)
+                            {
+                                Text("No active items in today’s list")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                Button("Open today’s list to activate an item", action: onOpenTodayList)
+                                    .font(.subheadline).frame(minHeight: 44)
+                            }
+                        }
+                        else
+                        {
+                            Text("This list is ready for its first card")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
                     }
                     else if openCards.isEmpty
                     {
@@ -1385,8 +1397,8 @@ enum TodayFocusCelebration
     static func isEligible(before: [KanbanCard], after: [KanbanCard], changedID: Int,
                            date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool
     {
-        let previous = before.filter { !$0.isSectionDivider }
-        let current = after.filter { !$0.isSectionDivider }
+        let previous = before.filter { !$0.isSectionDivider && !$0.isInactive }
+        let current = after.filter { !$0.isSectionDivider && !$0.isInactive }
         return calendar.isDate(date, inSameDayAs: now) && !previous.isEmpty
             && Set(previous.map(\.id)) == Set(current.map(\.id))
             && previous.filter({ !$0.isTitleChecked }).map(\.id) == [changedID]

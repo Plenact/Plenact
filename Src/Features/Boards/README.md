@@ -247,3 +247,11 @@ All Today, Day, Week, and Calendar search icons reuse `TodaySearchView`, its All
 Calendar persistence rejects corrupt or unsupported retained documents before writing. Attachment cleanup includes dated weeks. All data stays device-local; no calendar service, notification scheduling, or demo backend is enabled. Hosted Calendar layout checks include standard and accessibility text sizes; the seven-column date grid retains compact type and full VoiceOver date labels while summaries scale.
 
 Day View reordering uses a short press-and-hold on a Card or Note body, then dragging to the insertion line. The held gesture takes priority over vertical scrolling; an ordinary swipe still scrolls. Hold near the visible top or bottom to scroll a longer List. Releasing commits the section-aware movement; cancellation leaves the order unchanged. Existing Reorder cards controls and importance-star holds remain available.
+
+## Inactive template items
+
+Applying a Day or Week routine marks only newly created items inactive when their scheduled Finish/Due has already passed. A start-only item uses its Start instead. Date-only items remain active throughout their assigned day, and time-only values resolve against the mapped destination day. Items still underway or scheduled later remain active. No existing items are backfilled or automatically deactivated as time passes, and source templates are unchanged
+
+Inactive Cards and Notes remain in their Lists with a quiet Inactive marker. Open the item and choose Activate from its header or actions menu; the menu also offers Mark inactive for an active item. These are checked content edits with revision history and respect editing locks. Inactive items are excluded from Coming Soon, Today’s Focus and its completion celebration, Plan reminders/alarms, and planned-time distribution/counts. Editing dates alone does not reactivate an item; Activate remains explicit
+
+The optional native `inactive` field is omitted for active and legacy items. Native JSON and backups retain it, and identity-preserving movement and editor snapshots retain activation state. The portable User Data Model 1.0 adapter currently rejects the new field rather than losing it; schema support is tracked in Doc/RISKS.md

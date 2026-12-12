@@ -67,3 +67,14 @@ Compare offline and connected cold launches on the affected build. Collect devic
 - Background and foreground during restoration and during the reveal; confirm the app becomes usable without bypassing required saves
 - Check Reduce Motion, date/week rollover, and notification entry
 - Repeat on a physical device and obtain a new TestFlight result from Omolola
+
+
+## Data compatibility
+
+### DATA-001 — Inactive items need portable schema support
+
+**Open — native persistence supported, portable migration gated**
+
+The optional native Card/Note `inactive` field is retained by native Codable storage, native backups, and identity-preserving movement. Missing values mean active, preserving existing data semantics
+
+The User Data Model 1.0 portable adapter has no reviewed inactive-state field. Its strict native-source guard rejects inactive records rather than exporting them as active and losing intent. Add a reviewed canonical field and corresponding schema, conversion, import, edited-export, and cross-platform tests before enabling portable export/migration for workspaces with inactive items. Older app builds can ignore and discard this optional field on subsequent writes, so avoid downgrading a workspace that uses inactive items

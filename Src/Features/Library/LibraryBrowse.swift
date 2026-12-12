@@ -160,6 +160,22 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
 }
 
 
+/// Distinguish a passed start from an overdue finish independently of shelf ordering.
+enum LibraryPlateScheduleStatus
+{
+    case upcoming, started, overdue, important
+
+    var symbol: String
+    {
+        switch self
+        {
+        case .overdue: "exclamationmark.circle.fill"
+        case .important: "star.fill"
+        case .upcoming, .started: "clock"
+        }
+    }
+}
+
 ///
 /// Represents a ranked upcoming Library item
 ///
@@ -175,6 +191,8 @@ struct LibraryPlateItem: Identifiable
     let reason:     String                      /* Validation or failure explanation */
     let rank:       Int                         /* Item sort priority                */
     let date:       Date                        /* Date used by this operation       */
+
+    var scheduleStatus: LibraryPlateScheduleStatus = .upcoming
 
     var id:         String      /* Record or view identity */
     {
@@ -223,7 +241,7 @@ enum LibraryPlateSelection
         {
             for list in collection.lists where !list.isArchived
             {
-                for card in list.cards where !card.isSectionDivider && !card.isTitleChecked
+                for card in list.cards where !card.isSectionDivider && !card.isTitleChecked && !card.isInactive
                 {
                     let marked =                        /* Owner-qualified importance state */
                         important.contains(LibraryRecentItem(collectionID: collection.id, cardID: card.id))
@@ -250,15 +268,24 @@ enum LibraryPlateSelection
 
                     let rank: Int               /* Item sort priority                */
                     let reason: String          /* Validation or failure explanation */
+                    let status: LibraryPlateScheduleStatus
 
-                    if let due, kind.includesTime && due < now
+                    if let end, card.dueDateKind.includesTime && end < now
+                    {
+                        rank = 0
+                        reason = "Overdue · " + card.dueDateLabel
+                        status = .overdue
+                    }
+                    else if let due, kind.includesTime && due < now
                     {
                         rank = 0;
                         reason = (usesStart ? "Started · " : "Overdue · ") + dateLabel
+                        status = usesStart ? .started : .overdue
                     }
                     else if let due, calendar.isDate(due, inSameDayAs: now)
                     {
                         rank = 1;
+                        status = .upcoming
 
                         reason =
                         kind.includesTime
@@ -270,6 +297,7 @@ enum LibraryPlateSelection
                     {
                         rank = 3;
                         reason = "Marked important"
+                        status = .important
                     }
                     else
                     {
@@ -278,7 +306,7 @@ enum LibraryPlateSelection
 
                     let item = LibraryPlateItem(
                         collection: collection, list: list, card: card, reason: reason, rank: rank,
-                        date: due ?? .distantFuture)
+                        date: due ?? .distantFuture, scheduleStatus: status)
                     if due == nil { fallback.append(item) }
                     else { items.append(item) }
                 }
@@ -364,11 +392,10 @@ struct LibraryPlateTile: View
         {
             HStack
             {
-                Image(
-                    systemName: item.rank == 0
-                    ? "exclamationmark.circle.fill" : (item.rank == 3 ? "star.fill" : "clock")
-                )
-                .foregroundStyle(item.rank == 0 ? Color.red : item.collection.libraryIdentityColor)
+                Image(systemName: item.scheduleStatus.symbol)
+                    .foregroundStyle(item.scheduleStatus == .overdue ? Color.red
+                        : item.scheduleStatus == .started ? Color.orange : item.collection.libraryIdentityColor)
+                    .accessibilityHidden(true)
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
             }

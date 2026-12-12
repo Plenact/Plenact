@@ -2670,3 +2670,134 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.object(forKey: "Plenact.Board.v1"))
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testComingSoonDistinguishesStartedFromOverdueFinish()
+    {
+        let now = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
+        var owner = PersonalCollection(title: "Timing", kind: .list)
+        var started = KanbanCard(id: 1, word: "In progress", listTitle: "Timing", isTitleChecked: false,
+            startDate: now.addingTimeInterval(-3600), dueDate: now.addingTimeInterval(3600))
+        started.startDateKind = .dateAndTime
+        started.dueDateKind = .dateAndTime
+        var overdue = KanbanCard(id: 2, word: "Late finish", listTitle: "Timing", isTitleChecked: false,
+            startDate: started.startDate, dueDate: now.addingTimeInterval(-600))
+        overdue.startDateKind = .dateAndTime
+        overdue.dueDateKind = .dateAndTime
+        var dateOnly = KanbanCard(id: 3, word: "Due today", listTitle: "Timing", isTitleChecked: false,
+            dueDate: Calendar.current.startOfDay(for: now))
+        dateOnly.dueDateKind = .date
+        owner.lists[0].cards = [started, overdue, dateOnly]
+        let items = LibraryPlateSelection.items(in: [owner], important: [], now: now, limit: nil)
+        let inProgress = items.first { $0.card.id == 1 }
+        let late = items.first { $0.card.id == 2 }
+        XCTAssertEqual(inProgress?.scheduleStatus, .started)
+        XCTAssertEqual(inProgress?.scheduleStatus.symbol, "clock")
+        XCTAssertEqual(late?.scheduleStatus, .overdue)
+        XCTAssertEqual(late?.scheduleStatus.symbol, "exclamationmark.circle.fill")
+        XCTAssertTrue(late?.reason.hasPrefix("Overdue") == true)
+        XCTAssertEqual(items.first { $0.card.id == 3 }?.scheduleStatus, .upcoming)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testInactiveItemsRoundTripAndRetainStateAcrossMoves() throws
+    {
+        let active = KanbanCard(id: 1, word: "Legacy", listTitle: "List")
+        let bytes = try JSONEncoder().encode(active)
+        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        XCTAssertNil(raw["inactive"])
+        XCTAssertFalse(try JSONDecoder().decode(KanbanCard.self, from: bytes).isInactive)
+        var inactive = active
+        inactive.isInactive = true
+        let copy = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(inactive))
+        XCTAssertTrue(copy.isInactive)
+        XCTAssertTrue(copy.replacingLocation(id: 2, listTitle: "Moved").isInactive)
+        let native = try JSONSerialization.jsonObject(with: JSONEncoder().encode(inactive))
+        // Unsupported portable fields must be rejected rather than silently reactivating an item.
+        XCTAssertThrowsError(try MigrationContentGuard.check(native, type: "KanbanCard"))
+        var activated = inactive
+        activated.isInactive = false
+        XCTAssertEqual(activated, active)
+        XCTAssertTrue(activated.recordingEdits(from: inactive).revisions.last?.changes.contains { $0.field == "inactive" } == true)
+    }
+
+    func testTemplateInactivatesOnlyElapsedNewInstancesAndRetainsOngoingFutureAndUndatedItems() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 2
+        let day = calendar.startOfDay(for: try XCTUnwrap(PlanningDate.date("2026-12-12", calendar: calendar)))
+        let now = day.addingTimeInterval(15.5 * 3600)
+        func card(_ id: Int, _ name: String, _ start: Double?, _ finish: Double?, note: Bool = false) -> KanbanCard
+        {
+            KanbanCard(id: id, word: name, listTitle: "Routine", startDate: start.map { day.addingTimeInterval($0 * 3600) },
+                dueDate: finish.map { day.addingTimeInterval($0 * 3600) },
+                presentation: note ? .note : .card, startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
+        }
+        var source = PersonalCollection(title: "Routine", kind: .list)
+        source.lists[0].cards = [card(1, "Wake", 5, 5.5), card(2, "Still underway", 14, 17),
+            card(3, "Sleep", 21, 22), card(4, "Past start only", 6, nil, note: true),
+            card(5, "Undated", nil, nil)]
+        let template = PlanningRoutineTemplate(name: "Routine", kind: .day,
+            anchorKey: PlanningDate.key(day, calendar: calendar), timeZoneID: calendar.timeZone.identifier,
+            firstWeekday: 2, collection: source, weekdays: [calendar.component(.weekday, from: day): source.lists[0].id])
+        var original = DatedPlanningWeek.make(for: day, calendar: calendar)
+        original.collection.lists[0].cards = [card(20, "Existing overdue", 5, 6)]
+        let applied = try PlanningTemplateApplication.apply(template, to: original, date: day, calendar: calendar,
+            mode: .add, now: now)
+        let cards = applied.collection.lists.flatMap(\.cards)
+        XCTAssertTrue(try XCTUnwrap(cards.first { $0.word == "Wake" }).isInactive)
+        XCTAssertTrue(try XCTUnwrap(cards.first { $0.word == "Past start only" }).isInactive)
+        for name in ["Still underway", "Sleep", "Undated", "Existing overdue"]
+        { XCTAssertFalse(try XCTUnwrap(cards.first { $0.word == name }).isInactive) }
+        XCTAssertFalse(source.lists[0].cards.contains(where: \.isInactive))
+        XCTAssertFalse(original.collection.lists.flatMap(\.cards).contains(where: \.isInactive))
+        var dateOnly = card(30, "Today", nil, 0)
+        dateOnly.dueDateKind = .date
+        XCTAssertFalse(dateOnly.templateScheduleHasElapsed(at: now, calendar: calendar))
+        dateOnly.dueDate = day.addingTimeInterval(-86400)
+        XCTAssertTrue(dateOnly.templateScheduleHasElapsed(at: now, calendar: calendar))
+        var timeOnly = card(31, "Clock times", 5, 6)
+        timeOnly.startDateKind = .time
+        timeOnly.dueDateKind = .time
+        XCTAssertTrue(timeOnly.templateScheduleHasElapsed(at: now, calendar: calendar, on: day))
+        XCTAssertFalse(timeOnly.templateScheduleHasElapsed(at: now, calendar: calendar))
+    }
+
+    func testInactiveItemsAreExcludedFromFocusShelfRemindersAndPlannedTimeUntilActivated() throws
+    {
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: .now)
+        let now = day.addingTimeInterval(15.5 * 3600)
+        var inactive = KanbanCard(id: 1, word: "Past routine", listTitle: "Routine",
+            startDate: day.addingTimeInterval(5 * 3600), dueDate: day.addingTimeInterval(6 * 3600),
+            startDateKind: .dateAndTime, dueDateKind: .dateAndTime, isInactive: true)
+        let active = KanbanCard(id: 2, word: "Later", listTitle: "Routine",
+            startDate: day.addingTimeInterval(16 * 3600), dueDate: day.addingTimeInterval(17 * 3600),
+            startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
+        var owner = PersonalCollection(title: "Routine", kind: .list)
+        owner.lists[0].cards = [inactive, active]
+        XCTAssertEqual(LocalProfilePreferences().todayFocusEntries(in: owner.lists[0].cards).map { $0.card.id }, [2])
+        XCTAssertEqual(LibraryPlateSelection.items(in: [owner], important: [], now: now).map { $0.card.id }, [2])
+        let distribution = DayTimeDistribution(cards: owner.lists[0].cards, labels: .starter, day: day, calendar: calendar)
+        XCTAssertEqual(distribution.total, 3600, accuracy: 0.01)
+        XCTAssertEqual(distribution.taskCount, 1)
+        XCTAssertEqual(PlanReminderPlanner.items(document: nil, library: [owner]).map { $0.source.card.id }, [2])
+        let direct = PlanReminderItem(source: PlanningSearchResult(weekKey: nil, collectionID: owner.id,
+            collectionTitle: owner.title, listID: owner.lists[0].id, listTitle: "Routine", card: inactive), day: day)
+        var preferences = PlanReminderPreferences()
+        preferences.enabled = true
+        XCTAssertTrue(PlanReminderPlanner.events(items: [direct], preferences: preferences, now: now).isEmpty)
+        inactive.isInactive = false
+        owner.lists[0].cards[0] = inactive
+        XCTAssertEqual(LocalProfilePreferences().todayFocusEntries(in: owner.lists[0].cards).count, 2)
+        XCTAssertEqual(LibraryPlateSelection.items(in: [owner], important: [], now: now).count, 2)
+        XCTAssertEqual(DayTimeDistribution(cards: owner.lists[0].cards, labels: .starter, day: day, calendar: calendar).taskCount, 2)
+    }
+}

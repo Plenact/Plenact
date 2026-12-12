@@ -1524,7 +1524,7 @@ private extension AppRootView
     }
 
     /// @fcn AppRootView.saveFirstRunRoutine
-    /// @brief Record a saved personal template without applying it or silently choosing a default
+    /// @brief Record a saved personal template and propose a future-Week default until setup completes
     /// @return True after the saved-routine outcome is retained in current setup state
     func saveFirstRunRoutine(_ draft: GuidedRoutineDraft) -> Bool
     {
@@ -1534,7 +1534,7 @@ private extension AppRootView
         progress.savedTemplateID = template.id
         progress.savedTemplateName = template.name
         progress.defaultTemplateID = template.id
-        progress.useAsDefault = false
+        progress.useAsDefault = template.kind == .week
         return saveFirstRunProgress(progress)
     }
 

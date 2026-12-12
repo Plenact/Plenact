@@ -25,6 +25,11 @@ extension AppRootView
                 return
             }
             planItemReminders.pending = nil
+            if item.card.isInactive
+            {
+                DatabaseActivity.shared.report("This item is inactive. Activate it from its Card or Note to receive reminders")
+                return
+            }
             if response.completes
             {
                 guard !item.card.isEditingLocked else

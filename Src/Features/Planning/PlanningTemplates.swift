@@ -1395,6 +1395,7 @@ enum PlanningTemplateApplication
                     item.showsDueDateInList = true
                 }
 
+                item.isInactive = item.templateScheduleHasElapsed(at: now, calendar: calendar, on: destinationDate)
                 if template.collection.savedCardIDs.contains(card.id)
                 || template.exampleFocus?.bookmarked.contains(card.id) == true
                 {

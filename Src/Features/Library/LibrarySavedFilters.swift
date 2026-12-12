@@ -1,0 +1,230 @@
+// --------------------------------------------------------------------------------------------------
+// @file LibrarySavedFilters.swift
+// @brief Stable label-based personal Library queries and checked local persistence
+// --------------------------------------------------------------------------------------------------
+import Foundation
+import SwiftUI
+
+struct LibrarySavedFilter: Codable, Equatable, Identifiable
+{
+    enum Match: String, Codable, CaseIterable, Identifiable
+    { case any = "Any selected label", every = "Every selected label"; var id: String { rawValue } }
+    enum Kind: String, Codable, CaseIterable, Identifiable
+    { case both = "Cards & Notes", cards = "Cards", notes = "Notes"; var id: String { rawValue } }
+    var id = UUID()
+    var name = ""
+    var labelIDs: [String] = []
+    var match: Match = .any
+    var kind: Kind = .both
+    var createdAt = Date()
+    var updatedAt = Date()
+
+    func includes(_ card: KanbanCard, availableLabelIDs: Set<String>) -> Bool
+    {
+        guard !card.isSectionDivider, !labelIDs.isEmpty,
+              kind == .both || (kind == .notes ? card.presentation == .note : card.presentation != .note)
+        else { return false }
+        let assigned = Set(card.labelIDs).intersection(availableLabelIDs)
+        let wanted = Set(labelIDs)
+        return match == .any ? !assigned.isDisjoint(with: wanted) : wanted.isSubset(of: assigned)
+    }
+    func results(in owners: [PersonalCollection], availableLabelIDs: Set<String>, query: String = "") -> [PlanningSearchResult]
+    {
+        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        var seen = Set<String>()
+        return WorkspaceBrowseIndex.lists(in: owners).flatMap { destination in
+            destination.list.cards.compactMap { card -> PlanningSearchResult? in
+                guard includes(card, availableLabelIDs: availableLabelIDs),
+                      search.isEmpty || card.word.localizedStandardContains(search)
+                        || card.subtitle.localizedStandardContains(search)
+                        || PlanRichText.plain(card.descriptionOverride ?? "").localizedStandardContains(search)
+                        || destination.owner.title.localizedStandardContains(search)
+                        || destination.list.title.localizedStandardContains(search) else { return nil }
+                let result = PlanningSearchResult(weekKey: nil, collectionID: destination.owner.id,
+                    collectionTitle: destination.owner.title, listID: destination.list.id,
+                    listTitle: destination.list.title, card: card)
+                guard seen.insert(result.id).inserted else { return nil }
+                return result
+            }
+        }
+    }
+}
+
+struct LibrarySavedFilterDocument: Codable, Equatable
+{
+    var version = 1
+    var filters: [LibrarySavedFilter] = []
+    func validate() throws
+    {
+        guard version == 1, Set(filters.map(\.id)).count == filters.count,
+              Set(filters.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }).count == filters.count,
+              filters.allSatisfy({ !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                  && !$0.labelIDs.isEmpty && Set($0.labelIDs).count == $0.labelIDs.count
+                  && $0.labelIDs.allSatisfy { !$0.isEmpty } }) else { throw LibrarySavedFilterStore.Failure.invalid }
+    }
+}
+
+enum LibrarySavedFilterStore
+{
+    static let key = "Plenact.LibrarySavedFilters.v1"
+    enum Failure: LocalizedError
+    {
+        case invalid, conflict, write
+        var errorDescription: String?
+        {
+            switch self
+            {
+            case .invalid: "Filters need a unique name and at least one label. Unsupported saved data is retained"
+            case .conflict: "Your filters changed in another view. Close and reopen this editor before saving"
+            case .write: "Your filter could not be saved. Please try again"
+            }
+        }
+    }
+    static func load(from defaults: UserDefaults = .standard) throws -> LibrarySavedFilterDocument
+    {
+        guard let raw = defaults.object(forKey: key) else { return .init() }
+        guard let data = raw as? Data else { throw Failure.invalid }
+        let result = try JSONDecoder().decode(LibrarySavedFilterDocument.self, from: data)
+        try result.validate(); return result
+    }
+    static func save(_ value: LibrarySavedFilterDocument, replacing previous: LibrarySavedFilterDocument,
+                     to defaults: UserDefaults = .standard) throws
+    {
+        guard try load(from: defaults) == previous else { throw Failure.conflict }
+        try value.validate()
+        guard value != previous else { return }
+        guard VerifiedPreferenceWrite.save(try JSONEncoder().encode(value), forKey: key, to: defaults)
+        else { throw Failure.write }
+    }
+}
+
+@MainActor
+final class LibrarySavedFilterState: ObservableObject
+{
+    @Published var document = LibrarySavedFilterDocument()
+    @Published var selectedID: UUID?
+    @Published var error: String?
+    @Published var showsManager = false
+    @Published var openedItem: PlanningSearchResult?
+    @Published var completionSuggestion: CompletionReflectionRequest?
+    @Published var pastCompletion: PlanningSearchResult?
+    var completionSource: PlanningSearchResult?
+    var selected: LibrarySavedFilter? { document.filters.first { $0.id == selectedID } }
+    func reload()
+    {
+        do
+        {
+            document = try LibrarySavedFilterStore.load(); error = nil
+            if selected == nil { selectedID = nil }
+        }
+        catch { self.error = error.localizedDescription }
+    }
+    @discardableResult
+    func commit(_ next: LibrarySavedFilterDocument) -> Bool
+    {
+        do
+        {
+            try LibrarySavedFilterStore.save(next, replacing: document)
+            document = next; error = nil
+            if selected == nil { selectedID = nil }
+            return true
+        }
+        catch { self.error = error.localizedDescription; return false }
+    }
+}
+
+/// Merge a row's intent into its exact live owner without altering another Card with a reused ID
+struct LibrarySavedFilterCompletion
+{
+    static func updatedOwner(for result: PlanningSearchResult, in owner: PersonalCollection,
+                             completed: Bool) -> PersonalCollection?
+    {
+        guard owner.id == result.collectionID, owner.isActive,
+              let list = owner.lists.firstIndex(where: { $0.id == result.listID && !$0.isArchived }),
+              let card = owner.lists[list].cards.firstIndex(where: {
+                  $0.id == result.card.id && $0.createdAt == result.card.createdAt
+              }), !owner.lists[list].cards[card].isEditingLocked,
+              !owner.lists[list].cards[card].isSectionDivider,
+              owner.lists[list].cards[card].presentation != .note else { return nil }
+        var next = owner
+        if next.lists[list].cards[card].isTitleChecked != completed
+        { next.lists[list].cards[card].isTitleChecked = completed }
+        return next
+    }
+}
+
+extension LibrarySavedFilterState
+{
+    private func liveOwner(_ id: UUID, access: PlanningCalendarAccess) -> PersonalCollection?
+    {
+        if access.document.weeks.contains(where: { $0.id == id })
+        {
+            if let resolve = access.resolveWeek { return resolve(id)?.collection }
+            return access.document.weeks.first(where: { $0.id == id })?.collection
+        }
+        return access.library.first { $0.id == id && $0.isActive }
+    }
+    private func saveOwner(_ owner: PersonalCollection, access: PlanningCalendarAccess) -> Bool
+    {
+        if let snapshot = access.document.weeks.first(where: { $0.id == owner.id })
+        {
+            guard var week = access.resolveWeek?(owner.id) ?? (access.resolveWeek == nil ? snapshot : nil) else { return false }
+            week.collection = owner; return access.saveWeek(week)
+        }
+        return access.saveLibrary(owner)
+    }
+    func representedDay(_ result: PlanningSearchResult, access: PlanningCalendarAccess) -> Date?
+    {
+        guard let week = access.resolveWeek?(result.collectionID)
+            ?? access.document.weeks.first(where: { $0.id == result.collectionID }),
+              let key = week.dayListIDs.first(where: { $0.value == result.listID })?.key else { return nil }
+        return PlanningDate.date(key, calendar: access.document.calendar)
+    }
+    func toggleCompletion(_ result: PlanningSearchResult, access: PlanningCalendarAccess?, confirmsPastDay: Bool = false)
+    {
+        guard let access, let owner = liveOwner(result.collectionID, access: access),
+              let before = owner.lists.first(where: { $0.id == result.listID })?.cards.first(where: {
+                  $0.id == result.card.id && $0.createdAt == result.card.createdAt
+              }), !before.isEditingLocked, before.presentation != .note, !before.isSectionDivider else { return }
+        let desired = !result.card.isTitleChecked
+        guard before.isTitleChecked != desired else { return }
+        if !confirmsPastDay, PastDayCompletion.needsConfirmation(day: representedDay(result, access: access),
+            completed: before.isTitleChecked, now: .now, calendar: access.document.calendar)
+        { pastCompletion = result; return }
+        guard let updated = LibrarySavedFilterCompletion.updatedOwner(for: result, in: owner, completed: desired),
+              saveOwner(updated, access: access),
+              let after = updated.lists.first(where: { $0.id == result.listID })?.cards.first(where: { $0.id == result.card.id }) else
+        { DatabaseActivity.shared.report("Could not update completion. Your saved item has been retained"); return }
+        completionSource = result
+        completionSuggestion = CompletionReflectionRequest(before: before, after: after, listID: result.listID)
+    }
+    func reflectionCard(_ request: CompletionReflectionRequest, access: PlanningCalendarAccess?) -> KanbanCard?
+    {
+        guard let access, let source = completionSource, source.listID == request.listID,
+              source.card.id == request.cardID, let owner = liveOwner(source.collectionID, access: access),
+              let card = request.card(in: owner.lists), card.createdAt == source.card.createdAt else { return nil }
+        return card
+    }
+    func saveReflection(_ request: CompletionReflectionRequest, eventID: UUID?, rating: Int?, text: String,
+                        access: PlanningCalendarAccess?) -> Bool
+    {
+        guard let access, let source = completionSource,
+              reflectionCard(request, access: access)?.isEditingLocked == false,
+              var owner = liveOwner(source.collectionID, access: access),
+              request.save(in: &owner.lists, eventID: eventID, rating: rating, text: text) else { return false }
+        return saveOwner(owner, access: access)
+    }
+}
+
+/// Resolve a filtered result into the existing checked deletion and Undo workflow
+struct LibrarySavedFilterDeletion
+{
+    static func item(_ result: PlanningSearchResult, in owner: PersonalCollection) -> LibraryPlateItem?
+    {
+        guard owner.id == result.collectionID, owner.isActive,
+              let list = owner.lists.first(where: { $0.id == result.listID && !$0.isArchived }),
+              let card = list.cards.first(where: { $0.id == result.card.id && $0.createdAt == result.card.createdAt }),
+              !card.isEditingLocked, !card.isSectionDivider else { return nil }
+        return LibraryPlateItem(collection: owner, list: list, card: card, reason: "", rank: 0, date: .now)
+    }
+}

@@ -20,6 +20,7 @@ import SwiftUI
 ///
 struct BoardListsView: View
 {
+    @StateObject private var savedFilters = LibrarySavedFilterState()
     @State private var openedHelpArticle: PlenactHelpArticle?                   /* Opened help article  */
     @Environment(\.planningCalendarAccess) private var planningAccess           /* Planning access      */
     @State private var browseLabelLibrary = LabelLibraryStore.load()            /* Browse label library */
@@ -1350,8 +1351,13 @@ struct BoardListsView: View
     ///             unavailable
     private func livePlateOwner(_ id: UUID) -> PersonalCollection?
     {
-        planningAccess?.document.weeks.first(where: { $0.id == id })?.collection
-            ?? planningAccess?.library.first(where: { $0.id == id && $0.isActive })
+        guard let access = planningAccess else { return nil }
+        if let snapshot = access.document.weeks.first(where: { $0.id == id })
+        {
+            if let resolve = access.resolveWeek { return resolve(id)?.collection }
+            return snapshot.collection
+        }
+        return collections.first(where: { $0.id == id && $0.isActive })
     }
 
     /// @fcn        BoardListsView.savePlateOwner
@@ -1363,12 +1369,21 @@ struct BoardListsView: View
     private func savePlateOwner(_ owner: PersonalCollection) -> Bool
     {
         guard let access = planningAccess else { return false }
-        if var week = access.document.weeks.first(where: { $0.id == owner.id })
+        if let snapshot = access.document.weeks.first(where: { $0.id == owner.id })
         {
+            guard var week = access.resolveWeek?(owner.id) ?? (access.resolveWeek == nil ? snapshot : nil) else { return false }
             week.collection = owner
             return access.saveWeek(week)
         }
         return access.saveLibrary(owner)
+    }
+
+    /// Use the same deletion history as Coming Soon, retaining the exact live owner and contents
+    private func deleteSavedFilterItem(_ result: PlanningSearchResult)
+    {
+        guard let owner = livePlateOwner(result.collectionID),
+              let item = LibrarySavedFilterDeletion.item(result, in: owner) else { return }
+        deletePlateItem(item)
     }
 
     /// @fcn        BoardListsView.deletePlateItem
@@ -1602,13 +1617,14 @@ struct BoardListsView: View
     {
         Button
         {
+            savedFilters.reload()
             showsCollectionFilter = true
         }
         label:
         {
             HStack(spacing: 6)
             {
-                Image(systemName: browseFilter.symbol)
+                Image(systemName: savedFilters.selected == nil ? browseFilter.symbol : "line.3.horizontal.decrease.circle")
                 .font(.system(size: 22.5, weight: .medium))
                 .foregroundStyle(Color(red: 177.0 / 255, green: 143.0 / 255, blue: 112.0 / 255))
                 .padding(5)
@@ -1620,10 +1636,8 @@ struct BoardListsView: View
         }
         .popover(isPresented: $showsCollectionFilter, arrowEdge: .top)
         {
-            CollectionFilterPopover(selection: browseFilter)
-            {
-                filter in
-
+            LibraryFilterPicker(selection: browseFilter, saved: savedFilters)
+            { filter in
                 browseFilter = filter
                 libraryEditMode = .inactive
             }
@@ -1633,7 +1647,7 @@ struct BoardListsView: View
         .buttonStyle(.plain)
         .textCase(nil)
         .accessibilityLabel("Filter collections")
-        .accessibilityValue(browseFilter.rawValue)
+        .accessibilityValue(savedFilters.selected?.name ?? browseFilter.rawValue)
         .accessibilityHint(
             """
             Choose All, Lists, Boards, Labels, Templates, Examples, or Help. Your search text is \
@@ -1703,12 +1717,12 @@ struct BoardListsView: View
             HStack(spacing: 10)
             {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(browseFilter.searchPrompt, text: $searchText)
+                TextField(savedFilters.selected.map { "Find in " + $0.name } ?? browseFilter.searchPrompt, text: $searchText)
                 .focused($isLibrarySearchFocused)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
-                .accessibilityLabel(browseFilter.searchPrompt)
+                .accessibilityLabel(savedFilters.selected.map { "Find in " + $0.name } ?? browseFilter.searchPrompt)
                 .accessibilityHint(browseFilter.searchHint)
                 if !searchText.isEmpty
                 {
@@ -1726,7 +1740,7 @@ struct BoardListsView: View
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-            if isLibrarySearchFocused || !searchText.isEmpty
+            if savedFilters.selected == nil && (isLibrarySearchFocused || !searchText.isEmpty)
             {
                 Text(browseFilter.searchContext)
                 .font(.caption).foregroundStyle(.secondary)
@@ -2439,7 +2453,14 @@ struct BoardListsView: View
         {
             List
             {
-                if browseFilter == .help
+                if let selected = savedFilters.selected
+                {
+                    LibrarySavedFilterRows(filter: selected, collections: collections, query: searchText,
+                        onOpen: { savedFilters.openedItem = $0 },
+                        onToggle: { savedFilters.toggleCompletion($0, access: planningAccess) },
+                        onDelete: deleteSavedFilterItem)
+                }
+                else if browseFilter == .help
                 {
                     LibraryHelpRows(query: searchText)
                     {
@@ -2651,6 +2672,9 @@ struct BoardListsView: View
                 article in
                 PlenactHelpArticleView(article: article)
             }
+            .modifier(LibrarySavedFilterPresentation(saved: savedFilters, onSelected: {
+                browseFilter = .labels; libraryEditMode = .inactive
+            }))
             .sheet(item: $browsedLabel)
             {
                 label in
@@ -2659,12 +2683,14 @@ struct BoardListsView: View
             .onAppear
             {
                 browseLabelLibrary = LabelLibraryStore.load()
+                savedFilters.reload()
             }
             .onChange(of: browseFilter)
             {
                 _, filter in
 
                 libraryEditMode = .inactive
+                if filter != .labels { savedFilters.selectedID = nil }
 
                 if filter == .labels
                 {

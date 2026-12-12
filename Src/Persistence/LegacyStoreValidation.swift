@@ -16,7 +16,7 @@ enum LegacyStoreValidation
 {
     static let jsonKeys: Set<String> = [                                                        /* JSON keys */
         "Plenact.Board.v1", "Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1",
-        "Plenact.LabelLibrary.v1", "Plenact.LocalProfile.v1", "Plenact.PlanPreferences.v1",
+        "Plenact.LibrarySavedFilters.v1", "Plenact.LabelLibrary.v1", "Plenact.LocalProfile.v1", "Plenact.PlanPreferences.v1",
         "Plenact.PlanningTemplates.v1", "Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1",
         "Plenact.PeriodicReviews.v1", "Plenact.PersonalReflections.v1", "Plenact.ReviewRhythm.v1", "Plenact.PlanReminders.v1", "Plenact.Studio.Settings.v1",
         "Plenact.Studio.Artwork.v1", "Plenact.LibraryImportant.v1", "Plenact.WeekAppearance.v1",
@@ -182,6 +182,8 @@ enum LegacyStoreValidation
             case "Plenact.Board.v1": try decode([KanbanList].self, data)
             case "Plenact.CalendarWeeks.v1": try decode(PlanningCalendarDocument.self, data)
             case "Plenact.PersonalCollections.v1": try decode([PersonalCollection].self, data)
+            case "Plenact.LibrarySavedFilters.v1":
+                try JSONDecoder().decode(LibrarySavedFilterDocument.self, from: data).validate()
             case "Plenact.LabelLibrary.v1": try decode(LabelLibrary.self, data)
             case "Plenact.LocalProfile.v1": try decode(LocalProfile.self, data)
             case "Plenact.PlanPreferences.v1": try decode(LocalProfilePreferences.self, data)

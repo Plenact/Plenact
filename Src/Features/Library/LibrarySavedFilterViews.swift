@@ -1,0 +1,303 @@
+// --------------------------------------------------------------------------------------------------
+// @file LibrarySavedFilterViews.swift
+// @brief Personal filter menu, live result rows, management and isolated rule drafts
+// --------------------------------------------------------------------------------------------------
+import SwiftUI
+
+struct LibraryFilterPicker: View
+{
+    let selection: LibraryBrowseFilter
+    @ObservedObject var saved: LibrarySavedFilterState
+    let onSelect: (LibraryBrowseFilter) -> Void
+    @Environment(\.dismiss) private var dismiss
+    var body: some View
+    {
+        ScrollView
+        {
+            VStack(alignment: .leading, spacing: 0)
+            {
+                ForEach([LibraryBrowseFilter.all, .lists, .boards, .labels]) { builtin($0) }
+                Divider().padding(.vertical, 6)
+                Text("MY FILTERS").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 8)
+                ForEach(saved.document.filters)
+                { filter in
+                    Button { saved.selectedID = filter.id; onSelect(.labels); dismiss() } label: {
+                        row(filter.name, symbol: "line.3.horizontal.decrease.circle", selected: saved.selectedID == filter.id)
+                    }.buttonStyle(.plain)
+                }
+                if let error = saved.error { Text(error).font(.footnote).padding(16) }
+                Button {
+                    dismiss()
+                    // Present from the Library after this popover has completed dismissal
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(350))
+                        saved.showsManager = true
+                    }
+                } label: { row(saved.document.filters.isEmpty ? "Create a filter" : "Manage filters", symbol: "plus.circle", selected: false) }
+                .buttonStyle(.plain)
+                Divider().padding(.vertical, 6)
+                ForEach([LibraryBrowseFilter.examples, .templates, .help]) { builtin($0) }
+            }.padding(.vertical, 8)
+        }
+        .frame(width: 280).frame(maxHeight: 510)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+    }
+    private func builtin(_ filter: LibraryBrowseFilter) -> some View
+    {
+        Button { saved.selectedID = nil; onSelect(filter); dismiss() } label: {
+            row(filter.rawValue, symbol: filter.symbol, selected: saved.selectedID == nil && selection == filter)
+        }.buttonStyle(.plain)
+    }
+    private func row(_ title: String, symbol: String, selected: Bool) -> some View
+    {
+        HStack(spacing: 12)
+        {
+            Image(systemName: symbol).frame(width: 22)
+            Text(title).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 12)
+            if selected { Image(systemName: "checkmark").fontWeight(.semibold) }
+        }.foregroundStyle(.primary).padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 44)
+            .contentShape(Rectangle()).accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+}
+
+struct LibrarySavedFilterManager: View
+{
+    @ObservedObject var saved: LibrarySavedFilterState
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: LibrarySavedFilter?
+    @State private var original: LibrarySavedFilter?
+    @State private var deletion: LibrarySavedFilter?
+    var body: some View
+    {
+        NavigationStack
+        {
+            List
+            {
+                Section
+                {
+                    ForEach(saved.document.filters)
+                    { filter in
+                        Button { original = filter; draft = filter } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(filter.name).font(.headline)
+                                Text(filter.kind.rawValue + " · " + filter.match.rawValue).font(.caption).foregroundStyle(.secondary)
+                            }.padding(.vertical, 4)
+                        }.buttonStyle(.plain)
+                        .swipeActions { Button("Remove", role: .destructive) { deletion = filter } }
+                    }
+                    .onMove { indices, offset in
+                        var next = saved.document; next.filters.move(fromOffsets: indices, toOffset: offset)
+                        saved.commit(next)
+                    }
+                    Button("Create filter", systemImage: "plus.circle") { original = nil; draft = LibrarySavedFilter() }
+                }
+                footer: { Text("Filters are live views of your Cards and Notes. Removing a filter does not remove any items or labels. Use Edit to reorder") }
+                if let error = saved.error { Section { Text(error) } }
+            }
+            .navigationTitle("My Library filters")
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { EditButton() }
+            }
+            .sheet(item: $draft)
+            { filter in
+                LibrarySavedFilterEditor(initial: filter)
+                { updated in
+                    guard saved.document.filters.first(where: { $0.id == updated.id }) == original
+                    else { saved.error = LibrarySavedFilterStore.Failure.conflict.localizedDescription; return false }
+                    var next = saved.document
+                    if let index = next.filters.firstIndex(where: { $0.id == updated.id }) { next.filters[index] = updated }
+                    else { next.filters.append(updated) }
+                    guard saved.commit(next) else { return false }
+                    saved.selectedID = updated.id
+                    return true
+                }
+                errorMessage: { saved.error }
+            }
+            .alert("Remove this filter?", isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }))
+            {
+                Button("Remove filter", role: .destructive)
+                {
+                    guard let deletion else { return }
+                    var next = saved.document; next.filters.removeAll { $0.id == deletion.id }
+                    saved.commit(next); self.deletion = nil
+                }
+                Button("Cancel", role: .cancel) { deletion = nil }
+            } message: { Text("Your Cards, Notes, and labels will stay where they are") }
+        }
+    }
+}
+
+struct LibrarySavedFilterEditor: View
+{
+    let initial: LibrarySavedFilter
+    let onSave: (LibrarySavedFilter) -> Bool
+    var errorMessage: () -> String? = { nil }
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: LibrarySavedFilter
+    @State private var catalog = LabelLibraryStore.load()
+    @State private var error: String?
+    @State private var confirmsDiscard = false
+    @State private var labelQuery = ""
+    init(initial: LibrarySavedFilter, onSave: @escaping (LibrarySavedFilter) -> Bool, errorMessage: @escaping () -> String? = { nil })
+    { self.initial = initial; self.onSave = onSave; self.errorMessage = errorMessage; _draft = State(initialValue: initial) }
+    private var dirty: Bool { draft != initial }
+    var body: some View
+    {
+        NavigationStack
+        {
+            Form
+            {
+                Section("Your shortcut")
+                {
+                    TextField("Name, such as Plenact or Recipes", text: $draft.name)
+                        .accessibilityIdentifier("library.filter.name")
+                    Picker("Include", selection: $draft.kind) { ForEach(LibrarySavedFilter.Kind.allCases) { Text($0.rawValue).tag($0) } }
+                    Picker("Match", selection: $draft.match) { ForEach(LibrarySavedFilter.Match.allCases) { Text($0.rawValue).tag($0) } }
+                }
+                Section
+                {
+                    if catalog.labels.isEmpty { Text("Create a label in a Card or Note, then return to choose it here") }
+                    TextField("Find a label", text: $labelQuery).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    ForEach(catalog.labels.filter { labelQuery.isEmpty || $0.name.localizedStandardContains(labelQuery) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
+                    { label in
+                        Toggle(isOn: Binding(get: { draft.labelIDs.contains(label.id) }, set: { include in
+                            draft.labelIDs.removeAll { $0 == label.id }
+                            if include { draft.labelIDs.append(label.id) }
+                        })) {
+                            HStack { Image(systemName: "tag.fill").foregroundStyle(label.color.color); Text(label.name) }
+                        }
+                    }
+                    ForEach(draft.labelIDs.filter { id in !catalog.labels.contains(where: { $0.id == id }) }, id: \.self)
+                    { id in
+                        Button("Remove unavailable label") { draft.labelIDs.removeAll { $0 == id } }
+                    }
+                }
+                header: { Text("Choose labels") }
+                footer: { Text("Labels keep their identity when renamed. Choose one or more labels; a filter never moves or duplicates your items") }
+                if let error { Text(error) }
+            }
+            .navigationTitle(initial.name.isEmpty ? "New Library filter" : "Edit filter")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar
+            {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if dirty { confirmsDiscard = true } else { dismiss() } } }
+                ToolbarItem(placement: .confirmationAction)
+                {
+                    Button("Save")
+                    {
+                        var value = draft; value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines); value.updatedAt = .now
+                        if onSave(value) { dismiss() }
+                        else { error = errorMessage() ?? "Could not save this filter. Try a different name and check its labels" }
+                    }.disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.labelIDs.isEmpty)
+                }
+            }
+        }
+        .interactiveDismissDisabled(dirty)
+        .confirmationDialog("Discard unsaved filter changes?", isPresented: $confirmsDiscard, titleVisibility: .visible)
+        { Button("Discard changes", role: .destructive) { dismiss() }; Button("Keep editing", role: .cancel) {} }
+    }
+}
+
+struct LibrarySavedFilterRows: View
+{
+    let filter: LibrarySavedFilter
+    let collections: [PersonalCollection]
+    let query: String
+    let onOpen: (PlanningSearchResult) -> Void
+    let onToggle: (PlanningSearchResult) -> Void
+    let onDelete: (PlanningSearchResult) -> Void
+    @Environment(\.planningCalendarAccess) private var access
+    var body: some View
+    {
+        let catalogIDs = Set(LabelLibraryStore.load().labels.map(\.id))
+        let matches = filter.results(in: WorkspaceBrowseIndex.owners(document: access?.document, library: collections), availableLabelIDs: catalogIDs, query: query)
+        Section
+        {
+            if !Set(filter.labelIDs).isSubset(of: catalogIDs)
+            { Text("Some labels are unavailable. Edit this filter to update its choices").font(.subheadline).foregroundStyle(.secondary) }
+            if matches.isEmpty
+            { Text("No matching items yet. Assign the selected labels to a Card or Note, or adjust your search").foregroundStyle(.secondary) }
+            ForEach(matches)
+            { result in
+                HStack(spacing: 8)
+                {
+                    if result.card.presentation != .note
+                    {
+                        Button { onToggle(result) } label: {
+                            Image(systemName: result.card.isTitleChecked ? "checkmark.square.fill" : "square")
+                                .foregroundStyle(result.card.isTitleChecked ? Color.green : Color.accentColor)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).disabled(result.card.isEditingLocked)
+                        .accessibilityLabel(result.card.isTitleChecked ? "Mark Card incomplete" : "Mark Card complete")
+                        .accessibilityValue(result.card.isEditingLocked ? "Editing locked" : result.card.word)
+                        .accessibilityIdentifier("library.filter.completion." + result.id)
+                    }
+                    Button { onOpen(result) } label: {
+                        HStack(spacing: 12)
+                        {
+                            if result.card.presentation == .note { Image(systemName: "note.text").foregroundStyle(.tint) }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(result.card.word).completedItemTitle(result.card.isTitleChecked, font: .headline, color: .primary)
+                                Text(result.collectionTitle + " · " + result.listTitle).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }.padding(.vertical, 4)
+                .modifier(ListItemSwipeDelete(enabled: !result.card.isEditingLocked && access != nil,
+                    onRequest: { onDelete(result) }))
+            }
+        }
+    }
+}
+
+private struct LibrarySavedFilterDestination: View
+{
+    let item: PlanningSearchResult
+    let onDone: () -> Void
+    @Environment(\.planningCalendarAccess) private var access
+    var body: some View
+    {
+        Group
+        {
+            if let week = access?.document.weeks.first(where: { $0.id == item.collectionID })
+            { PlanningCalendarWeekView(week: week, initialDayID: item.listID, initialCardID: item.card.id, onLeaveForHome: onDone) }
+            else if let owner = access?.library.first(where: { $0.id == item.collectionID && $0.isActive })
+            { PlanningSearchLibraryView(collection: owner, initialListID: item.listID, initialCardID: item.card.id, onLeaveForHome: onDone) }
+            else { VStack(spacing: 20) { ContentUnavailableView("Item unavailable", systemImage: "rectangle.slash"); Button("Back to Library", action: onDone) } }
+        }
+    }
+}
+
+struct LibrarySavedFilterPresentation: ViewModifier
+{
+    @ObservedObject var saved: LibrarySavedFilterState
+    let onSelected: () -> Void
+    @Environment(\.planningCalendarAccess) private var access
+    func body(content: Content) -> some View
+    {
+        content.onChange(of: saved.selectedID) { _, id in if id != nil { onSelected() } }
+        .sheet(isPresented: $saved.showsManager, onDismiss: { saved.reload() })
+        { LibrarySavedFilterManager(saved: saved) }
+        .fullScreenCover(item: $saved.openedItem)
+        { item in LibrarySavedFilterDestination(item: item) { saved.openedItem = nil } }
+        .modifier(CompletionReflectionSuggestion(request: $saved.completionSuggestion,
+            currentCard: { saved.reflectionCard($0, access: access) },
+            onSave: { saved.saveReflection($0, eventID: $1, rating: $2, text: $3, access: access) }))
+        .alert("Mark this past-day task complete?", isPresented: Binding(
+            get: { saved.pastCompletion != nil }, set: { if !$0 { saved.pastCompletion = nil } }), presenting: saved.pastCompletion)
+        { result in
+            Button("Mark Complete") { saved.pastCompletion = nil; saved.toggleCompletion(result, access: access, confirmsPastDay: true) }
+            Button("Cancel", role: .cancel) { saved.pastCompletion = nil }
+        } message: { result in
+            if let access, let day = saved.representedDay(result, access: access)
+            { Text(PastDayCompletion.message(day: day, calendar: access.document.calendar)) }
+        }
+    }
+}

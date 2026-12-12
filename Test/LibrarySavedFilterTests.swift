@@ -1,0 +1,268 @@
+// --------------------------------------------------------------------------------------------------
+// @file LibrarySavedFilterTests.swift
+// @brief Query membership, owner identity, checked definitions and native editor rendering
+// --------------------------------------------------------------------------------------------------
+@testable import Plenact
+import XCTest
+import SwiftUI
+
+@MainActor
+final class LibrarySavedFilterTests: XCTestCase
+{
+    private func filter() -> LibrarySavedFilter
+    { var f = LibrarySavedFilter(); f.name = "Plenact"; f.labelIDs = ["plenact"]; return f }
+    private func card(_ id: Int = 1, labels: [String] = ["plenact"], note: Bool = false) -> KanbanCard
+    { KanbanCard(id: id, word: "A useful idea", listTitle: "Ideas", labelIDs: labels, presentation: note ? .note : .card) }
+    private func owner(_ cards: [KanbanCard]) -> PersonalCollection
+    {
+        var result = PersonalCollection(title: "Development", kind: .board, icon: .project, color: .teal)
+        result.lists = [KanbanList(id: 1, title: "Ideas", cards: cards)]
+        return result
+    }
+    private func defaults() -> UserDefaults { UserDefaults(suiteName: "Plenact.SavedFilterTests." + UUID().uuidString)! }
+    func testAnyEveryAndKindsRespectStableLabels()
+    {
+        var f = filter(); f.labelIDs.append("bug")
+        let available: Set<String> = ["plenact", "bug"]
+        XCTAssertTrue(f.includes(card(), availableLabelIDs: available))
+        f.match = .every
+        XCTAssertFalse(f.includes(card(), availableLabelIDs: available))
+        XCTAssertTrue(f.includes(card(labels: ["plenact", "bug"]), availableLabelIDs: available))
+        f.kind = .notes
+        XCTAssertFalse(f.includes(card(labels: ["plenact", "bug"]), availableLabelIDs: available))
+        XCTAssertTrue(f.includes(card(labels: ["plenact", "bug"], note: true), availableLabelIDs: available))
+        f.kind = .cards
+        XCTAssertFalse(f.includes(card(labels: ["plenact", "bug"], note: true), availableLabelIDs: available))
+    }
+    func testMissingLabelsNeverBroadenEveryRuleOrMatchStaleAssignments()
+    {
+        var f = filter(); f.labelIDs = ["plenact", "removed"]
+        let stale = card(labels: ["plenact", "removed"])
+        XCTAssertTrue(f.includes(stale, availableLabelIDs: ["plenact"]))
+        f.match = .every
+        XCTAssertFalse(f.includes(stale, availableLabelIDs: ["plenact"]))
+        f.labelIDs = ["removed"]; f.match = .any
+        XCTAssertFalse(f.includes(stale, availableLabelIDs: ["plenact"]))
+        f.labelIDs = []
+        XCTAssertFalse(f.includes(stale, availableLabelIDs: ["plenact"]))
+    }
+    func testResultsRetainOwnersAndExcludeArchivesAndDividers()
+    {
+        let f = filter(); let a = owner([card()]); let b = owner([card()])
+        var archived = owner([card()]); archived.isArchived = true
+        var archivedList = owner([card()]); archivedList.lists[0].isArchived = true
+        var divider = card(); divider.isDivider = true
+        let results = f.results(in: [a, b, a, archived, archivedList, owner([divider])], availableLabelIDs: ["plenact"])
+        XCTAssertEqual(results.count, 2)
+        XCTAssertEqual(Set(results.map(\.collectionID)), [a.id, b.id])
+        XCTAssertEqual(Set(results.map(\.id)).count, 2)
+    }
+    func testQueryNarrowingAndLiveMembershipDoNotChangeSource()
+    {
+        let f = filter(); var source = owner([card(), card(2, labels: ["other"], note: true)])
+        let snapshot = source
+        XCTAssertEqual(f.results(in: [source], availableLabelIDs: ["plenact"], query: "development").count, 1)
+        XCTAssertTrue(f.results(in: [source], availableLabelIDs: ["plenact"], query: "unrelated").isEmpty)
+        XCTAssertEqual(source, snapshot)
+        source.lists[0].cards[1].labelIDs = ["plenact"]
+        XCTAssertEqual(f.results(in: [source], availableLabelIDs: ["plenact"]).count, 2)
+        source.lists[0].cards[0].labelIDs = []
+        XCTAssertEqual(f.results(in: [source], availableLabelIDs: ["plenact"]).count, 1)
+    }
+    func testDefinitionsRoundTripOrderAndRemovalWithoutSourceChanges() throws
+    {
+        let d = defaults(); let original = try LibrarySavedFilterStore.load(from: d)
+        XCTAssertNil(d.object(forKey: LibrarySavedFilterStore.key))
+        var next = original; var second = filter(); second.id = UUID(); second.name = "Stories"
+        next.filters = [filter(), second]
+        try LibrarySavedFilterStore.save(next, replacing: original, to: d)
+        let saved = try LibrarySavedFilterStore.load(from: d)
+        XCTAssertEqual(saved, next)
+        var reordered = saved; reordered.filters.reverse()
+        try LibrarySavedFilterStore.save(reordered, replacing: saved, to: d)
+        var removed = reordered; removed.filters.removeFirst()
+        try LibrarySavedFilterStore.save(removed, replacing: reordered, to: d)
+        XCTAssertEqual(try LibrarySavedFilterStore.load(from: d).filters, [next.filters[0]])
+    }
+    func testInvalidDuplicateAndFutureDefinitionsAreRejectedWithoutOverwriting() throws
+    {
+        let d = defaults(); let empty = try LibrarySavedFilterStore.load(from: d)
+        var doc = empty; doc.filters = [filter()]
+        try LibrarySavedFilterStore.save(doc, replacing: empty, to: d)
+        let before = d.data(forKey: LibrarySavedFilterStore.key)
+        var duplicate = filter(); duplicate.id = UUID(); duplicate.name = " plenact "
+        var invalid = doc; invalid.filters.append(duplicate)
+        XCTAssertThrowsError(try LibrarySavedFilterStore.save(invalid, replacing: doc, to: d))
+        invalid = doc; invalid.filters[0].labelIDs = []
+        XCTAssertThrowsError(try LibrarySavedFilterStore.save(invalid, replacing: doc, to: d))
+        XCTAssertThrowsError(try LibrarySavedFilterStore.save(empty, replacing: empty, to: d))
+        XCTAssertEqual(d.data(forKey: LibrarySavedFilterStore.key), before)
+        invalid = doc; invalid.version = 20
+        let future = try JSONEncoder().encode(invalid); d.set(future, forKey: LibrarySavedFilterStore.key)
+        XCTAssertThrowsError(try LibrarySavedFilterStore.load(from: d))
+        XCTAssertEqual(d.data(forKey: LibrarySavedFilterStore.key), future)
+    }
+    private func result(_ owner: PersonalCollection, index: Int = 0) -> PlanningSearchResult
+    { .init(weekKey: nil, collectionID: owner.id, collectionTitle: owner.title, listID: owner.lists[0].id,
+            listTitle: owner.lists[0].title, card: owner.lists[0].cards[index]) }
+    func testCompletionPreservesOwnerAndRecordsCompleteAndReopen() throws
+    {
+        let original = owner([card(), card(2, note: true)])
+        let checked = try XCTUnwrap(LibrarySavedFilterCompletion.updatedOwner(for: result(original), in: original, completed: true))
+        XCTAssertTrue(checked.lists[0].cards[0].isTitleChecked)
+        XCTAssertNotNil(checked.lists[0].cards[0].currentCompletion)
+        XCTAssertEqual(checked.lists[0].cards[1], original.lists[0].cards[1])
+        let again = try XCTUnwrap(LibrarySavedFilterCompletion.updatedOwner(for: result(checked), in: checked, completed: true))
+        XCTAssertEqual(again, checked, "Repeating the same intent must not append another completion")
+        let reopened = try XCTUnwrap(LibrarySavedFilterCompletion.updatedOwner(for: result(checked), in: checked, completed: false))
+        XCTAssertFalse(reopened.lists[0].cards[0].isTitleChecked)
+        XCTAssertNotNil(reopened.lists[0].cards[0].completionEvents?.last?.reopenedAt)
+        XCTAssertFalse(original.lists[0].cards[0].isTitleChecked)
+    }
+    func testCompletionRejectsLockedNotesArchivedAndReusedIdentity()
+    {
+        let original = owner([card()]); let source = result(original)
+        XCTAssertNil(LibrarySavedFilterCompletion.updatedOwner(for: source, in: owner([card()]), completed: true))
+        var changed = original; changed.lists[0].cards[0] = KanbanCard(id: source.card.id, word: "Replacement", listTitle: "Ideas", createdAt: Date())
+        XCTAssertNil(LibrarySavedFilterCompletion.updatedOwner(for: source, in: changed, completed: true))
+        changed = original; changed.lists[0].cards[0].isEditingLocked = true
+        XCTAssertNil(LibrarySavedFilterCompletion.updatedOwner(for: source, in: changed, completed: true))
+        changed = original; changed.lists[0].cards[0].presentation = .note
+        XCTAssertNil(LibrarySavedFilterCompletion.updatedOwner(for: source, in: changed, completed: true))
+        changed = original; changed.lists[0].isArchived = true
+        XCTAssertNil(LibrarySavedFilterCompletion.updatedOwner(for: source, in: changed, completed: true))
+    }
+    func testCompletionUsesCheckedLibrarySaveAndSharedReflection() throws
+    {
+        let original = owner([card()]); let source = result(original)
+        let week = DatedPlanningWeek.make(for: .now, calendar: .current)
+        var savedOwner = original
+        var permitsSave = false
+        var access = PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+            library: [original], saveWeek: { _ in XCTFail("Wrong owner boundary"); return false },
+            openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
+            saveLibrary: { updated in if permitsSave { savedOwner = updated }; return permitsSave })
+        let state = LibrarySavedFilterState()
+        state.toggleCompletion(source, access: access)
+        XCTAssertEqual(savedOwner, original); XCTAssertNil(state.completionSuggestion)
+        permitsSave = true
+        state.toggleCompletion(source, access: access)
+        XCTAssertTrue(savedOwner.lists[0].cards[0].isTitleChecked)
+        let request = try XCTUnwrap(state.completionSuggestion)
+        access.library = [savedOwner]
+        XCTAssertTrue(state.saveReflection(request, eventID: request.id, rating: 5, text: "A useful step", access: access))
+        XCTAssertEqual(savedOwner.lists[0].cards[0].currentCompletion?.rating, 5)
+        access.library = [savedOwner]
+        state.toggleCompletion(result(savedOwner), access: access)
+        XCTAssertFalse(savedOwner.lists[0].cards[0].isTitleChecked)
+        XCTAssertNil(state.completionSuggestion)
+    }
+    func testDatedCompletionConfirmsPastDayAndSavesOnlyItsWeek() throws
+    {
+        var week = DatedPlanningWeek.make(for: Date().addingTimeInterval(-7 * 86400), calendar: .current)
+        week.collection.lists[0].cards = [card()]
+        let original = week; var published = week; var saves = 0
+        let source = PlanningSearchResult(weekKey: week.startKey, collectionID: week.id,
+            collectionTitle: week.rangeTitle, listID: week.collection.lists[0].id,
+            listTitle: week.collection.lists[0].title, card: week.collection.lists[0].cards[0])
+        let access = PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+            library: [], saveWeek: { updated in published = updated; saves += 1; return true },
+            openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
+            saveLibrary: { _ in XCTFail("Must use the dated Week save"); return false },
+            resolveWeek: { id in id == published.id ? published : nil })
+        let state = LibrarySavedFilterState()
+        state.toggleCompletion(source, access: access)
+        XCTAssertNotNil(state.pastCompletion); XCTAssertEqual(saves, 0); XCTAssertEqual(published, original)
+        state.pastCompletion = nil
+        state.toggleCompletion(source, access: access, confirmsPastDay: true)
+        XCTAssertEqual(saves, 1); XCTAssertTrue(published.collection.lists[0].cards[0].isTitleChecked)
+        state.toggleCompletion(source, access: access, confirmsPastDay: true)
+        XCTAssertEqual(saves, 1, "A stale confirmation must not undo or repeat completion")
+    }
+    func testFilteredCardAndNoteDeletionUseSharedUndoAndRestoreBookmarks() throws
+    {
+        for note in [false, true]
+        {
+            var original = owner([card(note: note), card(2)])
+            original.savedCardIDs = [1]
+            let item = try XCTUnwrap(LibrarySavedFilterDeletion.item(result(original), in: original))
+            let next = try XCTUnwrap(LibraryPlateLifecycle.deleting(item, from: original))
+            var published = original; var history = ListSwipeUndo()
+            history.delete(item.card, from: item.list, bookmarks: original.savedCardIDs,
+                reduceMotion: true, cleanMedia: nil, ownerID: original.id, save: { _ in published = next; return true })
+            XCTAssertEqual(published.lists[0].cards.map(\.id), [2])
+            XCTAssertFalse(published.savedCardIDs.contains(1))
+            let deletion = try XCTUnwrap(history.deletions.first)
+            XCTAssertEqual(deletion.ownerID, original.id)
+            history.undo(deletion)
+            { retained in
+                guard let restored = retained.restoring(in: published.lists, bookmarks: published.savedCardIDs) else { return false }
+                published.lists = restored.0; published.savedCardIDs = restored.1; return true
+            }
+            XCTAssertEqual(published, original)
+            XCTAssertTrue(history.deletions.isEmpty)
+        }
+    }
+    func testFilteredDeletionRejectsStaleLockedAndArchivedTargetsAndFailedSave() throws
+    {
+        let original = owner([card()]); let source = result(original)
+        XCTAssertNil(LibrarySavedFilterDeletion.item(source, in: owner([card()])))
+        var changed = original; changed.lists[0].cards[0].isEditingLocked = true
+        XCTAssertNil(LibrarySavedFilterDeletion.item(source, in: changed))
+        changed = original; changed.lists[0].isArchived = true
+        XCTAssertNil(LibrarySavedFilterDeletion.item(source, in: changed))
+        changed = original; changed.lists[0].cards[0] = KanbanCard(id: 1, word: "Replacement", listTitle: "Ideas", createdAt: Date())
+        XCTAssertNil(LibrarySavedFilterDeletion.item(source, in: changed))
+        let item = try XCTUnwrap(LibrarySavedFilterDeletion.item(source, in: original))
+        var history = ListSwipeUndo()
+        history.delete(item.card, from: item.list, bookmarks: original.savedCardIDs,
+            reduceMotion: true, cleanMedia: nil, ownerID: original.id, save: { _ in false })
+        XCTAssertTrue(history.deletions.isEmpty, "A rejected save must not offer an Undo for a deletion that never happened")
+        XCTAssertEqual(original.lists[0].cards.count, 1)
+    }
+    func testResultPresentationIsRetainedOutsideLazyListRows() async throws
+    {
+        let state = LibrarySavedFilterState()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let controller = UIHostingController(rootView: List { Text("Library") }
+            .modifier(LibrarySavedFilterPresentation(saved: state, onSelected: {})))
+        window.rootViewController = controller; window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(200))
+        state.openedItem = PlanningSearchResult(weekKey: nil, collectionID: UUID(),
+            collectionTitle: "Development", listID: 1, listTitle: "Ideas", card: card())
+        for _ in 0 ..< 20 where controller.presentedViewController == nil
+        { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertNotNil(controller.presentedViewController, "The Library presenter must open even without a visible result row")
+        // Let the system finish its entrance before requesting dismissal
+        try await Task.sleep(for: .milliseconds(600))
+        state.openedItem = nil
+        for _ in 0 ..< 25 where controller.presentedViewController != nil
+        { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertNil(controller.presentedViewController)
+    }
+    func testNativeMenuManagerAndEditorRenderWithoutWrites() async throws
+    {
+        let before = UserDefaults.standard.data(forKey: LibrarySavedFilterStore.key)
+        let state = LibrarySavedFilterState(); state.document.filters = [filter()]
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow); let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var writes = 0
+        let views = [AnyView(LibraryFilterPicker(selection: .all, saved: state) { _ in }),
+                     AnyView(LibrarySavedFilterManager(saved: state)),
+                     AnyView(LibrarySavedFilterEditor(initial: filter()) { _ in writes += 1; return true })]
+        for (index, view) in views.enumerated()
+        {
+            window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)
+            window.rootViewController = UIHostingController(rootView: view); window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(250))
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+            let attachment = XCTAttachment(image: image); attachment.name = "Saved Library filter \(index)"; attachment.lifetime = .keepAlways; add(attachment)
+        }
+        XCTAssertEqual(writes, 0)
+        XCTAssertEqual(UserDefaults.standard.data(forKey: LibrarySavedFilterStore.key), before)
+    }
+}

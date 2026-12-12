@@ -257,6 +257,7 @@ struct PlanSettingsModulePage: View
             }
 
         case .planning:
+            Section { PersonalReflectionSettingsLink() }
             Section
             {
                 Picker("Week starts on", selection: $firstWeekday)

@@ -82,6 +82,8 @@ struct TodayPerspectiveSection: View
             }
             .onDisappear { updateLandscapeVisibility(false) }
 
+            PersonalReflectionPanel()
+
             VStack(alignment: .leading, spacing: 10)
             {
                 ReviewRhythmPanel(onOpen: onReview, onSettings: onSettings)

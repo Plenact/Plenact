@@ -125,3 +125,13 @@ The Settings row and sheet title both read **Planning Templates**. The Library b
 ## Scheduled activity reminders and alarms
 
 Cards and Notes with a saved date and time can now receive local reminders, optional iOS 26+ alarms, and a single optional follow-up. Enable them from Plan Settings → Reminders & Alarms → Scheduled Plan items. Per-item choices live in Details → Reminder & Alarm. See [implementation and beta checklist](../../../Doc/Plan-Reminders.md) for scheduling rules, device limits, and release validation
+
+## Personal reflections
+
+A little perspective now includes A question to sit with beneath its landscape. A curated set of 12 stable questions covers becoming, relationships, meaning, and direction. The local calendar week selects one question; Another question retains a different choice for that week. Not now suppresses the invitation for the current local day. Saving a new response rests the invitation until the next week, with no backlog of missed weeks. No notification or AI service is involved
+
+Reflections & questions always opens the question collection and dated history, including when invitations are disabled. Responses retain the question wording and original creation date, can be edited or explicitly deleted, and optionally record Helpful / Not for me / Another time feedback after saving. Unsaved writing blocks swipe dismissal and offers Keep writing or Discard on Close. Settings are available from the panel and Plan Settings → Planning → Personal reflections; their Save is independent of the parent Plan Settings draft
+
+`PersonalReflection.swift` owns the versioned device-local `Plenact.PersonalReflections.v1` document. Reading does not create data; explicit writes verify readback and reject corrupt/unsupported records or stale edits. Native backup validation recognizes the store, and the existing complete example-workspace backup retains/restores it. There is no portable-model adapter or automatic Card/Note creation in this first increment. AI discussion, cross-reflection interpretation, reminder notifications, and guided revisiting remain future work
+
+Try: Today → scroll down → Reflect → write a sentence → Save → choose optional usefulness feedback → Done. Reopen Reflections & questions, edit the response, and try the question collection. Another question and Not now affect only the invitation; disabling it preserves the history

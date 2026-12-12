@@ -18,7 +18,7 @@ enum LegacyStoreValidation
         "Plenact.Board.v1", "Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1",
         "Plenact.LabelLibrary.v1", "Plenact.LocalProfile.v1", "Plenact.PlanPreferences.v1",
         "Plenact.PlanningTemplates.v1", "Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1",
-        "Plenact.PeriodicReviews.v1", "Plenact.ReviewRhythm.v1", "Plenact.PlanReminders.v1", "Plenact.Studio.Settings.v1",
+        "Plenact.PeriodicReviews.v1", "Plenact.PersonalReflections.v1", "Plenact.ReviewRhythm.v1", "Plenact.PlanReminders.v1", "Plenact.Studio.Settings.v1",
         "Plenact.Studio.Artwork.v1", "Plenact.LibraryImportant.v1", "Plenact.WeekAppearance.v1",
         "Plenact.TodayListShortcuts.v1", "Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1",
         "Plenact.DayListHistory.v1", "Plenact.NewCardLayout.v1", "Plenact.FirstRun.v1"
@@ -188,6 +188,11 @@ enum LegacyStoreValidation
             case "Plenact.PlanningTemplates.v1": try decode(PlanningRoutineLibrary.self, data)
             case "Plenact.DailyPlans.v1": try decode(DailyPlanStore.Document.self, data)
             case "Plenact.WeeklyReviews.v1": try decode(WeeklyReviewStore.Document.self, data)
+            case "Plenact.PersonalReflections.v1":
+                let value = try JSONDecoder().decode(PersonalReflectionDocument.self, from: data)
+                guard value.version == 1, Set(value.entries.map(\.id)).count == value.entries.count,
+                      value.entries.allSatisfy({ !$0.response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+                else { throw PersonalReflectionStore.Failure.invalid }
             case "Plenact.PeriodicReviews.v1": try decode(PeriodicReviewStore.Document.self, data)
             case "Plenact.PlanReminders.v1": try decode(PlanReminderPreferences.self, data)
             case "Plenact.ReviewRhythm.v1": try decode(ReviewRhythmPreferences.self, data)

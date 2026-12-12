@@ -173,6 +173,7 @@ struct CardDetailView: View
         case location
         case editHistory
         case completionReflection
+        case planReminder
         case reactions
         case members                    /* Card member management sheet             */
         case labels                     /* Card label library and assignment picker */
@@ -202,6 +203,8 @@ struct CardDetailView: View
                             "date-\(field.id)"          /* Selected date field */
             case .location:
                             "location"
+            case .planReminder:
+                            "planReminder"
             case .completionReflection:
                             "completionReflection"
             case .editHistory:
@@ -415,6 +418,7 @@ struct CardDetailView: View
     @State var attachments:        [KanbanAttachment]                                   /* Photo attachments currently assigned to the card             */
     @State var isEditingLocked:    Bool                                                 /* Editing Locked state                                         */
     @State var lockedSnapshot:     KanbanCard?                                          /* Locked snapshot                                              */
+    @State var planReminder: PlanItemReminder?
     @State var coverAttachmentID:  UUID?                                                /* Explicit cover selection; nil means disabled                 */
     @State var headerPhotoPreview: KanbanAttachment?
     @State var showsHeaderLibrary = false
@@ -582,6 +586,7 @@ struct CardDetailView: View
         _lockedSnapshot = State(initialValue: card.isEditingLocked ? card : nil)
         _isEditingLocked = State(initialValue: card.isEditingLocked)
         _coverAttachmentID = State(initialValue: card.coverAttachmentID)
+        _planReminder = State(initialValue: card.planReminder)
         _dismissedActivityIDs = State(
             initialValue: card.dismissedActivityIDs)    /* Initialize dismissed activity IDs from the card state                */
 
@@ -883,6 +888,7 @@ struct CardDetailView: View
         updated.labelIDs = selectedLabelIDs
         updated.attachments = attachments.isEmpty && card.attachments == nil ? nil : attachments
         updated.coverAttachmentID = coverAttachmentID
+        updated.planReminder = planReminder
         updated.sectionLayout = sectionLayout == CardSectionLayout() ? nil : sectionLayout
         updated.checklists = checklists
         updated.comments = comments
@@ -1238,6 +1244,14 @@ struct CardDetailView: View
     {
         AnyView(Group
         {
+            if displayFormat != .divider && !isEditingLocked
+            {
+                Button("Reminder & Alarm", systemImage: "bell.badge")
+                {
+                    dismissEditing()
+                    activeSheet = .planReminder
+                }
+            }
             Button("Info & History", systemImage: "clock.arrow.circlepath")
             {
                 activeSheet = .editHistory
@@ -2338,6 +2352,17 @@ struct CardDetailView: View
                     .presentationDetents([.medium, .large])
                     .databaseActivityOverlay()
 
+                case .planReminder:
+                    CardDetailComponent
+                    {
+                        AnyView(PlanItemReminderEditor(card: workingCardSnapshot)
+                        { updated in
+                            let previous = planReminder
+                            planReminder = updated
+                            guard syncCardState() else { planReminder = previous; return false }
+                            return true
+                        })
+                    }
                 case .labels:
                     CardLabelsSheet(library: labelLibrary, selectedLabelIDs: selectedLabelIDs)
                     {

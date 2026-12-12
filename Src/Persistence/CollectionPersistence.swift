@@ -20,6 +20,14 @@ enum PersonalCollectionStore
     private static let key = "Plenact.PersonalCollections.v1"           /* Versioned personal collection persistence key */
 
 
+    /// Read canonical collections without hiding corruption from reminder reconciliation
+    static func loadChecked(from defaults: UserDefaults = .standard) throws -> [PersonalCollection]
+    {
+        guard let data = defaults.data(forKey: key) else { return [] }
+        return try JSONDecoder().decode([PersonalCollection].self, from: data)
+    }
+
+
     ///
     /// @fcn        PersonalCollectionStore.load(from:)
     /// @brief      Load saved personal collections
@@ -72,6 +80,8 @@ enum PersonalCollectionStore
         // Prepare both encodings before publishing; existing owner transactions retain both keys
         defaults.set(history, forKey: DayListHistoryStore.key)
         defaults.set(data, forKey: key)
+        if defaults === UserDefaults.standard
+        { NotificationCenter.default.post(name: .planReminderContentChanged, object: nil) }
     }
 
 

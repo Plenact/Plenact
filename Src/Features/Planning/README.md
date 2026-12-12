@@ -121,3 +121,7 @@ including the distinction between in-app suppression and repeating notifications
 Plan Settings → Planning Templates retains the default-Week picker and day/week capture controls. Its repeated template listings are replaced by **Open Templates in Library**. Browsing, editing, application and **Reload saved templates** use Library → Templates. The reload button is hidden in the Settings sheet. Navigation waits for both Settings sheets to dismiss and clears the Library search/filter scope to show the retained template library. Unsaved Plan Settings changes offer save/discard/keep-editing before leaving; navigation itself creates no templates or exports. The Examples filter remains separate from the saved template library.
 
 The Settings row and sheet title both read **Planning Templates**. The Library button has no section heading in Settings; the Day & Week templates heading remains with the actual listings in Library.
+
+## Scheduled activity reminders and alarms
+
+Cards and Notes with a saved date and time can now receive local reminders, optional iOS 26+ alarms, and a single optional follow-up. Enable them from Plan Settings → Reminders & Alarms → Scheduled Plan items. Per-item choices live in Details → Reminder & Alarm. See [implementation and beta checklist](../../../Doc/Plan-Reminders.md) for scheduling rules, device limits, and release validation

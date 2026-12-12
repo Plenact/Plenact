@@ -46,6 +46,8 @@ struct AppRootView: View
     @State var calendarDocument:        PlanningCalendarDocument?                               /* Calendar document                            */
     @State var displayedPlanningWeek:   DatedPlanningWeek?                                      /* Displayed planning week                      */
     @State var displayedPlanningListID: Int?                                                    /* Displayed planning list ID                   */
+    var planItemReminders: PlanReminderNotifications { .shared }
+    @State var reminderOpenedItem: PlanningSearchResult?
     @ObservedObject var reviewNotifications                            =                        /* Review notifications                         */
         ReviewRhythmNotifications.shared
     @AppStorage(ReviewRhythmStore.key) var reviewRhythmPreferencesData =                        /* Review rhythm preferences data               */
@@ -134,6 +136,12 @@ struct AppRootView: View
     /// @post       The task assigns the loaded snapshot and marks initial loading complete
     ///
     /// Keep cold launches on their existing launch reveal instead of adding a second fade
+    var canOpenPlanReminder: Bool
+    {
+        hasLoadedBoard && firstRunProgress == nil && !launchOverlayVisible
+            && !isSwitchingWorkspace && !hasProtectedAppReturnContext
+    }
+
     func beginTodayReturnFade()
     {
         if !launchOverlayVisible { returnToTodayFadeID = UUID() }
@@ -225,6 +233,9 @@ struct AppRootView: View
         }
 
         .background(AppReturnWindowProbe(reference: appReturnWindow))
+        .modifier(PlanReminderRootPresentation(openedItem: $reminderOpenedItem,
+            generation: workspaceGeneration, access: { planningCalendarAccess },
+            onPending: processPendingPlanReminder))
         .onChange(of: selectedDestination)
         {
             _, destination in
@@ -373,6 +384,7 @@ struct AppRootView: View
             {
                 welcomeCue.becameActive();
                 handleAppReturn()
+                planItemReminders.requestRefresh()
                 Task
                 {
                     try? await ReviewRhythmNotifications.shared.synchronize()
@@ -413,6 +425,7 @@ struct AppRootView: View
         {
             _ in
             advancePlanningWeekIfNeeded()
+            planItemReminders.requestRefresh()
         }
         .onChange(of: reviewRhythmPreferencesData)
         {
@@ -623,6 +636,7 @@ struct AppRootView: View
             }
 
             hasLoadedBoard = true
+            planItemReminders.requestRefresh()
 
             applyDayListOrderingPreference()
             applyExampleCardLocations()

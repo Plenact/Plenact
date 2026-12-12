@@ -365,6 +365,7 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
     func install()
     {
         UNUserNotificationCenter.current().delegate = self
+        PlanReminderNotifications.shared.install()
     }
 
 
@@ -451,6 +452,15 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
         withCompletionHandler completionHandler: @escaping () -> Void
     )
     {
+        if PlanReminderNotifications.event(from: response.notification.request.content.userInfo) != nil
+        {
+            Task { @MainActor in
+                await PlanReminderNotifications.shared.handle(
+                    info: response.notification.request.content.userInfo, action: response.actionIdentifier)
+                completionHandler()
+            }
+            return
+        }
         if let raw = response.notification.request.content.userInfo["plenactReview"] as? String,
         let kind = ReviewRhythmKind(rawValue: raw)
         {

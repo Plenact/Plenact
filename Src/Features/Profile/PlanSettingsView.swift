@@ -175,7 +175,7 @@ struct PlanSettingsView: View
         }
         .sheet(isPresented: $showsReviewRhythmSettings)
         {
-            ReviewRhythmSettingsView()
+            PlanReminderSettingsHub()
         }
         .sheet(isPresented: $showsTemplates, onDismiss:
         {

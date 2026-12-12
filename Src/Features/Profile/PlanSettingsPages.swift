@@ -29,7 +29,7 @@ enum PlanSettingsPage: String, CaseIterable, Identifiable
         case .appearance: "Appearance & Studio"
         case .focus: "Today’s Focus"
         case .planning: "Planning"
-        case .review: "Review & Reminders"
+        case .review: "Reminders & Alarms"
         case .navigation: "Navigation & Shortcuts"
         case .display: "Display & Accessibility"
         case .maps: "Maps"

@@ -21,6 +21,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     let id:                    Int              /* Stable numeric identifier for the card             */
     var editHistory: [CardEditRecord]? = nil    /* Saved content changes; absent on legacy records    */
     var completionEvents: [ItemCompletionEvent]? = nil /* Experiences; absent on legacy data */
+    var planReminder: PlanItemReminder? = nil
     var todayFocusTitle: String? = nil
 
     var resolvedTodayFocusTitle: String
@@ -215,7 +216,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             showsReactionsInPreviews: showsReactionsInPreviews,
             isEditingLocked: isEditingLocked,
             editHistory: editHistory,
-            location: location, locationOptions: locationOptions, completionEvents: completionEvents
+            location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder
         )
     }
 
@@ -639,9 +640,11 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         editHistory:              [CardEditRecord]?    = nil,
         location:                 String?              = nil,
         locationOptions:          [String]?            = nil,
-        completionEvents:         [ItemCompletionEvent]? = nil
+        completionEvents:         [ItemCompletionEvent]? = nil,
+        planReminder:             PlanItemReminder? = nil
     )
     {
+        self.planReminder = planReminder
         self.completionEvents = completionEvents?.isEmpty == true ? nil : completionEvents
         self.editHistory = editHistory
         self.location = CardLocation.normalized(location)
@@ -758,6 +761,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             locationOptions: try container.decodeIfPresent([String].self, forKey: .locationOptions)
         )
 
+        planReminder = try container.decodeIfPresent(PlanItemReminder.self, forKey: .planReminder)
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
         let markers = (editHistory ?? []).filter
         {
@@ -790,6 +794,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     func encode(to encoder: Encoder) throws
     {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(planReminder, forKey: .planReminder)
         try values.encodeIfPresent(id, forKey: .id)
         try values.encodeIfPresent(try persistedHistory(), forKey: .editHistory)
         try values.encodeIfPresent(word, forKey: .word)
@@ -826,6 +831,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     /// Existing persisted Card fields; completion metadata travels in opaque History
     private enum CodingKeys: String, CodingKey
     {
+        case planReminder
         case id
         case editHistory
         case word

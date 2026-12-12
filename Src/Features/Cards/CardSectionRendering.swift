@@ -242,6 +242,13 @@ extension CardDetailView
                     Divider()
                 }
 
+                if !isEditingLocked
+                {
+                    Button { activeSheet = .planReminder }
+                    label: { Label("Reminder & Alarm", systemImage: "bell.badge") }
+                    .frame(minHeight: 44)
+                    Divider()
+                }
                 if startDate != nil
                 {
                     dateRow(for: .start)

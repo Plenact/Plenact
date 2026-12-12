@@ -18,7 +18,7 @@ enum LegacyStoreValidation
         "Plenact.Board.v1", "Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1",
         "Plenact.LabelLibrary.v1", "Plenact.LocalProfile.v1", "Plenact.PlanPreferences.v1",
         "Plenact.PlanningTemplates.v1", "Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1",
-        "Plenact.PeriodicReviews.v1", "Plenact.ReviewRhythm.v1", "Plenact.Studio.Settings.v1",
+        "Plenact.PeriodicReviews.v1", "Plenact.ReviewRhythm.v1", "Plenact.PlanReminders.v1", "Plenact.Studio.Settings.v1",
         "Plenact.Studio.Artwork.v1", "Plenact.LibraryImportant.v1", "Plenact.WeekAppearance.v1",
         "Plenact.TodayListShortcuts.v1", "Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1",
         "Plenact.DayListHistory.v1", "Plenact.NewCardLayout.v1", "Plenact.FirstRun.v1"
@@ -189,6 +189,7 @@ enum LegacyStoreValidation
             case "Plenact.DailyPlans.v1": try decode(DailyPlanStore.Document.self, data)
             case "Plenact.WeeklyReviews.v1": try decode(WeeklyReviewStore.Document.self, data)
             case "Plenact.PeriodicReviews.v1": try decode(PeriodicReviewStore.Document.self, data)
+            case "Plenact.PlanReminders.v1": try decode(PlanReminderPreferences.self, data)
             case "Plenact.ReviewRhythm.v1": try decode(ReviewRhythmPreferences.self, data)
             case "Plenact.Studio.Settings.v1": try decode(StudioSettings.self, data)
             case "Plenact.Studio.Artwork.v1": try decode([StudioArtwork].self, data)

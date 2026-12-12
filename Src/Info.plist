@@ -20,6 +20,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Set alarms you choose for scheduled Plan activities, so Plenact can draw your attention to your next step</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos to attach to the Cards and Notes you capture in Plenact.</string>
 	<key>NSMicrophoneUsageDescription</key>

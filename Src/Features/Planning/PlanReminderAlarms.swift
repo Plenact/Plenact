@@ -1,0 +1,123 @@
+// --------------------------------------------------------------------------------------------------
+// @file PlanReminderAlarms.swift
+// @brief Optional system alarms on iOS 26 and later, with separately requested authorization
+// --------------------------------------------------------------------------------------------------
+import Foundation
+import SwiftUI
+import CryptoKit
+#if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+import AlarmKit
+import AppIntents
+#endif
+
+@MainActor
+enum PlanAlarmService
+{
+    static var isSupported: Bool
+    {
+        #if canImport(AlarmKit) && !targetEnvironment(macCatalyst) && !targetEnvironment(simulator)
+        if #available(iOS 26.0, *) { return true }
+        #endif
+        return false
+    }
+    static var isAuthorized: Bool
+    {
+        #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+        if #available(iOS 26.0, *) { return AlarmManager.shared.authorizationState == .authorized }
+        #endif
+        return false
+    }
+
+    static func authorize() async throws
+    {
+        #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+        guard isSupported else { return }
+        if #available(iOS 26.0, *), AlarmManager.shared.authorizationState == .notDetermined
+        { _ = try await AlarmManager.shared.requestAuthorization() }
+        #endif
+    }
+
+    static func synchronize(events: [PlanReminderEvent]) async throws
+    {
+        #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+        if #available(iOS 26.0, *), AlarmManager.shared.authorizationState == .authorized
+        {
+            try await synchronizeAvailable(events: events)
+        }
+        #endif
+    }
+
+    #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+    @available(iOS 26.0, *)
+    private static func synchronizeAvailable(events: [PlanReminderEvent]) async throws
+    {
+        let manager = AlarmManager.shared
+        let existing = try manager.alarms
+        let desired = Dictionary(events.map { (alarmID($0), $0) }, uniquingKeysWith: { first, _ in first })
+        let key = "Plenact.PlanAlarmSignatures.v1"
+        let previous = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        var signatures: [String: String] = [:]
+        for alarm in existing where desired[alarm.id] == nil { try manager.cancel(id: alarm.id) }
+        for (id, event) in desired.sorted(by: { $0.value.date < $1.value.date })
+        {
+            let signature = "\(event.date.timeIntervalSince1970):\(event.title)"
+            if existing.contains(where: { $0.id == id }), previous[id.uuidString] == signature
+            {
+                signatures[id.uuidString] = signature
+                continue
+            }
+            if existing.contains(where: { $0.id == id }) { try manager.cancel(id: id) }
+            let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: event.title),
+                stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill"),
+                secondaryButton: AlarmButton(text: "Open Plenact", textColor: .white, systemImageName: "arrow.up.right"),
+                secondaryButtonBehavior: .custom)
+            let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
+                metadata: PlanAlarmMetadata(target: event.target), tintColor: .teal)
+            let configuration = AlarmManager.AlarmConfiguration.alarm(schedule: .fixed(event.date),
+                attributes: attributes, secondaryIntent: OpenPlanReminderIntent(target: event.target))
+            _ = try await manager.schedule(id: id, configuration: configuration)
+            signatures[id.uuidString] = signature
+        }
+        if signatures != previous { UserDefaults.standard.set(signatures, forKey: key) }
+    }
+
+    private static func alarmID(_ event: PlanReminderEvent) -> UUID
+    {
+        let bytes = Array(SHA256.hash(data: Data(event.id.utf8)).prefix(16))
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+    #endif
+}
+
+#if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+@available(iOS 26.0, *)
+struct PlanAlarmMetadata: AlarmMetadata
+{
+    let target: PlanReminderTarget
+}
+
+@available(iOS 26.0, *)
+struct OpenPlanReminderIntent: LiveActivityIntent
+{
+    static var title: LocalizedStringResource = "Open Plan item"
+    static var openAppWhenRun: Bool = true
+    @Parameter(title: "Plan item") var payload: String
+    init() { payload = "" }
+    init(target: PlanReminderTarget)
+    {
+        payload = (try? JSONEncoder().encode(target).base64EncodedString()) ?? ""
+    }
+    func perform() async throws -> some IntentResult
+    {
+        if let data = Data(base64Encoded: payload), let target = try? JSONDecoder().decode(PlanReminderTarget.self, from: data)
+        {
+            await MainActor.run
+            {
+                PlanReminderNotifications.shared.pending = PlanReminderResponse(target: target, completes: false)
+            }
+        }
+        return .result()
+    }
+}
+#endif

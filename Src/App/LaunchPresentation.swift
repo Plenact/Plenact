@@ -660,3 +660,39 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
         }
     }
 }
+
+/// Read-only local calendar preparation; the caller publishes only after checked saves.
+enum PlenactLaunchPreparation
+{
+    struct CalendarSnapshot
+    {
+        var document: PlanningCalendarDocument
+        var week: DatedPlanningWeek
+        var seedsFreshDemoImportance: Bool
+    }
+
+    static func calendar(legacy: [KanbanList], saved: Set<Int>, date: Date = .now,
+                         defaults: UserDefaults = .standard) throws -> CalendarSnapshot
+    {
+        if var document = try PlanningCalendarStore.load(from: defaults)
+        {
+            try document.repairLegacyMondayFirstLayout(now: date)
+            guard let previous = document.weeks.first(where: { $0.startKey == document.currentWeekKey })
+            else { throw CocoaError(.coderReadCorrupt) }
+            let newWeek = document.week(for: date) == nil
+                ? try PlanningRoutineStore.newWeek(for: date, calendar: document.calendar, defaults: defaults) : nil
+            let week = document.rollForward(to: date, currentLists: previous.collection.lists,
+                saved: previous.collection.savedCardIDs, newWeek: newWeek)
+            return CalendarSnapshot(document: document, week: week, seedsFreshDemoImportance: false)
+        }
+        let legacyData = defaults.data(forKey: "Plenact.Board.v1")
+        if let legacyData { _ = try JSONDecoder().decode([KanbanList].self, from: legacyData) }
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        let week = try legacyData == nil
+            ? PlanningRoutineStore.newWeek(for: date, calendar: calendar, defaults: defaults)
+            : DatedPlanningWeek.make(for: date, lists: legacy, saved: saved, calendar: calendar)
+        return CalendarSnapshot(document: PlanningCalendarDocument(currentWeekKey: week.startKey,
+            firstWeekday: 2, weeks: [week]), week: week, seedsFreshDemoImportance: legacyData == nil)
+    }
+}

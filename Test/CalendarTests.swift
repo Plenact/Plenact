@@ -2633,3 +2633,40 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(selections, [calendar.startOfDay(for: today)])
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testLaunchCalendarPreparationIsReadOnlyAndKeepsLegacyCards() async throws
+    {
+        let name = "Plenact.LaunchPreparation.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let legacy = [KanbanList(id: 1, title: "My list", cards: [KanbanCard(id: 2, word: "Keep me", listTitle: "My list")])]
+        let bytes = try JSONEncoder().encode(legacy)
+        defaults.set(bytes, forKey: "Plenact.Board.v1")
+        let result = try await Task.detached
+        {
+            let offMain = !Thread.isMainThread
+            return (try PlenactLaunchPreparation.calendar(legacy: legacy, saved: [], defaults: defaults), offMain)
+        }.value
+        XCTAssertTrue(result.1)
+        XCTAssertEqual(result.0.week.collection.lists.flatMap(\.cards).map(\.word), ["Keep me"])
+        XCTAssertFalse(result.0.seedsFreshDemoImportance)
+        XCTAssertEqual(defaults.data(forKey: "Plenact.Board.v1"), bytes)
+        XCTAssertNil(defaults.object(forKey: PlanningCalendarStore.key))
+        XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
+    }
+
+    func testLaunchCalendarPreparationRejectsCorruptionWithoutReplacingIt() throws
+    {
+        let name = "Plenact.LaunchCorruption.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let bytes = Data("unreadable calendar".utf8)
+        defaults.set(bytes, forKey: PlanningCalendarStore.key)
+        XCTAssertThrowsError(try PlenactLaunchPreparation.calendar(legacy: [], saved: [], defaults: defaults))
+        XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), bytes)
+        XCTAssertNil(defaults.object(forKey: "Plenact.Board.v1"))
+    }
+}

@@ -914,3 +914,28 @@ extension AppReturnTests
         XCTAssertFalse(AppDailyOpening.consumeLongAbsence(at: now, protected: false, defaults: defaults))
     }
 }
+
+
+extension AppReturnTests
+{
+    func testReadyLaunchOverlayFinishesAfterRecreation() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        for reduceMotion in [false, true]
+        {
+            let finished = expectation(description: "Ready overlay finishes after recreation")
+            finished.assertForOverFulfill = true
+            let host = UIHostingController(rootView: PlenactLaunchFadeOverlay(
+                fadesShadow: true, progress: PlenactLaunchProgress(stage: .welcome, finished: true),
+                isReady: true, reducesMotion: reduceMotion, onFinished: { finished.fulfill() }))
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            host.view.layoutIfNeeded()
+            await fulfillment(of: [finished], timeout: 3)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+    }
+}

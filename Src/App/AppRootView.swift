@@ -54,6 +54,7 @@ struct AppRootView: View
         Data()
     @Environment(\.scenePhase) var scenePhase                                                   /* Scene phase                                  */
     @State private var launchOverlayVisible = true
+    @State private var launchMaintenanceFinished = false
     @State var launchShadowFading                        = false                                /* Launch shadow fading                         */
     @State var launchProgress                            =                                      /* Launch progress                              */
         PlenactLaunchProgress()
@@ -236,6 +237,16 @@ struct AppRootView: View
         .modifier(PlanReminderRootPresentation(openedItem: $reminderOpenedItem,
             generation: workspaceGeneration, access: { planningCalendarAccess },
             onPending: processPendingPlanReminder))
+        .task(id: launchOverlayVisible || scenePhase != .active || isSwitchingWorkspace)
+        {
+            guard !launchOverlayVisible, scenePhase == .active,
+                  hasLoadedBoard, !isSwitchingWorkspace, !launchMaintenanceFinished else { return }
+            do { try await Task.sleep(for: .milliseconds(150)) }
+            catch { return }
+            applyDayListOrderingPreference()
+            applyExampleCardLocations()
+            launchMaintenanceFinished = true
+        }
         .onChange(of: selectedDestination)
         {
             _, destination in
@@ -383,6 +394,8 @@ struct AppRootView: View
             if phase == .active
             {
                 welcomeCue.becameActive();
+                // A foreground return may interrupt the native reveal; restored data remains ready.
+                if hasLoadedBoard { launchOverlayVisible = false }
                 handleAppReturn()
                 planItemReminders.requestRefresh()
                 Task
@@ -474,9 +487,6 @@ struct AppRootView: View
 
             collections = TodayListPins.loadInitialCollections()
 
-            let launchDeadline =                                        /* Launch deadline */
-                ContinuousClock.now.advanced(by: .milliseconds(900))
-
             launchProgress = PlenactLaunchProgress()
             launchShadowFading = false
 
@@ -493,44 +503,14 @@ struct AppRootView: View
 
             do
             {
-                if var document = try PlanningCalendarStore.load()
+                let saved = savedCardIDs
+                let prepared = try await Task.detached(priority: .userInitiated)
                 {
-                    try document.repairLegacyMondayFirstLayout()
-
-                    let previous = document.weeks.first         /* Previous value for comparison */
-                    {
-                        $0.startKey == document.currentWeekKey
-                    }!
-                    let newWeek =                       /* New week */
-                    document.week(for: .now) == nil
-                    ? try PlanningRoutineStore.newWeek(for: .now, calendar: document.calendar) : nil
-
-                    preparedWeek = document.rollForward(
-                        to: .now, currentLists: previous.collection.lists, saved: previous.collection.savedCardIDs,
-                        newWeek: newWeek)
-                    preparedDocument = document
-                }
-                else
-                {
-                    if let data = UserDefaults.standard.data(forKey: "Plenact.Board.v1")
-                    {
-                        _ = try JSONDecoder().decode([KanbanList].self, from: data)
-                    }
-
-                    var calendar = Calendar.current     /* Date calculation calendar */
-
-                    calendar.firstWeekday = 2
-                    seedsFreshDemoImportance = UserDefaults.standard.data(forKey: "Plenact.Board.v1") == nil
-
-                    let current =                                                       /* Current operation snapshot */
-                    UserDefaults.standard.data(forKey: "Plenact.Board.v1") == nil
-                    ? try PlanningRoutineStore.newWeek(for: .now, calendar: calendar)
-                    : DatedPlanningWeek.make(for: .now, lists: legacy, saved: savedCardIDs, calendar: calendar)
-
-                    preparedWeek = current
-                    preparedDocument = PlanningCalendarDocument(
-                        currentWeekKey: current.startKey, firstWeekday: 2, weeks: [current])
-                }
+                    try PlenactLaunchPreparation.calendar(legacy: legacy, saved: saved)
+                }.value
+                preparedDocument = prepared.document
+                preparedWeek = prepared.week
+                seedsFreshDemoImportance = prepared.seedsFreshDemoImportance
             }
             catch
             {
@@ -587,7 +567,7 @@ struct AppRootView: View
 
             SavedCardPersistence.save(savedCardIDs)
 
-            do { try captureChecklistCountCreationDefaults() }
+            do { try await captureChecklistCountCreationDefaults() }
             catch
             {
                 workspaceRecoveryError =
@@ -601,45 +581,12 @@ struct AppRootView: View
 
             await Task.yield()
 
-            // Preparation is complete; keep the steady icons visible during the existing minimum launch time
+            // Data readiness must never depend on a cancellable decorative pause.
             launchProgress.finished = true
-
-            do
-            {
-                try await ContinuousClock().sleep(until: launchDeadline)
-            }
-            catch
-            {
-                return
-            }
-
-            // Finish with a full second of shadow fade before revealing the workspace
             launchShadowFading = true
-
-            do
-            {
-                try await Task.sleep(for: .seconds(1))
-            }
-            catch
-            {
-                return
-            }
-
-            // Briefly hold the shadow-free logo before revealing the workspace
-            do
-            {
-                try await Task.sleep(for: .milliseconds(250))
-            }
-            catch
-            {
-                return
-            }
-
             hasLoadedBoard = true
             planItemReminders.requestRefresh()
 
-            applyDayListOrderingPreference()
-            applyExampleCardLocations()
             if firstRunProgress == nil { openFirstDailyWeek() }
         }
     }
@@ -1471,32 +1418,42 @@ extension AppRootView
     /// @return     (Void) No return value
     /// @throws     Template loading or transactional persistence fails
     @MainActor
-    private func captureChecklistCountCreationDefaults() throws
+    private func captureChecklistCountCreationDefaults() async throws
     {
-        let app = PlanPreferencesStore.load().showsChecklistCompletedCount ?? true
-        let capturedLists = ChecklistCountCreationDefaults.lists(lists, parent: app)
-        var capturedCalendar = calendarDocument
-        if var document = capturedCalendar
+        let sourceLists = lists
+        let sourceCalendar = calendarDocument
+        let sourceCollections = collections
+        let prepared = try await Task.detached(priority: .userInitiated)
         {
-            for index in document.weeks.indices
+            let app = PlanPreferencesStore.load().showsChecklistCompletedCount ?? true
+            let capturedLists = ChecklistCountCreationDefaults.lists(sourceLists, parent: app)
+            var capturedCalendar = sourceCalendar
+            if var document = capturedCalendar
             {
-                document.weeks[index].collection.lists = ChecklistCountCreationDefaults.lists(
-                    document.weeks[index].collection.lists, parent: app)
+                for index in document.weeks.indices
+                {
+                    document.weeks[index].collection.lists = ChecklistCountCreationDefaults.lists(
+                        document.weeks[index].collection.lists, parent: app)
+                }
+                capturedCalendar = document
             }
-            capturedCalendar = document
-        }
-        let capturedCollections = collections.map { original -> PersonalCollection in
-            var owner = original
-            owner.lists = ChecklistCountCreationDefaults.lists(owner.lists, parent: app)
-            return owner
-        }
-        let templateBaseline = try PlanningRoutineStore.load()
-        var templates = templateBaseline
-        for index in templates.templates.indices
-        {
-            templates.templates[index].collection.lists = ChecklistCountCreationDefaults.lists(
-                templates.templates[index].collection.lists, parent: app)
-        }
+            let capturedCollections = sourceCollections.map { original -> PersonalCollection in
+                var owner = original
+                owner.lists = ChecklistCountCreationDefaults.lists(owner.lists, parent: app)
+                return owner
+            }
+            let templateBaseline = try PlanningRoutineStore.load()
+            var templates = templateBaseline
+            for index in templates.templates.indices
+            {
+                templates.templates[index].collection.lists = ChecklistCountCreationDefaults.lists(
+                    templates.templates[index].collection.lists, parent: app)
+            }
+            return (capturedLists, capturedCalendar, capturedCollections, templateBaseline, templates)
+        }.value
+        let (capturedLists, capturedCalendar, capturedCollections, templateBaseline, templates) = prepared
+        guard lists == sourceLists, calendarDocument == sourceCalendar, collections == sourceCollections else
+        { throw CocoaError(.userCancelled) }
         guard capturedLists != lists || capturedCalendar != calendarDocument
             || capturedCollections != collections || templates != templateBaseline else { return }
         try DailyReviewTransaction.perform(additionalKeys: [PlanningRoutineStore.key])

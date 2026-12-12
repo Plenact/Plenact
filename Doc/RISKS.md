@@ -1,0 +1,69 @@
+# Plenact risks
+
+Recorded December 12, 2026
+
+## Launch reliability
+
+Omolola reported intermittent launch-screen stalls in TestFlight, including a fourth icon partway through its appearance. Her installed build, device state, and a diagnostic trace have not yet been confirmed. These findings come from source review and are not a confirmed diagnosis of that incident
+
+### LAUNCH-001 — Readiness depended on decorative waits
+
+**Mitigated in source, awaiting device verification**
+
+Previously, cancellation of any of three decorative sleeps returned before `hasLoadedBoard` became true. A retained view without a restarted task could remain on the loading overlay
+
+Restoration and required checked saves now establish readiness without decorative sleeps. The native overlay performs its existing opacity fade independently. Returning to the foreground dismisses a remaining overlay only when restoration is already complete
+
+Verify by backgrounding and returning during cold launch, both before and after restoration, with Reduce Motion on and off. Never bypass unfinished restoration to satisfy a timeout
+
+### LAUNCH-002 — Calendar and checklist preparation blocked the main actor
+
+**Partially mitigated**
+
+Calendar decoding, validation, legacy layout repair, new-week preparation, and checklist-default scans across weeks, collections, and templates previously ran on the main actor
+
+Calendar preparation and checklist scans now run in detached user-initiated tasks using local snapshots. The calendar worker is read-only. Required checklist migration still completes before readiness, and its checked transactional saves remain on the main actor. Snapshot checks prevent publishing checklist changes over changed live owners
+
+Remaining risk: root profile/preferences initialization, initial personal-collection loading, equality comparisons, JSON encoding during checked saves, recovery-journal serialization, and synchronous preference flushes can still delay launch. Profile realistic large workspaces before restructuring these persistence boundaries
+
+### LAUNCH-003 — Nonessential maintenance delayed the reveal
+
+**Mitigated for the initial reveal; residual interaction cost remains**
+
+Day ordering and one-time example-location maintenance previously ran immediately after the readiness assignment, before the UI had a chance to render
+
+These operations now wait until the loading overlay is gone and the scene is active. A short cancellable delay allows the initial screen to appear. Interrupted deferred work can retry on a foreground return; completed maintenance runs once per root lifetime. Existing checked saves and location-migration backups are retained
+
+Remaining risk: maintenance itself still runs synchronously on the main actor and may cause a later interaction hitch. Measure it before introducing background mutation or stale-owner conflicts
+
+### LAUNCH-004 — Synchronous persistence has no bounded completion time
+
+**Open**
+
+Board checked saves wait on a serial persistence queue. Review transactions serialize recovery snapshots and call `UserDefaults.synchronize()` on the main actor. There is no established deadlock from this review, but queue backlog or slow local storage can freeze animation until those calls return
+
+Do not remove recovery journals, ordering barriers, or checked saves as a shortcut. A future storage-worker design must preserve serialization, conflict checks, recovery, and error visibility
+
+### LAUNCH-005 — Icons do not identify the blocked operation
+
+**Open**
+
+The four launch icons are paced by elapsed time independently of restoration stages. A partially visible fourth icon does not prove that storage work is complete
+
+Consider privacy-preserving stage timing diagnostics and accurate progress presentation. Record durations and failure categories, never profile answers, addresses, Card content, or photos. Compare the affected TestFlight build with the source under investigation
+
+### LAUNCH-006 — Connectivity hypothesis remains unconfirmed
+
+**Unconfirmed**
+
+The reviewed readiness path does not await a remote request. Notification reconciliation is scheduled separately and is not explicitly awaited by restoration. Other concurrently scheduled main-actor work can still contend with startup
+
+Compare offline and connected cold launches on the affected build. Collect device/iOS/build information and whether the icons continue moving. Do not treat location or network quality alone as the cause, and do not require reinstalling or deleting user data to investigate
+
+## Verification before release
+
+- Build and run targeted calendar, launch-presentation, checklist, transaction, and root-size checks
+- Test a fresh install and an existing workspace with several weeks and templates
+- Background and foreground during restoration and during the reveal; confirm the app becomes usable without bypassing required saves
+- Check Reduce Motion, date/week rollover, and notification entry
+- Repeat on a physical device and obtain a new TestFlight result from Omolola

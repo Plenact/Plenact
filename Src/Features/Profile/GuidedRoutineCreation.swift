@@ -415,7 +415,13 @@ struct RoutineExampleReferenceView: View
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing)
+                {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .accessibilityLabel("Close ideas and return to my routine")
+                        .accessibilityIdentifier("routine.examples.close")
+                }
             }
         }
         .sheet(item: $selected) { LibraryExamplePreviewView(preview: $0) }

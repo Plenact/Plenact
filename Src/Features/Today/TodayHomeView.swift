@@ -130,7 +130,7 @@ struct TodayHomeView: View
     let quickCreateRequest:     Int                                     /* Center-bar requests for the Today composer    */
 
     @Environment(\.openFirstRunSetup) private var openFirstRunSetup
-    @State private var showsAccountSettings                                   = false           /* Account & Settings sheet presentation */
+    @State private var showsAccountSettings                                   = false           /* Account sheet presentation */
 
     @State private var selectedTodayListID: Int?                                        /* Board list selected for today's plan */
     @State private var listPickerMode:      TodayListPickerMode?                        /* Active list picker presentation mode */
@@ -175,8 +175,6 @@ struct TodayHomeView: View
     @State private var quickComposerInitialTitle         = ""           /* Quick-capture title handed to full editor */
     @State private var showsQuickNoteEditor              = false        /* Full-size quick card editor presentation  */
     @State private var showsTemplates                    = false        /* Templates visibility                      */
-    @State private var showsPlanSettings                 = false        /* Plan Settings visibility                  */
-    @State private var opensTemplateLibraryAfterSettings = false        /* Opens template library after              */
 
     @State private var focusedListID: Int?                                              /* Current-day list selected when opening Focus */
     @State private var pendingTemplate:             QuickCaptureTemplate?               /* Pending template                             */
@@ -219,7 +217,7 @@ struct TodayHomeView: View
     ///
     /// @fcn        TodayHomeView.todayHeader
     /// @brief      Build the Today title, current date, search, and profile controls
-    /// @details    Presents accessible entry buttons for Board search and local Account & Settings
+    /// @details    Presents accessible entry buttons for Board search and local Account
     ///             within the shared maximum content width
     ///
     /// @return     (some View) Today header content
@@ -269,18 +267,6 @@ struct TodayHomeView: View
 
             Button
             {
-                showsPlanSettings = true
-            }
-            label:
-            {
-                WorkspaceHeaderIcon(systemName: "gearshape")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Plan Settings")
-            .accessibilityHint("Configure Today, planning, and templates")
-
-            Button
-            {
                 if profile == nil, let openFirstRunSetup
                 {
                     openFirstRunSetup()
@@ -295,7 +281,7 @@ struct TodayHomeView: View
 
             .buttonStyle(.plain)
             .accessibilityLabel(profile == nil ? "Create local profile" :
-                "Open Account and Settings"
+                "Open Account"
             )
         }
 
@@ -1549,25 +1535,6 @@ struct TodayHomeView: View
             }
 
             .modifier(PlanningSharedSearchPresentation(isPresented: $showsSearch))
-            .sheet(isPresented: $showsPlanSettings, onDismiss:
-            {
-                guard opensTemplateLibraryAfterSettings else
-                {
-                    return
-                }
-
-                opensTemplateLibraryAfterSettings = false
-
-                openTemplateLibrary?()
-            })
-            {
-                PlanSettingsView(lists: lists, onSaveProfile: onSaveProfile,
-                    onOpenTemplateLibrary: openTemplateLibrary == nil ? nil :
-                    {
-                        opensTemplateLibraryAfterSettings = true
-                        showsPlanSettings = false
-                    })
-            }
 
 
             .onAppear

@@ -258,7 +258,7 @@ struct FirstRunSetupView: View
         VStack(alignment: .leading, spacing: 20)
         {
             Text("Your planning preferences").font(.largeTitle.bold())
-            Text("Start with the basics. More options are available in Account & Settings")
+            Text("Start with the basics. More options are available in Account")
                 .foregroundStyle(.secondary)
             Picker("Week starts on", selection: $firstWeekday)
             {

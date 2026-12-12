@@ -99,6 +99,7 @@ struct PlanSettingsModulePage: View
     let onStudio: ()    -> Void                                 /* Studio callback              */
     let onTemplates: () -> Void                                 /* Templates callback           */
     let onShortcuts: () -> Void                                 /* Shortcuts callback           */
+    var showsSaveButton = true
     @State private var showsDefaultCardLayout = false           /* Layout editor visibility     */
 
     var body: some View         /* Focused preference controls */
@@ -121,7 +122,7 @@ struct PlanSettingsModulePage: View
         }
         .toolbar
         {
-            if page != .data
+            if showsSaveButton && page != .data
             {
                 ToolbarItem(placement: .confirmationAction)
                 {

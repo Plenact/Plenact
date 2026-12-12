@@ -127,7 +127,7 @@ enum PlenactHelpCatalog
                 Shortcuts sit above the lower toolbar and hide while the keyboard is open. Linked \
                 destinations must exist and be active; unavailable or ambiguous destinations are \
                 not chosen for you. Use the visible Back controls whenever you prefer. The \
-                lower-left shortcut follows your lower-corner Back preference in Account & Settings
+                lower-left shortcut follows your lower-corner Back preference in Account
                 """)])
 
     static let articles: [PlenactHelpArticle] = [

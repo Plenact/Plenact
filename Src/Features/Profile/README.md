@@ -20,7 +20,7 @@ No password, token, Sign in with Apple credential, analytics identifier, or remo
 
 ## Account & Settings navigation
 
-A segmented Account / Settings control sits directly below the sheet's navigation bar on iPhone and iPad. Account opens by default. Each tab has its own scrolling form; the selector stays above the form. Profile and preference drafts live in the parent view, so switching tabs preserves edits until the existing Save or Cancel action. Avatar editing and shortcut selection keep their existing navigation and save behavior.
+Today’s profile button opens Account. The gear in Account’s upper-right toolbar pushes a Settings directory from the right; Back returns to Account. There is no Today gear or segmented Account / Settings selector. Profile and preference drafts stay in the parent across navigation; Save from Account or the Settings directory applies the complete edit, while Cancel in Account discards it. Avatar editing and independent editors retain their existing save behavior.
 
 ## Personalization
 
@@ -32,11 +32,11 @@ System Dynamic Type, VoiceOver, contrast, and Reduce Motion behavior remains aut
 The Settings tab includes **Visible rows in Today's Focus**: 1–12 or Expand all rows. The local profile stores `todayFocusItemCount` (0 expands all rows); older profiles default to 4. Save commits the draft; Cancel leaves the existing preference intact. This controls viewport capacity on both device layouts, never the number of matching items. All additional matches remain scrollable, preserving configured order and completion filters. The day's total progress remains unchanged.
 
 
-Plan Settings opens from the gear in Today’s header as a compact directory of focused pages.
-The pages share one preference draft: Back retains changes; Save from any preference page
-commits once and closes Settings; Cancel from the directory discards the draft. Studio,
-review reminders, shortcuts and templates retain independent save controls. Preferences still
-save without creating a profile and survive profile removal. See
+Settings opens from Account’s gear as a compact directory of focused pages.
+The pages share one preference draft: Back retains changes; Save from the Settings directory
+or Account commits the full edit and closes Account. Cancel in Account discards the draft.
+Studio, review reminders, shortcuts and templates retain independent save controls. Saved
+preferences survive profile removal. See
 [Modular Plan Settings](../../../Doc/Design/Plan-Settings-Navigation.md) for the page map and validation.
 
 
@@ -53,3 +53,9 @@ Your profile’s More profile options (during setup), and the optional fields in
 `ProfilePersonalDirection` is an optional `LocalProfile.personalDirection` Codable field, retaining selected/custom values and the user’s own direction and reminder wording. It normalizes surrounding whitespace and duplicate value names without rewriting prose. Empty data remains nil, preserving the original profile encoding when unused. Existing profiles decode with no direction. Parent profile Save/reload and native backup retain the fields; previews and avatar-only profiles do not write them
 
 This first increment is a place to record and revisit personal statements, not an automated personalization engine. It does not display the reminder on Today, alter reflection questions, schedule an alert, or send these words to AI. Cloud/portable-profile schema support still needs explicit implementation; the strict existing portable converter refuses unsupported profile fields rather than silently dropping them
+
+## Shared Account settings modules
+
+Account → gear → Settings offers eight destinations: Appearance & Studio, Today’s Focus, Planning, Reminders & Alarms, Navigation & Shortcuts, Display & Accessibility, Maps, and Your Data. Focus inclusion filters have their own short page. Your Data groups local backup and user-data export; identity and profile removal remain in Account
+
+Account editing owns one complete `LocalProfilePreferences` draft rather than separate copies of every preference field. Back retains that draft; Save in the directory or Account applies the complete edit, and Cancel in Account discards it. Completed-card visibility and automatic section expansion join that same transaction. Studio, reminders, personal reflection settings, shortcuts, templates, and the default Card layout retain their existing independent save controls

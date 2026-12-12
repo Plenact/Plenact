@@ -20,7 +20,7 @@ import UIKit
 /// Displays a discreet local profile identity or signed-out-style placeholder
 ///
 /// @section    Purpose
-///     Provide an obvious Account & Settings entry without exposing profile details on Today
+///     Provide an obvious Account entry without exposing profile details on Today
 ///
 struct ProfileAvatarView: View
 {
@@ -102,20 +102,7 @@ struct ProfileAvatarView: View
 ///
 struct AccountSettingsView: View
 {
-    ///
-    /// Identifies the account editor's settings tabs
-    ///
-    /// @section    Purpose
-    ///     Separates profile information from preferences without creating independent profile
-    ///     drafts
-    ///
-    private enum SettingsTab: String, CaseIterable
-    {
-        case account = "Account"
-        case settings = "Settings"
-    }
-
-    @State private var selectedTab: SettingsTab = .account      /* Selected tab */
+    private enum Destination: Hashable { case settings }
 
     let isFirstRunProfile: Bool
     @Environment(\.openFirstRunSetup) private var openFirstRunSetup
@@ -143,27 +130,11 @@ struct AccountSettingsView: View
     @State private var avatarColor:                  ProfileAvatarColor                 /* Draft avatar color                */
     @State private var avatarIcon:                   ProfileAvatarIcon                  /* Draft avatar icon                 */
     @State private var avatarForegroundColor:        ProfileAvatarForegroundColor       /* Draft icon color                  */
-    @State private var usesReducedContent:           Bool                               /* Draft content density             */
-    @State private var scrollsOverflowingTitles:     Bool                               /* Scrolls overflowing titles        */
-    @State private var importanceStarStyle:          ImportanceStarStyle                /* Importance star style             */
-    @State private var enablesLowerCornerBack:       Bool                               /* Enables lower corner back         */
-    @State private var usesLargeControls:            Bool                               /* Draft control sizing              */
-    @State private var randomizesNewCardHeaders:     Bool                               /* Randomizes new card headers       */
-    @State private var randomizesNewCardBackgrounds: Bool                               /* Randomizes new card backgrounds   */
-    @State private var showsDueDatesOnNewCards:      Bool                               /* Due Dates On New Cards visibility */
-    @State private var todayFocusIncludesUpNext:     Bool                               /* Today focus includes up next      */
-    @State private var todayFocusIncludesImportant:  Bool                               /* Today focus includes important    */
-    @State private var todayFocusIncludesBookmarked: Bool                               /* Today focus includes bookmarked   */
-    @State private var preferredMapsApp:             PreferredMapsApp                   /* Preferred maps app                */
-    @State private var showsChecklistCompletedCount: Bool?
-    @State private var keepsDayListsInTimeOrder:     Bool                               /* Chronological Day List ordering   */
-    @State private var todayFocusOrder:              TodayFocusOrder                    /* Today focus order                 */
-    @State private var todayFocusGroupsBySection:    Bool                               /* Today focus groups by section     */
-    @State private var todayFocusHidesCompleted:     Bool                               /* Today focus hides completed       */
-    @State private var todayFocusItemCount:          Int                                /* Today focus item count            */
-    @State private var showsNavigationLabels:        Bool                               /* Draft navigation captions         */
-
-    @State private var defaultListID:                Int?                       /* Draft default list                          */
+    @State private var preferences: LocalProfilePreferences
+    @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
+    @State private var expandsSectionsOnAdd = CardContentExpansionPolicy.isEnabled()
+    @State private var showsStudio = false
+    @State private var showsTemplates = false
     @State private var showsReviewRhythmSettings              =                 /* Reminder editor visibility                  */
         false
     @State private var confirmsRemoval                        = false           /* Removal confirmation                        */
@@ -231,32 +202,9 @@ struct AccountSettingsView: View
         _avatarForegroundColor = State(initialValue: profile?.avatarForegroundColor ?? .white)
         _avatarPhotoData = State(initialValue: ProfileAvatarPhotoStore.load(profile?.avatarPhotoFileName))
 
-        _defaultListID = State(
-            initialValue: lists.contains(where:
-                {
-                    $0.id == preferences.defaultListID
-                })
-            ? preferences.defaultListID : nil)
-
-        _usesReducedContent = State(initialValue: preferences.usesReducedContent)
-        _usesLargeControls = State(initialValue: preferences.usesLargeControls)
-        _scrollsOverflowingTitles = State(initialValue: preferences.scrollsOverflowingTitles)
-        _enablesLowerCornerBack = State(initialValue: preferences.enablesLowerCornerBack)
-        _importanceStarStyle = State(initialValue: preferences.importanceStarStyle)
-        _showsNavigationLabels = State(initialValue: preferences.showsNavigationLabels)
-        _showsDueDatesOnNewCards = State(initialValue: preferences.showsDueDatesOnNewCards)
-        _randomizesNewCardHeaders = State(initialValue: preferences.randomizesNewCardHeaders)
-        _randomizesNewCardBackgrounds = State(initialValue: preferences.randomizesNewCardBackgrounds)
-        _todayFocusItemCount = State(initialValue: preferences.todayFocusItemCount)
-        _todayFocusIncludesUpNext = State(initialValue: preferences.todayFocusIncludesUpNext)
-        _todayFocusIncludesImportant = State(initialValue: preferences.todayFocusIncludesImportant)
-        _todayFocusIncludesBookmarked = State(initialValue: preferences.todayFocusIncludesBookmarked)
-        _preferredMapsApp = State(initialValue: preferences.preferredMapsApp)
-        _keepsDayListsInTimeOrder = State(initialValue: preferences.keepsDayListsInTimeOrder)
-        _showsChecklistCompletedCount = State(initialValue: preferences.showsChecklistCompletedCount)
-        _todayFocusOrder = State(initialValue: preferences.todayFocusOrder)
-        _todayFocusGroupsBySection = State(initialValue: preferences.todayFocusGroupsBySection)
-        _todayFocusHidesCompleted = State(initialValue: preferences.todayFocusHidesCompleted)
+        var draft = preferences
+        if !lists.contains(where: { $0.id == draft.defaultListID }) { draft.defaultListID = nil }
+        _preferences = State(initialValue: draft)
     }
 
 
@@ -314,31 +262,12 @@ struct AccountSettingsView: View
             avatarIcon: avatarIcon,
             avatarForegroundColor: avatarForegroundColor,
             avatarPhotoFileName: photoFileName,
-            preferences: LocalProfilePreferences(
-                defaultListID: defaultListID,
-                usesReducedContent: usesReducedContent,
-                usesLargeControls: usesLargeControls,
-                showsNavigationLabels: showsNavigationLabels,
-                showsDueDatesOnNewCards: showsDueDatesOnNewCards,
-                todayFocusItemCount: todayFocusItemCount,
-                randomizesNewCardHeaders: randomizesNewCardHeaders,
-                randomizesNewCardBackgrounds: randomizesNewCardBackgrounds,
-                todayFocusOrder: todayFocusOrder,
-                todayFocusGroupsBySection: todayFocusGroupsBySection,
-                todayFocusHidesCompleted: todayFocusHidesCompleted,
-                todayFocusIncludesImportant: todayFocusIncludesImportant,
-                todayFocusIncludesBookmarked: todayFocusIncludesBookmarked,
-                todayFocusIncludesUpNext: todayFocusIncludesUpNext,
-                scrollsOverflowingTitles: scrollsOverflowingTitles,
-                enablesLowerCornerBack: enablesLowerCornerBack,
-                importanceStarStyle: importanceStarStyle,
-                keepsDayListsInTimeOrder: keepsDayListsInTimeOrder,
-                preferredMapsApp: preferredMapsApp,
-                showsChecklistCompletedCount: showsChecklistCompletedCount
-            ),
+            preferences: preferences,
             personalDirection: personalDirection.normalized(adding: customValues)
         )
 
+        UserDefaults.standard.set(hidesEmptyCompletedSections, forKey: CompletedCardSectionPolicy.key)
+        UserDefaults.standard.set(expandsSectionsOnAdd, forKey: CardContentExpansionPolicy.key)
         onSave(updatedProfile)
         ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
         dismiss()
@@ -360,329 +289,236 @@ struct AccountSettingsView: View
     }
 
 
-    ///
-    /// @fcn        AccountSettingsView.body
-    /// @brief      Build the local Account & Settings form
-    /// @details    Separates account details from planning, accessibility, and privacy settings
-    ///
-    /// @return     (some View) local profile creation or editing sheet
-    ///
-    /// @pre        Profile callbacks and list choices are initialized
-    /// @post       Profile and settings changes stay local; loading the synthetic example board is
-    ///             an explicit local replacement action
-    ///
+    /// A compact directory reuses the shared preference modules.
+    private var settingsDirectory: some View
+    {
+        Form
+        {
+            Section
+            {
+                ForEach(PlanSettingsPage.menuPages)
+                {
+                    page in
+                    if page == .review
+                    {
+                        Button { showsReviewRhythmSettings = true } label: { PlanSettingsMenuRow(page: page) }
+                            .foregroundStyle(.primary)
+                    }
+                    else
+                    {
+                        NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
+                            .accessibilityIdentifier("settings.page." + page.rawValue)
+                    }
+                }
+            }
+            footer:
+            {
+                Text("Save applies your profile and settings changes. Studio, reminders, shortcuts, and templates save in their own editors")
+            }
+        }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar
+        {
+            ToolbarItem(placement: .confirmationAction)
+            {
+                Button("Save", action: saveProfile).disabled(trimmedDisplayName.isEmpty)
+            }
+        }
+        .onAppear
+        {
+            guard !didLoadWeekStart else { return }
+            firstWeekday = planningAccess?.document.firstWeekday ?? Calendar.current.firstWeekday
+            didLoadWeekStart = true
+        }
+    }
+
+    @ViewBuilder
+    private func settingsPage(_ page: PlanSettingsPage) -> some View
+    {
+        if page == .data
+        {
+            Form
+            {
+                Section("Backups & Export")
+                {
+                    NavigationLink("Local backup") { LocalDataExportView() }
+                    NavigationLink("Export User Data") { UserDataExportView() }
+                }
+                Section("Local Profile")
+                {
+                    LabeledContent("Profile storage", value: "This device")
+                    Text("Profile settings are separate from your Board, labels, and attachments")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(page.title)
+            .modifier(StudioFormWallpaper(destination: .settings))
+        }
+        else
+        {
+            PlanSettingsModulePage(page: page, preferences: $preferences, firstWeekday: $firstWeekday,
+                completedSectionPreference: $hidesEmptyCompletedSections,
+                expandSectionsPreference: $expandsSectionsOnAdd, lists: lists,
+                onSave: saveProfile, onStudio: { showsStudio = true },
+                onTemplates: { showsTemplates = true }, onShortcuts: { showsShortcutEditor = true },
+                showsSaveButton: false)
+        }
+    }
+
     var body: some View         /* Profile and preference editor                       */
     {                           /* Local profile form and local example-board controls */
         NavigationStack
         {
             VStack(spacing: 0)
             {
-                if !isFirstRunProfile
+                Form
                 {
-                    Picker("Account and settings", selection: $selectedTab)
+                    Section("Profile")
                     {
-                        ForEach(SettingsTab.allCases, id: \.self)
+                        if isFirstRunProfile
                         {
-                            tab in
-                            Text(tab.rawValue).tag(tab)
+                            Text(
+                                """
+                                Your profile is stored on this device; no online account is \
+                                created
+                                """
+                            )
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
 
-                }
-
-                if selectedTab == .account
-                {
-                    Form
-                    {
-                        Section("Profile")
+                        NavigationLink
                         {
-                            if isFirstRunProfile
-                            {
-                                Text(
-                                    """
-                                    Your profile is stored on this device; no online account is \
-                                    created
-                                    """
-                                )
-                                    .font(.footnote).foregroundStyle(.secondary)
-                            }
-
-                            NavigationLink
-                            {
-                                ProfileAvatarIconPicker(
-                                    selection: $avatarIcon,
-                                    avatarColor: $avatarColor,
-                                    foregroundColor: $avatarForegroundColor,
-                                    photoData: $avatarPhotoData,
-                                    displayName: trimmedDisplayName
-                                )
-                                .onAppear
-                                {
-                                    isChoosingAvatarIcon = true
-                                    profileSheetDetent = .height(620)
-                                }
-                                .onDisappear
-                                {
-                                    isChoosingAvatarIcon = false
-                                    profileSheetDetent = .large
-                                }
-                            }
-                            label:
-                            {
-                                HStack(spacing: 14)
-                                {
-                                    ProfileAvatarView(
-                                        profile: LocalProfile(
-                                            id: profileID,
-                                            createdAt: createdAt,
-                                            displayName: trimmedDisplayName,
-                                            avatarColor: avatarColor,
-                                            avatarIcon: avatarIcon,
-                                            avatarForegroundColor: avatarForegroundColor
-                                        ),
-                                        size: 52,
-                                        photoData: avatarPhotoData
-                                    )
-
-                                    VStack(alignment: .leading, spacing: 2)
-                                    {
-                                        Text(trimmedDisplayName.isEmpty ? "Local profile" : trimmedDisplayName)
-                                        .font(.headline)
-
-                                        Text("Stored on this device")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    }
-
-
-                                    Spacer()
-                                }
-                            }
-
-                            .accessibilityLabel("Choose profile icon")
-                            .accessibilityHint("Choose an icon or use your initials")
-
-                            TextField("Display name", text: $displayName).textInputAutocapitalization(.sentences)
-                            .textContentType(.name)
-                            .focused($profileNameFocused)
-
-                            if isFirstRunProfile
-                            {
-                                DisclosureGroup("More profile options") { optionalProfileFields }
-                            }
-                            else { optionalProfileFields }
-                        }
-                        if !isFirstRunProfile
-                        {
-                            Section("Your Data")
-                            {
-                                NavigationLink
-                                {
-                                    UserDataExportView()
-                                }
-                                label:
-                                {
-                                    Label("Export User Data", systemImage: "square.and.arrow.up")
-                                }
-                                .accessibilityIdentifier("account.exportUserData")
-                                if let openFirstRunSetup
-                                {
-                                    Button("Personalize Plenact", systemImage: "sparkles")
-                                    {
-                                        dismiss()
-                                        openFirstRunSetup()
-                                    }
-                                }
-
-                            }
-
-
-                        }
-                        if let profile, !isFirstRunProfile
-                        {               /* Existing profile being edited */
-                            Section
-                            {
-                                LabeledContent(
-                                    "Created", value: profile.createdAt.formatted(date: .abbreviated, time: .omitted))
-
-                                Button("Remove local profile", role: .destructive)
-                                {
-                                    confirmsRemoval = true
-                                }
-                            }
-                            header:
-                            {
-                                Text("Local Profile")
-                            }
-                            footer:
-                            {
-                                Text(
-                                    """
-                                    Removing this profile keeps all Board cards, labels, and \
-                                    attachments
-                                    """
-                                )
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    Form
-                    {
-                        Section
-                        {
-                            Button
-                            {
-                                showsShortcutEditor = true
-                            }
-                            label:
-                            {
-                                Label("My shortcuts", systemImage: "square.grid.3x2")
-                            }
-
-                            Picker("Week starts on", selection: $firstWeekday)
-                            {
-                                Text("Sunday").tag(1)
-                                Text("Monday").tag(2)
-                            }
+                            ProfileAvatarIconPicker(
+                                selection: $avatarIcon,
+                                avatarColor: $avatarColor,
+                                foregroundColor: $avatarForegroundColor,
+                                photoData: $avatarPhotoData,
+                                displayName: trimmedDisplayName
+                            )
                             .onAppear
                             {
-                                guard !didLoadWeekStart else
+                                isChoosingAvatarIcon = true
+                                profileSheetDetent = .height(620)
+                            }
+                            .onDisappear
+                            {
+                                isChoosingAvatarIcon = false
+                                profileSheetDetent = .large
+                            }
+                        }
+                        label:
+                        {
+                            HStack(spacing: 14)
+                            {
+                                ProfileAvatarView(
+                                    profile: LocalProfile(
+                                        id: profileID,
+                                        createdAt: createdAt,
+                                        displayName: trimmedDisplayName,
+                                        avatarColor: avatarColor,
+                                        avatarIcon: avatarIcon,
+                                        avatarForegroundColor: avatarForegroundColor
+                                    ),
+                                    size: 52,
+                                    photoData: avatarPhotoData
+                                )
+
+                                VStack(alignment: .leading, spacing: 2)
                                 {
-                                    return
+                                    Text(trimmedDisplayName.isEmpty ? "Local profile" : trimmedDisplayName)
+                                    .font(.headline)
+
+                                    Text("Stored on this device")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                 }
 
-                                firstWeekday = planningAccess?.document.firstWeekday ?? Calendar.current.firstWeekday
-                                didLoadWeekStart = true
+
+                                Spacer()
                             }
+                        }
 
-                            Toggle("Show due dates on new cards", isOn: $showsDueDatesOnNewCards)
-                            Picker("Default Today list", selection: $defaultListID)
+                        .accessibilityLabel("Choose profile icon")
+                        .accessibilityHint("Choose an icon or use your initials")
+
+                        TextField("Display name", text: $displayName).textInputAutocapitalization(.sentences)
+                        .textContentType(.name)
+                        .focused($profileNameFocused)
+
+                        if isFirstRunProfile
+                        {
+                            DisclosureGroup("More profile options") { optionalProfileFields }
+                        }
+                        else { optionalProfileFields }
+                    }
+                    if !isFirstRunProfile
+                    {
+                        Section("Your Data")
+                        {
+                            NavigationLink
                             {
-                                Text("Choose each day").tag(nil as Int?)
-
-                                ForEach(lists)
+                                UserDataExportView()
+                            }
+                            label:
+                            {
+                                Label("Export User Data", systemImage: "square.and.arrow.up")
+                            }
+                            .accessibilityIdentifier("account.exportUserData")
+                            if let openFirstRunSetup
+                            {
+                                Button("Personalize Plenact", systemImage: "sparkles")
                                 {
-                                    list in
-                                    Text(list.title).tag(Optional(list.id))
+                                    dismiss()
+                                    openFirstRunSetup()
                                 }
                             }
-                        }
-                        header:
-                        {
-                            Text("Planning")
-                        }
-                        footer:
-                        {
-                            Text(
-                                """
-                                The week start applies to Week view and Calendar. Existing plans \
-                                keep their dates. Due date visibility is a default for new cards \
-                                and can be changed on each card. Cards without a due date show no \
-                                date. The default Today list is used only when no list has been \
-                                chosen for that date
-                                """
-                            )
+
                         }
 
 
-                        Section("Planning rhythm")
-                        {
-                            Button("Review invitations & reminders")
-                            {
-                                showsReviewRhythmSettings = true
-                            }
-                        }
-
-                        Section("Personalization")
-                        {
-                            NavigationLink { StudioSettingsView() } label: { Label("Plenact Studio", systemImage:
-                                "paintpalette"
-                            ) }
-                        }
-
-                        NewCardColorDefaultsSection(
-                            headers: $randomizesNewCardHeaders, backgrounds: $randomizesNewCardBackgrounds)
-
-                        MapsAppSettingsSection(selection: $preferredMapsApp)
-
-                        TodayFocusSettingsSection(
-                            count: $todayFocusItemCount, order: $todayFocusOrder,
-                            groups: $todayFocusGroupsBySection, hidesCompleted: $todayFocusHidesCompleted,
-                            important: $todayFocusIncludesImportant, bookmarked: $todayFocusIncludesBookmarked,
-                            upNext: $todayFocusIncludesUpNext, keepsTimeOrder: $keepsDayListsInTimeOrder)
-
+                    }
+                    if let profile, !isFirstRunProfile
+                    {               /* Existing profile being edited */
                         Section
                         {
-                            Toggle("Reduce supporting content", isOn: $usesReducedContent)
-                            Toggle("Use larger primary controls", isOn: $usesLargeControls)
-                            Toggle("Show navigation labels", isOn: $showsNavigationLabels)
-                            ImportanceStarStylePicker(selection: $importanceStarStyle)
-                            Toggle("Lower-left corner Back shortcut", isOn: $enablesLowerCornerBack)
-                            .accessibilityHint(
-                                """
-                                Enable an invisible Back target above the bottom toolbar in \
-                                supported views
-                                """
-                                )
-                            Toggle("Scroll overflowing titles and subtitles", isOn: $scrollsOverflowingTitles)
-                            .accessibilityHint(
-                                "Allow manual horizontal reading in detail and title-bar headers"
-                            )
+                            LabeledContent(
+                                "Created", value: profile.createdAt.formatted(date: .abbreviated, time: .omitted))
+
+                            Button("Remove local profile", role: .destructive)
+                            {
+                                confirmsRemoval = true
+                            }
                         }
                         header:
                         {
-                            Text("Accessibility")
+                            Text("Local Profile")
                         }
                         footer:
                         {
                             Text(
                                 """
-                                Navigation labels appear beneath the Today, Week, New, Calendar, \
-                                and Saved icons. Plenact also follows system Dynamic Type, \
-                                VoiceOver, contrast, and Reduce Motion settings
-                                """
-                            )
-                        }
-
-
-                        Section("Privacy & Data")
-                        {
-                            NavigationLink("Local backup")
-                            {
-                                LocalDataExportView()
-                            }
-
-                            LabeledContent("Profile storage", value: "This device")
-                            LabeledContent("Online account", value: "None")
-                            LabeledContent("Network access", value: "Not used")
-
-                            Text(
-                                """
-                                Profile settings are separate from your Board, labels, and \
+                                Removing this profile keeps all Board cards, labels, and \
                                 attachments
                                 """
                             )
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                         }
                     }
                 }
             }
             .background(Color(.systemGroupedBackground))
 
+            .navigationDestination(for: Destination.self) { _ in settingsDirectory }
+            .navigationDestination(for: PlanSettingsPage.self) { page in settingsPage(page) }
+            .sheet(isPresented: $showsStudio) { NavigationStack { StudioSettingsView() } }
+            .sheet(isPresented: $showsTemplates) { PlanningTemplatesView() }
             .sheet(isPresented: $showsReviewRhythmSettings)
             {
-                ReviewRhythmSettingsView()
+                PlanReminderSettingsHub()
             }
             .modifier(StudioFormWallpaper(destination: .settings))
             .navigationTitle(isFirstRunProfile ? "Your profile"
-                : (profile == nil ? "Create Profile" : "Account & Settings"))
+                : "Account")
             .modifier(CreationTitleAutofocus(focused: $profileNameFocused,
                 enabled: isFirstRunProfile && !isChoosingAvatarIcon))
             .sheet(isPresented: $showsShortcutEditor)
@@ -714,6 +550,19 @@ struct AccountSettingsView: View
                         }
                     }
 
+
+                    if !isFirstRunProfile
+                    {
+                        ToolbarItem(placement: .topBarTrailing)
+                        {
+                            NavigationLink(value: Destination.settings)
+                            {
+                                Image(systemName: "gearshape")
+                            }
+                            .accessibilityLabel("Settings")
+                            .accessibilityIdentifier("account.openSettings")
+                        }
+                    }
 
                     ToolbarItem(placement: .confirmationAction)
                     {

@@ -103,6 +103,7 @@ struct FirstRunSetupView: View
                     {
                         Text(message).font(.footnote).foregroundStyle(.red)
                     }
+
                 }
                 .padding(24)
                 .frame(maxWidth: 620, alignment: .leading)
@@ -112,19 +113,15 @@ struct FirstRunSetupView: View
             .safeAreaInset(edge: .bottom, spacing: 0)
             {
                 if startingPointIsReady { beginDayAction }
+                else
+                {
+                    skipSetupAction
+                }
             }
             .navigationTitle(progress.step == .welcome ? "Welcome to Plenact" : "Your setup")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
-                if !startingPointIsReady
-                {
-                    ToolbarItem(placement: .topBarTrailing)
-                    {
-                        Button("Skip setup", action: skip)
-                            .accessibilityIdentifier("setup.skip")
-                    }
-                }
                 if progress.step != .welcome
                 {
                     ToolbarItem(placement: .topBarLeading)
@@ -439,7 +436,27 @@ struct FirstRunSetupView: View
         .accessibilityIdentifier("setup.ready")
     }
 
-    /// @brief Keep the explicit, checked finish action visible above the bottom safe area
+    /// Keep the secondary skip action centered above the bottom safe area
+    private var skipSetupAction: some View
+    {
+        Button(action: skip)
+        {
+            Text("Skip setup")
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
+                .contentShape(Rectangle())
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("setup.skip")
+        .accessibilityHint("Finish setup now and return to these choices later")
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    /// Keep the explicit, checked finish action visible above the bottom safe area
     private var beginDayAction: some View
     {
         VStack(spacing: 10)

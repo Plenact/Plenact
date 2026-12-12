@@ -1066,7 +1066,16 @@ extension AppReturnTests
             try image.pngData()?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent(name + ".png"))
             return try redPixels(image)
         }
-        let before = try snapshot("focus-delete-before")
+        // Wait for the native List to mount before sending the reset notification.
+        // First-frame startup work can outlast the initial fixed presentation delay.
+        var before = 0
+        for _ in 0 ..< 20
+        {
+            host.view.layoutIfNeeded()
+            before = try snapshot("focus-delete-before")
+            if before > 500 { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
         NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
         try await Task.sleep(for: .milliseconds(80))
         let during = try snapshot("focus-delete-during")

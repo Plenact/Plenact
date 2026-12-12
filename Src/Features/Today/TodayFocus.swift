@@ -314,6 +314,7 @@ struct TodayFocusSection: View
 
     @State private var selectedFocusCard: KanbanCard?           /* Pending item retained during visible tap feedback */
     @State private var editingDateCard: KanbanCard?             /* Editing date card                                 */
+    @AppStorage("Plenact.TodayFocus.didRevealDelete.v1") private var didRevealFocusDelete = false
     @State private var focusSwipeTapGuard = FocusSwipeTapGuard()
     @State private var exposedDeleteCardID: Int?
     @State private var deletingCard: KanbanCard?                /* Deleting card                                     */
@@ -692,7 +693,7 @@ struct TodayFocusSection: View
                     onSwipe: {
                         focusSwipeTapGuard.recordSwipe()
                         selectedFocusCard = nil
-                    })
+                    }, onReveal: { didRevealFocusDelete = true })
                 {
                     if let onSwipeDeleteCard { onSwipeDeleteCard(card) }
                     else { deletingCard = card }
@@ -829,8 +830,28 @@ struct TodayFocusSection: View
                     }
                     else
                     {
-                        focusRows
-                        .accessibilityLabel("Today's Focus items")
+                        VStack(alignment: .leading, spacing: 8)
+                        {
+                            focusRows
+                                .accessibilityLabel("Today's Focus items")
+                            if !didRevealFocusDelete
+                            {
+                                Text("Swipe left on an item to reveal Delete")
+                                    .font(.caption.italic())
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityLabel("Each item has a Delete action")
+                                    .accessibilityIdentifier("today.focus.swipeHint")
+                                    .transition(.opacity)
+                                    .task
+                                    {
+                                        do { try await Task.sleep(for: .seconds(8)) }
+                                        catch { return }
+                                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25))
+                                        { didRevealFocusDelete = true }
+                                    }
+                            }
+                        }
                     }
                 }
                 .onGeometryChange(for: CGFloat.self)
@@ -1456,6 +1477,7 @@ struct SlidingFocusDeleteAction: ViewModifier
     let cardID: Int
     @Binding var exposedID: Int?
     var onSwipe: () -> Void = {}
+    var onReveal: () -> Void = {}
     let onDelete: () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1483,8 +1505,10 @@ struct SlidingFocusDeleteAction: ViewModifier
                         guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
                         onSwipe()
                         let target = (isOpen ? -actionWidth : 0) + value.translation.width
+                        let revealsDelete = target < -actionWidth * 0.35
                         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22))
-                        { exposedID = target < -actionWidth * 0.35 ? cardID : nil }
+                        { exposedID = revealsDelete ? cardID : nil }
+                        if revealsDelete { onReveal() }
                     })
             .overlay(alignment: .trailing)
             {

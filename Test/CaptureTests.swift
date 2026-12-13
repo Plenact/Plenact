@@ -1731,3 +1731,117 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testStructuredCardTextKeepsProseOrderAndChecklistItems() throws
+    {
+        let input = "\r\nFirst line\r\nFollowing lines\r\n\r\nAnother paragraph\r\n-list item 1\r\n- list item 2\r\n-list item 1\r\nAfter the list\r\n-\r\n-- keep this\r\n"
+        let parsed = try XCTUnwrap(CardCreationText.split(input, existingBody: "Existing body"))
+        XCTAssertEqual(parsed.title, "First line")
+        XCTAssertEqual(parsed.actions, ["list item 1", "list item 2", "list item 1"])
+        let prose = PlanRichText.plain(parsed.body)
+        XCTAssertTrue(prose.contains("Following lines\r\n\r\nAnother paragraph"))
+        XCTAssertTrue(prose.contains("After the list\r\n-\r\n-- keep this"))
+        XCTAssertTrue(prose.hasSuffix("\n\nExisting body"))
+        XCTAssertNil(CardCreationText.split("One\nTwo"))
+        XCTAssertNil(CardCreationText.split(" \n \n"))
+        let onlyItems = try XCTUnwrap(CardCreationText.split("Title\n-first\n-second"))
+        XCTAssertEqual(PlanRichText.plain(onlyItems.body), "")
+    }
+
+    func testStructuredCardCreationUsesOneItemAcrossListLibraryAndWeekCapture() throws
+    {
+        let input = "First line\nFollowing lines\n-list item 1\n-list item 2"
+        let list = KanbanList(id: 4, title: "Today", cards: [])
+        let capture = QuickCaptureSubmission(listID: 4, title: input, body: "Existing body",
+            subtitle: "My subtitle", presentation: .card, actions: ["Existing action"], attachments: [], schedule: nil)
+        let items = try XCTUnwrap(ListItemCreation.items(capture, in: list, startingAt: 20))
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items[0].id, 20)
+        XCTAssertEqual(items[0].word, "First line")
+        XCTAssertEqual(PlanRichText.plain(items[0].descriptionOverride ?? ""), "Following lines\n\nExisting body")
+        XCTAssertEqual(items[0].checklists.count, 1)
+        XCTAssertEqual(items[0].checklists[0].items.map(\.title), ["list item 1", "list item 2", "Existing action"])
+        XCTAssertEqual(items[0].subtitle, "My subtitle")
+        var owner = PersonalCollection(title: "My notes", kind: .list)
+        try owner.addNote(title: input, body: "", presentation: .card)
+        let personal = try XCTUnwrap(owner.lists.flatMap(\.cards).first)
+        XCTAssertEqual(personal.word, "First line")
+        XCTAssertEqual(personal.checklists.first?.items.map(\.title), ["list item 1", "list item 2"])
+        let now = Date.now
+        var week = DatedPlanningWeek.make(for: now, lists: [], calendar: .current)
+        let dayID = week.prepareDay(now)
+        let document = PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week])
+        let weekCapture = QuickCaptureSubmission(listID: dayID, title: input, body: "",
+            subtitle: "", presentation: .card, actions: nil, attachments: [], schedule: nil)
+        let result = try WeekToolbarCaptureCreation.make(weekCapture, source: week, selectedDay: nil, document: document)
+        XCTAssertEqual(result.createdCards.count, 1)
+        XCTAssertEqual(result.createdCards[0].checklists.first?.items.map(\.title), ["list item 1", "list item 2"])
+        let note = list.makeItems(startingAt: 30, titles: input, presentation: .note)
+        XCTAssertEqual(note.count, 1)
+        XCTAssertTrue(note[0].checklists.isEmpty)
+        XCTAssertTrue(PlanRichText.plain(note[0].descriptionOverride ?? "").contains("-list item 1"))
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testChecklistOnlyCardCaptureKeepsFirstItemAndUsesDefaultTitle() throws
+    {
+        let text = "- Alex2\n- BODY2\n- Data2\n- Good2\n- Bad2\n- Yes2"
+        let list = KanbanList(id: 1, title: "Today", cards: [])
+        let cards = list.makeItems(startingAt: 20, titles: text, description: "Keep this body")
+        XCTAssertEqual(cards.count, 1)
+        XCTAssertEqual(cards.first?.word, "Checklist")
+        XCTAssertEqual(cards.first?.descriptionOverride, "Keep this body")
+        XCTAssertEqual(cards.first?.checklists.first?.items.map(\.title),
+                       ["Alex2", "BODY2", "Data2", "Good2", "Bad2", "Yes2"])
+        let single = try XCTUnwrap(CardCreationText.split("- One"))
+        XCTAssertEqual(single.title, "Checklist")
+        XCTAssertEqual(single.actions, ["One"])
+        let repeated = try XCTUnwrap(CardCreationText.split("\r\n- One\r\n\r\n-One\r\n"))
+        XCTAssertEqual(repeated.actions, ["One", "One"])
+        XCTAssertNil(CardCreationText.split("-"))
+        XCTAssertNil(CardCreationText.split("-- Heading"))
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testNewCardDescriptionListBecomesChecklistWithoutChangingTitle() throws
+    {
+        let body = "- ten hours\n- 7am\n- work to a plan\n- chris email & sync\n- setup downstairs!\n- Wed task update"
+        let list = KanbanList(id: 1, title: "Wednesday", cards: [])
+        let card = list.makeItem(id: 10, title: "Work Targets Tomorrow", description: body)
+        XCTAssertEqual(card.word, "Work Targets Tomorrow")
+        XCTAssertEqual(PlanRichText.plain(card.descriptionOverride ?? ""), "")
+        XCTAssertEqual(card.checklists.count, 1)
+        XCTAssertEqual(card.checklists[0].items.map(\.title),
+            ["ten hours", "7am", "work to a plan", "chris email & sync", "setup downstairs!", "Wed task update"])
+        var personal = PersonalCollection(title: "Ideas", kind: .list)
+        try personal.addNote(title: "Work Targets Tomorrow", body: body, presentation: .card)
+        XCTAssertEqual(personal.lists.flatMap(\.cards).first?.checklists.first?.items.count, 6)
+        let note = list.makeItem(id: 11, title: "Note", description: body, presentationOverride: .note)
+        XCTAssertEqual(note.descriptionOverride, body)
+        XCTAssertTrue(note.checklists.isEmpty)
+    }
+
+    func testCardBodyListPreservesRichProseAndCombinesExplicitSteps() throws
+    {
+        let rich = NSMutableAttributedString(string: "Keep this context\n- Body item\nMore context")
+        rich.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 17), range: NSRange(location: 0, length: 17))
+        let encoded = PlanRichText.encode(rich)
+        let list = KanbanList(id: 1, title: "Today", cards: [])
+        let card = list.makeItem(id: 1, title: "Title\nTitle context\n- Title item",
+            description: encoded, actions: ["Explicit step"])
+        XCTAssertEqual(card.word, "Title")
+        XCTAssertEqual(card.checklists.first?.items.map(\.title), ["Title item", "Body item", "Explicit step"])
+        XCTAssertEqual(PlanRichText.plain(card.descriptionOverride ?? ""), "Title context\n\nKeep this context\nMore context")
+        let restored = PlanRichText.attributed(card.descriptionOverride ?? "")
+        let range = (restored.string as NSString).range(of: "Keep this context")
+        XCTAssertTrue((restored.attribute(.font, at: range.location, effectiveRange: nil) as? UIFont)?
+            .fontDescriptor.symbolicTraits.contains(.traitBold) == true)
+    }
+}

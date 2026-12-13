@@ -115,7 +115,11 @@ final class InlineCapturePasteTests: XCTestCase
             let field = try XCTUnwrap(nativeInput(in: host.view))
             XCTAssertTrue(field.becomeFirstResponder())
             paste(" 1 \r\n2\r\n\r\n3\r\n4\r\n5\r\n", into: field)
-            try await Task.sleep(for: .milliseconds(250))
+            // Native item-provider paste and SwiftUI change delivery are asynchronous
+            for _ in 0..<30 where owner.attempts == 0
+            {
+                try await Task.sleep(for: .milliseconds(50))
+            }
             XCTAssertEqual(owner.list.cards.map(\.word), kind == .note ? ["1"] : ["1", "2", "3", "4", "5"], title)
             if kind == .note
             {
@@ -173,6 +177,36 @@ final class InlineCapturePasteTests: XCTestCase
         XCTAssertEqual(owner.list.cards.map(\.word), ["1"])
         XCTAssertEqual(owner.list.cards.first?.descriptionOverride, "2\n3\n4\n5X\n")
         XCTAssertEqual(owner.attempts, 2)
+        XCTAssertEqual(owner.draft.title, "")
+    }
+}
+
+extension InlineCapturePasteTests
+{
+    func testStructuredCardPasteCreatesOneCardWithBodyAndChecklist() async throws
+    {
+        let owner = InlinePasteOwner(title: "Today", presentation: .card)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: InlinePasteScreen(owner: owner))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(250))
+        let field = try XCTUnwrap(nativeInput(in: host.view))
+        XCTAssertTrue(field.becomeFirstResponder())
+        paste("First line\nFollowing lines\n-list item 1\n-list item 2", into: field)
+        for _ in 0..<30 where owner.attempts == 0
+        {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(owner.attempts, 1)
+        XCTAssertEqual(owner.list.cards.count, 1)
+        XCTAssertEqual(owner.list.cards.first?.word, "First line")
+        XCTAssertEqual(owner.list.cards.first?.descriptionOverride, "Following lines")
+        XCTAssertEqual(owner.list.cards.first?.checklists.first?.items.map(\.title), ["list item 1", "list item 2"])
         XCTAssertEqual(owner.draft.title, "")
     }
 }

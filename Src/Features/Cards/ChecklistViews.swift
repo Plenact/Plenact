@@ -761,13 +761,16 @@ struct ChecklistBlock: View
 
                 HStack
                 {
-                    TextField("Add item...", text: $newItemText, axis: .vertical).textInputAutocapitalization(
-                        .sentences
-                    )
-                    .lineLimit(1 ... 6)
-                    .submitLabel(.done)
+                    ChecklistEntryTextView(text: $newItemText, onSubmit: submitNewItems)
+                    .overlay(alignment: .topLeading)
+                    {
+                        if newItemText.isEmpty
+                        {
+                            Text("Add item...").font(.subheadline).foregroundStyle(.tertiary)
+                                .padding(.top, 3).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     .accessibilityIdentifier("checklist.addItem")
-                    .onSubmit(submitNewItems)
                     .onChange(of: newItemText)
                     {
                         _, value in
@@ -1356,6 +1359,60 @@ struct ChecklistTextField: UIViewRepresentable
         func textFieldShouldReturn(_ field: UITextField) -> Bool
         {
             field.resignFirstResponder()
+            return true
+        }
+    }
+}
+
+
+/// UITextView preserves native pasted separators before the shared checklist parser runs
+struct ChecklistEntryTextView: UIViewRepresentable
+{
+    @Binding var text: String
+    let onSubmit: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextView
+    {
+        let view = UITextView()
+        view.delegate = context.coordinator
+        view.font = .preferredFont(forTextStyle: .subheadline)
+        view.adjustsFontForContentSizeCategory = true
+        view.backgroundColor = .clear
+        view.textColor = .label
+        view.textContainerInset = UIEdgeInsets(top: 3, left: 0, bottom: 3, right: 0)
+        view.textContainer.lineFragmentPadding = 0
+        view.isScrollEnabled = false
+        view.returnKeyType = .done
+        view.autocapitalizationType = .sentences
+        view.accessibilityIdentifier = "checklist.addItem"
+        view.accessibilityLabel = "Add checklist items"
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context)
+    {
+        context.coordinator.parent = self
+        if view.text != text { view.text = text }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize?
+    {
+        let width = proposal.width ?? 320
+        return CGSize(width: width, height: max(28,
+            uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height))
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate
+    {
+        var parent: ChecklistEntryTextView
+        init(_ parent: ChecklistEntryTextView) { self.parent = parent }
+        func textViewDidChange(_ view: UITextView) { parent.text = view.text }
+        func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool
+        {
+            if text == "\n" { parent.onSubmit(); return false }
             return true
         }
     }

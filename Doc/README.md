@@ -23,6 +23,8 @@ Product, UX, architecture, demonstrations, and engineering references. Current b
 
 ## Supporting references
 
+- [Structured Card capture](Design/Structured-Card-Capture.md) — first-line title, prose description, and dash-prefixed checklist creation
+
 - [Inactive Card styles](Design/Inactive-Card-Styles.md) — display defaults, compact previews, and Jmr template overrides
 
 - [Card and Note images](Design/Card-and-Note-Images.md) — six image roles, placement versus attachment ownership, and consistent terminology

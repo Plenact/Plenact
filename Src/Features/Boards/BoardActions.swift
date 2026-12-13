@@ -553,7 +553,8 @@ extension ContentView
         do
         {
             nextCardID = try PortableCreationIdentity.reserve(proposed: proposedCardID,
-                count: max(1, MultilineEntry.titles(capture.title).count))
+                count: capture.presentation == .note || CardCreationText.split(capture.title) != nil
+                    ? 1 : max(1, MultilineEntry.titles(capture.title).count))
         }
         catch
         {

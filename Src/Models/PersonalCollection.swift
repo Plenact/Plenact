@@ -488,7 +488,8 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         note.presentation = presentation
         note.subtitleOverride = subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        if presentation == .note || actions == nil
+        if presentation == .note || (actions == nil && CardCreationText.split(title) == nil
+            && CardCreationText.fromDescription(body) == nil)
         {
             note.checklists = []
         }

@@ -272,12 +272,20 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         : (presentationOverride ?? newItemPresentation)         /* Item kind selected for the new record */
         let noteText = presentation == .note
             ? NoteCreationText.split(title, existingBody: description ?? "") : nil
-        let itemTitle = noteText?.title ?? title
-        let itemDescription = noteText?.body ?? description
+        let descriptionText = presentation == .card && !isDivider
+            ? CardCreationText.fromDescription(description ?? "") : nil
+        let remainingDescription = descriptionText?.body ?? description
+        let cardText = presentation == .card && !isDivider
+            ? CardCreationText.split(title, existingBody: remainingDescription ?? "") : nil
+        let itemTitle = noteText?.title ?? cardText?.title ?? title
+        let itemDescription = noteText?.body ?? cardText?.body ?? remainingDescription
+        let itemActions: [String]? = cardText != nil || descriptionText != nil
+            ? (cardText?.actions ?? []) + (descriptionText?.actions ?? []) + (actions ?? [])
+            : actions
         let checklists: [KanbanChecklist]? =                    /* Owned checklist groups                */
         presentation == .note
         ? []
-        : actions.map
+        : itemActions.map
         {
             titles in
             titles.isEmpty
@@ -291,7 +299,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         var card = KanbanCard(          /* Card under consideration */
             id: id, word: KanbanCard.namedDividerHeading(itemTitle) ?? itemTitle, listTitle: self.title, isDivider: isDivider,
             checklists: checklists,
-            descriptionOverride: presentation == .note ? (itemDescription ?? "") : description,
+            descriptionOverride: presentation == .note ? (itemDescription ?? "") : itemDescription,
             subtitleOverride: subtitle.trimmingCharacters(in: .whitespacesAndNewlines),
             presentation: presentation,
             createdAt: createdAt
@@ -634,6 +642,13 @@ extension KanbanList
                 ? titles : titles.trimmingCharacters(in: .whitespacesAndNewlines),
                 description: description, subtitle: subtitle,
                 presentationOverride: .note, actions: actions, creationPreferences: creationPreferences,
+                origin: origin)]
+        }
+        if (presentation ?? newItemPresentation) == .card,
+           CardCreationText.split(titles) != nil
+        {
+            return [makeItem(id: id, title: titles, description: description, subtitle: subtitle,
+                presentationOverride: .card, actions: actions, creationPreferences: creationPreferences,
                 origin: origin)]
         }
         return MultilineEntry.titles(titles).enumerated().map

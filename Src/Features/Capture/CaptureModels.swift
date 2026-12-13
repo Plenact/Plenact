@@ -588,6 +588,67 @@ struct NoteCreationText
 }
 
 
+/// One structured Card from first-line title, prose, and dash-prefixed checklist items
+/// Plain multiline batches remain distinguishable because this requires at least one list line
+struct CardCreationText
+{
+    let title: String
+    let body: String
+    let actions: [String]
+
+    /// Extract body checklist lines without treating the first body line as a Card title
+    static func fromDescription(_ text: String) -> Self?
+    {
+        let source = NSMutableAttributedString(string: "Description\n")
+        source.append(PlanRichText.attributed(text))
+        return split(PlanRichText.encode(source))
+    }
+
+    private static func actionTitle(_ line: String) -> String?
+    {
+        guard line.hasPrefix("-"), !line.hasPrefix("--") else { return nil }
+        let value = String(line.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
+    }
+
+    static func split(_ text: String, existingBody: String = "") -> Self?
+    {
+        let lines = MultilineEntry.titles(PlanRichText.plain(text))
+        let listedItems = lines.compactMap(actionTitle)
+        if !lines.isEmpty && listedItems.count == lines.count
+        {
+            return Self(title: "Checklist", body: existingBody, actions: listedItems)
+        }
+        guard let writing = NoteCreationText.split(text) else { return nil }
+        let attributed = PlanRichText.attributed(writing.body)
+        let source = attributed.string as NSString
+        let body = NSMutableAttributedString(string: "")
+        var actions: [String] = []
+        var cursor = 0
+        while cursor < source.length
+        {
+            let range = source.lineRange(for: NSRange(location: cursor, length: 0))
+            let line = source.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
+            cursor = NSMaxRange(range)
+            if let action = actionTitle(line) { actions.append(action) }
+            else { body.append(attributed.attributedSubstring(from: range)) }
+        }
+        guard !actions.isEmpty else { return nil }
+        while body.length > 0,
+              [10, 13, 0x85, 0x2028, 0x2029].contains(Int((body.string as NSString).character(at: body.length - 1)))
+        {
+            body.deleteCharacters(in: NSRange(location: body.length - 1, length: 1))
+        }
+        if !existingBody.isEmpty
+        {
+            if body.length > 0 { body.append(NSAttributedString(string: "\n\n")) }
+            body.append(PlanRichText.attributed(existingBody))
+        }
+        return Self(title: writing.title, body: PlanRichText.encode(body), actions: actions)
+    }
+}
+
+
 /// Normalizes multiline item-title submissions
 ///
 /// @section    Purpose

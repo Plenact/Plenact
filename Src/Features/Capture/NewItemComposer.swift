@@ -849,7 +849,7 @@ struct QuickNoteComposer: View
                         .fixedSize(horizontal: true, vertical: false)
                 }
                 NoteCreationDateLabel(createdAt: createdAt)
-                RichTextEditor(placeholder: "Start writing...", text: $description, minimumHeight: 320)
+                RichTextEditor(placeholder: "Start writing...", text: $description, minimumHeight: 96)
 
                 CreationAttachmentList(draft: attachmentDraft)
                 if captureAction == .photo || !photos.isEmpty

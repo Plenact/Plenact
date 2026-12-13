@@ -45,6 +45,11 @@ import UniformTypeIdentifiers
 ///
 struct ContentView: View
 {
+    @AppStorage(CompletedCardDisplay.hideDaysKey) private var hidesCompletedDays = false
+    private var presentedLists: [KanbanList] {
+        lists.filter { !(hidesCompletedDays && displayedWeekKey != nil && CompletedCardDisplay.isPastDay(dayDate(for: $0.id), now: todayHighlightDate, calendar: planningCalendarAccess?.document.calendar ?? .current)) }
+    }
+
     @ObservedObject var creationReveal = CreatedContentReveal.shared    /* Creation reveal */
 
     @Binding var lists: [KanbanList]    /* Shared kanban board lists                        */
@@ -786,7 +791,7 @@ struct ContentView: View
                                             * (usesFreeBoardScrolling ? layoutZoomScale : tabletScale)
                                         )
                                         {
-                                            ForEach(Array(lists.enumerated()), id: \.element.id)
+                                            ForEach(Array(lists.enumerated()).filter { pair in presentedLists.contains { $0.id == pair.element.id } }, id: \.element.id)
                                             {
                                                 listIndex, list in
 
@@ -1086,6 +1091,17 @@ struct ContentView: View
                                                 onScrollMotion: { isBoardScrolling = $0 }))
                                     }
 
+                                    .overlay {
+                                        if presentedLists.isEmpty && !lists.isEmpty {
+                                            VStack(spacing: 12) {
+                                                Text("These Day lists are before today").font(.headline)
+                                                Button("Show completed Day lists") { hidesCompletedDays = false }
+                                            }
+                                        }
+                                    }
+                                    .onChange(of: presentedLists.map(\.id)) { _, ids in
+                                        if let current = visibleListID, !ids.contains(current) { visibleListID = ids.first }
+                                    }
                                     .contentMargins(.horizontal, horizontalInset, for: .scrollContent)
                                     .scrollTargetBehavior(BoardZoomScrollBehavior(panoramic: usesFreeBoardScrolling))
                                     .scrollPosition(
@@ -1263,7 +1279,7 @@ struct ContentView: View
                                         guard
                                         let target =
                                         boardBoundaryJumpTarget,        /* Requested first or last list boundary          */
-                                        let listID = BoardListReordering.boundaryListID(target, in: lists)
+                                        let listID = BoardListReordering.boundaryListID(target, in: presentedLists)
                                         else
                                         {               /* Active list resolved at the requested boundary */
                                             return
@@ -1281,9 +1297,9 @@ struct ContentView: View
 
                                     .onAppear
                                     {
-                                        if visibleListID == nil
+                                        if !presentedLists.contains(where: { $0.id == visibleListID })
                                         {
-                                            visibleListID = lists.first?.id
+                                            visibleListID = presentedLists.first?.id
                                         }
 
 
@@ -1394,20 +1410,20 @@ struct ContentView: View
                                                 )
 
                                                 guard direction != 0,
-                                                let current = lists.firstIndex(where:
+                                                let current = presentedLists.firstIndex(where:
                                                     {
                                                         $0.id == visibleListID
                                                     }
                                                 ),      /* Position of the currently visible list */
 
-                                                lists.indices.contains(current + direction)
+                                                presentedLists.indices.contains(current + direction)
                                                 else
                                                 {
                                                     continue
                                                 }
 
                                                 let nextID =                    /* Next ID */
-                                                    lists[current + direction]
+                                                    presentedLists[current + direction]
                                                 .id                             /* Adjacent list identity to reveal during the card drag */
 
                                                 withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.2))

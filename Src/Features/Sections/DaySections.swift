@@ -60,7 +60,7 @@ enum DaySections
     ///
     /// @return     ([KanbanCard]) canonical-order headings and members of expanded sections
     ///
-    static func visible(_ cards: [KanbanCard]) -> [KanbanCard]
+    static func visible(_ cards: [KanbanCard], hidingCompleted: Bool = false) -> [KanbanCard]
     {
         var collapsed = false           /* Collapsed-section state */
 
@@ -74,7 +74,7 @@ enum DaySections
                 return true
             }
 
-            return !collapsed
+            return !collapsed && !CompletedCardDisplay.hides(card, enabled: hidingCompleted)
         }
     }
 
@@ -121,11 +121,11 @@ enum DaySections
     ///
     /// @note       Translate native List offsets through the visible projection, keeping hidden members in storage
     ///
-    static func visibleMove(_ cards: [KanbanCard], sourceOffsets: IndexSet, destinationOffset: Int) -> (
+    static func visibleMove(_ cards: [KanbanCard], sourceOffsets: IndexSet, destinationOffset: Int, hidingCompleted: Bool = false) -> (
         id: Int, index: Int
     )?
     {
-        let rows = visible(cards)       /* Rows used by this layout */
+        let rows = visible(cards, hidingCompleted: hidingCompleted)       /* Rows used by this layout */
 
         guard let source = sourceOffsets.first, rows.indices.contains(source),
         (0 ... rows.count).contains(destinationOffset),

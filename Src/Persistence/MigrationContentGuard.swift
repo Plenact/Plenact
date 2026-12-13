@@ -72,7 +72,7 @@ enum MigrationContentGuard
         "CardEditChange": ["field", "previousValue", "newValue"],
         "CustomItemIcon": ["id", "title", "imageData"],
         "CardHeaderPhoto": ["attachmentID", "horizontalPosition", "verticalPosition", "zoom"],
-        "ItemAppearance": ["headerPhoto", "customIcon", "accent", "icon", "background", "listBackground",
+        "ItemAppearance": ["inactiveStyle", "headerPhoto", "customIcon", "accent", "icon", "background", "listBackground",
             "cardBackground",
             "cardTitleColor",
             "cardTextColor",

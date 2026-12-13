@@ -187,6 +187,7 @@ struct PlanSettingsModulePage: View
                 backgrounds: $preferences.randomizesNewCardBackgrounds)
             Section
             {
+                NavigationLink("Inactive Card Style") { InactiveCardStyleSettings() }
                 Button("Default Card Layout", systemImage: "rectangle.3.group")
                 {
                     showsDefaultCardLayout = true
@@ -442,5 +443,57 @@ struct PlanSettingsModulePage: View
                 """
             )
         }
+    }
+}
+
+
+/// Independent display preference, saved immediately like other appearance editors
+struct InactiveCardStyleSettings: View
+{
+    @AppStorage(InactiveCardStyle.preferenceKey) private var selected = InactiveCardStyle.original.rawValue
+    @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
+    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompleted = false
+    @AppStorage(CompletedCardDisplay.hideDaysKey) private var hidesCompletedDays = false
+    var body: some View
+    {
+        Form
+        {
+            Section
+            {
+                ForEach(InactiveCardStyle.allCases) { style in
+                    Button { selected = style.rawValue }
+                    label:
+                    {
+                        HStack
+                        {
+                            Text(style.title).foregroundStyle(.primary)
+                            Spacer()
+                            if selected == style.rawValue { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                        }
+                    }
+                    .accessibilityValue(selected == style.rawValue ? "Selected" : "")
+                }
+            }
+            footer:
+            {
+                Text("Saved immediately on this device. Original marker is the default; template-specific styles take priority. Jmr uses Compact paper + italics")
+            }
+            Section
+            {
+                Toggle("Apply Inactive Card Style to Completed Cards?", isOn: $stylesCompleted)
+                Toggle("Hide Completed Cards?", isOn: $hidesCompleted)
+            }
+            header: { Text("Completed Cards") }
+            footer: { Text("Hiding only changes the listing. Your completed Cards and their history are kept; turn this off to show them again") }
+            Section
+            {
+                Toggle("Hide completed day lists from their Week boards?", isOn: $hidesCompletedDays)
+            }
+            header: { Text("Week boards") }
+            footer: { Text("Hide Day lists dated before today, regardless of their Cards’ completion status. Today and future Days stay visible; no lists or Cards are deleted") }
+        }
+        .navigationTitle("Inactive Card Style")
+        .navigationBarTitleDisplayMode(.inline)
+        .modifier(StudioFormWallpaper(destination: .settings))
     }
 }

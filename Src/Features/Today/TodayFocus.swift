@@ -96,6 +96,8 @@ struct TodayFocusFilterColor
 ///
 struct TodayFocusSection: View
 {
+    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
+
     let list:              KanbanList?          /* Canonical Week list matching the current local weekday */
     let cards:             [KanbanCard]         /* Non-divider cards on that list                         */
     let entries:           [TodayFocusEntry]    /* Entries being processed                                */
@@ -142,7 +144,7 @@ struct TodayFocusSection: View
             let entry = TodayFocusEntry(card: live, sectionID: pending.entry.sectionID, heading: pending.entry.heading)
             displayed.insert(entry, at: min(pending.index, displayed.count))
         }
-        return displayed
+        return displayed.filter { !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
     }
 
     /// @fcn        TodayFocusSection.toggleCompletion(_:)

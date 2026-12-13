@@ -23,6 +23,8 @@ Product, UX, architecture, demonstrations, and engineering references. Current b
 
 ## Supporting references
 
+- [Inactive Card styles](Design/Inactive-Card-Styles.md) — display defaults, compact previews, and Jmr template overrides
+
 - [Card and Note images](Design/Card-and-Note-Images.md) — six image roles, placement versus attachment ownership, and consistent terminology
 - [Engineering lessons](Lessons/README.md) — reflections on complexity, verification, maintainability, and building Plenact with AI
 - [Personal emoji reactions](Design/Emoji-Reactions.md) — expressive Card/Note marks, local authorship, persistence, and future sharing boundaries

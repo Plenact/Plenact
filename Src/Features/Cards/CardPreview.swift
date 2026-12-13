@@ -113,6 +113,21 @@ struct KanbanCardView: View
     let onArchiveCard: () -> Void       /* Archives this card through its containing list             */
     let onToggle:      () -> Void       /* Callback invoked when the card's title checkbox is toggled */
 
+    @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
+    @AppStorage(InactiveCardStyle.preferenceKey) private var inactiveDefault = InactiveCardStyle.original.rawValue
+    @Environment(\.colorScheme) private var inactiveColorScheme
+    @Environment(\.accessibilityReduceMotion) private var inactiveReduceMotion
+    @State private var expandsInactivePreview = false
+    private var inactiveStyle: InactiveCardStyle { .resolve(card: card, defaultValue: inactiveDefault, applyToCompleted: stylesCompleted) }
+    private var restingCompact: Bool { inactiveStyle.compact && !expandsInactivePreview }
+    private var effectiveCompact: Bool { compactCards || restingCompact }
+    private var quietInactive: Bool { inactiveStyle.paper || inactiveStyle.italic }
+    private var inactiveText: Color { Color(.label).opacity(0.78) }
+    private var inactivePaper: Color {
+        inactiveColorScheme == .dark ? Color(red: 0.19, green: 0.18, blue: 0.16)
+            : Color(red: 0.98, green: 0.96, blue: 0.92)
+    }
+
     /// Plain writing keeps previews readable without changing the stored rich note
     private var noteExcerpt: String     /* Note excerpt */
     {
@@ -246,7 +261,7 @@ struct KanbanCardView: View
             {
                 _, badge in
                 Text(badge.value)
-                .font(.caption)
+                .font(inactiveStyle.italic ? .caption.italic() : .caption)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(badge.title + ", " + badge.value)
@@ -259,14 +274,14 @@ struct KanbanCardView: View
 
     var body: some View                                                 /* Kanban Card layout                    */
     {                                                                   /* Compact card summary and card actions */
-        VStack(alignment: .leading, spacing: compactCards ? 2 : (labelsInFooter ? 5 : 9))
+        VStack(alignment: .leading, spacing: effectiveCompact ? 2 : (labelsInFooter ? 5 : 9))
         {
-            if card.isInactive
+            if card.isInactive || (stylesCompleted && card.isTitleChecked && card.presentation == .card)
             {
-                Label("Inactive", systemImage: "pause.circle")
-                    .font(.caption2).foregroundStyle(.secondary)
+                Label(card.isTitleChecked ? "Completed" : "Inactive", systemImage: card.isTitleChecked ? "checkmark.circle" : "pause.circle")
+                    .font(inactiveStyle.italic ? .caption2.italic() : .caption2).foregroundStyle(.secondary)
             }
-            if (card.displayFormat == .title || card.displayFormat == .text) && !compactCards
+            if (card.displayFormat == .title || card.displayFormat == .text) && !effectiveCompact
             {
                 HStack(alignment: .top, spacing: 8)
                 {
@@ -281,7 +296,7 @@ struct KanbanCardView: View
                     }
                 }
             }
-            else if card.displayFormat == .picture && !compactCards
+            else if card.displayFormat == .picture && !effectiveCompact
             {
                 ItemPicturePreview(attachment: card.coverAttachment, title: card.word)
                 .modifier(OptionalPictureReview(attachment: card.coverAttachment))
@@ -293,10 +308,10 @@ struct KanbanCardView: View
             }
             else
             {
-                if showsCardCovers, card.displayFormat != .picture, let cover = card.coverAttachment
+                if !restingCompact, showsCardCovers, card.displayFormat != .picture, let cover = card.coverAttachment
                 {                                                                       /* Featured attachment allowed by the current display settings */
                     CardCoverPreview(attachment: cover,
-                                     height: compactCards || presentation == .overview ? 72 : 128)
+                                     height: effectiveCompact || presentation == .overview ? 72 : 128)
                         .modifier(CardPhotoReviewTarget(attachment: cover))
                 }
 
@@ -358,17 +373,17 @@ struct KanbanCardView: View
 
 
                             ItemAppearanceMark(appearance: card.appearance, isCompleted: card.isTitleChecked)
-                            Text(card.word).completedItemTitle(card.isTitleChecked, font: .headline, color: (card.appearance?.cardTitleColor ?? titleColor)?.color ?? .primary)
+                            Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .headline.italic() : .headline, color: quietInactive ? inactiveText : ((card.appearance?.cardTitleColor ?? titleColor)?.color ?? .primary))
                             .lineLimit(
                                 dynamicTypeSize.isAccessibilitySize
-                                ? nil : (compactCards ? 1 : (presentation == .overview ? 2 : 3))
+                                ? nil : (effectiveCompact ? 1 : (presentation == .overview ? 2 : 3))
                             )
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .layoutPriority(1)
                         }
 
-                        if !compactCards && presentation == .standard && card.presentation == .note
+                        if !effectiveCompact && presentation == .standard && card.presentation == .note
                         {
                             if !noteExcerpt.isEmpty
                             {
@@ -384,17 +399,17 @@ struct KanbanCardView: View
                                 .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        else if !compactCards && presentation == .standard && !card.subtitle.isEmpty
+                        else if !effectiveCompact && presentation == .standard && !card.subtitle.isEmpty
                         {
                             Text(card.subtitle)
-                            .font((card.appearance?.subtitleItalic ?? inheritedSubtitleItalic) ? .subheadline.italic() : .subheadline)
-                            .foregroundStyle((card.appearance?.cardTextColor ?? supportingTextColor)?.color ?? .secondary)
+                            .font((inactiveStyle.italic || (card.appearance?.subtitleItalic ?? inheritedSubtitleItalic)) ? .subheadline.italic() : .subheadline)
+                            .foregroundStyle(quietInactive ? inactiveText : ((card.appearance?.cardTextColor ?? supportingTextColor)?.color ?? .secondary))
                             .lineLimit(1)
                             .truncationMode(.tail)
                         }
 
 
-                        if !labelsInFooter && !compactCards && presentation == .standard && !cardLabels.isEmpty
+                        if !labelsInFooter && !effectiveCompact && presentation == .standard && !cardLabels.isEmpty
                         {
                             ViewThatFits(in: .horizontal)
                             {
@@ -429,9 +444,10 @@ struct KanbanCardView: View
                     {
                         HStack(alignment: .top, spacing: 4)
                         {
-                            if compactCards
+                            if effectiveCompact
                             {
-                                cardActions
+                                if restingCompact { inactiveExpansionControl }
+                                else { cardActions }
                             }
 
                             ImportantItemIndicator(cardID: card.id)
@@ -445,9 +461,11 @@ struct KanbanCardView: View
                 }
                 .itemBannerBackground(card.appearance)
 
-                HStack(alignment: .center, spacing: 4)
+                if !restingCompact
                 {
-                    if labelsInFooter && !compactCards && presentation == .standard
+                    HStack(alignment: .center, spacing: 4)
+                {
+                    if labelsInFooter && !effectiveCompact && presentation == .standard
                     {
                         HStack(spacing: 5)
                         {
@@ -482,36 +500,39 @@ struct KanbanCardView: View
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if !compactCards
+                    if !effectiveCompact
                     {
                         cardActions
                     }
                 }
             }
 
-            ItemReactionPreview(card: card)
+            }
+            if !restingCompact { ItemReactionPreview(card: card) }
+            if inactiveStyle.compact && expandsInactivePreview { inactiveExpansionControl }
+
         }
 
         .fixedSize(horizontal: false, vertical: true)
         .padding(
             .horizontal,
-            card.displayFormat == .picture && !compactCards ? 0 : (compactCards || presentation == .overview ? 8 : 12)
+            card.displayFormat == .picture && !effectiveCompact ? 0 : (effectiveCompact || presentation == .overview ? 8 : 12)
         )
         .padding(
             .top,
-            card.displayFormat == .picture && !compactCards
-            ? 0 : (compactCards ? 4 : (presentation == .overview ? 8 : 12))
+            card.displayFormat == .picture && !effectiveCompact
+            ? 0 : (effectiveCompact ? 4 : (presentation == .overview ? 8 : 12))
         )
         .padding(
             .bottom,
-            card.displayFormat == .picture && !compactCards
-            ? 0 : (compactCards ? 4 : (presentation == .overview ? 8 : (labelsInFooter ? 8 : 12)))
+            card.displayFormat == .picture && !effectiveCompact
+            ? 0 : (effectiveCompact ? 4 : (presentation == .overview ? 8 : (labelsInFooter ? 8 : 12)))
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(
-            minHeight: ([.title, .text].contains(card.displayFormat)
-                || (card.displayFormat == .picture && !compactCards)
-                || (!compactCards && card.presentation == .note && noteExcerpt.isEmpty)) ? 0 : height, alignment: .top
+            minHeight: (restingCompact || [.title, .text].contains(card.displayFormat)
+                || (card.displayFormat == .picture && !effectiveCompact)
+                || (!effectiveCompact && card.presentation == .note && noteExcerpt.isEmpty)) ? 0 : height, alignment: .top
         )
         .background
         {
@@ -522,12 +543,21 @@ struct KanbanCardView: View
                     Color(.systemBackground)
                 }
 
-                if ![.title, .text].contains(card.displayFormat) && (compactCards || card.displayFormat != .picture),
+                if ![.title, .text].contains(card.displayFormat) && (effectiveCompact || card.displayFormat != .picture),
                 let tint = card.appearance?.cardBackground ?? cardBackground, tint != .neutral
                 {
                     tint.color
                 }
                 StudioItemBackground(appearance: card.appearance, isNote: card.presentation == .note, preview: true)
+                if inactiveStyle.paper { inactivePaper }
+            }
+        }
+        .overlay(alignment: .leading)
+        {
+            if inactiveStyle == .sideRail
+            {
+                Capsule().fill(Color.gray.opacity(0.4)).frame(width: 3)
+                    .padding(.vertical, 10).padding(.leading, 3).allowsHitTesting(false)
             }
         }
         .overlay
@@ -541,7 +571,7 @@ struct KanbanCardView: View
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .shadow(
-            color: .black.opacity(card.displayFormat == .title || card.displayFormat == .text ? 0 : 0.10), radius: 3,
+            color: .black.opacity(card.displayFormat == .title || card.displayFormat == .text ? 0 : (inactiveStyle.paper ? 0.05 : 0.10)), radius: 3,
             y: 2
         )
         .padding(.horizontal, 4)
@@ -591,6 +621,22 @@ struct KanbanCardView: View
     /// @return     (some View) accessible card-action menu
     /// @post       Card state changes only after a selected action is invoked
     ///
+    private var inactiveExpansionControl: some View
+    {
+        Button
+        {
+            withAnimation(inactiveReduceMotion ? nil : .easeInOut(duration: 0.2))
+            { expandsInactivePreview.toggle() }
+        }
+        label:
+        {
+            Image(systemName: expandsInactivePreview ? "chevron.up" : "chevron.down")
+                .font(.caption).foregroundStyle(.secondary).frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(expandsInactivePreview ? "Collapse inactive Card preview" : "Expand inactive Card preview")
+    }
+
     private var cardActions: some View          /* Card actions                                          */
     {                                           /* Item-kind, cover, archive, deletion, and editing menu */
         Menu
@@ -723,13 +769,13 @@ struct KanbanCardView: View
             Label("Read-only", systemImage: "lock.fill")
         }
 
-        if displaySettings.showCommentCounts && (!compactCards || card.commentCount > 0)
+        if displaySettings.showCommentCounts && (!effectiveCompact || card.commentCount > 0)
         {
             Label("\(card.commentCount)", systemImage: "text.bubble")
         }
 
 
-        if displaySettings.showChecklistProgress && (!compactCards || !card.checklists.isEmpty)
+        if displaySettings.showChecklistProgress && (!effectiveCompact || !card.checklists.isEmpty)
         {
             Label("\(card.completedChecklistItems)/\(card.checklistItems.count)", systemImage:
                 "checklist"
@@ -775,6 +821,13 @@ struct SingleListNoteRow: View
     var onDelete:  (()             -> Void)? = nil      /* Delete the selected item  */
     let onUpdateCard: (KanbanCard) -> Void              /* Update card callback      */
     @State private var confirmsDelete = false           /* Confirms delete           */
+
+    @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
+    @AppStorage(InactiveCardStyle.preferenceKey) private var inactiveDefault = InactiveCardStyle.original.rawValue
+    @Environment(\.colorScheme) private var inactiveScheme
+    @State private var expandsInactive = false
+    private var inactiveStyle: InactiveCardStyle { .resolve(card: card, defaultValue: inactiveDefault, applyToCompleted: stylesCompleted) }
+    private var compactInactive: Bool { inactiveStyle.compact && !expandsInactive }
 
     private var preview: String         /* Prepared content preview */
     {
@@ -847,23 +900,23 @@ struct SingleListNoteRow: View
 
                 VStack(alignment: .leading, spacing: 5)
                 {
-                    if card.isInactive
+                    if card.isInactive || (stylesCompleted && card.isTitleChecked && card.presentation == .card)
                     {
-                        Label("Inactive", systemImage: "pause.circle")
+                        Label(card.isTitleChecked ? "Completed" : "Inactive", systemImage: card.isTitleChecked ? "checkmark.circle" : "pause.circle")
                             .font(.caption2).foregroundStyle(.secondary)
                     }
-                    Text(card.word).completedItemTitle(card.isTitleChecked, font: .body.weight(.medium), color: .primary)
+                    Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .body.weight(.medium).italic() : .body.weight(.medium), color: inactiveStyle.paper ? Color(.label).opacity(0.78) : .primary)
                     .lineLimit(2)
-                    if !preview.isEmpty
+                    if !compactInactive && !preview.isEmpty
                     {
                         Text(preview)
                             .font(!(card.subtitleOverride ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                  && (card.appearance?.subtitleItalic ?? inheritedSubtitleItalic)
+                                  && (inactiveStyle.italic || (card.appearance?.subtitleItalic ?? inheritedSubtitleItalic))
                                   ? .subheadline.italic() : .subheadline)
                             .foregroundStyle(.secondary).lineLimit(2)
                     }
 
-                    ItemReactionPreview(card: card)
+                    if !compactInactive { ItemReactionPreview(card: card) }
                     if card.showsDueDateInList
                     {
                         if let start = card.startDate
@@ -886,7 +939,7 @@ struct SingleListNoteRow: View
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                if let cover = card.coverAttachment,
+                if !compactInactive, let cover = card.coverAttachment,
                 let url = CardAttachmentStore.imageURL(for: cover),
                 let image = UIImage(contentsOfFile: url.path)
                 {
@@ -896,9 +949,25 @@ struct SingleListNoteRow: View
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
+            if inactiveStyle.compact
+            {
+                Button(expandsInactive ? "Show less" : "Show details", systemImage: expandsInactive ? "chevron.up" : "chevron.down")
+                { expandsInactive.toggle() }
+                .buttonStyle(.borderless).font(.caption).padding(.horizontal, 12)
+            }
             Divider().padding(.leading, 58)
         }
-        .background { StudioItemBackground(appearance: card.appearance, isNote: true, preview: true) }
+        .background {
+            if inactiveStyle.paper
+            {
+                inactiveScheme == .dark ? Color(red: 0.19, green: 0.18, blue: 0.16)
+                    : Color(red: 0.98, green: 0.96, blue: 0.92)
+            }
+            else { StudioItemBackground(appearance: card.appearance, isNote: true, preview: true) }
+        }
+        .overlay(alignment: .leading) {
+            if inactiveStyle == .sideRail { Capsule().fill(.gray.opacity(0.4)).frame(width: 3).padding(.vertical, 8) }
+        }
         .contentShape(Rectangle())
         .contextMenu
         {

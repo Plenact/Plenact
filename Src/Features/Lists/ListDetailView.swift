@@ -18,6 +18,8 @@ import UniformTypeIdentifiers
 ///
 struct TodayListDetailView: View
 {
+    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
+
     @Environment(\.accessibilityReduceMotion) private var reduceSummaryMotion
     @State private var timeOrderNoticeID: UUID?
     @State private var pendingDayReschedule: DayDropReschedule?
@@ -949,7 +951,7 @@ struct TodayListDetailView: View
                             }
 
 
-                            ForEach(DaySections.visible(focusedList.cards))
+                            ForEach(DaySections.visible(focusedList.cards, hidingCompleted: hidesCompletedCards))
                             {
                                 card in
 
@@ -1116,7 +1118,7 @@ struct TodayListDetailView: View
                                 guard editMode == .active,
                                 let move = DaySections.visibleMove(
                                     focusedList.cards, sourceOffsets: sourceOffsets,
-                                    destinationOffset: destinationOffset)
+                                    destinationOffset: destinationOffset, hidingCompleted: hidesCompletedCards)
                                 else
                                 {
                                     return

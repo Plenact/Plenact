@@ -78,3 +78,8 @@ Compare offline and connected cold launches on the affected build. Collect devic
 The optional native Card/Note `inactive` field is retained by native Codable storage, native backups, and identity-preserving movement. Missing values mean active, preserving existing data semantics
 
 The User Data Model 1.0 portable adapter has no reviewed inactive-state field. Its strict native-source guard rejects inactive records rather than exporting them as active and losing intent. Add a reviewed canonical field and corresponding schema, conversion, import, edited-export, and cross-platform tests before enabling portable export/migration for workspaces with inactive items. Older app builds can ignore and discard this optional field on subsequent writes, so avoid downgrading a workspace that uses inactive items
+
+
+### DATA-002 — Inactive appearance needs portable schema support
+
+Native `ItemAppearance.inactiveStyle` is retained in native storage and backups. Model 1.0 portable conversion rejects this metadata rather than silently dropping it. Add schema, conversion, import, and edited-export coverage before enabling portable transfer of these overrides. The device-wide default remains a local display preference

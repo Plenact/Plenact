@@ -426,6 +426,7 @@ struct ItemAppearance: Hashable, Codable, Sendable
     var showsChecklistCompletedCount: Bool? = nil
     var customIcon: CustomItemIcon? = nil
     var headerPhoto: CardHeaderPhoto? = nil
+    var inactiveStyle: InactiveCardStyle? = nil
     var accent:                        ItemAccent?                      /* Selected accent color                                */
     var icon:                          PersonalCollectionIcon?          /* Selected display icon                                */
     var background:                    ItemAccent?           =          /* Resolved background appearance                       */
@@ -475,7 +476,7 @@ struct ItemAppearance: Hashable, Codable, Sendable
 
     var isEmpty: Bool           /* Empty state */
     {
-        headerPhoto == nil && showsChecklistCompletedCount == nil && customIcon == nil && sectionCollapsed != true && cardBackground == nil && listViewMode == nil && iconColor == nil
+        inactiveStyle == nil && headerPhoto == nil && showsChecklistCompletedCount == nil && customIcon == nil && sectionCollapsed != true && cardBackground == nil && listViewMode == nil && iconColor == nil
         && listBackgroundOpacity == nil && showsIconInHeader == nil && accent == nil && icon == nil
         && background == nil && listBackground == nil && hideEmptySubtitle != true && cardDetail == nil
         && cardTitleColor == nil && cardTextColor == nil && addItemTextColor == nil && subtitleItalic == nil && studioSurface == nil && studioCardSurface == nil
@@ -727,5 +728,52 @@ extension KanbanCard
         updated.headerPhoto = placement
         appearance = updated.isEmpty ? nil : updated
         if useAsCover, let placement { coverAttachmentID = placement.attachmentID }
+    }
+}
+
+
+/// Display-only inactive preview choices; nil item overrides inherit the device default
+enum InactiveCardStyle: String, Codable, CaseIterable, Identifiable, Sendable
+{
+    case softenedPaper, sideRail, compact, paperItalics, compactPaperItalics, original
+    static let preferenceKey = "Plenact.InactiveCards.style.v1"
+    var id: String { rawValue }
+    var title: String
+    {
+        switch self
+        {
+        case .softenedPaper: "Softened paper"
+        case .sideRail: "Quiet side rail"
+        case .compact: "Compact resting state"
+        case .paperItalics: "Softened paper + italics"
+        case .compactPaperItalics: "Compact paper + italics"
+        case .original: "Original marker"
+        }
+    }
+    var paper: Bool { [.softenedPaper, .paperItalics, .compactPaperItalics].contains(self) }
+    var italic: Bool { self == .paperItalics || self == .compactPaperItalics }
+    var compact: Bool { self == .compact || self == .compactPaperItalics }
+    static func resolve(card: KanbanCard, defaultValue: String, applyToCompleted: Bool = true) -> Self
+    {
+        guard card.isInactive || (applyToCompleted && card.isTitleChecked && card.presentation == .card && !card.isSectionDivider) else { return .original }
+        return card.appearance?.inactiveStyle ?? Self(rawValue: defaultValue) ?? .original
+    }
+}
+
+
+/// Non-destructive display rules shared by Lists, Focus and Week boards
+enum CompletedCardDisplay
+{
+    static let styleKey = "Plenact.CompletedCards.useInactiveStyle.v1"
+    static let hideCardsKey = "Plenact.CompletedCards.hidden.v1"
+    static let hideDaysKey = "Plenact.CompletedDayLists.hidden.v1"
+    static func hides(_ card: KanbanCard, enabled: Bool) -> Bool
+    {
+        enabled && !card.isSectionDivider && card.presentation == .card && card.isTitleChecked
+    }
+    static func isPastDay(_ day: Date?, now: Date, calendar: Calendar) -> Bool
+    {
+        guard let day else { return false }
+        return calendar.startOfDay(for: day) < calendar.startOfDay(for: now)
     }
 }

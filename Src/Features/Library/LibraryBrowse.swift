@@ -441,6 +441,8 @@ struct LibraryPlateTile: View
 ///
 struct LibraryLabelMatchesView: View
 {
+    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
+
     let label: KanbanLabel                                              /* Resolved display label         */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
@@ -463,8 +465,9 @@ struct LibraryLabelMatchesView: View
 
         return all.filter
         {
-            query.isEmpty || $0.card.word.localizedStandardContains(query)
-            || $0.listTitle.localizedStandardContains(query) || $0.collectionTitle.localizedStandardContains(query)
+            !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards)
+            && (query.isEmpty || $0.card.word.localizedStandardContains(query)
+            || $0.listTitle.localizedStandardContains(query) || $0.collectionTitle.localizedStandardContains(query))
         }
     }
 

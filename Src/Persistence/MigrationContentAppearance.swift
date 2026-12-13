@@ -119,6 +119,9 @@ extension MigrationContentValues
         if source["headerPhoto"] != nil && !(source["headerPhoto"] is NSNull)
         { throw Failure.invalid("header_photo_requires_newer_portable_model") }
 
+        if source["inactiveStyle"] != nil && !(source["inactiveStyle"] is NSNull)
+        { throw Failure.invalid("inactive_style_requires_newer_portable_model") }
+
         var output: [String: Any] = [:]         /* Operation output */
 
         for (key, wire) in mapping

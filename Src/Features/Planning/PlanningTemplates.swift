@@ -386,7 +386,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
 
         template.collection.lists = addingMorningDividers(to: template.collection.lists)
         template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
-        return BuiltInTemplateHeaders.applying(to: template).demonstratingFocus()
+        return Self.withJmrInactiveStyle(BuiltInTemplateHeaders.applying(to: template)).demonstratingFocus()
     }()
     /// Insert an unnamed divider after the morning planning Card in each bundled routine day
     /// @fcn        PlanningRoutineLibrary.addingMorningDividers(to:)
@@ -470,6 +470,25 @@ struct PlanningRoutineLibrary: Codable, Equatable
     }
 
     /// Optional examples are added to the library without replacing an existing routine
+    static func withJmrInactiveStyle(_ template: PlanningRoutineTemplate) -> PlanningRoutineTemplate
+    {
+        var result = template
+        for list in result.collection.lists.indices
+        {
+            for item in result.collection.lists[list].cards.indices
+            {
+                var card = result.collection.lists[list].cards[item]
+                guard !card.isSectionDivider, !card.isEditingLocked,
+                      card.appearance?.inactiveStyle == nil else { continue }
+                var appearance = card.appearance ?? ItemAppearance()
+                appearance.inactiveStyle = .compactPaperItalics
+                card.appearance = appearance
+                result.collection.lists[list].cards[item] = card
+            }
+        }
+        return result
+    }
+
     static let sectionExamples: [PlanningRoutineTemplate] =     /* Section examples */
     {
         var calendar = Calendar(identifier: .gregorian)         /* Date calculation calendar */
@@ -600,7 +619,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
                     template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
                     return BuiltInTemplateHeaders.applying(to: template)
                 },
-            defaultWeekID: nil, bundledRoutineRevision: 10)
+            defaultWeekID: nil, bundledRoutineRevision: 11)
     }()
 }
 
@@ -631,7 +650,7 @@ enum PlanningRoutineStore
     ///
     static func validate(_ value: PlanningRoutineLibrary) throws
     {
-        guard value.version == 1, (0 ... 10).contains(value.bundledRoutineRevision ?? 0),
+        guard value.version == 1, (0 ... 11).contains(value.bundledRoutineRevision ?? 0),
         Set(value.templates.map(\.id)).count == value.templates.count,
         value.defaultWeekID == nil
         || value.templates.contains(where:
@@ -923,6 +942,16 @@ enum PlanningRoutineStore
                 }
             }
             result.bundledRoutineRevision = 10
+        }
+
+        if (result.bundledRoutineRevision ?? 0) < 11
+        {
+            for index in result.templates.indices where result.templates[index].id == PlanningRoutineLibrary.jmrID
+                && result.templates[index].name == "Jmr" && result.templates[index].collection.isActive
+            {
+                result.templates[index] = PlanningRoutineLibrary.withJmrInactiveStyle(result.templates[index])
+            }
+            result.bundledRoutineRevision = 11
         }
 
         return result

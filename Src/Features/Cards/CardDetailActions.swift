@@ -2482,6 +2482,7 @@ extension CardDetailView
         // Photo placements commit independently from the appearance sheet's older draft
         var merged = updated ?? ItemAppearance()
         merged.headerPhoto = appearance?.headerPhoto
+        merged.inactiveStyle = appearance?.inactiveStyle
         appearance = merged.isEmpty ? nil : merged
         displayFormat = format
         presentation = [.note, .title, .text].contains(format) ? .note : .card

@@ -351,7 +351,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that legacy Bundled Focus Metadata Upgrade Does Not Rewrite Stored Plans Or Custom
     ///             Templates
     /// @details    Exercises `PlanningRoutineStore.load`, `upgraded.templates.dropFirst().allSatisfy`,
-    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 10)`;
+    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 11)`;
     ///             `XCTAssertEqual(upgraded.templates[0], custom)`
     ///
     /// @return     (Void) no return value
@@ -390,7 +390,7 @@ extension PlenactBoardDocumentTests
         let upgraded =                                          /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 10)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 11)
         XCTAssertEqual(upgraded.templates[0], custom)
         XCTAssertNil(upgraded.templates[0].exampleFocus)
         XCTAssertTrue(upgraded.templates.dropFirst().allSatisfy
@@ -2268,7 +2268,7 @@ extension PlenactBoardDocumentTests
         let calendarBytes = Data("Do not touch my scheduled cards".utf8)
         defaults.set(calendarBytes, forKey: PlanningCalendarStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 10)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 11)
         try PlanningRoutineStore.validate(upgraded)
         XCTAssertEqual(upgraded.templates.last, custom)
         XCTAssertEqual(upgraded.templates[0].collection.lists[0].cards[0].subtitleOverride,
@@ -2322,7 +2322,7 @@ extension PlenactBoardDocumentTests
         let bytes = try JSONEncoder().encode(library)
         defaults.set(bytes, forKey: PlanningRoutineStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 10)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 11)
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes,
                        "Loading must not rewrite saved templates")
         XCTAssertTrue(upgraded.templates[index].collection.lists.flatMap(\.cards)
@@ -2420,6 +2420,193 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(loaded.templates[0].collection.lists[list].cards[item],
                        baseline.templates[0].collection.lists[list].cards[item])
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), data)
-        XCTAssertEqual(loaded.bundledRoutineRevision, 10)
+        XCTAssertEqual(loaded.bundledRoutineRevision, 11)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testInactiveStyleResolutionAndJmrTemplateOverride() throws
+    {
+        var card = KanbanCard(id: 1, word: "Gym", listTitle: "Today")
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "paperItalics"), .original)
+        card.isInactive = true
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "unknown"), .original)
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "paperItalics"), .paperItalics)
+        var appearance = ItemAppearance()
+        appearance.inactiveStyle = .compactPaperItalics
+        XCTAssertFalse(appearance.isEmpty)
+        card.appearance = appearance
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "original"), .compactPaperItalics)
+        let copy = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertEqual(copy.appearance?.inactiveStyle, .compactPaperItalics)
+        let jmr = PlanningRoutineLibrary.jmr
+        XCTAssertTrue(jmr.collection.lists.flatMap(\.cards).filter { !$0.isSectionDivider }
+            .allSatisfy { $0.appearance?.inactiveStyle == .compactPaperItalics })
+        let now = Date.now
+        let applied = try PlanningTemplateApplication.apply(jmr, to: DatedPlanningWeek.make(for: now),
+            date: now, calendar: .current, mode: .add)
+        XCTAssertTrue(applied.collection.lists.flatMap(\.cards).filter { !$0.isSectionDivider }
+            .allSatisfy { $0.appearance?.inactiveStyle == .compactPaperItalics })
+        for template in PlanningRoutineLibrary.seeded.templates where template.id != PlanningRoutineLibrary.jmrID
+        {
+            XCTAssertTrue(template.collection.lists.flatMap(\.cards).allSatisfy { $0.appearance?.inactiveStyle == nil })
+        }
+    }
+
+    @MainActor
+    func testInactiveStylesRenderWithoutChangingCardAndCompactRowsShrink() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKey() }
+        var heights: [InactiveCardStyle: CGFloat] = [:]
+        for style in InactiveCardStyle.allCases
+        {
+            var card = KanbanCard(id: 1, word: "Gym", listTitle: "Today", checklists: [],
+                subtitleOverride: "Move your body, clear your mind")
+            card.isInactive = true
+            var appearance = ItemAppearance()
+            appearance.inactiveStyle = style
+            card.appearance = appearance
+            let controller = UIHostingController(rootView: VStack {
+                Text(style.title)
+                KanbanCardView(card: card, height: 180, displaySettings: BoardDisplaySettings(),
+                    labelLibrary: .starter, onUpdateCard: { _ in XCTFail("Display must not edit") },
+                    onDeleteCard: { XCTFail("Display must not delete") }, onArchiveCard: {}, onToggle: {})
+            }.padding().frame(maxHeight: .infinity, alignment: .top))
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            controller.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+            let preview = UIHostingController(rootView: KanbanCardView(card: card, height: 180,
+                displaySettings: BoardDisplaySettings(), labelLibrary: .starter,
+                onUpdateCard: { _ in }, onDeleteCard: {}, onArchiveCard: {}, onToggle: {}))
+            heights[style] = preview.sizeThatFits(in: CGSize(width: 350, height: 1000)).height
+            let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = style.title
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            if style == .compactPaperItalics {
+                try image.pngData()?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("plenact-inactive-style.png"))
+            }
+        }
+        XCTAssertLessThan(try XCTUnwrap(heights[.compactPaperItalics]), try XCTUnwrap(heights[.original]))
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testJmrInactiveStyleUpgradeFillsOnlyMissingTemplatePreferences() throws
+    {
+        let suite = "JmrInactiveStyle." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var library = PlanningRoutineLibrary.seeded
+        library.bundledRoutineRevision = 10
+        let index = try XCTUnwrap(library.templates.firstIndex { $0.id == PlanningRoutineLibrary.jmrID })
+        for list in library.templates[index].collection.lists.indices
+        {
+            for card in library.templates[index].collection.lists[list].cards.indices
+            {
+                library.templates[index].collection.lists[list].cards[card].appearance?.inactiveStyle = nil
+            }
+        }
+        let list = 0
+        let first = try XCTUnwrap(library.templates[index].collection.lists[list].cards.indices.first {
+            !library.templates[index].collection.lists[list].cards[$0].isSectionDivider
+        })
+        library.templates[index].collection.lists[list].cards[first].appearance?.inactiveStyle = .sideRail
+        let bytes = try JSONEncoder().encode(library)
+        defaults.set(bytes, forKey: PlanningRoutineStore.key)
+        let upgraded = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(upgraded.templates[index].collection.lists[list].cards[first].appearance?.inactiveStyle, .sideRail)
+        XCTAssertTrue(upgraded.templates[index].collection.lists.dropFirst().flatMap(\.cards)
+            .filter { !$0.isSectionDivider }.allSatisfy { $0.appearance?.inactiveStyle == .compactPaperItalics })
+        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes)
+    }
+
+    @MainActor
+    func testInactiveStylesFitDarkModeAndAccessibilityText() throws
+    {
+        for style in InactiveCardStyle.allCases
+        {
+            var card = KanbanCard(id: 1, word: "Morning Starbucks Pow-wow", listTitle: "Today",
+                checklists: [], subtitleOverride: "Coffee, conversation, and a little direction")
+            card.isInactive = true
+            var appearance = ItemAppearance()
+            appearance.inactiveStyle = style
+            card.appearance = appearance
+            let controller = UIHostingController(rootView:
+                KanbanCardView(card: card, height: 180, displaySettings: BoardDisplaySettings(),
+                    labelLibrary: .starter, onUpdateCard: { _ in XCTFail("Render only") },
+                    onDeleteCard: {}, onArchiveCard: {}, onToggle: {})
+                    .environment(\.colorScheme, .dark)
+                    .environment(\.dynamicTypeSize, .accessibility3))
+            let size = controller.sizeThatFits(in: CGSize(width: 320, height: 2000))
+            XCTAssertTrue(size.height.isFinite && size.height > 0)
+            XCTAssertLessThanOrEqual(size.width, 320)
+        }
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testCompletedCardStyleCanBeDisabledWithoutChangingInactiveState() throws
+    {
+        var card = KanbanCard(id: 1, word: "Gym", listTitle: "Today")
+        card.isTitleChecked = true
+        var appearance = ItemAppearance()
+        appearance.inactiveStyle = .compactPaperItalics
+        card.appearance = appearance
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "original"), .compactPaperItalics)
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "paperItalics", applyToCompleted: false), .original)
+        XCTAssertFalse(card.isInactive)
+        XCTAssertTrue(card.isTitleChecked)
+        card.isInactive = true
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "original", applyToCompleted: false), .compactPaperItalics)
+    }
+
+    func testCompletedCardFilteringMapsReorderingWithoutDeletingHiddenRows() throws
+    {
+        var completed = KanbanCard(id: 0, word: "Done", listTitle: "Today")
+        completed.isTitleChecked = true
+        let unfinished = KanbanCard(id: 1, word: "Next", listTitle: "Today")
+        let last = KanbanCard(id: 2, word: "Later", listTitle: "Today")
+        var note = KanbanCard(id: 3, word: "Notes", listTitle: "Today")
+        note.presentation = .note
+        note.isTitleChecked = true
+        let cards = [completed, unfinished, last, note]
+        XCTAssertEqual(DaySections.visible(cards, hidingCompleted: true).map(\.id), [1, 2, 3])
+        XCTAssertEqual(DaySections.visible(cards).map(\.id), [0, 1, 2, 3])
+        let move = try XCTUnwrap(DaySections.visibleMove(cards, sourceOffsets: IndexSet(integer: 0),
+            destinationOffset: 2, hidingCompleted: true))
+        XCTAssertEqual(move.id, 1)
+        XCTAssertEqual(move.index, 2)
+        XCTAssertEqual(cards[0], completed)
+        XCTAssertFalse(CompletedCardDisplay.hides(note, enabled: true))
+        XCTAssertFalse(CompletedCardDisplay.hides(completed, enabled: false))
+    }
+
+    func testCompletedDaysAreCalendarDatesBeforeTodayNotTaskCompletion() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        func date(_ text: String) throws -> Date { try XCTUnwrap(PlanningDate.date(text, calendar: calendar)) }
+        let today = try date("2026-02-01")
+        XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2026-01-01"), now: today, calendar: calendar))
+        XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2026-01-31"), now: today, calendar: calendar))
+        XCTAssertFalse(CompletedCardDisplay.isPastDay(calendar.startOfDay(for: today), now: today, calendar: calendar))
+        XCTAssertFalse(CompletedCardDisplay.isPastDay(try date("2026-02-02"), now: today, calendar: calendar))
+        XCTAssertFalse(CompletedCardDisplay.isPastDay(nil, now: today, calendar: calendar))
+        let afterDST = try date("2026-03-09")
+        XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2026-03-08"), now: afterDST, calendar: calendar))
+        XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2025-12-31"), now: try date("2026-01-01"), calendar: calendar))
     }
 }

@@ -203,6 +203,8 @@ struct LibrarySavedFilterEditor: View
 
 struct LibrarySavedFilterRows: View
 {
+    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
+
     let filter: LibrarySavedFilter
     let collections: [PersonalCollection]
     let query: String
@@ -214,6 +216,7 @@ struct LibrarySavedFilterRows: View
     {
         let catalogIDs = Set(LabelLibraryStore.load().labels.map(\.id))
         let matches = filter.results(in: WorkspaceBrowseIndex.owners(document: access?.document, library: collections), availableLabelIDs: catalogIDs, query: query)
+            .filter { !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
         Section
         {
             if !Set(filter.labelIDs).isSubset(of: catalogIDs)

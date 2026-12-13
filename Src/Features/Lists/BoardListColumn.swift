@@ -21,6 +21,8 @@ import UniformTypeIdentifiers
 ///
 struct KanbanListView: View
 {
+    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
+
     @State private var confirmsCheckmarkReset = false           /* Confirms checkmark reset */
 
     @State private var checkmarkReset: ListCheckmarkReset?              /* Checkmark reset */
@@ -334,7 +336,7 @@ struct KanbanListView: View
     ///
     private var cardCollectionContentHeight: CGFloat                            /* Card collection content height                  */
     {                                                                           /* Total card content height including row spacing */
-        let rowHeight = DaySections.visible(list.cards).reduce(CGFloat.zero)    /* Row height */
+        let rowHeight = DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards).reduce(CGFloat.zero)    /* Row height */
         {
         height, card in         /* Accumulated measured or estimated card heights  */
             height
@@ -613,7 +615,7 @@ struct KanbanListView: View
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
 
-            ForEach(DaySections.visible(list.cards))
+            ForEach(DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards))
             {
                 card in
 
@@ -853,7 +855,7 @@ struct KanbanListView: View
                 sourceOffsets, destinationOffset in
                 guard editMode == .active,
                 let move = DaySections.visibleMove(
-                    list.cards, sourceOffsets: sourceOffsets, destinationOffset: destinationOffset)
+                    list.cards, sourceOffsets: sourceOffsets, destinationOffset: destinationOffset, hidingCompleted: hidesCompletedCards)
                 else
                 {
                     return

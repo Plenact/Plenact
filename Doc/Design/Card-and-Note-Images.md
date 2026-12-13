@@ -29,7 +29,7 @@ See [Personalization Studio](Personalization-Studio.md) for inheritance, storage
 
 **Browse header image library** opens **Header Image** for both Cards and Notes
 
-- **Plenact headers** offers eight curated bundled illustrations as portrait-screen-width landscape previews, 88 or 132 points high (about two or three standard navigation-bar heights)
+- **Plenact headers** offers curated scenery and activity-specific bundled illustrations as portrait-screen-width landscape previews, 88 or 132 points high (about two or three standard navigation-bar heights)
 - **Choose from Photos** opens the system media picker for a personal photo
 - **Open Cover Image Library** opens the full existing illustration catalog, using the chosen image as a header
 
@@ -71,3 +71,12 @@ This inventory documents the native implementation. It does not expand portable 
 - [Card/Note image controls](../../Src/Features/Cards/CardDetailView.swift)
 - [Inline image insertion](../../Src/Features/Cards/CardDetailActions.swift)
 - [Attachment media and editable drawing metadata](../../Src/Features/Attachments/AttachmentStore.swift)
+
+
+## Bundled template headers
+
+Jmr and the other bundled routine templates give each activity Card an offline header matched to its purpose, including coffee for Pow-wow, strength training for Gym, and sleep artwork for Sleep. The same artwork is available in the Header Image gallery. Car Wash uses travel/car imagery and Church uses quiet-morning artwork from the existing collection
+
+Template application copies each header attachment and remaps its placement to the new attachment identity. Covers remain independent. Dividers and Notes are not assigned automatic headers
+
+Bundled library revision 10 fills missing headers on recognized starter activities while preserving selected headers, locked items, custom templates, and scheduled workspace Cards. Loading prepares this update in memory without rewriting stored bytes

@@ -386,7 +386,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
 
         template.collection.lists = addingMorningDividers(to: template.collection.lists)
         template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
-        return template.demonstratingFocus()
+        return BuiltInTemplateHeaders.applying(to: template).demonstratingFocus()
     }()
     /// Insert an unnamed divider after the morning planning Card in each bundled routine day
     /// @fcn        PlanningRoutineLibrary.addingMorningDividers(to:)
@@ -598,9 +598,9 @@ struct PlanningRoutineLibrary: Codable, Equatable
                 {
                     var template = $0
                     template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
-                    return template
+                    return BuiltInTemplateHeaders.applying(to: template)
                 },
-            defaultWeekID: nil, bundledRoutineRevision: 9)
+            defaultWeekID: nil, bundledRoutineRevision: 10)
     }()
 }
 
@@ -631,7 +631,7 @@ enum PlanningRoutineStore
     ///
     static func validate(_ value: PlanningRoutineLibrary) throws
     {
-        guard value.version == 1, (0 ... 9).contains(value.bundledRoutineRevision ?? 0),
+        guard value.version == 1, (0 ... 10).contains(value.bundledRoutineRevision ?? 0),
         Set(value.templates.map(\.id)).count == value.templates.count,
         value.defaultWeekID == nil
         || value.templates.contains(where:
@@ -895,6 +895,34 @@ enum PlanningRoutineStore
                 }
             }
             result.bundledRoutineRevision = 9
+        }
+
+        if (result.bundledRoutineRevision ?? 0) < 10
+        {
+            // Add headers only to recognized starter activities, never scheduled workspace items
+            for index in result.templates.indices
+            {
+                guard result.templates[index].collection.isActive,
+                      let seed = PlanningRoutineLibrary.seeded.templates.first(where: {
+                          $0.id == result.templates[index].id && $0.name == result.templates[index].name
+                      }) else { continue }
+                let cards = seed.collection.lists.flatMap(\.cards)
+                for list in result.templates[index].collection.lists.indices
+                {
+                    for item in result.templates[index].collection.lists[list].cards.indices
+                    {
+                        var card = result.templates[index].collection.lists[list].cards[item]
+                        guard !card.isSectionDivider, card.presentation != .note, !card.isEditingLocked,
+                              card.appearance?.headerPhoto == nil,
+                              let original = cards.first(where: { $0.word == card.word }),
+                              let photo = original.headerAttachment else { continue }
+                        card.attachments = (card.attachments ?? []) + [photo]
+                        try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id))
+                        result.templates[index].collection.lists[list].cards[item] = card
+                    }
+                }
+            }
+            result.bundledRoutineRevision = 10
         }
 
         return result
@@ -1274,6 +1302,7 @@ enum PlanningTemplateApplication
         func fresh(_ card: KanbanCard, title: String) -> KanbanCard
         {
             var cover: UUID?                            /* Selected Card cover      */
+            var copiedAppearance = card.appearance
             let attachments = card.attachments?.map     /* Owned attachment records */
             {
                 source -> KanbanAttachment in
@@ -1284,6 +1313,10 @@ enum PlanningTemplateApplication
 
                 copy.drawingFileName = source.drawingFileName
 
+                if source.id == card.appearance?.headerPhoto?.attachmentID
+                {
+                    copiedAppearance?.headerPhoto?.attachmentID = copy.id
+                }
                 if source.id == card.coverAttachmentID
                 {
                     cover = copy.id
@@ -1301,7 +1334,7 @@ enum PlanningTemplateApplication
                 descriptionOverride: card.presentation == .note ? (card.descriptionOverride ?? "") : card.funParagraph,
                 subtitleOverride: card.subtitle, todayFocusTitle: card.todayFocusTitle,
                 presentation: card.presentation, createdAt: now,
-                appearance: card.appearance,
+                appearance: copiedAppearance,
                 listDisplayFormat: card.listDisplayFormat, sectionLayout: card.sectionLayout,
                 showsDueDateInList: card.showsDueDateInList,
                 startDateKind: card.startDateKind, dueDateKind: card.dueDateKind,
@@ -1415,6 +1448,61 @@ enum PlanningTemplateApplication
 
         result.explicitlySaved = true
 
+        return result
+    }
+}
+
+
+/// Offline header artwork for bundled routines; never applied to user-created templates by title
+enum BuiltInTemplateHeaders
+{
+    static func image(for title: String) -> ExampleCoverImage
+    {
+        let title = title.lowercased()
+        if title.contains("pow-wow") || title.contains("coffee") { return .coffeeBreak }
+        if title.contains("sleep") { return .sleepHabit }
+        if title.contains("wake") || title.contains("morning") || title.contains("slower start")
+            || title.contains("ease into") { return .sunrise }
+        if title.contains("car wash") { return .roadTrip }
+        if title.contains("church") { return .quietMorning }
+        if title.contains("water") || title.contains("refuel") { return .hydrationHabit }
+        if title.contains("gym") || title.contains("warm up") || title.contains("move in") { return .strengthSession }
+        if title.contains("cool down") || title.contains("movement") { return .morningStretch }
+        if title.contains("walk") || title.contains("outdoor") || title.contains("explore") { return .forestPath }
+        if title.contains("laundry") || title.contains("linens") { return .laundryDay }
+        if title.contains("dinner") || title.contains("meals") || title.contains("lunch") { return .familyDinner }
+        if title.contains("grocer") { return .groceryBag }
+        if title.contains("tools") || title.contains("first version") || title.contains("adjust") { return .householdTools }
+        if title.contains("connect") || title.contains("call") || title.contains("messages") { return .friendshipCall }
+        if title.contains("rest") || title.contains("recharge") { return .sleepHabit }
+        if title.contains("review") || title.contains("reflect") || title.contains("close the loop") { return .reflectionJournal }
+        if title.contains("idea") || title.contains("capture") || title.contains("creativ") { return .writingNotes }
+        if title.contains("home") || title.contains("reset") || title.contains("tidy") { return .tidyHome }
+        if title.contains("work") || title.contains("focus") || title.contains("task") { return .workspace }
+        return .calendarPlan
+    }
+
+    static func applying(to template: PlanningRoutineTemplate) -> PlanningRoutineTemplate
+    {
+        var result = template
+        for list in result.collection.lists.indices
+        {
+            for index in result.collection.lists[list].cards.indices
+            {
+                var card = result.collection.lists[list].cards[index]
+                guard !card.isSectionDivider, card.presentation != .note,
+                      card.appearance?.headerPhoto == nil else { continue }
+                let artwork = image(for: card.word)
+                let photo = card.attachments?.first(where: { $0.kind == .photo && $0.exampleImage == artwork })
+                    ?? KanbanAttachment(mediaKind: .photo, exampleImage: artwork)
+                if !(card.attachments ?? []).contains(where: { $0.id == photo.id })
+                {
+                    card.attachments = (card.attachments ?? []) + [photo]
+                }
+                try? card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id))
+                result.collection.lists[list].cards[index] = card
+            }
+        }
         return result
     }
 }

@@ -913,11 +913,9 @@ struct TodayListDetailView: View
 
     private var dayContent: some View                   /* Day content                                           */
     {                                                   /* Focused-list Board surface and card-detail navigation */
-        NavigationStack(path: Binding(get: { keyboardDetailPath }, set: { destination in
-            if destination.count > keyboardDetailPath.count
-            { ListSwipeNavigation.perform { keyboardDetailPath = destination } }
-            else { keyboardDetailPath = destination }
-        }))
+        // Native navigation must see its path update synchronously. Row actions finish
+        // swipe cleanup before requesting the push, rather than delaying this binding
+        NavigationStack(path: $keyboardDetailPath)
         {
             ZStack
             {
@@ -1041,7 +1039,11 @@ struct TodayListDetailView: View
                                 }
                                 else
                                 {
-                                    NavigationLink(value: card)
+                                    Button
+                                    {
+                                        ListSwipeNavigation.perform { keyboardDetailPath.append(card) }
+                                    }
+                                    label:
                                     {
                                         cardPreview(card)
                                         .modifier(DaySectionRail(cardID: card.id, cards: focusedList.cards))

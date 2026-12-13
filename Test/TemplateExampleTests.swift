@@ -351,7 +351,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that legacy Bundled Focus Metadata Upgrade Does Not Rewrite Stored Plans Or Custom
     ///             Templates
     /// @details    Exercises `PlanningRoutineStore.load`, `upgraded.templates.dropFirst().allSatisfy`,
-    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 9)`;
+    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 10)`;
     ///             `XCTAssertEqual(upgraded.templates[0], custom)`
     ///
     /// @return     (Void) no return value
@@ -390,7 +390,7 @@ extension PlenactBoardDocumentTests
         let upgraded =                                          /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 9)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 10)
         XCTAssertEqual(upgraded.templates[0], custom)
         XCTAssertNil(upgraded.templates[0].exampleFocus)
         XCTAssertTrue(upgraded.templates.dropFirst().allSatisfy
@@ -2268,7 +2268,7 @@ extension PlenactBoardDocumentTests
         let calendarBytes = Data("Do not touch my scheduled cards".utf8)
         defaults.set(calendarBytes, forKey: PlanningCalendarStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 9)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 10)
         try PlanningRoutineStore.validate(upgraded)
         XCTAssertEqual(upgraded.templates.last, custom)
         XCTAssertEqual(upgraded.templates[0].collection.lists[0].cards[0].subtitleOverride,
@@ -2322,7 +2322,7 @@ extension PlenactBoardDocumentTests
         let bytes = try JSONEncoder().encode(library)
         defaults.set(bytes, forKey: PlanningRoutineStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 9)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 10)
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes,
                        "Loading must not rewrite saved templates")
         XCTAssertTrue(upgraded.templates[index].collection.lists.flatMap(\.cards)
@@ -2361,5 +2361,65 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(BuiltInCardLabels.enriched(custom).labelIDs, ["day-health"])
         let divider = KanbanCard(id: 2, word: "--- Morning", listTitle: "Monday", checklists: [])
         XCTAssertEqual(BuiltInCardLabels.enriched(divider), divider)
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    func testBundledTemplateHeadersSurviveApplicationWithFreshIdentities() throws
+    {
+        let now = Date.now
+        let calendar = Calendar.current
+        for template in PlanningRoutineLibrary.seeded.templates
+        {
+            let source = template.collection.lists.flatMap(\.cards).filter { !$0.isSectionDivider && $0.presentation != .note }
+            XCTAssertFalse(source.isEmpty)
+            for card in source
+            {
+                let header = try XCTUnwrap(card.headerAttachment, "Missing header: \(template.name) / \(card.word)")
+                XCTAssertTrue(CardHeaderImageLibrary.defaults.contains(try XCTUnwrap(header.exampleImage)))
+            }
+            let result = try PlanningTemplateApplication.apply(template,
+                to: DatedPlanningWeek.make(for: now, calendar: calendar), date: now,
+                calendar: calendar, mode: .add)
+            for card in result.collection.lists.flatMap(\.cards).filter({ !$0.isSectionDivider && $0.presentation != .note })
+            {
+                let header = try XCTUnwrap(card.headerAttachment, "Copied header: \(card.word)")
+                XCTAssertFalse(source.flatMap { $0.attachments ?? [] }.contains { $0.id == header.id })
+                XCTAssertEqual(header.exampleImage, BuiltInTemplateHeaders.image(for: card.word))
+            }
+        }
+        XCTAssertEqual(BuiltInTemplateHeaders.image(for: "Gym"), .strengthSession)
+        XCTAssertEqual(BuiltInTemplateHeaders.image(for: "Sleep"), .sleepHabit)
+        XCTAssertEqual(BuiltInTemplateHeaders.image(for: "Morning Starbucks Pow-wow"), .coffeeBreak)
+    }
+
+    func testHeaderUpgradePreservesChosenHeadersAndStoredBytes() throws
+    {
+        let suite = "HeaderUpgrade." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var library = PlanningRoutineLibrary.seeded
+        library.bundledRoutineRevision = 9
+        var template = library.templates[0]
+        let list = try XCTUnwrap(template.collection.lists.indices.first)
+        let item = try XCTUnwrap(template.collection.lists[list].cards.indices.first {
+            !template.collection.lists[list].cards[$0].isSectionDivider
+        })
+        var card = template.collection.lists[list].cards[item]
+        let chosen = KanbanAttachment(mediaKind: .photo, exampleImage: .garden)
+        card.attachments = (card.attachments ?? []) + [chosen]
+        try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: chosen.id))
+        template.collection.lists[list].cards[item] = card
+        library.templates[0] = template
+        let data = try JSONEncoder().encode(library)
+        defaults.set(data, forKey: PlanningRoutineStore.key)
+        let baseline = try JSONDecoder().decode(PlanningRoutineLibrary.self, from: data)
+        let loaded = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(loaded.templates[0].collection.lists[list].cards[item],
+                       baseline.templates[0].collection.lists[list].cards[item])
+        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), data)
+        XCTAssertEqual(loaded.bundledRoutineRevision, 10)
     }
 }

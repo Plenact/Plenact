@@ -1185,7 +1185,11 @@ struct CardHeaderImageLibrary: View
     // Reuse bundled originals, presenting this quieter selection as landscape header strips
     static let defaults: [ExampleCoverImage] = [
         .sunrise, .mistyHills, .forestPath, .riverFlow,
-        .rainbowSky, .moonAndCloud, .wildflowerTrail, .beachSunrise
+        .rainbowSky, .moonAndCloud, .wildflowerTrail, .beachSunrise,
+        .coffeeBreak, .strengthSession, .sleepHabit, .workspace, .roadTrip,
+        .quietMorning, .hydrationHabit, .morningStretch, .laundryDay,
+        .familyDinner, .groceryBag, .householdTools, .friendshipCall,
+        .reflectionJournal, .writingNotes, .tidyHome, .calendarPlan
     ]
 
     var body: some View

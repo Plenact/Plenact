@@ -69,5 +69,7 @@
 			<string>com.plenact.local-board-card</string>
 		</dict>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Plenact uses your location when you tap Find my location to center the map and help you find nearby places for a Card or Note</string>
 </dict>
 </plist>

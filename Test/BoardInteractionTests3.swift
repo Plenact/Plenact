@@ -8,6 +8,7 @@
 // --------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
+import CoreLocation
 import PencilKit
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
@@ -2478,5 +2479,62 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.object(forKey: CardBackgroundPortfolio.rotationKey))
         XCTAssertThrowsError(try RenderedBackgroundPortfolio.surface(at: -1, directory: root))
         XCTAssertThrowsError(try RenderedBackgroundPortfolio.surface(at: 11, directory: root))
+    }
+}
+
+
+private final class CardMapTestLocationManager: CLLocationManager
+{
+    var status: CLAuthorizationStatus = .authorizedWhenInUse
+    var fixRequests = 0
+    var permissionRequests = 0
+    override var authorizationStatus: CLAuthorizationStatus { status }
+    override func requestLocation() { fixRequests += 1 }
+    override func requestWhenInUseAuthorization() { permissionRequests += 1 }
+    override func stopUpdatingLocation() { }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testMapLocatorRequestsOnlyOnTapAndCancelsLateResults()
+    {
+        let manager = CardMapTestLocationManager()
+        let locator = CardMapLocationLocator(manager: manager)
+        XCTAssertEqual(manager.fixRequests, 0)
+        XCTAssertEqual(manager.permissionRequests, 0)
+        locator.find()
+        XCTAssertEqual(manager.fixRequests, 1)
+        XCTAssertTrue(locator.isLocating)
+        locator.locationManager(manager, didUpdateLocations: [CLLocation(latitude: 43.99, longitude: -88.54)])
+        XCTAssertFalse(locator.isLocating)
+        XCTAssertEqual(locator.coordinate?.latitude, 43.99)
+        locator.find()
+        locator.cancel()
+        locator.locationManager(manager, didUpdateLocations: [CLLocation(latitude: 1, longitude: 2)])
+        XCTAssertEqual(locator.coordinate?.latitude, 43.99)
+    }
+
+    @MainActor
+    func testMapLocatorHandlesPermissionAndFailureWithoutSelectingAPlace()
+    {
+        let manager = CardMapTestLocationManager()
+        manager.status = .notDetermined
+        let locator = CardMapLocationLocator(manager: manager)
+        locator.find()
+        XCTAssertEqual(manager.permissionRequests, 1)
+        XCTAssertEqual(manager.fixRequests, 0)
+        manager.status = .denied
+        locator.locationManagerDidChangeAuthorization(manager)
+        XCTAssertFalse(locator.isLocating)
+        XCTAssertTrue(locator.needsSettings)
+        XCTAssertNotNil(locator.errorMessage)
+        XCTAssertNil(locator.coordinate)
+        manager.status = .authorizedWhenInUse
+        locator.find()
+        locator.locationManager(manager, didFailWithError: CLError(.locationUnknown))
+        XCTAssertFalse(locator.isLocating)
+        XCTAssertNotNil(locator.errorMessage)
+        XCTAssertNil(locator.coordinate)
     }
 }

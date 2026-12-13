@@ -5,6 +5,7 @@
 //             address only after explicit selection. Card persistence remains with the parent editor
 //
 // --------------------------------------------------------------------------------------------------
+import CoreLocation
 import MapKit
 import SwiftUI
 
@@ -308,6 +309,7 @@ final class CardLocationSearchModel: ObservableObject
 ///
 struct CardLocationSearchView: View
 {
+    @StateObject private var locator = CardMapLocationLocator()
     let onSelect: (String) -> Void                              /* Handle the selected value       */
     @StateObject private var model: CardLocationSearchModel     /* Current data model              */
     @State private var position: MapCameraPosition =            /* Current layout or item position */
@@ -433,6 +435,7 @@ struct CardLocationSearchView: View
             {
                 Map(position: $position, selection: $model.selectedID)
                 {
+                    if locator.coordinate != nil { UserAnnotation() }
                     ForEach(model.results)
                     {
                     place in
@@ -448,6 +451,24 @@ struct CardLocationSearchView: View
                 .onMapCameraChange(frequency: .onEnd)
                 {
                     visibleRegion = $0.region
+                }
+                .overlay(alignment: .topTrailing)
+                {
+                    Button { locator.find() }
+                    label:
+                    {
+                        Group {
+                            if locator.isLocating { ProgressView() }
+                            else { Image(systemName: "location.fill") }
+                        }
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: Circle())
+                    }
+                    .disabled(locator.isLocating)
+                    .accessibilityLabel("Find my location")
+                    .accessibilityHint("Center the map near you to search nearby places")
+                    .accessibilityIdentifier("card.location.search.locate")
+                    .padding(12)
                 }
                 .accessibilityIdentifier("card.location.search.map")
                 searchFeedback
@@ -523,6 +544,23 @@ struct CardLocationSearchView: View
 
             await model.search(in: visibleRegion)
         }
+        .onChange(of: locator.coordinate)
+        { _, coordinate in
+            guard let coordinate else { return }
+            let region = MKCoordinateRegion(center: coordinate.coordinate,
+                span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025))
+            visibleRegion = region
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { position = .region(region) }
+        }
+        .alert("Current location unavailable", isPresented: Binding(
+            get: { locator.errorMessage != nil }, set: { if !$0 { locator.errorMessage = nil } }))
+        {
+            if locator.needsSettings {
+                Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
+            }
+            Button("Got it", role: .cancel) { locator.errorMessage = nil }
+        }
+        message: { Text(locator.errorMessage ?? "Try again, or search for a place or address") }
         .onChange(of: model.results)
         {
         _, _ in
@@ -546,7 +584,105 @@ struct CardLocationSearchView: View
         .onDisappear
         {
             model.cancel()
+            locator.cancel()
         }
     }
 }
 
+
+
+/// One-shot, user-requested positioning; no background tracking or Card writes
+@MainActor
+final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate
+{
+    @Published private(set) var coordinate: CardLocationSearchResult?
+    @Published private(set) var isLocating = false
+    @Published var errorMessage: String?
+    private let manager: CLLocationManager
+    private var timeout: Task<Void, Never>?
+    var needsSettings: Bool { manager.authorizationStatus == .denied }
+
+    override convenience init()
+    {
+        self.init(manager: CLLocationManager())
+    }
+
+    init(manager: CLLocationManager)
+    {
+        self.manager = manager
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    }
+
+    func find()
+    {
+        guard !isLocating else { return }
+        errorMessage = nil
+        isLocating = true
+        switch manager.authorizationStatus
+        {
+        case .notDetermined: manager.requestWhenInUseAuthorization()
+        case .authorizedAlways, .authorizedWhenInUse: requestFix()
+        case .denied, .restricted:
+            fail("Location access is unavailable. You can enable it in Settings, or search for a place or street address")
+        @unknown default: fail("Search for a place or street address to choose your location")
+        }
+    }
+
+    private func requestFix()
+    {
+        timeout?.cancel()
+        timeout = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            self?.fail("Your location could not be found yet. Try again, or search for a nearby city, place, or street address")
+        }
+        manager.requestLocation()
+    }
+
+    func cancel()
+    {
+        timeout?.cancel()
+        timeout = nil
+        isLocating = false
+        manager.stopUpdatingLocation()
+    }
+
+    private func fail(_ message: String)
+    {
+        guard isLocating else { return }
+        cancel()
+        errorMessage = message
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
+    {
+        guard isLocating else { return }
+        switch manager.authorizationStatus
+        {
+        case .authorizedAlways, .authorizedWhenInUse: requestFix()
+        case .denied, .restricted:
+            fail("Location access is unavailable. You can enable it in Settings, or search for a place or street address")
+        default: break
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation])
+    {
+        guard isLocating else { return }
+        guard let location = locations.last, location.horizontalAccuracy >= 0,
+              abs(location.timestamp.timeIntervalSinceNow) < 90,
+              CLLocationCoordinate2DIsValid(location.coordinate) else {
+            fail("A current location is unavailable. Try again or search for a nearby place")
+            return
+        }
+        cancel()
+        coordinate = CardLocationSearchResult(name: "", address: "",
+            latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error)
+    {
+        fail("Your location could not be found. Check Location Services or search for a place or street address")
+    }
+}

@@ -26,8 +26,9 @@ link while hiding edit controls; rejected saves retain the editor draft.
 
 The location editor includes **Find on map**, which opens an Apple Maps search
 inside Plenact. It starts with the draft's current text and searches after a brief
-pause in typing. The visible map region supplies a search hint; no device-location
-permission, external app launch, or API key is required.
+pause in typing. The visible map region supplies a search hint. Ordinary place search
+needs no device-location permission, external app launch, or API key; the optional
+**Find my location** control requests location permission only when tapped.
 
 Results appear as selectable map markers and rows with place names and addresses.
 The user selects a result, then taps **Use this location** to fill the parent draft.
@@ -76,3 +77,12 @@ Address references:
 - [Apple MapKit local search](https://developer.apple.com/documentation/mapkit/mklocalsearch)
 - [Apple Maps URLs](https://developer.apple.com/documentation/mapkit/unified-map-urls)
 - [Google Maps URLs: search and app/web behavior](https://developers.google.com/maps/documentation/urls/get-started)
+
+
+## Find my location
+
+The map picker offers a location-arrow button in its upper-right corner. **Find my location** requests When In Use permission only after a tap, then obtains one current position and centers a neighborhood-scale map. Place searches use that region as a hint
+
+This action does not choose or save a Card location. Select a search result and press **Use this location** as before. The parent Locations editor retains its own Save/Cancel flow
+
+No background tracking is started. Denied access, unavailable positioning, or a 15-second fix timeout offers retry/manual address search; a denied permission also offers Settings access. Dismissing the picker cancels the request. The permission purpose text is included in the app plist

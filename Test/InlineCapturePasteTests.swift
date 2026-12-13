@@ -210,3 +210,56 @@ extension InlineCapturePasteTests
         XCTAssertEqual(owner.draft.title, "")
     }
 }
+
+extension InlineCapturePasteTests
+{
+    func testDayAddButtonStylesFitAndDefaultToRaisedTeal() async throws
+    {
+        XCTAssertEqual(DayAddButtonStyle.resolved(""), .raised)
+        XCTAssertEqual(DayAddButtonStyle.resolved("unknown"), .raised)
+        XCTAssertEqual(DayAddButtonStyle.allCases.count, 6)
+        for style in DayAddButtonStyle.allCases
+        {
+            XCTAssertEqual(DayAddButtonStyle.resolved(style.rawValue), style)
+            for floating in [false, true]
+            {
+                let controller = UIHostingController(rootView: DayAddButtonArtwork(style: style,
+                    isFloating: floating).environment(\.dynamicTypeSize, .accessibility3))
+                let size = controller.sizeThatFits(in: CGSize(width: 320, height: 200))
+                XCTAssertGreaterThanOrEqual(size.width, 44)
+                XCTAssertGreaterThanOrEqual(size.height, 44)
+                XCTAssertLessThanOrEqual(size.width, 160)
+            }
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        let controller = UIHostingController(rootView: VStack(alignment: .leading, spacing: 18)
+        {
+            ForEach(DayAddButtonStyle.allCases) { style in
+                VStack(alignment: .leading) {
+                    Text(style.title).font(.headline)
+                    HStack(spacing: 20) {
+                        DayAddButtonArtwork(style: style, isFloating: false)
+                        DayAddButtonArtwork(style: style, isFloating: true)
+                    }
+                }
+            }
+        }.padding().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(.systemGroupedBackground)))
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "Day Add button styles"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        try image.pngData()?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("plenact-day-add-styles.png"))
+    }
+}

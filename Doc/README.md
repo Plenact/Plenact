@@ -23,6 +23,8 @@ Product, UX, architecture, demonstrations, and engineering references. Current b
 
 ## Supporting references
 
+- [Day Add button styles](Design/Day-Add-Button.md) — six visual choices, raised teal default, and inline/floating geometry
+
 - [Structured Card capture](Design/Structured-Card-Capture.md) — first-line title, prose description, and dash-prefixed checklist creation
 
 - [Inactive Card styles](Design/Inactive-Card-Styles.md) — display defaults, compact previews, and Jmr template overrides

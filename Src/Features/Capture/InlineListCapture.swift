@@ -254,6 +254,7 @@ final class ListCreationDraftModel: ObservableObject
 ///
 struct InlineListCapture: View
 {
+    @AppStorage(DayAddButtonStyle.key) private var addButtonStyle = DayAddButtonStyle.raised.rawValue
     let list:           KanbanList                                              /* List under consideration  */
     @Binding var draft: InlineListCaptureDraft                                  /* Local editing draft       */
     var textColor:      Color = .primary                                        /* Text color                */
@@ -305,11 +306,9 @@ struct InlineListCapture: View
             }
             label:
             {
-                Image(systemName: "plus.circle.fill")
-                .foregroundStyle(textColor)
-                .font(.title2)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                DayAddButtonArtwork(style: DayAddButtonStyle.resolved(addButtonStyle),
+                    isFloating: false, itemTitle: list.newItemPresentation.title)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
@@ -552,5 +551,98 @@ struct InlineCaptureAddButtonBounds: PreferenceKey
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?)
     {
         value = nextValue() ?? value
+    }
+}
+
+
+/// Shared visual choices for inline and floating Day creation, independent of creation actions
+enum DayAddButtonStyle: String, CaseIterable, Identifiable
+{
+    case teal, frosted, capsule, outlined, raised, makeRoom
+    static let key = "Plenact.DayAddButton.style.v1"
+    var id: String { rawValue }
+    static func resolved(_ value: String) -> Self { Self(rawValue: value) ?? .raised }
+    var title: String {
+        switch self {
+        case .teal: "Soft teal circle"
+        case .frosted: "Frosted circle"
+        case .capsule: "Add Card capsule"
+        case .outlined: "Quiet outlined circle"
+        case .raised: "Raised teal button"
+        case .makeRoom: "Make room tab"
+        }
+    }
+    func width(floating: Bool) -> CGFloat {
+        switch self {
+        case .capsule: floating ? 124 : 106
+        case .makeRoom: floating ? 140 : 52
+        default: floating ? 48 : 44
+        }
+    }
+}
+
+struct DayAddButtonArtwork: View
+{
+    let style: DayAddButtonStyle
+    let isFloating: Bool
+    var itemTitle = "Card"
+    @Environment(\.colorScheme) private var scheme
+    private var diameter: CGFloat { isFloating ? 48 : 32 }
+    private let teal = Color(red: 0.28, green: 0.47, blue: 0.51)
+    private let ink = Color(red: 0.08, green: 0.25, blue: 0.28)
+    private let cream = Color(red: 1, green: 0.96, blue: 0.86)
+
+    var body: some View
+    {
+        ZStack
+        {
+            switch style
+            {
+            case .teal:
+                Circle().fill(teal).frame(width: diameter, height: diameter)
+                    .shadow(color: .black.opacity(0.15), radius: 3, y: 2)
+            case .raised:
+                ZStack {
+                    Circle().fill(Color(red: 0.19, green: 0.35, blue: 0.39)).offset(y: 2)
+                    Circle().fill(LinearGradient(colors: [Color(red: 0.47, green: 0.65, blue: 0.68), teal],
+                        startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1)
+                }
+                .frame(width: diameter, height: diameter)
+                .shadow(color: .black.opacity(0.22), radius: 3, y: 3)
+            case .frosted:
+                if isFloating {
+                    Circle().fill(.regularMaterial)
+                        .overlay(Circle().fill(cream.opacity(scheme == .dark ? 0.2 : 0.6)))
+                        .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.7))
+                        .frame(width: diameter, height: diameter)
+                        .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+                }
+            case .outlined:
+                Circle().fill(Color(.systemBackground).opacity(isFloating ? 0.95 : 0.3))
+                    .overlay(Circle().strokeBorder(teal.opacity(0.85), lineWidth: 1))
+                    .frame(width: diameter, height: diameter)
+            case .capsule:
+                Capsule().fill(.regularMaterial)
+                    .overlay(Capsule().fill(cream.opacity(scheme == .dark ? 0.2 : 0.65)))
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.7))
+                    .frame(height: 44).shadow(color: .black.opacity(0.12), radius: 3, y: 2)
+            case .makeRoom:
+                UnevenRoundedRectangle(topLeadingRadius: 24, bottomLeadingRadius: 24,
+                    bottomTrailingRadius: isFloating ? 0 : 20, topTrailingRadius: isFloating ? 0 : 20)
+                    .fill(Color(red: 0.98, green: 0.76, blue: 0.34))
+                    .frame(height: 44).shadow(color: .black.opacity(0.14), radius: 3, y: 2)
+            }
+            HStack(spacing: 7)
+            {
+                Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
+                if style == .capsule { Text("Add " + itemTitle).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7) }
+                if style == .makeRoom && isFloating { Text("Make room").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            .foregroundStyle(style == .teal || style == .raised ? Color.white :
+                (style == .makeRoom ? ink : (scheme == .dark ? Color.primary : ink)))
+        }
+        .frame(width: style.width(floating: isFloating), height: isFloating ? 48 : 44)
+        .accessibilityHidden(true)
     }
 }

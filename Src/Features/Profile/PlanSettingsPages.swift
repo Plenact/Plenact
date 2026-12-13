@@ -188,6 +188,7 @@ struct PlanSettingsModulePage: View
             Section
             {
                 NavigationLink("Inactive Card Style") { InactiveCardStyleSettings() }
+                NavigationLink("Day Add Button") { DayAddButtonSettings() }
                 Button("Default Card Layout", systemImage: "rectangle.3.group")
                 {
                     showsDefaultCardLayout = true
@@ -493,6 +494,47 @@ struct InactiveCardStyleSettings: View
             footer: { Text("Hide Day lists dated before today, regardless of their Cards’ completion status. Today and future Days stay visible; no lists or Cards are deleted") }
         }
         .navigationTitle("Inactive Card Style")
+        .navigationBarTitleDisplayMode(.inline)
+        .modifier(StudioFormWallpaper(destination: .settings))
+    }
+}
+
+
+struct DayAddButtonSettings: View
+{
+    @AppStorage(DayAddButtonStyle.key) private var selected = DayAddButtonStyle.raised.rawValue
+    var body: some View
+    {
+        Form
+        {
+            Section
+            {
+                ForEach(DayAddButtonStyle.allCases) { style in
+                    Button { selected = style.rawValue }
+                    label:
+                    {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(style.title).foregroundStyle(.primary)
+                                Spacer()
+                                if DayAddButtonStyle.resolved(selected) == style {
+                                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                                }
+                            }
+                            HStack(spacing: 20) {
+                                DayAddButtonArtwork(style: style, isFloating: false)
+                                DayAddButtonArtwork(style: style, isFloating: true)
+                            }
+                        }.padding(.vertical, 4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(DayAddButtonStyle.resolved(selected) == style ? "Selected" : "")
+                    .accessibilityHint("Use this style for the inline and floating Add button")
+                }
+            }
+            footer: { Text("Saved immediately on this device. Raised teal is the default. Each preview shows the inline and floating appearance; all styles open the same new-item editor") }
+        }
+        .navigationTitle("Day Add Button")
         .navigationBarTitleDisplayMode(.inline)
         .modifier(StudioFormWallpaper(destination: .settings))
     }

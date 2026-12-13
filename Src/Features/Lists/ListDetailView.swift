@@ -18,6 +18,7 @@ import UniformTypeIdentifiers
 ///
 struct TodayListDetailView: View
 {
+    @AppStorage(DayAddButtonStyle.key) private var addButtonStyle = DayAddButtonStyle.raised.rawValue
     @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceSummaryMotion
@@ -840,7 +841,7 @@ struct TodayListDetailView: View
             if representedDate != nil, !isDayKeyboardVisible, editMode != .active
             {
                 let rowButton = anchor.map { viewport[$0] }
-                let dockY = max(22, viewport.size.height - dayFooterHeight + 26)
+                let dockY = max(24, viewport.size.height - dayFooterHeight - 24)
                 let buttonY = min(rowButton?.midY ?? dockY, dockY)
                 let isDocked = rowButton == nil || (rowButton?.midY ?? 0) > dockY
                 Button
@@ -850,36 +851,8 @@ struct TodayListDetailView: View
                 }
                 label:
                 {
-                    ZStack
-                    {
-                        Circle()
-                            .fill(headerColor)
-                        Circle()
-                            .strokeBorder(Color(red: 0.82, green: 0.68, blue: 0.40), lineWidth: 3)
-                        Image(systemName: "plus")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color(red: 0.82, green: 0.68, blue: 0.40))
-                    }
-                        .frame(width: 22, height: 22)
-                        .frame(width: 44, height: 44)
-                        .background
-                        {
-                            if isDocked
-                            {
-                                Circle()
-                                    .fill(.regularMaterial)
-                                    .mask
-                                    {
-                                        RadialGradient(
-                                            stops: [
-                                                .init(color: .black, location: 0),
-                                                .init(color: .black.opacity(0.8), location: 0.35),
-                                                .init(color: .clear, location: 1)
-                                            ],
-                                            center: .center, startRadius: 0, endRadius: 22)
-                                    }
-                            }
-                        }
+                    DayAddButtonArtwork(style: DayAddButtonStyle.resolved(addButtonStyle),
+                        isFloating: isDocked, itemTitle: focusedList.newItemPresentation.title)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -904,10 +877,14 @@ struct TodayListDetailView: View
                         showsNewCard = true
                     }
                 }
-                .scaleEffect(isDocked ? 2 : 1, anchor: .bottomTrailing)
-                .offset(x: isDocked ? 12 : 0, y: isDocked ? 12 : 0)
                 .animation(.easeInOut(duration: reduceSummaryMotion ? 0 : 0.2), value: isDocked)
-                .position(x: rowButton?.midX ?? max(22, viewport.size.width - 42), y: buttonY)
+                .position(x: {
+                    let style = DayAddButtonStyle.resolved(addButtonStyle)
+                    let half = style.width(floating: isDocked) / 2
+                    if isDocked && style == .makeRoom { return viewport.size.width - half }
+                    return min(max(half + 12, rowButton?.midX ?? viewport.size.width - half - 12),
+                        viewport.size.width - half - 12)
+                }(), y: buttonY)
             }
         }
     }

@@ -1,0 +1,51 @@
+import importlib.util, json, tempfile, unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+spec=importlib.util.spec_from_file_location('qa_runner',Path(__file__).with_name('run_tests.py'));qa=importlib.util.module_from_spec(spec);spec.loader.exec_module(qa)
+class RunnerTests(unittest.TestCase):
+    def test_numbered_outputs_never_overwrite_and_are_race_safe(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);(p/'out_0001').mkdir();(p/'out_0001/evidence').write_text('retained')
+            with ThreadPoolExecutor(max_workers=8) as pool:paths=list(pool.map(lambda _:qa.allocate(p),range(12)))
+            self.assertEqual(len(set(paths)),12);self.assertEqual((p/'out_0001/evidence').read_text(),'retained')
+    def test_inventory_and_every_profile_have_unique_real_methods(self):
+        tests=qa.inventory();self.assertGreater(len(tests),800)
+        for profile in qa.PROFILES:
+            selected=qa.select(profile,tests);self.assertTrue(selected);self.assertTrue(set(t['id'] for t in selected)<=set(t['id'] for t in tests))
+        self.assertEqual(qa.select('production_test',tests),tests)
+    def test_zero_missing_failed_and_skipped_results_fail_closed(self):
+        for s in [{},{'result':'Passed','passedTests':0},{'result':'Passed','passedTests':1,'skippedTests':1},{'result':'Failed','passedTests':1,'failedTests':1}]:
+            with self.assertRaises(RuntimeError):qa.verify_summary(s,2)
+        self.assertEqual(qa.verify_summary({'result':'Passed','passedTests':2},2)['passed'],2)
+    def test_manual_evidence_requires_exact_commit_build_and_every_check(self):
+        evidence={'commit':'abc','build':'1.8 (10)','reviewedBy':'QA','reviewedAtUTC':'2026-01-01T00:00:00Z','artifactReference':'TestFlight build 10','deviceOSDetails':'Test phone / OS','checks':{key:{'status':'passed','evidence':'Recorded device acceptance'} for key in qa.MANUAL}}
+        self.assertEqual(qa.evidence_errors(evidence,'abc','1.8 (10)'),[])
+        self.assertTrue(qa.evidence_errors(evidence,'other','1.8 (10)'))
+        evidence['checks'][qa.MANUAL[0]]['status']='pending';self.assertTrue(qa.evidence_errors(evidence,'abc','1.8 (10)'))
+    def test_failed_commands_preserve_exit_code_and_log(self):
+        with tempfile.TemporaryDirectory() as d:
+            run=qa.Run(Path(d),10)
+            with self.assertRaises(RuntimeError):run.command('failure',[qa.sys.executable,'-c','print("diagnostic");raise SystemExit(7)'])
+            self.assertEqual(run.steps[0]['exitCode'],7);self.assertIn('diagnostic',(Path(d)/'failure.log').read_text())
+    def test_command_timeout_is_not_a_pass(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            run=qa.Run(Path(d),.05)
+            with self.assertRaises(subprocess.TimeoutExpired):run.command('timeout',[qa.sys.executable,'-c','import time;time.sleep(10)'])
+            self.assertEqual(run.steps[0]['exitCode'],124)
+    def test_reports_escape_html_and_produce_machine_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);qa.finish(p,{'profile':'defense_testing','status':'FAILED','exitCode':1,'blockers':['<private>']},[])
+            self.assertIn('&lt;private&gt;',(p/'report.html').read_text());self.assertEqual(json.loads((p/'summary.json').read_text())['exitCode'],1)
+            self.assertIn('failures="1"',(p/'gate-junit.xml').read_text())
+    def test_plan_reports_are_not_test_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);qa.finish(p,{'profile':'production_test','status':'PLAN_ONLY','exitCode':0,'blockers':[]},[])
+            self.assertIn('<skipped', (p/'gate-junit.xml').read_text())
+            self.assertIn('native-tests',json.loads((p/'summary.json').read_text())['notRun'])
+    def test_native_timeout_stops_before_xcode_restart(self):
+        with tempfile.TemporaryDirectory() as d:
+            run=qa.Run(Path(d),15)
+            with self.assertRaises(TimeoutError):run.command('native-tests',[qa.sys.executable,'-u','-c','import time; print("exceeded execution time allowance"); time.sleep(10)'])
+            self.assertEqual(run.steps[0]['exitCode'],124)
+if __name__=='__main__':unittest.main()

@@ -81,3 +81,5 @@ The `.webloc` files are local resource shortcuts, not source dependencies. This 
 - [Day sections and example routines](Design/Day-Sections.md)
 
 - [Examples and Today’s Focus](Design/Examples-Todays-Focus.md)
+
+- [Test operations and Support playbook](Testing/README.md): developer, production, defense, and edge-case runners; release evidence and triage

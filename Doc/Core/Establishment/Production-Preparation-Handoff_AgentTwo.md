@@ -439,9 +439,9 @@ Do not delete legacy sources casually. Removing them is a separate cleanup decis
 
 ### 6.3 Active tests
 
-- [ChecklistMigrationTests.swift](../../Test/ChecklistMigrationTests.swift).
-- [LocalProfileStoreTests.swift](../../Test/LocalProfileStoreTests.swift).
-- [PlenactBoardDocumentTests.swift](../../Test/BoardDocumentTests.swift).
+- [ChecklistMigrationTests.swift](../../Test/Persistence/ChecklistMigrationTests.swift).
+- [LocalProfileStoreTests.swift](../../Test/Profile/LocalProfileStoreTests.swift).
+- [PlenactBoardDocumentTests.swift](../../Test/Support/BoardDocumentTests.swift).
 
 ### 6.4 Server source
 

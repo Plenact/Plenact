@@ -264,7 +264,7 @@ See [migration identity status](Strategy/Architecture/User-Data-Model/iOS-Migrat
 ```text
 Src/Persistence/LocalBackupRestore.swift   Bounded source review and Simulator-only installation
 Src/App/WorkspaceBackupRestore.swift       Root-owned navigation teardown/recovery/reload routing
-Test/LocalBackupRestoreTests.swift         Isolated review, restore, undo and rollback regressions
+Test/Persistence/LocalBackupRestoreTests.swift         Isolated review, restore, undo and rollback regressions
 ```
 
 See [manual acceptance](Strategy/Architecture/User-Data-Model/iOS-Local-Restore-Test.md).

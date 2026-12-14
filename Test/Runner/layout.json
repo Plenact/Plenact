@@ -1,0 +1,61 @@
+{
+  "Boards": [
+    "BoardContentTests",
+    "BoardContentTests2",
+    "BoardInteractionTests",
+    "BoardInteractionTests2",
+    "BoardInteractionTests3",
+    "CardEditingTests",
+    "CardEditingTests2",
+    "ContentMovementTests",
+    "ImportanceActivityTests",
+    "SectionTests",
+    "ArchiveActionTests",
+    "AttachmentTests",
+    "AttachmentTests2"
+  ],
+  "Capture": [
+    "CaptureTests",
+    "InlineCapturePasteTests"
+  ],
+  "Planning": [
+    "CalendarTests",
+    "AppReturnTests",
+    "PlanSettingsTests",
+    "PlanReminderTests",
+    "PlanningReviewTests",
+    "PlanningReviewTests2",
+    "PlanningTemplateHistoryTests",
+    "TemplateExampleTests"
+  ],
+  "Profile": [
+    "LocalProfileStoreTests",
+    "ProfilePersonalDirectionTests",
+    "PersonalReflectionTests",
+    "SavedPlacesTests"
+  ],
+  "Library": [
+    "LibrarySavedFilterTests"
+  ],
+  "Persistence": [
+    "BoardPersistenceTests",
+    "PersistenceWriteTests",
+    "LocalBackupRestoreTests",
+    "ReviewRecoveryTests",
+    "ChecklistMigrationTests"
+  ],
+  "Migration": [
+    "MigrationAssetTests",
+    "MigrationContentTests",
+    "MigrationPlanningTests",
+    "MigrationPreviewTests",
+    "MigrationSettingsTests",
+    "MigrationStudioTests",
+    "LegacyWorkspaceExportTests",
+    "ShortcutEditedExportTests",
+    "TemplateEditedExportTests"
+  ],
+  "Support": [
+    "BoardDocumentTests"
+  ]
+}

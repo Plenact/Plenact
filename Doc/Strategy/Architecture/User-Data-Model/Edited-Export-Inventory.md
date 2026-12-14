@@ -55,9 +55,9 @@ Migration/import support does not imply support for later edits. `PortableEdited
 - `Src/Persistence/MigrationPlanningPreview.swift` and `MigrationPlanningValues.swift`: initial planning conversion, unknown-field checks, historical reference evidence and no action execution.
 - `Src/Persistence/PortableEditablePlanning.swift`: actual reconstruction of daily/weekly/periodic documents and review rhythm.
 - `Src/Persistence/MigrationCalendarTemplates.swift` and `PortableEditableCalendar.swift`: calendar/template conversion and reconstruction; these are not edited-export adapters.
-- `Test/MigrationPlanningTests.swift`: six migration/reconstruction cases, including absent/empty distinction, historical references and malformed records.
-- `Test/MigrationContentTests.swift`: calendar/template mapping and reconstruction cases.
-- `Test/MigrationStudioTests.swift`: protected synthetic activation/edit/export/recovery integration, personalization and rollover; this does not establish arbitrary planning edits.
+- `Test/Migration/MigrationPlanningTests.swift`: six migration/reconstruction cases, including absent/empty distinction, historical references and malformed records.
+- `Test/Migration/MigrationContentTests.swift`: calendar/template mapping and reconstruction cases.
+- `Test/Migration/MigrationStudioTests.swift`: protected synthetic activation/edit/export/recovery integration, personalization and rollover; this does not establish arbitrary planning edits.
 
 This review did not rerun unchanged suites or repeat owner tests. Retained automated evidence remains 52 affected native and 112 tooling tests; future planning work must include affected planning tests.
 

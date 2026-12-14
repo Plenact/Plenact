@@ -737,6 +737,7 @@
 			isa = PBXGroup;
 			children = (
 				FCFFEB3FE1A2E9DBFDDAFA87 /* PresentationFixtures.swift */,
+				47C66265179DBEF1BE231CA0 /* BoardDocumentTests.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -829,50 +830,14 @@
 		C10000000000000000000004 /* Test */ = {
 			isa = PBXGroup;
 			children = (
+				6BE0BE1F93B0F4A7843BE3DA /* Boards */,
+				7F1B5393216959183D893973 /* Capture */,
+				4AB30435CA793891445542B3 /* Planning */,
+				FD264F87BA28CD0D064EFA14 /* Profile */,
+				3C36B151559B9C353A3F2162 /* Library */,
+				4D4F9F18206FD0740AECE25D /* Persistence */,
+				B54B376CE49A825CA7178D3F /* Migration */,
 				7F8C33E4C32A1BB4B316EAE9 /* Support */,
-				76A6C9CA2917971AA35DDCE6 /* AttachmentTests.swift */,
-				1F6F20C48509A9BE96A41EA4 /* AttachmentTests2.swift */,
-				2C61BF75B89DE057F80D0198 /* BoardContentTests.swift */,
-				D344C9FD4C66626AF7F761AF /* BoardContentTests2.swift */,
-				47C66265179DBEF1BE231CA0 /* BoardDocumentTests.swift */,
-				E9122EA632CA7DB3CBAB1BEF /* BoardInteractionTests.swift */,
-				086FD4C6ED3F11DBAA364C69 /* BoardInteractionTests2.swift */,
-				76D5237B793FC4831CB778EB /* BoardInteractionTests3.swift */,
-				DD8ACFEB7B1351AC01C7DE3E /* BoardPersistenceTests.swift */,
-				9918AD77CFE8546691C4323D /* ArchiveActionTests.swift */,
-				843886790CB1F10C137B3260 /* PersistenceWriteTests.swift */,
-				D68313C3C4AFC0E13C1FFA30 /* MigrationContentTests.swift */,
-				7AAA9951AB7A48EAA1F985CC /* TemplateEditedExportTests.swift */,
-				B59690BDB8FB4DAABE617E33 /* ShortcutEditedExportTests.swift */,
-				E1105978102A4291902C8D5E /* AppReturnTests.swift */,
-				9852D271ECD94BC48EF8A10A /* PlanSettingsTests.swift */,
-				E30F7ABF014C4F3A963290C5 /* MigrationAssetTests.swift */,
-				78767D1579344F79BBDF4EF9 /* MigrationSettingsTests.swift */,
-				E0DFC305FCA14D34B435FC19 /* MigrationStudioTests.swift */,
-				16D7A39C0E1D42658BCE971B /* MigrationPlanningTests.swift */,
-				C537D83D1362B06F898401E2 /* LocalBackupRestoreTests.swift */,
-				BEB9BAC30CD82DD4441937FD /* MigrationPreviewTests.swift */,
-				0C49E448AACBB36912BE87FE /* LegacyWorkspaceExportTests.swift */,
-				C7D825FD807C94E8A06F03D6 /* CalendarTests.swift */,
-				A363E27C7935B32961CF0D28 /* CaptureTests.swift */,
-				8922EB24654FA5186ECA5523 /* InlineCapturePasteTests.swift */,
-				5885EDF66432C458873F876C /* CardEditingTests.swift */,
-				D0935C255FE6E59E7944761C /* CardEditingTests2.swift */,
-				1F6383D221FB473F157F8DF5 /* ChecklistMigrationTests.swift */,
-				1E25B49BC0B9F640F7DD11A3 /* ContentMovementTests.swift */,
-				8CFC0B7367A4A54D287BA5D3 /* ImportanceActivityTests.swift */,
-				89E7CFE127D9DD2832938798 /* SavedPlacesTests.swift */,
-				0CE526D240E5FFB230A0C89F /* LocalProfileStoreTests.swift */,
-				34FD8E64E196B4E066E837B1 /* PlanningReviewTests.swift */,
-				0CF2B4274A946D4E2EB4F58B /* PlanningReviewTests2.swift */,
-				2FC0CEA1833C602F3A433CFD /* ReviewRecoveryTests.swift */,
-				B82FFFBA17FC0A1CC5430F55 /* LibrarySavedFilterTests.swift */,
-				2D4CD314BD9209256C76D14B /* ProfilePersonalDirectionTests.swift */,
-				D17672CAD55F2CFE79A1AED6 /* PersonalReflectionTests.swift */,
-				45208F0EBE65C77753614E27 /* PlanReminderTests.swift */,
-				DCFD6A6A2C8219CD70AB3FFE /* SectionTests.swift */,
-				05B2F5A091DC55DB364D0180 /* PlanningTemplateHistoryTests.swift */,
-				C7D7519D31D4DFEF37FAA997 /* TemplateExampleTests.swift */,
 			);
 			path = Test;
 			sourceTree = "<group>";
@@ -1006,6 +971,97 @@
 				C10000000000000000000003 /* PlenactTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		6BE0BE1F93B0F4A7843BE3DA /* Boards */ = {
+			isa = PBXGroup;
+			children = (
+				2C61BF75B89DE057F80D0198 /* BoardContentTests.swift */,
+				D344C9FD4C66626AF7F761AF /* BoardContentTests2.swift */,
+				E9122EA632CA7DB3CBAB1BEF /* BoardInteractionTests.swift */,
+				086FD4C6ED3F11DBAA364C69 /* BoardInteractionTests2.swift */,
+				76D5237B793FC4831CB778EB /* BoardInteractionTests3.swift */,
+				5885EDF66432C458873F876C /* CardEditingTests.swift */,
+				D0935C255FE6E59E7944761C /* CardEditingTests2.swift */,
+				1E25B49BC0B9F640F7DD11A3 /* ContentMovementTests.swift */,
+				8CFC0B7367A4A54D287BA5D3 /* ImportanceActivityTests.swift */,
+				DCFD6A6A2C8219CD70AB3FFE /* SectionTests.swift */,
+				9918AD77CFE8546691C4323D /* ArchiveActionTests.swift */,
+				76A6C9CA2917971AA35DDCE6 /* AttachmentTests.swift */,
+				1F6F20C48509A9BE96A41EA4 /* AttachmentTests2.swift */,
+			);
+			path = Boards;
+			sourceTree = "<group>";
+		};
+		7F1B5393216959183D893973 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				A363E27C7935B32961CF0D28 /* CaptureTests.swift */,
+				8922EB24654FA5186ECA5523 /* InlineCapturePasteTests.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		4AB30435CA793891445542B3 /* Planning */ = {
+			isa = PBXGroup;
+			children = (
+				C7D825FD807C94E8A06F03D6 /* CalendarTests.swift */,
+				E1105978102A4291902C8D5E /* AppReturnTests.swift */,
+				9852D271ECD94BC48EF8A10A /* PlanSettingsTests.swift */,
+				45208F0EBE65C77753614E27 /* PlanReminderTests.swift */,
+				34FD8E64E196B4E066E837B1 /* PlanningReviewTests.swift */,
+				0CF2B4274A946D4E2EB4F58B /* PlanningReviewTests2.swift */,
+				05B2F5A091DC55DB364D0180 /* PlanningTemplateHistoryTests.swift */,
+				C7D7519D31D4DFEF37FAA997 /* TemplateExampleTests.swift */,
+			);
+			path = Planning;
+			sourceTree = "<group>";
+		};
+		FD264F87BA28CD0D064EFA14 /* Profile */ = {
+			isa = PBXGroup;
+			children = (
+				0CE526D240E5FFB230A0C89F /* LocalProfileStoreTests.swift */,
+				2D4CD314BD9209256C76D14B /* ProfilePersonalDirectionTests.swift */,
+				D17672CAD55F2CFE79A1AED6 /* PersonalReflectionTests.swift */,
+				89E7CFE127D9DD2832938798 /* SavedPlacesTests.swift */,
+			);
+			path = Profile;
+			sourceTree = "<group>";
+		};
+		3C36B151559B9C353A3F2162 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				B82FFFBA17FC0A1CC5430F55 /* LibrarySavedFilterTests.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+		4D4F9F18206FD0740AECE25D /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				DD8ACFEB7B1351AC01C7DE3E /* BoardPersistenceTests.swift */,
+				843886790CB1F10C137B3260 /* PersistenceWriteTests.swift */,
+				C537D83D1362B06F898401E2 /* LocalBackupRestoreTests.swift */,
+				2FC0CEA1833C602F3A433CFD /* ReviewRecoveryTests.swift */,
+				1F6383D221FB473F157F8DF5 /* ChecklistMigrationTests.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		B54B376CE49A825CA7178D3F /* Migration */ = {
+			isa = PBXGroup;
+			children = (
+				E30F7ABF014C4F3A963290C5 /* MigrationAssetTests.swift */,
+				D68313C3C4AFC0E13C1FFA30 /* MigrationContentTests.swift */,
+				16D7A39C0E1D42658BCE971B /* MigrationPlanningTests.swift */,
+				BEB9BAC30CD82DD4441937FD /* MigrationPreviewTests.swift */,
+				78767D1579344F79BBDF4EF9 /* MigrationSettingsTests.swift */,
+				E0DFC305FCA14D34B435FC19 /* MigrationStudioTests.swift */,
+				0C49E448AACBB36912BE87FE /* LegacyWorkspaceExportTests.swift */,
+				B59690BDB8FB4DAABE617E33 /* ShortcutEditedExportTests.swift */,
+				7AAA9951AB7A48EAA1F985CC /* TemplateEditedExportTests.swift */,
+			);
+			path = Migration;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

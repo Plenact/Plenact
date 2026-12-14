@@ -132,7 +132,7 @@ xcodebuild -project Plenact.xcodeproj -scheme Plenact \
 
 Simulator availability varies by machine. Use `xcodebuild -showdestinations -project Plenact.xcodeproj -scheme Plenact` to discover an installed destination
 
-The shared `Plenact` scheme includes an active `PlenactTests` unit-test target. Run tests with the same simulator destination by replacing `build` with `test` in the command above. Current coverage establishes checklist persistence compatibility; additional product behavior still needs focused tests as features expand
+The shared `Plenact` scheme includes an active `PlenactTests` unit-test target. Run tests with the same simulator destination by replacing `build` with `test` in the command above. Use the four documented profiles under [`Test/`](Test/README.md) for developer, production, defensive, and edge-case verification. The production gate retains coverage and requires matching release acceptance evidence
 
 ## Repository Guide
 

@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Local synthetic QA. Never deploys, uploads user data, or uses a personal simulator."""
+import argparse, datetime as dt, hashlib, html, json, os, platform, re, shutil, signal
+import subprocess, sys, time
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+TEST = ROOT / 'Test'
+PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing')
+DEFENSE = re.compile(r'reject|rollback|recover|corrupt|tamper|invalid|fail|unsafe|preserv|atomic|stale|conflict|isolation|immutable|unchanged|symlink|unauthor', re.I)
+EDGE = re.compile(r'empty|missing|nil|unknown|duplicate|ambiguous|boundary|midnight|rollover|timezone|time_zone|leap|fold|spring|precision|fraction|overflow|limit|cancel|interrupt|repeated|legacy|unicode|multiline|paste|long|accessibility|reduceMotion', re.I)
+DEVELOPER = {'Capture','Profile','Library'}
+MANUAL = ['upgrade_preserves_data','backup_restore_recovery','cold_launch_resume_offline','notifications_alarms_permissions','core_card_note_navigation','accessibility_large_text_voiceover','supported_device_os_matrix','distribution_install_symbols_support']
+def dump(path, value): path.write_text(json.dumps(value, indent=2, ensure_ascii=False)+'\n')
+def allocate(parent):
+    for n in range(1,1000000):
+        p=parent/f'out_{n:04d}'
+        try: p.mkdir(); return p
+        except FileExistsError: continue
+    raise RuntimeError('Output numbering exhausted')
+def inventory():
+    result=[]
+    for path in sorted(TEST.rglob('*.swift')):
+        owner=None
+        for line in path.read_text().splitlines():
+            m=re.match(r'^(?:final\s+)?(?:class|extension)\s+(\w+Tests)\b',line)
+            if m: owner=m[1]
+            m=re.match(r'\s+func\s+(test\w+)\s*\(',line)
+            if m:
+                if not owner: raise RuntimeError(f'Unclassified test: {path}:{m[1]}')
+                result.append({'id':f'PlenactTests/{owner}/{m[1]}','file':str(path.relative_to(ROOT)),'name':m[1]})
+    ids=[t['id'] for t in result]
+    if not result or len(ids)!=len(set(ids)): raise RuntimeError('Empty inventory or duplicate XCTest selectors')
+    return result
+
+def select(profile, tests):
+    if profile=='production_test': return tests
+    if profile=='developer_test_support':
+        return [t for t in tests if Path(t['file']).parts[1] in DEVELOPER or Path(t['file']).stem in {'PersistenceWriteTests','PlanReminderTests','PlanningTemplateHistoryTests'}]
+    pattern=DEFENSE if profile=='defense_testing' else EDGE
+    return [t for t in tests if pattern.search(t['name']) or (profile=='defense_testing' and Path(t['file']).stem in {'PersistenceWriteTests','ReviewRecoveryTests','LocalBackupRestoreTests'})]
+
+def verify_summary(summary, expected):
+    passed=int(summary.get('passedTests',0)); failed=int(summary.get('failedTests',0)); skipped=int(summary.get('skippedTests',0))
+    # expected includes explicitly selected methods; missing/unrecognized selectors must not pass silently
+    if passed+failed+skipped!=expected: raise RuntimeError(f'Expected {expected} tests, result reports {passed+failed+skipped}')
+    if int(summary.get('expectedFailures',0)): raise RuntimeError('Expected failures require review; not a release pass')
+    if failed or skipped: raise RuntimeError(f'{failed} failed and {skipped} skipped tests; no silent exclusions allowed')
+    if summary.get('result') not in ('Passed','Success'): raise RuntimeError('Result summary does not report Passed')
+    return {'passed':passed,'failed':failed,'skipped':skipped}
+
+def evidence_errors(evidence, commit, build):
+    errors=[]
+    if evidence.get('commit')!=commit: errors.append('Manual evidence commit does not match this run')
+    if evidence.get('build')!=build or not build: errors.append('Manual evidence app build/version does not match this run')
+    for key in ['reviewedBy','reviewedAtUTC','artifactReference','deviceOSDetails']:
+        if not isinstance(evidence.get(key),str) or not evidence[key].strip(): errors.append('Missing manual evidence: '+key)
+    try:
+        stamp=dt.datetime.fromisoformat(evidence.get('reviewedAtUTC','').replace('Z','+00:00'))
+        if stamp.tzinfo is None or stamp>dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5): errors.append('Invalid review time')
+    except ValueError: errors.append('Invalid review time')
+    for key in MANUAL:
+        check=evidence.get('checks',{}).get(key,{})
+        if check.get('status')!='passed' or not check.get('evidence'): errors.append('Manual check incomplete: '+key)
+    return errors
+
+class Run:
+    def __init__(self,out,timeout): self.out=out; self.timeout=timeout; self.steps=[]
+    def command(self,label,args,cwd=ROOT,timeout=None):
+        log=self.out/(label+'.log'); start=time.time(); step={'name':label,'command':list(map(str,args)),'log':log.name,'startedAtUTC':dt.datetime.now(dt.timezone.utc).isoformat()};self.steps.append(step)
+        print(label,flush=True)
+        env=os.environ.copy();env['PYTHONDONTWRITEBYTECODE']='1'
+        with log.open('w') as f:
+            p=subprocess.Popen(list(map(str,args)),cwd=cwd,stdout=f,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+            try:
+                deadline=start+(timeout or self.timeout)
+                while True:
+                    remaining=deadline-time.time()
+                    if remaining<=0:raise subprocess.TimeoutExpired(args,timeout or self.timeout)
+                    try:code=p.wait(timeout=min(2,remaining));break
+                    except subprocess.TimeoutExpired:
+                        if label=='native-tests':
+                            with log.open('rb') as check:
+                                check.seek(max(0,log.stat().st_size-65536))
+                                if b'exceeded execution time allowance' in check.read():
+                                    raise TimeoutError('Native test exceeded its execution allowance; run stopped without retry')
+            except BaseException:
+                os.killpg(p.pid,signal.SIGTERM)
+                try:p.wait(timeout=10)
+                except subprocess.TimeoutExpired:os.killpg(p.pid,signal.SIGKILL);p.wait()
+                step.update(exitCode=124,durationSeconds=round(time.time()-start,2));raise
+        step.update(exitCode=code,durationSeconds=round(time.time()-start,2))
+        if code: raise RuntimeError(f'{label} failed ({code}); see {log}')
+        return log.read_text()
+
+def finish(out,report,steps):
+    report['steps']=steps
+    expected=['environment','runner-self-tests','native-tests','native-summary','coverage']
+    if report['profile']=='production_test':expected += ['tool-dependencies','model-publication','model-tooling','release-tooling','release-build','static-analysis']
+    report['notRun']=[x for x in expected if x not in {step['name'] for step in steps}]
+    report['finishedAtUTC']=dt.datetime.now(dt.timezone.utc).isoformat();dump(out/'summary.json',report)
+    lines=['# Plenact test report','',f"Profile: **{report['profile']}**",f"Status: **{report['status']}**",f"Commit: `{report.get('commit','unknown')}`",'',f"Selected native tests: {report.get('selectedTests',0)}",'']
+    for msg in report.get('blockers',[]): lines.append('- '+msg)
+    lines += ['', 'Native results: '+str(report.get('native','Not established')), 'Application line coverage: '+(f"{report['applicationLineCoverage']:.2%}" if 'applicationLineCoverage' in report else 'Not established'), '', 'Not run: '+', '.join(report['notRun']),'','## Steps','']+[f"- {s['name']}: exit {s.get('exitCode','interrupted')}; {s['log']}" for s in steps]
+    lines += ['','Results describe automated checks only. See the release checklist for physical-device and distribution acceptance.','Logs/results may include synthetic content and local machine paths. Review before sharing.']
+    (out/'report.md').write_text('\n'.join(lines)+'\n');(out/'report.html').write_text('<!doctype html><meta charset="utf-8"><title>Plenact QA</title><pre>'+html.escape('\n'.join(lines))+'</pre>')
+    # Machine-readable failure status for CI consumers; detailed native results remain in xcresult.
+    import xml.etree.ElementTree as ET
+    root=ET.Element('testsuite',name='Plenact '+report['profile'],tests='1',failures='0' if report['exitCode']==0 else '1')
+    case=ET.SubElement(root,'testcase',name='automation_gate')
+    if report['status']=='PLAN_ONLY':
+        root.set('skipped','1');ET.SubElement(case,'skipped',message='Planning only; no tests executed')
+    if report['exitCode']:ET.SubElement(case,'failure',message=report['status']).text='\n'.join(report.get('blockers',[]))
+    ET.ElementTree(root).write(out/'gate-junit.xml',encoding='utf-8',xml_declaration=True)
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('profile',choices=PROFILES);ap.add_argument('--plan',action='store_true',help='Write selection and prerequisites only; never counts as a pass')
+    ap.add_argument('--python',default=sys.executable,help='Python with Tools/UserDataModel/requirements.txt installed')
+    ap.add_argument('--timeout',type=int,default=1800,help='Timeout per command in seconds');ap.add_argument('--runtime',help='Installed iOS Simulator runtime identifier')
+    ap.add_argument('--device-type',default='com.apple.CoreSimulator.SimDeviceType.iPhone-17');ap.add_argument('--release-evidence',type=Path);ap.add_argument('--min-line-coverage',type=float,help='Reviewed fraction 0..1; required for a production release pass')
+    args=ap.parse_args();out=allocate(TEST);print('Results:',out,flush=True);run=Run(out,args.timeout);report={'profile':args.profile,'status':'RUNNING','exitCode':1,'startedAtUTC':dt.datetime.now(dt.timezone.utc).isoformat(),'blockers':[]};device=None
+    try:
+        tests=inventory();chosen=select(args.profile,tests)
+        if not chosen:raise RuntimeError('Profile selects zero tests')
+        dump(out/'inventory.json',tests);dump(out/'selected-tests.json',chosen);report['selectedTests']=len(chosen)
+        report['commit']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+        report['workingTree']=subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True)
+        # Include exact test source hashes so dirty development runs remain traceable.
+        dump(out/'source-hashes.json',{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for base in ['Src','Test','Tools'] for p in (ROOT/base).rglob('*') if p.is_file() and p.suffix in ('.swift','.py','.json','.sh','.bat') and not any(x.startswith('out_') or x in ('__pycache__','node_modules') for x in p.relative_to(ROOT).parts)})
+        dump(out/'manual-release-template.json',{'commit':report['commit'],'build':'VERSION (BUILD)','reviewedBy':'','reviewedAtUTC':'','artifactReference':'','deviceOSDetails':'','checks':{key:{'status':'pending','evidence':''} for key in MANUAL}})
+        if args.plan:report.update(status='PLAN_ONLY',exitCode=0);return 0
+        if platform.system()!='Darwin':raise RuntimeError('iOS testing requires macOS + Xcode. Run the matching .sh on the Mac; .bat on Windows supports --plan only.')
+        if args.min_line_coverage is not None and not 0<args.min_line_coverage<=1:raise RuntimeError('Coverage floor must be a positive fraction greater than 0 and at most 1')
+        report['xcode']=run.command('environment',['xcodebuild','-version']);report['os']=platform.platform()
+        run.command('runner-self-tests',[sys.executable,'-m','unittest','discover','-s',str(TEST/'Runner'),'-p','test_runner.py'])
+        if args.profile=='production_test':
+            run.command('tool-dependencies',[args.python,'-c','import jsonschema, openapi_spec_validator, jcs'])
+            run.command('model-publication',[args.python,'Tools/UserDataModel/publication_gate.py'])
+            run.command('model-tooling',[args.python,'-m','unittest','discover','-s','Tools/UserDataModel','-p','test_*.py'])
+            run.command('release-tooling',[args.python,'-m','unittest','discover','-s','Tools','-p','test_release_notes.py'])
+        runtimes=json.loads(run.command('simulator-runtimes',['xcrun','simctl','list','runtimes','--json']))['runtimes']
+        available=[r for r in runtimes if r.get('isAvailable') and '.iOS-' in r['identifier']]
+        runtime=args.runtime or max(available,key=lambda r:tuple(int(n) for n in r['version'].split('.')))['identifier']
+        if runtime not in [r['identifier'] for r in available]:raise RuntimeError('Requested iOS runtime unavailable')
+        device=run.command('create-qa-simulator',['xcrun','simctl','create','Plenact QA '+out.name,args.device_type,runtime]).strip();report['simulator']={'id':device,'runtime':runtime,'deviceType':args.device_type}
+        run.command('boot-qa-simulator',['xcrun','simctl','boot',device]);run.command('wait-qa-simulator',['xcrun','simctl','bootstatus',device,'-b'])
+        base=['xcodebuild','-project','Plenact.xcodeproj','-scheme','Plenact','-destination','platform=iOS Simulator,id='+device,'-derivedDataPath',out/'DerivedData','CODE_SIGNING_ALLOWED=NO']
+        result=out/'native.xcresult'
+        command=base+['test','-enableCodeCoverage','YES','-parallel-testing-enabled','NO','-test-timeouts-enabled','YES','-default-test-execution-time-allowance','120','-maximum-test-execution-time-allowance','120','-resultBundlePath',result]
+        if args.profile!='production_test':command += ['-only-testing:'+t['id'] for t in chosen]
+        # No retries and no skip-testing: a failure remains a failure.
+        run.command('native-tests',command)
+        summary=json.loads(run.command('native-summary',['xcrun','xcresulttool','get','test-results','summary','--path',result,'--compact']))
+        dump(out/'native-summary.json',summary);report['native']=verify_summary(summary,len(chosen))
+        coverage=json.loads(run.command('coverage',['xcrun','xccov','view','--report','--json',result]));dump(out/'coverage.json',coverage)
+        target=next((t for t in coverage.get('targets',[]) if t.get('name')=='Plenact.app'),None)
+        if not target or target.get('executableLines',0)<=0:raise RuntimeError('Missing application coverage evidence')
+        report['applicationLineCoverage']=target['lineCoverage']
+        if args.min_line_coverage is not None and target['lineCoverage']<args.min_line_coverage:raise RuntimeError('Application line coverage is below the reviewed floor')
+        blockers=[]
+        if args.profile=='production_test':
+            run.command('release-build',base+['-configuration','Release','build'])
+            run.command('static-analysis',base+['analyze'])
+            import plistlib
+            info=plistlib.loads((out/'DerivedData/Build/Products/Release-iphonesimulator/Plenact.app/Info.plist').read_bytes());report['build']=f"{info['CFBundleShortVersionString']} ({info['CFBundleVersion']})"
+            report['endCommit']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+            report['endWorkingTree']=subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True)
+            if report['endCommit']!=report['commit']:blockers.append('Source commit changed during the release run')
+            if report['endWorkingTree']:blockers.append('Working tree changed or remains dirty at release verification')
+            if report['workingTree']:blockers.append('Production release requires a clean committed working tree')
+            if args.min_line_coverage is None:blockers.append('No reviewed application line-coverage floor supplied')
+            if args.release_evidence:
+                evidence=json.loads(args.release_evidence.read_text());dump(out/'manual-release-evidence.json',evidence);blockers+=evidence_errors(evidence,report['commit'],report['build'])
+            else:blockers.append('Physical-device/distribution release evidence has not been supplied')
+        report['blockers']=blockers;report.update(status='AUTOMATION_PASSED_RELEASE_BLOCKED' if blockers else 'PASSED',exitCode=3 if blockers else 0)
+    except KeyboardInterrupt:report.update(status='INTERRUPTED',exitCode=130);report['blockers'].append('Operator interrupted this run')
+    except Exception as exc:
+        import traceback
+        (out/'runner-error.log').write_text(traceback.format_exc())
+        report.update(status='FAILED',exitCode=1);report['blockers'].append(str(exc))
+    finally:
+        if (out/'native.xcresult').exists() and not (out/'native-summary.json').exists():
+            for label,command in [('native-summary-partial',['xcrun','xcresulttool','get','test-results','summary','--path',out/'native.xcresult','--compact']),('coverage-partial',['xcrun','xccov','view','--report','--json',out/'native.xcresult'])]:
+                try:dump(out/(label+'.json'),json.loads(run.command(label,command,timeout=60)))
+                except Exception:pass  # Preserve the primary failure and diagnostic command log
+        if device:
+            try:run.command('shutdown-qa-simulator',['xcrun','simctl','shutdown',device],timeout=60)
+            except Exception as exc:report['blockers'].append('QA simulator cleanup: '+str(exc));report.update(status='FAILED',exitCode=1)
+        finish(out,report,run.steps);print(report['status'],out/'report.html',flush=True)
+    return report['exitCode']
+if __name__=='__main__':sys.exit(main())

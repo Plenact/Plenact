@@ -141,8 +141,31 @@ struct LibrarySavedFilterEditor: View
     @State private var error: String?
     @State private var confirmsDiscard = false
     @State private var labelQuery = ""
+    @State private var newLabelName = ""
+    @State private var newLabelColor: KanbanLabelColor = .blue
+    @State private var newLabelCategoryID = ""
     init(initial: LibrarySavedFilter, onSave: @escaping (LibrarySavedFilter) -> Bool, errorMessage: @escaping () -> String? = { nil })
     { self.initial = initial; self.onSave = onSave; self.errorMessage = errorMessage; _draft = State(initialValue: initial) }
+    private func createLabel()
+    {
+        do
+        {
+            var latest = LabelLibraryStore.load()
+            let label = try LibraryFilterLabelCreation.create(name: newLabelName, color: newLabelColor,
+                categoryID: newLabelCategoryID.isEmpty ? nil : newLabelCategoryID, in: &latest)
+            LabelLibraryStore.save(latest)
+            let saved = LabelLibraryStore.load()
+            guard saved.labels.contains(label) else
+            { error = "Could not save this label. Your filter is still open"; return }
+            catalog = saved
+            if !draft.labelIDs.contains(label.id) { draft.labelIDs.append(label.id) }
+            newLabelName = ""
+            labelQuery = ""
+            error = nil
+        }
+        catch { self.error = error.localizedDescription }
+    }
+
     private var dirty: Bool { draft != initial }
     var body: some View
     {
@@ -159,7 +182,34 @@ struct LibrarySavedFilterEditor: View
                 }
                 Section
                 {
-                    if catalog.labels.isEmpty { Text("Create a label in a Card or Note, then return to choose it here") }
+                    TextField("New label name", text: $newLabelName)
+                        .textInputAutocapitalization(.words)
+                        .accessibilityIdentifier("library.filter.newLabel.name")
+                    Picker("Color", selection: $newLabelColor)
+                    {
+                        ForEach(KanbanLabelColor.allCases)
+                        { color in Label(color.title, systemImage: "tag.fill").foregroundStyle(color.color).tag(color) }
+                    }
+                    if !catalog.categories.isEmpty
+                    {
+                        Picker("Category", selection: $newLabelCategoryID)
+                        {
+                            Text("Default category").tag("")
+                            ForEach(catalog.categories) { category in Text(category.name).tag(category.id) }
+                        }
+                    }
+                    Button("Create and select label", systemImage: "plus.circle", action: createLabel)
+                        .disabled(newLabelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("library.filter.newLabel.create")
+                }
+                header: { Text("Create a label") }
+                footer:
+                {
+                    Text("Created labels are saved to your shared label library, even if you cancel this filter. An existing name selects that label instead of creating a duplicate")
+                }
+                Section
+                {
+                    if catalog.labels.isEmpty { Text("Create your first label below, then use it in this filter") }
                     TextField("Find a label", text: $labelQuery).textInputAutocapitalization(.never).autocorrectionDisabled()
                     ForEach(catalog.labels.filter { labelQuery.isEmpty || $0.name.localizedStandardContains(labelQuery) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
                     { label in
@@ -177,7 +227,7 @@ struct LibrarySavedFilterEditor: View
                 }
                 header: { Text("Choose labels") }
                 footer: { Text("Labels keep their identity when renamed. Choose one or more labels; a filter never moves or duplicates your items") }
-                if let error { Text(error) }
+                if let error { Text(error).foregroundStyle(.red) }
             }
             .navigationTitle(initial.name.isEmpty ? "New Library filter" : "Edit filter")
             .navigationBarTitleDisplayMode(.inline)

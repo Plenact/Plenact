@@ -228,3 +228,45 @@ struct LibrarySavedFilterDeletion
         return LibraryPlateItem(collection: owner, list: list, card: card, reason: "", rank: 0, date: .now)
     }
 }
+
+
+/// Create from the latest catalog without replacing concurrent edits or duplicating label identities.
+enum LibraryFilterLabelCreation
+{
+    enum Failure: LocalizedError
+    {
+        case emptyName, missingCategory
+        var errorDescription: String?
+        {
+            switch self
+            {
+            case .emptyName: "Enter a name for the label"
+            case .missingCategory: "That category is no longer available. Choose another category"
+            }
+        }
+    }
+
+    static func create(name: String, color: KanbanLabelColor, categoryID: String?,
+                       in catalog: inout LabelLibrary) throws -> KanbanLabel
+    {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw Failure.emptyName }
+        if let existing = catalog.labels.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
+        { return existing }
+        let category: String
+        if let categoryID
+        {
+            guard catalog.categories.contains(where: { $0.id == categoryID }) else { throw Failure.missingCategory }
+            category = categoryID
+        }
+        else if let first = catalog.categories.first { category = first.id }
+        else
+        {
+            category = UUID().uuidString
+            catalog.categories.append(KanbanLabelCategory(id: category, name: "Custom"))
+        }
+        let label = KanbanLabel(id: UUID().uuidString, name: name, categoryID: category, color: color)
+        catalog.labels.append(label)
+        return label
+    }
+}

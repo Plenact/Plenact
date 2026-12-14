@@ -245,6 +245,7 @@ final class LibrarySavedFilterTests: XCTestCase
     }
     func testNativeMenuManagerAndEditorRenderWithoutWrites() async throws
     {
+        let labelsBefore = LabelLibraryStore.load()
         let before = UserDefaults.standard.data(forKey: LibrarySavedFilterStore.key)
         let state = LibrarySavedFilterState(); state.document.filters = [filter()]
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -264,5 +265,57 @@ final class LibrarySavedFilterTests: XCTestCase
         }
         XCTAssertEqual(writes, 0)
         XCTAssertEqual(UserDefaults.standard.data(forKey: LibrarySavedFilterStore.key), before)
+        XCTAssertEqual(LabelLibraryStore.load(), labelsBefore, "Rendering filter creation must not save a label")
+    }
+
+}
+
+extension LibrarySavedFilterTests
+{
+    func testFilterLabelCreationKeepsExistingCatalogAndCreatesReusableIdentity() throws
+    {
+        var catalog = LabelLibrary.starter
+        let original = catalog
+        let category = try XCTUnwrap(catalog.categories.last)
+        let created = try LibraryFilterLabelCreation.create(name: "  Synthetic recipes \n", color: .blue,
+            categoryID: category.id, in: &catalog)
+        XCTAssertEqual(created.name, "Synthetic recipes")
+        XCTAssertEqual(created.categoryID, category.id)
+        XCTAssertEqual(created.color, .blue)
+        XCTAssertEqual(catalog.labels.count, original.labels.count + 1)
+        XCTAssertEqual(Array(catalog.labels.dropLast()), original.labels)
+        XCTAssertEqual(catalog.categories, original.categories)
+        var query = LibrarySavedFilter()
+        query.name = "Recipes"
+        query.labelIDs = [created.id]
+        let item = KanbanCard(id: 19, word: "A recipe", listTitle: "Ideas", labelIDs: [created.id])
+        XCTAssertTrue(query.includes(item, availableLabelIDs: Set(catalog.labels.map(\.id))))
+    }
+
+    func testFilterLabelCreationReusesCaseInsensitiveNameWithoutChangingColorOrIdentity() throws
+    {
+        var catalog = LabelLibrary.starter
+        let existing = try XCTUnwrap(catalog.labels.first)
+        let baseline = catalog
+        let selected = try LibraryFilterLabelCreation.create(name: " \(existing.name.uppercased()) ",
+            color: .blue, categoryID: nil, in: &catalog)
+        XCTAssertEqual(selected, existing)
+        XCTAssertEqual(catalog, baseline)
+    }
+
+    func testFilterLabelCreationValidatesBeforeChangingCatalogAndSupportsEmptyCatalog() throws
+    {
+        var catalog = LabelLibrary.starter
+        let baseline = catalog
+        XCTAssertThrowsError(try LibraryFilterLabelCreation.create(name: " \n ", color: .blue, categoryID: nil, in: &catalog))
+        XCTAssertEqual(catalog, baseline)
+        XCTAssertThrowsError(try LibraryFilterLabelCreation.create(name: "Synthetic", color: .blue,
+            categoryID: "missing-category", in: &catalog))
+        XCTAssertEqual(catalog, baseline)
+        var empty = LabelLibrary(categories: [], labels: [])
+        let created = try LibraryFilterLabelCreation.create(name: "First label", color: .blue, categoryID: nil, in: &empty)
+        XCTAssertEqual(empty.categories.first?.name, "Custom")
+        XCTAssertEqual(empty.categories.first?.id, created.categoryID)
+        XCTAssertEqual(empty.labels, [created])
     }
 }

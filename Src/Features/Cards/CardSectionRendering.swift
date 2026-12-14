@@ -263,47 +263,31 @@ extension CardDetailView
                 }
 
 
-                Button
+                if selectedLabels.isEmpty
                 {
-                    activeSheet = .labels
-                }
-                label:
-                {
-                    HStack(spacing: 10)
+                    Button
                     {
-                        Image(systemName: "tag")
-                        .frame(width: 22)
-                        .foregroundStyle(.secondary)
-
-                        Text("Labels")
-
-                        Spacer()
-
-                        if selectedLabels.isEmpty
-                        {
-                            Text("Add labels")
-                            .foregroundStyle(.secondary)
-                        }
-                        else
-                        {
-                            ForEach(selectedLabels)
-                            {
-                                label in
-
-                                KanbanLabelChip(label: label)
-                            }
-                        }
+                        activeSheet = .labels
                     }
-
-                    .font(.subheadline)
-                    .padding(.vertical, 5)
-                    .contentShape(Rectangle())
+                    label:
+                    {
+                        HStack(spacing: 10)
+                        {
+                            Image(systemName: "tag")
+                                .frame(width: 22)
+                                .foregroundStyle(.secondary)
+                            Text("Labels")
+                            Spacer()
+                            Text("Add labels").foregroundStyle(.secondary)
+                        }
+                        .font(.subheadline)
+                        .padding(.vertical, 5)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Edit card labels")
+                    Divider()
                 }
-
-                .buttonStyle(.plain)
-                .accessibilityLabel("Edit card labels")
-
-                Divider()
 
                 Button
                 {

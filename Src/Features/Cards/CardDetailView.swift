@@ -1719,7 +1719,9 @@ struct CardDetailView: View
                         editableCardHeading
                         if !selectedLabels.isEmpty || workingCardSnapshot.isInactive
                         {
-                            headerLabels.padding(.horizontal, 16)
+                            headerLabels
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 6)
                         }
                     }
 

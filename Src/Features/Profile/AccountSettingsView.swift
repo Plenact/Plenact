@@ -138,7 +138,6 @@ struct AccountSettingsView: View
     @State private var showsTemplates = false
     @State private var showsReviewRhythmSettings              =                 /* Reminder editor visibility                  */
         false
-    @State private var confirmsRemoval                        = false           /* Removal confirmation                        */
     @State private var isChoosingAvatarIcon                   = false           /* Whether the nested avatar picker is visible */
     @State private var profileSheetDetent: PresentationDetent =                 /* Profile sheet detent                        */
     .large                                                                      /* Current profile-sheet height                */
@@ -385,7 +384,7 @@ struct AccountSettingsView: View
                 Section
                 {
                     LabeledContent("Created", value: profile.createdAt.formatted(date: .abbreviated, time: .omitted))
-                    Button("Remove local profile", role: .destructive) { confirmsRemoval = true }
+                    LocalProfileRemovalButton(onRemove: removeLocalProfile)
                         .accessibilityIdentifier("account.removeLocalProfile")
                 }
                 header: { Text("Local Profile") }
@@ -402,28 +401,13 @@ struct AccountSettingsView: View
                 Button("Save", action: saveProfile).disabled(trimmedDisplayName.isEmpty)
             }
         }
-        .confirmationDialog(
-            "Remove local profile?",
-            isPresented: $confirmsRemoval,
-            titleVisibility: .visible
-        )
-        {
-            Button("Remove profile", role: .destructive)
-            {
-                onRemove()
-                ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
-                dismiss()
-            }
+    }
 
-
-            Button("Cancel", role: .cancel)
-            {
-            }
-        }
-        message:
-        {
-            Text("Your Board, labels, and attachments will remain on this device")
-        }
+    private func removeLocalProfile()
+    {
+        onRemove()
+        ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
+        dismiss()
     }
 
     @ViewBuilder
@@ -487,7 +471,8 @@ struct AccountSettingsView: View
                                 avatarColor: $avatarColor,
                                 foregroundColor: $avatarForegroundColor,
                                 photoData: $avatarPhotoData,
-                                displayName: trimmedDisplayName
+                                displayName: trimmedDisplayName,
+                                onRemoveProfile: profile == nil ? nil : removeLocalProfile
                             )
                             .onAppear
                             {

@@ -171,6 +171,7 @@ struct ProfileAvatarIconPicker: View
     @Binding var foregroundColor: ProfileAvatarForegroundColor          /* Parent's saved icon and initials color */
     @Binding var photoData:       Data?                                 /* Parent's saved in-memory photo bytes   */
     let displayName:              String                                /* Name used to preview initials          */
+    let onRemoveProfile: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss                                 /* Picker dismissal action                 */
     @State private var draftIcon:            ProfileAvatarIcon                  /* Unsaved icon selection                  */
@@ -205,7 +206,8 @@ struct ProfileAvatarIconPicker: View
         avatarColor:     Binding<ProfileAvatarColor>,
         foregroundColor: Binding<ProfileAvatarForegroundColor>,
         photoData:       Binding<Data?>,
-        displayName:     String
+        displayName:     String,
+        onRemoveProfile: (() -> Void)? = nil
     )
     {
         _selection = selection
@@ -213,6 +215,7 @@ struct ProfileAvatarIconPicker: View
         _foregroundColor = foregroundColor
         _photoData = photoData
         self.displayName = displayName
+        self.onRemoveProfile = onRemoveProfile
         _draftIcon = State(initialValue: selection.wrappedValue)
         _draftAvatarColor = State(initialValue: avatarColor.wrappedValue)
         _draftForegroundColor = State(initialValue: foregroundColor.wrappedValue)
@@ -482,6 +485,17 @@ struct ProfileAvatarIconPicker: View
                     else
                     {
                         colorControls
+                    }
+
+                    if let onRemoveProfile
+                    {
+                        Divider().padding(.vertical, 8)
+                        LocalProfileRemovalButton(onRemove: onRemoveProfile)
+                            .accessibilityIdentifier("profile.icon.removeLocalProfile")
+                        Text("Removing this profile keeps all Board cards, labels, and attachments")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal)
                     }
                 }
 
@@ -1760,5 +1774,28 @@ struct ProfileColorMapSurface: View
         }
 
         .frame(height: 240)
+    }
+}
+
+
+/// Shared confirmed local-profile removal entry point; the Account owner performs cleanup.
+struct LocalProfileRemovalButton: View
+{
+    let onRemove: () -> Void
+    @State private var confirmsRemoval = false
+
+    var body: some View
+    {
+        Button("Remove local profile", role: .destructive) { confirmsRemoval = true }
+            .confirmationDialog("Remove local profile?", isPresented: $confirmsRemoval,
+                titleVisibility: .visible)
+            {
+                Button("Remove profile", role: .destructive, action: onRemove)
+                Button("Cancel", role: .cancel) { }
+            }
+            message:
+            {
+                Text("Your Board, labels, and attachments will remain on this device")
+            }
     }
 }

@@ -566,7 +566,7 @@ struct ChecklistBlock: View
     {                                           /* Checklist heading, rows, and action menu */
         VStack(alignment: .leading, spacing: 0)
         {
-            HStack
+            HStack(spacing: 8)
             {
                 Button
                 {
@@ -619,7 +619,7 @@ struct ChecklistBlock: View
                     Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
 
@@ -709,6 +709,8 @@ struct ChecklistBlock: View
                 {
                     Image(systemName: "ellipsis")
                     .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                 }
 
                 .buttonStyle(.plain)

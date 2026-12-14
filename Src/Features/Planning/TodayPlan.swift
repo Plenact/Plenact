@@ -876,7 +876,7 @@ struct TodayPlanView: View
             }
             .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
             }
-        .contentMargins(.top, space == nil ? nil : 0, for: .scrollContent)
+        .contentMargins(.top, space == nil ? nil : 8, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(PlanningFormPalette.canvas(for: colorScheme))
         .tint(PlanningFormPalette.accent(for: colorScheme))

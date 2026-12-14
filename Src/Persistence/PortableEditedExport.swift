@@ -1106,7 +1106,7 @@ enum PortableEditedExport
             Set(current.keys.filter { retainedRecoveryKeys.contains($0) || $0.hasPrefix(
                 "Plenact.BoardViewport."
             ) ||
-            ["Plenact.ActivityRecents.v1", "Plenact.LibraryRecents.v1", "Plenact.RecentSearches.v1",
+            ["Plenact.ActivityRecents.v1", "Plenact.LibraryRecents.v1", "Plenact.ActivitySavedOrder.v1", "Plenact.RecentSearches.v1",
                 "Plenact.LocalReactionAuthor.v1",
                 "Plenact.LastViewedList.v1",
                 "Plenact.Welcome.lastDeparture.v1"].contains($0) })

@@ -80,6 +80,7 @@ enum PersonalCollectionStore
         // Prepare both encodings before publishing; existing owner transactions retain both keys
         defaults.set(history, forKey: DayListHistoryStore.key)
         defaults.set(data, forKey: key)
+        ActivitySavedOrderStore.record(previous: previous ?? [], current: collections, defaults: defaults)
         if defaults === UserDefaults.standard
         { NotificationCenter.default.post(name: .planReminderContentChanged, object: nil) }
     }

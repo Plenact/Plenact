@@ -898,7 +898,9 @@ struct AppRootView: View
         }
         .onChange(of: savedCardIDs)
         {
-            _, updatedIDs in
+            previousIDs, updatedIDs in
+            if calendarDocument == nil
+            { ActivitySavedOrderStore.recordLegacyBookmarks(previous: previousIDs, current: updatedIDs) }
             SavedCardPersistence.save(updatedIDs)
             persistCurrentPlanningWeek()
         }

@@ -33,6 +33,15 @@ struct PersonalSavedCardTarget: Equatable
 ///     Retains the containing list ID and title so selecting a Saved row can resolve its original
 ///     content
 ///
+enum SavedActivityResult: Identifiable
+{
+    case week(SavedCardResult)
+    case personal(PersonalCollectionBookmarkedCard)
+    var card: KanbanCard { switch self { case .week(let value): value.card; case .personal(let value): value.card } }
+    var ownerID: UUID? { if case .personal(let value) = self { return value.collectionID }; return nil }
+    var id: String { switch self { case .week(let value): "week/\(value.listID)/\(value.card.id)"; case .personal(let value): "personal/" + value.id } }
+}
+
 struct SavedCardResult: Identifiable
 {
     let card:      KanbanCard           /* Saved card data           */
@@ -304,6 +313,15 @@ struct SavedCardsView: View
     private var revisit:    ToolbarRevisitDestination?          /* Requested Activity destination */
     {
         revisitDestination.wrappedValue
+    }
+
+    @AppStorage(ActivitySavedOrderStore.key) private var savedOrderData = Data()
+    private var orderedSavedItems: [SavedActivityResult]
+    {
+        let weekID = planningDocument?.weeks.first { $0.startKey == planningDocument?.currentWeekKey }?.id
+        return ActivitySavedOrderStore.newestFirst(savedCards.map(SavedActivityResult.week)
+            + personalSavedCards.map(SavedActivityResult.personal), card: { $0.card },
+            ownerID: { $0.ownerID ?? weekID }, hints: ActivitySavedOrderStore.decode(savedOrderData))
     }
 
     @AppStorage(ActivityRecentStore.key) private var recentData                        =        /* Recent data              */
@@ -1236,14 +1254,11 @@ struct SavedCardsView: View
                     }
                     else
                     {
-                        if !savedCards.isEmpty
-                        {
-                            Text("Week")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            ForEach(savedCards)
+                        ForEach(orderedSavedItems)
+                        { item in
+                            switch item
                             {
-                                result in
+                            case .week(let result):
                                 Button
                                 {
                                     if let item = availableFocusItems.first(where:
@@ -1296,18 +1311,7 @@ struct SavedCardsView: View
                                         deletingCard = result.card
                                     }
                                 }
-                            }
-                        }
-
-
-                        if !personalSavedCards.isEmpty
-                        {
-                            Text("Plans")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            ForEach(personalSavedCards)
-                            {
-                                result in
+                            case .personal(let result):
                                 Button
                                 {
                                     if let item = availableFocusItems.first(where:

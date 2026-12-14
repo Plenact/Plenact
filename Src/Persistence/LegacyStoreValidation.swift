@@ -21,7 +21,7 @@ enum LegacyStoreValidation
         "Plenact.PeriodicReviews.v1", "Plenact.PersonalReflections.v1", "Plenact.ReviewRhythm.v1", "Plenact.PlanReminders.v1", "Plenact.Studio.Settings.v1",
         "Plenact.Studio.Artwork.v1", "Plenact.LibraryImportant.v1", "Plenact.WeekAppearance.v1",
         "Plenact.TodayListShortcuts.v1", "Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1",
-        "Plenact.DayListHistory.v1", "Plenact.NewCardLayout.v1", "Plenact.FirstRun.v1"
+        "Plenact.ActivitySavedOrder.v1", "Plenact.DayListHistory.v1", "Plenact.NewCardLayout.v1", "Plenact.FirstRun.v1"
     ]                                                                                                   /* Reviewed JSON-encoded source stores */
 
     static let nativeKeys: Set<String> = [                                                              /* Native keys */
@@ -203,6 +203,7 @@ enum LegacyStoreValidation
             case "Plenact.LibraryImportant.v1": try decode([LibraryImportanceItem].self, data)
             case "Plenact.WeekAppearance.v1": try decode(BoardAppearance.self, data)
             case "Plenact.TodayListShortcuts.v1": try decode([WorkspaceListReference].self, data)
+            case "Plenact.ActivitySavedOrder.v1": try decode([String: Date].self, data)
             case "Plenact.LibraryRecents.v1", "Plenact.ActivityRecents.v1":
                 try decode([LibraryRecentItem].self, data)
             default: return "unclassified_store"

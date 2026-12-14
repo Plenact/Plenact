@@ -1981,3 +1981,78 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testSavedActivitySortCombinesCreationEditsAndBookmarkTimeWithStableUnknowns()
+    {
+        let owner = UUID()
+        var older = KanbanCard(id: 1, word: "Edited", listTitle: "Ideas", createdAt: Date(timeIntervalSince1970: 10))
+        older.editHistory = [CardEditRecord(id: UUID(), timestamp: Date(timeIntervalSince1970: 50), changes: [])]
+        let newer = KanbanCard(id: 2, word: "Created", listTitle: "Ideas", createdAt: Date(timeIntervalSince1970: 30))
+        let bookmarked = KanbanCard(id: 3, word: "Saved", listTitle: "Ideas", createdAt: Date(timeIntervalSince1970: 5))
+        let unknown = KanbanCard(id: 4, word: "Legacy", listTitle: "Ideas", createdAt: nil)
+        let unknown2 = KanbanCard(id: 5, word: "Legacy two", listTitle: "Ideas", createdAt: nil)
+        let hints = [ActivitySavedOrderStore.identity(ownerID: owner, cardID: 3): Date(timeIntervalSince1970: 40)]
+        let result = ActivitySavedOrderStore.newestFirst([unknown, newer, bookmarked, older, unknown2],
+            card: { $0 }, ownerID: { _ in owner }, hints: hints)
+        XCTAssertEqual(result.map(\.id), [1, 3, 2, 4, 5])
+        XCTAssertEqual(older.editHistory?.count, 1, "Sorting must not mutate records")
+    }
+
+    @MainActor
+    func testSavedActivityReceiptsTrackBookmarkAndEditButNotUnchangedSaves() throws
+    {
+        let suite = "SavedActivity." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let card = KanbanCard(id: 1, word: "Synthetic", listTitle: "Ideas")
+        var owner = PersonalCollection(title: "Synthetic", kind: .board)
+        owner.lists = [KanbanList(id: 1, title: "Ideas", cards: [card])]
+        let unsaved = owner
+        owner.savedCardIDs = [1]
+        ActivitySavedOrderStore.record(previous: [unsaved], current: [owner], at: Date(timeIntervalSince1970: 10), defaults: defaults)
+        let key = ActivitySavedOrderStore.identity(ownerID: owner.id, cardID: 1)
+        XCTAssertEqual(ActivitySavedOrderStore.decode(defaults.data(forKey: ActivitySavedOrderStore.key))[key], Date(timeIntervalSince1970: 10))
+        ActivitySavedOrderStore.record(previous: [owner], current: [owner], at: Date(timeIntervalSince1970: 20), defaults: defaults)
+        XCTAssertEqual(ActivitySavedOrderStore.decode(defaults.data(forKey: ActivitySavedOrderStore.key))[key], Date(timeIntervalSince1970: 10))
+        let original = owner
+        owner.lists[0].cards[0].word = "Latest writing"
+        ActivitySavedOrderStore.record(previous: [original], current: [owner], at: Date(timeIntervalSince1970: 30), defaults: defaults)
+        XCTAssertEqual(ActivitySavedOrderStore.decode(defaults.data(forKey: ActivitySavedOrderStore.key))[key], Date(timeIntervalSince1970: 30))
+        var other = PersonalCollection(title: "Other", kind: .board)
+        other.lists = owner.lists
+        other.savedCardIDs = owner.savedCardIDs
+        ActivitySavedOrderStore.record(previous: [], current: [other], at: Date(timeIntervalSince1970: 40), defaults: defaults)
+        XCTAssertEqual(ActivitySavedOrderStore.decode(defaults.data(forKey: ActivitySavedOrderStore.key)).count, 2)
+        let saved = owner; owner.savedCardIDs = []
+        ActivitySavedOrderStore.record(previous: [saved], current: [owner], defaults: defaults)
+        XCTAssertNil(ActivitySavedOrderStore.decode(defaults.data(forKey: ActivitySavedOrderStore.key))[key])
+    }
+
+    @MainActor
+    func testSavedActivityHintsRollbackAndOlderRecoveryJournalsRemainReadable() throws
+    {
+        let suite = "SavedActivityRollback." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let data = try JSONEncoder().encode(["owner.1": Date(timeIntervalSince1970: 10)])
+        defaults.set(data, forKey: ActivitySavedOrderStore.key)
+        XCTAssertThrowsError(try DailyReviewTransaction.perform(in: defaults)
+        {
+            defaults.set(try JSONEncoder().encode(["owner.1": Date(timeIntervalSince1970: 20)]), forKey: ActivitySavedOrderStore.key)
+            throw CocoaError(.fileWriteUnknown)
+        })
+        XCTAssertEqual(defaults.data(forKey: ActivitySavedOrderStore.key), data)
+        let journalData = try DailyReviewTransaction.begin(in: defaults)
+        var journal = try XCTUnwrap(PropertyListSerialization.propertyList(from: journalData, format: nil) as? [String: Any])
+        journal["keys"] = DailyReviewTransaction.keys.filter { $0 != ActivitySavedOrderStore.key && $0 != DayListHistoryStore.key }
+        var previous = try XCTUnwrap(journal["previous"] as? [String: Any])
+        previous.removeValue(forKey: ActivitySavedOrderStore.key)
+        previous.removeValue(forKey: DayListHistoryStore.key)
+        journal["previous"] = previous
+        defaults.set(try PropertyListSerialization.data(fromPropertyList: journal, format: .binary, options: 0), forKey: DailyReviewTransaction.key)
+        XCTAssertNoThrow(try DailyReviewTransaction.recover(in: defaults))
+        XCTAssertNil(LegacyStoreValidation.check(key: ActivitySavedOrderStore.key, value: data))
+    }
+}

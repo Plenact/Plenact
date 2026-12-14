@@ -80,6 +80,8 @@ enum PlanningCalendarStore
         let history = try DayListHistoryStore.recording(from: previous, to: document, defaults: defaults)
         defaults.set(history, forKey: DayListHistoryStore.key)
         defaults.set(data, forKey: key)
+        ActivitySavedOrderStore.record(previous: previous?.weeks.map(\.collection) ?? [],
+            current: document.weeks.map(\.collection), defaults: defaults)
         if defaults === UserDefaults.standard
         { NotificationCenter.default.post(name: .planReminderContentChanged, object: nil) }
     }

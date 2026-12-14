@@ -103,6 +103,7 @@ struct TodayListDetailView: View
     }
 
     @State private var showsDaySearch                 = false                           /* Day Search visibility    */
+    @State private var guidanceInteractionRequest = 0
     @State private var guidanceToggleRequest          = 0                               /* Guidance toggle request  */
     @State private var showsDaySelector               = false                           /* Day Selector visibility  */
     @State private var showsWeekSelector = false
@@ -532,7 +533,7 @@ struct TodayListDetailView: View
             onVisibilityChange:
             {
                 isGuidanceVisible = $0
-            }
+            }, interactionRequest: guidanceInteractionRequest
         )
     }
 
@@ -1154,6 +1155,7 @@ struct TodayListDetailView: View
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                         }
+                        .simultaneousGesture(TapGesture().onEnded { guidanceInteractionRequest += 1 })
                         .listStyle(.plain)
                         .environment(\.defaultMinListRowHeight, 0)
                         .environment(\.editMode, $editMode)
@@ -1179,7 +1181,8 @@ struct TodayListDetailView: View
                                 onReturnToTop: representedDate != nil ?
                                 {
                                     isDaySummaryDismissalPending = $0
-                                } : nil
+                                } : nil,
+                                onScrollMotion: { moving in if moving { guidanceInteractionRequest += 1 } }
                             )
                         )
                         .modifier(RevealCreatedContent(lists: [focusedList], existingProxy: scrollProxy))

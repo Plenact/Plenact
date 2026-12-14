@@ -34,6 +34,12 @@ struct SessionListGuidance: View
 
     var onVisibilityChange: (Bool) -> Void = { _ in }     /* Actual guide visibility, including retraction */
 
+    let interactionRequest: Int
+    let idleRetreatDelay: Duration
+    @State private var idleRetreatAllowed = false
+    @State private var hasInteracted = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var reportedInitialPresentation = false                      /* Reported initial presentation */
     @State private var automaticRevealAttempted    = false                      /* Automatic reveal attempted    */
     @State private var handledToggleRequest        = 0                          /* Handled toggle request        */
@@ -70,9 +76,13 @@ struct SessionListGuidance: View
         {
             _ in
         },
-        onVisibilityChange: @escaping (Bool) -> Void = { _ in }
+        onVisibilityChange: @escaping (Bool) -> Void = { _ in },
+        interactionRequest: Int = 0,
+        idleRetreatDelay: Duration = .seconds(8)
     )
     {
+        self.interactionRequest = interactionRequest
+        self.idleRetreatDelay = idleRetreatDelay
         self.list = list
         self.labels = labels
         self.onReveal = onReveal
@@ -82,6 +92,12 @@ struct SessionListGuidance: View
         _entryWasEmpty = State(initialValue: list.cards.isEmpty && DefaultListTutorial.guidance(for: list.title) != nil)
     }
 
+
+    private func cancelIdleRetreat()
+    {
+        hasInteracted = true
+        idleRetreatAllowed = false
+    }
 
     /// Retract the guide and its reserved space together while keeping capture available
     private func dismissGuidance()
@@ -103,6 +119,7 @@ struct SessionListGuidance: View
             {
                 Button
                 {
+                    cancelIdleRetreat()
                     showsReadingView = true
                 }
                 label:
@@ -123,6 +140,7 @@ struct SessionListGuidance: View
                 .buttonStyle(.plain)
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 16)
+                        .onChanged { _ in cancelIdleRetreat() }
                         .onEnded { value in
                             guard value.translation.height < -40,
                                   abs(value.translation.height) > abs(value.translation.width) * 1.25
@@ -219,12 +237,29 @@ struct SessionListGuidance: View
             // transaction, so the list/capture below follows the same entrance curve
             withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 1.9))
             {
+                idleRetreatAllowed = toggleRequest == 0 && !hasInteracted
                 hasPreparedLayout = true
                 isVisible = true
                 onVisibilityChange(true)
                 onReveal()
                 onPresentationChange(true)
             }
+        }
+        .onChange(of: interactionRequest) { _, _ in cancelIdleRetreat() }
+        .onChange(of: list.cards.count) { _, _ in cancelIdleRetreat() }
+        .task(id: isVisible && idleRetreatAllowed && !showsReadingView && !voiceOverEnabled && scenePhase == .active)
+        {
+            guard isVisible, idleRetreatAllowed, !showsReadingView, !voiceOverEnabled, scenePhase == .active else { return }
+            do
+            {
+                // Start the reading pause only after the entrance has finished.
+                try await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 1.9))
+                try await Task.sleep(for: idleRetreatDelay)
+                try Task.checkCancellation()
+            }
+            catch { return }
+            guard isVisible, idleRetreatAllowed, !showsReadingView, !voiceOverEnabled, scenePhase == .active else { return }
+            dismissGuidance()
         }
         .sheet(isPresented: $showsReadingView)
         {

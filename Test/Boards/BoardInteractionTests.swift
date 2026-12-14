@@ -2954,3 +2954,85 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(boundary.superlayer, "Zoomed/disabled layouts must remove the native cue")
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testBuiltInGuidanceRetreatsAfterIdleWithoutRemovingCapture() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        for (id, title) in ["On the Table", "In the Queue", "Scheduled"].enumerated()
+        {
+            var visibility: [Bool] = []
+            var capture: [Bool] = []
+            let host = UIHostingController(rootView:
+                SessionListGuidance(list: KanbanList(id: id, title: title, cards: []), labels: .starter,
+                    onPresentationChange: { capture.append($0) }, onVisibilityChange: { visibility.append($0) },
+                    idleRetreatDelay: .milliseconds(500))
+                    .environment(\.scenePhase, .active))
+            window.rootViewController = host
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(650))
+            XCTAssertEqual(visibility.last, true, "\(title) should first rise normally")
+            try await Task.sleep(for: .milliseconds(2600))
+            XCTAssertEqual(visibility.last, false, "\(title) should retreat after its idle pause")
+            XCTAssertEqual(capture, [false, true], "Retreat must leave capture available")
+            window.rootViewController = nil
+        }
+    }
+
+    @MainActor
+    func testGuidanceInteractionBeforeRevealPreventsIdleRetreat() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        let list = KanbanList(id: 12, title: "On the Table", cards: [])
+        var visibility: [Bool] = []
+        func content(_ interaction: Int) -> some View
+        {
+            SessionListGuidance(list: list, labels: .starter, onVisibilityChange: { visibility.append($0) },
+                interactionRequest: interaction, idleRetreatDelay: .milliseconds(100))
+                .environment(\.scenePhase, .active)
+        }
+        let host = UIHostingController(rootView: content(0))
+        window.rootViewController = host
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(100))
+        host.rootView = content(1)
+        try await Task.sleep(for: .milliseconds(2700))
+        XCTAssertEqual(visibility.last, true, "Early interaction must also cancel the future idle timer")
+    }
+
+    @MainActor
+    func testManuallyOpenedGuidanceDoesNotAutomaticallyRetreat() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var visibility: [Bool] = []
+        let list = KanbanList(id: 13, title: "In the Queue", cards:
+            [KanbanCard(id: 1, word: "Synthetic", listTitle: "In the Queue")])
+        func content(_ toggle: Int) -> some View
+        {
+            SessionListGuidance(list: list, labels: .starter, toggleRequest: toggle,
+                onVisibilityChange: { visibility.append($0) }, idleRetreatDelay: .milliseconds(100))
+                .environment(\.scenePhase, .active)
+        }
+        let host = UIHostingController(rootView: content(0))
+        window.rootViewController = host
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(100))
+        host.rootView = content(1)
+        try await Task.sleep(for: .milliseconds(2400))
+        XCTAssertEqual(visibility.last, true)
+    }
+}

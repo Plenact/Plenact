@@ -127,6 +127,7 @@ struct KanbanListView: View
     }           /* Moves a selected card to the requested list identity         */
 
     @State private var inlineCaptureDraft = InlineListCaptureDraft()                                    /* Inline capture draft    */
+    @State private var guidanceInteractionRequest = 0
     @State private var guidanceVisible    = false                                                       /* Guidance visible        */
     @State private var guidanceFooterVisible: Bool?                                                     /* Guidance footer visible */
     var onEditList:                           ((String, String, ItemPresentation) -> Bool)? =           /* Edit list callback      */
@@ -613,7 +614,7 @@ struct KanbanListView: View
                 onPresentationChange:
                 {
                     guidanceFooterVisible = $0
-                }
+                }, onVisibilityChange: { guidanceVisible = $0 }, interactionRequest: guidanceInteractionRequest
             )
             .environment(\.defaultMinListRowHeight, 0)
             .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
@@ -904,6 +905,7 @@ struct KanbanListView: View
             .listRowBackground(Color.clear)
         }
 
+        .simultaneousGesture(TapGesture().onEnded { guidanceInteractionRequest += 1 })
         .listStyle(.plain)
         // List sizes its rows from this environment; hidden guidance must occupy zero height
         .environment(\.defaultMinListRowHeight, 0)
@@ -914,7 +916,8 @@ struct KanbanListView: View
         .background(.clear)
         .frame(height: cardCollectionHeight)
         .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)",
-            showsBottomBoundary: presentation == .standard && allowsBottomBoundary))
+            showsBottomBoundary: presentation == .standard && allowsBottomBoundary,
+            onScrollMotion: { moving in if moving { guidanceInteractionRequest += 1 } }))
         // Native swipe presentation survives isEditing = false. Only departed Lists receive
         // a reset after Board scrolling settles; the incoming List keeps its native identity
         .id(swipeDismissalGeneration)

@@ -2895,3 +2895,62 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(cleanup.generation(for: 3), 0)
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testListBottomBoundaryOnlyRevealsAfterEndOfOverflowingContent()
+    {
+        func cue(_ offset: CGFloat) -> (bottom: CGFloat, opacity: CGFloat)
+        {
+            ListBottomBoundaryGeometry.resolve(contentHeight: 1000, viewportHeight: 400,
+                offset: offset, topInset: 24, bottomInset: 80)
+        }
+        XCTAssertEqual(cue(-40).opacity, 0)
+        XCTAssertEqual(cue(400).opacity, 0)
+        XCTAssertEqual(cue(680).opacity, 0)
+        XCTAssertEqual(cue(692).opacity, 0)
+        XCTAssertGreaterThan(cue(708).opacity, 0)
+        XCTAssertEqual(cue(720).opacity, 1)
+        XCTAssertEqual(cue(720).bottom, 1080)
+        XCTAssertEqual(cue(680).opacity, 0, "Returning to the natural bottom removes the pull cue")
+        XCTAssertEqual(ListBottomBoundaryGeometry.resolve(contentHeight: 100, viewportHeight: 400,
+            offset: 80, topInset: 0, bottomInset: 0).opacity, 0)
+    }
+
+    @MainActor
+    func testListBottomBoundaryUsesNativeObservationAndDisablesCleanly() async throws
+    {
+        final class PullingScroll: UIScrollView
+        {
+            override var isDragging: Bool { true }
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let controller = UIViewController()
+        let scroll = PullingScroll(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        scroll.alwaysBounceVertical = true
+        scroll.contentSize = CGSize(width: 390, height: 1400)
+        controller.view = scroll
+        window.rootViewController = controller
+        window.frame = scroll.frame
+        window.makeKeyAndVisible()
+        let marker = BoardViewportScrollProbe.Marker(frame: .zero)
+        scroll.addSubview(marker)
+        let coordinator = BoardViewportScrollProbe.Coordinator()
+        defer { coordinator.finish(); window.isHidden = true; previous?.makeKeyAndVisible() }
+        coordinator.configure(memory: nil, key: "boundary", horizontal: false, showsBottomBoundary: true)
+        coordinator.findScroll(from: marker)
+        try await Task.sleep(for: .milliseconds(100))
+        let end = max(-scroll.adjustedContentInset.top,
+            scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
+        scroll.contentOffset.y = end + 48
+        let boundary = try XCTUnwrap(scroll.layer.sublayers?.first { $0.name == "plenact.listBottomBoundary" })
+        XCTAssertEqual(boundary.opacity, 1)
+        XCTAssertEqual(scroll.contentOffset.y, end + 48, "The cue must not adjust native scrolling")
+        scroll.contentOffset.y = end
+        XCTAssertEqual(boundary.opacity, 0)
+        coordinator.configure(memory: nil, key: "boundary", horizontal: false, showsBottomBoundary: false)
+        XCTAssertNil(boundary.superlayer, "Zoomed/disabled layouts must remove the native cue")
+    }
+}

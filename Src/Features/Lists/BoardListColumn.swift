@@ -146,6 +146,7 @@ struct KanbanListView: View
     var isCurrentDay                                  = false                   /* Current Day state             */
     var assignedDate: Date?                           = nil                     /* Assigned date                 */
     var datedTitle:   String?                         = nil                     /* Dated title                   */
+    var allowsBottomBoundary = true
     var hidesPanelHeader                              = false                   /* Hides panel header            */
     var listActionsRequest                            = 0                       /* List actions request          */
     var onConsumeListActions: () -> Void              =                         /* Consume list actions callback */
@@ -912,7 +913,8 @@ struct KanbanListView: View
         .contentMargins(.bottom, cardCollectionContentHeight > cardCollectionHeight ? 80 : 0, for: .scrollContent)
         .background(.clear)
         .frame(height: cardCollectionHeight)
-        .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)"))
+        .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)",
+            showsBottomBoundary: presentation == .standard && allowsBottomBoundary))
         // Native swipe presentation survives isEditing = false. Only departed Lists receive
         // a reset after Board scrolling settles; the incoming List keeps its native identity
         .id(swipeDismissalGeneration)

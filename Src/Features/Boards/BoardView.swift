@@ -996,6 +996,7 @@ struct ContentView: View
                                                         {
                                                             PlanningDate.listTitle(list.title, on: $0)
                                                         },
+                                                        allowsBottomBoundary: !usesFreeBoardScrolling,
                                                         hidesPanelHeader: isStandaloneListView,
                                                         listActionsRequest: standaloneListActionsRequest,
                                                         onConsumeListActions:

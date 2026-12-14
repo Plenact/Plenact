@@ -316,6 +316,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
 {
     let memory: BoardViewportMemory?                                    /* Owner-scoped viewport state */
     let key:    String                                                  /* Lookup or persistence key   */
+    var showsBottomBoundary = false
     var horizontal = false                                              /* Horizontal scrolling axis   */
     var initialScroll: InitialScroll? = nil
     var returnToTopDistance: CGFloat = 0
@@ -397,7 +398,8 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         view.isUserInteractionEnabled = false
 
         context.coordinator.configure(memory: memory, key: key, horizontal: horizontal, resetRequest: resetRequest, initialScroll: initialScroll, returnToTopDistance: returnToTopDistance,
-                                      onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion)
+                                      onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion,
+                                      showsBottomBoundary: showsBottomBoundary)
 
         view.attached =
         {
@@ -426,7 +428,8 @@ struct BoardViewportScrollProbe: UIViewRepresentable
     func updateUIView(_ view: Marker, context: Context)
     {
         context.coordinator.configure(memory: memory, key: key, horizontal: horizontal, resetRequest: resetRequest, initialScroll: initialScroll, returnToTopDistance: returnToTopDistance,
-                                      onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion)
+                                      onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion,
+                                      showsBottomBoundary: showsBottomBoundary)
         if view.window != nil
         {
             context.coordinator.findScroll(from: view)
@@ -464,6 +467,8 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         private var key        = ""             /* Lookup or persistence key */
         private var horizontal = false          /* Horizontal scrolling axis */
 
+        private var showsBottomBoundary = false
+        private let bottomBoundary = CAShapeLayer()
         private var memory: BoardViewportMemory?        /* Owner-scoped viewport state  */
         private weak var scroll: UIScrollView?          /* Native scroll view           */
         private var restored     = false                /* Recovered state under review */
@@ -499,8 +504,11 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         ///
         func configure(memory: BoardViewportMemory?, key: String, horizontal: Bool, resetRequest: Int = 0,
                        initialScroll: InitialScroll? = nil, returnToTopDistance: CGFloat = 0,
-                       onReturnToTop: ((Bool) -> Void)? = nil, onScrollMotion: ((Bool) -> Void)? = nil)
+                       onReturnToTop: ((Bool) -> Void)? = nil, onScrollMotion: ((Bool) -> Void)? = nil,
+                       showsBottomBoundary: Bool = false)
         {
+            self.showsBottomBoundary = showsBottomBoundary
+            if !showsBottomBoundary { bottomBoundary.removeFromSuperlayer() }
             self.onScrollMotion = onScrollMotion
             self.initialScroll = initialScroll
             self.onReturnToTop = onReturnToTop
@@ -610,7 +618,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
                 return
             }
 
-            guard memory != nil || initialScroll != nil || onReturnToTop != nil, !finding, attempts < 16 else
+            guard memory != nil || initialScroll != nil || onReturnToTop != nil || showsBottomBoundary, !finding, attempts < 16 else
             {
                 return
             }
@@ -696,6 +704,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
                     self?.capture()
                     self?.observeReturnToTop()
                     self?.observeScrollMotion()
+                    self?.updateBottomBoundary()
                 }
             }
 
@@ -707,6 +716,35 @@ struct BoardViewportScrollProbe: UIViewRepresentable
             }
         }
 
+
+        /// Draw only within UIKit's existing offset observation; no SwiftUI scroll-state feedback.
+        private func updateBottomBoundary()
+        {
+            guard showsBottomBoundary, !horizontal, let scroll else { return }
+            let cue = ListBottomBoundaryGeometry.resolve(contentHeight: scroll.contentSize.height,
+                viewportHeight: scroll.bounds.height, offset: scroll.contentOffset.y,
+                topInset: scroll.adjustedContentInset.top, bottomInset: scroll.adjustedContentInset.bottom)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            bottomBoundary.name = "plenact.listBottomBoundary"
+            bottomBoundary.opacity = scroll.isDragging || scroll.isDecelerating ? Float(cue.opacity) : 0
+            if bottomBoundary.superlayer == nil { scroll.layer.addSublayer(bottomBoundary) }
+            bottomBoundary.frame = CGRect(x: scroll.contentOffset.x + 8, y: cue.bottom - 18,
+                width: max(0, scroll.bounds.width - 16), height: 18)
+            let width = bottomBoundary.bounds.width
+            let radius = min(14, width / 2)
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: 0, y: 0))
+            path.addQuadCurve(to: CGPoint(x: radius, y: 16), controlPoint: CGPoint(x: 0, y: 16))
+            path.addLine(to: CGPoint(x: width - radius, y: 16))
+            path.addQuadCurve(to: CGPoint(x: width, y: 0), controlPoint: CGPoint(x: width, y: 16))
+            bottomBoundary.path = path.cgPath
+            bottomBoundary.fillColor = UIColor.clear.cgColor
+            bottomBoundary.strokeColor = UIColor.secondaryLabel.resolvedColor(with: scroll.traitCollection)
+                .withAlphaComponent(0.55).cgColor
+            bottomBoundary.lineWidth = 1.5
+            CATransaction.commit()
+        }
 
         /// @fcn        BoardViewportScrollProbe.Coordinator.observeScrollMotion
         /// @brief      Observe one dragging or deceleration session and report its settled end
@@ -932,6 +970,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
             returnToTopTask?.cancel()
             returnToTopTask = nil
             capture();
+            bottomBoundary.removeFromSuperlayer()
             observation?.invalidate();
 
             observation = nil;
@@ -1040,5 +1079,20 @@ struct BoardZoomScrollBehavior: ScrollTargetBehavior
         {
             ViewAlignedScrollTargetBehavior().updateTarget(&target, context: context)
         }
+    }
+}
+
+
+/// Native end-of-list cue geometry, including safe-area/content margins and short-list exclusion.
+enum ListBottomBoundaryGeometry
+{
+    static func resolve(contentHeight: CGFloat, viewportHeight: CGFloat, offset: CGFloat,
+                        topInset: CGFloat, bottomInset: CGFloat) -> (bottom: CGFloat, opacity: CGFloat)
+    {
+        let minimum = -topInset
+        let maximum = max(minimum, contentHeight - viewportHeight + bottomInset)
+        let overflows = contentHeight + topInset + bottomInset > viewportHeight + 1
+        let pull = max(0, offset - maximum)
+        return (maximum + viewportHeight, overflows ? min(1, max(0, (pull - 12) / 28)) : 0)
     }
 }

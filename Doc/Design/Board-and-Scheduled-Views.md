@@ -59,3 +59,13 @@ Support explicit controls alongside drag/swipe gestures, Dynamic Type, VoiceOver
 ## Legacy Sunday date repair — October 17, 2026
 
 A legacy Monday-through-Sunday List order could be initialized using the device's Sunday-start calendar, placing the preceding Sunday's date at the end of the displayed Week. Startup detects that exact dated order and repartitions the calendar to Monday-start using existing date associations. The current Saturday/Sunday sequence is then October 17/18 in the reported case; October 11 records remain in the preceding week instead of being relabelled. Canonical Sunday-first calendars remain unchanged. New initial Week workspaces use Monday-start; the existing week-start setting can still choose Sunday
+
+## Bottom boundary when pulling past a long List
+
+Normal-size Week columns and standalone List/Day views reveal a subtle rounded bottom-edge stroke when the user pulls upward beyond the natural end of overflowing content. The cue follows native rubber-banding and disappears as the List settles. Short Lists, ordinary mid-list scrolling, horizontal Board scrolling, Overview, and zoomed/panoramic Board layouts do not show it.
+
+The existing native viewport probe draws a noninteractive layer; it does not change content offsets, insets, bounce settings, gesture ownership or saved data, and does not publish per-frame SwiftUI state. Geometry includes the native adjusted content insets so the cue accounts for bottom content margins and safe areas. The layer is removed when disabled or the probe is released.
+
+Device acceptance: in a normal Week column and a standalone List, scroll a long List to the last Card and capture row, then pull farther upward. Check the rounded edge becomes visible and recedes with the bounce. Confirm short Lists and zoomed/Overview boards are unchanged, and that swipe-to-delete, row dragging, Add, and viewport restoration still work. Check light/dark appearance and safe areas on a physical device.
+
+Bottom-boundary validation: simulator build passed and four focused tests passed with zero failures in `/private/tmp/plenact-list-bottom-boundary.xcresult` (log: `/private/tmp/plenact-list-bottom-boundary-tests.log`). Checks cover pull thresholds/insets, short-list exclusion, native layer visibility and cleanup, unchanged content offsets, viewport restoration, and inner-list swipe priority. Physical pull feel and appearance remain device acceptance checks.

@@ -1169,7 +1169,7 @@ struct TodayListDetailView: View
                         .background(
                             BoardViewportScrollProbe(
                                 memory: focusesFirstUncheckedTask ? nil : focusedViewportMemory, key:
-                                    "vertical",
+                                    "vertical", showsBottomBoundary: true,
                                 initialScroll: daySummaryScrollID > 0
                                 ? .init(id: daySummaryScrollID, distance: daySummaryHeight,
                                         duration: reduceSummaryMotion ? 0 : 1,

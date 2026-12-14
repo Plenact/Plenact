@@ -1845,3 +1845,54 @@ extension PlenactBoardDocumentTests
             .fontDescriptor.symbolicTraits.contains(.traitBold) == true)
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testCreationScheduleSheetsRespectPrecisionWithoutCreatingItems() async throws
+    {
+        let calendar = routineCalendar()
+        let initial = try XCTUnwrap(PlanningDate.date("2026-12-13", calendar: calendar))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var saves = 0
+        func findPicker(_ view: UIView) -> UIDatePicker?
+        {
+            (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first
+        }
+        for includesTime in [false, true]
+        {
+            let sheet = CardDateEditorSheet(title: "Start date", date: initial,
+                kind: includesTime ? .dateAndTime : .date,
+                allowsPrecisionSelection: false, allowsRemoval: false) { _, _ in saves += 1; return true }
+            XCTAssertFalse(sheet.allowsPrecisionSelection)
+            XCTAssertFalse(sheet.allowsRemoval)
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            let host = UIHostingController(rootView: sheet.environment(\.calendar, calendar))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(250))
+            host.view.layoutIfNeeded()
+            if includesTime
+            {
+                let picker = try XCTUnwrap(findPicker(host.view))
+                XCTAssertEqual(picker.datePickerMode, .time)
+                XCTAssertEqual(picker.minuteInterval, 5)
+                XCTAssertTrue(calendar.isDate(picker.date, inSameDayAs: initial))
+            }
+            else { XCTAssertNil(findPicker(host.view), "Date-only selection uses the shared grid without a clock") }
+            XCTAssertEqual(saves, 0, "Presenting or discarding the scheduling sheet must not save the creation draft")
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+                includesTime ? "plenact-creation-date-time.png" : "plenact-creation-date-only.png")
+            try image.pngData()?.write(to: url)
+            print("Creation scheduling preview: \(url.path)")
+            window.rootViewController = nil
+            XCTAssertEqual(saves, 0)
+        }
+    }
+}

@@ -265,7 +265,7 @@ struct SectionMoveSheet: View
                     Toggle("Choose another day", isOn: $chooseDate)
                     if chooseDate
                     {
-                        DatePicker("Day", selection: $date, displayedComponents: .date).datePickerStyle(.graphical)
+                        PlenactCalendarDateField(title: "Destination day", selection: $date)
                     }
                     else
                     {
@@ -553,11 +553,7 @@ struct CardDestinationMenu: View
             {
                 NavigationStack
                 {
-                    Form
-                    {
-                        DatePicker("Move to", selection: $selectedMoveDate, displayedComponents: .date).datePickerStyle(
-                            .graphical)
-                    }
+                    PlenactCalendarSelectionPanel(title: "Move to a day", selection: $selectedMoveDate)
                     .navigationTitle("Move to a day")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar

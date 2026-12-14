@@ -664,11 +664,7 @@ struct TodayReviewView: View
                 source in
                 NavigationStack
                 {
-                    Form
-                    {
-                        DatePicker("Choose a day", selection: $selectedDate, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                    }
+                    PlenactCalendarSelectionPanel(title: "Move to a day", selection: $selectedDate)
                     .navigationTitle("Move to a day").navigationBarTitleDisplayMode(.inline)
                     .toolbar
                     {
@@ -1153,8 +1149,8 @@ struct WeeklyReviewView: View
             {
                 Section("Review a week")
                 {
-                    DatePicker(
-                        "Week containing",
+                    PlenactCalendarDateField(
+                        title: "Week containing",
                         selection: Binding(
                             get:
                             {
@@ -1167,7 +1163,7 @@ struct WeeklyReviewView: View
                                 selectedDate = date;
 
                                 load(WeeklyReviewRecord(date: date, calendar: calendar))
-                            }), displayedComponents: .date
+                            }), opensWeek: true
                     )
                     .disabled(dirty || loadFailed)
                     if !records.isEmpty
@@ -1568,9 +1564,7 @@ struct WeeklyReviewView: View
                 source in
                 NavigationStack
                 {
-                    DatePicker("Move to a day", selection: $targetDate, displayedComponents: .date).datePickerStyle(
-                        .graphical
-                    ).padding()
+                    PlenactCalendarSelectionPanel(title: "Move to a day", selection: $targetDate)
                     .toolbar
                     {
                         ToolbarItem(placement: .cancellationAction)

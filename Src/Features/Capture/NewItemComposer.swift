@@ -483,39 +483,17 @@ struct QuickNoteComposer: View
             Toggle("Start date", isOn: $hasStartDate)
             if hasStartDate
             {
-                if includesDateTime
-                {
-                    HStack
-                    {
-                        Text("Start")
-                        Spacer()
-                        FiveMinuteDatePicker(selection: $startDate, label: "Start")
-                            .fixedSize()
-                    }
-                }
-                else
-                {
-                    DatePicker("Start", selection: $startDate, displayedComponents: [.date])
-                }
+                PlenactCreationScheduleField(title: "Start", selection: $startDate,
+                    includesTime: includesDateTime)
+                    .environment(\.calendar, creationCalendar)
             }
 
             Toggle("Stop date", isOn: $hasStopDate)
             if hasStopDate
             {
-                if includesDateTime
-                {
-                    HStack
-                    {
-                        Text("Stop")
-                        Spacer()
-                        FiveMinuteDatePicker(selection: $stopDate, label: "Stop")
-                            .fixedSize()
-                    }
-                }
-                else
-                {
-                    DatePicker("Stop", selection: $stopDate, displayedComponents: [.date])
-                }
+                PlenactCreationScheduleField(title: "Stop", selection: $stopDate,
+                    includesTime: includesDateTime)
+                    .environment(\.calendar, creationCalendar)
             }
 
             Toggle("Include times", isOn: $includesDateTime)
@@ -1685,5 +1663,57 @@ private struct AutomaticNewNoteEditor: View
         .task { begin() }
         .onChange(of: labels) { _, value in LabelLibraryStore.save(value) }
         .databaseActivityOverlay()
+    }
+}
+
+
+/// Schedule selection edits only the creation draft; Add remains the sole item creation action.
+struct PlenactCreationScheduleField: View
+{
+    let title: String
+    @Binding var selection: Date
+    let includesTime: Bool
+    @Environment(\.calendar) private var calendar
+    @State private var showsCalendar = false
+
+    private var formattedSelection: String
+    {
+        var style = Date.FormatStyle(date: .abbreviated, time: includesTime ? .shortened : .omitted)
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        style.locale = calendar.locale ?? .current
+        return selection.formatted(style)
+    }
+
+    var body: some View
+    {
+        Button { showsCalendar = true } label:
+        {
+            HStack
+            {
+                Text(title).foregroundStyle(.primary)
+                Spacer(minLength: 12)
+                Text(formattedSelection).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                Image(systemName: "calendar").foregroundStyle(.tint)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Choose a date for this draft; Add creates the item")
+        .sheet(isPresented: $showsCalendar)
+        {
+            CardDateEditorSheet(title: title + " date", date: selection,
+                kind: includesTime ? .dateAndTime : .date,
+                allowsPrecisionSelection: false, allowsRemoval: false)
+            { date, _ in
+                guard let date else { return false }
+                // Keep the hidden clock when Include times is off, so toggling it back on is lossless.
+                selection = includesTime ? date
+                    : CardScheduleDaySelection.replacingDay(of: selection, with: date, calendar: calendar)
+                return true
+            }
+            .environment(\.calendar, calendar)
+            .presentationDetents([.large])
+        }
     }
 }

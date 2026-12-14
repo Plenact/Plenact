@@ -921,7 +921,7 @@ struct DailyHistoryReviewView: View
             {
                 Section
                 {
-                    DatePicker("Review day", selection: $date, displayedComponents: .date)
+                    PlenactCalendarDateField(title: "Review day", selection: $date)
                     Text(
                         """
                         Saved records only. Save an open Check-in or plan before reviewing its \

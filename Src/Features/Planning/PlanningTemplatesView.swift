@@ -371,7 +371,7 @@ struct PlanningTemplateLibraryRows: View
                 {
                     Section
                     {
-                        DatePicker("Source day / week", selection: $sourceDate, displayedComponents: .date)
+                        PlenactCalendarDateField(title: "Source day / week", selection: $sourceDate)
                         Button("Save day as template", systemImage: "sun.max")
                         {
                             capture(.day)
@@ -871,31 +871,11 @@ struct PlanningTemplateCardEditor: View
                                                     }))
                 if card.startDate != nil
                 {
-                    if isGuided
-                    {
-                        FiveMinuteDatePicker(selection: Binding(
-                            get: { card.startDate ?? anchor },
-                            set: { card.startDate = $0; card.startDateKind = .dateAndTime }),
-                            label: "Start time", mode: .time)
-                    }
-                    else { Picker("Start format", selection: $card.startDateKind)
-                    {
-                        ForEach(CardDateKind.allCases)
-                        {
-                            Text($0.title).tag($0)
-                        }
-                    }
-
-                    DatePicker(
-                        "Source start",
-                        selection: Binding(get:
-                            {
-                                card.startDate ?? anchor
-                            }, set:
-                            {
-                                card.startDate = $0
-                            }),
-                        displayedComponents: [.date, .hourAndMinute]) }
+                    PlenactScheduleValueField(title: isGuided ? "Start time" : "Source start",
+                        date: Binding(get: { card.startDate ?? anchor }, set: { card.startDate = $0 }),
+                        kind: Binding(get: { isGuided ? .time : card.startDateKind },
+                            set: { card.startDateKind = isGuided ? .dateAndTime : $0 }),
+                        allowsPrecisionSelection: !isGuided)
                 }
 
                 Toggle(isGuided ? "Finish" : "Due", isOn: Binding(get:
@@ -911,30 +891,11 @@ struct PlanningTemplateCardEditor: View
                         }))
                 if card.dueDate != nil
                 {
-                    if isGuided
-                    {
-                        FiveMinuteDatePicker(selection: Binding(
-                            get: { card.dueDate ?? anchor },
-                            set: { card.dueDate = $0; card.dueDateKind = .dateAndTime }),
-                            label: "Finish time", mode: .time)
-                    }
-                    else { Picker("Due format", selection: $card.dueDateKind)
-                    {
-                        ForEach(CardDateKind.allCases)
-                        {
-                            Text($0.title).tag($0)
-                        }
-                    }
-
-                    DatePicker(
-                        "Source due", selection: Binding(get:
-                                                                {
-                                                                    card.dueDate ?? anchor
-                                                                }, set:
-                                                                {
-                                                                    card.dueDate = $0
-                                                                }),
-                        displayedComponents: [.date, .hourAndMinute]) }
+                    PlenactScheduleValueField(title: isGuided ? "Finish time" : "Source due",
+                        date: Binding(get: { card.dueDate ?? anchor }, set: { card.dueDate = $0 }),
+                        kind: Binding(get: { isGuided ? .time : card.dueDateKind },
+                            set: { card.dueDateKind = isGuided ? .dateAndTime : $0 }),
+                        allowsPrecisionSelection: !isGuided)
                 }
                 if isGuided, !CardScheduleRules.isValid(card)
                 {
@@ -1229,9 +1190,9 @@ struct PlanningTemplateApplyView: View
                         .font(.footnote).foregroundStyle(.secondary)
                     }
 
-                    DatePicker(
-                        template.kind == .week ? "Destination week" : "Destination day", selection: $date,
-                        displayedComponents: .date)
+                    PlenactCalendarDateField(
+                        title: template.kind == .week ? "Destination week" : "Destination day", selection: $date,
+                        opensWeek: template.kind == .week)
                     Picker("Apply as", selection: $mode)
                     {
                         ForEach(PlanningTemplateApplication.Mode.allCases, id: \.self)

@@ -854,8 +854,8 @@ struct PeriodicReviewView: View
                         Section("Choose a period or checkpoint")
                         {
                             TextField("Name this checkpoint", text: $title).textInputAutocapitalization(.sentences)
-                            DatePicker("From", selection: $start, displayedComponents: .date)
-                            DatePicker("Through", selection: $end, displayedComponents: .date)
+                            PlenactCalendarDateField(title: "From", selection: $start)
+                            PlenactCalendarDateField(title: "Through", selection: $end)
                             Text(
                                 """
                                 Use the same date for a single-day checkpoint. The dates stay \

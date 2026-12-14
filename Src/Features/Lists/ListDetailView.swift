@@ -2392,11 +2392,12 @@ struct TodayListDetailView: View
 
 /// @section Purpose
 ///     Edit a conflicting timed drop locally and commit only after explicit Reschedule
-private struct DayDropRescheduleSheet: View
+struct DayDropRescheduleSheet: View
 {
     let request: DayDropReschedule
     let onSave: (Date?, Date?) -> Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var start: Date
     @State private var finish: Date
     @State private var usesStart: Bool
@@ -2420,6 +2421,17 @@ private struct DayDropRescheduleSheet: View
             && request.original.dueDateKind.includesTime)
     }
 
+    func summaryLabel(for date: Date, kind: CardDateKind? = nil) -> String
+    {
+        var style = Date.FormatStyle(
+            date: kind == nil ? .complete : (kind!.includesDate ? .abbreviated : .omitted),
+            time: kind?.includesTime == true ? .shortened : .omitted)
+        style.calendar = request.calendar
+        style.timeZone = request.calendar.timeZone
+        style.locale = request.calendar.locale ?? .current
+        return date.formatted(style)
+    }
+
     private var isValid: Bool
     {
         request.updatedCard(
@@ -2435,17 +2447,17 @@ private struct DayDropRescheduleSheet: View
                 Section
                 {
                     Text(request.original.word).font(.headline)
-                    Text(request.day.formatted(date: .complete, time: .omitted))
+                    Text(summaryLabel(for: request.day))
                         .font(.subheadline).foregroundStyle(.secondary)
                     if let start = request.original.startDate
                     {
                         LabeledContent("Current Start",
-                            value: request.original.startDateKind.label(for: start))
+                            value: summaryLabel(for: start, kind: request.original.startDateKind))
                     }
                     if let finish = request.original.dueDate
                     {
                         LabeledContent("Current Finish",
-                            value: request.original.dueDateKind.label(for: finish))
+                            value: summaryLabel(for: finish, kind: request.original.dueDateKind))
                     }
                     Text(
                         """
@@ -2468,13 +2480,15 @@ private struct DayDropRescheduleSheet: View
                     Toggle("Start time", isOn: $usesStart)
                     if usesStart
                     {
-                        FiveMinuteDatePicker(selection: $start, label: "Start")
+                        PlenactScheduleValueField(title: "Start", date: $start,
+                            kind: .constant(.dateAndTime), allowsPrecisionSelection: false)
                             .accessibilityIdentifier("day.reschedule.start")
                     }
                     Toggle("Finish time", isOn: $usesFinish)
                     if usesFinish
                     {
-                        FiveMinuteDatePicker(selection: $finish, label: "Finish")
+                        PlenactScheduleValueField(title: "Finish", date: $finish,
+                            kind: .constant(.dateAndTime), allowsPrecisionSelection: false)
                             .accessibilityIdentifier("day.reschedule.finish")
                     }
                     Text(
@@ -2499,6 +2513,10 @@ private struct DayDropRescheduleSheet: View
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(PlenactCalendarPalette.paper(colorScheme).ignoresSafeArea())
+            .toolbarBackground(PlenactCalendarPalette.paper(colorScheme), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationTitle(
                 request.original.presentation == .note ? "Reschedule Note" : "Reschedule Card")
             .navigationBarTitleDisplayMode(.inline)
@@ -2524,6 +2542,7 @@ private struct DayDropRescheduleSheet: View
                 finish = next.addingTimeInterval(finish.timeIntervalSince(previous))
             }
         }
+        .tint(PlenactCalendarPalette.teal(colorScheme))
         .environment(\.calendar, request.calendar)
         .environment(\.timeZone, request.calendar.timeZone)
         .presentationDetents([.large])

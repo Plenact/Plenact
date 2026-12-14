@@ -382,19 +382,36 @@ struct CardLayoutEditor: View
 }
 
 
+/// Changes a civil day while preserving the draft clock, including daylight-saving boundaries.
+enum CardScheduleDaySelection
+{
+    static func replacingDay(of date: Date, with selected: Date, calendar: Calendar) -> Date
+    {
+        guard !calendar.isDate(date, inSameDayAs: selected) else { return date }
+        let clock = calendar.dateComponents([.hour, .minute, .second], from: date)
+        return calendar.nextDate(after: calendar.startOfDay(for: selected).addingTimeInterval(-1),
+            matching: clock,
+            matchingPolicy: .nextTimePreservingSmallerComponents,
+            repeatedTimePolicy: .first, direction: .forward) ?? calendar.startOfDay(for: selected)
+    }
+}
+
 ///
 /// Edits scheduling values as an explicit draft
 ///
 /// @section    Purpose
-///     Selecting a different day saves and dismisses when valid; clock and precision edits retain
-///     explicit Save confirmation
+///     Date, clock, and precision edits remain local until an accepted Save
 ///
 struct CardDateEditorSheet: View
 {
+    let allowsPrecisionSelection: Bool
+    let allowsRemoval: Bool
     let oppositeDate: Date?
     let oppositeKind: CardDateKind
     let isStart: Bool
     @Environment(\.calendar) private var calendar
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var saveFailed = false
 
     private var validSchedule: Bool
     {
@@ -429,8 +446,11 @@ struct CardDateEditorSheet: View
     ///
     init(title: String, date: Date?, kind: CardDateKind,
          oppositeDate: Date? = nil, oppositeKind: CardDateKind = .date, isStart: Bool = true,
+         allowsPrecisionSelection: Bool = true, allowsRemoval: Bool = true,
          onSave: @escaping (Date?, CardDateKind) -> Bool)
     {
+        self.allowsPrecisionSelection = allowsPrecisionSelection
+        self.allowsRemoval = allowsRemoval
         self.oppositeDate = oppositeDate
         self.oppositeKind = oppositeKind
         self.isStart = isStart
@@ -449,27 +469,26 @@ struct CardDateEditorSheet: View
             {
                 VStack(spacing: 16)
                 {
-                    Picker("Set", selection: $kind)
+                    PlenactCalendarHeading(title: title,
+                        subtitle: "Choose when, then Save when you’re ready",
+                        systemImage: kind.includesDate ? "calendar" : "clock")
+                    if allowsPrecisionSelection
                     {
-                        ForEach(CardDateKind.allCases)
+                        Picker("Set", selection: $kind)
                         {
-                            kind in
-                            Text(kind.title).tag(kind)
+                            ForEach(CardDateKind.allCases)
+                            {
+                                kind in
+                                Text(kind.title).tag(kind)
+                            }
                         }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                     if kind.includesDate
                     {
-                        DatePicker("Date", selection: $date, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .onChange(of: date)
-                        {
-                            previous, selected in
-                            guard !calendar.isDate(previous, inSameDayAs: selected), validSchedule else { return }
-                            if onSave(kind.normalized(selected, calendar: calendar), kind)
-                            {
-                                dismiss()
-                            }
+                        PlenactCalendarMonthView(selectedDate: date, calendar: calendar,
+                            selectionHint: "Choose this date; Save applies your changes") { selected in
+                            date = CardScheduleDaySelection.replacingDay(of: date, with: selected, calendar: calendar)
                         }
                     }
 
@@ -480,7 +499,9 @@ struct CardDateEditorSheet: View
                             Text("Time")
                             FiveMinuteDatePicker(selection: $date, label: "Time", mode: .time, style: .wheels)
                         }
-                        .environment(\.locale, Locale(identifier: "en_US_POSIX"))
+                        .environment(\.timeZone, calendar.timeZone)
+                        .padding(.horizontal, 12)
+                        .background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
                         .frame(maxHeight: 180)
                     }
 
@@ -495,7 +516,13 @@ struct CardDateEditorSheet: View
                             .font(.footnote).foregroundStyle(.red)
                     }
 
-                    if hasExistingValue
+                    if saveFailed
+                    {
+                        Text("Couldn’t save this date. Your changes are still here")
+                            .font(.footnote).foregroundStyle(.red)
+                            .accessibilityIdentifier("planning.schedule.saveError")
+                    }
+                    if hasExistingValue && allowsRemoval
                     {
                         Button("Remove", role: .destructive)
                         {
@@ -503,11 +530,17 @@ struct CardDateEditorSheet: View
                             {
                                 dismiss()
                             }
+                            else { saveFailed = true }
                         }
                     }
                 } .padding()
             }
-            .navigationTitle(title)
+            .background(PlenactCalendarPalette.paper(colorScheme).ignoresSafeArea())
+            .onChange(of: date) { _, _ in saveFailed = false }
+            .onChange(of: kind) { _, _ in saveFailed = false }
+            .navigationTitle("Schedule")
+            .toolbarBackground(PlenactCalendarPalette.paper(colorScheme), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
@@ -527,11 +560,17 @@ struct CardDateEditorSheet: View
                         {
                             dismiss()
                         }
+                        else { saveFailed = true }
                     }
                     .disabled(!validSchedule)
                 }
             }
         }
+        .tint(PlenactCalendarPalette.teal(colorScheme))
+        .presentationBackground(PlenactCalendarPalette.paper(colorScheme))
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(30)
+        .accessibilityIdentifier("planning.scheduleCalendar")
     }
 }
 
@@ -1309,5 +1348,58 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         ///
         /// @return     (Void) No return value
         @objc func changed(_ picker: UIDatePicker) { selection.wrappedValue = picker.date }
+    }
+}
+
+
+/// Shared schedule field for template drafts and time-only preferences.
+/// Save updates only the supplied binding; the owning screen retains its persistence action.
+struct PlenactScheduleValueField: View
+{
+    let title: String
+    @Binding var date: Date
+    @Binding var kind: CardDateKind
+    var allowsPrecisionSelection = true
+    @State private var showsEditor = false
+    @Environment(\.calendar) private var calendar
+
+    private var formattedValue: String
+    {
+        var style = Date.FormatStyle(date: kind.includesDate ? .abbreviated : .omitted,
+            time: kind.includesTime ? .shortened : .omitted)
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        style.locale = calendar.locale ?? .current
+        return date.formatted(style)
+    }
+
+    var body: some View
+    {
+        Button { showsEditor = true } label:
+        {
+            HStack
+            {
+                Text(title).foregroundStyle(.primary)
+                Spacer(minLength: 12)
+                Text(formattedValue).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                Image(systemName: kind.includesDate ? "calendar" : "clock").foregroundStyle(.tint)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Edit this value, then Save to apply your selection")
+        .sheet(isPresented: $showsEditor)
+        {
+            CardDateEditorSheet(title: title, date: date, kind: kind,
+                allowsPrecisionSelection: allowsPrecisionSelection, allowsRemoval: false)
+            { value, precision in
+                guard let value else { return false }
+                date = value
+                kind = precision
+                return true
+            }
+            .environment(\.calendar, calendar)
+            .presentationDetents([.large])
+        }
     }
 }

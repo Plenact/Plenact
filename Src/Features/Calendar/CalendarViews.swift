@@ -562,64 +562,44 @@ struct PlanningCalendarResultRow: View
 /// @section    Purpose
 ///     Changes the displayed Board without silently replacing Today's active calendar Week
 ///
+/// Existing callers retain their destination-resolution and checked navigation callbacks.
 struct PlanningWeekSelector: View
 {
-    let document:                          PlanningCalendarDocument             /* Working calendar document      */
-    let sources:                           [PlanningSearchResult]               /* Source records or files        */
+    let document: PlanningCalendarDocument
+    let sources: [PlanningSearchResult]
     let opensDay: Bool
-    let onSelect:                          (DatedPlanningWeek, Date) -> Void    /* Handle the selected value      */
-    @State private var referenceDate:      Date                                 /* Reference date                 */
-    @State private var selectedDate:       Date                                 /* Selected date                  */
-    @State private var highlightedWeekKey: String                               /* Highlighted week key           */
-    @State private var isSelecting = false                                      /* Selecting state                */
-    @Environment(\.dismiss) private var dismiss                                 /* Close the current presentation */
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion          /* Reduced-motion preference      */
+    let onSelect: (DatedPlanningWeek, Date) -> Void
+    let initialDate: Date
+    @Environment(\.dismiss) private var dismiss
 
-
-    ///
-    /// @fcn        PlanningWeekSelector.init
-    /// @brief      Seed the week chooser's selected date and highlight
-    /// @details    Retains the calendar document, searchable sources, and selection callback while initializing its
-    ///             local date and week-key state
-    ///
-    /// @param[in]  initialDate      Date initially selected when the view opens
-    /// @param[in]  document         Retained document containing the operation's current workspace records
-    /// @param[in]  selectedWeekKey  Week-start key initially highlighted in the chooser
-    /// @param[in]  sources          Live owner-qualified workspace items used to resolve retained references
-    /// @param[in]  onSelect         Callback invoked after the user confirms a selection
-    ///
-    /// @return     (PlanningWeekSelector) initialized instance
-    ///
-    init(
-        initialDate:     Date,
-        document:        PlanningCalendarDocument,
-        selectedWeekKey: String,
-        sources:         [PlanningSearchResult] = [],
-        opensDay:        Bool = false,
-        onSelect:        @escaping (DatedPlanningWeek, Date) -> Void
-    )
+    init(initialDate: Date, document: PlanningCalendarDocument, selectedWeekKey: String,
+         sources: [PlanningSearchResult] = [], opensDay: Bool = false,
+         onSelect: @escaping (DatedPlanningWeek, Date) -> Void)
     {
         self.document = document
+        self.sources = sources
         self.opensDay = opensDay
         self.onSelect = onSelect
-        self.sources = sources
-        _referenceDate = State(initialValue: initialDate)
-        _selectedDate = State(initialValue: initialDate)
-        _highlightedWeekKey = State(initialValue: selectedWeekKey)
+        if !opensDay, PlanningDate.weekKey(initialDate, calendar: document.calendar) != selectedWeekKey,
+           let selectedWeek = PlanningDate.date(selectedWeekKey, calendar: document.calendar)
+        {
+            self.initialDate = selectedWeek
+        }
+        else { self.initialDate = initialDate }
     }
 
+    var body: some View
+    {
+        PlenactNavigationCalendar(initialDate: initialDate, calendar: document.calendar,
+                                 opensWeek: !opensDay, itemCount: { date in
+            PlanningCalendarContent.items(on: date, document: document, sources: sources).count
+        }) { date in
+            let week = document.week(for: date) ?? DatedPlanningWeek.make(for: date, calendar: document.calendar)
+            onSelect(week, date)
+            dismiss()
+        }
+    }
 
-    ///
-    /// @fcn        PlanningWeekSelector.choices
-    /// @brief      Build retained and nearby unsaved week choices
-    /// @details    Adds missing weeks within eight weeks of the reference date to a key-indexed copy and returns
-    ///             chronological choices without persisting them
-    ///
-    /// @param[in]  document       Retained document containing the operation's current workspace records
-    /// @param[in]  referenceDate  Date around which available calendar choices are constructed
-    ///
-    /// @return     ([DatedPlanningWeek]) chronological retained and nearby unsaved week choices
-    ///
     static func choices(document: PlanningCalendarDocument, referenceDate: Date) -> [DatedPlanningWeek]
     {
         var choices =                                           /* Available user selections */
@@ -677,397 +657,453 @@ struct PlanningWeekSelector: View
         }
     }
 
-    private var rows: [[Date]]          /* Rows used by this layout */
-    {
-        let days =                                                      /* Dates in the selected range */
-            Self.monthDays(referenceDate, calendar: document.calendar)
+}
 
-        return stride(from: 0, to: days.count, by: 7).map
-        {
-            Array(days[$0 ..< min($0 + 7, days.count)])
-        }
+/// A day-navigation adapter; all navigation entry points now confirm with a day tap.
+struct PlanningDaySelector: View
+{
+    let initialDate: Date
+    let onSelect: (Date) -> Void
+    @Environment(\.calendar) private var calendar
+    @Environment(\.dismiss) private var dismiss
+
+    init(initialDate: Date, selectsImmediately: Bool = true, onSelect: @escaping (Date) -> Void)
+    {
+        self.initialDate = initialDate
+        self.onSelect = onSelect
     }
 
-    private var weekdaySymbols: [String]        /* Weekday symbols */
+    var body: some View
     {
-        let symbols = document.calendar.veryShortStandaloneWeekdaySymbols       /* Available SF Symbols */
-
-        return (0 ..< 7).map
-        {
-            symbols[($0 + document.calendar.firstWeekday - 1) % 7]
-        }
-    }
-
-
-    ///
-    /// @fcn        PlanningWeekSelector.changeMonth
-    /// @brief      Move the selector's reference month
-    /// @details    Calculates from the first day of the displayed month to avoid drift from differing month lengths
-    ///
-    /// @param[in]  amount  Signed calendar-month offset
-    ///
-    /// @return     (Void) no return value
-    ///
-    private func changeMonth(_ amount: Int)
-    {
-        if let first = document.calendar.dateInterval(of: .month, for: referenceDate)?.start,
-        let next = document.calendar.date(byAdding: .month, value: amount, to: first)
-        {
-            referenceDate = next
-        }
-    }
-
-
-    ///
-    /// @fcn        PlanningWeekSelector.select
-    /// @brief      Confirm one calendar date and its containing week
-    /// @details    Prevents duplicate selection, briefly updates the highlighted choice with Reduce Motion support,
-    ///             then invokes the callback and dismisses
-    ///
-    /// @param[in]  date  Represented date for the operation
-    ///
-    /// @return     (Void) no return value
-    ///
-    private func select(_ date: Date)
-    {
-        guard !isSelecting else
-        {
-            return
-        }
-
-        isSelecting = true
-
-        let key =                                                       /* Local Week boundary key */
-            PlanningDate.weekKey(date, calendar: document.calendar)
-
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12))
-        {
-            highlightedWeekKey = key
-            selectedDate = date
-        }
-
-        let week =      /* Dated Week under consideration */
-            document.week(for: date) ?? DatedPlanningWeek.make(for: date, calendar: document.calendar)
-
-        Task
-        {
-            @MainActor in
-            do
-            {
-                try await Task.sleep(for: .milliseconds(140))
-            }
-            catch
-            {
-                return
-            }
-
-            onSelect(week, date)
+        PlenactNavigationCalendar(initialDate: initialDate, calendar: calendar) { date in
+            onSelect(date)
             dismiss()
         }
     }
+}
 
-    var body: some View         /* Planning Week Selector layout */
+/// Shared navigation state. Month browsing never confirms a choice or mutates a workspace.
+struct PlenactCalendarNavigationState
+{
+    let calendar: Calendar
+    private(set) var visibleMonth: Date
+    let initialDate: Date
+    private(set) var hasSelected = false
+
+    init(initialDate: Date, calendar: Calendar)
     {
-        NavigationStack
+        self.calendar = calendar
+        self.initialDate = calendar.startOfDay(for: initialDate)
+        visibleMonth = calendar.dateInterval(of: .month, for: initialDate)?.start ?? initialDate
+    }
+
+    mutating func moveMonth(by amount: Int)
+    {
+        guard let first = calendar.dateInterval(of: .month, for: visibleMonth)?.start,
+              let next = calendar.date(byAdding: .month, value: amount, to: first) else { return }
+        visibleMonth = next
+    }
+
+    mutating func showToday(_ today: Date)
+    {
+        visibleMonth = calendar.dateInterval(of: .month, for: today)?.start ?? today
+    }
+
+    /// Accept even the initially highlighted day, once per presentation.
+    mutating func select(_ date: Date) -> Date?
+    {
+        guard !hasSelected else { return nil }
+        hasSelected = true
+        return calendar.startOfDay(for: date)
+    }
+}
+
+/// One paper-and-teal calendar presentation for opening a Day or its containing Week.
+/// Selection is local until a deliberate day tap; dismissing or browsing performs no action.
+/// Shared sheet framing; calendar taps navigate once without creating or modifying saved content.
+struct PlenactNavigationCalendar: View
+{
+    let calendar: Calendar
+    let opensWeek: Bool
+    let itemCount: ((Date) -> Int)?
+    let onSelect: (Date) -> Void
+    @State private var selection: PlenactCalendarNavigationState
+    @Environment(\.colorScheme) private var colorScheme
+
+    init(initialDate: Date, calendar: Calendar, opensWeek: Bool = false,
+         itemCount: ((Date) -> Int)? = nil, onSelect: @escaping (Date) -> Void)
+    {
+        self.calendar = calendar
+        self.opensWeek = opensWeek
+        self.itemCount = itemCount
+        self.onSelect = onSelect
+        _selection = State(initialValue: PlenactCalendarNavigationState(initialDate: initialDate, calendar: calendar))
+    }
+
+    var body: some View
+    {
+        ScrollView
         {
-            ScrollView
+            VStack(alignment: .leading, spacing: 22)
             {
-                VStack(spacing: 12)
+                PlenactCalendarHeading(title: opensWeek ? "Choose a week" : "Choose a day",
+                    subtitle: opensWeek ? "A little room to see what’s ahead" : "Make room for the day you have in mind")
+                PlenactCalendarMonthView(selectedDate: selection.initialDate, calendar: calendar,
+                    opensWeek: opensWeek, itemCount: itemCount) { date in
+                        guard let chosen = selection.select(date) else { return }
+                        onSelect(chosen)
+                    }
+                    .disabled(selection.hasSelected)
+                Text(opensWeek ? "Tap a date to open its week" : "Tap a date to open its day")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+            .padding(.horizontal, 16).padding(.top, 30).padding(.bottom, 24)
+        }
+        .background(PlenactCalendarPalette.paper(colorScheme).ignoresSafeArea())
+        .presentationBackground(PlenactCalendarPalette.paper(colorScheme))
+        .presentationDetents([.height(720), .large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(30)
+        .accessibilityIdentifier("planning.navigationCalendar")
+    }
+}
+
+/// Shared paper and ink choices for navigation and scheduling in light/dark appearance.
+enum PlenactCalendarPalette
+{
+    static func paper(_ scheme: ColorScheme) -> Color
+    {
+        scheme == .dark ? Color(red: 0.12, green: 0.15, blue: 0.15)
+            : Color(red: 0.975, green: 0.958, blue: 0.925)
+    }
+    static func teal(_ scheme: ColorScheme) -> Color
+    {
+        scheme == .dark ? Color(red: 0.40, green: 0.83, blue: 0.78)
+            : Color(red: 0.04, green: 0.39, blue: 0.39)
+    }
+}
+
+struct PlenactCalendarHeading: View
+{
+    let title: String
+    let subtitle: String
+    var systemImage = "calendar"
+    @Environment(\.colorScheme) private var colorScheme
+    var body: some View
+    {
+        HStack(alignment: .top, spacing: 12)
+        {
+            Image(systemName: systemImage)
+                .font(.title2).foregroundStyle(PlenactCalendarPalette.teal(colorScheme))
+                .frame(width: 48, height: 48)
+                .background(PlenactCalendarPalette.teal(colorScheme).opacity(0.10),
+                            in: RoundedRectangle(cornerRadius: 15))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5)
+            {
+                Text(title).font(.system(.title2, design: .serif, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Reusable month grid. Browsing is independent of the caller’s navigation or draft selection.
+struct PlenactCalendarMonthView: View
+{
+    let selectionHint: String?
+    let selectedDate: Date
+    let calendar: Calendar
+    let opensWeek: Bool
+    let itemCount: ((Date) -> Int)?
+    let onSelect: (Date) -> Void
+    @State private var navigation: PlenactCalendarNavigationState
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(selectedDate: Date, calendar: Calendar, opensWeek: Bool = false, selectionHint: String? = nil,
+         itemCount: ((Date) -> Int)? = nil, onSelect: @escaping (Date) -> Void)
+    {
+        self.selectionHint = selectionHint
+        self.selectedDate = selectedDate
+        self.calendar = calendar
+        self.opensWeek = opensWeek
+        self.itemCount = itemCount
+        self.onSelect = onSelect
+        _navigation = State(initialValue: PlenactCalendarNavigationState(initialDate: selectedDate,
+                                                                        calendar: calendar))
+    }
+
+    private var teal: Color { PlenactCalendarPalette.teal(colorScheme) }
+    private var todayColor: Color
+    {
+        colorScheme == .dark ? Color(red: 0.95, green: 0.73, blue: 0.36)
+            : Color(red: 0.62, green: 0.37, blue: 0.08)
+    }
+    private var days: [Date]
+    {
+        PlanningWeekSelector.monthDays(navigation.visibleMonth, calendar: calendar)
+    }
+    private var weekdays: [String]
+    {
+        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
+    }
+    private func formatted(_ date: Date, includeDay: Bool) -> String
+    {
+        var style = includeDay ? Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day().year()
+            : Date.FormatStyle.dateTime.month(.wide).year()
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        style.locale = calendar.locale ?? .current
+        return date.formatted(style)
+    }
+
+    private func changeMonth(_ amount: Int)
+    {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16))
+        {
+            navigation.moveMonth(by: amount)
+        }
+    }
+
+    var body: some View
+    {
+                VStack(spacing: 16)
                 {
-                    HStack
+                    HStack(spacing: 4)
                     {
-                        Text(referenceDate.formatted(.dateTime.month(.wide).year())).font(.headline)
-                        Spacer()
-                        Button
-                        {
-                            changeMonth(-1)
-                        }
-                        label:
+                        Button { changeMonth(-1) } label:
                         {
                             Image(systemName: "chevron.left").frame(width: 44, height: 44)
                         }
                         .accessibilityLabel("Previous month")
-                        Button
-                        {
-                            changeMonth(1)
-                        }
-                        label:
+                        .accessibilityIdentifier("planning.calendar.previousMonth")
+                        Text(formatted(navigation.visibleMonth, includeDay: false))
+                            .font(.headline).frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                        Button { changeMonth(1) } label:
                         {
                             Image(systemName: "chevron.right").frame(width: 44, height: 44)
                         }
                         .accessibilityLabel("Next month")
+                        .accessibilityIdentifier("planning.calendar.nextMonth")
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(teal)
                     HStack(spacing: 0)
                     {
-                        ForEach(Array(weekdaySymbols.enumerated()), id: \.offset)
-                        {
-                            _, symbol in
-                            Text(symbol.uppercased()).font(.caption2).foregroundStyle(.secondary).frame(
-                                maxWidth: .infinity)
+                        ForEach(Array(weekdays.enumerated()), id: \.offset)
+                        { _, symbol in
+                            Text(symbol.uppercased()).font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary).frame(maxWidth: .infinity)
                         }
                     }
-
+                    .accessibilityHidden(true)
                     VStack(spacing: 4)
                     {
-                        ForEach(rows.indices, id: \.self)
-                        {
-                            row in
-
-                            let dates       = rows[row]         /* Dates used by this operation */
-                            let highlighted =                   /* Current-day highlight state  */
-                            dates.first.map
-                            {
-                                PlanningDate.weekKey($0, calendar: document.calendar) == highlightedWeekKey
-                            }
-                            ?? false
-
+                        ForEach(0..<6) { row in
                             HStack(spacing: 0)
                             {
-                                ForEach(dates, id: \.self)
-                                {
-                                    date in
-
-                                    let selected =                                                      /* Current selection */
-                                        document.calendar.isDate(date, inSameDayAs: selectedDate)
-                                    let inMonth  = document.calendar.isDate(                            /* In month          */
-                                        date, equalTo: referenceDate, toGranularity: .month)
-                                    let count =                                                         /* Number of entries */
-                                        PlanningCalendarContent.items(
-                                            on: date, document: document, sources: sources
-                                        ).count
-
-                                    Button
-                                    {
-                                        select(date)
-                                    }
-                                    label:
-                                    {
-                                        VStack(spacing: 2)
-                                        {
-                                            Text(String(document.calendar.component(.day, from: date)))
-                                            .font(.body.weight(selected ? .semibold : .regular))
-                                            .foregroundStyle(
-                                                selected ? Color.white : (inMonth ? Color.primary : Color.secondary)
-                                            )
-                                            Circle()
-                                            .fill(count > 0 ? (selected ? Color.white : Color.blue) : Color.clear)
-                                            .frame(width: 5, height: 5)
-                                            .accessibilityHidden(true)
-                                        }
-                                        .frame(width: 36, height: 44)
-                                        .background(selected ? Color.blue : Color.clear, in: Circle())
-                                        .frame(maxWidth: .infinity, minHeight: 44)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(
-                                        """
-                                        \(
-                                            date.formatted(
-                                                .dateTime.weekday(.wide).month(.wide).day()
-                                                    .year())
-                                        ), \(count) items
-                                        """
-                                    )
-                                    .accessibilityHint(opensDay ? "Show this day" :
-                                        "Show the week containing this day"
-                                    )
-                                    .accessibilityAddTraits(selected ? .isSelected : [])
-                                }
+                                ForEach(Array(days.dropFirst(row * 7).prefix(7)), id: \.self)
+                                { date in dayButton(date) }
                             }
-                            .background(
-                                highlighted ? Color.blue.opacity(0.12) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 10))
+                            .background(weekIsSelected(row) ? teal.opacity(0.09) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 12))
                         }
                     }
-
-                    HStack(spacing: 5)
+                    HStack(spacing: 6)
                     {
-                        Circle().fill(Color.blue).frame(width: 5, height: 5).accessibilityHidden(true)
-                        Text("Items planned or scheduled").font(.caption).foregroundStyle(.secondary)
+                        Circle().strokeBorder(todayColor, lineWidth: 1.5).frame(width: 10, height: 10)
+                        Text("Today").font(.caption).foregroundStyle(.secondary)
+                        Spacer(minLength: 8)
+                        Button("This month")
+                        {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16))
+                            { navigation.showToday(.now) }
+                        }
+                        .font(.subheadline.weight(.medium)).foregroundStyle(teal)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Show the current month")
+                        .accessibilityHint("Browses to the current month without changing the selection")
+                        .accessibilityIdentifier("planning.calendar.thisMonth")
                     }
-
-                    Text(opensDay ? "Tap any date to show its day" :
-                        "Tap any day to show its week"
-                    ).font(.footnote).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-            }
-            .disabled(isSelecting)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.systemBackground))
-            .toolbarBackground(Color(.systemBackground), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .navigationTitle(opensDay ? "Choose day" : "Choose week")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar
-            {
-                ToolbarItem(placement: .cancellationAction)
-                {
-                    Button("Cancel")
+                    if itemCount != nil
                     {
-                        dismiss()
+                        HStack(spacing: 6)
+                        {
+                            Circle().fill(teal).frame(width: 5, height: 5)
+                            Text("Items planned or scheduled").font(.caption).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-            }
+                .padding(12)
+                .background(Color(.secondarySystemGroupedBackground).opacity(colorScheme == .dark ? 0.6 : 0.78),
+                            in: RoundedRectangle(cornerRadius: 24))
+        .buttonStyle(.plain)
+    }
+
+    private func weekIsSelected(_ row: Int) -> Bool
+    {
+        guard opensWeek, let date = days.dropFirst(row * 7).first else { return false }
+        return PlanningDate.weekKey(date, calendar: calendar)
+            == PlanningDate.weekKey(selectedDate, calendar: calendar)
+    }
+
+    private func dayButton(_ date: Date) -> some View
+    {
+        let selected = calendar.isDate(date, inSameDayAs: selectedDate)
+        let today = calendar.isDateInToday(date)
+        let inMonth = calendar.isDate(date, equalTo: navigation.visibleMonth, toGranularity: .month)
+        let count = itemCount?(date)
+        return Button
+        {
+            onSelect(calendar.startOfDay(for: date))
         }
-        .presentationBackground(Color(.systemBackground))
-        .presentationDetents([.height(520), .large])
+        label:
+        {
+            VStack(spacing: 3)
+            {
+                Text(String(calendar.component(.day, from: date)))
+                    .font(.body.weight(selected ? .semibold : .regular))
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                Circle().fill((count ?? 0) > 0 ? (selected ? Color(.systemBackground) : teal) : Color.clear)
+                    .frame(width: 4, height: 4).accessibilityHidden(true)
+            }
+            .foregroundStyle(selected ? Color(.systemBackground) : (inMonth ? Color.primary : Color.secondary))
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(selected ? teal : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+            .overlay
+            {
+                if today
+                {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(todayColor, lineWidth: 1.5)
+                        .padding(2)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(formatted(date, includeDay: true))
+        .accessibilityValue((today ? "Today. " : "") + (count.map { "\($0) items" } ?? ""))
+        .accessibilityHint(selectionHint ?? (opensWeek ? "Open the week containing this day" : "Open this day"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("planning.calendar.day." + PlanningDate.key(date, calendar: calendar))
     }
 }
 
 
-///
-/// Presents a draft date selection for Day navigation
-///
-/// @section    Purpose
-///     Retains the initial choice locally and reports the selected date through the caller's
-///     callback
-///
-struct PlanningDaySelector: View
+/// A date field that keeps browsing local until the user explicitly confirms a destination.
+struct PlenactCalendarDateField: View
 {
-    @State private var date: Date                       /* Date used by this operation    */
-    let selectsImmediately: Bool
+    let title: String
+    @Binding var selection: Date
+    var opensWeek = false
     @Environment(\.calendar) private var calendar
-    let onSelect:            (Date) -> Void             /* Handle the selected value      */
-    @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
+    @State private var showsCalendar = false
 
-
-    ///
-    /// @fcn        PlanningDaySelector.init
-    /// @brief      Seed a day chooser with its initial date
-    /// @details    Retains the date-selection callback and stores the initial date as editable local state
-    ///
-    /// @param[in]  initialDate  Date initially selected when the view opens
-    /// @param[in]  selectsImmediately Navigate on a day tap and use swipe-down dismissal
-    /// @param[in]  onSelect     Callback invoked after the user selects or confirms a day
-    ///
-    /// @return     (PlanningDaySelector) initialized instance
-    ///
-    init(initialDate: Date, selectsImmediately: Bool = false, onSelect: @escaping (Date) -> Void)
+    private var formattedSelection: String
     {
-        _date = State(initialValue: initialDate)
-        self.selectsImmediately = selectsImmediately
-        self.onSelect = onSelect
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        style.locale = calendar.locale ?? .current
+        return selection.formatted(style)
     }
 
-    var body: some View         /* Planning Day Selector layout */
+    var body: some View
+    {
+        Button { showsCalendar = true } label:
+        {
+            HStack
+            {
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                Text(formattedSelection)
+                    .foregroundStyle(.secondary)
+                Image(systemName: "calendar").foregroundStyle(.tint)
+            }
+        }
+        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        .accessibilityHint("Choose a date, then confirm to use it")
+        .sheet(isPresented: $showsCalendar)
+        {
+            PlenactCalendarDestinationSheet(title: title, initialDate: selection, opensWeek: opensWeek)
+            { selection = $0 }
+        }
+    }
+}
+
+/// Destination draft has no owner mutation until the explicit confirmation callback.
+struct PlenactCalendarDestinationSheet: View
+{
+    let title: String
+    let opensWeek: Bool
+    let onConfirm: (Date) -> Void
+    @State private var date: Date
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+
+    init(title: String, initialDate: Date, opensWeek: Bool = false,
+         onConfirm: @escaping (Date) -> Void)
+    {
+        self.title = title
+        self.opensWeek = opensWeek
+        self.onConfirm = onConfirm
+        _date = State(initialValue: initialDate)
+    }
+
+    var body: some View
     {
         NavigationStack
         {
-            Group
-            {
-                if selectsImmediately
-                {
-                    ImmediatePlanningDayCalendar(initialDate: date, calendar: calendar)
-                    { selected in
-                        dismiss()
-                        onSelect(selected)
-                    }
-                }
-                else
-                {
-                    DatePicker("Choose a day", selection: $date, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                }
-            }
-            .padding()
-            .navigationTitle("Choose day")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar
-            {
-                if !selectsImmediately
+            PlenactCalendarSelectionPanel(title: title, selection: $date, opensWeek: opensWeek)
+                .navigationTitle("Choose a date").navigationBarTitleDisplayMode(.inline)
+                .toolbar
                 {
                     ToolbarItem(placement: .cancellationAction)
-                    {
-                        Button("Cancel")
-                        {
-                            dismiss()
-                        }
-                    }
-
+                    { Button("Cancel") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction)
-                    {
-                        Button("Show day")
-                        {
-                            dismiss();
-                            onSelect(date)
-                        }
-                    }
+                    { Button(opensWeek ? "Use week" : "Use date") { onConfirm(date); dismiss() } }
                 }
-            }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(selectsImmediately ? .visible : .automatic)
+        .tint(PlenactCalendarPalette.teal(colorScheme))
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(30)
     }
 }
 
-
-/// @section Purpose
-///     Select a navigation day with one tap, including today's initially displayed date
-struct ImmediatePlanningDayCalendar: UIViewRepresentable
+/// Shared destination calendar body; caller retains Move/Choose and its checked write behavior.
+struct PlenactCalendarSelectionPanel: View
 {
-    let initialDate: Date
-    let calendar: Calendar
-    let onSelect: (Date) -> Void
+    let title: String
+    @Binding var selection: Date
+    var opensWeek = false
+    @Environment(\.calendar) private var calendar
+    @Environment(\.colorScheme) private var colorScheme
 
-    /// @fcn ImmediatePlanningDayCalendar.makeCoordinator
-    /// @brief Keep one selection callback per calendar presentation
-    /// @return Delegate retaining the active calendar and selection action
-    func makeCoordinator() -> Coordinator { Coordinator(calendar: calendar, onSelect: onSelect) }
-
-    /// @fcn ImmediatePlanningDayCalendar.makeUIView(context:)
-    /// @brief Show the initial month without preselecting a day or emitting navigation
-    /// @return Native single-date calendar whose day taps immediately confirm navigation
-    func makeUIView(context: Context) -> UICalendarView
+    var body: some View
     {
-        let view = UICalendarView()
-        view.calendar = calendar
-        view.locale = calendar.locale ?? .current
-        view.selectionBehavior = UICalendarSelectionSingleDate(delegate: context.coordinator)
-        view.setVisibleDateComponents(calendar.dateComponents([.year, .month, .day],
-            from: initialDate), animated: false)
-        view.accessibilityIdentifier = "today.dayCalendar"
-        return view
-    }
-
-    /// @fcn ImmediatePlanningDayCalendar.updateUIView(_:context:)
-    /// @brief Preserve the user's browsed month during SwiftUI updates
-    /// @return Refresh the callback without resetting visible dates or selecting a day
-    func updateUIView(_ uiView: UICalendarView, context: Context)
-    {
-        context.coordinator.onSelect = onSelect
-    }
-
-    /// @section Purpose
-    ///     Convert a deliberate date selection once without navigating during month browsing
-    final class Coordinator: NSObject, UICalendarSelectionSingleDateDelegate
-    {
-        let calendar: Calendar
-        var onSelect: (Date) -> Void
-        private var selected = false
-
-        /// @fcn Coordinator.init(calendar:onSelect:)
-        /// @brief Retain the displayed calendar and exact-day navigation action
-        /// @return Delegate for a single calendar presentation
-        init(calendar: Calendar, onSelect: @escaping (Date) -> Void)
+        ScrollView
         {
-            self.calendar = calendar
-            self.onSelect = onSelect
+            VStack(alignment: .leading, spacing: 22)
+            {
+                PlenactCalendarHeading(title: title,
+                    subtitle: "Choose a date, then confirm when you’re ready")
+                PlenactCalendarMonthView(selectedDate: selection, calendar: calendar,
+                    opensWeek: opensWeek, selectionHint: "Select this date; confirmation applies your choice")
+                { selection = calendar.startOfDay(for: $0) }
+            }
+            .padding(16).padding(.top, 14)
         }
-
-        /// @fcn Coordinator.dateSelection(_:didSelectDate:)
-        /// @brief Dispatch only the first deliberate selection, including a tap on today
-        /// @return Leaves nil selections and repeated callbacks without navigation effects
-        func dateSelection(_ selection: UICalendarSelectionSingleDate,
-                           didSelectDate dateComponents: DateComponents?)
-        {
-            guard !selected, let dateComponents,
-                  let date = calendar.date(from: dateComponents) else { return }
-            selected = true
-            onSelect(date)
-        }
+        .background(PlenactCalendarPalette.paper(colorScheme).ignoresSafeArea())
+        .tint(PlenactCalendarPalette.teal(colorScheme))
+        .toolbarBackground(PlenactCalendarPalette.paper(colorScheme), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .presentationBackground(PlenactCalendarPalette.paper(colorScheme))
+        .accessibilityIdentifier("planning.destinationCalendar")
     }
 }

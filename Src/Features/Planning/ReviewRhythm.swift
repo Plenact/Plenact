@@ -752,7 +752,8 @@ struct ReviewRhythmSettingsView: View
                 Section("Daily · On the Table")
                 {
                     Toggle("Offer an evening review on Today", isOn: $preferences.dailyInvitations)
-                    DatePicker("Evening time", selection: time(\.dailyMinutes), displayedComponents: .hourAndMinute)
+                    PlenactScheduleValueField(title: "Evening time", date: time(\.dailyMinutes),
+                        kind: .constant(.time), allowsPrecisionSelection: false)
                     Toggle("Send an evening notification", isOn: $preferences.dailyNotifications)
                 }
 
@@ -767,7 +768,8 @@ struct ReviewRhythmSettingsView: View
                         }
                     }
 
-                    DatePicker("Weekly time", selection: time(\.weeklyMinutes), displayedComponents: .hourAndMinute)
+                    PlenactScheduleValueField(title: "Weekly time", date: time(\.weeklyMinutes),
+                        kind: .constant(.time), allowsPrecisionSelection: false)
                     Toggle("Send a weekly notification", isOn: $preferences.weeklyNotifications)
                 }
 

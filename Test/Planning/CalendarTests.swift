@@ -667,7 +667,7 @@ extension PlenactBoardDocumentTests
             })
 
         window.rootViewController = host
-        window.frame = CGRect(x: 0, y: 0, width: 393, height: 480)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
 
         window.makeKeyAndVisible()
         defer
@@ -2600,6 +2600,15 @@ extension PlenactBoardDocumentTests
     {
         let calendar = routineCalendar()
         let today = try XCTUnwrap(PlanningDate.date("2026-12-10", calendar: calendar))
+        var state = PlenactCalendarNavigationState(initialDate: today, calendar: calendar)
+        state.moveMonth(by: 1)
+        XCTAssertFalse(state.hasSelected)
+        XCTAssertEqual(calendar.component(.month, from: state.visibleMonth), 1)
+        state.showToday(today)
+        XCTAssertFalse(state.hasSelected)
+        XCTAssertEqual(state.select(today), calendar.startOfDay(for: today))
+        XCTAssertNil(state.select(today), "A second callback must not navigate again")
+
         var selections: [Date] = []
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap {
             $0 as? UIWindowScene
@@ -2607,31 +2616,50 @@ extension PlenactBoardDocumentTests
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
         let host = UIHostingController(rootView:
-            PlanningDaySelector(initialDate: today, selectsImmediately: true) { selections.append($0) }
+            PlanningDaySelector(initialDate: today) { selections.append($0) }
                 .environment(\.calendar, calendar))
         window.rootViewController = host
-        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 680)
         window.makeKeyAndVisible()
         defer { window.isHidden = true; previous?.makeKeyAndVisible() }
         try await Task.sleep(for: .milliseconds(250))
         host.view.layoutIfNeeded()
-        func calendars(_ view: UIView) -> [UICalendarView]
-        { (view as? UICalendarView).map { [$0] } ?? view.subviews.flatMap(calendars) }
-        let native = try XCTUnwrap(calendars(host.view).first)
-        let selection = try XCTUnwrap(native.selectionBehavior as? UICalendarSelectionSingleDate)
-        XCTAssertNil(selection.selectedDate)
-        XCTAssertTrue(selections.isEmpty)
-        let nextMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: today))
-        native.setVisibleDateComponents(calendar.dateComponents([.year, .month], from: nextMonth),
-            animated: false)
-        XCTAssertTrue(selections.isEmpty)
-        selection.delegate?.dateSelection(selection, didSelectDate: nil)
-        XCTAssertTrue(selections.isEmpty)
-        let chosen = calendar.dateComponents([.year, .month, .day], from: today)
-        selection.delegate?.dateSelection(selection, didSelectDate: chosen)
-        selection.delegate?.dateSelection(selection, didSelectDate: chosen)
-        XCTAssertEqual(selections, [calendar.startOfDay(for: today)])
+        XCTAssertTrue(selections.isEmpty, "Presentation and dismissal do not confirm navigation")
     }
+
+    func testNavigationWeekReopensItsExplicitSelectedWeek() throws
+    {
+        let calendar = routineCalendar()
+        let initial = try XCTUnwrap(PlanningDate.date("2026-12-13", calendar: calendar))
+        let selected = try XCTUnwrap(PlanningDate.date("2027-01-18", calendar: calendar))
+        let week = DatedPlanningWeek.make(for: selected, calendar: calendar)
+        let document = PlanningCalendarDocument(currentWeekKey: week.startKey,
+            firstWeekday: calendar.firstWeekday, weeks: [week])
+        let selector = PlanningWeekSelector(initialDate: initial, document: document,
+            selectedWeekKey: week.startKey) { _, _ in XCTFail("Opening must not select") }
+        XCTAssertEqual(PlanningDate.weekKey(selector.initialDate, calendar: document.calendar), week.startKey)
+        let daySelector = PlanningWeekSelector(initialDate: initial, document: document,
+            selectedWeekKey: week.startKey, opensDay: true) { _, _ in XCTFail("Opening must not select") }
+        XCTAssertEqual(daySelector.initialDate, initial)
+    }
+
+    func testNavigationCalendarMonthBoundariesAndCivilDays() throws
+    {
+        var calendar = routineCalendar()
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let january = try XCTUnwrap(PlanningDate.date("2028-01-31", calendar: calendar))
+        var state = PlenactCalendarNavigationState(initialDate: january, calendar: calendar)
+        state.moveMonth(by: 1)
+        XCTAssertEqual(PlanningDate.key(state.visibleMonth, calendar: calendar), "2028-02-01")
+        state.moveMonth(by: 1)
+        XCTAssertEqual(PlanningDate.key(state.visibleMonth, calendar: calendar), "2028-03-01")
+        state.moveMonth(by: -1)
+        XCTAssertEqual(PlanningDate.key(state.visibleMonth, calendar: calendar), "2028-02-01")
+        XCTAssertEqual(PlanningWeekSelector.monthDays(state.visibleMonth, calendar: calendar).count, 42)
+        let dstDay = try XCTUnwrap(PlanningDate.date("2028-03-12", calendar: calendar))
+        XCTAssertEqual(state.select(calendar.startOfDay(for: dstDay).addingTimeInterval(12 * 3600)), calendar.startOfDay(for: dstDay))
+    }
+
 }
 
 
@@ -2799,5 +2827,202 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(LocalProfilePreferences().todayFocusEntries(in: owner.lists[0].cards).count, 2)
         XCTAssertEqual(LibraryPlateSelection.items(in: [owner], important: [], now: now).count, 2)
         XCTAssertEqual(DayTimeDistribution(cards: owner.lists[0].cards, labels: .starter, day: day, calendar: calendar).taskCount, 2)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testScheduleDaySelectionPreservesClockAcrossDaylightSaving() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let original = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 9, minute: 35)))
+        let destination = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        let selected = CardScheduleDaySelection.replacingDay(of: original, with: destination, calendar: calendar)
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: selected)
+        XCTAssertEqual(parts.year, 2026)
+        XCTAssertEqual(parts.month, 3)
+        XCTAssertEqual(parts.day, 8)
+        XCTAssertEqual(parts.hour, 9)
+        XCTAssertEqual(parts.minute, 35)
+        XCTAssertEqual(selected.timeIntervalSince(original), 23 * 3600, accuracy: 0.01)
+    }
+
+    func testScheduleDaySelectionRetainsRepeatedClockInstant() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let formatter = ISO8601DateFormatter()
+        let repeated = try XCTUnwrap(formatter.date(from: "2026-11-01T07:30:00Z"))
+        let selected = CardScheduleDaySelection.replacingDay(of: repeated,
+            with: calendar.startOfDay(for: repeated), calendar: calendar)
+        XCTAssertEqual(selected, repeated)
+        let springClock = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 2, minute: 30)))
+        let springDay = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        let adjusted = CardScheduleDaySelection.replacingDay(of: springClock, with: springDay, calendar: calendar)
+        XCTAssertTrue(calendar.isDate(adjusted, inSameDayAs: springDay))
+        XCTAssertEqual(calendar.component(.hour, from: adjusted), 3)
+        XCTAssertEqual(calendar.component(.minute, from: adjusted), 30)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testDestinationCalendarPresentationDoesNotConfirmOrChangeOwner() async throws
+    {
+        let calendar = routineCalendar()
+        let initial = try XCTUnwrap(PlanningDate.date("2026-12-13", calendar: calendar))
+        var owner = initial
+        var confirmations = 0
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        for opensWeek in [false, true]
+        {
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            let host = UIHostingController(rootView:
+                PlenactCalendarDestinationSheet(title: opensWeek ? "Destination week" : "Destination day",
+                    initialDate: initial, opensWeek: opensWeek) { owner = $0; confirmations += 1 }
+                    .environment(\.calendar, calendar))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(250))
+            host.view.layoutIfNeeded()
+            XCTAssertEqual(owner, initial)
+            XCTAssertEqual(confirmations, 0, "Rendering and releasing a destination draft must not apply it")
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+                opensWeek ? "plenact-destination-week.png" : "plenact-destination-day.png")
+            try image.pngData()?.write(to: url)
+            print("Destination calendar preview: \(url.path)")
+            window.rootViewController = nil
+            XCTAssertEqual(confirmations, 0)
+        }
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testTimeOnlyScheduleSheetAndTemplateDraftRenderWithoutSaving() async throws
+    {
+        let calendar = routineCalendar()
+        let initial = try XCTUnwrap(PlanningDate.date("2026-12-13", calendar: calendar))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        var saves = 0
+        let sheet = CardDateEditorSheet(title: "Evening time", date: initial, kind: .time,
+            allowsPrecisionSelection: false, allowsRemoval: false) { _, _ in saves += 1; return true }
+        let host = UIHostingController(rootView: sheet.environment(\.calendar, calendar))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(250))
+        host.view.layoutIfNeeded()
+        func findPicker(_ view: UIView) -> UIDatePicker?
+        { (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first }
+        let picker = try XCTUnwrap(findPicker(host.view))
+        XCTAssertEqual(picker.datePickerMode, .time)
+        XCTAssertEqual(picker.preferredDatePickerStyle, .wheels)
+        XCTAssertEqual(picker.minuteInterval, 5)
+        XCTAssertEqual(saves, 0)
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("plenact-time-only-calendar.png")
+        try image.pngData()?.write(to: url)
+        print("Time-only preview: \(url.path)")
+        var card = KanbanCard(id: 197, word: "Synthetic template item", listTitle: "Synthetic day")
+        card.startDate = initial
+        card.startDateKind = .dateAndTime
+        card.dueDate = initial.addingTimeInterval(3600)
+        card.dueDateKind = .dateAndTime
+        let baseline = card
+        for guided in [false, true]
+        {
+            let editor = UIHostingController(rootView: NavigationStack {
+                PlanningTemplateCardEditor(card: Binding(get: { card }, set: { card = $0 }),
+                    anchor: initial, isGuided: guided)
+            }.environment(\.calendar, calendar))
+            window.rootViewController = editor
+            try await Task.sleep(for: .milliseconds(200))
+            editor.view.layoutIfNeeded()
+            XCTAssertEqual(card, baseline, "Opening either template editor must not rewrite its draft")
+        }
+        XCTAssertEqual(saves, 0)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testSharedRescheduleSheetRendersLargeTextAndDarkWithoutSaving() async throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Africa/Lagos"))
+        calendar.locale = Locale(identifier: "en_NG")
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-13", calendar: calendar))
+        let cards = try (1...3).map { id -> KanbanCard in
+            var card = KanbanCard(id: id, word: "Synthetic \(id)", listTitle: "Sunday")
+            card.startDate = try XCTUnwrap(calendar.date(bySettingHour: 8 + id, minute: 0, second: 0, of: day))
+            card.startDateKind = .dateAndTime
+            card.dueDate = card.startDate?.addingTimeInterval(1800)
+            card.dueDateKind = .dateAndTime
+            return card
+        }
+        let request = try XCTUnwrap(DayDropReschedule(source: cards, proposed: [cards[0], cards[2], cards[1]],
+            movedCardID: 2, ownerID: UUID(), listID: 9, day: day, calendar: calendar))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var saves = 0
+        let summary = DayDropRescheduleSheet(request: request, failureMessage: .constant(nil)) { _, _ in false }
+        XCTAssertTrue(summary.summaryLabel(for: day).contains("Sunday"))
+        XCTAssertTrue(summary.summaryLabel(for: cards[1].startDate!, kind: .dateAndTime).contains("10:00"))
+        for dark in [false, true]
+        {
+            window.frame = CGRect(x: 0, y: 0, width: 320, height: 680)
+            let host = UIHostingController(rootView:
+                DayDropRescheduleSheet(request: request, failureMessage: .constant(nil)) { _, _ in
+                    saves += 1; return false
+                }
+                .environment(\.colorScheme, dark ? .dark : .light)
+                .environment(\.dynamicTypeSize, dark ? .accessibility2 : .large))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(250))
+            host.view.layoutIfNeeded()
+            XCTAssertEqual(saves, 0)
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+                dark ? "plenact-reschedule-dark-large.png" : "plenact-reschedule-light.png")
+            try image.pngData()?.write(to: url)
+            print("Reschedule preview: \(url.path)")
+        }
+        let clock = UIHostingController(rootView:
+            CardDateEditorSheet(title: "Time", date: request.initialStart, kind: .time,
+                allowsPrecisionSelection: false, allowsRemoval: false) { _, _ in saves += 1; return true }
+                .environment(\.calendar, calendar).environment(\.timeZone, calendar.timeZone)
+                .environment(\.locale, Locale(identifier: "en_NG")))
+        window.rootViewController = clock
+        try await Task.sleep(for: .milliseconds(250))
+        clock.view.layoutIfNeeded()
+        func findPicker(_ view: UIView) -> UIDatePicker?
+        { (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first }
+        let picker = try XCTUnwrap(findPicker(clock.view))
+        XCTAssertEqual(picker.timeZone?.identifier, calendar.timeZone.identifier)
+        XCTAssertEqual(picker.locale?.identifier, "en_NG")
+        XCTAssertEqual(picker.minuteInterval, 5)
+        XCTAssertEqual(picker.date, request.initialStart)
+        XCTAssertEqual(saves, 0)
     }
 }

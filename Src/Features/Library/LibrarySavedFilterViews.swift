@@ -342,7 +342,8 @@ struct LibrarySavedFilterPresentation: ViewModifier
         { item in LibrarySavedFilterDestination(item: item) { saved.openedItem = nil } }
         .modifier(CompletionReflectionSuggestion(request: $saved.completionSuggestion,
             currentCard: { saved.reflectionCard($0, access: access) },
-            onSave: { saved.saveReflection($0, eventID: $1, rating: $2, text: $3, access: access) }))
+            onSave: { saved.saveReflection($0, eventID: $1, rating: $2, text: $3, access: access) },
+            onDelete: { saved.deleteEarlierCompletion($0, event: $1, access: access) }))
         .alert("Mark this past-day task complete?", isPresented: Binding(
             get: { saved.pastCompletion != nil }, set: { if !$0 { saved.pastCompletion = nil } }), presenting: saved.pastCompletion)
         { result in

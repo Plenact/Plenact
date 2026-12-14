@@ -95,7 +95,12 @@ struct CardDetailView: View
     @Environment(\.cardMovementSource) var checklistCollectionID                /* Checklist collection ID        */
     @Environment(\.libraryItemOpened) var libraryItemOpened                     /* Library item opened            */
     @Environment(\.libraryImportance) var libraryImportance                     /* Library importance             */
-    @State var completedEditApproved = false
+    @State var completedEditingSession = CompletedItemEditingSession()
+    var completedEditApproved: Bool
+    {
+        get { completedEditingSession.approved }
+        nonmutating set { completedEditingSession.approved = newValue }
+    }
     @State var showsCompletedEditConfirmation = false
     @State var pendingCompletedEdit: (() -> Void)?
     var requiresCompletedEditConfirmation: Bool
@@ -604,7 +609,7 @@ struct CardDetailView: View
             initialValue: card.attachments ?? [])                                       /* Initialize photo attachments from the card         */
         _lockedSnapshot = State(initialValue: card.isEditingLocked ? card : nil)
         _isEditingLocked = State(initialValue: card.isEditingLocked)
-        _completedEditApproved = State(initialValue: !card.isTitleChecked)
+        _completedEditingSession = State(initialValue: CompletedItemEditingSession(approved: !card.isTitleChecked))
         _coverAttachmentID = State(initialValue: card.coverAttachmentID)
         _planReminder = State(initialValue: card.planReminder)
         _dismissedActivityIDs = State(
@@ -2216,7 +2221,7 @@ struct CardDetailView: View
                 currentCard: { _ in workingCardSnapshot },
                 onSave: { _, eventID, rating, text in
                     saveCompletionReflection(eventID, rating, text)
-                }))
+                }, onDelete: { _, event in deleteEarlierCompletion(event) }))
             .navigationTitle("")
             .toolbar(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
@@ -2383,7 +2388,7 @@ struct CardDetailView: View
 
                 case .completionReflection:
                     CompletionReflectionSheet(card: workingCardSnapshot,
-                                              onSave: saveCompletionReflection)
+                                              onSave: saveCompletionReflection, onDelete: deleteEarlierCompletion)
                 case .editHistory:
                     CardEditHistorySheet(card: $lastSavedHistoryCard,
                         canUndo: !isEditingLocked && !requiresCompletedEditConfirmation && (onTitleToggle != nil || relocatedCard != nil),

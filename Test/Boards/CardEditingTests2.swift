@@ -1059,3 +1059,105 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testDeletingEarlierCompletionPreservesCurrentStateAndRoundTrips() throws
+    {
+        var card = KanbanCard(id: 920, word: "Synthetic", listTitle: "Today")
+        card.isTitleChecked = true
+        XCTAssertTrue(card.setCompletionReflection(eventID: card.currentCompletion?.id, rating: 4, text: "Earlier experience"))
+        card.isTitleChecked = false
+        card.isTitleChecked = true
+        XCTAssertTrue(card.setCompletionReflection(eventID: card.currentCompletion?.id, rating: 5, text: "Current experience"))
+        let earlier = try XCTUnwrap(card.completionEvents?.first)
+        let current = try XCTUnwrap(card.currentCompletion)
+        card.dismissedActivityIDs = ["completion/\(earlier.id.uuidString)/completion", "unrelated"]
+        XCTAssertTrue(card.removeEarlierCompletion(earlier))
+        XCTAssertTrue(card.isTitleChecked)
+        XCTAssertEqual(card.currentCompletion, current)
+        XCTAssertEqual(card.completionEvents, [current])
+        XCTAssertEqual(card.dismissedActivityIDs, ["unrelated"])
+        XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card)), card)
+        XCTAssertFalse(card.removeEarlierCompletion(current), "Current completion must never be deletable here")
+    }
+
+    func testDeletingEarlierCompletionRejectsLockedMissingAndChangedEvents() throws
+    {
+        var card = KanbanCard(id: 921, word: "Synthetic", listTitle: "Today")
+        card.isTitleChecked = true
+        card.isTitleChecked = false
+        card.isTitleChecked = true
+        let earlier = try XCTUnwrap(card.completionEvents?.first)
+        var locked = card
+        locked.isEditingLocked = true
+        let lockedBaseline = locked
+        XCTAssertFalse(locked.removeEarlierCompletion(earlier))
+        XCTAssertEqual(locked, lockedBaseline)
+        let baseline = card
+        XCTAssertFalse(card.removeEarlierCompletion(ItemCompletionEvent(completedAt: .now)))
+        XCTAssertEqual(card, baseline)
+        card.completionEvents?[0].reflection = "A newer edit"
+        let changed = card
+        XCTAssertFalse(card.removeEarlierCompletion(earlier))
+        XCTAssertEqual(card, changed)
+    }
+
+    @MainActor
+    func testEarlierCompletionDeletionMergesLiveOwnerAndRespectsRejectedBinding() throws
+    {
+        var before = KanbanCard(id: 922, word: "Synthetic", listTitle: "Today")
+        before.isTitleChecked = true
+        before.isTitleChecked = false
+        let earlier = try XCTUnwrap(before.completionEvents?.first)
+        var completed = before
+        completed.isTitleChecked = true
+        let request = try XCTUnwrap(CompletionReflectionRequest(before: before, after: completed, listID: 2))
+        var lists = [KanbanList(id: 2, title: "Today", cards: [completed])]
+        lists[0].cards[0].word = "Latest writing"
+        let baseline = lists
+        let rejected = Binding(get: { lists }, set: { _ in })
+        XCTAssertFalse(request.deleteEarlier(in: rejected, event: earlier))
+        XCTAssertEqual(lists, baseline)
+        let accepted = Binding(get: { lists }, set: { lists = $0 })
+        XCTAssertTrue(request.deleteEarlier(in: accepted, event: earlier))
+        XCTAssertEqual(lists[0].cards[0].word, "Latest writing")
+        XCTAssertEqual(lists[0].cards[0].currentCompletion?.id, request.id)
+        XCTAssertEqual(lists[0].cards[0].completionEvents?.count, 1)
+        lists[0].cards[0].isTitleChecked = false
+        let reopened = lists
+        XCTAssertFalse(request.deleteEarlier(in: &lists, event: earlier))
+        XCTAssertEqual(lists, reopened)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testEarlierCompletionDeletionUsesCheckedDetailSaveAndPermission() throws
+    {
+        var card = KanbanCard(id: 923, word: "Synthetic", listTitle: "Today")
+        card.isTitleChecked = true
+        card.isTitleChecked = false
+        card.isTitleChecked = true
+        let earlier = try XCTUnwrap(card.completionEvents?.first)
+        let current = card.currentCompletion
+        var saved: KanbanCard?
+        let editor = CardDetailView(card: card, onSaveChecked: { saved = $0; return true })
+        XCTAssertFalse(editor.deleteEarlierCompletion(earlier))
+        XCTAssertNil(saved)
+        editor.completedEditingSession.approve()
+        XCTAssertTrue(editor.deleteEarlierCompletion(earlier))
+        XCTAssertEqual(saved?.currentCompletion, current)
+        XCTAssertEqual(saved?.completionEvents?.count, 1)
+        XCTAssertTrue(saved?.isTitleChecked == true)
+        var rejectedWrites = 0
+        let failed = CardDetailView(card: card, onSaveChecked: { _ in rejectedWrites += 1; return false })
+        failed.completedEditingSession.approve()
+        XCTAssertFalse(failed.deleteEarlierCompletion(earlier))
+        XCTAssertEqual(rejectedWrites, 1)
+        XCTAssertEqual(failed.lastSavedHistoryCard, card)
+        editor.completedEditingSession.reset()
+        XCTAssertTrue(editor.requiresCompletedEditConfirmation)
+    }
+}

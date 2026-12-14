@@ -2838,3 +2838,15 @@ extension CardDetailView
         return true
     }
 }
+
+
+extension CardDetailView
+{
+    func deleteEarlierCompletion(_ event: ItemCompletionEvent) -> Bool
+    {
+        guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
+        var updated = workingCardSnapshot
+        guard updated.removeEarlierCompletion(event) else { return false }
+        return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
+    }
+}

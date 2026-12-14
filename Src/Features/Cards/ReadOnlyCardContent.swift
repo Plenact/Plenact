@@ -5,6 +5,7 @@
 //             content editing controls
 //
 // --------------------------------------------------------------------------------------------------
+import Observation
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -306,4 +307,15 @@ enum CompletedItemEditingPolicy
 {
     static func requiresConfirmation(completed: Bool, approved: Bool, locked: Bool, divider: Bool = false) -> Bool
     { completed && !approved && !locked && !divider }
+}
+
+
+/// Observable visit permission allows explicit approval and reset without persisting a lock.
+@Observable
+final class CompletedItemEditingSession
+{
+    var approved: Bool
+    init(approved: Bool = false) { self.approved = approved }
+    func approve() { approved = true }
+    func reset() { approved = false }
 }

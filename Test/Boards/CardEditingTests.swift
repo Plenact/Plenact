@@ -2832,6 +2832,9 @@ extension PlenactBoardDocumentTests
         let event = try XCTUnwrap(card.currentCompletion)
         var saved: KanbanCard?
         let editor = CardDetailView(card: card, onSaveChecked: { saved = $0; return true })
+        XCTAssertFalse(editor.saveCompletionReflection(event.id, 4, "Not approved"))
+        XCTAssertNil(saved)
+        editor.completedEditingSession.approve()
         XCTAssertTrue(editor.saveCompletionReflection(event.id, 4, "A good experience"))
         let result = try XCTUnwrap(saved)
         XCTAssertEqual(result.currentCompletion?.rating, 4)
@@ -2842,6 +2845,7 @@ extension PlenactBoardDocumentTests
         let accepted = result.recordingEdits(from: card)
         XCTAssertEqual(accepted.editHistory, result.editHistory)
         let failed = CardDetailView(card: card, onSaveChecked: { _ in false })
+        failed.completedEditingSession.approve()
         XCTAssertFalse(failed.saveCompletionReflection(event.id, 2, "Keep my draft"))
         XCTAssertEqual(failed.lastSavedHistoryCard, card)
     }

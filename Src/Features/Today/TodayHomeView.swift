@@ -1597,10 +1597,10 @@ struct TodayHomeView: View
             { selected in
                 if let card = selected.card(in: lists), card.currentCompletion?.id == selected.id
                 {
-                    CompletionReflectionSheet(card: card)
-                    { eventID, rating, text in
-                        selected.save(in: $lists, eventID: eventID, rating: rating, text: text)
-                    }
+                    CompletionReflectionSheet(card: card,
+                        onSave: { eventID, rating, text in
+                            selected.save(in: $lists, eventID: eventID, rating: rating, text: text)
+                        }, onDelete: { event in selected.deleteEarlier(in: $lists, event: event) })
                 }
                 else
                 {

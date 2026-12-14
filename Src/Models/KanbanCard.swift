@@ -1433,6 +1433,20 @@ extension KanbanCard
         isTitleChecked ? completionEvents?.last : nil
     }
 
+    /// Remove only the unchanged historical event; never remove the active completion or unlock content.
+    mutating func removeEarlierCompletion(_ event: ItemCompletionEvent) -> Bool
+    {
+        guard !isEditingLocked, !isSectionDivider, currentCompletion?.id != event.id,
+              let index = completionEvents?.firstIndex(where: { $0.id == event.id }),
+              completionEvents?[index] == event else { return false }
+        completionEvents?.remove(at: index)
+        if completionEvents?.isEmpty == true { completionEvents = nil }
+        dismissedActivityIDs = Set(dismissedActivityIDs.filter {
+            !$0.hasPrefix("completion/" + event.id.uuidString + "/")
+        })
+        return true
+    }
+
     /// @brief Save optional context for the expected completion; reject stale or invalid drafts
     /// @return True when accepted. Earlier completions and their timestamps remain untouched
     mutating func setCompletionReflection(eventID: UUID?, rating: Int?, text: String) -> Bool

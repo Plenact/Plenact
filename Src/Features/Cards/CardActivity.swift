@@ -537,6 +537,10 @@ struct CompletionReflectionSheet: View
 {
     let card: KanbanCard
     let onSave: (UUID?, Int?, String) -> Bool
+    let onDelete: ((ItemCompletionEvent) -> Bool)?
+    @State private var pendingDeletion: ItemCompletionEvent?
+    @State private var removedEvents: Set<UUID> = []
+    @State private var deletionFailed = false
     @Environment(\.dismiss) private var dismiss
     @State private var rating: Int
     @State private var reflection: String
@@ -547,10 +551,12 @@ struct CompletionReflectionSheet: View
     ]
 
     /// @brief Start a draft from the current event without mutating its owner
-    init(card: KanbanCard, onSave: @escaping (UUID?, Int?, String) -> Bool)
+    init(card: KanbanCard, onSave: @escaping (UUID?, Int?, String) -> Bool,
+         onDelete: ((ItemCompletionEvent) -> Bool)? = nil)
     {
         self.card = card
         self.onSave = onSave
+        self.onDelete = onDelete
         eventID = card.currentCompletion?.id
         _rating = State(initialValue: card.currentCompletion?.rating ?? 0)
         _reflection = State(initialValue: card.currentCompletion?.reflection ?? "")
@@ -625,8 +631,21 @@ struct CompletionReflectionSheet: View
                                     Text("No reflection added").foregroundStyle(.secondary)
                                 }
                             }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false)
+                            {
+                                if !card.isEditingLocked, onDelete != nil
+                                {
+                                    Button("Delete", role: .destructive) { pendingDeletion = event }
+                                        .accessibilityLabel("Delete earlier completion")
+                                }
+                            }
                         }
                     }
+                }
+                if deletionFailed
+                {
+                    Text("Could not delete this completion. It may have changed, or saving failed. Please reopen and try again")
+                        .foregroundStyle(.red).accessibilityIdentifier("completion.deleteFailure")
                 }
                 if failed
                 {
@@ -660,6 +679,24 @@ struct CompletionReflectionSheet: View
                 }
             }
         }
+        .confirmationDialog("Delete this earlier completion?", isPresented: Binding(
+            get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+            titleVisibility: .visible)
+        {
+            Button("Delete completion", role: .destructive)
+            {
+                guard let event = pendingDeletion else { return }
+                if onDelete?(event) == true
+                {
+                    removedEvents.insert(event.id)
+                    deletionFailed = false
+                }
+                else { deletionFailed = true }
+                pendingDeletion = nil
+            }
+            Button("Cancel", role: .cancel) { pendingDeletion = nil }
+        }
+        message: { Text("This removes that completion record, including its rating and reflection. Your item's current completion state stays unchanged") }
     }
 
     /// Current completion remains in the editor; reopening exposes every retained event as history
@@ -667,7 +704,7 @@ struct CompletionReflectionSheet: View
     {
         (card.completionEvents ?? []).reversed().filter
         {
-            card.isEditingLocked || $0.id != card.currentCompletion?.id
+            !removedEvents.contains($0.id) && (card.isEditingLocked || $0.id != card.currentCompletion?.id)
         }
     }
 }
@@ -722,6 +759,27 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         lists.wrappedValue = updated
         return card(in: lists.wrappedValue)?.currentCompletion == card(in: updated)?.currentCompletion
     }
+    func deleteEarlier(in lists: inout [KanbanList], event: ItemCompletionEvent) -> Bool
+    {
+        guard let owner = lists.firstIndex(where: { $0.id == listID && !$0.isArchived }),
+              let item = lists[owner].cards.firstIndex(where: { $0.id == cardID }),
+              lists[owner].cards[item].currentCompletion?.id == id else { return false }
+        var updated = lists[owner].cards[item]
+        guard updated.removeEarlierCompletion(event) else { return false }
+        lists[owner].cards[item] = updated
+        return true
+    }
+
+    @MainActor
+    func deleteEarlier(in lists: Binding<[KanbanList]>, event: ItemCompletionEvent) -> Bool
+    {
+        var updated = lists.wrappedValue
+        guard deleteEarlier(in: &updated, event: event) else { return false }
+        lists.wrappedValue = updated
+        guard let saved = card(in: lists.wrappedValue) else { return false }
+        return saved.currentCompletion?.id == id && saved.completionEvents?.contains(where: { $0.id == event.id }) != true
+    }
+
 }
 
 /// A nonmodal invitation; dismissing or ignoring it never changes completion or stored feedback
@@ -730,6 +788,7 @@ struct CompletionReflectionSuggestion: ViewModifier
     @Binding var request: CompletionReflectionRequest?
     let currentCard: (CompletionReflectionRequest) -> KanbanCard?
     let onSave: (CompletionReflectionRequest, UUID?, Int?, String) -> Bool
+    var onDelete: ((CompletionReflectionRequest, ItemCompletionEvent) -> Bool)? = nil
     var additionalBottomInset: CGFloat = 0
     @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
     @State private var editorRequest: CompletionReflectionRequest?
@@ -803,10 +862,9 @@ struct CompletionReflectionSuggestion: ViewModifier
             { selected in
                 if let card = currentCard(selected), card.currentCompletion?.id == selected.id
                 {
-                    CompletionReflectionSheet(card: card)
-                    { eventID, rating, text in
-                        onSave(selected, eventID, rating, text)
-                    }
+                    CompletionReflectionSheet(card: card,
+                        onSave: { eventID, rating, text in onSave(selected, eventID, rating, text) },
+                        onDelete: onDelete.map { delete in { event in delete(selected, event) } })
                 }
                 else
                 {
@@ -839,7 +897,8 @@ extension View
             currentCard: { $0.card(in: lists.wrappedValue) },
             onSave: { selected, eventID, rating, text in
                 selected.save(in: lists, eventID: eventID, rating: rating, text: text)
-            }, additionalBottomInset: additionalBottomInset))
+            }, onDelete: { selected, event in selected.deleteEarlier(in: lists, event: event) },
+            additionalBottomInset: additionalBottomInset))
     }
 }
 

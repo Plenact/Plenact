@@ -205,6 +205,15 @@ extension LibrarySavedFilterState
               let card = request.card(in: owner.lists), card.createdAt == source.card.createdAt else { return nil }
         return card
     }
+    func deleteEarlierCompletion(_ request: CompletionReflectionRequest, event: ItemCompletionEvent,
+                                 access: PlanningCalendarAccess?) -> Bool
+    {
+        guard let access, let source = completionSource,
+              reflectionCard(request, access: access)?.isEditingLocked == false,
+              var owner = liveOwner(source.collectionID, access: access),
+              request.deleteEarlier(in: &owner.lists, event: event) else { return false }
+        return saveOwner(owner, access: access)
+    }
     func saveReflection(_ request: CompletionReflectionRequest, eventID: UUID?, rating: Int?, text: String,
                         access: PlanningCalendarAccess?) -> Bool
     {

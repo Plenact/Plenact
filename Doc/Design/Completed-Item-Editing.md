@@ -30,3 +30,15 @@ Full physical-device dialogue interaction remains an acceptance check alongside 
 ## Verification
 
 The simulator app build passed. Eight focused checks passed with zero failures in `/private/tmp/plenact-completed-edit-confirmation-verified.xcresult` (log: `/private/tmp/plenact-completed-edit-confirmation-verified-tests.log`). These cover the permission policy, completed Card/Note reading without editable text inputs or writes, manual-lock rendering and unchanged unlock, lock preservation through copy/archive/storage, completion invitations and retained completion history. The completed Card hosted preview was visually reviewed. Two existing lock fixtures were corrected to compare against the List constructor’s normalized records rather than pre-normalization input; no model normalization or lock rules changed. Real-device approval/cancellation and end-to-end editing remain manual acceptance checks.
+
+## Deleting earlier completion records
+
+How did it go? now offers swipe-left → Delete on earlier completion rows, followed by explicit confirmation. Full-swipe deletion is disabled. The active completion cannot be deleted from this listing. Locked items have no Delete action.
+
+A successful deletion immediately removes that historical record, its rating/reflection and its matching hidden-Activity identifiers through the owning checked save path. The item's completion flag and current completion remain unchanged. An unsaved current reflection draft remains in the editor. Cancelling the overall reflection editor does not undo a separately confirmed historical deletion. Existing revisions/backups retain their normal recovery semantics.
+
+Deletion compares the exact historical event with the live item and rejects a missing or changed record. Reopened/replaced invitation targets, missing owners, locked items and rejected saves retain the row and show failure feedback. The shared sheet is wired for detail, ordinary Week/List invitations, Today Focus, and saved Library-filter invitations.
+
+Acceptance: create two completion cycles, add reflections, then swipe an earlier entry, cancel, and verify it remains. Repeat and confirm deletion; verify the current rating, reflection, checked state, and other events survive. Reopen the editor to verify persistence. Test an unsaved current reflection, a locked item, and a rejected save. Completed-item detail editing still requires session approval before modifications.
+
+Historical-deletion verification: build and nine focused regressions passed in `/private/tmp/plenact-earlier-completion-delete-verified.xcresult` (log: `/private/tmp/plenact-earlier-completion-delete-verified-tests.log`). They cover current-completion preservation, Codable round trips, locked/stale/missing event rejection, live-owner merging, rejected bindings, checked detail-save failures, explicit session approval/reset, and retained reflection behavior. The existing detail reflection-save test now explicitly grants the completed-item editing permission before testing accepted/rejected owner writes. Real-device swipe/confirmation interaction remains an acceptance check.

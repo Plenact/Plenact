@@ -881,6 +881,7 @@ struct CardPreviewDateEditor: ViewModifier
     let card:     KanbanCard                    /* Card under consideration */
     let isStart:  Bool                          /* Start state              */
     let onUpdate: (KanbanCard) -> Void          /* Publish item edits       */
+    @State private var confirmsCompletedEdit = false
     @State private var isPresented = false      /* Presentation visibility  */
 
 
@@ -898,7 +899,8 @@ struct CardPreviewDateEditor: ViewModifier
     {
         Button
         {
-            isPresented = true
+            if card.isTitleChecked { confirmsCompletedEdit = true }
+            else { isPresented = true }
         }
         label:
         {
@@ -914,6 +916,12 @@ struct CardPreviewDateEditor: ViewModifier
             } ?? "Not set"
         )
         .accessibilityIdentifier(isStart ? "card.preview.editStartDate" : "card.preview.editDueDate")
+        .alert("Edit completed item?", isPresented: $confirmsCompletedEdit)
+        {
+            Button("Edit item") { isPresented = true }
+            Button("Cancel", role: .cancel) { }
+        }
+        message: { Text("This item is marked complete. Are you sure you want to change its schedule?") }
         .sheet(isPresented: $isPresented)
         {
             CardDateEditorSheet(

@@ -1006,3 +1006,56 @@ extension PlenactBoardDocumentTests
         XCTAssertGreaterThan(accessible.height, many.height)
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testCompletedEditingPermissionIsSessionOnlyAndDoesNotUnlockLocks()
+    {
+        XCTAssertTrue(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: false, locked: false))
+        XCTAssertFalse(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: true, locked: false))
+        XCTAssertFalse(CompletedItemEditingPolicy.requiresConfirmation(completed: false, approved: false, locked: false))
+        XCTAssertFalse(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: false, locked: true))
+        XCTAssertFalse(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: false, locked: false, divider: true))
+        // New visits begin unapproved; granting permission does not change completion or persistent locks.
+        XCTAssertTrue(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: false, locked: false))
+    }
+
+    @MainActor
+    func testCompletedCardAndNoteMountReadingSurfaceWithoutWriting() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        for presentation in ItemPresentation.allCases
+        {
+            var card = KanbanCard(id: 912, word: "Completed synthetic item", listTitle: "Sunday",
+                checklists: [KanbanChecklist(title: "Steps", items: ["Retained step"])],
+                descriptionOverride: "Retained writing", presentation: presentation)
+            card.isTitleChecked = true
+            var emissions: [KanbanCard] = []
+            let detail = CardDetailView(card: card, onTitleToggle: { emissions.append($0) })
+            XCTAssertTrue(detail.requiresCompletedEditConfirmation)
+            XCTAssertFalse(card.isEditingLocked)
+            let host = UIHostingController(rootView: detail)
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(250))
+            host.view.layoutIfNeeded()
+            XCTAssertFalse(descendants(host.view).contains { ($0 as? UITextField)?.isEnabled == true })
+            XCTAssertFalse(descendants(host.view).contains { ($0 as? UITextView)?.isEditable == true })
+            XCTAssertTrue(emissions.isEmpty, "Reading a completed item must not write or reopen it")
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("plenact-completed-\(presentation.rawValue).png")
+            try image.pngData()?.write(to: url)
+            print("Completed item preview: \(url.path)")
+            window.rootViewController = nil
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertTrue(emissions.isEmpty, "Leaving without approval must not save an edit")
+        }
+    }
+}

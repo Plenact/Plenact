@@ -1698,6 +1698,7 @@ extension PlenactBoardDocumentTests
 
             var list =                                                  /* Synthetic list fixture   */
                 KanbanList(id: 2, title: "Projects", cards: [card])
+            let normalizedCard = try XCTUnwrap(list.cards.first)
             let copy =                                                  /* Independent working copy */
                 ListCopying.copy(list, into: [list], crossBoard: true)
 
@@ -1706,7 +1707,7 @@ extension PlenactBoardDocumentTests
             list.archiveCard(id: card.id)
             XCTAssertTrue(try XCTUnwrap(list.archivedCards.first).isEditingLocked)
             list.restoreArchivedCard(id: card.id)
-            XCTAssertEqual(list.cards, [card])
+            XCTAssertEqual(list.cards, [normalizedCard])
 
             var owner =                                                         /* Owning collection or Week */
                 PersonalCollection(title: "Protected owner", kind: .board)
@@ -1714,7 +1715,7 @@ extension PlenactBoardDocumentTests
             owner.lists = [list]
 
             try PersonalCollectionStore.saveChecked([owner], to: defaults)
-            XCTAssertEqual(PersonalCollectionStore.load(from: defaults).first?.lists.first?.cards.first, card)
+            XCTAssertEqual(PersonalCollectionStore.load(from: defaults).first?.lists.first?.cards.first, normalizedCard)
 
             card.isEditingLocked = false
 
@@ -1780,7 +1781,8 @@ extension PlenactBoardDocumentTests
             KanbanList(id: 0, title: "Tasks", cards: [locked, editable])
         let (reset, cleared) = ListCheckmarkReset.reset(list)                   /* Reset cleared          */
 
-        XCTAssertEqual(cleared.first, locked)
+        XCTAssertEqual(cleared.first, list.cards.first,
+            "Reset must preserve the locked record after normal List initialization")
         XCTAssertFalse(try XCTUnwrap(cleared.last).isTitleChecked)
 
         var clearedList = list          /* Cleared list */

@@ -95,6 +95,25 @@ struct CardDetailView: View
     @Environment(\.cardMovementSource) var checklistCollectionID                /* Checklist collection ID        */
     @Environment(\.libraryItemOpened) var libraryItemOpened                     /* Library item opened            */
     @Environment(\.libraryImportance) var libraryImportance                     /* Library importance             */
+    @State var completedEditApproved = false
+    @State var showsCompletedEditConfirmation = false
+    @State var pendingCompletedEdit: (() -> Void)?
+    var requiresCompletedEditConfirmation: Bool
+    {
+        CompletedItemEditingPolicy.requiresConfirmation(completed: titleChecked,
+            approved: completedEditApproved, locked: isEditingLocked, divider: displayFormat == .divider)
+    }
+
+    func requestCompletedEdit(_ action: @escaping () -> Void = {})
+    {
+        if requiresCompletedEditConfirmation
+        {
+            pendingCompletedEdit = action
+            showsCompletedEditConfirmation = true
+        }
+        else { action() }
+    }
+
     @State var showsActivitySaveFailure = false
     @State var isActivityCollapsed = false                                      /* Activity Collapsed state       */
     @State var startDateKind:      CardDateKind                                 /* Start date kind                */
@@ -585,6 +604,7 @@ struct CardDetailView: View
             initialValue: card.attachments ?? [])                                       /* Initialize photo attachments from the card         */
         _lockedSnapshot = State(initialValue: card.isEditingLocked ? card : nil)
         _isEditingLocked = State(initialValue: card.isEditingLocked)
+        _completedEditApproved = State(initialValue: !card.isTitleChecked)
         _coverAttachmentID = State(initialValue: card.coverAttachmentID)
         _planReminder = State(initialValue: card.planReminder)
         _dismissedActivityIDs = State(
@@ -946,6 +966,12 @@ struct CardDetailView: View
     // Resolve only the active destination menu instead of a nested conditional opaque type
     var locationControl: AnyView              /* Location control                                      */
     {                                           /* List-location picker adapted to Card or Note movement */
+        if requiresCompletedEditConfirmation
+        {
+            return AnyView(Button(currentListTitle) { requestCompletedEdit() }
+                .font(.caption).foregroundStyle(.secondary).italic()
+                .accessibilityLabel("Edit completed item location"))
+        }
         if cardMovementAccess.move != nil
         {
             return AnyView(CardDestinationMenu(
@@ -1234,8 +1260,13 @@ struct CardDetailView: View
             AnyView(
                 Menu
                 {
-                    CardDetailComponent { recordHistoryActions }
-                    if !isEditingLocked
+                    if requiresCompletedEditConfirmation
+                    {
+                        Button("Edit completed item", systemImage: "pencil") { requestCompletedEdit() }
+                        Button("Info & History", systemImage: "clock.arrow.circlepath") { activeSheet = .editHistory }
+                    }
+                    else { CardDetailComponent { recordHistoryActions } }
+                    if !isEditingLocked && !requiresCompletedEditConfirmation
                     {
                         CardDetailComponent { recordEditableActions }
                         CardDetailComponent { recordContentActions }
@@ -1897,14 +1928,15 @@ struct CardDetailView: View
             scrollProxy in
             ZStack
             {
-                if isEditingLocked
+                if isEditingLocked || requiresCompletedEditConfirmation
                 {
                     ReadOnlyCardContent(
                         card: workingCardSnapshot, labels: labelLibrary,
                         onOpenAttachment:
                         {
                             activeSheet = .attachmentPreview($0)
-                        })
+                        }, showsUnlockHint: isEditingLocked, showsReadOnlyBadge: isEditingLocked,
+                        onRequestEdit: requiresCompletedEditConfirmation ? { requestCompletedEdit() } : nil)
                 }
                 else if displayFormat == .divider
                 {
@@ -1999,7 +2031,7 @@ struct CardDetailView: View
             .clipped()
             .safeAreaInset(edge: .top, spacing: 0)
             {
-                if presentation != .note || displayFormat == .divider || isEditingLocked
+                if presentation != .note || displayFormat == .divider || isEditingLocked || requiresCompletedEditConfirmation
                 {
                     topHeader(using: scrollProxy)
                 }
@@ -2011,7 +2043,7 @@ struct CardDetailView: View
                     {
                         closeDetail()
                     } : nil,
-                    reservesSpace: isEditingLocked || displayFormat == .divider)
+                    reservesSpace: isEditingLocked || requiresCompletedEditConfirmation || displayFormat == .divider)
             )
             .padding(.bottom,
                 presentation == .card && !isEditingLocked && displayFormat != .divider && workspaceBottomBarHeight > 0
@@ -2032,6 +2064,21 @@ struct CardDetailView: View
                     StudioItemBackground(appearance: appearance, isNote: presentation == .note)
                 }
                 .ignoresSafeArea()
+            }
+            .alert("Edit completed item?", isPresented: $showsCompletedEditConfirmation)
+            {
+                Button("Edit item")
+                {
+                    completedEditApproved = true
+                    let action = pendingCompletedEdit
+                    pendingCompletedEdit = nil
+                    action?()
+                }
+                Button("Cancel", role: .cancel) { pendingCompletedEdit = nil }
+            }
+            message:
+            {
+                Text("This item is marked complete. Are you sure you want to make changes? Editing will be allowed until you leave this item")
             }
             .interactiveDismissDisabled(focusesNewNoteTitle)
             .task
@@ -2127,6 +2174,8 @@ struct CardDetailView: View
             .onDisappear
             {
                 _ = flushTextEdits()
+                completedEditApproved = false
+                pendingCompletedEdit = nil
                 textSaves.cancel()
                 PlenactKeyboard.shared.removeContext(keyboardContextID)
             }
@@ -2337,7 +2386,7 @@ struct CardDetailView: View
                                               onSave: saveCompletionReflection)
                 case .editHistory:
                     CardEditHistorySheet(card: $lastSavedHistoryCard,
-                        canUndo: !isEditingLocked && (onTitleToggle != nil || relocatedCard != nil),
+                        canUndo: !isEditingLocked && !requiresCompletedEditConfirmation && (onTitleToggle != nil || relocatedCard != nil),
                         onUndo: undoRevision, onClear: clearRevisionHistory)
 
                 case .date(let field):          /* Date field selected for editing */
@@ -2487,11 +2536,11 @@ struct CardDetailView: View
                 case .attachmentPreview(let attachment):        /* Media selected for preview */
                     CardAttachmentPreview(
                         attachment: attachment,
-                        onRemoveCover: !isEditingLocked && attachment.id == coverAttachmentID ? {
+                        onRemoveCover: !isEditingLocked && !requiresCompletedEditConfirmation && attachment.id == coverAttachmentID ? {
                             setCover(nil)
                             if coverAttachmentID == nil { activeSheet = nil }
                         } : nil,
-                        onUpdateCover: !isEditingLocked && attachment.id == coverAttachmentID ? {
+                        onUpdateCover: !isEditingLocked && !requiresCompletedEditConfirmation && attachment.id == coverAttachmentID ? {
                             activeSheet = .cover
                         } : nil,
                         onSaveDrawing:

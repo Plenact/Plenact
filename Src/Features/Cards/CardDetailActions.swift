@@ -202,6 +202,7 @@ extension CardDetailView
     ///
     func setCover(_ id: UUID?)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { setCover(id) }; return }
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else
         {
             return
@@ -725,6 +726,7 @@ extension CardDetailView
     ///
     func addWebLink(_ url: URL)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { addWebLink(url) }; return }
         attachments.append(KanbanAttachment(url: url, mediaKind: .link))
 
         activeSheet = nil
@@ -746,6 +748,7 @@ extension CardDetailView
     ///
     func addClipboardAttachment()
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { addClipboardAttachment() }; return }
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else
         {
             return
@@ -846,6 +849,7 @@ extension CardDetailView
     ///
     func removeAttachment(_ attachment: KanbanAttachment)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { removeAttachment(attachment) }; return }
         let removesCover =                      /* Removes cover                                          */
         coverAttachmentID == attachment.id      /* Whether removing this attachment also clears the cover */
         let previousAppearance = appearance
@@ -1012,6 +1016,7 @@ extension CardDetailView
     ///
     private func saveEditedSnapshot(_ updatedCard: KanbanCard) -> Bool
     {
+        guard !requiresCompletedEditConfirmation || updatedCard == lastSavedHistoryCard else { return false }
         if relocatedCard != nil
         {
             guard saveRelocatedChange({ owner, list, item in
@@ -1073,6 +1078,7 @@ extension CardDetailView
     /// Keep activation as an explicit checked content edit, including its history.
     func setInactive(_ inactive: Bool)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { setInactive(inactive) }; return }
         guard !isEditingLocked, !hasDeletedCard, !hasMovedCard else { return }
         var updated = workingCardSnapshot
         updated.isInactive = inactive
@@ -1147,6 +1153,7 @@ extension CardDetailView
     ///
     func setEditingLocked(_ locked: Bool)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { setEditingLocked(locked) }; return }
         dismissEditing()
         guard syncCardState(editingLocked: locked) else
         {
@@ -1185,6 +1192,7 @@ extension CardDetailView
     ///
     func toggleReaction(_ emoji: String)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { toggleReaction(emoji) }; return }
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked, !workingCardSnapshot.isSectionDivider,
         ItemEmojiReaction.validatedEmoji(emoji) != nil
         else
@@ -1227,6 +1235,7 @@ extension CardDetailView
     ///
     func deleteCard()
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { deleteCard() }; return }
         guard let onDelete, !hasDeletedCard else
         {                                               /* Original-owner deletion callback available for this record */
             return
@@ -1293,6 +1302,7 @@ extension CardDetailView
     /// @return     (Void) No return value
     func toggleCardTitle()
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { toggleCardTitle() }; return }
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
         if PastDayCompletion.needsConfirmation(
             day: completionDay, completed: titleChecked, now: .now,
@@ -1335,6 +1345,7 @@ extension CardDetailView
     ///
     func toggleSavedCard()
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { toggleSavedCard() }; return }
         let isSaved = isCurrentRecordSaved      /* Bookmark state before toggling */
 
         if relocatedCard != nil
@@ -1394,6 +1405,7 @@ extension CardDetailView
     ///
     func postComment()
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { postComment() }; return }
         let text = commentDraft.trimmingCharacters(in: .whitespacesAndNewlines)         /* Normalized comment draft */
 
         guard !PlanRichText.plain(text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else
@@ -1426,6 +1438,7 @@ extension CardDetailView
     ///
     func deleteComment(with commentID: UUID)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { deleteComment(with: commentID) }; return }
         comments.removeAll
         {
             $0.id == commentID
@@ -1451,6 +1464,7 @@ extension CardDetailView
     ///
     func dismissGeneratedActivity(_ activity: GeneratedActivity)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { dismissGeneratedActivity(activity) }; return }
         dismissedActivityIDs.insert(activity.id)
         syncCardState()
     }
@@ -1470,6 +1484,7 @@ extension CardDetailView
     ///
     func resetDate(for field: DateField)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { resetDate(for: field) }; return }
         if saveDate(nil, kind: .date, for: field)
         {
             activeSheet = nil
@@ -1584,6 +1599,7 @@ extension CardDetailView
     ///
     func moveNote(to collectionID: UUID)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { moveNote(to: collectionID) }; return }
         guard let onMoveNoteToPersonalList,                                                     /* Callback handling checked movement between personal Lists */
         let sourceID = currentPersonalCollectionID,                                             /* Collection currently owning the Note                      */
         let moved = onMoveNoteToPersonalList(workingCardSnapshot, sourceID, collectionID)
@@ -1623,6 +1639,7 @@ extension CardDetailView
     ///
     func adjustCurrentImportance(by direction: Int)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { adjustCurrentImportance(by: direction) }; return }
         if let relocatedCard
         {
             movedImportanceData = LibraryImportanceSelection.adjusting(cardID: recordID,
@@ -1831,6 +1848,7 @@ extension CardDetailView
     ///
     func addChecklist(using scrollProxy: ScrollViewProxy)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { addChecklist(using: scrollProxy) }; return }
         let checklist = KanbanChecklist(title: "Checklist", showsCompletedCount: appearance?.showsChecklistCompletedCount ?? true, items: [
             ""])        /* New checklist with an initial item */
 
@@ -1863,6 +1881,7 @@ extension CardDetailView
     ///
     func deleteChecklist(with checklistID: UUID)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { deleteChecklist(with: checklistID) }; return }
         checklists.removeAll
         {
             $0.id == checklistID
@@ -1890,6 +1909,7 @@ extension CardDetailView
     ///
     func renameChecklist(with checklistID: UUID, to title: String, subtitle: String? = nil)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { renameChecklist(with: checklistID, to: title, subtitle: subtitle) }; return }
         guard
         let checklistIndex = checklists.firstIndex(where:
             {                                                   /* Position of the checklist to rename */
@@ -1937,6 +1957,7 @@ extension CardDetailView
     ///
     func toggleAllItems(in checklistID: UUID)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { toggleAllItems(in: checklistID) }; return }
         guard
         let checklistIndex = checklists.firstIndex(
             where:
@@ -1983,6 +2004,7 @@ extension CardDetailView
     ///
     func moveChecklist(with checklistID: UUID, direction: ChecklistMoveDirection)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { moveChecklist(with: checklistID, direction: direction) }; return }
         // Ensure the checklist exists and there is more than one checklist to move
         guard
         let sourceIndex = checklists.firstIndex(where:
@@ -2047,6 +2069,7 @@ extension CardDetailView
     ///
     func addItem(to checklistID: UUID, text: String)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { addItem(to: checklistID, text: text) }; return }
         // Find the index of the checklist to which the new item will be added
         guard
         let checklistIndex = checklists.firstIndex(where:
@@ -2097,6 +2120,7 @@ extension CardDetailView
     ///
     func toggleItem(in checklistID: UUID, at itemIndex: Int)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { toggleItem(in: checklistID, at: itemIndex) }; return }
         // Find the index of the checklist being updated
         guard
         let checklistIndex = checklists.firstIndex(where:
@@ -2152,6 +2176,7 @@ extension CardDetailView
     ///
     func updateItem(in checklistID: UUID, at itemIndex: Int, with text: String)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { updateItem(in: checklistID, at: itemIndex, with: text) }; return }
         // Find the index of the checklist being updated
         guard
         let checklistIndex = checklists.firstIndex(where:
@@ -2205,6 +2230,7 @@ extension CardDetailView
     ///
     func deleteItem(in checklistID: UUID, at itemIndex: Int)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { deleteItem(in: checklistID, at: itemIndex) }; return }
         // Find the index of the checklist being updated
         guard
         let checklistIndex = checklists.firstIndex(where:
@@ -2278,6 +2304,7 @@ extension CardDetailView
     ///
     func updateActionDetail(checklistID: UUID, itemID: UUID, detail: KanbanChecklistActionDetail)
     {
+        if requiresCompletedEditConfirmation { requestCompletedEdit { updateActionDetail(checklistID: checklistID, itemID: itemID, detail: detail) }; return }
         guard
         let checklistIndex = checklists.firstIndex(
             where:
@@ -2556,8 +2583,21 @@ extension CardDetailView
     ///
     /// @return     (some View) the card or note's contextual add menu
     ///
+    @ViewBuilder
     func addMenu(using scrollProxy: ScrollViewProxy) -> some View
     {
+        if requiresCompletedEditConfirmation
+        {
+            Button { requestCompletedEdit() } label:
+            {
+                Image(systemName: "plus.circle").font(.title2)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Edit completed item before adding content")
+            .accessibilityIdentifier("note.addMenu")
+        }
+        else
+        {
         Menu
         {
             if displayFormat != .divider
@@ -2632,6 +2672,7 @@ extension CardDetailView
         }
         .accessibilityLabel("Add to \(displayFormat.title.lowercased())")
         .accessibilityIdentifier("note.addMenu")
+        }
     }
 }
 

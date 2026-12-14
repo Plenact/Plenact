@@ -28,6 +28,7 @@ struct ReadOnlyCardContent: View
     let onOpenAttachment: (KanbanAttachment) -> Void    /* Open attachment callback    */
     var showsUnlockHint = true                          /* Unlock Hint visibility      */
     var showsReadOnlyBadge = true                        /* Read-only status visibility */
+    var onRequestEdit: (() -> Void)? = nil
 
     var body: some View         /* Read Only Card Content layout */
     {
@@ -35,6 +36,19 @@ struct ReadOnlyCardContent: View
         {
             VStack(alignment: .leading, spacing: 18)
             {
+                if let onRequestEdit
+                {
+                    HStack
+                    {
+                        Label("Completed", systemImage: "checkmark.circle")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Edit item", action: onRequestEdit)
+                            .accessibilityIdentifier("card.completed.edit")
+                    }
+                    Text("Confirm before making changes to this completed item")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if showsReadOnlyBadge
                 {
                     Label("Read-only", systemImage: "lock.fill")
@@ -48,6 +62,7 @@ struct ReadOnlyCardContent: View
                 }
 
                 SlideableHeaderText(text: card.word).completedItemTitle(card.isTitleChecked, font: .title2.bold())
+                    .onTapGesture { onRequestEdit?() }
                 if !card.subtitle.isEmpty
                 {
                     Text(card.subtitle)
@@ -82,6 +97,7 @@ struct ReadOnlyCardContent: View
                 if !PlanRichText.plain(body).isEmpty
                 {
                     Text(PlanRichText.display(body)).textSelection(.enabled)
+                        .onTapGesture { onRequestEdit?() }
                 }
 
                 CardLocationRow(location: card.location,
@@ -245,4 +261,49 @@ struct ReadOnlyChecklistContent: View
             }
         }
     }
+}
+
+
+/// Inline completion changes have no open editor session, so ask before reopening a completed item.
+struct CompletedItemMutationButton<Label: View>: View
+{
+    let card: KanbanCard
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @State private var confirmsEdit = false
+    @State private var requestedID: Int?
+
+    var body: some View
+    {
+        Button
+        {
+            if card.isTitleChecked
+            {
+                requestedID = card.id
+                confirmsEdit = true
+            }
+            else { action() }
+        }
+        label: { label() }
+        .disabled(card.isEditingLocked)
+        .alert("Change completed item?", isPresented: $confirmsEdit)
+        {
+            Button("Continue")
+            {
+                guard requestedID == card.id, !card.isEditingLocked, card.isTitleChecked else { return }
+                requestedID = nil
+                action()
+            }
+            Button("Cancel", role: .cancel) { requestedID = nil }
+        }
+        message: { Text("This item is marked complete. Are you sure you want to change it?") }
+    }
+}
+
+
+/// Completion protection is temporary editing permission, never a persisted editing lock.
+enum CompletedItemEditingPolicy
+{
+    static func requiresConfirmation(completed: Bool, approved: Bool, locked: Bool, divider: Bool = false) -> Bool
+    { completed && !approved && !locked && !divider }
 }

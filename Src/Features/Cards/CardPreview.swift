@@ -38,16 +38,7 @@ struct CardVisualCompletion: ViewModifier
     {
         if card.presentation == .card && !card.isSectionDivider
         {
-            Button
-            {
-                guard !card.isEditingLocked else
-                {
-                    return
-                }
-
-                onToggle()
-            }
-            label:
+            CompletedItemMutationButton(card: card, action: onToggle)
             {
                 content
                 .overlay(alignment: .bottomTrailing)
@@ -272,6 +263,9 @@ struct KanbanCardView: View
     }
 
 
+    @State private var completedPreviewEditingApproved = false
+    @State private var confirmsCompletedPreviewEdit = false
+
     var body: some View                                                 /* Kanban Card layout                    */
     {                                                                   /* Compact card summary and card actions */
         VStack(alignment: .leading, spacing: effectiveCompact ? 2 : (labelsInFooter ? 5 : 9))
@@ -350,11 +344,7 @@ struct KanbanCardView: View
                             }
                             else
                             {
-                                Button
-                                {
-                                    onToggle()
-                                }
-                                label:
+                                CompletedItemMutationButton(card: card, action: onToggle)
                                 {
                                     Image(systemName: card.isTitleChecked ? "checkmark.square.fill" :
                                         "square"
@@ -575,6 +565,13 @@ struct KanbanCardView: View
             y: 2
         )
         .padding(.horizontal, 4)
+        .alert("Edit completed item?", isPresented: $confirmsCompletedPreviewEdit)
+        {
+            Button("Edit item") { completedPreviewEditingApproved = true }
+            Button("Cancel", role: .cancel) { }
+        }
+        message: { Text("This item is marked complete. Are you sure you want to make changes?") }
+        .onDisappear { completedPreviewEditingApproved = false }
         .alert("Rename \(card.displayFormat.title)", isPresented: $isRenaming)
         {
             TextField("\(card.displayFormat.title) title", text: $renameDraft).textInputAutocapitalization(.sentences)
@@ -641,6 +638,12 @@ struct KanbanCardView: View
     {                                           /* Item-kind, cover, archive, deletion, and editing menu */
         Menu
         {
+            if card.isTitleChecked && !completedPreviewEditingApproved
+            {
+                Button("Edit completed item", systemImage: "pencil") { confirmsCompletedPreviewEdit = true }
+            }
+            else
+            {
             ItemDisplayFormatMenu(card: card, onUpdate: onUpdateCard)
             CardDestinationMenu(card: card)
             if !card.isSectionDivider
@@ -729,6 +732,7 @@ struct KanbanCardView: View
             label:
             {
                 Label("Update \(card.displayFormat.title) Info", systemImage: "slider.horizontal.3")
+            }
             }
         }
         label:
@@ -820,6 +824,7 @@ struct SingleListNoteRow: View
     var onArchive: (()             -> Void)? = nil      /* Archive the selected item */
     var onDelete:  (()             -> Void)? = nil      /* Delete the selected item  */
     let onUpdateCard: (KanbanCard) -> Void              /* Update card callback      */
+    @State private var confirmsCompletedArchive = false
     @State private var confirmsDelete = false           /* Confirms delete           */
 
     @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
@@ -879,13 +884,7 @@ struct SingleListNoteRow: View
                 }
                 else
                 {
-                    Button(action:
-                        {
-                            if !card.isEditingLocked
-                            {
-                                onToggle()
-                            }
-                        })
+                    CompletedItemMutationButton(card: card, action: onToggle)
                     {
                         Image(systemName: card.isTitleChecked ? "checkmark.square.fill" : "square")
                         .font(.title3).foregroundStyle(card.isTitleChecked ? Color.green : .secondary)
@@ -973,7 +972,11 @@ struct SingleListNoteRow: View
         {
             if let onArchive
             {
-                Button("Archive", systemImage: "archivebox", action: onArchive)
+                Button("Archive", systemImage: "archivebox")
+                {
+                    if card.isTitleChecked { confirmsCompletedArchive = true }
+                    else { onArchive() }
+                }
             }
 
             if onDelete != nil
@@ -984,6 +987,12 @@ struct SingleListNoteRow: View
                 }
             }
         }
+        .alert("Change completed item?", isPresented: $confirmsCompletedArchive)
+        {
+            Button("Archive") { if !card.isEditingLocked { onArchive?() } }
+            Button("Cancel", role: .cancel) { }
+        }
+        message: { Text("This item is marked complete. Are you sure you want to archive it?") }
         .confirmationDialog("Delete \(card.word)?", isPresented: $confirmsDelete, titleVisibility: .visible)
         {
             Button("Delete", role: .destructive)

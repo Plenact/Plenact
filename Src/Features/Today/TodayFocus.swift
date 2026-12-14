@@ -257,7 +257,8 @@ struct TodayFocusSection: View
         {
             guard focusSwipeTapGuard.allowsTap() else { return }
             editsStartDate = isStart
-            editingDateCard = card
+            if card.isTitleChecked { completedDateCard = card }
+            else { editingDateCard = card }
         }
         label:
         {
@@ -273,7 +274,8 @@ struct TodayFocusSection: View
             }
 
             editsStartDate = isStart
-            editingDateCard = card
+            if card.isTitleChecked { completedDateCard = card }
+            else { editingDateCard = card }
         })
         .disabled(card.isEditingLocked)
         .accessibilityLabel("Edit \(isStart ? "start date" : "due date") for \(card.word)")
@@ -315,6 +317,7 @@ struct TodayFocusSection: View
     @State private var editsStartDate = true    /* Edits start date */
 
     @State private var selectedFocusCard: KanbanCard?           /* Pending item retained during visible tap feedback */
+    @State private var completedDateCard: KanbanCard?
     @State private var editingDateCard: KanbanCard?             /* Editing date card                                 */
     @AppStorage("Plenact.TodayFocus.didRevealDelete.v1") private var didRevealFocusDelete = false
     @State private var focusSwipeTapGuard = FocusSwipeTapGuard()
@@ -574,12 +577,11 @@ struct TodayFocusSection: View
 
                     HStack(spacing: 8)
                     {
-                        Button
+                        CompletedItemMutationButton(card: card, action:
                         {
                             guard focusSwipeTapGuard.allowsTap() else { return }
                             toggleCompletion(entry)
-                        }
-                        label:
+                        })
                         {
                             TodayFocusItemMark(card: card)
                             .frame(width: isPad ? 48 : 44, height: rowHeight)
@@ -899,6 +901,17 @@ struct TodayFocusSection: View
         }
 
         .frame(maxWidth: .infinity, alignment: .leading)
+        .alert("Edit completed item?", isPresented: Binding(
+            get: { completedDateCard != nil }, set: { if !$0 { completedDateCard = nil } }))
+        {
+            Button("Edit item")
+            {
+                if let card = completedDateCard, !card.isEditingLocked { editingDateCard = card }
+                completedDateCard = nil
+            }
+            Button("Cancel", role: .cancel) { completedDateCard = nil }
+        }
+        message: { Text("This item is marked complete. Are you sure you want to change its schedule?") }
         .sheet(item: $editingDateCard)
         {
             card in

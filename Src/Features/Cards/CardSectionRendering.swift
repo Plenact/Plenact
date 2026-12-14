@@ -47,7 +47,7 @@ extension CardDetailView
 
             Spacer(minLength: 0)
 
-            if !isEditingLocked
+            if !isEditingLocked && !requiresCompletedEditConfirmation
             {
                 Button
                 {
@@ -109,7 +109,7 @@ extension CardDetailView
 
             Spacer(minLength: 0)
 
-            if !isEditingLocked
+            if !isEditingLocked && !requiresCompletedEditConfirmation
             {
                 addMenu(using: scrollProxy)
             }
@@ -242,7 +242,7 @@ extension CardDetailView
                     Divider()
                 }
 
-                if !isEditingLocked
+                if !isEditingLocked && !requiresCompletedEditConfirmation
                 {
                     Button { activeSheet = .planReminder }
                     label: { Label("Reminder & Alarm", systemImage: "bell.badge") }

@@ -229,7 +229,7 @@ struct LibrarySavedFilterRows: View
                 {
                     if result.card.presentation != .note
                     {
-                        Button { onToggle(result) } label: {
+                        CompletedItemMutationButton(card: result.card, action: { onToggle(result) }) {
                             Image(systemName: result.card.isTitleChecked ? "checkmark.square.fill" : "square")
                                 .foregroundStyle(result.card.isTitleChecked ? Color.green : Color.accentColor)
                                 .frame(width: 44, height: 44).contentShape(Rectangle())

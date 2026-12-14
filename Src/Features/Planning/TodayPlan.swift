@@ -1641,6 +1641,10 @@ private struct TodayPlanWelcome: View
         {
             Text(date.formatted(date: .complete, time: .omitted))
                 .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 2)
             if let selection
             {
                 TodaySpaceNavigation(selection: selection, confirmsSwitches: space == .pre || space == .post)

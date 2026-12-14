@@ -983,6 +983,10 @@ struct ContentView: View
                                                             setListAppearance(
                                                                 list.id, appearance: appearance, in: &lists)
                                                         },
+                                                        isPastDay: displayedWeekKey != nil && !isStandaloneListView
+                                                            && CompletedCardDisplay.isPastDay(dayDate(for: list.id),
+                                                                now: todayHighlightDate,
+                                                                calendar: planningCalendarAccess?.document.calendar ?? .current),
                                                         isCurrentDay: WeekDayHighlight.isToday(
                                                             dayDate(for: list.id), now: todayHighlightDate,
                                                             calendar: planningCalendarAccess?.document.calendar

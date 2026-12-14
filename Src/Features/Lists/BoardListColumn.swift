@@ -141,6 +141,8 @@ struct KanbanListView: View
     @State private var opensDayAfterDismissal         = false                   /* Opens day after dismissal     */
     var boardAppearance: BoardAppearance              = BoardAppearance()       /* Board appearance              */
     var onAppearance:    ((ItemAppearance?) -> Bool)? = nil                     /* Publish appearance choices    */
+    var isPastDay = false
+    @Environment(\.colorScheme) private var dayColorScheme
     var isCurrentDay                                  = false                   /* Current Day state             */
     var assignedDate: Date?                           = nil                     /* Assigned date                 */
     var datedTitle:   String?                         = nil                     /* Dated title                   */
@@ -442,6 +444,7 @@ struct KanbanListView: View
                     else
                     {
                         Text(styledListTitle)
+                        .modifier(PastDayDateHeader(isPast: isPastDay))
                         .font(.title3.weight(.bold))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -532,6 +535,7 @@ struct KanbanListView: View
                         if presentation == .standard
                         {
                             listSubtitle
+                                .opacity(isPastDay ? 0.80 : 1)
                         }
                     }
 
@@ -968,6 +972,14 @@ struct KanbanListView: View
             {
                 StudioSurfaceView(surface: surface)
             }
+            if isPastDay
+            {
+                (dayColorScheme == .dark
+                    ? Color(red: 0.42, green: 0.39, blue: 0.33)
+                    : Color(red: 0.85, green: 0.81, blue: 0.72))
+                    .opacity(dayColorScheme == .dark ? 0.16 : 0.22)
+                    .allowsHitTesting(false)
+            }
         }
         .overlay
         {
@@ -1146,5 +1158,17 @@ struct KanbanListView: View
                 .databaseActivityOverlay()
             }
         }
+    }
+}
+
+
+/// Leave all non-past header styling inherited exactly as before.
+private struct PastDayDateHeader: ViewModifier
+{
+    let isPast: Bool
+    @ViewBuilder func body(content: Content) -> some View
+    {
+        if isPast { content.foregroundStyle(.secondary) }
+        else { content }
     }
 }

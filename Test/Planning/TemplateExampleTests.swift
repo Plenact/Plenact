@@ -351,7 +351,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that legacy Bundled Focus Metadata Upgrade Does Not Rewrite Stored Plans Or Custom
     ///             Templates
     /// @details    Exercises `PlanningRoutineStore.load`, `upgraded.templates.dropFirst().allSatisfy`,
-    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 11)`;
+    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 12)`;
     ///             `XCTAssertEqual(upgraded.templates[0], custom)`
     ///
     /// @return     (Void) no return value
@@ -390,7 +390,7 @@ extension PlenactBoardDocumentTests
         let upgraded =                                          /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 11)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 12)
         XCTAssertEqual(upgraded.templates[0], custom)
         XCTAssertNil(upgraded.templates[0].exampleFocus)
         XCTAssertTrue(upgraded.templates.dropFirst().allSatisfy
@@ -937,7 +937,8 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.data(forKey: PlanningRoutineStore.key))
         XCTAssertEqual(baseline.templates.map(\.name),
                        ["Work Week", "Vacation Day", "My Week"]
-                        + PlanningRoutineLibrary.sectionExamples.map(\.name))
+                        + PlanningRoutineLibrary.sectionExamples.map(\.name)
+                        + ["A gentle week", "Work & recovery", "Make room to create"])
         XCTAssertNil(baseline.defaultWeekID)
         XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), baseline)
 
@@ -2268,7 +2269,7 @@ extension PlenactBoardDocumentTests
         let calendarBytes = Data("Do not touch my scheduled cards".utf8)
         defaults.set(calendarBytes, forKey: PlanningCalendarStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 11)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 12)
         try PlanningRoutineStore.validate(upgraded)
         XCTAssertEqual(upgraded.templates.last, custom)
         XCTAssertEqual(upgraded.templates[0].collection.lists[0].cards[0].subtitleOverride,
@@ -2322,7 +2323,7 @@ extension PlenactBoardDocumentTests
         let bytes = try JSONEncoder().encode(library)
         defaults.set(bytes, forKey: PlanningRoutineStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 11)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 12)
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes,
                        "Loading must not rewrite saved templates")
         XCTAssertTrue(upgraded.templates[index].collection.lists.flatMap(\.cards)
@@ -2420,7 +2421,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(loaded.templates[0].collection.lists[list].cards[item],
                        baseline.templates[0].collection.lists[list].cards[item])
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), data)
-        XCTAssertEqual(loaded.bundledRoutineRevision, 11)
+        XCTAssertEqual(loaded.bundledRoutineRevision, 12)
     }
 }
 
@@ -2634,5 +2635,42 @@ extension PlenactBoardDocumentTests
         library.templates[index].name = "Justin's custom routine"
         defaults.set(try JSONEncoder().encode(library), forKey: PlanningRoutineStore.key)
         XCTAssertEqual(try PlanningRoutineStore.load(from: defaults).templates[index].name, "Justin's custom routine")
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testAdditionalWeekRoutinesUpgradeOnceWithoutChangingDefaultOrExistingContent() throws
+    {
+        let suite = "PlenactTests.AdditionalRoutines." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let additions = PlanningRoutineLibrary.additionalWeekRoutines
+        XCTAssertEqual(additions.map(\.name), ["A gentle week", "Work & recovery", "Make room to create"])
+        XCTAssertEqual(Set(additions.map(\.id)).count, 3)
+        for routine in additions
+        {
+            XCTAssertEqual(routine.kind, .week)
+            XCTAssertEqual(routine.weekdays.count, 7)
+            XCTAssertGreaterThan(routine.itemCount, 0)
+            XCTAssertTrue(routine.collection.lists.flatMap(\.cards).allSatisfy
+                { !$0.isTitleChecked && $0.startDate == nil && $0.dueDate == nil })
+        }
+        var legacy = PlanningRoutineLibrary.seeded
+        legacy.templates.removeAll { item in additions.contains { $0.id == item.id } }
+        legacy.defaultWeekID = PlanningRoutineLibrary.jmrID
+        legacy.bundledRoutineRevision = 11
+        let original = legacy.templates
+        let data = try JSONEncoder().encode(legacy)
+        defaults.set(data, forKey: PlanningRoutineStore.key)
+        let loaded = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(Array(loaded.templates.prefix(original.count)), original)
+        XCTAssertEqual(loaded.templates.count, original.count + 3)
+        XCTAssertEqual(loaded.defaultWeekID, legacy.defaultWeekID)
+        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), data)
+        var edited = loaded
+        edited.templates.removeAll { $0.id == additions[0].id }
+        _ = try PlanningRoutineStore.save(edited, baseline: loaded, to: defaults)
+        XCTAssertFalse(try PlanningRoutineStore.load(from: defaults).templates.contains { $0.id == additions[0].id })
     }
 }

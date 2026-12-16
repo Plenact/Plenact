@@ -34,11 +34,25 @@ struct FirstRunSetupView: View
     @State private var keepsTimeOrder = true
     @State private var loadedPreferences = false
     @State private var message: String?
+    @State private var showsRoutines = false
     @State private var showsTemplates = false
     @State private var showsExamples = false
     @State private var showsStartingPointOptions = false
     @State private var confirmsSkipSetup = false
     @State private var showsBlankWeekNotice = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var interactedOnEntry = false
+    @State private var didRevealStartingPoint = false
+
+    private var canRevealStartingPoint: Bool
+    {
+        progress.step == .startingPoint && !startingPointIsReady && presentationReady
+            && !interactedOnEntry && !didRevealStartingPoint && !reduceMotion && !voiceOverEnabled
+            && scenePhase == .active
+    }
+
 
     /// @brief Distinguish the ready handoff from choosing an initial starting point
     private var startingPointIsReady: Bool
@@ -107,11 +121,32 @@ struct FirstRunSetupView: View
                         {
                             Text(message).font(.footnote).foregroundStyle(.red)
                         }
+                        Color.clear.frame(height: 1).id("setup.startingPointBottom")
 
                     }
                     .padding(24)
                     .frame(maxWidth: 620, alignment: .leading)
                     .frame(maxWidth: .infinity)
+                }
+                .simultaneousGesture(DragGesture(minimumDistance: 3)
+                    .onChanged { _ in interactedOnEntry = true })
+                .task(id: canRevealStartingPoint)
+                {
+                    guard canRevealStartingPoint else { return }
+                    do { try await Task.sleep(for: .milliseconds(2500)) }
+                    catch { return }
+                    guard !Task.isCancelled, canRevealStartingPoint else { return }
+                    didRevealStartingPoint = true
+                    withAnimation(.easeInOut(duration: 0.75))
+                    { scroll.scrollTo("setup.startingPointBottom", anchor: .bottom) }
+                }
+                .task(id: showsRoutines)
+                {
+                    guard showsRoutines else { return }
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeInOut(duration: 0.35))
+                    { scroll.scrollTo("setup.routineChoices", anchor: .top) }
                 }
                 .task(id: showsTemplates)
                 {
@@ -177,6 +212,11 @@ struct FirstRunSetupView: View
                 }
             }
         }
+        .simultaneousGesture(TapGesture().onEnded { interactedOnEntry = true })
+        .onChange(of: progress.step)
+        { _, _ in interactedOnEntry = false; didRevealStartingPoint = false }
+        .onChange(of: scenePhase)
+        { _, phase in if phase != .active { interactedOnEntry = true } }
         .modifier(FirstRunWelcomeEntrance(isReady: presentationReady))
         .accessibilityIdentifier("setup.screen")
         .sheet(isPresented: $showsProfile)
@@ -480,26 +520,16 @@ struct FirstRunSetupView: View
         }
     }
 
-    /// @brief Keep optional routine and example choices secondary once setup is ready
-    private var startingPointOptions: some View
+    private func templateChoices(kind: PlanningRoutineTemplate.Kind, title: String, subtitle: String,
+                                 symbol: String, expanded: Binding<Bool>, anchor: String) -> some View
     {
-        VStack(alignment: .leading, spacing: 14)
-        {
-            Button { showsRoutineCreator = true } label:
-            {
-                setupChoiceLabel(progress.routineDraft == nil ? "Create my own routine"
-                    : (progress.routineDraft?.stage == .saved ? "View my saved routine" : "Continue my routine"),
-                    subtitle: "Start small with the things that matter to you", symbol: "square.and.pencil")
-                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.teal.opacity(0.18), lineWidth: 1))
-            }
-            .buttonStyle(.plain).accessibilityIdentifier("setup.routine.create")
-            DisclosureGroup(isExpanded: $showsTemplates)
+        let choices = templates.filter { $0.kind == kind }
+        return
+        DisclosureGroup(isExpanded: expanded)
             {
                 VStack(spacing: 0)
                 {
-                    ForEach(templates)
+                    ForEach(choices)
                     {
                         template in
                         Divider().padding(.vertical, 8)
@@ -524,19 +554,43 @@ struct FirstRunSetupView: View
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     }
-                    if templates.isEmpty { Button("Retry loading templates", action: reloadTemplates) }
+                    if choices.isEmpty { Button("Retry loading templates", action: reloadTemplates) }
                 }
             }
             label:
             {
-                setupChoiceLabel("Choose a template", subtitle: "Borrow a little structure and make it yours",
-                    symbol: "rectangle.stack")
+                setupChoiceLabel(title, subtitle: subtitle, symbol: symbol)
             }
             .tint(.teal).padding(20)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
-            .id("setup.templateChoices")
+            .id(anchor)
+    }
+
+    /// @brief Keep optional routine and example choices secondary once setup is ready
+    private var startingPointOptions: some View
+    {
+        VStack(alignment: .leading, spacing: 14)
+        {
+            Button { showsRoutineCreator = true } label:
+            {
+                setupChoiceLabel(progress.routineDraft == nil ? "Create my own routine"
+                    : (progress.routineDraft?.stage == .saved ? "View my saved routine" : "Continue my routine"),
+                    subtitle: "Start small with the things that matter to you", symbol: "square.and.pencil")
+                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.teal.opacity(0.18), lineWidth: 1))
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("setup.routine.create")
+            templateChoices(kind: .week, title: "Choose a routine",
+                subtitle: "A weekly rhythm to make your own", symbol: "calendar",
+                expanded: $showsRoutines, anchor: "setup.routineChoices")
+            Divider().padding(.horizontal, 12)
+            templateChoices(kind: .day, title: "Choose a template",
+                subtitle: "A little structure for a single day", symbol: "rectangle.stack",
+                expanded: $showsTemplates, anchor: "setup.templateChoices")
             if progress.appliedTemplateName == nil && progress.savedTemplateName == nil
             {
+                Divider().padding(.horizontal, 12)
                 Button(action: finish)
                 {
                     setupChoiceLabel(progress.freshWorkspace && !(access?.document.weeks.contains { $0.hasContent } ?? false)

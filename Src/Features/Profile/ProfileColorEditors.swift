@@ -487,16 +487,7 @@ struct ProfileAvatarIconPicker: View
                         colorControls
                     }
 
-                    if let onRemoveProfile
-                    {
-                        Divider().padding(.vertical, 8)
-                        LocalProfileRemovalButton(onRemove: onRemoveProfile)
-                            .accessibilityIdentifier("profile.icon.removeLocalProfile")
-                        Text("Removing this profile keeps all Board cards, labels, and attachments")
-                            .font(.caption).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
-                    }
+
                 }
 
                 .padding(.top, 12)
@@ -509,6 +500,17 @@ struct ProfileAvatarIconPicker: View
             .frame(height: 1)
 
             iconGrid
+
+            if let onRemoveProfile
+            {
+                Divider().padding(.vertical, 8)
+                LocalProfileRemovalButton(onRemove: onRemoveProfile)
+                    .accessibilityIdentifier("profile.icon.removeLocalProfile")
+                Text("Removing this profile keeps all Board cards, labels, and attachments")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            }
         }
 
         .navigationTitle("Choose Icon")

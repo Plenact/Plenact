@@ -279,7 +279,7 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testJmrUpgradeKeepsSavedTemplatesAndDoesNotRewriteScheduledWeeks
     /// @brief      Verify that jmr Upgrade Keeps Saved Templates And Does Not Rewrite Scheduled Weeks
     /// @details    Exercises `legacy.templates.removeAll`, `PlanningDate.date`, `DatedPlanningWeek.make`. Checks
-    ///             `XCTAssertEqual(upgraded.templates.count, 6)`; `XCTAssertEqual(upgraded.templates[0],
+    ///             `XCTAssertEqual(upgraded.templates.count, 9)`; `XCTAssertEqual(upgraded.templates[0],
     ///             legacy.templates[0])`
     ///
     /// @return     (Void) no return value
@@ -325,11 +325,11 @@ extension PlenactBoardDocumentTests
         let upgraded  =                                                         /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.templates.count, 6)
+        XCTAssertEqual(upgraded.templates.count, 9)
         XCTAssertEqual(upgraded.templates[0], legacy.templates[0])
         XCTAssertEqual(upgraded.templates[1], legacy.templates[1])
         XCTAssertEqual(upgraded.defaultWeekID, PlanningRoutineLibrary.jmrID)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 11)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 12)
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), oldBytes)
         XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), weekBytes)
 

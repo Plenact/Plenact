@@ -17,3 +17,11 @@ The My Week template uses the user's 28 weekly time blocks, interpreting weekday
 ## My Week naming update — December 16, 2026
 
 The built-in routine previously displayed as Jmr is now My Week. Its stable UUID and internal `jmrID` remain unchanged so default selections, personalized development places, and template-specific presentation continue to resolve. Loading a retained built-in template upgrades only the exact old name; custom names, template history, content, and scheduled Weeks are retained. The rename is persisted by the next explicit template-library save.
+
+## Setup choices — December 16, 2026
+
+Your setup separates **Choose a routine** (Week templates) from **Choose a template** (Day templates). Both expand independently and scroll their choices into view. Selection, preview, application, and default-Week confirmation use the existing checked flow.
+
+Three editable Week routines add distinct untimed starting points: **A gentle week** offers one priority, a pause, and reflection each day; **Work & recovery** offers weekday work/break/rest anchors and lighter weekends; **Make room to create** offers idea capture and next steps daily with three project sessions per week. Times are deliberately left for users to choose. New routines join existing libraries once at revision 12, preserving current defaults, custom content, historical revisions, and scheduled Weeks. After the upgrade is explicitly saved, deleting a new routine remains respected.
+
+The starting-point page gently reveals its bottom after 2.5 seconds of initial inactivity. Tapping or dragging cancels the reveal for that entry; it runs once, waits for launch presentation readiness, and is disabled for VoiceOver and Reduce Motion. It does not run on the other setup pages or the ready-to-begin handoff.

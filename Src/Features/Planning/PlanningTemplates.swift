@@ -578,6 +578,53 @@ struct PlanningRoutineLibrary: Codable, Equatable
             return template.demonstratingFocus()
         }
     }()
+    /// Lightweight untimed routines offer different amounts and kinds of weekly structure.
+    static let additionalWeekRoutines: [PlanningRoutineTemplate] =
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 2
+        let anchor = PlanningDate.date("2026-10-12", calendar: calendar)!
+        let definitions = [
+            ("A gentle week", "B28FA7CD-1928-44CA-99E0-CDA2EE840021"),
+            ("Work & recovery", "B28FA7CD-1928-44CA-99E0-CDA2EE840022"),
+            ("Make room to create", "B28FA7CD-1928-44CA-99E0-CDA2EE840023")]
+        return definitions.enumerated().map
+        { offset, definition in
+            var week = DatedPlanningWeek.make(for: anchor, calendar: calendar)
+            var nextID = 0
+            for date in PlanningDate.days(in: week.startKey, calendar: calendar)
+            {
+                let dayID = week.dayListIDs[PlanningDate.key(date, calendar: calendar)]!
+                let index = week.collection.lists.firstIndex { $0.id == dayID }!
+                let weekday = calendar.component(.weekday, from: date)
+                let weekend = weekday == 1 || weekday == 7
+                let titles: [String]
+                switch offset
+                {
+                case 0:
+                    titles = ["Choose one thing that matters", "Make room for a pause", "Notice what helped today"]
+                case 1:
+                    titles = weekend ? ["Make room for something enjoyable", "Prepare gently for the week"]
+                        : ["Choose today's work priority", "Take a real break", "Close work and make room to rest"]
+                default:
+                    titles = ["Capture an idea", "Leave a next step"]
+                        + ([3, 5, 7].contains(weekday) ? ["Make room for a creative session"] : [])
+                }
+                week.collection.lists[index].cards = titles.map
+                { title in
+                    defer { nextID += 1 }
+                    return KanbanCard(id: nextID, word: title, listTitle: week.collection.lists[index].title,
+                        checklists: [], createdAt: nil)
+                }
+            }
+            var template = try! PlanningRoutineTemplate.capture(name: definition.0, week: week, calendar: calendar)
+            template.id = UUID(uuidString: definition.1)!
+            template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
+            return BuiltInTemplateHeaders.applying(to: template)
+        }
+    }()
+
     static let seeded: Self =           /* Built-in initial content */
     {
         var calendar = Calendar(identifier: .gregorian)         /* Date calculation calendar */
@@ -612,14 +659,14 @@ struct PlanningRoutineLibrary: Codable, Equatable
         vacation.weekdays = [2: 0]
 
         return Self(
-            templates: ([work.demonstratingFocus(), vacation.demonstratingFocus(), jmr] + sectionExamples)
+            templates: ([work.demonstratingFocus(), vacation.demonstratingFocus(), jmr] + sectionExamples + additionalWeekRoutines)
                 .map
                 {
                     var template = $0
                     template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
                     return BuiltInTemplateHeaders.applying(to: template)
                 },
-            defaultWeekID: nil, bundledRoutineRevision: 11)
+            defaultWeekID: nil, bundledRoutineRevision: 12)
     }()
 }
 
@@ -650,7 +697,7 @@ enum PlanningRoutineStore
     ///
     static func validate(_ value: PlanningRoutineLibrary) throws
     {
-        guard value.version == 1, (0 ... 11).contains(value.bundledRoutineRevision ?? 0),
+        guard value.version == 1, (0 ... 12).contains(value.bundledRoutineRevision ?? 0),
         Set(value.templates.map(\.id)).count == value.templates.count,
         value.defaultWeekID == nil
         || value.templates.contains(where:
@@ -962,6 +1009,13 @@ enum PlanningRoutineStore
             result.bundledRoutineRevision = 11
         }
 
+        if (result.bundledRoutineRevision ?? 0) < 12
+        {
+            for routine in PlanningRoutineLibrary.additionalWeekRoutines
+                where !result.templates.contains(where: { $0.id == routine.id })
+            { result.templates.append(routine) }
+            result.bundledRoutineRevision = 12
+        }
         return result
     }
 

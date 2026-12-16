@@ -23,3 +23,23 @@ Dated **bring forward for consideration** intentions, a dedicated Up for Brew co
 ## Verification
 
 Focused tests cover scheduled Notes, overdue items, optional Queue inclusion, inactive/reference exclusion, date-only versus time-only recommendations, owner-qualified move-history checks, and existing review persistence. Manual checks: enter from Post and review step 2; confirm a move and reopen; cancel an action; turn suggestions off; enable Queue; verify the original item and its retained details at its chosen destination.
+
+## Large collections
+
+Review starts with five items from **From today**, when available. A group menu exposes counts for All, From today, Earlier overdue, On the Table, and optional In the Queue. Classification is exclusive, with today's work first, then earlier overdue items, then Queue or Table; one item is not duplicated between groups. Search matches titles and source names within the chosen group. Select All and Browse all to inspect the complete eligible set.
+
+Sessions retain a stable set of up to five identities. Confirmed decisions remove pending rows without automatically replenishing the batch. Review another five sets remaining batch items aside for this session and selects unseen identities. Review later does the same for one item without changing its content, date, location, or saved decisions. Revisit items set aside and Browse all make these items accessible again. Search/group changes select a fresh slice of the matching items; session exclusions reset when the view is reopened.
+
+Rows expand individually to reveal dates, actionable suggestions, and decision menus. Generic repeated recommendations are omitted. Decision history is collapsed by default. Enough for tonight closes the standalone review without requiring an empty list.
+
+The synthetic large-review regression creates 50 Table items plus 10 scheduled unchecked Day Cards and 20 unscheduled Day Cards. It verifies that all 80 eligible identities are reached in 16 disjoint batches, and exports `Documents/LargeReviewScenario.plist` in the dedicated test simulator for deliberate QA seeding. This fixture is not part of production defaults.
+
+Expanded review rows provide Open Card or Open Note using the existing owner-qualified Week/Library destination. The review stays presented beneath the item, preserving search, group, batch, and expanded-row state on return.
+
+Review-row controls use explicit borderless button styling so a touch on Open Card/Note does not also invoke Review later. Session initialization runs once per review presentation, preserving the selected group, search, batch, and expanded rows when a detail cover returns.
+
+A collapsed Show full list section at the bottom exposes every remaining eligible item, including items set aside in the session, independently of search and group selection. It shares the same safe opening and decision controls; expanding it does not change the five-item batch.
+
+Daily and weekly item-action confirmations use short labeled blocks (Item, What happens, Details, Record). Copy is specific to the selected action; move confirmations explicitly distinguish placement in a Day list from changing a deadline.
+
+All confirmed daily and weekly item decisions show an action-specific accessible success notice after the full checked review save returns successfully. Nested transfer notices are suppressed during review moves, avoiding premature or duplicate feedback before review persistence has committed. Cancelled or failed decisions do not show success.

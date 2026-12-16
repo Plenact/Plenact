@@ -203,6 +203,12 @@ final class TransferConfirmationPresenter
     ///
     func show(_ confirmation: TransferConfirmation)
     {
+        show(message: confirmation.message)
+    }
+
+    /// Show the same accessible success notice for other checked workspace actions.
+    func show(message: String)
+    {
         guard
         let scene = UIApplication.shared.connectedScenes.compactMap(
             {
@@ -225,12 +231,12 @@ final class TransferConfirmationPresenter
         window.windowLevel = .alert + 1
         window.backgroundColor = .clear
         window.rootViewController = UIHostingController(
-            rootView: TransferConfirmationToast(message: confirmation.message))
+            rootView: TransferConfirmationToast(message: message))
         window.rootViewController?.view.backgroundColor = .clear
         self.window = window
         window.isHidden = false
 
-        UIAccessibility.post(notification: .announcement, argument: confirmation.message)
+        UIAccessibility.post(notification: .announcement, argument: message)
 
         dismissTask = Task
         {

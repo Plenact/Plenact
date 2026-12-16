@@ -2326,3 +2326,73 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(NextStepRecommendation.message(for: card, on: date, calendar: calendar, carryCount: 3).contains("smaller next step"))
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testLargeNextReviewCoversAllEightyItemsAndExportsIsolatedScenario() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Chicago")!
+        let date = Date()
+        var week = DatedPlanningWeek.make(for: date, calendar: calendar)
+        let key = PlanningDate.key(date, calendar: calendar)
+        let listID = try XCTUnwrap(week.dayListIDs[key])
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == listID })
+        let names = ["Plan a weekend walk", "Call someone I miss", "Make time for reading", "Prepare a good meal", "Organize my desk"]
+        week.collection.lists[index].cards = (1...30).map
+        { number in
+            var card = KanbanCard(id: 1000 + number, word: "Day \(number) · \(names[(number - 1) % names.count])", listTitle: week.collection.lists[index].title, createdAt: date)
+            if number <= 10
+            {
+                card.startDate = calendar.date(bySettingHour: 8 + number, minute: 0, second: 0, of: date)
+                card.startDateKind = .dateAndTime
+                card.dueDate = card.startDate?.addingTimeInterval(1800)
+                card.dueDateKind = .dateAndTime
+            }
+            return card
+        }
+        var table = PersonalCollection(title: "On the Table", kind: .list)
+        table.lists[0].cards = (1...50).map
+        { KanbanCard(id: $0, word: "Table \($0) · \(names[($0 - 1) % names.count])", listTitle: table.title, createdAt: date) }
+        let document = PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week])
+        let access = PlanningCalendarAccess(document: document, library: [table], saveWeek: { _ in false },
+            openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in }, saveLibrary: { _ in false })
+        let plan = DailyPlan(date: date)
+        let candidates = TodayReviewSelection.pending(TodayReviewSelection.items(plan: plan, date: date,
+            access: access, referenceLabelIDs: [], calendar: calendar), review: nil)
+        XCTAssertEqual(candidates.count, 80)
+        XCTAssertEqual(candidates.filter { $0.card.startDate != nil }.count, 10)
+        XCTAssertEqual(candidates.filter { $0.collectionID == week.id && $0.card.startDate == nil }.count, 20)
+        var seen = Set<String>()
+        var batches = 0
+        while true
+        {
+            let batch = NextReviewBatch.identities(candidates, excluding: seen)
+            if batch.isEmpty { break }
+            XCTAssertEqual(batch.count, 5)
+            XCTAssertTrue(seen.isDisjoint(with: batch))
+            seen.formUnion(batch)
+            batches += 1
+        }
+        XCTAssertEqual(batches, 16)
+        XCTAssertEqual(seen, Set(candidates.map(\.id)), "Every eligible item is reachable exactly once")
+        XCTAssertEqual(NextReviewBatch.identities(candidates + candidates, excluding: []).count, 5)
+        XCTAssertEqual(candidates.count, 80, "Session navigation never removes content")
+
+        // Export an explicit synthetic QA workspace without touching the user's standard defaults.
+        let suite = "PlenactTests.LargeNext." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try PlanningCalendarStore.save(document, to: defaults)
+        try PersonalCollectionStore.saveChecked([table], to: defaults)
+        _ = try DailyPlanStore.save(plan, replacing: nil, to: defaults)
+        try FirstRunSetup.skip(FirstRunSetup.Progress(freshWorkspace: true), in: defaults)
+        let values = try XCTUnwrap(defaults.persistentDomain(forName: suite))
+        let data = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
+        let destination = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LargeReviewScenario.plist")
+        try data.write(to: destination, options: .atomic)
+        print("Large review QA scenario: \(destination.path)")
+    }
+}

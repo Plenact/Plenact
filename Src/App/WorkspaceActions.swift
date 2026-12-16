@@ -1060,7 +1060,7 @@ extension AppRootView
                     !$0.isArchived
                 }),
             let moved = movePriorityForVision(
-                live, destination: WorkspaceListReference(ownerID: table.id, listID: list.id))
+                live, destination: WorkspaceListReference(ownerID: table.id, listID: list.id), showsConfirmation: false)
             else
             {
                 throw CocoaError(.fileWriteUnknown)
@@ -1087,7 +1087,7 @@ extension AppRootView
             {
                 guard
                 let moved = movePriorityForVision(
-                    live, destination: WorkspaceListReference(ownerID: queue.id, listID: list.id))
+                    live, destination: WorkspaceListReference(ownerID: queue.id, listID: list.id), showsConfirmation: false)
                 else
                 {
                     throw CocoaError(.fileWriteUnknown)
@@ -1145,7 +1145,7 @@ extension AppRootView
 
                 guard
                 movePlanningCard(
-                    live.card, source: live.collectionID, destination: target, documentOverride: document),
+                    live.card, source: live.collectionID, destination: target, documentOverride: document, showsConfirmation: false),
                 let updated = calendarDocument?.weeks.first(where:
                     {
                         $0.id == week.id
@@ -1443,7 +1443,12 @@ extension AppRootView
     /// @return     (PlanningSearchResult?) moved live item at its new personal-list location, or nil if movement
     ///             fails
     ///
-    func movePriorityForVision(_ source: PlanningSearchResult, destination: WorkspaceListReference)
+    func movePriorityForVision(_ source: PlanningSearchResult, destination: WorkspaceListReference) -> PlanningSearchResult?
+    {
+        movePriorityForVision(source, destination: destination, showsConfirmation: true)
+    }
+
+    func movePriorityForVision(_ source: PlanningSearchResult, destination: WorkspaceListReference, showsConfirmation: Bool)
     -> PlanningSearchResult?
     {
         guard
@@ -1468,7 +1473,7 @@ extension AppRootView
         let route  = CardMoveDestination(               /* Requested navigation destination */
             collectionID: owner.id, listID: target.id, title: owner.title, group: "Plans", columnTitle: target.title)
 
-        guard movePlanningCard(live.card, source: live.collectionID, destination: route),
+        guard movePlanningCard(live.card, source: live.collectionID, destination: route, showsConfirmation: showsConfirmation),
         let updatedOwner = collections.first(where:
             {
                 $0.id == owner.id
@@ -1509,11 +1514,12 @@ extension AppRootView
         _ card:           KanbanCard,
         source:           UUID?,
         destination:      CardMoveDestination,
-        documentOverride: PlanningCalendarDocument? = nil
+        documentOverride: PlanningCalendarDocument? = nil,
+        showsConfirmation: Bool = true
     ) -> Bool
     {
         movePlanningCardWithResult(card, source: source, destination: destination,
-            documentOverride: documentOverride) != nil
+            documentOverride: documentOverride, showsConfirmation: showsConfirmation) != nil
     }
 
 
@@ -1532,7 +1538,8 @@ extension AppRootView
         _ card:           KanbanCard,
         source:           UUID?,
         destination:      CardMoveDestination,
-        documentOverride: PlanningCalendarDocument? = nil
+        documentOverride: PlanningCalendarDocument? = nil,
+        showsConfirmation: Bool = true
     ) -> CardMoveResult?
     {
         do
@@ -1655,7 +1662,7 @@ extension AppRootView
             collections = updatedLibrary;
             savedCardIDs = updatedSaved
 
-            if normalizedSource != normalizedDestination.collectionID
+            if showsConfirmation && normalizedSource != normalizedDestination.collectionID
             {
                 TransferConfirmationPresenter.shared.show(
                     TransferConfirmation(title: card.word, destination: destination.title))

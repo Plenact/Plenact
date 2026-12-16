@@ -45,6 +45,61 @@ enum DailyReviewAction: Codable, Equatable
 }
 
 
+extension DailyReviewAction
+{
+    func successMessage(item: String) -> String
+    {
+        switch self
+        {
+        case .keep: return "Left ‘\(item)’ in place · decision saved"
+        case .keepTomorrow: return "Kept ‘\(item)’ on the Table for tomorrow"
+        case .table: return "Moved ‘\(item)’ onto On the Table"
+        case .queue: return "Moved ‘\(item)’ into In the Queue"
+        case .tomorrow: return "Moved ‘\(item)’ to tomorrow's Day list"
+        case .date(let key): return "Moved ‘\(item)’ to the Day list for \(key)"
+        case .complete: return "Marked ‘\(item)’ complete"
+        case .archive: return "Archived ‘\(item)’ · available to restore"
+        }
+    }
+
+    /// Short, action-specific blocks retain the native confirmation dialog's accessibility.
+    func confirmationMessage(item: String, review: String) -> String
+    {
+        let effect: String
+        let detail: String
+        switch self
+        {
+        case .keep:
+            effect = "Leave this item in its current list"
+            detail = "Its dates and details stay the same"
+        case .keepTomorrow:
+            effect = "Keep this item on the Table for tomorrow"
+            detail = "No copy is created and its dates stay the same"
+        case .table:
+            effect = "Move this item onto On the Table"
+            detail = "Its existing dates and details are preserved"
+        case .queue:
+            effect = "Move this item into In the Queue"
+            detail = "Its existing dates and details are preserved"
+        case .tomorrow:
+            effect = "Move this item to tomorrow's Day list"
+            detail = "Its existing dates and details are preserved; this does not change its deadline"
+        case .date(let key):
+            effect = "Move this item to the Day list for " + key
+            detail = "Its existing dates and details are preserved; this does not change its deadline"
+        case .complete:
+            effect = "Mark this item complete"
+            detail = "The item is retained"
+        case .archive:
+            effect = "Archive this item"
+            detail = "It remains recoverable; nothing is permanently deleted"
+        }
+        return "ITEM\n" + item + "\n\nWHAT HAPPENS\n" + effect
+            + "\n\nDETAILS\n" + detail + "\n\nRECORD\nThis decision is saved in " + review
+    }
+}
+
+
 ///
 /// Records an accepted review decision
 ///
@@ -202,6 +257,15 @@ struct TodayReviewView: View
     let onCommitted:   (DailyPlan) -> Void                              /* Committed callback             */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
+    @State private var didInitializeReview = false
+    @State private var openedReviewItem: PlanningSearchResult?
+    @State private var reviewQuery = ""
+    @State private var reviewGroup = "All"
+    @State private var browseAll = false
+    @State private var showsFullList = false
+    @State private var batchIDs: [String] = []
+    @State private var laterIDs = Set<String>()
+    @State private var expandedIDs = Set<String>()
     @State private var includesQueue = false
     @State private var previousDecisions: [DailyReviewDecision] = []
     @AppStorage("Plenact.NextRecommendations") private var showsSuggestions = true
@@ -242,6 +306,126 @@ struct TodayReviewView: View
 
         return TodayReviewSelection.items(
             plan: plan, date: date, access: access, referenceLabelIDs: Set(labels.map(\.id)), calendar: calendar, includesQueue: includesQueue)
+    }
+
+    private var pendingItems: [PlanningSearchResult]
+    { TodayReviewSelection.pending(items, review: plan.eveningReview) }
+
+    private func group(for item: PlanningSearchResult) -> String
+    {
+        let day = access?.document.week(for: date, calendar: calendar)
+        let list = day?.dayListIDs[PlanningDate.key(date, calendar: calendar)]
+        let scheduled = [(item.card.startDate, item.card.startDateKind), (item.card.dueDate, item.card.dueDateKind)]
+            .contains { value, kind in kind.includesDate && value.map { calendar.isDate($0, inSameDayAs: date) } == true }
+        if (item.collectionID == day?.id && item.listID == list) || scheduled
+            || plan.priorities.contains(where: { $0.resolve(in: [item]) != nil }) { return "From today" }
+        if item.card.dueDateKind.includesDate, let due = item.card.dueDate,
+            calendar.startOfDay(for: due) < calendar.startOfDay(for: date) { return "Earlier overdue" }
+        if access?.library.contains(where: { $0.id == item.collectionID && $0.title == "In the Queue" }) == true
+        { return "In the Queue" }
+        return "On the Table"
+    }
+
+    private var filteredItems: [PlanningSearchResult]
+    {
+        pendingItems.filter
+        {
+            (reviewGroup == "All" || group(for: $0) == reviewGroup)
+            && (reviewQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || ($0.card.word + " " + $0.collectionTitle + " " + $0.listTitle)
+                    .localizedCaseInsensitiveContains(reviewQuery.trimmingCharacters(in: .whitespacesAndNewlines)))
+        }
+    }
+
+    private var visibleItems: [PlanningSearchResult]
+    { browseAll ? filteredItems : filteredItems.filter { batchIDs.contains($0.id) } }
+
+    private func startBatch()
+    {
+        batchIDs = NextReviewBatch.identities(filteredItems, excluding: laterIDs)
+        expandedIDs.removeAll()
+    }
+
+    private func reviewRow(_ source: PlanningSearchResult, allowsDeferral: Bool = true, prefix: String = "") -> some View
+    {
+        let expansionKey = prefix + source.id
+        return
+                            VStack(alignment: .leading, spacing: 8)
+                            {
+                                DisclosureGroup(isExpanded: Binding(
+                                    get: { expandedIDs.contains(expansionKey) },
+                                    set: { if $0 { expandedIDs.insert(expansionKey) } else { expandedIDs.remove(expansionKey) } }))
+                                {
+                                if let due = source.card.dueDate
+                                {
+                                    Label("Due · " + source.card.dueDateKind.label(for: due), systemImage:
+                                        "calendar"
+                                    )
+                                    .font(.caption).foregroundStyle(.secondary)
+                                }
+
+                                if showsSuggestions && (NextStepRecommendation.carryCount(for: source, decisions: previousDecisions) >= 3
+                                    || (source.card.dueDateKind.includesDate && source.card.dueDate.map { calendar.startOfDay(for: $0) < calendar.startOfDay(for: date) } == true))
+                                {
+                                    Text(NextStepRecommendation.message(for: source.card, on: date, calendar: calendar, carryCount: NextStepRecommendation.carryCount(for: source, decisions: previousDecisions)))
+                                        .font(.callout).foregroundStyle(.secondary)
+                                }
+                                Button(source.card.presentation == .note ? "Open Note" : "Open Card")
+                                {
+                                    openedReviewItem = source
+                                }
+                                .accessibilityHint("Open this item and return to your review")
+                                Menu("Choose what comes next")
+                                {
+                                    Section("Today")
+                                    {
+                                        Button("Leave in place") { propose(.keep, source: source) }
+                                        if source.card.presentation == .card
+                                        {
+                                            Button("Mark as complete") { propose(.complete, source: source) }
+                                        }
+                                    }
+                                    Section("What comes next")
+                                    {
+                                        Button("Carry into tomorrow's Day list") { propose(.tomorrow, source: source) }
+                                        if access?.library.contains(where:
+                                            { $0.id == source.collectionID && $0.isActive && $0.title == "On the Table" }) == true
+                                        {
+                                            Button("Keep on the Table for tomorrow") { propose(.keepTomorrow, source: source) }
+                                        }
+                                        else
+                                        {
+                                            Button("Bring onto the Table") { propose(.table, source: source) }
+                                        }
+                                        Button("Return to In the Queue") { propose(.queue, source: source) }
+                                            .disabled(!queueAvailable)
+                                        Button("Choose a day") { dateSource = source }
+                                    }
+                                    Section("Set aside")
+                                    {
+                                        Button("Archive") { propose(.archive, source: source) }
+                                    }
+                                } .disabled(access?.applyDailyReview == nil)
+                                if allowsDeferral && !browseAll
+                                {
+                                    Button("Review later in this session")
+                                    { laterIDs.insert(source.id); batchIDs.removeAll { $0 == source.id } }
+                                }
+                                }
+                                label:
+                                {
+                                    VStack(alignment: .leading, spacing: 3)
+                                    {
+                                        Text(source.card.word).font(.headline)
+                                        Text(group(for: source) + " · " + source.listTitle)
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    .padding(.vertical, 4)
+                                }
+                            }
+                            // Multiple controls in one Form row must handle touches independently.
+                            .buttonStyle(.borderless)
+                            .padding(.vertical, 4)
     }
 
     private var achievements: [PlanningSearchResult]    /* Saved period highlights */
@@ -370,6 +554,7 @@ struct TodayReviewView: View
         }
 
         onCommitted(saved)
+        TransferConfirmationPresenter.shared.show(message: action.successMessage(item: source.card.word))
 
         pendingAction = nil;
         pendingSource = nil
@@ -381,17 +566,22 @@ struct TodayReviewView: View
         {
             Form
             {
-                Section
+                if !nextOnly
                 {
-                    VStack(alignment: .leading, spacing: 12)
+                    Section
                     {
-                        Text(nextOnly ? "What belongs next?" :
-                            "\(step + 1) of 3 · "
-                            + ["Notice your progress", "What belongs next?", "Close the day"] [step]
-                        ).font(.headline)
-                        Text(date.formatted(date: .complete, time: .omitted)).foregroundStyle(.secondary)
-                        if !nextOnly { ProgressView(value: Double(step + 1), total: 3) }
-                    } .padding(.vertical, 4)
+                        VStack(alignment: .leading, spacing: 12)
+                        {
+                            if !nextOnly
+                            {
+                                Text("\(step + 1) of 3 · "
+                                    + ["Notice your progress", "What belongs next?", "Close the day"][step])
+                                    .font(.headline)
+                            }
+                            Text(date.formatted(date: .complete, time: .omitted)).foregroundStyle(.secondary)
+                            if !nextOnly { ProgressView(value: Double(step + 1), total: 3) }
+                        } .padding(.vertical, 4)
+                    }
                 }
 
                 if step == 0
@@ -457,103 +647,61 @@ struct TodayReviewView: View
                             """
                         ).foregroundStyle(.secondary)
 
-                        Toggle("Show gentle suggestions", isOn: $showsSuggestions)
-                        Toggle("Include In the Queue", isOn: $includesQueue).disabled(!queueAvailable)
                         Text("A useful decision is enough—even leaving something where it is")
                             .font(.footnote).foregroundStyle(.secondary)
 
-                        let unfinished =                                                        /* Unfinished operation value */
-                            TodayReviewSelection.pending(items, review: plan.eveningReview)
-
-                        if unfinished.isEmpty
+                        Picker("Review group", selection: $reviewGroup)
                         {
-                            Text("Nothing else needs a decision right now")
+                            ForEach(["All", "From today", "Earlier overdue", "On the Table", "In the Queue"], id: \.self)
+                            { name in
+                                Text("\(name) · \(pendingItems.filter { name == "All" || group(for: $0) == name }.count)").tag(name)
+                            }
+                        }
+                        Toggle("Browse all matching items", isOn: $browseAll)
+                        Text("\(visibleItems.count) shown · \(filteredItems.count) matching · \(pendingItems.count) remaining overall")
+                            .font(.caption).foregroundStyle(.secondary)
+                        if !browseAll
+                        {
+                            if visibleItems.isEmpty
+                            {
+                                Text(filteredItems.isEmpty ? "No items match this view" : "This small review is complete. You can stop here or consider another five")
+                            }
+                            Button("Review another five")
+                            {
+                                laterIDs.formUnion(batchIDs)
+                                startBatch()
+                            }
+                            .disabled(filteredItems.allSatisfy { laterIDs.contains($0.id) || batchIDs.contains($0.id) })
+                            if !laterIDs.isEmpty
+                            {
+                                Button("Revisit items set aside (\(filteredItems.filter { laterIDs.contains($0.id) }.count))")
+                                { laterIDs.removeAll(); startBatch() }
+                            }
                         }
 
-                        ForEach(unfinished)
+                        ForEach(visibleItems)
                         {
                             source in
-                            VStack(alignment: .leading, spacing: 8)
-                            {
-                                Text(source.card.word).completedItemTitle(source.card.isTitleChecked, font: .headline, color: .primary)
-                                Text(source.collectionTitle + " · " + source.listTitle).font(.caption).foregroundStyle(
-                                    .secondary)
-                                if let due = source.card.dueDate
-                                {
-                                    Label("Due · " + source.card.dueDateKind.label(for: due), systemImage:
-                                        "calendar"
-                                    )
-                                    .font(.caption).foregroundStyle(.secondary)
-                                }
-
-                                if showsSuggestions
-                                {
-                                    Text(NextStepRecommendation.message(for: source.card, on: date, calendar: calendar, carryCount: NextStepRecommendation.carryCount(for: source, decisions: previousDecisions)))
-                                        .font(.callout).foregroundStyle(.secondary)
-                                }
-                                Menu("Choose what comes next")
-                                {
-                                    Button("Leave in place")
-                                    {
-                                        propose(.keep, source: source)
-                                    }
-
-                                    if access?.library.contains(where:
-                                        {
-                                            $0.id == source.collectionID && $0.isActive && $0.title ==
-                                                "On the Table"
-                                        }) == true
-                                    {
-                                        Button("Keep on the Table for tomorrow")
-                                        {
-                                            propose(.keepTomorrow, source: source)
-                                        }
-                                    }
-
-                                    if access?.library.contains(where: { $0.id == source.collectionID && $0.title == "On the Table" }) != true
-                                    {
-                                        Button("Bring onto the Table") { propose(.table, source: source) }
-                                    }
-                                    Button("Carry into tomorrow's Day list")
-                                    {
-                                        propose(.tomorrow, source: source)
-                                    }
-
-                                    Button("Return to In the Queue")
-                                    {
-                                        propose(.queue, source: source)
-                                    } .disabled(
-                                        !queueAvailable)
-                                    Button("Choose a day")
-                                    {
-                                        dateSource = source
-                                    }
-
-                                    if source.card.presentation == .card
-                                    {
-                                        Button("Mark complete")
-                                        {
-                                            propose(.complete, source: source)
-                                        }
-                                    }
-
-                                    Button("Archive")
-                                    {
-                                        propose(.archive, source: source)
-                                    }
-                                } .disabled(access?.applyDailyReview == nil)
-                            } .padding(.vertical, 4)
+                            reviewRow(source)
                         }
                     }
                     header:
                     {
-                        Text("Unfinished work")
+                        Text("What would you like to consider tonight?")
+                    }
+
+                    Section("Find an item")
+                    {
+                        TextField("Find an item", text: $reviewQuery)
+                            .accessibilityLabel("Search review items")
                     }
 
                     if !review.decisions.isEmpty
                     {
-                        Section("Decisions saved")
+                        Section
                         {
+                            DisclosureGroup("Decisions saved · \(review.decisions.count)")
+                            {
                             ForEach(review.decisions)
                             {
                                 decision in
@@ -564,6 +712,7 @@ struct TodayReviewView: View
                                     Text(decision.recordedAt.formatted(date: .abbreviated, time: .shortened))
                                         .font(.caption2).foregroundStyle(.secondary)
                                 }
+                            }
                             }
                         }
                     }
@@ -612,7 +761,7 @@ struct TodayReviewView: View
 
                     if nextOnly
                     {
-                        Button("Return to Post") { dismiss() }.font(.headline)
+                        Button("Enough for tonight") { dismiss() }.font(.headline)
                     }
                     else
                     {
@@ -626,10 +775,47 @@ struct TodayReviewView: View
                         """
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
+                if step == 1
+                {
+                    Section
+                    {
+                        DisclosureGroup("Show full list · \(pendingItems.count)", isExpanded: $showsFullList)
+                        {
+                            Text("All remaining items, including those set aside for this session. Search and group filters above do not limit this list")
+                                .font(.caption).foregroundStyle(.secondary)
+                            if pendingItems.isEmpty { Text("Nothing else needs a decision right now") }
+                            ForEach(pendingItems)
+                            { source in reviewRow(source, allowsDeferral: false, prefix: "full/") }
+                        }
+                    }
+                }
+                if step == 1
+                {
+                    Section("Settings")
+                    {
+                        Toggle("Show gentle suggestions", isOn: $showsSuggestions)
+                        Toggle("Include In the Queue", isOn: $includesQueue).disabled(!queueAvailable)
+                    }
+                }
             }
             .navigationTitle(nextOnly ? "What belongs next?" : "Today's Review").navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
+                if nextOnly
+                {
+                    ToolbarItem(placement: .principal)
+                    {
+                        VStack(spacing: 3)
+                        {
+                            Text("What belongs next?").font(.headline)
+                            Text(date.formatted(date: .complete, time: .omitted))
+                                .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .multilineTextAlignment(.center)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction)
                 {
                     Button("Plan", systemImage: "chevron.left")
@@ -638,10 +824,57 @@ struct TodayReviewView: View
                     } .accessibilityLabel("Back to Today's Plan")
                 }
             }
+        .fullScreenCover(item: $openedReviewItem)
+        {
+            result in
+            if let week = access?.document.weeks.first(where:
+                {
+                    $0.id == result.collectionID
+                })
+            {
+                PlanningCalendarWeekView(
+                    week: week, initialDayID: result.listID, initialCardID: result.card.id,
+                    onLeaveForHome:
+                    {
+                        openedReviewItem = nil
+                    })
+            }
+            else if let owner = access?.library.first(where:
+                {
+                    $0.id == result.collectionID && $0.isActive
+                })
+            {
+                PlanningSearchLibraryView(
+                    collection: owner, initialListID: result.listID, initialCardID: result.card.id,
+                    onLeaveForHome:
+                    {
+                        openedReviewItem = nil
+                    })
+            }
+            else
+            {
+                VStack(spacing: 16)
+                {
+                    ContentUnavailableView("Item unavailable", systemImage: "link.badge.plus")
+                    Button("Back to review")
+                    {
+                        openedReviewItem = nil
+                    } .padding()
+                }
+            }
+        }
+            .onChange(of: reviewQuery) { _, _ in startBatch() }
+            .onChange(of: reviewGroup) { _, _ in startBatch() }
+            .onChange(of: includesQueue) { _, _ in startBatch() }
+            .onChange(of: step) { _, value in if value == 1 { startBatch() } }
             .onAppear
             {
+                guard !didInitializeReview else { return }
+                didInitializeReview = true
                 previousDecisions = (try? DailyPlanStore.load().plans.values.flatMap { $0.eveningReview?.decisions ?? [] }) ?? []
                 step = nextOnly ? 1 : min(2, max(0, review.completedAt == nil ? review.step : 0))
+                reviewGroup = pendingItems.contains { group(for: $0) == "From today" } ? "From today" : "All"
+                startBatch()
             }
             .confirmationDialog(
                 pendingAction?.title ?? "Apply decision?",
@@ -669,21 +902,7 @@ struct TodayReviewView: View
             }
             message:
             {
-                Text(
-                    pendingAction == .keepTomorrow
-                    ?
-                        """
-                        Keeps ‘\(pendingSource?.card.word ?? "")’ on the same Table and records \
-                        your decision for tomorrow. No copy is created and existing dates are \
-                        unchanged
-                        """
-                    :
-                        """
-                        Applies this decision to ‘\(pendingSource?.card.word ?? "")’ and saves it \
-                        in today's review. Moves preserve existing dates and details. Archive \
-                        retains the item for restoration; nothing is permanently deleted
-                        """
-                )
+                Text(pendingAction?.confirmationMessage(item: pendingSource?.card.word ?? "", review: "today's review") ?? "")
             }
             .sheet(
                 item: $dateSource,
@@ -1176,6 +1395,7 @@ struct WeeklyReviewView: View
 
         baseline = saved;
         draft = saved
+        TransferConfirmationPresenter.shared.show(message: action.successMessage(item: pending.card.word))
     }
 
     var body: some View         /* Weekly Review layout */
@@ -1578,12 +1798,7 @@ struct WeeklyReviewView: View
             }
             message:
             {
-                Text(
-                    """
-                    Applies to ‘\(pending?.card.word ?? "")’ now and saves this review. Moves \
-                    preserve dates and details. Archive keeps the item recoverable
-                    """
-                )
+                Text(action?.confirmationMessage(item: pending?.card.word ?? "", review: "this review") ?? "")
             }
             .sheet(
                 item: $dateSource,
@@ -1688,5 +1903,15 @@ enum NextStepRecommendation
            calendar.startOfDay(for: due) < calendar.startOfDay(for: date)
         { return "This date has passed. Is the deadline still current?" }
         return "Does this belong on another day, or would you like to leave it where it is?"
+    }
+}
+
+/// Stable session slices never mutate items or mark an unreviewed item decided.
+enum NextReviewBatch
+{
+    static func identities(_ items: [PlanningSearchResult], excluding: Set<String>, limit: Int = 5) -> [String]
+    {
+        var seen = excluding
+        return items.compactMap { seen.insert($0.id).inserted ? $0.id : nil }.prefix(max(0, limit)).map { $0 }
     }
 }

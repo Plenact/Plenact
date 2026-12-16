@@ -158,6 +158,7 @@ struct QuickNoteComposer: View
     @State private var location: String?
     @State private var locationOptions: [String] = []
     @State private var showsLocations = false
+    @State private var showsQuickDates = false
     @State private var selectedListID: Int?     /* Destination selected in the form */
 
 
@@ -1154,8 +1155,29 @@ struct QuickNoteComposer: View
                 }
 
 
-                ToolbarItem(placement: .confirmationAction)
+                ToolbarItemGroup(placement: .confirmationAction)
                 {
+                    if presentation == .card && (onSaveCapture != nil || selectedPersonalID != nil)
+                    {
+                        Button
+                        {
+                            titleFocused = false
+                            showsQuickDates = true
+                        }
+                        label:
+                        {
+                            Image(systemName: "calendar")
+                                .overlay(alignment: .topTrailing)
+                                {
+                                    if hasStartDate || hasStopDate
+                                    { Circle().fill(cardAccent).frame(width: 6, height: 6).offset(x: 3, y: -2) }
+                                }
+                        }
+                        .accessibilityLabel("Start and stop dates")
+                        .accessibilityValue(hasStartDate || hasStopDate ? "Dates set" : "No dates set")
+                        .accessibilityHint("Add or edit dates for this new card")
+                        .accessibilityIdentifier("capture.quickDates")
+                    }
                     Button("Add")
                     {
                         requestCreation()
@@ -1229,6 +1251,28 @@ struct QuickNoteComposer: View
                 offeredPhotoSources = true;
                 showsPhotoSources = true
             }
+        }
+        .sheet(isPresented: $showsQuickDates)
+        {
+            NavigationStack
+            {
+                Form
+                {
+                    Section("Start and stop dates") { dateControls }
+                        .listRowBackground(PlanningFormPalette.panel(for: composerColorScheme))
+                }
+                .scrollContentBackground(.hidden)
+                .background(cardCanvas)
+                .tint(cardAccent)
+                .navigationTitle("Dates")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar
+                {
+                    ToolbarItem(placement: .confirmationAction)
+                    { Button("Done") { showsQuickDates = false } }
+                }
+            }
+            .presentationDetents([.large])
         }
         .sheet(isPresented: $showsLocations)
         {

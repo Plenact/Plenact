@@ -1507,6 +1507,7 @@ extension PlenactBoardDocumentTests
                 ])
         ]
         let independent         = [archivedList]        /* Independent archived List set        */
+        let independentCards = independent[0].archivedCards // List initialization normalizes display defaults.
         var bookmarks: Set<Int> = [12, 13]              /* Saved-card bookmarks before deletion */
 
         BoardContentDeletion.card(12, in: &snapshot, savedCardIDs: &bookmarks)
@@ -1514,7 +1515,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(snapshot[0].allCards.isEmpty)
         XCTAssertEqual(snapshot[1].cards.map(\.id), [13])
         XCTAssertEqual(bookmarks, [13])
-        XCTAssertEqual(independent[0].archivedCards, [card])
+        XCTAssertEqual(independent[0].archivedCards, independentCards)
 
         BoardContentDeletion.card(12, in: &snapshot, savedCardIDs: &bookmarks)
 

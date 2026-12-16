@@ -1265,17 +1265,28 @@ struct CardDetailView: View
             AnyView(
                 Menu
                 {
-                    if requiresCompletedEditConfirmation
+                    Menu("Status & history", systemImage: "clock.arrow.circlepath")
                     {
-                        Button("Edit completed item", systemImage: "pencil") { requestCompletedEdit() }
-                        Button("Info & History", systemImage: "clock.arrow.circlepath") { activeSheet = .editHistory }
+                        if requiresCompletedEditConfirmation
+                        {
+                            Button("Edit completed item", systemImage: "pencil") { requestCompletedEdit() }
+                            Button("Info & History", systemImage: "clock.arrow.circlepath") { activeSheet = .editHistory }
+                        }
+                        else { CardDetailComponent { recordHistoryActions } }
                     }
-                    else { CardDetailComponent { recordHistoryActions } }
                     if !isEditingLocked && !requiresCompletedEditConfirmation
                     {
-                        CardDetailComponent { recordEditableActions }
+                        Menu("Personalize", systemImage: "slider.horizontal.3")
+                        { CardDetailComponent { recordEditableActions } }
                         CardDetailComponent { recordContentActions }
-                        CardDetailComponent { recordLifecycleActions }
+                    }
+                    if onArchive != nil || onDelete != nil
+                    {
+                        Section
+                        {
+                            CardDetailComponent { recordLifecycleActions }
+                        }
+                        .disabled(isEditingLocked)
                     }
                 }
                 label:
@@ -1328,6 +1339,19 @@ struct CardDetailView: View
                 .accessibilityIdentifier("card.completionReflection")
             }
 
+
+            if displayFormat != .divider
+            {
+                Button
+                {
+                    showsNoteDetails = true
+                    activityFilter = .all
+                }
+                label:
+                {
+                    Label("Show all activity", systemImage: "clock.arrow.circlepath")
+                }
+            }
 
             if displayFormat != .divider
             {
@@ -1487,15 +1511,6 @@ struct CardDetailView: View
                     }
                 }
 
-                Button
-                {
-                    showsNoteDetails = true
-                    activityFilter = .all
-                }
-                label:
-                {
-                    Label("Show all activity", systemImage: "clock.arrow.circlepath")
-                }
             }
 
 
@@ -1511,7 +1526,9 @@ struct CardDetailView: View
             {                                               /* Available archive callback for an actionable record */
                 Button
                 {
-                    if archiveCurrentRecord() { closeDetail() }
+                    if requiresCompletedEditConfirmation
+                    { requestCompletedEdit { if archiveCurrentRecord() { closeDetail() } } }
+                    else if archiveCurrentRecord() { closeDetail() }
                 }
                 label:
                 {
@@ -1524,12 +1541,16 @@ struct CardDetailView: View
             {
                 Button(role: .destructive)
                 {
-                    showingDeleteConfirmation = true
+                    dismissEditing()
+                    if requiresCompletedEditConfirmation
+                    { requestCompletedEdit { showingDeleteConfirmation = true } }
+                    else { showingDeleteConfirmation = true }
                 }
                 label:
                 {
                     Label("Delete \(displayFormat.title)", systemImage: "trash")
                 }
+                .accessibilityIdentifier("card.actions.delete")
             }
         })
     }

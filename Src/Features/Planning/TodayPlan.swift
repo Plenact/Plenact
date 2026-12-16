@@ -366,6 +366,7 @@ struct TodayPlanView: View
     @State private var showsPicker         = false                      /* Picker visibility              */
     @State private var showsNewPriority    = false                      /* New Priority visibility        */
     @State private var showsVision         = false                      /* Vision visibility              */
+    @State private var showsNext = false
     @State private var showsReview         = false                      /* Review visibility              */
     @State private var showsCheckIn        = false                      /* Check In visibility            */
     @State private var showsDailyReview    = false                      /* Daily Review visibility        */
@@ -509,7 +510,7 @@ struct TodayPlanView: View
     private func refreshWorkspaceDay()
     {
         guard centerContent != nil, !hasChanges,
-              !showsVision, !showsReview, !showsCheckIn,
+              !showsVision, !showsReview, !showsNext, !showsCheckIn,
               PlanningDate.key(representedDate, calendar: planCalendar) != draft.id else { return }
         date = representedDate
         draft = DailyPlan(date: date, calendar: planCalendar)
@@ -718,6 +719,11 @@ struct TodayPlanView: View
                         )
                         .font(.headline).frame(minHeight: 44)
                     } .disabled(access == nil)
+                    Button { showsNext = true } label:
+                    {
+                        Label("What belongs next?", systemImage: "arrow.triangle.branch")
+                            .font(.headline).frame(minHeight: 44)
+                    }.disabled(access == nil)
                 }
             }
             footer:
@@ -1044,6 +1050,11 @@ struct TodayPlanView: View
         .sheet(isPresented: $showsVision)
         {
             TodayVisionView(plan: $draft, date: date, onSave: saveVisionProgress)
+        }
+        .sheet(isPresented: $showsNext)
+        {
+            TodayReviewView(plan: $draft, date: date, baseline: baseline, onSave: saveVisionProgress,
+                nextOnly: true, onCommitted: { saved in baseline = saved; draft = saved })
         }
         .sheet(isPresented: $showsReview)
         {

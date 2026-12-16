@@ -2264,3 +2264,65 @@ extension PlenactBoardDocumentTests
         XCTAssertNoThrow(try DailyReviewTransaction.perform(in: defaults) {})
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testWhatBelongsNextIncludesDatedNotesAndOptionalQueueWithoutInactiveOrReferenceItems() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 20))!
+        let week = DatedPlanningWeek.make(for: date, calendar: calendar)
+        var library = PersonalCollection(title: "Ideas", kind: .list)
+        var overdue = KanbanCard(id: 1, word: "Earlier", listTitle: "Ideas")
+        overdue.dueDate = calendar.date(byAdding: .day, value: -1, to: date)
+        var note = KanbanCard(id: 2, word: "Scheduled note", listTitle: "Ideas")
+        note.presentation = .note
+        note.startDate = date
+        var inactive = overdue; inactive.isInactive = true
+        var reference = KanbanCard(id: 3, word: "Reference", listTitle: "Ideas", labelIDs: ["reference"])
+        reference.dueDate = overdue.dueDate
+        var completed = overdue
+        completed.isTitleChecked = true
+        var finished = PersonalCollection(title: "Finished", kind: .list)
+        finished.lists[0].cards = [completed]
+        library.lists[0].cards = [overdue, note, reference]
+        var queue = PersonalCollection(title: "In the Queue", kind: .list)
+        queue.lists[0].cards = [KanbanCard(id: 4, word: "Optional", listTitle: queue.title)]
+        var dormant = PersonalCollection(title: "Dormant", kind: .list)
+        dormant.lists[0].cards = [inactive]
+        let access = PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+            library: [library, queue, dormant, finished], saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {},
+            openLibraryCard: { _ in }, saveLibrary: { _ in false })
+        let plan = DailyPlan(date: date)
+        let normal = TodayReviewSelection.items(plan: plan, date: date, access: access,
+            referenceLabelIDs: ["reference"], calendar: calendar)
+        XCTAssertEqual(Set(normal.map(\.card.word)), ["Earlier", "Scheduled note"])
+        let expanded = TodayReviewSelection.items(plan: plan, date: date, access: access,
+            referenceLabelIDs: ["reference"], calendar: calendar, includesQueue: true)
+        XCTAssertEqual(Set(expanded.map(\.card.word)), ["Earlier", "Scheduled note", "Optional"])
+        XCTAssertEqual(library.lists[0].cards.count, 3, "Candidate selection does not mutate the workspace")
+    }
+
+    func testNextRecommendationsUseDatesAndOwnerQualifiedMoveHistory()
+    {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let calendar = Calendar(identifier: .gregorian)
+        var card = KanbanCard(id: 1, word: "Synthetic", listTitle: "Ideas")
+        card.dueDate = calendar.date(byAdding: .day, value: -1, to: date)
+        XCTAssertTrue(NextStepRecommendation.message(for: card, on: date, calendar: calendar).contains("date has passed"))
+        card.dueDateKind = .time
+        XCTAssertFalse(NextStepRecommendation.message(for: card, on: date, calendar: calendar).contains("date has passed"))
+        let item = PlanningSearchResult(weekKey: nil, collectionID: UUID(), collectionTitle: "Ideas", listID: 1, listTitle: "Ideas", card: card)
+        let priority = DailyPlanPriority(item)
+        let moves = (0..<3).map { _ in DailyReviewDecision(source: priority, result: priority, action: .tomorrow) }
+        XCTAssertEqual(NextStepRecommendation.carryCount(for: item, decisions: moves), 3)
+        let other = PlanningSearchResult(weekKey: nil, collectionID: UUID(), collectionTitle: "Other", listID: 1, listTitle: "Ideas", card: card)
+        XCTAssertEqual(NextStepRecommendation.carryCount(for: other, decisions: moves), 0)
+        let transferred = DailyReviewDecision(source: priority, result: DailyPlanPriority(other), action: .tomorrow)
+        XCTAssertEqual(NextStepRecommendation.carryCount(for: other, decisions: moves + [transferred]), 4,
+            "Carry-forward history follows recorded moves across owners")
+        XCTAssertTrue(NextStepRecommendation.message(for: card, on: date, calendar: calendar, carryCount: 3).contains("smaller next step"))
+    }
+}

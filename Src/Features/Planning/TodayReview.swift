@@ -111,7 +111,8 @@ enum TodayReviewSelection
         date:              Date,
         access:            PlanningCalendarAccess,
         referenceLabelIDs: Set<String>,
-        calendar:          Calendar
+        calendar:          Calendar,
+        includesQueue:     Bool = false
     ) -> [PlanningSearchResult]
     {
         let day    =                                                    /* Day under consideration     */
@@ -127,7 +128,8 @@ enum TodayReviewSelection
         return access.searchableItems.filter
         {
             item in
-            guard Set(item.card.labelIDs).isDisjoint(with: referenceLabelIDs) else
+            guard !item.card.isDivider, !item.card.isInactive,
+                Set(item.card.labelIDs).isDisjoint(with: referenceLabelIDs) else
             {
                 return false
             }
@@ -140,7 +142,14 @@ enum TodayReviewSelection
             let inWorkingList =         /* In working list */
             (item.collectionID == day?.id && item.listID == listID) || tables.contains(item.collectionID)
 
-            return selected || (inWorkingList && item.card.presentation == .card)
+            let scheduledToday = [(item.card.startDate, item.card.startDateKind),
+                                  (item.card.dueDate, item.card.dueDateKind)].contains
+            { value, kind in kind.includesDate && value.map { calendar.isDate($0, inSameDayAs: date) } == true }
+            let overdue = item.card.dueDateKind.includesDate && item.card.dueDate.map
+            { calendar.startOfDay(for: $0) < calendar.startOfDay(for: date) } == true
+            let inQueue = includesQueue && access.library.contains
+            { $0.id == item.collectionID && $0.isActive && $0.title == "In the Queue" }
+            return selected || inWorkingList || (!item.card.isTitleChecked && (scheduledToday || overdue || inQueue))
         }
     }
 
@@ -189,9 +198,13 @@ struct TodayReviewView: View
     let date:          Date                                             /* Date used by this operation    */
     let baseline:      DailyPlan?                                       /* Original state for comparison  */
     let onSave:        ()          -> Bool                              /* Persist the edited value       */
+    var nextOnly = false
     let onCommitted:   (DailyPlan) -> Void                              /* Committed callback             */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
+    @State private var includesQueue = false
+    @State private var previousDecisions: [DailyReviewDecision] = []
+    @AppStorage("Plenact.NextRecommendations") private var showsSuggestions = true
     @State private var step           = 0                               /* Current review step            */
     @State private var selectedDate   = Date()                          /* Selected date                  */
     @State private var operationError = false                           /* Operation error                */
@@ -228,7 +241,7 @@ struct TodayReviewView: View
         }
 
         return TodayReviewSelection.items(
-            plan: plan, date: date, access: access, referenceLabelIDs: Set(labels.map(\.id)), calendar: calendar)
+            plan: plan, date: date, access: access, referenceLabelIDs: Set(labels.map(\.id)), calendar: calendar, includesQueue: includesQueue)
     }
 
     private var achievements: [PlanningSearchResult]    /* Saved period highlights */
@@ -372,12 +385,12 @@ struct TodayReviewView: View
                 {
                     VStack(alignment: .leading, spacing: 12)
                     {
-                        Text(
+                        Text(nextOnly ? "What belongs next?" :
                             "\(step + 1) of 3 · "
                             + ["Notice your progress", "What belongs next?", "Close the day"] [step]
                         ).font(.headline)
                         Text(date.formatted(date: .complete, time: .omitted)).foregroundStyle(.secondary)
-                        ProgressView(value: Double(step + 1), total: 3)
+                        if !nextOnly { ProgressView(value: Double(step + 1), total: 3) }
                     } .padding(.vertical, 4)
                 }
 
@@ -444,6 +457,11 @@ struct TodayReviewView: View
                             """
                         ).foregroundStyle(.secondary)
 
+                        Toggle("Show gentle suggestions", isOn: $showsSuggestions)
+                        Toggle("Include In the Queue", isOn: $includesQueue).disabled(!queueAvailable)
+                        Text("A useful decision is enough—even leaving something where it is")
+                            .font(.footnote).foregroundStyle(.secondary)
+
                         let unfinished =                                                        /* Unfinished operation value */
                             TodayReviewSelection.pending(items, review: plan.eveningReview)
 
@@ -468,6 +486,11 @@ struct TodayReviewView: View
                                     .font(.caption).foregroundStyle(.secondary)
                                 }
 
+                                if showsSuggestions
+                                {
+                                    Text(NextStepRecommendation.message(for: source.card, on: date, calendar: calendar, carryCount: NextStepRecommendation.carryCount(for: source, decisions: previousDecisions)))
+                                        .font(.callout).foregroundStyle(.secondary)
+                                }
                                 Menu("Choose what comes next")
                                 {
                                     Button("Leave in place")
@@ -487,6 +510,10 @@ struct TodayReviewView: View
                                         }
                                     }
 
+                                    if access?.library.contains(where: { $0.id == source.collectionID && $0.title == "On the Table" }) != true
+                                    {
+                                        Button("Bring onto the Table") { propose(.table, source: source) }
+                                    }
                                     Button("Carry into tomorrow's Day list")
                                     {
                                         propose(.tomorrow, source: source)
@@ -534,6 +561,8 @@ struct TodayReviewView: View
                                 {
                                     Text(decision.source.title)
                                     Text(decision.action.title).font(.caption).foregroundStyle(.secondary)
+                                    Text(decision.recordedAt.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption2).foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -573,7 +602,7 @@ struct TodayReviewView: View
 
                 Section
                 {
-                    if step > 0
+                    if !nextOnly && step > 0
                     {
                         Button("Previous step")
                         {
@@ -581,8 +610,15 @@ struct TodayReviewView: View
                         }
                     }
 
+                    if nextOnly
+                    {
+                        Button("Return to Post") { dismiss() }.font(.headline)
+                    }
+                    else
+                    {
                     Button(step == 2 ? "Save today's review" : "Save and continue", action: advance).font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
+                    }
                     Text(
                         """
                         Steps save your progress. Confirmed item actions are immediate and are not \
@@ -591,7 +627,7 @@ struct TodayReviewView: View
                     ).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Today's Review").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(nextOnly ? "What belongs next?" : "Today's Review").navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
                 ToolbarItem(placement: .cancellationAction)
@@ -604,7 +640,8 @@ struct TodayReviewView: View
             }
             .onAppear
             {
-                step = min(2, max(0, review.completedAt == nil ? review.step : 0))
+                previousDecisions = (try? DailyPlanStore.load().plans.values.flatMap { $0.eveningReview?.decisions ?? [] }) ?? []
+                step = nextOnly ? 1 : min(2, max(0, review.completedAt == nil ? review.step : 0))
             }
             .confirmationDialog(
                 pendingAction?.title ?? "Apply decision?",
@@ -1611,5 +1648,45 @@ struct WeeklyReviewView: View
                 Text(error ?? "")
             }
         }
+    }
+}
+
+/// Explain suggestions using observable dates; never infer motivation or move an item automatically.
+enum NextStepRecommendation
+{
+    static func carryCount(for item: PlanningSearchResult, decisions: [DailyReviewDecision]) -> Int
+    {
+        // Follow retained move edges backwards, including moves between owners/Weeks.
+        var identities = [DailyPlanPriority(item)]
+        var counted = Set<UUID>()
+        var changed = true
+        while changed
+        {
+            changed = false
+            for decision in decisions where !counted.contains(decision.id)
+            {
+                let isMove: Bool
+                switch decision.action { case .tomorrow, .date(_), .table, .queue: isMove = true; default: isMove = false }
+                guard isMove, identities.contains(where:
+                {
+                    ($0.id == decision.result.id && $0.sourceCreatedAt == decision.result.sourceCreatedAt)
+                    || ($0.id == decision.source.id && $0.sourceCreatedAt == decision.source.sourceCreatedAt)
+                }) else { continue }
+                counted.insert(decision.id)
+                identities.append(decision.source)
+                changed = true
+            }
+        }
+        return counted.count
+    }
+
+    static func message(for card: KanbanCard, on date: Date, calendar: Calendar, carryCount: Int = 0) -> String
+    {
+        if carryCount >= 3
+        { return "This has been carried forward several times. Would a smaller next step help, or would you like to set it aside?" }
+        if card.dueDateKind.includesDate, let due = card.dueDate,
+           calendar.startOfDay(for: due) < calendar.startOfDay(for: date)
+        { return "This date has passed. Is the deadline still current?" }
+        return "Does this belong on another day, or would you like to leave it where it is?"
     }
 }

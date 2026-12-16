@@ -588,7 +588,7 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testJmrTemplateMatchesAllRequestedTimeRangesAndDailyGymNotes
     /// @brief      Verify that jmr Template Matches All Requested Time Ranges And Daily Gym Notes
     /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `PlanningTemplateApplication.apply`.
-    ///             Checks `XCTAssertEqual(template.name, "Jmr")`; `XCTAssertEqual(template.kind, .week)`
+    ///             Checks `XCTAssertEqual(template.name, "My Week")`; `XCTAssertEqual(template.kind, .week)`
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
@@ -597,7 +597,7 @@ extension PlenactBoardDocumentTests
     {
         let template = PlanningRoutineLibrary.jmr       /* Synthetic template fixture */
 
-        XCTAssertEqual(template.name, "Jmr")
+        XCTAssertEqual(template.name, "My Week")
         XCTAssertEqual(template.kind, .week)
         XCTAssertEqual(template.itemCount, 35)
         XCTAssertEqual(template.collection.lists.count, 7)
@@ -936,7 +936,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertNil(defaults.data(forKey: PlanningRoutineStore.key))
         XCTAssertEqual(baseline.templates.map(\.name),
-                       ["Work Week", "Vacation Day", "Jmr"]
+                       ["Work Week", "Vacation Day", "My Week"]
                         + PlanningRoutineLibrary.sectionExamples.map(\.name))
         XCTAssertNil(baseline.defaultWeekID)
         XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), baseline)
@@ -2608,5 +2608,31 @@ extension PlenactBoardDocumentTests
         let afterDST = try date("2026-03-09")
         XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2026-03-08"), now: afterDST, calendar: calendar))
         XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2025-12-31"), now: try date("2026-01-01"), calendar: calendar))
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testMyWeekRenamePreservesIdentityDefaultAndPersonalizedContent() throws
+    {
+        let suite = "PlenactTests.MyWeekRename." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var library = PlanningRoutineLibrary.seeded
+        let index = try XCTUnwrap(library.templates.firstIndex { $0.id == PlanningRoutineLibrary.jmrID })
+        library.templates[index].name = "Jmr"
+        library.templates[index].collection.lists[0].cards[0].word = "My personal morning"
+        library.defaultWeekID = PlanningRoutineLibrary.jmrID
+        library.bundledRoutineRevision = 11
+        let original = library.templates[index]
+        defaults.set(try JSONEncoder().encode(library), forKey: PlanningRoutineStore.key)
+        let loaded = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(loaded.templates[index].name, "My Week")
+        XCTAssertEqual(loaded.templates[index].id, original.id)
+        XCTAssertEqual(loaded.templates[index].collection, original.collection)
+        XCTAssertEqual(loaded.defaultWeekID, library.defaultWeekID)
+        library.templates[index].name = "Justin's custom routine"
+        defaults.set(try JSONEncoder().encode(library), forKey: PlanningRoutineStore.key)
+        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults).templates[index].name, "Justin's custom routine")
     }
 }

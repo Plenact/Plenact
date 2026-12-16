@@ -737,7 +737,7 @@ final class MigrationContentTests: XCTestCase
             let selected =      /* Current selection */
                 try XCTUnwrap(templates.first { $0["id"] as? String == payload["default_week_id"] as? String })
 
-            XCTAssertEqual((selected["payload"] as? [String: Any])?["name"] as? String, "Jmr")
+            XCTAssertEqual((selected["payload"] as? [String: Any])?["name"] as? String, "My Week")
 
             let second =        /* Second comparison value */
                 try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:

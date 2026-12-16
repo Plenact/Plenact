@@ -380,7 +380,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         }
 
         var template =                                                                          /* Reusable planning template */
-            try! PlanningRoutineTemplate.capture(name: "Jmr", week: week, calendar: calendar)
+            try! PlanningRoutineTemplate.capture(name: "My Week", week: week, calendar: calendar)
 
         template.id = jmrID
 
@@ -740,6 +740,14 @@ enum PlanningRoutineStore
             try JSONDecoder().decode(PlanningRoutineLibrary.self, from: data)
 
         try validate(result)
+        // Keep the built-in identity and all personalized content while upgrading its old label.
+        for index in result.templates.indices
+            where result.templates[index].id == PlanningRoutineLibrary.jmrID && result.templates[index].name == "Jmr"
+        {
+            result.templates[index].name = "My Week"
+            if result.templates[index].collection.title == "Jmr"
+            { result.templates[index].collection.title = "My Week" }
+        }
         if (result.bundledRoutineRevision ?? 0) == 0
         {
             // Upgrade in memory only. Explicit template saves persist the marker; scheduled weeks are untouched
@@ -947,7 +955,7 @@ enum PlanningRoutineStore
         if (result.bundledRoutineRevision ?? 0) < 11
         {
             for index in result.templates.indices where result.templates[index].id == PlanningRoutineLibrary.jmrID
-                && result.templates[index].name == "Jmr" && result.templates[index].collection.isActive
+                && result.templates[index].name == "My Week" && result.templates[index].collection.isActive
             {
                 result.templates[index] = PlanningRoutineLibrary.withJmrInactiveStyle(result.templates[index])
             }

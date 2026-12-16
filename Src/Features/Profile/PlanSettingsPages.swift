@@ -477,7 +477,7 @@ struct InactiveCardStyleSettings: View
             }
             footer:
             {
-                Text("Saved immediately on this device. Original marker is the default; template-specific styles take priority. Jmr uses Compact paper + italics")
+                Text("Saved immediately on this device. Original marker is the default; template-specific styles take priority. My Week uses Compact paper + italics")
             }
             Section
             {

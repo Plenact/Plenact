@@ -430,6 +430,8 @@ struct CardDetailView: View
     @State var appearance: ItemAppearance?                                              /* Resolved appearance choices                                  */
     @State var showsAppearanceCover = false                                             /* Appearance Cover visibility                                  */
     @State var subtitleText:       String                                               /* Editable card subtitle displayed in the detail header        */
+    @State var proposedStartDestination: Date?
+    @State var showsStartDestinationChoice = false
     @State var startDate:          Date?                                                /* Optional start date for the selected card                    */
     @State var locationOptions: [String]
     @State var location:           String?                                              /* Editable optional place name or address                      */
@@ -2379,7 +2381,35 @@ struct CardDetailView: View
             { photo in
                 CardAttachmentPreview(attachment: photo)
             }
-            .sheet(item: $activeSheet)
+            .confirmationDialog("Move this item to its Start day?", isPresented: $showsStartDestinationChoice, titleVisibility: .visible)
+            {
+                if let day = proposedStartDestination
+                {
+                    Button("Move to " + day.formatted(date: .abbreviated, time: .omitted))
+                    {
+                        guard flushTextEdits(), let moved = cardMovementAccess.moveToDate?(
+                            workingCardSnapshot, relocatedCard?.ownerID ?? checklistCollectionID ?? personalCollectionID, day)
+                        else
+                        {
+                            DatabaseActivity.shared.report("The date was saved, but this item could not be moved. It remains in its current list")
+                            proposedStartDestination = nil
+                            return
+                        }
+                        followMovedCard(moved)
+                        proposedStartDestination = nil
+                    }
+                }
+                Button("Keep in current list", role: .cancel) { proposedStartDestination = nil }
+            }
+            message:
+            {
+                Text("START DATE\n" + (proposedStartDestination?.formatted(date: .complete, time: .omitted) ?? "")
+                    + "\n\nMove this same item to that day's list, or keep its current list. Its saved dates and content are preserved")
+            }
+            .sheet(item: $activeSheet, onDismiss:
+            {
+                if proposedStartDestination != nil { showsStartDestinationChoice = true }
+            })
             {
                 sheet in
                 switch sheet

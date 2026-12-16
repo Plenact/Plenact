@@ -112,3 +112,9 @@ Rescheduling-phase validation: the simulator app build passed, followed by eight
 ## New Card shortcut — December 16, 2026
 
 A calendar button beside Add opens the existing Start and stop dates controls in a separate sheet. The shortcut and lower form share the same unsaved scheduling state, precision choices, and validation. A small accent dot and accessibility value indicate whether dates are present. Done closes the date sheet; only the composer Add action submits the new item.
+
+## Start-day placement — December 16, 2026
+
+Saving a changed date-bearing Start value in an existing Card/Note offers a separate choice to move the same item into that calendar day’s list or keep its current list. The date editor closes before the placement prompt opens. Same-day clock changes, removed dates, time-only values, and Finish/due-date edits do not propose movement. Date persistence succeeds first; a rejected move leaves the saved dates and original placement intact. Existing checked owner-aware movement preserves content and follows the moved record.
+
+New Card date editing offers the same choice on return to the composer. An accepted day appears in the destination field, and only Add creates the item through checked Week creation. A declined suggestion is remembered for that Start date; changing the date or selected list clears the choice. Add also checks for an unresolved Start/list mismatch. Finish-only captures retain their selected list.

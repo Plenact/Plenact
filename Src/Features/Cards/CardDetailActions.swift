@@ -1542,6 +1542,12 @@ extension CardDetailView
             return false
         }
 
+        if field == .start, cardMovementAccess.moveToDate != nil,
+           let proposed = StartDatePlacement.proposed(value: normalized, kind: kind,
+                previous: previousStart, previousKind: previousStartKind,
+                sourceDay: relocatedCard == nil ? listedOnDate : relocatedCard?.day,
+                calendar: checklistTypePlanningAccess?.document.calendar ?? .current)
+        { proposedStartDestination = proposed }
         return true
     }
 

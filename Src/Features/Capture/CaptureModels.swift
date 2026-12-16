@@ -768,7 +768,7 @@ enum WeekToolbarDateContext
     }
 
     /// @fcn        WeekToolbarDateContext.proposedDay
-    /// @brief      Offer the Start day, or Finish fallback, only when it differs from the source
+    /// @brief      Offer only the Start day when it differs from the source
     ///             day
     ///
     /// @param[in] schedule Entered optional Start and Finish values
@@ -779,7 +779,7 @@ enum WeekToolbarDateContext
     static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date,
                             calendar: Calendar = .current) -> Date?
     {
-        guard let day = schedule.start ?? schedule.stop,
+        guard let day = schedule.start,
               !calendar.isDate(day, inSameDayAs: sourceDay) else { return nil }
         return day
     }
@@ -969,5 +969,18 @@ extension EnvironmentValues
     {
         get { self[NewNoteCreationAccessKey.self] }
         set { self[NewNoteCreationAccessKey.self] = newValue }
+    }
+}
+
+/// Suggest placement only for a changed date-bearing Start value, never a due date or time-only edit.
+enum StartDatePlacement
+{
+    static func proposed(value: Date?, kind: CardDateKind, previous: Date?, previousKind: CardDateKind,
+                         sourceDay: Date?, calendar: Calendar) -> Date?
+    {
+        guard kind.includesDate, let value else { return nil }
+        if previousKind.includesDate, let previous, calendar.isDate(value, inSameDayAs: previous) { return nil }
+        if let sourceDay, calendar.isDate(value, inSameDayAs: sourceDay) { return nil }
+        return value
     }
 }

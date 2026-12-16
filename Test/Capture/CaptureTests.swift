@@ -1429,8 +1429,8 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(calendar.component(.minute, from: seed), 15)
         XCTAssertNil(WeekToolbarDateContext.proposedDay(
             schedule: QuickCaptureSchedule(start: seed, stop: nil), sourceDay: tuesday))
-        XCTAssertEqual(WeekToolbarDateContext.proposedDay(
-            schedule: QuickCaptureSchedule(start: nil, stop: wednesday), sourceDay: tuesday), wednesday)
+        XCTAssertNil(WeekToolbarDateContext.proposedDay(
+            schedule: QuickCaptureSchedule(start: nil, stop: wednesday), sourceDay: tuesday))
         XCTAssertEqual(WeekToolbarDateContext.proposedDay(
             schedule: QuickCaptureSchedule(start: wednesday, stop: wednesday.addingTimeInterval(3600)),
             sourceDay: tuesday), wednesday)
@@ -1894,5 +1894,28 @@ extension PlenactBoardDocumentTests
             window.rootViewController = nil
             XCTAssertEqual(saves, 0)
         }
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testStartDayPlacementIgnoresSameDayTimeOnlyAndRemovedDates() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Chicago")!
+        let today = try XCTUnwrap(PlanningDate.date("2026-12-16", calendar: calendar))
+        let nextWeek = try XCTUnwrap(PlanningDate.date("2026-12-23", calendar: calendar))
+        XCTAssertEqual(StartDatePlacement.proposed(value: nextWeek, kind: .date, previous: today,
+            previousKind: .date, sourceDay: today, calendar: calendar), nextWeek)
+        XCTAssertEqual(StartDatePlacement.proposed(value: nextWeek, kind: .dateAndTime, previous: nil,
+            previousKind: .date, sourceDay: nil, calendar: calendar), nextWeek, "Undated Table content can be offered a day")
+        XCTAssertNil(StartDatePlacement.proposed(value: today, kind: .date, previous: nil,
+            previousKind: .date, sourceDay: today, calendar: calendar))
+        XCTAssertNil(StartDatePlacement.proposed(value: nextWeek.addingTimeInterval(3600), kind: .dateAndTime,
+            previous: nextWeek, previousKind: .dateAndTime, sourceDay: today, calendar: calendar))
+        XCTAssertNil(StartDatePlacement.proposed(value: nextWeek, kind: .time, previous: nil,
+            previousKind: .date, sourceDay: nil, calendar: calendar))
+        XCTAssertNil(StartDatePlacement.proposed(value: nil, kind: .date, previous: today,
+            previousKind: .date, sourceDay: today, calendar: calendar))
     }
 }

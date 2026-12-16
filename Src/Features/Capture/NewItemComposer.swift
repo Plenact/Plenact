@@ -66,6 +66,18 @@ struct QuickNoteComposer: View
     /// @return     (Bool) True only when the selected destination accepts the full submission
     private func saveCapture(_ capture: QuickCaptureSubmission) -> Bool
     {
+        if let day = chosenStartDestination, let access = planningAccess
+        {
+            do
+            {
+                guard let source = access.document.week(for: day) ?? access.document.weeks.first else { return false }
+                let result = try WeekToolbarCaptureCreation.make(capture, source: source, selectedDay: day, document: access.document)
+                guard access.saveWeek(result.week) else { return false }
+                ActivityRecentStore.rememberCreated(result.createdCards, ownerID: result.week.id)
+                return true
+            }
+            catch { return false }
+        }
         guard let selectedPersonalID else { return onSaveCapture?(capture) == true }
         guard let access = planningAccess else { return false }
         do
@@ -91,8 +103,10 @@ struct QuickNoteComposer: View
     let scheduleDayForList: ((Int) -> Date?)?
     let onChooseScheduleDay: ((Date?) -> Void)?
     @State private var showsScheduleDestinationChoice = false
+    @State private var chosenStartDestination: Date?
+    @State private var declinedStartDestination: Date?
+    @State private var placementCompletesCreation = false
     @State private var proposedScheduleDay: Date?
-    @State private var sourceScheduleDay: Date?
     let creationCalendar: Calendar
     let draftKey:       String?                                                                 /* Draft key                  */
     @StateObject private var draftSaves = TextEditSaveScheduler()
@@ -272,18 +286,37 @@ struct QuickNoteComposer: View
     /// @return     (Void) No return value
     private func requestCreation()
     {
-        if let selectedListID, let source = scheduleDayForList?(selectedListID),
-           let proposed = WeekToolbarDateContext.proposedDay(
-                schedule: schedule, sourceDay: source, calendar: creationCalendar)
-        {
-            sourceScheduleDay = source
-            proposedScheduleDay = proposed
-            showsScheduleDestinationChoice = true
-            return
-        }
+        if offerStartPlacement(completesCreation: true) { return }
         onChooseScheduleDay?(nil)
         commitCreation()
     }
+
+    @discardableResult
+    private func offerStartPlacement(completesCreation: Bool = false) -> Bool
+    {
+        var source = selectedListID.flatMap { scheduleDayForList?($0) }
+        if source == nil, selectedPersonalID == nil, let listID = selectedListID, let document = planningAccess?.document
+        {
+            let ownerID = automaticNoteOwnerID ?? automaticNoteSource
+            let week = ownerID.flatMap { id in document.weeks.first { $0.id == id } }
+                ?? (ownerID == nil ? document.weeks.first { $0.startKey == document.currentWeekKey } : nil)
+            if let key = week?.dayListIDs.first(where: { $0.value == listID })?.key
+            { source = PlanningDate.date(key, calendar: creationCalendar) }
+        }
+        if hasStartDate, schedule.isValid(calendar: creationCalendar), planningAccess != nil,
+           let proposed = StartDatePlacement.proposed(value: startDate, kind: includesDateTime ? .dateAndTime : .date,
+                previous: nil, previousKind: .date, sourceDay: source, calendar: creationCalendar),
+           chosenStartDestination.map({ creationCalendar.isDate($0, inSameDayAs: proposed) }) != true,
+           declinedStartDestination.map({ creationCalendar.isDate($0, inSameDayAs: proposed) }) != true
+        {
+            proposedScheduleDay = proposed
+            placementCompletesCreation = completesCreation
+            showsScheduleDestinationChoice = true
+            return true
+        }
+        return false
+    }
+
 
     /// @fcn        QuickNoteComposer.commitCreation
     /// @brief      Commit draft content and media together, leaving the editor open when
@@ -411,7 +444,25 @@ struct QuickNoteComposer: View
     /// @return     (some View) large-sheet navigation form with Cancel and Add actions
     /// @post       Cancel discards the draft; creating/persisting a submitted card belongs to onSave
     ///
-    private var destinationPicker: some View    /* Destination picker */
+    @ViewBuilder
+    private var destinationPicker: some View
+    {
+        if let day = chosenStartDestination
+        {
+            HStack
+            {
+                Text("List")
+                Spacer()
+                Button(day.formatted(date: .abbreviated, time: .omitted))
+                { chosenStartDestination = nil; declinedStartDestination = nil }
+                    .accessibilityLabel("Destination day: " + day.formatted(date: .complete, time: .omitted))
+                    .accessibilityHint("Choose another destination list")
+            }
+        }
+        else { originalDestinationPicker }
+    }
+
+    private var originalDestinationPicker: some View
     {
         Picker("List", selection: destinationSelection)
         {
@@ -485,7 +536,9 @@ struct QuickNoteComposer: View
             if hasStartDate
             {
                 PlenactCreationScheduleField(title: "Start", selection: $startDate,
-                    includesTime: includesDateTime)
+                    includesTime: includesDateTime, onSaved: {
+                        if !showsQuickDates { offerStartPlacement() }
+                    })
                     .environment(\.calendar, creationCalendar)
             }
 
@@ -1193,20 +1246,21 @@ struct QuickNoteComposer: View
         .confirmationDialog("Where should this item go?",
             isPresented: $showsScheduleDestinationChoice, titleVisibility: .visible)
         {
-            if let source = sourceScheduleDay
+            Button("Keep in current list")
             {
-                Button("Keep on " + source.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                {
-                    onChooseScheduleDay?(nil)
-                    commitCreation()
-                }
+                chosenStartDestination = nil
+                declinedStartDestination = proposedScheduleDay
+                onChooseScheduleDay?(nil)
+                if placementCompletesCreation { commitCreation() }
             }
             if let proposed = proposedScheduleDay
             {
-                Button("Add to " + proposed.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                Button("Use " + proposed.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + " Day list")
                 {
-                    onChooseScheduleDay?(proposed)
-                    commitCreation()
+                    chosenStartDestination = proposed
+                    declinedStartDestination = nil
+                    onChooseScheduleDay?(nil)
+                    if placementCompletesCreation { commitCreation() }
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -1252,7 +1306,11 @@ struct QuickNoteComposer: View
                 showsPhotoSources = true
             }
         }
-        .sheet(isPresented: $showsQuickDates)
+        .onChange(of: startDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
+        .onChange(of: hasStartDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
+        .onChange(of: selectedListID) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
+        .onChange(of: selectedPersonalID) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
+        .sheet(isPresented: $showsQuickDates, onDismiss: { offerStartPlacement() })
         {
             NavigationStack
             {
@@ -1717,6 +1775,8 @@ struct PlenactCreationScheduleField: View
     let title: String
     @Binding var selection: Date
     let includesTime: Bool
+    var onSaved: (() -> Void)? = nil
+    @State private var didSaveDate = false
     @Environment(\.calendar) private var calendar
     @State private var showsCalendar = false
 
@@ -1731,7 +1791,7 @@ struct PlenactCreationScheduleField: View
 
     var body: some View
     {
-        Button { showsCalendar = true } label:
+        Button { didSaveDate = false; showsCalendar = true } label:
         {
             HStack
             {
@@ -1744,7 +1804,7 @@ struct PlenactCreationScheduleField: View
         }
         .buttonStyle(.plain)
         .accessibilityHint("Choose a date for this draft; Add creates the item")
-        .sheet(isPresented: $showsCalendar)
+        .sheet(isPresented: $showsCalendar, onDismiss: { if didSaveDate { onSaved?() } })
         {
             CardDateEditorSheet(title: title + " date", date: selection,
                 kind: includesTime ? .dateAndTime : .date,
@@ -1754,6 +1814,7 @@ struct PlenactCreationScheduleField: View
                 // Keep the hidden clock when Include times is off, so toggling it back on is lossless.
                 selection = includesTime ? date
                     : CardScheduleDaySelection.replacingDay(of: selection, with: date, calendar: calendar)
+                didSaveDate = true
                 return true
             }
             .environment(\.calendar, calendar)

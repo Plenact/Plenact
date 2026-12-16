@@ -163,7 +163,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertTrue(hold.isEnabled)
         XCTAssertEqual(hold.minimumPressDuration, 0.3)
-        XCTAssertEqual(hold.allowableMovement, 10)
+        XCTAssertEqual(hold.allowableMovement, 18)
         XCTAssertFalse(try XCTUnwrap(source.interaction).isEnabled)
         XCTAssertTrue(source.canBegin(at: start, in: window))
 
@@ -2536,5 +2536,57 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(locator.isLocating)
         XCTAssertNotNil(locator.errorMessage)
         XCTAssertNil(locator.coordinate)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testLongFocusedListLastCardHasWorkingHoldAndReorder() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let suite = "Plenact.LongListDrag." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible(); defaults.removePersistentDomain(forName: suite) }
+        var records = [KanbanList(id: 4, title: "On the Table", cards: (0..<50).map
+            { KanbanCard(id: $0, word: "Synthetic \($0)", listTitle: "On the Table", checklists: []) })]
+        let view = TodayListDetailView(lists: Binding(get: { records }, set: { records = $0 }),
+            reservedLists: [], labelLibrary: .constant(.starter), savedCardIDs: .constant([]), listID: 4,
+            currentUserName: "Test", onClose: {}, onOpenWeek: {}, onPermanentDelete: { _ in false })
+            .defaultAppStorage(defaults)
+        let host = UIHostingController(rootView: view)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(500))
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        let native = try XCTUnwrap(descendants(host.view).compactMap { $0 as? UICollectionView }.first)
+        native.layoutIfNeeded()
+        let section = try XCTUnwrap((0..<native.numberOfSections).last { native.numberOfItems(inSection: $0) > 0 })
+        native.scrollToItem(at: IndexPath(item: native.numberOfItems(inSection: section) - 1, section: section), at: .bottom, animated: false)
+        try await Task.sleep(for: .milliseconds(500))
+        host.view.layoutIfNeeded()
+        let sources = descendants(native).flatMap(\.interactions).compactMap
+            { ($0 as? UIDragInteraction)?.delegate as? BoardCardDragSource.Coordinator }
+            .filter { $0.container?.window != nil }
+            .sorted { ($0.container?.convert(.zero, to: window).y ?? 0) < ($1.container?.convert(.zero, to: window).y ?? 0) }
+        XCTAssertGreaterThanOrEqual(sources.count, 2)
+        let source = try XCTUnwrap(sources.last)
+        let last = try XCTUnwrap(source.container)
+        let prior = try XCTUnwrap(sources.dropLast().last?.container)
+        let start = last.convert(CGPoint(x: last.bounds.midX, y: last.bounds.midY), to: window)
+        let end = prior.convert(CGPoint(x: prior.bounds.midX, y: prior.bounds.minY + 1), to: window)
+        XCTAssertTrue(source.canBegin(at: start, in: window))
+        XCTAssertEqual(source.reorderGesture?.allowableMovement, 18)
+        source.handleDirectReorder(.began, at: start)
+        try await Task.sleep(for: .milliseconds(100))
+        source.handleDirectReorder(.changed, at: end)
+        try await Task.sleep(for: .milliseconds(100))
+        source.handleDirectReorder(.ended, at: end)
+        XCTAssertEqual(records[0].cards.count, 50)
+        XCTAssertEqual(Set(records[0].cards.map(\.id)), Set(0..<50))
+        XCTAssertNotEqual(records[0].cards.last?.id, 49, "The final Card must be movable upward")
     }
 }

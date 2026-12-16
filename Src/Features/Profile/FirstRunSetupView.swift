@@ -524,8 +524,7 @@ struct FirstRunSetupView: View
                                  symbol: String, expanded: Binding<Bool>, anchor: String) -> some View
     {
         let choices = templates.filter { $0.kind == kind }
-        return
-        DisclosureGroup(isExpanded: expanded)
+        return DisclosureGroup(isExpanded: expanded)
             {
                 VStack(spacing: 0)
                 {

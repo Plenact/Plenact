@@ -643,7 +643,7 @@ struct BoardCardDragSource: UIViewRepresentable
             let hold = UILongPressGestureRecognizer(target: self, action: #selector(directReorderChanged(_:)))
 
             hold.minimumPressDuration = 0.3
-            hold.allowableMovement = 10
+            hold.allowableMovement = 18
             hold.delaysTouchesBegan = false
             hold.cancelsTouchesInView = true
             hold.delegate = self

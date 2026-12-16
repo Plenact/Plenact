@@ -189,6 +189,7 @@ struct TodayListDetailView: View
 
     @State private var completionSuggestion: CompletionReflectionRequest?
     @State private var pastDayCompletion: PastDayCompletionRequest?
+    @State private var rowSwipeTapGuard = FocusSwipeTapGuard()
     @State private var swipeUndo = ListSwipeUndo()
     @GestureState private var swipeOffset: (id: Int, x: CGFloat)?
     @State private var slidingOutCardID: Int?
@@ -295,6 +296,7 @@ struct TodayListDetailView: View
                             return
                         }
 
+                        rowSwipeTapGuard.recordSwipe()
                         draggedCardID = cardID
                         cardDragLocation = point
                     },
@@ -310,6 +312,7 @@ struct TodayListDetailView: View
                     {
                         if draggedCardID == cardID
                         {
+                            rowSwipeTapGuard.recordSwipe()
                             clearCardDrag()
                         }
                     },
@@ -1021,6 +1024,7 @@ struct TodayListDetailView: View
                                 {
                                     Button
                                     {
+                                        guard rowSwipeTapGuard.allowsTap(), draggedCardID == nil, slidingOutCardID == nil else { return }
                                         ListSwipeNavigation.perform { keyboardDetailPath.append(card) }
                                     }
                                     label:
@@ -1074,9 +1078,12 @@ struct TodayListDetailView: View
                                                     offset = (card.id, drag.translation.width)
                                                 }
                                             }
+                                            .onChanged
+                                            { drag in if canSwipeDelete(drag) { rowSwipeTapGuard.recordSwipe() } }
                                             .onEnded
                                             {
                                                 drag in
+                                                if canSwipeDelete(drag) { rowSwipeTapGuard.recordSwipe() }
                                                 guard canSwipeDelete(drag), drag.translation.width <= -80 else { return }
                                                 slideOutCard(card)
                                             },

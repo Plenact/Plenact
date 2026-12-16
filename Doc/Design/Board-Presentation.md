@@ -131,3 +131,7 @@ The anchor follows existing zoom and retains viewport position. Refresh occurs e
 ## Week picker content indicators — October 17, 2026
 
 Choose week now marks dates with active planned Cards/Notes or matching start/due dates, using the same membership rules as Today’s Calendar. A blue dot appears beneath each populated date, turning white on the selected date. The week-row highlight and tap-to-open behavior are retained. The legend explains the dots, and VoiceOver announces the item count for each date. Time-only fields and archived items do not populate dates; an item matching multiple rules counts once. The calendar scrolls in short sheets to keep month navigation and all dates reachable. Browsing does not create weeks or mutate source content.
+
+## List gesture checks — December 16, 2026
+
+Focused Day/list row navigation now uses the same release-time tap guard as Today’s Focus. Leftward delete gestures and held reorders suppress accidental opening on release. The native hold retains its 0.3-second threshold and allows 18 points of finger movement before cancellation (previously 10). A hosted 50-item On the Table regression scrolls to the final native row and verifies that the last Card can be picked up and reordered upward without identity loss. This does not establish reproduction of every reported physical-device pickup issue; long-distance dragging and device-specific gesture behavior remain worth checking during hands-on testing.

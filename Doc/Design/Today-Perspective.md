@@ -60,3 +60,7 @@ scrolling settles there, the button moves upward and fades out over
 reserved, and the hidden action receives neither taps nor accessibility focus.
 Reduce Motion changes visibility without movement or animation. Earlier systems
 keep the action visible because native scroll-phase reporting is unavailable.
+
+## Artwork visibility recovery — December 16, 2026
+
+The landscape is drawn in its reserved slot independently of scroll visibility callbacks. A missing viewport measurement or interrupted appearance must not leave it transparent or displaced offscreen. Visibility changes now gate only the optional sunrise; leaving cancels that animation and restores the settled sun position. The five-minute visit cooldown and Reduce Motion behavior remain. Regression coverage renders the section without a scroll viewport and checks that the hills remain visible, alongside existing cooldown and presentation tests.

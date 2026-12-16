@@ -2066,3 +2066,58 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true), [.media])
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testPerspectiveArtworkRemainsVisibleWithoutScrollViewportGeometry() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        let root = VStack(spacing: 0)
+        {
+            TodayPerspectiveSection(completed: [], tomorrowList: nil, onReview: { _ in },
+                onSettings: {}, onReflect: {}, onPrepare: {})
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .frame(width: 393, height: 1400, alignment: .top)
+        .background(Color.white)
+        .preferredColorScheme(.light)
+        let host = UIHostingController(rootView: root)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 1400)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image
+        { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) }
+        let cgImage = try XCTUnwrap(image.cgImage)
+        let width = 393, height = 1400
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let colored = pixels.withUnsafeMutableBytes
+        { bytes -> Int in
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return 0 }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let data = bytes.bindMemory(to: UInt8.self)
+            var count = 0
+            // The landscape sits immediately beneath the two-line heading, before reflection controls.
+            for y in 100..<180
+            {
+                for x in 30..<360
+                {
+                    let i = (y * width + x) * 4
+                    if Int(data[i + 1]) > Int(data[i]) + 3 && Int(data[i + 2]) <= Int(data[i + 1]) + 3
+                    { count += 1 }
+                }
+            }
+            return count
+        }
+        XCTAssertGreaterThan(colored, 100, "Missing viewport geometry must never hide the teal hills")
+    }
+}

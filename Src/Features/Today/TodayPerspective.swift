@@ -30,7 +30,7 @@ struct TodayPerspectiveSection: View
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @SceneStorage("today.perspective.lastVisit") private var lastVisit: Double = 0
     @State private var landscapeVisible = false
-    @State private var landscapeRevealed = false
+    @State private var landscapeRevealed = true
 
     private var tomorrowItems: [KanbanCard]     /* Tomorrow items */
     {
@@ -60,8 +60,6 @@ struct TodayPerspectiveSection: View
             { proxy in
                 TodayPerspectiveLandscape(sunriseProgress: landscapeRevealed ? 1 : 0)
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .opacity(landscapeRevealed ? 1 : 0)
-                .offset(y: landscapeRevealed ? 0 : proxy.size.height)
             }
             .aspectRatio(2.8, contentMode: .fit)
             .frame(maxWidth: 460, maxHeight: 150)
@@ -81,6 +79,21 @@ struct TodayPerspectiveSection: View
                 updateLandscapeVisibility(isVisible)
             }
             .onDisappear { updateLandscapeVisibility(false) }
+            .task(id: landscapeVisible)
+            {
+                guard landscapeVisible else { return }
+                let now = Date.timeIntervalSinceReferenceDate
+                let animate = TodayPerspectiveEntrance.shouldAnimate(lastVisit: lastVisit, now: now, reduceMotion: reduceMotion)
+                lastVisit = now
+                guard animate else { landscapeRevealed = true; return }
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { landscapeRevealed = false }
+                await Task.yield()
+                guard !Task.isCancelled, landscapeVisible else { landscapeRevealed = true; return }
+                withAnimation(.easeInOut(duration: 1.8)) { landscapeRevealed = true }
+            }
+
 
             PersonalReflectionPanel()
 
@@ -177,23 +190,13 @@ struct TodayPerspectiveSection: View
     /// @details Keep the cooldown across navigation; only an entry updates the visit timestamp
     private func updateLandscapeVisibility(_ isVisible: Bool)
     {
-        guard landscapeVisible != isVisible else { return }
         landscapeVisible = isVisible
-        guard isVisible else
+        // Geometry controls only the optional sunrise, never whether the artwork is drawn.
+        if !isVisible
         {
             var transaction = Transaction()
             transaction.disablesAnimations = true
-            withTransaction(transaction) { landscapeRevealed = false }
-            return
-        }
-
-        let now = Date.timeIntervalSinceReferenceDate
-        let shouldAnimate = TodayPerspectiveEntrance.shouldAnimate(
-            lastVisit: lastVisit, now: now, reduceMotion: reduceMotion)
-        lastVisit = now
-        withAnimation(shouldAnimate ? .easeInOut(duration: 1.8) : nil)
-        {
-            landscapeRevealed = true
+            withTransaction(transaction) { landscapeRevealed = true }
         }
     }
 

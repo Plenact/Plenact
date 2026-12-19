@@ -339,7 +339,8 @@ extension PlenactBoardDocumentTests
                     DayScheduleOverview(
                         cards: renderedItems, labels: LabelLibrary.starter.includingDayAreas,
                         day: name.hasPrefix("past")
-                            ? calendar.date(byAdding: .day, value: -1, to: day)! : day)
+                            ? calendar.date(byAdding: .day, value: -1, to: day)! : day,
+                        onOpenPlan: { XCTFail("Rendering must not open the plan") })
                         .padding(16)
                 }
                 .environment(\.dynamicTypeSize, name == "past-large" ? .accessibility3 : .large)

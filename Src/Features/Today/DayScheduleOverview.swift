@@ -103,7 +103,7 @@ struct DayScheduleOverview: View
     var calendar: Calendar                               = .current     /* Date calculation calendar        */
     var onDismissSummary: (() -> Void)? = nil
     @State private var showsDetails                      = false        /* Details visibility               */
-    @State private var showsPlan                         = false        /* Plan visibility                  */
+    let onOpenPlan: () -> Void
     @AppStorage(DailyPlanStore.key) private var planData = Data()       /* Plan data                        */
 
     private var summary: DayTimeDistribution    /* Aggregate operation results */
@@ -182,14 +182,15 @@ struct DayScheduleOverview: View
                 .font(.subheadline).foregroundStyle(.secondary)
                 HStack
                 {
-                    Button(language.planTitle, systemImage: "arrow.right", action:
-                        {
-                            showsPlan = true
-                        })
-                    .font(.subheadline)
-                    .frame(minHeight: 44)
-
-                    Spacer()
+                    Button(action: onOpenPlan)
+                    {
+                        Label(language.planTitle, systemImage: "arrow.right")
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("day.openPlan")
 
                     if let onDismissSummary
                     {
@@ -208,10 +209,6 @@ struct DayScheduleOverview: View
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-            .sheet(isPresented: $showsPlan)
-            {
-                TodayPlanView(date: day, calendar: calendar)
-            }
             .sheet(isPresented: $showsDetails)
             {
                 NavigationStack

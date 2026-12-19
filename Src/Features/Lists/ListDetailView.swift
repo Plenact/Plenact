@@ -25,6 +25,7 @@ struct TodayListDetailView: View
     @State private var timeOrderNoticeID: UUID?
     @State private var pendingDayReschedule: DayDropReschedule?
     @State private var dayRescheduleFailure: String?
+    @State private var showsDayPlan = false
     @State private var daySummaryScrollID = 0
     @State private var canDismissPartiallyVisibleSummary = false
     @State private var daySummaryHeight: CGFloat = 0
@@ -623,6 +624,13 @@ struct TodayListDetailView: View
                 saveDayReschedule(request, start: start, finish: finish)
             }
         }
+        .sheet(isPresented: $showsDayPlan)
+        {
+            if let day = representedDate
+            {
+                TodayPlanView(date: day, calendar: planningCalendarAccess?.document.calendar ?? .current)
+            }
+        }
         .sheet(isPresented: $showsDayHistory)
         {
             if let owner = representedDate.flatMap({ planningCalendarAccess?.document.week(for: $0)?.id })
@@ -914,7 +922,8 @@ struct TodayListDetailView: View
                                 DayScheduleOverview(
                                     cards: focusedList.cards, labels: labelLibrary, day: day,
                                     calendar: planningCalendarAccess?.document.calendar ?? .current,
-                                    onDismissSummary: { dismissDaySummary(allowingPartialVisibility: true) }
+                                    onDismissSummary: { dismissDaySummary(allowingPartialVisibility: true) },
+                                    onOpenPlan: { showsDayPlan = true }
                                 )
                                 .padding(EdgeInsets(top: 8, leading: 12, bottom: 12, trailing: 12))
                                 .onGeometryChange(for: CGFloat.self)

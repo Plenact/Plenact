@@ -279,9 +279,10 @@ struct KanbanCardView: View
             {
                 HStack(alignment: .top, spacing: 8)
                 {
-                    Text(card.word).completedItemTitle(card.isTitleChecked, font: card.displayFormat == .title ? .title2.weight(.bold) : .body, color: (card.appearance?.cardTitleColor ?? titleColor)?.color ?? .primary)
+                    Text(card.word).completedItemTitle(card.isTitleChecked, font: card.displayFormat == .title ? .title2.weight(.bold) : .body, color: card.appearance?.bannerTitleColor ?? (card.appearance?.cardTitleColor ?? titleColor)?.color ?? .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .itemTitleBanner(card.appearance)
                     .accessibilityAddTraits(card.displayFormat == .title ? .isHeader : [])
                     HStack(alignment: .top, spacing: 4)
                     {
@@ -363,13 +364,14 @@ struct KanbanCardView: View
 
 
                             ItemAppearanceMark(appearance: card.appearance, isCompleted: card.isTitleChecked)
-                            Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .headline.italic() : .headline, color: quietInactive ? inactiveText : ((card.appearance?.cardTitleColor ?? titleColor)?.color ?? .primary))
+                            Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .headline.italic() : .headline, color: quietInactive ? inactiveText : (card.appearance?.bannerTitleColor ?? (card.appearance?.cardTitleColor ?? titleColor)?.color ?? .primary))
                             .lineLimit(
                                 dynamicTypeSize.isAccessibilitySize
                                 ? nil : (effectiveCompact ? 1 : (presentation == .overview ? 2 : 3))
                             )
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .itemTitleBanner(card.appearance)
                             .layoutPriority(1)
                         }
 
@@ -449,7 +451,6 @@ struct KanbanCardView: View
                         }
                     }
                 }
-                .itemBannerBackground(card.appearance)
 
                 if !restingCompact
                 {
@@ -904,8 +905,9 @@ struct SingleListNoteRow: View
                         Label(card.isTitleChecked ? "Completed" : "Inactive", systemImage: card.isTitleChecked ? "checkmark.circle" : "pause.circle")
                             .font(.caption2).foregroundStyle(.secondary)
                     }
-                    Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .body.weight(.medium).italic() : .body.weight(.medium), color: inactiveStyle.paper ? Color(.label).opacity(0.78) : .primary)
+                    Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .body.weight(.medium).italic() : .body.weight(.medium), color: inactiveStyle.paper ? Color(.label).opacity(0.78) : (card.appearance?.bannerTitleColor ?? .primary))
                     .lineLimit(2)
+                    .itemTitleBanner(card.appearance)
                     if !compactInactive && !preview.isEmpty
                     {
                         Text(preview)

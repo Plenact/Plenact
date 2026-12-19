@@ -1504,10 +1504,13 @@ extension PlenactBoardDocumentTests
         let photo      =                                                                        /* Photo selection or source   */
             KanbanAttachment(fileName: "appearance-example.jpg", caption: "Keep this caption")
         let appearance =                                                                        /* Resolved appearance choices */
-            ItemAppearance(accent: .purple, icon: .project, background: .rose)
+            ItemAppearance(bannerStyle: .softGradient, showsChecklistCompletedCount: true,
+                           accent: .purple, icon: .project, background: .rose)
         var card       = KanbanCard(                                                            /* Synthetic card fixture      */
             id: 1, word: "My plan", listTitle: "Plans", attachments: [photo],
             coverAttachmentID: photo.id, descriptionOverride: "Keep this body", appearance: appearance)
+        // Match the checklist defaults captured when the list takes ownership.
+        card = ChecklistCountCreationDefaults.card(card, parent: true)
         let copy = card.replacingLocation(id: 2, listTitle: "Plans")                            /* Independent working copy    */
 
         XCTAssertEqual(copy.appearance, appearance)

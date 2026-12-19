@@ -753,6 +753,26 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(600))
 
         XCTAssertEqual(stack.viewControllers.count, 1, "An explicit Week tap must pop Card Detail")
+        // A direct target bypasses the native link. Exercise a visible Week row as well.
+        func visibleRows(_ view: UIView) -> [UICollectionViewCell]
+        {
+            if let collection = view as? UICollectionView { return collection.visibleCells }
+            return view.subviews.flatMap(visibleRows)
+        }
+        let cell = try XCTUnwrap(visibleRows(controller.view).first { cell in
+            cell.contentView.interactions.contains { ($0 as? UIDragInteraction)?.delegate is BoardCardDragSource.Coordinator }
+        })
+        let collection = try XCTUnwrap(sequence(first: cell.superview, next: { $0?.superview })
+            .prefix(while: { $0 != nil }).compactMap { $0 as? UICollectionView }.first)
+        let center = cell.contentView.convert(CGPoint(x: cell.contentView.bounds.midX, y: cell.contentView.bounds.midY), to: window)
+        let hit = try XCTUnwrap(window.hitTest(center, with: nil))
+        XCTAssertTrue(hit.isDescendant(of: cell.contentView), "Week touch missed the drag surface: \(hit)")
+        let lifts = (cell.contentView.gestureRecognizers ?? []).compactMap { $0 as? UILongPressGestureRecognizer }
+        XCTAssertTrue(lifts.contains { $0.isEnabled && $0.minimumPressDuration == 0.22 && $0.allowableMovement == 18 }, "Lift configuration \(lifts.map { ($0.isEnabled, $0.minimumPressDuration, $0.allowableMovement) })")
+        let row = try XCTUnwrap(collection.indexPath(for: cell))
+        collection.delegate?.collectionView?(collection, didSelectItemAt: row)
+        try await Task.sleep(for: .milliseconds(850))
+        XCTAssertEqual(stack.viewControllers.count, 2, "A Week row selection must open one detail")
         XCTAssertEqual(lists, original)
         XCTAssertEqual(saved, [card.id])
         XCTAssertNil(targetList)
@@ -910,7 +930,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertTrue(receiver.perform([secondItem], at: endPoint))
         source.finish()
-        XCTAssertEqual(lists[0].cards, [divider, card, note])
+        XCTAssertEqual(lists[0].cards, [1, 2, 0].map { original[0].cards[$0] })
         XCTAssertEqual(Set(lists[0].cards.map(\.id)), Set(original[0].cards.map(\.id)))
 
         try await Task.sleep(for: .milliseconds(150))
@@ -926,7 +946,7 @@ extension PlenactBoardDocumentTests
         _ = currentSource.begin(at: currentCell.convert(CGPoint(x: 30, y: 30), to: window))
 
         currentSource.finish()
-        XCTAssertEqual(lists[0].cards, [divider, card, note],
+        XCTAssertEqual(lists[0].cards, [1, 2, 0].map { original[0].cards[$0] },
             "Cancelled drags retain order and content"
         )
 
@@ -982,7 +1002,7 @@ extension PlenactBoardDocumentTests
                     CGPoint(x: 30, y: tailCell.bounds.midY), to: window
                 )))
         dividerSource.finish()
-        XCTAssertEqual(lists[0].cards, [note, card, divider])
+        XCTAssertEqual(lists[0].cards, [0, 2, 1].map { original[0].cards[$0] })
     }
 }
 

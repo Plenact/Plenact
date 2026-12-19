@@ -414,6 +414,23 @@ enum SingleListViewMode: String, CaseIterable, Codable, Sendable, Identifiable
 }
 
 
+enum ItemBannerStyle: String, CaseIterable, Codable, Sendable
+{
+    case accentRail, softGradient, roundedTint, coloredTitle
+
+    var title: String
+    {
+        switch self
+        {
+        case .accentRail: "Accent rail"
+        case .softGradient: "Soft gradient"
+        case .roundedTint: "Rounded tint"
+        case .coloredTitle: "Colored title"
+        }
+    }
+}
+
+
 ///
 /// Retains per-item and per-List appearance overrides
 ///
@@ -423,6 +440,9 @@ enum SingleListViewMode: String, CaseIterable, Codable, Sendable, Identifiable
 ///
 struct ItemAppearance: Hashable, Codable, Sendable
 {
+    var bannerStyle: ItemBannerStyle? = nil
+    var activeBannerStyle: ItemBannerStyle? { background == nil ? nil : (bannerStyle ?? .accentRail) }
+
     var showsChecklistCompletedCount: Bool? = nil
     var customIcon: CustomItemIcon? = nil
     var headerPhoto: CardHeaderPhoto? = nil

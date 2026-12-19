@@ -1106,13 +1106,9 @@ struct CardDetailView: View
                     CardDetailComponent { AnyView(headerLabels) }
                 }
             }
-            .padding(.horizontal, appearance?.background == nil ? 0 : 20)
-            .padding(.vertical, appearance?.background == nil ? 0 : 12)
-            .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
             .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
                 headerPhotoPreview = photo
             })
-            .padding(.horizontal, appearance?.background == nil ? 0 : -20)
         )
     }
 
@@ -1144,7 +1140,8 @@ struct CardDetailView: View
                 ItemAppearanceMark(appearance: appearance, isCompleted: titleChecked)
                 TextField("Note title", text: $titleText, axis: .vertical)
                 .textInputAutocapitalization(.sentences)
-                .completedItemTitle(titleChecked, font: .largeTitle.weight(.bold))
+                .completedItemTitle(titleChecked, font: .largeTitle.weight(.bold), color: appearance?.bannerTitleColor ?? .primary)
+                .itemTitleBanner(appearance)
                 .focused($focusedField, equals: .title)
                 .accessibilityLabel("Note title")
                 .simultaneousGesture(TapGesture().onEnded { hideNoteDetailsForWriting(.title) })
@@ -1725,7 +1722,6 @@ struct CardDetailView: View
                 {
                     Color(.systemGroupedBackground)
                     StudioItemBackground(appearance: appearance, isNote: presentation == .note)
-                    Color.clear.itemBannerBackground(appearance)
                 }
                 .ignoresSafeArea(.container, edges: .top)
                 .allowsHitTesting(false)
@@ -1748,7 +1744,7 @@ struct CardDetailView: View
     {
         let material = (appearance?.studioSurface ?? inheritedStudioSurface)?.material          /* Effective material */
 
-        return appearance?.background == nil && (material == .photo || material == .unsplash)
+        return material == .photo || material == .unsplash
     }
 
 
@@ -1911,7 +1907,8 @@ struct CardDetailView: View
                             .accessibilityIdentifier("card.readableTitle")
                         }
                     }
-                    .completedItemTitle(titleChecked, font: .title2.weight(.bold))
+                    .completedItemTitle(titleChecked, font: .title2.weight(.bold), color: appearance?.bannerTitleColor ?? .primary)
+                    .itemTitleBanner(appearance)
                     .layoutPriority(1)
                 }
 
@@ -1968,7 +1965,6 @@ struct CardDetailView: View
         }
 
         .padding(16)
-        .itemBannerBackground(workingCardSnapshot.headerAttachment == nil ? appearance : nil)
         .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
             headerPhotoPreview = photo
         })

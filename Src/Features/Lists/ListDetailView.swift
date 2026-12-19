@@ -315,8 +315,7 @@ struct TodayListDetailView: View
                             rowSwipeTapGuard.recordSwipe()
                             clearCardDrag()
                         }
-                    },
-                    onDirectDrop: finishCardDrag
+                    }
                 )
             }
         }
@@ -346,7 +345,7 @@ struct TodayListDetailView: View
         }
 
         guard
-        let target = cardDropTarget ?? BoardCardMovement.target(
+        let target = BoardCardMovement.target(
             for: cardID, at: point, viewport: cardViewport,
             lists: [focusedList], listFrames: [listID: cardViewport], cardFrames: cardFrames
         )

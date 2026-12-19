@@ -199,6 +199,66 @@ struct ItemAppearanceMark: View
 }
 
 
+extension ItemAppearance
+{
+    var bannerTitleColor: Color?
+    {
+        guard activeBannerStyle == .coloredTitle, let background else { return nil }
+        return Color(uiColor: UIColor { traits in
+            let dark = traits.userInterfaceStyle == .dark
+            let base = UIColor(background.color).resolvedColor(with: traits)
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard base.getRed(&r, green: &g, blue: &b, alpha: &a) else { return .label }
+            let weight: CGFloat = traits.accessibilityContrast == .high ? 0.35 : 0.55
+            let lift: CGFloat = dark ? 1 - weight : 0
+            return UIColor(red: lift + r * weight, green: lift + g * weight, blue: lift + b * weight, alpha: 1)
+        })
+    }
+}
+
+private struct ItemTitleBanner: ViewModifier
+{
+    let appearance: ItemAppearance?
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View
+    {
+        if let color = appearance?.background?.color, let style = appearance?.activeBannerStyle
+        {
+            switch style
+            {
+            case .accentRail:
+                content.padding(.leading, 10)
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(color).frame(width: 4).padding(.vertical, 2)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+            case .softGradient, .roundedTint:
+                content.padding(.horizontal, 8).padding(.vertical, 4)
+                    .background {
+                        let tint = color.opacity(contrast == .increased ? 0.09 : 0.16)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(LinearGradient(colors: [tint, style == .softGradient ? .clear : tint],
+                                                 startPoint: .leading, endPoint: .trailing))
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+            case .coloredTitle:
+                content
+            }
+        }
+        else { content }
+    }
+}
+
+extension View
+{
+    func itemTitleBanner(_ appearance: ItemAppearance?) -> some View
+    {
+        modifier(ItemTitleBanner(appearance: appearance))
+    }
+}
+
+
 ///
 /// Applies an item's decorative banner background
 ///

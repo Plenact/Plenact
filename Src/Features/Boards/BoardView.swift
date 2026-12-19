@@ -617,11 +617,8 @@ struct ContentView: View
     ///
     var body: some View                         /* Board layout and navigation     */
     {                                           /* Board scene and list collection */
-        NavigationStack(path: Binding(get: { navigationPath }, set: { destination in
-            if destination.count > navigationPath.count
-            { ListSwipeNavigation.perform { navigationPath = destination } }
-            else { navigationPath = destination }
-        }))
+        // Native links need a synchronous path write. A queued swipe reset can cancel a push.
+        NavigationStack(path: $navigationPath)
         {
             GeometryReader
             {
@@ -1594,6 +1591,7 @@ struct ContentView: View
             .onChange(of: navigationPath.count)
             {
                 old, new in
+                if new > old { swipeDismissal.resetAll() }
                 if openedDirectItem && old > 0 && new == 0
                 {
                     openedDirectItem = false

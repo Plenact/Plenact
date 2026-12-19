@@ -484,9 +484,6 @@ struct BoardCardDragSource: UIViewRepresentable
     let onChanged: (CGPoint) -> Void                                            /* Reports subsequent global card-drag positions         */
     let onEnded:   ()        -> Void                                            /* Clears parent state when the native drag session ends */
 
-    var onDirectDrop: ((CGPoint) -> Bool)? = nil        /* Optional hold-and-drag movement within a Day List */
-
-
     ///
     /// Provides a UIKit view lifecycle hook for locating the enclosing card cell
     ///
@@ -520,15 +517,11 @@ struct BoardCardDragSource: UIViewRepresentable
     /// @section    Purpose
     ///     Own drag delegate state and forward location changes to the SwiftUI source callbacks
     ///
-    final class Coordinator: NSObject, UIDragInteractionDelegate, UIGestureRecognizerDelegate
+    final class Coordinator: NSObject, UIDragInteractionDelegate
     {
         var source:         BoardCardDragSource                                 /* Current parent callbacks and transfer token         */
         weak var container: UIView?                                             /* Collection cell hosting the native drag interaction */
         var interaction:    UIDragInteraction?                                  /* Native interaction retained through an active drag  */
-        private(set) var reorderGesture: UILongPressGestureRecognizer?          /* Day hold-and-drag priority                          */
-        private weak var reorderScroll: UIScrollView?                           /* List scrolled during a held drag                    */
-        private var reorderDisplayLink: CADisplayLink?                          /* Edge scrolling while the finger is still            */
-        private var reorderPoint: CGPoint?                                      /* Latest global pointer location                      */
         private(set) var isDragging = false                                     /* Whether a native drag session is in progress        */
         var isDetached              = false                                     /* Whether SwiftUI has dismantled the source probe     */
 
@@ -576,17 +569,9 @@ struct BoardCardDragSource: UIViewRepresentable
                 {                                               /* Cell selected to host the native drag interaction */
                     guard container !== cell.contentView else
                     {
-                        interaction?.isEnabled = source.onDirectDrop == nil
-                        configureDirectReorder(in: cell.contentView)
+                        // Reassigning isEnabled during a row refresh resets UIKit's lift timing.
                         return
                     }
-
-                    if let reorderGesture
-                    {
-                        container?.removeGestureRecognizer(reorderGesture)
-                        self.reorderGesture = nil
-                    }
-
 
                     if let interaction
                     {                                                   /* Previous drag interaction removed before reattachment */
@@ -597,13 +582,19 @@ struct BoardCardDragSource: UIViewRepresentable
                     let drag = UIDragInteraction(       /* Active drag translation */
                         delegate: self)                 /* Native drag interaction installed on the hosting cell */
 
-                    drag.isEnabled = source.onDirectDrop == nil
-
+                    drag.isEnabled = true
+                    let existing = cell.contentView.gestureRecognizers ?? []
                     cell.contentView.addInteraction(drag)
+                    // Tune only the hold added by this interaction. Leave unrelated presses
+                    // (including the importance control) and UIKit's delegate intact.
+                    for case let lift as UILongPressGestureRecognizer in cell.contentView.gestureRecognizers ?? []
+                    where !existing.contains(lift)
+                    {
+                        configurePickup(lift, in: cell.contentView)
+                    }
 
                     container = cell.contentView
                     interaction = drag
-                    configureDirectReorder(in: cell.contentView)
 
                     return
                 }
@@ -614,220 +605,24 @@ struct BoardCardDragSource: UIViewRepresentable
         }
 
 
-        /// Give a held Day Card priority over its enclosing List's scrolling gesture
-        /// @fcn        BoardCardDragSource.Coordinator.configureDirectReorder(in:)
-        /// @brief      Install or remove the hold gesture for direct Card reordering
-        /// @details    Enables the hold recognizer for direct drop and makes the enclosing scroll pan wait for
-        ///             it
-        ///
-        /// @param[in]  view  Native view whose hierarchy or gestures are inspected
-        ///
-        /// @return     (Void) no return value
-        ///
-        private func configureDirectReorder(in view: UIView)
+        private func configurePickup(_ hold: UILongPressGestureRecognizer, in view: UIView)
         {
-            guard source.onDirectDrop != nil else
-            {
-                if let reorderGesture
-                {
-                    view.removeGestureRecognizer(reorderGesture)
-                    self.reorderGesture = nil
-                }
-                return
-            }
-            guard reorderGesture == nil else
-            {
-                return
-            }
-
-            let hold = UILongPressGestureRecognizer(target: self, action: #selector(directReorderChanged(_:)))
-
-            hold.minimumPressDuration = 0.3
+            hold.minimumPressDuration = 0.22
             hold.allowableMovement = 18
-            hold.delaysTouchesBegan = false
-            hold.cancelsTouchesInView = true
-            hold.delegate = self
-            view.addGestureRecognizer(hold)
-            reorderGesture = hold
-
-            var ancestor = view.superview       /* Enclosing List scroll surface */
+            var ancestor = view.superview
 
             while let parent = ancestor
             {
                 if let scroll = parent as? UIScrollView
                 {
                     scroll.panGestureRecognizer.require(toFail: hold)
-                    reorderScroll = scroll
-                    break
+                    if scroll.alwaysBounceHorizontal { break }
                 }
                 ancestor = parent.superview
             }
         }
 
 
-        /// @fcn        BoardCardDragSource.Coordinator.gestureRecognizer(_:shouldBeRequiredToFailBy:)
-        /// @brief      Give direct Day reordering priority over competing row long presses
-        /// @details    The divider context menu must wait for a held reorder; ordinary pans and
-        ///             native Board dragging retain their existing gesture relationships
-        /// @param[in]  gestureRecognizer       Direct reorder recognizer seeking priority
-        /// @param[in]  otherGestureRecognizer  Competing row recognizer
-        /// @return     (Bool) whether the other long press must wait for the reorder to fail
-        func gestureRecognizer(
-            _ gestureRecognizer: UIGestureRecognizer,
-            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
-        ) -> Bool
-        {
-            source.onDirectDrop != nil && gestureRecognizer === reorderGesture
-                && otherGestureRecognizer is UILongPressGestureRecognizer
-        }
-
-
-        /// @fcn        BoardCardDragSource.Coordinator.gestureRecognizer(_:shouldReceive:)
-        /// @brief      Allow a reorder gesture only from an eligible Card region
-        /// @details    Checks the touch in the hosting Card container before accepting the reorder gesture
-        ///
-        /// @param[in]  gestureRecognizer  Recognizer requesting eligibility for the touch
-        /// @param[in]  touch  Touch inspected against the Card's drag region
-        ///
-        /// @return     (Bool) whether the operation or eligibility check succeeds
-        ///
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool
-        {
-            guard let container else
-            {
-                return false
-            }
-            return canBegin(at: touch.location(in: container), in: container)
-        }
-
-
-        /// @fcn        BoardCardDragSource.Coordinator.directReorderChanged(_:)
-        /// @brief      Forward the hold gesture state and window location to reordering
-        /// @details    Converts the touch into window coordinates before forwarding the gesture phase
-        ///
-        /// @param[in]  gesture  Native long-press gesture supplying state and position
-        ///
-        /// @return     (Void) no return value
-        ///
-        @objc private func directReorderChanged(_ gesture: UILongPressGestureRecognizer)
-        {
-            guard let window = gesture.view?.window else
-            {
-                return
-            }
-            handleDirectReorder(gesture.state, at: gesture.location(in: window))
-        }
-
-
-        /// Commit only a completed hold; cancelled gestures leave canonical content unchanged
-        /// @fcn        BoardCardDragSource.Coordinator.handleDirectReorder(_:at:)
-        /// @brief      Track held Card movement and commit only a completed drop
-        /// @details    Preserves the last valid insertion point and clears cancelled drag sessions
-        ///
-        /// @param[in]  state  Current phase of the direct reorder gesture
-        /// @param[in]  point  Touch or drop position in the expected coordinate space
-        ///
-        /// @return     (Void) no return value
-        ///
-        func handleDirectReorder(_ state: UIGestureRecognizer.State, at point: CGPoint)
-        {
-            guard source.onDirectDrop != nil else
-            {
-                return
-            }
-
-            switch state
-            {
-            case .began:
-                guard !isDragging else
-                {
-                    return
-                }
-                _ = begin(at: point)
-                reorderPoint = point
-                reorderDisplayLink?.invalidate()
-                let link = CADisplayLink(target: self, selector: #selector(scrollDirectReorder(_:)))
-                link.add(to: .main, forMode: .common)
-                reorderDisplayLink = link
-            case .changed:
-                if isDragging
-                {
-                    reorderPoint = point
-                    source.onChanged(point)
-                }
-            case .ended:
-                guard isDragging else
-                {
-                    return
-                }
-                // Commit the tracked insertion position even if release coordinates are no longer usable
-                _ = source.onDirectDrop?(reorderPoint ?? point)
-                finish()
-            case .cancelled, .failed:
-                finish()
-            default:
-                break
-            }
-        }
-
-
-        /// Keep a held Card moving through a long Day List near either visible edge
-        /// @fcn        BoardCardDragSource.Coordinator.scrollDirectReorder(_:)
-        /// @brief      Scroll near the List edges while a held Card remains attached
-        /// @details    Uses the retained finger position and scroll viewport to advance near visible edges
-        ///
-        /// @param[in]  link  Display-link tick used for edge scrolling
-        ///
-        /// @return     (Void) no return value
-        ///
-        @objc private func scrollDirectReorder(_ link: CADisplayLink)
-        {
-            guard isDragging, let scroll = reorderScroll, let point = reorderPoint,
-            let window = scroll.window else
-            {
-                return
-            }
-
-            let pointer = scroll.convert(point, from: window)                   /* Pointer in scrolling coordinates */
-            let top     = scroll.bounds.minY + scroll.adjustedContentInset.top
-            let bottom  = scroll.bounds.maxY - scroll.adjustedContentInset.bottom
-            guard pointer.x >= scroll.bounds.minX - 32, pointer.x <= scroll.bounds.maxX + 32,
-            pointer.y >= top - 80, pointer.y <= bottom + 80 else
-            {
-                return
-            }
-
-            let edge: CGFloat = 56      /* Edge activation distance */
-            let speed: CGFloat          /* Signed points per second */
-
-            if pointer.y < top + edge
-            {
-                speed = -450 * min(1, max(0, (top + edge - pointer.y) / edge))
-            }
-            else if pointer.y > bottom - edge
-            {
-                speed = 450 * min(1, max(0, (pointer.y - bottom + edge) / edge))
-            }
-            else
-            {
-                return
-            }
-
-            let minimum = -scroll.adjustedContentInset.top
-            let maximum = max(minimum, scroll.contentSize.height - scroll.bounds.height
-                + scroll.adjustedContentInset.bottom)
-            let elapsed = min(1.0 / 30, max(0, link.targetTimestamp - link.timestamp))
-            let offset  = min(maximum, max(minimum, scroll.contentOffset.y + speed * elapsed))
-
-            if offset != scroll.contentOffset.y
-            {
-                scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: offset), animated: false)
-                source.onChanged(point)
-            }
-        }
-
-
-        ///
         /// @fcn        BoardCardDragSource.Coordinator.begin(at:)
         /// @brief      Begin a local card session and construct its token-only provider
         /// @details    Marks the source active and reports the starting point. Registers only the
@@ -882,10 +677,6 @@ struct BoardCardDragSource: UIViewRepresentable
             }
 
 
-            reorderDisplayLink?.invalidate()
-            reorderDisplayLink = nil
-            reorderPoint = nil
-
             isDragging = false
 
             source.onEnded()
@@ -893,10 +684,6 @@ struct BoardCardDragSource: UIViewRepresentable
             if isDetached, let interaction
             {                                                   /* Retained drag interaction removed after detached-session completion */
                 container?.removeInteraction(interaction)
-                if let reorderGesture
-                {
-                    container?.removeGestureRecognizer(reorderGesture)
-                }
             }
         }
 
@@ -1112,18 +899,9 @@ struct BoardCardDragSource: UIViewRepresentable
         // A live native session may outlast the source cell while the Board scrolls
         coordinator.isDetached = true
 
-        if coordinator.source.onDirectDrop != nil
-        {
-            coordinator.finish()
-        }
-
         if !coordinator.isDragging, let interaction = coordinator.interaction
         {                                                                       /* Idle drag interaction safe to remove during dismantling */
             coordinator.container?.removeInteraction(interaction)
-            if let hold = coordinator.reorderGesture
-            {
-                coordinator.container?.removeGestureRecognizer(hold)
-            }
         }
     }
 }

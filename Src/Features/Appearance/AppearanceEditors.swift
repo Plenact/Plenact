@@ -380,25 +380,32 @@ struct ItemAppearanceSheet: View
                     }
                 }
 
-                Section("Banner background")
+                if showsListBackground || draftDisplay == .divider
                 {
-                    Picker("Background color", selection: $draft.background)
+                    Section("Banner background")
                     {
-                        Text(showsListBackground ? "Use Board default" : "None").tag(Optional<ItemAccent>.none)
-                        ForEach(ItemAccent.allCases, id: \.self)
+                        Picker("Background color", selection: $draft.background)
                         {
-                            color in
-                            Text(color.rawValue.capitalized).tag(Optional(color))
+                            Text(showsListBackground ? "Use Board default" : "None").tag(Optional<ItemAccent>.none)
+                            ForEach(ItemAccent.allCases, id: \.self)
+                            {
+                                color in
+                                Text(color.rawValue.capitalized).tag(Optional(color))
+                            }
                         }
+                        .accessibilityIdentifier("appearance.background")
+                        Text(
+                            """
+                            A soft color across the full header and upper bar, independent of the icon
+                            """
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
-                    .accessibilityIdentifier("appearance.background")
-                    Text(
-                        """
-                        A soft color across the full header and upper bar, independent of the icon
-                        """
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                }
+                else
+                {
+                    ItemBannerSettings(title: title, draft: $draft)
                 }
 
                 if let onOpenCover
@@ -452,6 +459,7 @@ struct ItemAppearanceSheet: View
                 {
                     Button("Save")
                     {
+                        if draft.background == nil { draft.bannerStyle = nil }
                         let appearance =                /* Resolved appearance choices */
                             draft.isEmpty ? nil : draft
                         let saved: Bool                 /* Saved state under review    */
@@ -1420,6 +1428,49 @@ struct ItemIconPicker: View
             EmojiIconPicker
             { emoji in
                 try addCustomIcon(CustomItemIconLibrary.renderEmoji(emoji), title: emoji)
+            }
+        }
+    }
+}
+
+private struct ItemBannerSettings: View
+{
+    let title: String
+    @Binding var draft: ItemAppearance
+
+    var body: some View
+    {
+        Section("Title banner")
+        {
+            Picker("Color", selection: $draft.background)
+            {
+                Text("None").tag(Optional<ItemAccent>.none)
+                ForEach(ItemAccent.allCases, id: \.self) { color in
+                    Text(color.rawValue.capitalized).tag(Optional(color))
+                }
+            }
+            .accessibilityIdentifier("appearance.background")
+            if draft.background != nil
+            {
+                Picker("Style", selection: Binding(
+                    get: { draft.bannerStyle ?? .accentRail },
+                    set: { draft.bannerStyle = $0 == .accentRail ? nil : $0 }))
+                {
+                    ForEach(ItemBannerStyle.allCases, id: \.self) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .accessibilityIdentifier("appearance.bannerStyle")
+                Text(title.isEmpty ? "Title preview" : title)
+                    .font(.headline).foregroundStyle(draft.bannerTitleColor ?? .primary)
+                    .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    .itemTitleBanner(draft)
+                    .accessibilityLabel("Title banner preview")
+            }
+            else
+            {
+                Text("Choose a color to preview four styles")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }

@@ -62,7 +62,8 @@ struct ReadOnlyCardContent: View
                     .font(.caption).foregroundStyle(.secondary)
                 }
 
-                SlideableHeaderText(text: card.word).completedItemTitle(card.isTitleChecked, font: .title2.bold())
+                SlideableHeaderText(text: card.word).completedItemTitle(card.isTitleChecked, font: .title2.bold(), color: card.appearance?.bannerTitleColor ?? .primary)
+                    .itemTitleBanner(card.appearance)
                     .onTapGesture { onRequestEdit?() }
                 if !card.subtitle.isEmpty
                 {

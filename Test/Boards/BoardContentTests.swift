@@ -1766,6 +1766,26 @@ extension PlenactBoardDocumentTests
     }
 
 
+    func testItemBannerStylesPreserveLegacyColorsAndRemainOptional() throws
+    {
+        let legacy = try JSONDecoder().decode(ItemAppearance.self, from: Data(#"{"background":"green"}"#.utf8))
+        XCTAssertEqual(legacy.activeBannerStyle, .accentRail)
+        XCTAssertNil(ItemAppearance().activeBannerStyle)
+        for style in ItemBannerStyle.allCases
+        {
+            var appearance = legacy
+            appearance.bannerStyle = style
+            appearance.cardBackground = .orange
+            let card = KanbanCard(id: 34, word: "Morning walk", listTitle: "Today", appearance: appearance)
+            let reopened = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+            XCTAssertEqual(reopened.appearance?.activeBannerStyle, style)
+            XCTAssertEqual(reopened.appearance?.background, .green)
+            XCTAssertEqual(reopened.appearance?.cardBackground, .orange)
+            appearance.background = nil
+            XCTAssertNil(appearance.activeBannerStyle)
+        }
+    }
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testBannerBackgroundIsIndependentAndBackwardCompatible
     /// @brief      Verify that banner Background Is Independent And Backward Compatible

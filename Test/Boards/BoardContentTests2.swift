@@ -934,6 +934,7 @@ extension PlenactBoardDocumentTests
             KanbanList(id: 10, title: "Source", cards: [card]),         /* Board lists under verification */
             KanbanList(id: 20, title: "Destination", cards: [])
         ]
+        let storedCard = lists[0].cards[0]
         var ends   = 0                          /* Drag completion events          */
         let source = BoardCardDragSource(       /* Source value for this operation */
             token: "local-board", onBegan:
@@ -1012,7 +1013,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(drop.perform([item], at: CGPoint(x: 250, y: 300)))
         XCTAssertTrue(lists[0].cards.isEmpty)
 
-        var expected = card     /* Expected result for comparison */
+        var expected = storedCard
 
         expected.listTitle = "Destination"
 

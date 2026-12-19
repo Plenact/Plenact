@@ -24,70 +24,33 @@ import XCTest
 ///
 extension PlenactBoardDocumentTests
 {
-    /// A held Day Card scrolls at the edge and detaching cancels without committing a drop
-    /// @fcn        PlenactBoardDocumentTests.testDayCardEdgeScrollingStopsWhenSourceDetaches()
-    /// @brief      Verify day card edge scrolling stops when source detaches
-    /// @details    A held Day Card scrolls at the edge and detaching cancels without committing a drop
-    ///
-    /// @return     (Void) no return value
-    /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
-    ///
     @MainActor
-    func testDayCardEdgeScrollingStopsWhenSourceDetaches() async throws
+    private func nativePickup(_ source: BoardCardDragSource.Coordinator, in list: UICollectionView,
+                              at point: CGPoint) throws -> UIDragItem
     {
-        let scene    = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let previous = scene.windows.first(where: \.isKeyWindow)
-        let window   = UIWindow(windowScene: scene)
-        let root     = UIViewController()
-        let scroll   = UIScrollView(frame: CGRect(x: 0, y: 100, width: 393, height: 400))
-        let cell     = UICollectionViewCell(frame: CGRect(x: 0, y: 0, width: 393, height: 100))
-        let probe    = BoardCardDragSource.Probe()
-        var ended    = 0
-        var dropped  = 0
-        let source   = BoardCardDragSource(token: "Synthetic", onBegan: { _ in },
-            onChanged: { _ in }, onEnded: { ended += 1 }, onDirectDrop: { _ in dropped += 1; return true })
-        let coordinator = source.makeCoordinator()
-
-        defer
-        {
-            coordinator.finish()
-            window.isHidden = true
-            window.rootViewController = nil
-            previous?.makeKey()
-        }
-        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
-        window.rootViewController = root
-        window.makeKeyAndVisible()
-        root.view.addSubview(scroll)
-        scroll.contentSize = CGSize(width: 393, height: 1600)
-        scroll.addSubview(cell)
-        cell.contentView.addSubview(probe)
-        coordinator.install(from: probe)
-        let reorder = try XCTUnwrap(coordinator.reorderGesture)
-        XCTAssertTrue(coordinator.gestureRecognizer(reorder, shouldBeRequiredToFailBy: UILongPressGestureRecognizer()),
-            "A competing divider long press must wait for Day reordering")
-        XCTAssertFalse(coordinator.gestureRecognizer(reorder, shouldBeRequiredToFailBy: UIPanGestureRecognizer()),
-            "Unrelated pans must retain their existing relationship")
-
-        let point = scroll.convert(CGPoint(x: 180, y: 395), to: window)
-
-        coordinator.handleDirectReorder(.began, at: point)
-        try await Task.sleep(for: .milliseconds(200))
-        XCTAssertGreaterThan(scroll.contentOffset.y, 15)
-        BoardCardDragSource.dismantleUIView(probe, coordinator: coordinator)
-
-        let stopped = scroll.contentOffset.y
-
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(scroll.contentOffset.y, stopped, accuracy: 1)
-        XCTAssertFalse(coordinator.isDragging)
-        XCTAssertEqual(ended, 1)
-        XCTAssertEqual(dropped, 0)
-        XCTAssertTrue(scroll.isScrollEnabled)
+        let interaction = try XCTUnwrap(source.interaction)
+        XCTAssertTrue(interaction.isEnabled, "The row must accept native pickup before we simulate a drop")
+        let view = try XCTUnwrap(interaction.view)
+        XCTAssertTrue(view.isDescendant(of: list))
+        let holds = (view.gestureRecognizers ?? []).compactMap { $0 as? UILongPressGestureRecognizer }
+        XCTAssertTrue(holds.contains { $0.isEnabled && $0.minimumPressDuration == 0.22 && $0.allowableMovement == 18 })
+        let item = UIDragItem(itemProvider: source.begin(at: point))
+        item.localObject = source
+        return item
     }
 
+    @MainActor
+    private func nativeDrop(_ item: UIDragItem, in list: UICollectionView, at point: CGPoint) async throws
+    {
+        let source = try XCTUnwrap(item.localObject as? BoardCardDragSource.Coordinator)
+        defer { source.finish() }
+        let receiver = try XCTUnwrap(list.dropDelegate as? BoardCardDropSurface.Coordinator)
+        source.source.onChanged(point)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(source.isDragging, "The drag must survive insertion marker updates")
+        XCTAssertTrue(receiver.perform([item], at: point))
+    }
 
-    /// Exercise the mounted Day List's actual native source and receiver against its live binding
     /// @fcn        PlenactBoardDocumentTests.testDayViewDragReordersCardsInLiveList()
     /// @brief      Verify day view drag reorders cards in live list
     /// @details    Exercise the mounted Day List's actual native source and receiver against its live binding
@@ -159,30 +122,17 @@ extension PlenactBoardDocumentTests
         let start  = first.convert(CGPoint(x: first.bounds.midX, y: first.bounds.midY), to: window)
         let end    = last.convert(CGPoint(x: last.bounds.midX, y: last.bounds.maxY - 1), to: window)
 
-        let hold = try XCTUnwrap(source.reorderGesture)
-
-        XCTAssertTrue(hold.isEnabled)
-        XCTAssertEqual(hold.minimumPressDuration, 0.3)
-        XCTAssertEqual(hold.allowableMovement, 18)
-        XCTAssertFalse(try XCTUnwrap(source.interaction).isEnabled)
+        let hit = try XCTUnwrap(window.hitTest(start, with: nil))
+        XCTAssertTrue(hit.isDescendant(of: try XCTUnwrap(source.container)), "List touch missed the drag surface: \(hit)")
         XCTAssertTrue(source.canBegin(at: start, in: window))
 
-        source.handleDirectReorder(.began, at: start)
-        source.handleDirectReorder(.changed, at: end)
-        source.handleDirectReorder(.cancelled, at: end)
+        _ = try nativePickup(source, in: native, at: start)
+        source.source.onChanged(end)
+        source.finish()
         XCTAssertEqual(records[0].cards, original)
         XCTAssertFalse(source.isDragging)
 
-        source.handleDirectReorder(.began, at: start)
-        hold.state = .began
-        source.handleDirectReorder(.changed, at: end)
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertTrue(source.isDragging,
-            "A recognized hold must survive the SwiftUI insertion-marker update"
-        )
-        XCTAssertNotNil(hold.view, "The active gesture must stay attached until release")
-        // Simulate release without usable coordinates; keep the visible insertion position
-        source.handleDirectReorder(.ended, at: .zero)
+        try await nativeDrop(nativePickup(source, in: native, at: start), in: native, at: end)
 
         XCTAssertFalse(source.isDragging)
         XCTAssertEqual(records[0].cards.map(\.id), [1, 0, 2])
@@ -204,11 +154,7 @@ extension PlenactBoardDocumentTests
         let firstContainer = try XCTUnwrap(insertedSources.first?.container)
         let insertedStart = insertedContainer.convert(CGPoint(x: 150, y: 20), to: window)
         let insertedEnd = firstContainer.convert(CGPoint(x: 150, y: 1), to: window)
-        insertedSource.handleDirectReorder(.began, at: insertedStart)
-        try XCTUnwrap(insertedSource.reorderGesture).state = .began
-        insertedSource.handleDirectReorder(.changed, at: insertedEnd)
-        try await Task.sleep(for: .milliseconds(100))
-        insertedSource.handleDirectReorder(.ended, at: insertedEnd)
+        try await nativeDrop(nativePickup(insertedSource, in: native, at: insertedStart), in: native, at: insertedEnd)
         XCTAssertEqual(records[0].cards.first?.id, 3,
             "A card created in the mounted Day view must retain its new position"
         )
@@ -232,11 +178,7 @@ extension PlenactBoardDocumentTests
             let destinationContainer = try XCTUnwrap(rowSources.first?.container)
             let dividerStart = dividerContainer.convert(CGPoint(x: 150, y: dividerContainer.bounds.midY), to: window)
             let dividerEnd = destinationContainer.convert(CGPoint(x: 150, y: 1), to: window)
-            dividerSource.handleDirectReorder(.began, at: dividerStart)
-            try XCTUnwrap(dividerSource.reorderGesture).state = .began
-            dividerSource.handleDirectReorder(.changed, at: dividerEnd)
-            try await Task.sleep(for: .milliseconds(100))
-            dividerSource.handleDirectReorder(.ended, at: dividerEnd)
+            try await nativeDrop(nativePickup(dividerSource, in: native, at: dividerStart), in: native, at: dividerEnd)
             XCTAssertEqual(records[0].cards.first?.id, id,
                 "A Day-created divider must retain its dropped position"
             )
@@ -2579,13 +2521,10 @@ extension PlenactBoardDocumentTests
         let prior = try XCTUnwrap(sources.dropLast().last?.container)
         let start = last.convert(CGPoint(x: last.bounds.midX, y: last.bounds.midY), to: window)
         let end = prior.convert(CGPoint(x: prior.bounds.midX, y: prior.bounds.minY + 1), to: window)
+        let hit = try XCTUnwrap(window.hitTest(start, with: nil))
+        XCTAssertTrue(hit.isDescendant(of: try XCTUnwrap(source.container)), "List touch missed the drag surface: \(hit)")
         XCTAssertTrue(source.canBegin(at: start, in: window))
-        XCTAssertEqual(source.reorderGesture?.allowableMovement, 18)
-        source.handleDirectReorder(.began, at: start)
-        try await Task.sleep(for: .milliseconds(100))
-        source.handleDirectReorder(.changed, at: end)
-        try await Task.sleep(for: .milliseconds(100))
-        source.handleDirectReorder(.ended, at: end)
+        try await nativeDrop(nativePickup(source, in: native, at: start), in: native, at: end)
         XCTAssertEqual(records[0].cards.count, 50)
         XCTAssertEqual(Set(records[0].cards.map(\.id)), Set(0..<50))
         XCTAssertNotEqual(records[0].cards.last?.id, 49, "The final Card must be movable upward")

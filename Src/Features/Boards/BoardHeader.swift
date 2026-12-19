@@ -231,6 +231,7 @@ struct BoardHeader: View
         nil
     var onAdjustZoom:               ((AccessibilityAdjustmentDirection) -> Void)? =     /* Adjust zoom callback           */
         nil
+    var calendarOnTitle = false
     var calendarAccessibilityTitle: String                                        =     /* Calendar accessibility title   */
         "Open this month"
     var onSubtitleTap:              (() -> Void)?                                 =     /* Subtitle tap callback          */
@@ -311,11 +312,13 @@ struct BoardHeader: View
             {
                 ItemAppearanceMark(appearance: titleAppearance)
                 .font(.title2)
-                SlideableHeaderText(text: title, onOverflowChange:
+                SlideableHeaderText(text: title, onTap: calendarOnTitle ? onOpenCalendar : nil, onOverflowChange:
                     {
                         titleOverflows = $0
                     })
                 .font(onClose == nil ? .largeTitle.weight(.bold) : .title2.weight(.bold))
+                .accessibilityLabel(calendarOnTitle ? "\(title), \(calendarAccessibilityTitle)" : title)
+                .accessibilityIdentifier(calendarOnTitle ? "board.calendarTitle" : "board.title")
                 .foregroundStyle(.white)
             }
 
@@ -417,13 +420,15 @@ struct BoardHeader: View
 
             CompletionFilterButton()
 
-            Button(action: onOpenCalendar)
+            if !calendarOnTitle
             {
-                WorkspaceHeaderIcon(systemName: "calendar").foregroundStyle(.white)
+                Button(action: onOpenCalendar)
+                {
+                    WorkspaceHeaderIcon(systemName: "calendar").foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(calendarAccessibilityTitle)
             }
-
-            .buttonStyle(.plain)
-            .accessibilityLabel(calendarAccessibilityTitle)
 
             if let onToggleZoom
             {

@@ -714,6 +714,7 @@ struct ContentView: View
                             zoomPercentage: Int((boardZoomScale * 100).rounded()),
                             onResetZoom: !isGallery ? resetBoardZoom : nil,
                             onAdjustZoom: adjustBoardZoom,
+                            calendarOnTitle: displayedWeekKey != nil && onClose == nil,
                             calendarAccessibilityTitle: calendarOpeningDate.formatted(.dateTime.month(.wide))
                             + " calendar",
                             onSubtitleTap: (displayedWeekKey != nil || personalCollectionID == nil

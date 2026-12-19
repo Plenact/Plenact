@@ -1832,8 +1832,9 @@ extension PlenactBoardDocumentTests
                 },
                 onOpenCalendar:
                 {
+                    XCTFail("Layout must not open the calendar")
                 },
-                title: "Week",
+                title: hasBackAction ? "Week" : "Plenact",
                 subtitle: "Plan",
                 allowsAddingLists: true,
                 onClose: hasBackAction ?
@@ -1853,6 +1854,7 @@ extension PlenactBoardDocumentTests
                 {
                     XCTFail("Layout must not navigate")
                 },
+                calendarOnTitle: !hasBackAction,
                 onAddList:
                 {
                 }

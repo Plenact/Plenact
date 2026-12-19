@@ -1644,7 +1644,6 @@ private struct TodayPlanWelcome: View
     let date: Date
     let space: TodaySpace?
     let selection: Binding<TodaySpace>?
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View
     {
@@ -1660,34 +1659,56 @@ private struct TodayPlanWelcome: View
             {
                 TodaySpaceNavigation(selection: selection)
             }
-            HStack(alignment: .top, spacing: 14)
-            {
+            PlanningWelcomeHeading(
+                caption: space == .post ? "A moment to notice" : "Before your next step",
+                title: space == .post ? "A little room to reflect" : "A clear plan for today",
+                subtitle: space == .post
+                    ? "Pause at your pace. Notice what happened and choose what comes next"
+                    : "Choose what matters, leave room for real life, and take one useful step"
+            ) {
                 Image(systemName: space == .post ? "moon.stars.fill" : "sun.horizon.fill")
-                    .font(.title2)
-                    .foregroundStyle(PlanningFormPalette.accent(for: colorScheme))
-                    .frame(width: 48, height: 48)
-                    .background(PlanningFormPalette.accent(for: colorScheme).opacity(0.10),
-                        in: RoundedRectangle(cornerRadius: 16))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 8)
-                {
-                    Text(space == .post ? "A moment to notice" : "Before your next step")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(PlanningFormPalette.accent(for: colorScheme))
-                    Text(space == .post ? "A little room to reflect" : "A clear plan for today")
-                        .font(.system(.title2, design: .serif).weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(space == .post
-                        ? "Pause at your pace. Notice what happened and choose what comes next"
-                        : "Choose what matters, leave room for real life, and take one useful step")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
         }
         .padding(.top, space == nil ? 8 : 6)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Shared introduction for Pre, Post and the guided morning plan.
+struct PlanningWelcomeHeading<Icon: View>: View
+{
+    let caption: String
+    let title: String
+    let subtitle: String
+    @ViewBuilder let icon: () -> Icon
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View
+    {
+        let accent = PlanningFormPalette.accent(for: colorScheme)
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+        layout
+        {
+            icon()
+                .font(.title2)
+                .foregroundStyle(accent)
+                .frame(width: 48, height: 48)
+                .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8)
+            {
+                Text(caption).font(.caption.weight(.medium)).foregroundStyle(accent)
+                Text(title)
+                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -1708,7 +1729,7 @@ private extension ToolbarContent
 }
 
 /// A quiet sunrise accent that remains still when motion is reduced.
-private struct TodayVisionSunrise: View
+struct TodayVisionSunrise: View
 {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

@@ -1314,7 +1314,7 @@ extension PlenactBoardDocumentTests
 
         var saves = 0           /* Number of requested saves */
 
-        for step in [0, 2]
+        for step in 0 ... 2
         {
             var plan = DailyPlan(date: .now);           /* Daily planning record */
 

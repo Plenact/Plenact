@@ -97,6 +97,11 @@ enum TodayVisionSelection
 ///
 struct TodayVisionView: View
 {
+    @Environment(\.colorScheme) private var colorScheme
+    private var accent: Color { PlanningFormPalette.accent(for: colorScheme) }
+    private var canvas: Color { PlanningFormPalette.canvas(for: colorScheme) }
+    private var panel: Color { PlanningFormPalette.panel(for: colorScheme) }
+
     @Binding var plan: DailyPlan                                        /* Daily planning record          */
     let date:          Date                                             /* Date used by this operation    */
     let onSave:        () -> Bool                                       /* Persist the edited value       */
@@ -241,7 +246,60 @@ struct TodayVisionView: View
         saving = false
     }
 
-    var body: some View         /* Today Vision layout */
+    private var stepHeading: some View
+    {
+        let titles = ["What’s already ahead?", "What matters most?", "What’s realistic?"]
+        let prompts = [
+            "Look over today’s list and anything starting or due today. Nothing moves without your confirmation",
+            "Choose what deserves your attention and put it in order",
+            "Make room for the time and energy you have. These reflections are optional"
+        ]
+        return VStack(alignment: .leading, spacing: 16)
+        {
+            Text(date.formatted(date: .complete, time: .omitted))
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            PlanningWelcomeHeading(caption: "Step \(step + 1) of 3", title: titles[step], subtitle: prompts[step])
+            {
+                if step == 0 { TodayVisionSunrise() }
+                else { Image(systemName: step == 1 ? "star.fill" : "leaf.fill") }
+            }
+            ProgressView(value: Double(step + 1), total: 3)
+                .tint(accent).accessibilityHidden(true)
+        }
+        .padding(.vertical, 18)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var stepActions: some View
+    {
+        VStack(spacing: 12)
+        {
+            Button(action: advance)
+            {
+                Label(step == 2 ? "Save today’s vision" : "Save and continue",
+                      systemImage: step == 2 ? "checkmark" : "arrow.right")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .foregroundStyle(canvas)
+                    .background(accent, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain).disabled(saving)
+            if step > 0
+            {
+                Button("Previous step", systemImage: "chevron.left") { step -= 1 }
+                    .buttonStyle(.borderless).frame(minHeight: 44)
+            }
+            Text("Each step saves your progress. Confirmed moves stay in place even if you leave")
+                .padding(.horizontal, 12)
+                .padding(.bottom, 18)
+                .font(.footnote).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    var body: some View
     {
         NavigationStack
         {
@@ -249,30 +307,17 @@ struct TodayVisionView: View
             {
                 Section
                 {
-                    VStack(alignment: .leading, spacing: 12)
-                    {
-                        Text(
-                            "\(step + 1) of 3 · "
-                            + ["What's already ahead?", "What matters most?", "What's realistic?"] [step]
-                        ).font(.headline)
-                        Text(date.formatted(date: .complete, time: .omitted)).font(.subheadline).foregroundStyle(
-                            .secondary)
-                        ProgressView(value: Double(step + 1), total: 3).accessibilityLabel(
-                            "Morning plan, step \(step + 1) of 3")
-                    } .padding(.vertical, 4)
+                    stepHeading
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
 
                 if step == 0
                 {
                     Section
                     {
-                        Text(
-                            """
-                            A look at today's Day List and items with a start or due date today. \
-                            Nothing moves unless you confirm it
-                            """
-                        ).foregroundStyle(.secondary)
-                        if candidates.isEmpty
+                        let items = candidates
+                        if items.isEmpty
                         {
                             Text(
                                 """
@@ -282,7 +327,7 @@ struct TodayVisionView: View
                             )
                         }
 
-                        ForEach(candidates)
+                        ForEach(items)
                         {
                             source in
                             VStack(alignment: .leading, spacing: 8)
@@ -311,13 +356,16 @@ struct TodayVisionView: View
                                         transfer = source
                                     }
                                 }
-                            } .padding(.vertical, 4)
+                            }
+                            .buttonStyle(.borderless)
+                            .padding(.vertical, 6)
                         }
                     }
                     header:
                     {
                         Text("Ahead today")
                     }
+                    .listRowBackground(panel)
 
                     if table == nil
                     {
@@ -328,6 +376,7 @@ struct TodayVisionView: View
                             """
                         )
                         .font(.footnote).foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
                     }
                 }
                 else if step == 1
@@ -336,7 +385,7 @@ struct TodayVisionView: View
                     {
                         if plan.priorities.isEmpty
                         {
-                            Text("A small plan is enough. Choose what deserves your attention").foregroundStyle(
+                            Text("One priority is enough to begin").foregroundStyle(
                                 .secondary)
                         }
 
@@ -372,7 +421,7 @@ struct TodayVisionView: View
                     }
                     header:
                     {
-                        Text("In the order that matters")
+                        Text("Your priorities")
                     }
                     footer:
                     {
@@ -383,6 +432,7 @@ struct TodayVisionView: View
                             """
                         )
                     }
+                    .listRowBackground(panel)
                 }
                 else
                 {
@@ -391,6 +441,7 @@ struct TodayVisionView: View
                         TextField("What would make today meaningful?", text: $plan.intention, axis: .vertical)
                         .textInputAutocapitalization(.sentences).lineLimit(2 ... 5)
                     }
+                    .listRowBackground(panel)
 
                     Section("Make room for")
                     {
@@ -398,45 +449,29 @@ struct TodayVisionView: View
                             "Available time, energy, or other constraints", text: $plan.constraints, axis: .vertical
                         ).textInputAutocapitalization(.sentences).lineLimit(2 ... 5)
                     }
+                    .listRowBackground(panel)
 
                     Section("Risks or concerns")
                     {
                         TextField("Anything that might get in the way?", text: $plan.concerns, axis: .vertical)
                         .textInputAutocapitalization(.sentences).lineLimit(2 ... 5)
                     }
-
-                    Section
-                    {
-                        Text(
-                            """
-                            These reflections are optional. Choose a plan that fits the day you \
-                            have
-                            """
-                        )
-                        .foregroundStyle(.secondary)
-                    }
+                    .listRowBackground(panel)
                 }
 
                 Section
                 {
-                    if step > 0
-                    {
-                        Button("Previous step")
-                        {
-                            step -= 1
-                        }
-                    }
-
-                    Button(step == 2 ? "Save today's vision" : "Save and continue", action: advance)
-                    .font(.headline).frame(maxWidth: .infinity, minHeight: 44).disabled(saving)
-                    Text(
-                        """
-                        Each step saves your plan so you can return later. Confirmed moves are \
-                        saved immediately and are not undone by leaving this flow
-                        """
-                    ).font(.footnote).foregroundStyle(.secondary)
+                    stepActions
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
             }
+            .contentMargins(.top, 8, for: .scrollContent)
+            .listSectionSpacing(18)
+            .scrollContentBackground(.hidden)
+            .background(canvas)
+            .tint(accent)
+            .toolbarBackground(canvas, for: .navigationBar)
             .navigationTitle("Today's Vision").navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
@@ -448,11 +483,11 @@ struct TodayVisionView: View
                     } .accessibilityLabel("Back to Today’s Plan")
                 }
 
-                ToolbarItemGroup(placement: .confirmationAction)
+                ToolbarItemGroup(placement: .topBarTrailing)
                 {
                     if step == 1
                     {
-                        EditButton()
+                        EditButton().tint(accent)
                     }
                 }
             }

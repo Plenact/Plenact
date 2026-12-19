@@ -547,9 +547,9 @@ struct FirstRunSetupView: View
                                 VStack(alignment: .leading, spacing: 4)
                                 {
                                     Text(template.name).font(.subheadline.weight(.semibold))
-                                    if template.id == PlanningRoutineLibrary.jmrID
+                                    if let subtitle = template.exampleSubtitle
                                     {
-                                        Text("Justin's optional example routine").font(.caption).foregroundStyle(.secondary)
+                                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Text("\(template.itemCount) items · \(template.kind.rawValue)")
                                         .font(.caption).foregroundStyle(.secondary)

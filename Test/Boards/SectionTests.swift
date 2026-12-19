@@ -590,7 +590,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(Array(upgraded.templates.prefix(original.count)), original)
         XCTAssertEqual(upgraded.defaultWeekID, library.defaultWeekID)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 5)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 13)
         XCTAssertEqual(
             defaults.data(forKey: PlanningRoutineStore.key), bytes,
                 "Loading examples does not write user data"

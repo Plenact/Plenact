@@ -208,7 +208,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(upgraded.templates[index].collection.lists[0].cards[0].labelIDs, [
             "custom-tag"])
         XCTAssertFalse(upgraded.templates[index].collection.lists[0].cards[1].labelIDs.isEmpty)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 5)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 13)
     }
 
 

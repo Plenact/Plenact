@@ -227,7 +227,7 @@ struct PlanningTemplateLibraryRows: View
                         {
                             LibraryStarterSearch.matches(
                                 query,
-                                texts: [$0.name, $0.kind.rawValue]
+                                texts: [$0.name, $0.kind.rawValue, $0.exampleSubtitle ?? ""]
                                 + $0.collection.lists.flatMap
                                 {
                                     [$0.title] + $0.cards.map(\.word)
@@ -290,6 +290,9 @@ struct PlanningTemplateLibraryRows: View
                                     .accessibilityLabel(template.name + " actions")
                                 }
 
+                                if let subtitle = template.exampleSubtitle {
+                                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                                }
                                 Text("\(template.kind.rawValue) · \(template.itemCount) items").font(.caption)
                                 .foregroundStyle(.secondary)
                                 Button("Preview & apply", systemImage: "calendar.badge.plus")

@@ -580,6 +580,72 @@ struct PlanningRoutineLibrary: Codable, Equatable
             return template.demonstratingFocus()
         }
     }()
+    static let currentBundledRevision = 13
+    static let alanID = UUID(uuidString: "B28FA7CD-1928-44CA-99E0-CDA2EE840024")!
+
+    /// Example time blocks only. Individual appointments and records stay in the clinic system.
+    static let alan: PlanningRoutineTemplate = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let anchor = PlanningDate.date("2026-10-12", calendar: calendar)!
+        var week = DatedPlanningWeek.make(for: anchor, calendar: calendar)
+        typealias Block = (startMinute: Int?, duration: Int, title: String, subtitle: String, label: String)
+        let morning: [Block] = [
+            (7 * 60, 30, "Morning movement", "Walk, stretch or enjoy a quiet start", "day-health"),
+            (8 * 60, 15, "Gather the team", "Review the clinic schedule and choose one way to make visits easier", "day-work"),
+            (8 * 60 + 30, 180, "Morning patient visits", "Leave a little space between appointments", "day-work"),
+            (12 * 60, 60, "Lunch away from the desk", "Step outside and give the morning a little space", "day-health")
+        ]
+        let clinic: [Block] = morning + [
+            (13 * 60, 210, "Afternoon patient visits", "Make time for questions about everyday routines", "day-work"),
+            (17 * 60, 30, "Close the clinic day", "Finish notes and follow-ups in the clinic system", "day-work")
+        ]
+        let days: [Int: [Block]] = [
+            2: clinic + [(nil, 0, "Choose a practice goal", "What would make a visit easier for someone new?", "day-work")],
+            3: clinic + [(nil, 0, "Listen for a recurring question", "Turn a common question into a future workshop topic", "day-work")],
+            4: [
+                (8 * 60, 60, "Walk with a community partner", "Invite a local coach or therapist to exchange ideas", "day-work"),
+                (10 * 60, 90, "Design a community workshop", "Choose a topic, a venue and one takeaway people can try", "day-work"),
+                (12 * 60, 60, "Lunch with a mentor", "Bring one question about growing the practice", "day-personal"),
+                (14 * 60, 90, "Test one new service idea", "Sketch a small pilot and decide what would make it worth continuing", "day-work"),
+                (nil, 0, "Protect a quiet evening", "Leave room for family, reading or rest", "day-personal")
+            ],
+            5: clinic + [(nil, 0, "Coach a team member", "Ask what could make their work easier and agree on one change", "day-work")],
+            6: morning + [
+                (13 * 60, 45, "Review practice finances", "Compare expenses and revenue with the plan for the month", "day-work"),
+                (14 * 60, 30, "Reflect with the team", "Celebrate a win and choose one change to try next week", "day-work"),
+                (nil, 0, "Leave work at work", "Hand off anything urgent before the weekend", "day-personal")
+            ],
+            7: [(9 * 60, 60, "Get outdoors", "Take the scenic route or meet a friend for a walk", "day-health"),
+                (nil, 0, "Make time for family", "Plan something together that feels easy", "day-personal")],
+            1: [(nil, 0, "A little perspective", "How did the practice serve the life you want to lead?", "day-spirit"),
+                (17 * 60, 20, "Plan the week ahead", "Protect time for care, a new idea and your own well-being", "day-personal")]
+        ]
+        var nextID = 0
+        for date in PlanningDate.days(in: week.startKey, calendar: calendar) {
+            let listID = week.dayListIDs[PlanningDate.key(date, calendar: calendar)]!
+            let index = week.collection.lists.firstIndex { $0.id == listID }!
+            let title = week.collection.lists[index].title
+            let blocks = days[calendar.component(.weekday, from: date)]!
+            week.collection.lists[index].subtitleOverride = ""
+            week.collection.lists[index].cards = blocks.map { block in
+                defer { nextID += 1 }
+                let start = block.startMinute.flatMap {
+                    calendar.date(bySettingHour: $0 / 60, minute: $0 % 60, second: 0, of: date)
+                }
+                let finish = start.flatMap { calendar.date(byAdding: .minute, value: block.duration, to: $0) }
+                return KanbanCard(id: nextID, word: block.title, listTitle: title, startDate: start,
+                    dueDate: finish, checklists: [], labelIDs: [block.label], descriptionOverride: "",
+                    subtitleOverride: block.subtitle, showsDueDateInList: finish != nil,
+                    startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
+            }
+        }
+        var template = try! PlanningRoutineTemplate.capture(name: "A Chiropractor’s Week", week: week, calendar: calendar)
+        template.id = alanID
+        return template.demonstratingFocus()
+    }()
+
     /// Lightweight untimed routines offer different amounts and kinds of weekly structure.
     static let additionalWeekRoutines: [PlanningRoutineTemplate] =
     {
@@ -661,14 +727,14 @@ struct PlanningRoutineLibrary: Codable, Equatable
         vacation.weekdays = [2: 0]
 
         return Self(
-            templates: ([work.demonstratingFocus(), vacation.demonstratingFocus(), jmr] + sectionExamples + additionalWeekRoutines)
+            templates: ([work.demonstratingFocus(), vacation.demonstratingFocus(), jmr, alan] + sectionExamples + additionalWeekRoutines)
                 .map
                 {
                     var template = $0
                     template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
                     return BuiltInTemplateHeaders.applying(to: template)
                 },
-            defaultWeekID: nil, bundledRoutineRevision: 12)
+            defaultWeekID: nil, bundledRoutineRevision: currentBundledRevision)
     }()
 }
 
@@ -699,7 +765,7 @@ enum PlanningRoutineStore
     ///
     static func validate(_ value: PlanningRoutineLibrary) throws
     {
-        guard value.version == 1, (0 ... 12).contains(value.bundledRoutineRevision ?? 0),
+        guard value.version == 1, (0 ... PlanningRoutineLibrary.currentBundledRevision).contains(value.bundledRoutineRevision ?? 0),
         Set(value.templates.map(\.id)).count == value.templates.count,
         value.defaultWeekID == nil
         || value.templates.contains(where:
@@ -1017,6 +1083,15 @@ enum PlanningRoutineStore
                 where !result.templates.contains(where: { $0.id == routine.id })
             { result.templates.append(routine) }
             result.bundledRoutineRevision = 12
+        }
+        if (result.bundledRoutineRevision ?? 0) < 13 {
+            if !result.templates.contains(where: { $0.id == PlanningRoutineLibrary.alanID }),
+               let routine = PlanningRoutineLibrary.seeded.templates.first(where: { $0.id == PlanningRoutineLibrary.alanID }) {
+                let position = result.templates.firstIndex { $0.id == PlanningRoutineLibrary.jmrID }
+                    .map { $0 + 1 } ?? result.templates.endIndex
+                result.templates.insert(routine, at: position)
+            }
+            result.bundledRoutineRevision = 13
         }
         return result
     }
@@ -1616,5 +1691,15 @@ enum BuiltInTemplateHeaders
             }
         }
         return result
+    }
+}
+
+extension PlanningRoutineTemplate {
+    var exampleSubtitle: String? {
+        switch id {
+        case PlanningRoutineLibrary.jmrID: "Justin's optional example routine"
+        case PlanningRoutineLibrary.alanID: "Alan’s routine for patient care, practice growth and personal renewal"
+        default: nil
+        }
     }
 }

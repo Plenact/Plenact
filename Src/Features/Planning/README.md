@@ -183,3 +183,11 @@ Restore this version requires confirmation, uses the same optimistic library com
 Optional `PlanningRoutineLibrary.revisions` stores full `PlanningTemplateRevision` snapshots in the existing `Plenact.PlanningTemplates.v1` payload, committed alongside the current templates. Older libraries decode without revisions. Historical attachments participate in retention. Native backups preserve revision bytes and media. Portable Model 1.0 has no revision representation: its strict converter refuses revision-bearing libraries rather than silently discarding history. Cloud synchronization is not implemented here
 
 `PlanningTemplateHistoryTests` covers first edits, no-op saves, reversible restores, conflicts, invalid snapshots, independent copy/delete behavior, media retention, native backup preservation, and read-only rendering
+
+## A Chiropractor’s Week
+
+In **Library → Templates**, look directly below **My Week**, or search for **Alan**. Choose **Preview & apply** to inspect the routine. **Edit template** lets you tailor its hours before applying it. It is also available under **Choose a routine** in Getting Started.
+
+The 37 Cards are examples for a clinic owner. Monday, Tuesday and Thursday include patient visit blocks, Wednesday protects time for a workshop and a new service idea, and Friday pairs morning visits with a practice review. The weekend leaves room for relationships, reflection and rest. Keep individual appointment details and patient records in the clinic system.
+
+Bundled routine revision 13 inserts this Week once after the My Week ID, or at the end if My Week was removed. It preserves existing templates and the selected default. Loading leaves stored bytes and live Weeks untouched. A saved deletion is respected. Example subtitles follow the built-in IDs so duplicates do not inherit a personal attribution.

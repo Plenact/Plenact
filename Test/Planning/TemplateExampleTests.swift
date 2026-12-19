@@ -351,7 +351,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Verify that legacy Bundled Focus Metadata Upgrade Does Not Rewrite Stored Plans Or Custom
     ///             Templates
     /// @details    Exercises `PlanningRoutineStore.load`, `upgraded.templates.dropFirst().allSatisfy`,
-    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 12)`;
+    ///             `upgraded.templates.dropFirst`. Checks `XCTAssertEqual(upgraded.bundledRoutineRevision, 13)`;
     ///             `XCTAssertEqual(upgraded.templates[0], custom)`
     ///
     /// @return     (Void) no return value
@@ -390,7 +390,7 @@ extension PlenactBoardDocumentTests
         let upgraded =                                          /* Value in the current format */
             try PlanningRoutineStore.load(from: defaults)
 
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 12)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 13)
         XCTAssertEqual(upgraded.templates[0], custom)
         XCTAssertNil(upgraded.templates[0].exampleFocus)
         XCTAssertTrue(upgraded.templates.dropFirst().allSatisfy
@@ -842,7 +842,7 @@ extension PlenactBoardDocumentTests
         for width in [393.0, 744.0]
         {
             for (filter, query) in [
-                (LibraryBrowseFilter.templates, ""), (.examples, ""), (.templates, "vacation"),
+                (LibraryBrowseFilter.templates, ""), (.examples, ""), (.templates, "vacation"), (.templates, "Alan"),
                 (.examples, "month motion"), (.examples, "day sections")
             ]
             {
@@ -936,7 +936,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertNil(defaults.data(forKey: PlanningRoutineStore.key))
         XCTAssertEqual(baseline.templates.map(\.name),
-                       ["Work Week", "Vacation Day", "My Week"]
+                       ["Work Week", "Vacation Day", "My Week", "A Chiropractor’s Week"]
                         + PlanningRoutineLibrary.sectionExamples.map(\.name)
                         + ["A gentle week", "Work & recovery", "Make room to create"])
         XCTAssertNil(baseline.defaultWeekID)
@@ -2269,7 +2269,7 @@ extension PlenactBoardDocumentTests
         let calendarBytes = Data("Do not touch my scheduled cards".utf8)
         defaults.set(calendarBytes, forKey: PlanningCalendarStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 12)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 13)
         try PlanningRoutineStore.validate(upgraded)
         XCTAssertEqual(upgraded.templates.last, custom)
         XCTAssertEqual(upgraded.templates[0].collection.lists[0].cards[0].subtitleOverride,
@@ -2323,7 +2323,7 @@ extension PlenactBoardDocumentTests
         let bytes = try JSONEncoder().encode(library)
         defaults.set(bytes, forKey: PlanningRoutineStore.key)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
-        XCTAssertEqual(upgraded.bundledRoutineRevision, 12)
+        XCTAssertEqual(upgraded.bundledRoutineRevision, 13)
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes,
                        "Loading must not rewrite saved templates")
         XCTAssertTrue(upgraded.templates[index].collection.lists.flatMap(\.cards)
@@ -2421,7 +2421,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(loaded.templates[0].collection.lists[list].cards[item],
                        baseline.templates[0].collection.lists[list].cards[item])
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), data)
-        XCTAssertEqual(loaded.bundledRoutineRevision, 12)
+        XCTAssertEqual(loaded.bundledRoutineRevision, 13)
     }
 }
 
@@ -2806,5 +2806,75 @@ extension PlenactBoardDocumentTests
             snapshot.lifetime = .keepAlways
             add(snapshot)
         }
+    }
+}
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testAlanClinicRoutineUpgradeAndSchedule() throws {
+        let suite = "PlenactTests.Alan." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let fresh = try PlanningRoutineStore.load(from: defaults)
+        let justin = try XCTUnwrap(fresh.templates.firstIndex { $0.id == PlanningRoutineLibrary.jmrID })
+        let alan = try XCTUnwrap(fresh.templates.first { $0.id == PlanningRoutineLibrary.alanID })
+        XCTAssertEqual(fresh.templates[justin + 1], alan)
+        XCTAssertTrue(fresh.templates[justin].exampleSubtitle?.contains("Justin") == true)
+        XCTAssertTrue(alan.exampleSubtitle?.contains("Alan") == true)
+        XCTAssertEqual(alan.kind, .week)
+        XCTAssertEqual(alan.weekdays.count, 7)
+        XCTAssertEqual(alan.itemCount, 37)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 1
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let monday = try XCTUnwrap(PlanningDate.date("2027-03-15", calendar: calendar))
+        let week = try PlanningTemplateApplication.apply(alan,
+            to: DatedPlanningWeek.make(for: monday, calendar: calendar), date: monday,
+            calendar: calendar, mode: .add, now: monday)
+        let expectedStarts = [1: [1020], 2: [420, 480, 510, 720, 780, 1020],
+                              3: [420, 480, 510, 720, 780, 1020], 4: [480, 600, 720, 840],
+                              5: [420, 480, 510, 720, 780, 1020], 6: [420, 480, 510, 720, 780, 840], 7: [540]]
+        for date in PlanningDate.days(in: week.startKey, calendar: calendar) {
+            let id = try XCTUnwrap(week.dayListIDs[PlanningDate.key(date, calendar: calendar)])
+            let list = try XCTUnwrap(week.collection.lists.first { $0.id == id })
+            let timed = list.cards.compactMap(\.startDate)
+            XCTAssertTrue(timed.allSatisfy { calendar.isDate($0, inSameDayAs: date) })
+            let minutes = timed.map { calendar.component(.hour, from: $0) * 60 + calendar.component(.minute, from: $0) }
+            XCTAssertEqual(minutes.sorted(), expectedStarts[calendar.component(.weekday, from: date)])
+        }
+        let day = try XCTUnwrap(week.dayListIDs["2027-03-15"])
+        let cards = try XCTUnwrap(week.collection.lists.first { $0.id == day }).cards
+        let visit = try XCTUnwrap(cards.first { $0.word == "Morning patient visits" })
+        let start = try XCTUnwrap(visit.startDate)
+        XCTAssertEqual(calendar.component(.hour, from: start), 8)
+        XCTAssertEqual(calendar.component(.minute, from: start), 30)
+        XCTAssertEqual(try XCTUnwrap(visit.dueDate).timeIntervalSince(start), 3 * 3600)
+        XCTAssertEqual(visit.routineOrigin?.templateID, alan.id)
+
+        var legacy = fresh
+        legacy.templates.removeAll { $0.id == alan.id }
+        legacy.templates[justin].name = "Personal week"
+        legacy.defaultWeekID = PlanningRoutineLibrary.jmrID
+        legacy.bundledRoutineRevision = 12
+        let bytes = try JSONEncoder().encode(legacy)
+        defaults.set(bytes, forKey: PlanningRoutineStore.key)
+        let upgraded = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(upgraded.templates[justin + 1], alan)
+        XCTAssertEqual(upgraded.templates.filter { $0.id != alan.id }, legacy.templates)
+        XCTAssertEqual(upgraded.defaultWeekID, legacy.defaultWeekID)
+        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes)
+        var removed = upgraded
+        removed.templates.removeAll { $0.id == alan.id }
+        _ = try PlanningRoutineStore.save(removed, baseline: upgraded, to: defaults)
+        XCTAssertEqual(try PlanningRoutineStore.load(from: defaults).templates, legacy.templates)
+
+        legacy.templates.remove(at: justin)
+        legacy.defaultWeekID = nil
+        defaults.set(try JSONEncoder().encode(legacy), forKey: PlanningRoutineStore.key)
+        let withoutJustin = try PlanningRoutineStore.load(from: defaults)
+        XCTAssertEqual(withoutJustin.templates, legacy.templates + [alan])
+        XCTAssertNil(withoutJustin.defaultWeekID)
     }
 }

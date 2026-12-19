@@ -1243,20 +1243,48 @@ struct CardDetailView: View
     }
 
 
-    private var recordBookmarkButton: some View         /* Save or unsave the current record */
+    private func openLabelsFromBookmark()
+    {
+        guard !isEditingLocked else { return }
+        requestCompletedEdit {
+            dismissEditing()
+            activeSheet = .labels
+        }
+    }
+
+    private var recordBookmarkButton: some View
     {
         Button(action: toggleSavedCard)
         {
             Image(systemName: isCurrentRecordSaved ? "bookmark.fill" : "bookmark")
-            .font(.title2)
-            .foregroundStyle(isCurrentRecordSaved ? .orange : .primary)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
+                .font(.title2)
+                .foregroundStyle(isCurrentRecordSaved ? .orange : .primary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-
         .buttonStyle(.plain)
+        .highPriorityGesture(
+            LongPressGesture(minimumDuration: 0.55, maximumDistance: 12)
+                .exclusively(before: TapGesture())
+                .onEnded { result in
+                    switch result
+                    {
+                    case .first(let held):
+                        if held { openLabelsFromBookmark() }
+                    case .second:
+                        toggleSavedCard()
+                    }
+                }
+        )
         .accessibilityLabel(
             isCurrentRecordSaved ? "Remove from Saved" : "Save \(displayFormat.title.lowercased())")
+        .accessibilityHint(isEditingLocked ? "" : "Touch and hold to edit labels")
+        .accessibilityActions {
+            if !isEditingLocked
+            {
+                Button("Edit labels", action: openLabelsFromBookmark)
+            }
+        }
     }
 
 

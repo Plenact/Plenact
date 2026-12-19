@@ -491,7 +491,7 @@ extension PlenactBoardDocumentTests
         note.appearance = ItemAppearance(accent: .blue, icon: .heart, background: .rose)
         note.presentation = .note
         note.descriptionOverride = "Synthetic note body"
-        note.isTitleChecked = true
+        note.isTitleChecked = false // Completed Notes open in reading mode until editing is approved.
 
         let scene = try XCTUnwrap(                                      /* Owning window scene             */
             UIApplication.shared.connectedScenes.compactMap

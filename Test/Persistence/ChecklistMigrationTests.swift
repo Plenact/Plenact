@@ -1031,3 +1031,93 @@ extension ChecklistMigrationTests
         add(attachment)
     }
 }
+
+
+extension ChecklistMigrationTests
+{
+    @MainActor
+    func testDescriptionLinkFormattingAndNativeRoundTrip() throws {
+        let text = "☕️ Call Percy tonight"
+        let range = (text as NSString).range(of: "Call Percy")
+        let original = NSMutableAttributedString(attributedString: PlanRichText.attributed(text))
+        original.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 17),
+                              range: (text as NSString).range(of: "Percy"))
+        let encoded = PlanRichText.encode(original)
+        let selection = try XCTUnwrap(DescriptionLink(body: original, range: range))
+        let address = "https://example.org/visit?q=1"
+        let result = try XCTUnwrap(selection.replacing(in: encoded, with: address))
+        let card = KanbanCard(id: 5, word: "Today", listTitle: "Plans", descriptionOverride: result)
+        let reloaded = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertEqual(PlanRichText.plain(reloaded.descriptionText), text)
+        let body = PlanRichText.attributed(reloaded.descriptionText)
+        XCTAssertNil(DescriptionLink.at(0, in: body))
+        let tapped = try XCTUnwrap(DescriptionLink.at(range.location + 6, in: body))
+        XCTAssertEqual(tapped.label, "Call Percy")
+        XCTAssertEqual(tapped.destination, address)
+        XCTAssertEqual(tapped.replacing(in: result, with: nil), encoded)
+        XCTAssertNil(tapped.replacing(in: "Changed", with: nil))
+        XCTAssertNil(selection.replacing(in: encoded, with: "javascript:alert(1)"))
+        XCTAssertNil(selection.replacing(in: encoded, with: "file:///secret"))
+        XCTAssertNil(DescriptionLink(body: original, range: NSRange(location: 0, length: 0)))
+    }
+
+    @MainActor
+    func testDescriptionLinkCreationAndOwnerIdentity() throws {
+        var owner = PersonalCollection(title: "Plans", kind: .list)
+        let source = "Next, prepare the demo."
+        owner.lists = [KanbanList(id: 4, title: "Plans", cards: [
+            KanbanCard(id: 7, word: "Release", listTitle: "Plans", descriptionOverride: source)])]
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let original = owner
+        let selection = try XCTUnwrap(DescriptionLink(body: PlanRichText.attributed(source),
+            range: (source as NSString).range(of: "prepare the demo")))
+        XCTAssertThrowsError(try DescriptionLinkCreation.append(" ", selection: selection, to: &owner,
+                                                                list: 0, parent: 0, root: root))
+        XCTAssertEqual(owner, original)
+        let parent = try DescriptionLinkCreation.append("Demo", selection: selection, to: &owner,
+                                                        list: 0, parent: 0, root: root)
+        XCTAssertEqual(owner.lists[0].cards.count, 2)
+        let child = owner.lists[0].cards[1]
+        XCTAssertEqual(child.word, "Demo")
+        XCTAssertEqual(PlanRichText.plain(parent.descriptionText), source)
+        let link = try XCTUnwrap(DescriptionLink.at(7, in: PlanRichText.attributed(parent.descriptionText)))
+        let id = try XCTUnwrap(DescriptionLink.itemID(try XCTUnwrap(link.destination)))
+        let renamed = KanbanCard(id: child.id, word: "Presentation", listTitle: "Friday")
+        let target = PlanningSearchResult(weekKey: nil, collectionID: owner.id, collectionTitle: "Plans",
+                                          listID: 9, listTitle: "Friday", card: renamed)
+        XCTAssertEqual(id, target.id)
+        XCTAssertNotEqual(id, DescriptionLink.itemID(DescriptionLink.item(UUID(), child.id)))
+        XCTAssertEqual(link.label, "prepare the demo")
+        let saved = owner
+        XCTAssertThrowsError(try DescriptionLinkCreation.append("Duplicate", selection: selection, to: &owner,
+                                                                list: 0, parent: 0, root: root))
+        XCTAssertEqual(owner, saved)
+    }
+}
+
+extension ChecklistMigrationTests
+{
+    @MainActor
+    func testDescriptionLinkSelectionMenuAndPhotoPreservation() throws {
+        let body = NSMutableAttributedString(attributedString: PlanRichText.attributed("Visit"))
+        body.append(PlanInlineImageAttachment(fileName: "test.png", fraction: 0.4, alignment: "right").richValue)
+        let range = NSRange(location: 0, length: 5)
+        let editor = RichTextEditor(placeholder: "Description", text: .constant(""), onLink: { _ in })
+        let coordinator = editor.makeCoordinator()
+        let view = PlanRichTextView()
+        view.attributedText = body
+        let menu = try XCTUnwrap(coordinator.textView(view, editMenuForTextIn: range, suggestedActions: []))
+        XCTAssertEqual((menu.children.first as? UIAction)?.title, "Link…")
+        XCTAssertNil(coordinator.textView(view, editMenuForTextIn: NSRange(location: 0, length: 6), suggestedActions: []))
+        let selection = try XCTUnwrap(DescriptionLink(body: body, range: range))
+        let linked = try XCTUnwrap(selection.replacing(in: PlanRichText.encode(body), with: "https://example.com"))
+        let restored = PlanRichText.attributed(linked)
+        let photo = try XCTUnwrap(restored.attribute(.attachment, at: 5, effectiveRange: nil) as? PlanInlineImageAttachment)
+        XCTAssertEqual(photo.alignment, "right")
+        XCTAssertEqual(photo.fraction, 0.4)
+        XCTAssertNil(DescriptionLink.at(5, in: restored))
+        view.attributedText = restored
+        let edit = try XCTUnwrap(coordinator.textView(view, editMenuForTextIn: range, suggestedActions: []))
+        XCTAssertEqual((edit.children.first as? UIAction)?.title, "Edit link…")
+    }
+}

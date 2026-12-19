@@ -211,7 +211,7 @@ extension CardDetailView
                         placeholder: "Description", text: descriptionEditingBinding,
                         focus: richTextFocusBinding(for: .description),
                         onPasteImages: isEditingLocked ? nil : insertInlineImages,
-                        onCommitEdit: { _ = flushTextEdits() }
+                        onCommitEdit: { _ = flushTextEdits() }, onLink: presentDescriptionLink
                     )
                     .onChange(of: descriptionText)
                     {
@@ -603,5 +603,124 @@ enum CardContentExpansionPolicy
             })
         { result.insert(.activity) }
         return result
+    }
+}
+
+
+enum DescriptionLinkChoice {
+    case set(String?)
+    case create(String)
+}
+
+struct DescriptionLinkPresentation: ViewModifier {
+    @Binding var editing: DescriptionLink?
+    @Binding var destination: PlanningSearchResult?
+    @Binding var missing: Bool
+    let workspace: () -> StepWorkspace?
+    let apply: (DescriptionLink, DescriptionLinkChoice) -> Bool
+    let open: (String) -> Void
+    @State private var pendingOpen: String?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $editing, onDismiss: {
+                if let value = pendingOpen { pendingOpen = nil; open(value) }
+            }) { selection in
+                DescriptionLinkEditor(selection: selection, workspace: workspace(),
+                    save: { apply(selection, $0) }, openItem: { pendingOpen = $0 })
+            }
+            .fullScreenCover(item: $destination) { StepDestination(result: $0) }
+            .alert("Linked item unavailable", isPresented: $missing) {
+                Button("OK", role: .cancel) {}
+            } message: { Text("The Card or Note may have moved or been archived. Your text is still here.") }
+    }
+}
+
+private struct DescriptionLinkEditor: View {
+    let selection: DescriptionLink
+    let workspace: StepWorkspace?
+    let save: (DescriptionLinkChoice) -> Bool
+    let openItem: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var address = ""
+    @State private var title = ""
+    @State private var search = ""
+    @State private var failed = false
+
+    private func commit(_ choice: DescriptionLinkChoice) {
+        if save(choice) { dismiss() } else { failed = true }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Selected text") { Text(selection.label).lineLimit(4) }
+                if let value = selection.destination {
+                    Section("Current link") {
+                        if let id = DescriptionLink.itemID(value) {
+                            if let target = workspace?.targets[id] {
+                                Button { openItem(value); dismiss() } label: {
+                                    Label("Open \(target.card.word)", systemImage: "arrow.up.right")
+                                }
+                            } else { Text("Item unavailable").foregroundStyle(.secondary) }
+                        } else if let url = CardAttachmentStore.webURL(from: value) {
+                            Text(url.absoluteString).font(.footnote).textSelection(.enabled)
+                            Button("Open website", systemImage: "safari") { openURL(url) }
+                        }
+                        Button("Remove link", systemImage: "link.badge.minus", role: .destructive) { commit(.set(nil)) }
+                    }
+                }
+                Section(selection.destination == nil ? "Link to" : "Change link") {
+                    NavigationLink {
+                        Form {
+                            TextField("https://example.com", text: $address)
+                                .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                            Button("Save link") {
+                                if let url = CardAttachmentStore.webURL(from: address) { commit(.set(url.absoluteString)) }
+                            }.disabled(CardAttachmentStore.webURL(from: address) == nil)
+                        }.navigationTitle("Website")
+                    } label: { Label("Website", systemImage: "globe") }
+                    if let workspace {
+                        NavigationLink {
+                            let matches = workspace.sources.filter {
+                                $0.id != workspace.parentID && !$0.card.isSectionDivider &&
+                                (search.isEmpty || ($0.card.word + " " + $0.listTitle + " " + $0.collectionTitle)
+                                    .localizedCaseInsensitiveContains(search))
+                            }
+                            List(matches) { item in
+                                Button { commit(.set(DescriptionLink.item(item.collectionID, item.card.id))) } label: {
+                                    VStack(alignment: .leading) {
+                                        Label(item.card.word, systemImage: item.card.presentation == .note ? "note.text" : "rectangle")
+                                        Text("\(item.collectionTitle) · \(item.listTitle)").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                            .overlay { if matches.isEmpty { ContentUnavailableView("No matching Cards or Notes", systemImage: "link") } }
+                            .searchable(text: $search, prompt: "Find a Card or Note")
+                            .navigationTitle("Card or Note")
+                        } label: { Label("Existing Card or Note", systemImage: "link") }
+                        NavigationLink {
+                            Form {
+                                Section {
+                                    TextField("Card title", text: $title)
+                                    Button("Create and link") { commit(.create(title)) }
+                                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || KanbanCard.isDividerTitle(title))
+                                } footer: { Text("Creates a new Card in this list. The selected words stay as written.") }
+                            }.navigationTitle("New Card")
+                        } label: { Label("Create Card from text", systemImage: "plus.rectangle") }
+                    }
+                }
+            }
+            .onAppear {
+                if title.isEmpty { title = selection.label.split(whereSeparator: \.isNewline).joined(separator: " ") }
+                if address.isEmpty { address = CardAttachmentStore.webURL(from: selection.destination ?? selection.label)?.absoluteString ?? "" }
+            }
+            .navigationTitle("Link").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        .alert("Couldn’t save the link", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        } message: { Text("Check the destination and select the text again if it has changed.") }
     }
 }

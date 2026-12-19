@@ -438,6 +438,9 @@ struct CardDetailView: View
     @State var locationOptions: [String]
     @State var location:           String?                                              /* Editable optional place name or address                      */
     @State var dueDate:            Date?                                                /* Optional due date for the selected card                      */
+    @State var editingLink: DescriptionLink?
+    @State var linkedDestination: PlanningSearchResult?
+    @State var missingLink = false
     @State var descriptionText:    String                                               /* Editable description shown on this card                      */
     @State var activeSheet:        ActiveSheet?                                         /* The date picker or member editor currently presented         */
     @State var comments:           [KanbanComment]                                      /* Comments saved to this card's activity                       */
@@ -1185,7 +1188,7 @@ struct CardDetailView: View
                 placeholder: "Start writing...", text: descriptionEditingBinding,
                 focus: richTextFocusBinding(for: .description), minimumHeight: noteBodyMinimumHeight,
                 onPasteImages: isEditingLocked ? nil : insertInlineImages,
-                onCommitEdit: { _ = flushTextEdits() }
+                onCommitEdit: { _ = flushTextEdits() }, onLink: presentDescriptionLink
             )
             .accessibilityLabel("Note body")
             .simultaneousGesture(TapGesture().onEnded { hideNoteDetailsForWriting(.description) })
@@ -1995,6 +1998,11 @@ struct CardDetailView: View
                             activeSheet = .attachmentPreview($0)
                         }, showsUnlockHint: isEditingLocked, showsReadOnlyBadge: isEditingLocked,
                         onRequestEdit: requiresCompletedEditConfirmation ? { requestCompletedEdit() } : nil)
+                    .environment(\.openURL, OpenURLAction { url in
+                        guard url.scheme == "plenact-item" else { return .systemAction }
+                        openDescriptionLink(url.absoluteString)
+                        return .handled
+                    })
                 }
                 else if displayFormat == .divider
                 {
@@ -2229,6 +2237,9 @@ struct CardDetailView: View
                         showsUpperBorder: true
                     ))
             }
+            .modifier(DescriptionLinkPresentation(editing: $editingLink, destination: $linkedDestination,
+                missing: $missingLink, workspace: { stepWorkspace }, apply: saveDescriptionLink,
+                open: openDescriptionLink))
             .onDisappear
             {
                 _ = flushTextEdits()

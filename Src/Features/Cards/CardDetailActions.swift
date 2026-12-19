@@ -2969,3 +2969,85 @@ enum StepCardCreation
         return owner.lists[list].cards[parent]
     }
 }
+
+
+extension CardDetailView
+{
+    func presentDescriptionLink(_ selection: DescriptionLink) {
+        guard !isEditingLocked, !requiresCompletedEditConfirmation, !hasMovedCard, !hasDeletedCard else { return }
+        dismissEditing()
+        editingLink = selection
+    }
+
+    func openDescriptionLink(_ value: String) {
+        guard let id = DescriptionLink.itemID(value), let target = stepWorkspace?.targets[id],
+              !target.card.isSectionDivider, flushTextEdits() else { missingLink = true; return }
+        linkedDestination = target
+    }
+
+    func saveDescriptionLink(_ selection: DescriptionLink, _ choice: DescriptionLinkChoice) -> Bool {
+        guard !isEditingLocked, !requiresCompletedEditConfirmation, !hasMovedCard, !hasDeletedCard,
+              flushTextEdits() else { return false }
+        let encoded: String
+        switch choice {
+        case .create(let title):
+            guard let access = checklistTypePlanningAccess, let graph = stepWorkspace,
+                  let source = graph.targets[graph.parentID] else { return false }
+            let week = access.resolveWeek?(source.collectionID)
+            guard var owner = week?.collection ?? access.resolveStepLibrary?(source.collectionID),
+                  let list = owner.lists.firstIndex(where: { $0.id == source.listID && !$0.isArchived }),
+                  let parent = owner.lists[list].cards.firstIndex(where: { $0.id == recordID }),
+                  owner.lists[list].cards[parent].descriptionText == descriptionText,
+                  let updated = try? DescriptionLinkCreation.append(title, selection: selection, to: &owner,
+                                                                    list: list, parent: parent)
+            else { return false }
+            if var week {
+                week.collection = owner
+                guard access.saveWeek(week) else { return false }
+            } else if !access.saveLibrary(owner) { return false }
+            lastSavedHistoryCard = updated
+            encoded = updated.descriptionText
+        case .set(let value):
+            if let value, let id = DescriptionLink.itemID(value) {
+                guard let graph = stepWorkspace, id != graph.parentID,
+                      let target = graph.targets[id], !target.card.isSectionDivider else { return false }
+            }
+            guard let body = selection.replacing(in: descriptionText, with: value) else { return false }
+            var updated = workingCardSnapshot
+            updated.descriptionOverride = body
+            guard saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard)) else { return false }
+            encoded = body
+        }
+        hasEditedDescription = true
+        descriptionText = encoded
+        return true
+    }
+}
+
+@MainActor
+enum DescriptionLinkCreation
+{
+    static func append(_ name: String, selection: DescriptionLink, to owner: inout PersonalCollection,
+                       list: Int, parent: Int,
+                       root: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) throws -> KanbanCard {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let maximum = owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        guard owner.lists.indices.contains(list), !owner.lists[list].isArchived,
+              owner.lists[list].cards.indices.contains(parent), !title.isEmpty,
+              !title.contains(where: \.isNewline), !KanbanCard.isDividerTitle(title), maximum < Int.max
+        else { throw CocoaError(.validationMissingMandatoryProperty) }
+        let original = owner.lists[list].cards[parent]
+        guard !original.isEditingLocked, !original.isSectionDivider else { throw CocoaError(.fileWriteNoPermission) }
+        let id = try PortableCreationIdentity.reserve(proposed: maximum + 1, root: root)
+        guard let encoded = selection.replacing(in: original.descriptionText, with: DescriptionLink.item(owner.id, id))
+        else { throw CocoaError(.fileWriteUnknown) }
+        let child = owner.lists[list].makeItem(id: id, title: title, description: "",
+                                               presentationOverride: .card, actions: [])
+        var updated = original
+        updated.descriptionOverride = encoded
+        updated = updated.recordingEdits(from: original)
+        owner.lists[list].cards[parent] = updated
+        owner.lists[list].cards.append(child)
+        return updated
+    }
+}

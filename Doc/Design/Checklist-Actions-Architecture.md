@@ -103,3 +103,22 @@ Remaining Action Detail work includes creation/conversion controls, nested check
 - Keep the checkbox target separate from the title-navigation target.
 - Provide visible alternatives to swipe and long-press actions.
 - Announce unavailable links and action type through VoiceOver without relying on color alone.
+
+
+## Links in Card and Note Descriptions
+
+Select words in an editable Description and choose **Link…** in the text selection menu. In a Note, use the main writing area. A selection can span different text styles. Select text without photos.
+
+- **Website** takes a complete HTTP or HTTPS address.
+- **Existing Card or Note** searches active Week and Library items by title, list or collection. The current item is excluded.
+- **Create Card from text** suggests the selected words as a title. Adjust the title if needed, then choose **Create and link**. The new Card and the link are saved together in the source list.
+
+Tap linked text to see its destination. Open it, choose a replacement or use **Remove link** to keep the words and destination item intact. The internal actions require a live workspace. Completed and locked items keep their editing protections.
+
+These references do not change Step progress, add checklist actions or copy completion status. The label is the writer’s wording. Renaming the destination or moving it between lists in the same collection leaves the reference intact. Moving it across collections or Weeks can require relinking. An unavailable destination never falls back to another collection with the same numeric ID.
+
+### Storage and verification
+
+The native `plenact-rich-v1:` representation adds an optional `destination` to each linked text run. It contains a web URL or `plenact-item://card/<collection UUID>/<local Card ID>`. The latter resolves in the active workspace. Plain text keeps the selected words. Older editors may discard this metadata when saving edits. The existing portable migration guard rejects unsupported run fields, including destinations.
+
+For a quick check, link a bold phrase in a Note to a Card. Rename the Card, reopen the Note and follow the link. Remove it and verify that the phrase stays bold. Repeat beside a photo, then try creating a Card and canceling before confirmation. The source should stay unchanged on cancellation.

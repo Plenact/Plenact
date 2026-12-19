@@ -44,7 +44,8 @@ enum PlanRichText
         var imageFileName: String? = nil
         var imageWidth: Double? = nil
         var imageAlignment: String? = nil
-        var fontSize: Double? = nil             /* Font size                   */
+        var fontSize: Double? = nil
+        var destination: String? = nil             /* Website or owner-qualified item */
     }
 
     static let colors: [(String, UIColor)] = [                                  /* Colors used by this appearance */
@@ -161,6 +162,11 @@ enum PlanRichText
                 attributes[NSAttributedString.Key("PlenactFontSize")] = size
             }
 
+            if let link = DescriptionLink.valid(run.destination) {
+                attributes[DescriptionLink.key] = link
+                attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+                attributes[.foregroundColor] = UIColor.link
+            }
             result.append(NSAttributedString(string: run.text, attributes: attributes))
         }
 
@@ -197,13 +203,14 @@ enum PlanRichText
                     color: attributes[NSAttributedString.Key("PlenactColor")] as? String,
                     fontName: attributes[NSAttributedString.Key("PlenactFontName")] as? String,
                     imageFileName: photo?.fileName, imageWidth: photo?.fraction, imageAlignment: photo?.alignment,
-                    fontSize: attributes[NSAttributedString.Key("PlenactFontSize")] as? Double))
+                    fontSize: attributes[NSAttributedString.Key("PlenactFontSize")] as? Double,
+                    destination: DescriptionLink.valid(attributes[DescriptionLink.key] as? String)))
         }
 
         guard
         runs.contains(where:
             {
-                $0.imageFileName != nil || $0.bold || $0.italic || $0.color != nil || $0.fontName != nil || $0.fontSize != nil
+                $0.destination != nil || $0.imageFileName != nil || $0.bold || $0.italic || $0.color != nil || $0.fontName != nil || $0.fontSize != nil
             }
         )
         else
@@ -279,6 +286,9 @@ enum PlanRichText
                     part.foregroundColor = Color(uiColor: color)
                 }
 
+                if let link = DescriptionLink.valid(run.destination) {
+                    part.link = URL(string: link)
+                }
                 result.append(part)
             }
         }
@@ -304,6 +314,7 @@ struct RichTextEditor: UIViewRepresentable
     var verticalInset: CGFloat        = 6       /* Vertical inset        */
     var onPasteImages: (([UIImage], NSAttributedString, NSRange) -> NSAttributedString?)? = nil
     var onCommitEdit: (() -> Void)? = nil
+    var onLink: ((DescriptionLink) -> Void)? = nil
 
 
     ///
@@ -341,7 +352,7 @@ struct RichTextEditor: UIViewRepresentable
                 coordinator?.parent.onPasteImages?(images, body, range)
             }
         }
-        if onPasteImages != nil { view.enableWritingTaps() }
+        if onPasteImages != nil || onLink != nil { view.enableWritingTaps() }
         view.autocapitalizationType = .sentences
         view.backgroundColor = .clear
         view.isScrollEnabled = false
@@ -547,6 +558,31 @@ struct RichTextEditor: UIViewRepresentable
             }
         }
 
+
+        func textView(_ textView: UITextView, editMenuForTextIn range: NSRange,
+                      suggestedActions: [UIMenuElement]) -> UIMenu? {
+            guard let onLink = parent.onLink,
+                  let selection = DescriptionLink(body: textView.attributedText, range: range)
+            else { return nil }
+            let link = UIAction(title: selection.destination == nil ? "Link…" : "Edit link…",
+                                image: UIImage(systemName: "link")) { _ in onLink(selection) }
+            return UIMenu(children: [link] + suggestedActions)
+        }
+
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            guard parent.onLink != nil, textView.selectedRange.length == 0,
+                  textView.typingAttributes[DescriptionLink.key] != nil else { return }
+            let cursor = textView.selectedRange.location
+            if cursor > 0, cursor < textView.textStorage.length,
+               let left = textView.textStorage.attribute(DescriptionLink.key, at: cursor - 1, effectiveRange: nil) as? String,
+               left == textView.textStorage.attribute(DescriptionLink.key, at: cursor, effectiveRange: nil) as? String { return }
+            var attributes = textView.typingAttributes
+            attributes.removeValue(forKey: DescriptionLink.key)
+            attributes.removeValue(forKey: .underlineStyle)
+            let color = attributes[NSAttributedString.Key("PlenactColor")] as? String
+            attributes[.foregroundColor] = PlanRichText.colors.first { $0.0 == color }?.1 ?? UIColor.label
+            textView.typingAttributes = attributes
+        }
 
         ///
         /// @fcn        RichTextEditor.Coordinator.textViewDidChange
@@ -1082,17 +1118,23 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         addGestureRecognizer(tap)
     }
 
-    func photoIndex(at point: CGPoint) -> Int?
+    func characterIndex(at point: CGPoint) -> Int?
     {
-        guard pasteImages != nil, textStorage.length > 0 else { return nil }
+        guard textStorage.length > 0 else { return nil }
         let position = CGPoint(x: point.x - textContainerInset.left, y: point.y - textContainerInset.top)
         let glyph = layoutManager.glyphIndex(for: position, in: textContainer)
         guard glyph < layoutManager.numberOfGlyphs else { return nil }
         let index = layoutManager.characterIndexForGlyph(at: glyph)
         guard index < textStorage.length,
-              textStorage.attribute(.attachment, at: index, effectiveRange: nil) is PlanInlineImageAttachment,
               layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1),
                                          in: textContainer).contains(position) else { return nil }
+        return index
+    }
+
+    func photoIndex(at point: CGPoint) -> Int? {
+        guard pasteImages != nil, let index = characterIndex(at: point),
+              textStorage.attribute(.attachment, at: index, effectiveRange: nil) is PlanInlineImageAttachment
+        else { return nil }
         return index
     }
 
@@ -1100,6 +1142,12 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
     {
         guard isEditable, isUserInteractionEnabled else { return }
         let point = tap.location(in: self)
+        if let onLink = (delegate as? RichTextEditor.Coordinator)?.parent.onLink,
+           let index = characterIndex(at: point),
+           let link = DescriptionLink.at(index, in: attributedText) {
+            onLink(link)
+            return
+        }
         if let index = photoIndex(at: point)
         {
             editPhoto(at: index)
@@ -1231,5 +1279,68 @@ extension RichTextEditor.Coordinator
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
     {
         true
+    }
+}
+
+
+/// A short-lived UTF-16 selection. Reject a stale draft instead of linking different words.
+struct DescriptionLink: Identifiable
+{
+    static let key = NSAttributedString.Key("PlenactDescriptionLink")
+    let id = UUID()
+    let body: NSAttributedString
+    let range: NSRange
+    let destination: String?
+    var label: String { (body.string as NSString).substring(with: range) }
+
+    static func item(_ owner: UUID, _ id: Int) -> String {
+        "plenact-item://card/\(owner.uuidString)/\(id)"
+    }
+
+    static func itemID(_ value: String) -> String? {
+        let parts = value.split(separator: "/")
+        guard parts.count == 4, let owner = UUID(uuidString: String(parts[2])),
+              let id = Int(parts[3]), value == item(owner, id) else { return nil }
+        return "\(owner):\(id)"
+    }
+
+    static func valid(_ value: String?) -> String? {
+        guard let value else { return nil }
+        if itemID(value) != nil { return value }
+        return CardAttachmentStore.webURL(from: value)?.absoluteString
+    }
+
+    init?(body: NSAttributedString, range: NSRange) {
+        guard range.length > 0, let slice = Range(range, in: body.string),
+              !body.string[slice].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !body.string[slice].contains("\u{FFFC}") else { return nil }
+        self.body = NSAttributedString(attributedString: body)
+        self.range = range
+        destination = body.attribute(Self.key, at: range.location, effectiveRange: nil) as? String
+    }
+
+    static func at(_ index: Int, in body: NSAttributedString) -> Self? {
+        var range = NSRange()
+        guard index >= 0, index < body.length,
+              body.attribute(key, at: index, longestEffectiveRange: &range,
+                             in: NSRange(location: 0, length: body.length)) != nil else { return nil }
+        return Self(body: body, range: range)
+    }
+
+    func replacing(in current: String, with value: String?) -> String? {
+        guard PlanRichText.encode(PlanRichText.attributed(current)) == PlanRichText.encode(body) else { return nil }
+        let copy = NSMutableAttributedString(attributedString: body)
+        if let value {
+            guard let valid = Self.valid(value) else { return nil }
+            copy.addAttribute(Self.key, value: valid, range: range)
+        } else {
+            copy.removeAttribute(Self.key, range: range)
+            copy.removeAttribute(.underlineStyle, range: range)
+            body.enumerateAttribute(NSAttributedString.Key("PlenactColor"), in: range) { name, span, _ in
+                let color = PlanRichText.colors.first { $0.0 == name as? String }?.1 ?? UIColor.label
+                copy.addAttribute(.foregroundColor, value: color, range: span)
+            }
+        }
+        return PlanRichText.encode(copy)
     }
 }

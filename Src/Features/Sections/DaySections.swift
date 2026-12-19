@@ -60,9 +60,9 @@ enum DaySections
     ///
     /// @return     ([KanbanCard]) canonical-order headings and members of expanded sections
     ///
-    static func visible(_ cards: [KanbanCard], hidingCompleted: Bool = false) -> [KanbanCard]
+    static func visible(_ cards: [KanbanCard], hidingCompleted: Bool = false, retaining: Set<Int> = []) -> [KanbanCard]
     {
-        if hidingCompleted && CompletedCardDisplay.allComplete(cards) { return [] }
+        if hidingCompleted && CompletedCardDisplay.allComplete(cards) && !cards.contains(where: { retaining.contains($0.id) }) { return [] }
         var collapsed = false           /* Collapsed-section state */
 
         return cards.filter
@@ -75,7 +75,7 @@ enum DaySections
                 return true
             }
 
-            return !collapsed && !(hidingCompleted && CompletedCardDisplay.isCompletedItem(card))
+            return !collapsed && !(hidingCompleted && !retaining.contains(card.id) && CompletedCardDisplay.isCompletedItem(card))
         }
     }
 

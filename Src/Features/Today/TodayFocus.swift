@@ -144,7 +144,7 @@ struct TodayFocusSection: View
             let entry = TodayFocusEntry(card: live, sectionID: pending.entry.sectionID, heading: pending.entry.heading)
             displayed.insert(entry, at: min(pending.index, displayed.count))
         }
-        return displayed.filter { !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
+        return displayed.filter { completingRows[$0.card.id] != nil || !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
     }
 
     /// @fcn        TodayFocusSection.toggleCompletion(_:)
@@ -692,11 +692,12 @@ struct TodayFocusSection: View
                             } .joined(separator: ", "))
                     }
                 }
+                .modifier(CompletionMotion(checked: card.isTitleChecked))
                 .offset(y: reduceMotion || !collapsingRowIDs.contains(card.id) ? 0 : -rowHeight)
                 .opacity(collapsingRowIDs.contains(card.id) ? 0 : 1)
                 .frame(height: collapsingRowIDs.contains(card.id) ? 0 : nil, alignment: .top)
                 .clipped()
-                .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.7), value: collapsingRowIDs.contains(card.id))
+                .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.3), value: collapsingRowIDs.contains(card.id))
                 .allowsHitTesting(completingRows[card.id] == nil)
                 .modifier(SlidingFocusDeleteAction(cardID: card.id, exposedID: $exposedDeleteCardID,
                     onSwipe: {
@@ -1010,19 +1011,19 @@ struct TodayFocusSection: View
             {
                 // A stable section task survives native row recycling. Its key changes when
                 // canonical completion arrives, so an older snapshot cannot skip the fade
-                try await Task.sleep(for: .milliseconds(35))
+                try await Task.sleep(for: .milliseconds(reduceMotion ? 35 : 200))
                 let pending = completingRows
                 let departing = pending.keys.filter
                 {
                     id in
                     cards.first(where: { $0.id == id })?.isTitleChecked == true
-                        && !entries.contains(where: { $0.card.id == id })
+                        && (hidesCompletedCards || !entries.contains(where: { $0.card.id == id }))
                 }
                 let retained = pending.keys.filter
                 {
                     id in
                     cards.first(where: { $0.id == id })?.isTitleChecked == true
-                        && entries.contains(where: { $0.card.id == id })
+                        && !hidesCompletedCards && entries.contains(where: { $0.card.id == id })
                 }
                 if departing.isEmpty && retained.isEmpty
                 {
@@ -1035,11 +1036,11 @@ struct TodayFocusSection: View
                     }
                     return
                 }
-                withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.7))
+                withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.3))
                 {
                     collapsingRowIDs.formUnion(departing)
                 }
-                try await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 700))
+                try await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 300))
                 for id in departing + retained where completingRows[id]?.token == pending[id]?.token
                 {
                     completingRows.removeValue(forKey: id)
@@ -1339,7 +1340,7 @@ private struct TodayFocusItemMark: View
                 Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: markSize * 0.65, weight: .semibold))
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, .green)
+                .foregroundStyle(.white, CompletionMark.sage)
                 .background(Circle().fill(Color(.systemBackground)))
                 .offset(x: 4, y: 4)
             }

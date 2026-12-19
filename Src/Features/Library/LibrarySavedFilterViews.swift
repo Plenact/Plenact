@@ -336,6 +336,9 @@ struct LibrarySavedFilterEditor: View
 
 struct LibrarySavedFilterRows: View
 {
+    @State private var completing = Set<String>()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var completion = CompletionAppearance()
     @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
 
     let filter: LibrarySavedFilter
@@ -350,7 +353,7 @@ struct LibrarySavedFilterRows: View
         let membership = LabelMembership(LabelLibraryStore.load())
         let catalogIDs = membership.ids
         let matches = filter.results(in: WorkspaceBrowseIndex.owners(document: access?.document, library: collections), availableLabelIDs: catalogIDs, parents: membership.parents, query: query)
-            .filter { !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
+            .filter { completing.contains($0.id) || !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
         Section
         {
             if !Set(filter.labelIDs).isSubset(of: catalogIDs)
@@ -363,9 +366,13 @@ struct LibrarySavedFilterRows: View
                 {
                     if result.card.presentation != .note
                     {
-                        CompletedItemMutationButton(card: result.card, action: { onToggle(result) }) {
-                            Image(systemName: result.card.isTitleChecked ? "checkmark.square.fill" : "square")
-                                .foregroundStyle(result.card.isTitleChecked ? Color.green : Color.accentColor)
+                        CompletedItemMutationButton(card: result.card, action: {
+                            if hidesCompletedCards && !result.card.isTitleChecked {
+                                holdCompletionRow(result.id, in: $completing, reduceMotion: reduceMotion)
+                            }
+                            onToggle(result)
+                        }) {
+                            CompletionMark(checked: result.card.isTitleChecked, openColor: .accentColor)
                                 .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).disabled(result.card.isEditingLocked)
@@ -387,6 +394,9 @@ struct LibrarySavedFilterRows: View
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }.padding(.vertical, 4)
+                .background { completion.wash(for: result.card).clipShape(RoundedRectangle(cornerRadius: 10)) }
+                .overlay(alignment: .leading) { completion.rail(for: result.card) }
+                .modifier(CompletionMotion(checked: result.card.isTitleChecked))
                 .modifier(ListItemSwipeDelete(enabled: !result.card.isEditingLocked && access != nil,
                     onRequest: { onDelete(result) }))
             }

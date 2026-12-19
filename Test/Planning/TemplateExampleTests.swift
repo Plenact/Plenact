@@ -2754,3 +2754,57 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(try XCTUnwrap(current).hidden)
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testCompletionPresentationAndExit() async throws {
+        var card = KanbanCard(id: 1, word: "Morning walk", listTitle: "Today", checklists: [],
+            subtitleOverride: "Take the long way home")
+        let active = card
+        card.isTitleChecked = true
+        XCTAssertEqual(CompletedCardStyle.preference("", legacyEnabled: false), .original)
+        XCTAssertEqual(CompletedCardStyle.preference("", legacyEnabled: true), .sageCompact)
+        for style in CompletedCardStyle.allCases {
+            XCTAssertEqual(CompletedCardStyle.preference(style.rawValue, legacyEnabled: false), style)
+            XCTAssertEqual(style.layout(for: active, inactiveDefault: "sideRail"), .original)
+        }
+        XCTAssertEqual(CompletedCardStyle.sageCompact.layout(for: card, inactiveDefault: "sideRail"), .compact)
+        XCTAssertEqual(CompletedCardStyle.matchInactive.layout(for: card, inactiveDefault: "sideRail"), .sideRail)
+        var previous = KanbanCard(id: 2, word: "Earlier", listTitle: "Today")
+        previous.isTitleChecked = true
+        XCTAssertEqual(DaySections.visible([previous, card], hidingCompleted: true, retaining: [1]).map { $0.id }, [1])
+        XCTAssertTrue(DaySections.visible([previous, card], hidingCompleted: true).isEmpty)
+        XCTAssertEqual(DaySections.visible([previous, active], hidingCompleted: true).map { $0.id }, [1])
+
+        let content = VStack(spacing: 10) {
+            ForEach([active, card], id: \.isTitleChecked) { item in
+                KanbanCardView(card: item, height: 180, displaySettings: BoardDisplaySettings(),
+                    labelLibrary: .starter, onUpdateCard: { _ in XCTFail("Display must not edit") },
+                    onDeleteCard: { XCTFail("Display must not delete") }, onArchiveCard: {}, onToggle: {})
+            }
+        }.padding().frame(width: 360).background(Color(.systemGroupedBackground))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let key = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; key?.makeKey() }
+        let controller = UIHostingController(rootView: content.ignoresSafeArea())
+        let size = controller.sizeThatFits(in: CGSize(width: 360, height: 1000))
+        XCTAssertGreaterThan(size.height, 100)
+        window.frame = CGRect(origin: .zero, size: size)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        for mode in [UIUserInterfaceStyle.light, .dark] {
+            window.overrideUserInterfaceStyle = mode
+            controller.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+            let image = UIGraphicsImageRenderer(size: size).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let snapshot = XCTAttachment(image: image)
+            snapshot.name = mode == .light ? "Completion light" : "Completion dark"
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+        }
+    }
+}

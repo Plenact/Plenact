@@ -1,10 +1,10 @@
-# Inactive Card styles
+# Inactive and completed Card styles
 
-Current implementation reference — December 12, 2026
+Current implementation reference — December 19, 2026
 
 ## Choosing a default
 
-Open **Account → Settings → Appearance & Studio → Inactive Card Style**
+Open **Account → Settings → Appearance & Studio → Inactive & Completed Cards**
 
 The choice saves immediately on this device. Missing or unknown defaults resolve to **Original marker**, matching concept 6
 
@@ -34,13 +34,21 @@ The device default uses `Plenact.InactiveCards.style.v1` in UserDefaults. It is 
 The optional native `ItemAppearance.inactiveStyle` field survives Codable/native backups and template copying; an absent override inherits the default. Model 1.0 portable conversion explicitly rejects this field until a reviewed portable schema supports it, preventing silent loss of the preference
 
 
+## Completing a Card
+
+Check a Card to save its completion immediately. The checkmark draws in, the title softens and the preview settles. Use the chevron to see compact details without reopening the task. Marking it unfinished restores the active preview. Picture, title and text layouts retain their format with the default style.
+
+**Completed style** offers Soft sage + compact, Soft sage, Quiet paper, Completion rail, Resting Card (compact), Original character and Use inactive style. The last option follows the existing inactive preference and template overrides. The new choice uses `Plenact.CompletedCards.appearance.v1`. Until a choice is made, devices that previously disabled inactive styling for completed Cards use Original character.
+
+With Hide Completed on, a direct completion tap briefly keeps the checked row visible before it closes. Reduce Motion skips the animated check and compact transition. To verify, try completing and reopening a Card in a Week and a Day, then repeat with hiding enabled. Check the remaining order and turn hiding off to see the completed Card again.
+
 ## Completed content options
 
 The same Settings page provides these independent controls, saved immediately on this device
 
 | Option | Default | Behavior |
 | --- | --- | --- |
-| Apply Inactive Card Style to Completed Cards? | On | Reuses the resolved style, including a template override, while retaining Completed status |
+| Completed style | Soft sage + compact | Applies a soft green tint and tucks details behind the chevron on standard completed Cards |
 | Hide Completed Cards? | Off | Hides checked-off Cards from Board/Day rows, Today’s Focus rows, and Library saved-filter/label results |
 | Hide completed day lists from their Week boards? | Off | Hides calendar Day columns dated strictly before today, regardless of Card completion |
 

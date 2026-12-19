@@ -823,3 +823,40 @@ enum CompletedCardDisplay
         return calendar.startOfDay(for: day) < calendar.startOfDay(for: now)
     }
 }
+
+/// Presentation only. Older installations that opted out keep their original appearance.
+enum CompletedCardStyle: String, CaseIterable, Identifiable
+{
+    case sageCompact, sage, paper, rail, compact, original, matchInactive
+    static let key = "Plenact.CompletedCards.appearance.v1"
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .sageCompact: "Soft sage + compact"
+        case .sage: "Soft sage"
+        case .paper: "Quiet paper"
+        case .rail: "Completion rail"
+        case .compact: "Resting Card"
+        case .original: "Original character"
+        case .matchInactive: "Use inactive style"
+        }
+    }
+
+    static func preference(_ stored: String, legacyEnabled: Bool) -> Self {
+        Self(rawValue: stored) ?? (legacyEnabled ? .sageCompact : .original)
+    }
+
+    func layout(for card: KanbanCard, inactiveDefault: String) -> InactiveCardStyle {
+        guard CompletedCardDisplay.hides(card, enabled: true) else {
+            return .resolve(card: card, defaultValue: inactiveDefault, applyToCompleted: false)
+        }
+        if self == .matchInactive { return .resolve(card: card, defaultValue: inactiveDefault) }
+        if self == .sageCompact || self == .compact {
+            switch card.displayFormat {
+            case .picture, .title, .text: return .original
+            default: return .compact
+            }
+        }
+        return .original
+    }
+}

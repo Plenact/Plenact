@@ -27,7 +27,7 @@ Product, UX, architecture, demonstrations, and engineering references. Current b
 
 - [Structured Card capture](Design/Structured-Card-Capture.md) — first-line title, prose description, and dash-prefixed checklist creation
 
-- [Inactive Card styles](Design/Inactive-Card-Styles.md) — display defaults, compact previews, and Jmr template overrides
+- [Inactive and completed Card styles](Design/Inactive-Card-Styles.md) — display defaults, compact previews, and My Week template overrides
 
 - [Card and Note images](Design/Card-and-Note-Images.md) — six image roles, placement versus attachment ownership, and consistent terminology
 - [Engineering lessons](Lessons/README.md) — reflections on complexity, verification, maintainability, and building Plenact with AI

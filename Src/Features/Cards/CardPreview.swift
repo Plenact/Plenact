@@ -48,7 +48,7 @@ struct CardVisualCompletion: ViewModifier
                         Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 16, weight: .semibold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .green)
+                        .foregroundStyle(.white, CompletionMark.sage)
                         .padding(2)
                         .background(Circle().fill(Color(.systemBackground)))
                         .padding(2)
@@ -104,12 +104,12 @@ struct KanbanCardView: View
     let onArchiveCard: () -> Void       /* Archives this card through its containing list             */
     let onToggle:      () -> Void       /* Callback invoked when the card's title checkbox is toggled */
 
-    @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
+    private var completion = CompletionAppearance()
     @AppStorage(InactiveCardStyle.preferenceKey) private var inactiveDefault = InactiveCardStyle.original.rawValue
     @Environment(\.colorScheme) private var inactiveColorScheme
     @Environment(\.accessibilityReduceMotion) private var inactiveReduceMotion
     @State private var expandsInactivePreview = false
-    private var inactiveStyle: InactiveCardStyle { .resolve(card: card, defaultValue: inactiveDefault, applyToCompleted: stylesCompleted) }
+    private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: inactiveDefault) }
     private var restingCompact: Bool { inactiveStyle.compact && !expandsInactivePreview }
     private var effectiveCompact: Bool { compactCards || restingCompact }
     private var quietInactive: Bool { inactiveStyle.paper || inactiveStyle.italic }
@@ -270,9 +270,9 @@ struct KanbanCardView: View
     {                                                                   /* Compact card summary and card actions */
         VStack(alignment: .leading, spacing: effectiveCompact ? 2 : (labelsInFooter ? 5 : 9))
         {
-            if card.isInactive || (stylesCompleted && card.isTitleChecked && card.presentation == .card)
+            if card.isInactive && !card.isTitleChecked
             {
-                Label(card.isTitleChecked ? "Completed" : "Inactive", systemImage: card.isTitleChecked ? "checkmark.circle" : "pause.circle")
+                Label("Inactive", systemImage: "pause.circle")
                     .font(inactiveStyle.italic ? .caption2.italic() : .caption2).foregroundStyle(.secondary)
             }
             if (card.displayFormat == .title || card.displayFormat == .text) && !effectiveCompact
@@ -315,7 +315,7 @@ struct KanbanCardView: View
                 {
                     VStack(alignment: .leading, spacing: 8)
                     {
-                        HStack(alignment: labelsInFooter ? .center : .top, spacing: 8)
+                        HStack(alignment: labelsInFooter || (restingCompact && card.isTitleChecked) ? .center : .top, spacing: 8)
                         {
                             if card.displayFormat == .picture
                             {
@@ -347,11 +347,7 @@ struct KanbanCardView: View
                             {
                                 CompletedItemMutationButton(card: card, action: onToggle)
                                 {
-                                    Image(systemName: card.isTitleChecked ? "checkmark.square.fill" :
-                                        "square"
-                                    )
-                                    .font(.headline)
-                                    .foregroundStyle(card.isTitleChecked ? .green : .secondary)
+                                    CompletionMark(checked: card.isTitleChecked)
                                     .frame(width: 44, height: 44)
                                 }
 
@@ -541,10 +537,12 @@ struct KanbanCardView: View
                 }
                 StudioItemBackground(appearance: card.appearance, isNote: card.presentation == .note, preview: true)
                 if inactiveStyle.paper { inactivePaper }
+                completion.wash(for: card)
             }
         }
         .overlay(alignment: .leading)
         {
+            completion.rail(for: card)
             if inactiveStyle == .sideRail
             {
                 Capsule().fill(Color.gray.opacity(0.4)).frame(width: 3)
@@ -566,6 +564,8 @@ struct KanbanCardView: View
             y: 2
         )
         .padding(.horizontal, 4)
+        .modifier(CompletionMotion(checked: card.isTitleChecked))
+        .onChange(of: card.isTitleChecked) { expandsInactivePreview = false }
         .alert("Edit completed item?", isPresented: $confirmsCompletedPreviewEdit)
         {
             Button("Edit item") { completedPreviewEditingApproved = true }
@@ -632,7 +632,7 @@ struct KanbanCardView: View
                 .font(.caption).foregroundStyle(.secondary).frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(expandsInactivePreview ? "Collapse inactive Card preview" : "Expand inactive Card preview")
+        .accessibilityLabel(expandsInactivePreview ? "Collapse Card preview" : "Expand Card preview")
     }
 
     private var cardActions: some View          /* Card actions                                          */
@@ -765,8 +765,9 @@ struct KanbanCardView: View
         {
             let hasReflection = card.currentCompletion?.rating != nil
                 || card.currentCompletion?.reflection != nil
-            Image(systemName: hasReflection ? "text.bubble.fill" : "checkmark.circle")
-                .accessibilityLabel(hasReflection ? "Completed with reflection" : "Completed")
+            if hasReflection {
+                Image(systemName: "text.bubble.fill").accessibilityLabel("Completed with reflection")
+            }
         }
 
         if card.isEditingLocked
@@ -833,11 +834,11 @@ struct SingleListNoteRow: View
     @State private var confirmsCompletedArchive = false
     @State private var confirmsDelete = false           /* Confirms delete           */
 
-    @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
+    private var completion = CompletionAppearance()
     @AppStorage(InactiveCardStyle.preferenceKey) private var inactiveDefault = InactiveCardStyle.original.rawValue
     @Environment(\.colorScheme) private var inactiveScheme
     @State private var expandsInactive = false
-    private var inactiveStyle: InactiveCardStyle { .resolve(card: card, defaultValue: inactiveDefault, applyToCompleted: stylesCompleted) }
+    private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: inactiveDefault) }
     private var compactInactive: Bool { inactiveStyle.compact && !expandsInactive }
 
     private var preview: String         /* Prepared content preview */
@@ -892,8 +893,7 @@ struct SingleListNoteRow: View
                 {
                     CompletedItemMutationButton(card: card, action: onToggle)
                     {
-                        Image(systemName: card.isTitleChecked ? "checkmark.square.fill" : "square")
-                        .font(.title3).foregroundStyle(card.isTitleChecked ? Color.green : .secondary)
+                        CompletionMark(checked: card.isTitleChecked)
                         .frame(width: 36, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -905,9 +905,9 @@ struct SingleListNoteRow: View
 
                 VStack(alignment: .leading, spacing: 5)
                 {
-                    if card.isInactive || (stylesCompleted && card.isTitleChecked && card.presentation == .card)
+                    if card.isInactive && !card.isTitleChecked
                     {
-                        Label(card.isTitleChecked ? "Completed" : "Inactive", systemImage: card.isTitleChecked ? "checkmark.circle" : "pause.circle")
+                        Label("Inactive", systemImage: "pause.circle")
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                     Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .body.weight(.medium).italic() : .body.weight(.medium), color: inactiveStyle.paper ? Color(.label).opacity(0.78) : (card.appearance?.bannerTitleColor ?? .primary))
@@ -970,10 +970,14 @@ struct SingleListNoteRow: View
                     : Color(red: 0.98, green: 0.96, blue: 0.92)
             }
             else { StudioItemBackground(appearance: card.appearance, isNote: true, preview: true) }
+            completion.wash(for: card)
         }
         .overlay(alignment: .leading) {
+            completion.rail(for: card)
             if inactiveStyle == .sideRail { Capsule().fill(.gray.opacity(0.4)).frame(width: 3).padding(.vertical, 8) }
         }
+        .modifier(CompletionMotion(checked: card.isTitleChecked))
+        .onChange(of: card.isTitleChecked) { expandsInactive = false }
         .contentShape(Rectangle())
         .contextMenu
         {
@@ -1028,5 +1032,77 @@ private struct LinkedStepsBadge: View
     var body: some View
     {
         Label("\(card.stepCompletionCount(using: access))/\(card.checklistItems.count)", systemImage: "checklist")
+    }
+}
+
+struct CompletionAppearance: DynamicProperty
+{
+    @AppStorage(CompletedCardDisplay.styleKey) private var legacyEnabled = true
+    @AppStorage(CompletedCardStyle.key) private var stored = ""
+    var style: CompletedCardStyle { .preference(stored, legacyEnabled: legacyEnabled) }
+
+    @ViewBuilder func wash(for card: KanbanCard) -> some View {
+        if CompletedCardDisplay.hides(card, enabled: true) {
+            switch style {
+            case .sageCompact, .sage: CompletionMark.sage.opacity(0.14)
+            case .paper: Color(red: 0.79, green: 0.65, blue: 0.43).opacity(0.14)
+            default: EmptyView()
+            }
+        }
+    }
+
+    @ViewBuilder func rail(for card: KanbanCard) -> some View {
+        if style == .rail && CompletedCardDisplay.hides(card, enabled: true) {
+            Capsule().fill(CompletionMark.sage).frame(width: 3)
+                .padding(.vertical, 10).padding(.leading, 3).allowsHitTesting(false)
+        }
+    }
+}
+
+struct CompletionMark: View
+{
+    static let sage = Color(red: 0.23, green: 0.49, blue: 0.38)
+    let checked: Bool
+    var openColor: Color = .secondary
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 17
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(checked ? Self.sage : Color.clear)
+            .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(checked ? Self.sage : openColor, lineWidth: 1.6) }
+            .overlay {
+                Path { path in
+                    path.move(to: CGPoint(x: size * 0.22, y: size * 0.52))
+                    path.addLine(to: CGPoint(x: size * 0.43, y: size * 0.73))
+                    path.addLine(to: CGPoint(x: size * 0.79, y: size * 0.28))
+                }
+                .trim(from: 0, to: checked ? 1 : 0)
+                .stroke(.white, style: StrokeStyle(lineWidth: size * 0.12, lineCap: .round, lineJoin: .round))
+            }
+            .frame(width: size, height: size)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: checked)
+    }
+}
+
+struct CompletionMotion: ViewModifier
+{
+    let checked: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.34).delay(0.12), value: checked)
+            .sensoryFeedback(.impact(weight: .light), trigger: checked) { old, new in !old && new }
+    }
+}
+
+/// Keep the existing row in the projection just long enough to acknowledge a tap.
+/// The caller still performs the normal mutation immediately.
+@MainActor
+func holdCompletionRow<ID: Hashable & Sendable>(_ id: ID, in pending: Binding<Set<ID>>, reduceMotion: Bool) {
+    guard !reduceMotion, pending.wrappedValue.insert(id).inserted else { return }
+    Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(230))
+        withAnimation(.easeInOut(duration: 0.26)) { _ = pending.wrappedValue.remove(id) }
     }
 }

@@ -151,7 +151,7 @@ Weekday routing remains title-based by product choice: renaming “Thursday” t
 
 Tap the eye beside Search in Week, Board, Day, or List to hide completed Cards and Notes. A crossed-out eye means they’re hidden. Tap again to show them. A brief message reports the completed item count. In a fully completed list, the sunrise and **Show completed items** button provide another way back. On a Board this button restores completed items across that Board.
 
-Each Week, Board, and focused List remembers its own choice on this device. A Day uses its calendar date across entry points. A standalone List shares its choice with the same List opened directly. Until you make a choice, the view follows **Settings → Inactive Card Style → Hide Completed Cards?**. The filter also applies to the Board gallery. It leaves progress, completion history, and the separate past-day setting intact.
+Each Week, Board, and focused List remembers its own choice on this device. A Day uses its calendar date across entry points. A standalone List shares its choice with the same List opened directly. Until you make a choice, the view follows **Settings → Appearance & Studio → Inactive & Completed Cards → Hide Completed Cards?**. The filter also applies to the Board gallery. It leaves progress, completion history, and the separate past-day setting intact.
 
 ## Dragging Cards Between Lists
 

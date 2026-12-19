@@ -188,7 +188,7 @@ struct PlanSettingsModulePage: View
                 backgrounds: $preferences.randomizesNewCardBackgrounds)
             Section
             {
-                NavigationLink("Inactive Card Style") { InactiveCardStyleSettings() }
+                NavigationLink("Inactive & Completed Cards") { InactiveCardStyleSettings() }
                 NavigationLink("Day Add Button") { DayAddButtonSettings() }
                 Button("Default Card Layout", systemImage: "rectangle.3.group")
                 {
@@ -458,6 +458,7 @@ struct PlanSettingsModulePage: View
 struct InactiveCardStyleSettings: View
 {
     @AppStorage(InactiveCardStyle.preferenceKey) private var selected = InactiveCardStyle.original.rawValue
+    @AppStorage(CompletedCardStyle.key) private var completionAppearance = ""
     @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
     @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompleted = false
     @AppStorage(CompletedCardDisplay.hideDaysKey) private var hidesCompletedDays = false
@@ -487,11 +488,16 @@ struct InactiveCardStyleSettings: View
             }
             Section
             {
-                Toggle("Apply Inactive Card Style to Completed Cards?", isOn: $stylesCompleted)
+                Picker("Completed style", selection: Binding(
+                    get: { CompletedCardStyle.preference(completionAppearance, legacyEnabled: stylesCompleted) },
+                    set: { completionAppearance = $0.rawValue }
+                )) {
+                    ForEach(CompletedCardStyle.allCases) { style in Text(style.title).tag(style) }
+                }
                 Toggle("Hide Completed Cards?", isOn: $hidesCompleted)
             }
             header: { Text("Completed Cards") }
-            footer: { Text("This sets the default for new views. Use the eye in a Week, Board or List to show or hide completed Cards and Notes there. Your items and history are kept") }
+            footer: { Text("Compact styles tuck details behind a chevron. Hide Completed sets the default for new views. Use the eye in a Week, Board or List to show or hide completed Cards and Notes there. Your items and history are kept") }
             Section
             {
                 Toggle("Hide completed day lists from their Week boards?", isOn: $hidesCompletedDays)
@@ -499,7 +505,7 @@ struct InactiveCardStyleSettings: View
             header: { Text("Week boards") }
             footer: { Text("Hide Day lists dated before today, regardless of their Cards’ completion status. Today and future Days stay visible; no lists or Cards are deleted") }
         }
-        .navigationTitle("Inactive Card Style")
+        .navigationTitle("Inactive & Completed Cards")
         .navigationBarTitleDisplayMode(.inline)
         .modifier(StudioFormWallpaper(destination: .settings))
     }

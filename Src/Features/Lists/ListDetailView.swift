@@ -20,6 +20,7 @@ struct TodayListDetailView: View
 {
     @AppStorage(DayAddButtonStyle.key) private var addButtonStyle = DayAddButtonStyle.raised.rawValue
 
+    @State private var completing = Set<Int>()
     @Environment(\.accessibilityReduceMotion) private var reduceSummaryMotion
     @State private var timeOrderNoticeID: UUID?
     @State private var pendingDayReschedule: DayDropReschedule?
@@ -457,13 +458,16 @@ struct TodayListDetailView: View
     /// @return     (some View) a preview appropriate to the list's display mode
     ///
     @ViewBuilder
-    private func cardPreview(_ card: KanbanCard) -> some View
+    private func cardPreview(_ card: KanbanCard, hidingCompleted: Bool) -> some View
     {
         if focusedList?.singleListViewMode == .noteList
         {
             SingleListNoteRow(
                 card: card, onToggle:
                 {
+                    if hidingCompleted && !card.isTitleChecked {
+                        holdCompletionRow(card.id, in: $completing, reduceMotion: reduceSummaryMotion)
+                    }
                     toggleCard(card.id)
                 },
                 onArchive:
@@ -500,6 +504,9 @@ struct TodayListDetailView: View
                 }
             )
             {
+                if hidingCompleted && !card.isTitleChecked {
+                    holdCompletionRow(card.id, in: $completing, reduceMotion: reduceSummaryMotion)
+                }
                 toggleCard(card.id)
             }
         }
@@ -936,7 +943,7 @@ struct TodayListDetailView: View
                         let filterName = brewFilterName
                         let matches = filterName == nil ? focusedList.cards : labelLibrary.brewMatches(
                             focusedList.cards, categoryID: brewCategoryID, saved: brewFilters.selected)
-                        let rows = DaySections.visible(matches, hidingCompleted: hidesCompletedCards)
+                        let rows = DaySections.visible(matches, hidingCompleted: hidesCompletedCards, retaining: completing)
                         let cards = List        /* Scrollable rows beneath the guidance */
                         {
                             if let day = representedDate
@@ -975,7 +982,7 @@ struct TodayListDetailView: View
                                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
                                 .listRowBackground(Color.clear).listRowSeparator(.hidden)
                             }
-                            else if hidesCompletedCards && CompletedCardDisplay.allComplete(matches)
+                            else if hidesCompletedCards && rows.isEmpty && CompletedCardDisplay.allComplete(matches)
                             {
                                 CompletedListMessage()
                             }
@@ -1076,7 +1083,7 @@ struct TodayListDetailView: View
                                     }
                                     label:
                                     {
-                                        cardPreview(card)
+                                        cardPreview(card, hidingCompleted: hidesCompletedCards)
                                         .modifier(DaySectionRail(cardID: card.id, cards: focusedList.cards))
                                     }
 

@@ -23,7 +23,19 @@ struct KanbanListView: View
 {
     @Environment(\.workspaceCompletionFilter) private var completionFilter
     private var hidesCompletedCards: Bool { completionFilter?.hidden ?? false }
-    private var showsAllComplete: Bool { hidesCompletedCards && CompletedCardDisplay.allComplete(list.cards) }
+    @Environment(\.accessibilityReduceMotion) private var reduceCompletionMotion
+    @State private var completing = Set<Int>()
+    private var visibleCards: [KanbanCard] {
+        DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards, retaining: completing)
+    }
+    private var showsAllComplete: Bool { hidesCompletedCards && visibleCards.isEmpty && CompletedCardDisplay.allComplete(list.cards) }
+
+    private func toggleWithFeedback(_ card: KanbanCard) {
+        if hidesCompletedCards && !card.isTitleChecked {
+            holdCompletionRow(card.id, in: $completing, reduceMotion: reduceCompletionMotion)
+        }
+        toggleCardTitle(card.id)
+    }
 
     @State private var confirmsCheckmarkReset = false           /* Confirms checkmark reset */
 
@@ -342,7 +354,7 @@ struct KanbanListView: View
     ///
     private var cardCollectionContentHeight: CGFloat                            /* Card collection content height                  */
     {                                                                           /* Total card content height including row spacing */
-        let rowHeight = DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards).reduce(CGFloat.zero)    /* Row height */
+        let rowHeight = visibleCards.reduce(CGFloat.zero)    /* Row height */
         {
         height, card in         /* Accumulated measured or estimated card heights  */
             height
@@ -624,7 +636,7 @@ struct KanbanListView: View
             .listRowBackground(Color.clear)
 
             if showsAllComplete { CompletedListMessage() }
-            ForEach(DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards))
+            ForEach(visibleCards)
             {
                 card in
 
@@ -722,7 +734,7 @@ struct KanbanListView: View
                                 SingleListNoteRow(
                                     card: card, onToggle:
                                     {
-                                        toggleCardTitle(card.id)
+                                        toggleWithFeedback(card)
                                     },
                                     onArchive:
                                     {
@@ -758,7 +770,7 @@ struct KanbanListView: View
                                     }
                                 )
                                 {
-                                    toggleCardTitle(card.id)
+                                    toggleWithFeedback(card)
                                 }
                             }
                         }
@@ -865,7 +877,7 @@ struct KanbanListView: View
                 sourceOffsets, destinationOffset in
                 guard editMode == .active,
                 let move = DaySections.visibleMove(
-                    list.cards, sourceOffsets: sourceOffsets, destinationOffset: destinationOffset, hidingCompleted: hidesCompletedCards)
+                    list.cards, sourceOffsets: sourceOffsets, destinationOffset: destinationOffset, visibleRows: visibleCards)
                 else
                 {
                     return

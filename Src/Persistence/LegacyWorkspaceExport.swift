@@ -246,7 +246,7 @@ enum LegacyWorkspaceExport
         let original         =                                          /* Baseline before changes      */
             defaults.persistentDomain(forName: domain) ?? [:]
         let values           =                                          /* Values being processed       */
-            original.filter { LegacyStoreValidation.includes($0.key) }
+            try WorkspacePayload.decodeDomain(original.filter { LegacyStoreValidation.includes($0.key) }, in: defaults)
         let preferences      =                                          /* Planning and display choices */
             try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
 
@@ -267,7 +267,7 @@ enum LegacyWorkspaceExport
                 }
                 continue
             }
-            if let issue = LegacyStoreValidation.check(key: key, value: original[key]!)
+            if let issue = LegacyStoreValidation.check(key: key, value: values[key]!)
             {
                 issues.append(issue + ": " + key)
             }

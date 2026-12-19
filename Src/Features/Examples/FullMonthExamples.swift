@@ -340,8 +340,9 @@ struct FullMonthExampleStore: Sendable
     /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies
     ///             propagate unless handled within this operation
     ///
-    private func setDomain(_ domain: [String: Any]) throws
+    private func setDomain(_ raw: [String: Any]) throws
     {
+        let domain = try WorkspacePayload.encodeDomain(WorkspacePayload.decodeDomain(raw, in: defaults), in: defaults)
         defaults.setPersistentDomain(domain, forName: domainName)
         guard defaults.synchronize(),
         NSDictionary(dictionary: defaults.persistentDomain(forName: domainName) ?? [:]).isEqual(to: domain)

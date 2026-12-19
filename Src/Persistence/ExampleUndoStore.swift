@@ -78,9 +78,7 @@ enum ExampleLoadUndoStore
         }
 
 
-        defaults.set(data, forKey: storageKey)
-
-        return true
+        return (try? WorkspacePayload.write(data, key: storageKey, in: defaults)) != nil
     }
 
 
@@ -97,7 +95,7 @@ enum ExampleLoadUndoStore
     ///
     static func load(from defaults: UserDefaults = .standard) -> ExampleLoadUndoSnapshot?
     {
-        guard let data = defaults.data(forKey: storageKey) else
+        guard let data = try? WorkspacePayload.read(storageKey, in: defaults) else
         {                                                       /* Stored example-load recovery document */
             return nil
         }

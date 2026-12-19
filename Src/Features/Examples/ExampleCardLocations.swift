@@ -191,6 +191,7 @@ enum ExampleCardLocations
         to defaults: UserDefaults = .standard
     ) throws -> Snapshot?
     {
+        try recoverPending(in: defaults)
         guard !defaults.bool(forKey: migrationKey) else
         {
             return nil
@@ -231,64 +232,64 @@ enum ExampleCardLocations
             collectionsKey: try encoder.encode(updatedCollections),
             PlanningRoutineStore.key: try encoder.encode(library)
         ]
-        var previous: [String: Data] = [:]      /* Previous value for comparison */
-
-        for key in replacements.keys
-        {
-            previous[key] = defaults.data(forKey: key)
+        var previous: [String: Data] = [:]
+        for key in replacements.keys {
+            previous[key] = try WorkspacePayload.read(key, in: defaults)
         }
-
-        let backup = try encoder.encode(previous)       /* Recoverable native snapshot */
-
-        defaults.set(backup, forKey: backupKey)
-        guard defaults.synchronize(), defaults.data(forKey: backupKey) == backup else
-        {
+        let backup = try encoder.encode(previous)
+        try WorkspacePayload.write(backup, key: backupKey, in: defaults)
+        guard try WorkspacePayload.read(backupKey, in: defaults) == backup else {
             throw CocoaError(.fileWriteUnknown)
         }
-
-        do
-        {
-            for (key, value) in replacements
-            {
-                defaults.set(value, forKey: key)
-            }
-
-            guard defaults.synchronize(), replacements.allSatisfy(
-                {
-                    defaults.data(forKey: $0.key) == $0.value
-                }) else
-            {
-                throw CocoaError(.fileWriteUnknown)
-            }
-
-            defaults.set(true, forKey: migrationKey)
-            guard defaults.synchronize(), defaults.bool(forKey: migrationKey) else
-            {
-                throw CocoaError(.fileWriteUnknown)
-            }
+        let staged = try WorkspacePayload.encodeDomain(replacements, in: defaults)
+        defaults.set(true, forKey: pendingKey)
+        guard defaults.synchronize(), defaults.bool(forKey: pendingKey) else {
+            throw CocoaError(.fileWriteUnknown)
         }
-
-        catch
-        {
-            for key in replacements.keys
-            {
-                if let value = previous[key]
-                {
-                    defaults.set(value, forKey: key)
-                }
-
-                else
-                {
-                    defaults.removeObject(forKey: key)
-                }
+        do {
+            for (key, value) in staged { defaults.set(value, forKey: key) }
+            guard defaults.synchronize(), try replacements.allSatisfy({
+                try WorkspacePayload.read($0.key, in: defaults) == $0.value
+            }) else { throw CocoaError(.fileWriteUnknown) }
+            defaults.set(true, forKey: migrationKey)
+            guard defaults.synchronize(), defaults.bool(forKey: migrationKey) else {
+                throw CocoaError(.fileWriteUnknown)
             }
-
+        } catch {
             defaults.removeObject(forKey: migrationKey)
-            defaults.synchronize()
+            try recoverPending(in: defaults)
             throw error
         }
-
+        defaults.removeObject(forKey: pendingKey)
         return Snapshot(lists: updatedLists, calendar: updatedCalendar, collections: updatedCollections)
     }
+    private static let pendingKey = "Plenact.ExampleCardLocations.Pending.v4"
+
+    /// A completed marker wins if the app stopped between commit and cleanup.
+    static func recoverPending(in defaults: UserDefaults) throws {
+        guard defaults.bool(forKey: pendingKey) else { return }
+        if !defaults.bool(forKey: migrationKey) {
+            let keys = [boardKey, collectionsKey, PlanningCalendarStore.key, PlanningRoutineStore.key]
+            guard let backup = try WorkspacePayload.read(backupKey, in: defaults) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            let previous = try JSONDecoder().decode([String: Data].self, from: backup)
+            guard Set(previous.keys).isSubset(of: keys) else { throw CocoaError(.fileReadCorruptFile) }
+            let restored = try WorkspacePayload.encodeDomain(previous, in: defaults)
+            for key in keys {
+                if try WorkspacePayload.read(key, in: defaults) == previous[key] { continue }
+                if let value = restored[key] { defaults.set(value, forKey: key) }
+                else { defaults.removeObject(forKey: key) }
+            }
+            guard defaults.synchronize(), try keys.allSatisfy({
+                try WorkspacePayload.read($0, in: defaults) == previous[$0]
+            }) else { throw CocoaError(.fileWriteUnknown) }
+        }
+        defaults.removeObject(forKey: pendingKey)
+        guard defaults.synchronize(), defaults.object(forKey: pendingKey) == nil else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+
 }
 

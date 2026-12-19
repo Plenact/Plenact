@@ -91,10 +91,15 @@ enum DailyReviewTransaction
         }
 
         let data = try PropertyListSerialization.data(          /* Encoded or loaded bytes */
-            fromPropertyList: ["version": 1, "previous": previous, "keys": capturedKeys], format: .binary, options: 0)
+            fromPropertyList: ["version": 1, "previous": try WorkspacePayload.decodeDomain(previous, in: defaults), "keys": capturedKeys], format: .binary, options: 0)
 
-        defaults.set(data, forKey: key)
-        guard defaults.synchronize(), defaults.data(forKey: key) == data else
+        // Keep a pending journal on uncertain synchronization so retries must recover first.
+        guard let stored = try? WorkspacePayload.prepare(data, key: key, in: defaults) else
+        {
+            throw SaveFailure.prepareRecovery
+        }
+        defaults.set(stored, forKey: key)
+        guard defaults.synchronize(), defaults.data(forKey: key) == stored else
         {
             throw SaveFailure.prepareRecovery
         }
@@ -122,7 +127,7 @@ enum DailyReviewTransaction
             return
         }
 
-        guard let data = defaults.data(forKey: key),
+        guard let data = try WorkspacePayload.read(key, in: defaults),
         let snapshot = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
         snapshot["version"] as? Int == 1,
         let previous = snapshot["previous"] as? [String: Any]
@@ -141,9 +146,10 @@ enum DailyReviewTransaction
             throw CocoaError(.fileReadCorruptFile)
         }
 
+        let restored = try WorkspacePayload.encodeDomain(previous, in: defaults)
         for name in capturedKeys
         {
-            if let value = previous[name]
+            if let value = restored[name]
             {
                 defaults.set(value, forKey: name)
             }
@@ -153,7 +159,11 @@ enum DailyReviewTransaction
             }
         }
 
-        guard defaults.synchronize() else
+        guard defaults.synchronize(), capturedKeys.allSatisfy({
+            let actual = defaults.object(forKey: $0)
+            guard let expected = restored[$0] as? NSObject else { return actual == nil }
+            return expected.isEqual(actual)
+        }) else
         {
             throw SaveFailure.restoreContent
         }
@@ -161,7 +171,7 @@ enum DailyReviewTransaction
         defaults.removeObject(forKey: key)
         guard defaults.synchronize() else
         {
-            defaults.set(data, forKey: key);
+            try WorkspacePayload.write(data, key: key, in: defaults)
             throw SaveFailure.finishRecovery
         }
     }
@@ -209,7 +219,7 @@ enum DailyReviewTransaction
         }
         catch
         {
-            defaults.set(snapshot, forKey: key)
+            try WorkspacePayload.write(snapshot, key: key, in: defaults)
             try recover(in: defaults)
             throw error
         }

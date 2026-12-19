@@ -23,7 +23,7 @@ enum PersonalCollectionStore
     /// Read canonical collections without hiding corruption from reminder reconciliation
     static func loadChecked(from defaults: UserDefaults = .standard) throws -> [PersonalCollection]
     {
-        guard let data = defaults.data(forKey: key) else { return [] }
+        guard let data = try WorkspacePayload.read(key, in: defaults) else { return [] }
         return try JSONDecoder().decode([PersonalCollection].self, from: data)
     }
 
@@ -41,7 +41,7 @@ enum PersonalCollectionStore
     ///
     static func load(from defaults: UserDefaults = .standard) -> [PersonalCollection]
     {
-        guard let data = defaults.data(forKey: key) else
+        guard let data = try? WorkspacePayload.read(key, in: defaults) else
         {                                                       /* Stored personal collection document */
             return []
         }
@@ -69,7 +69,7 @@ enum PersonalCollectionStore
     ///
     static func saveChecked(_ collections: [PersonalCollection], to defaults: UserDefaults = .standard) throws
     {
-        let previous = try defaults.data(forKey: key).map
+        let previous = try WorkspacePayload.read(key, in: defaults).map
         {
             try JSONDecoder().decode([PersonalCollection].self, from: $0)
         }
@@ -78,8 +78,7 @@ enum PersonalCollectionStore
         let history = try DayListHistoryStore.recordingLists(
             from: previous, to: collections, defaults: defaults)
         // Prepare both encodings before publishing; existing owner transactions retain both keys
-        defaults.set(history, forKey: DayListHistoryStore.key)
-        defaults.set(data, forKey: key)
+        try WorkspacePayload.write(data, key: key, history: history, in: defaults)
         ActivitySavedOrderStore.record(previous: previous ?? [], current: collections, defaults: defaults)
         if defaults === UserDefaults.standard
         { NotificationCenter.default.post(name: .planReminderContentChanged, object: nil) }

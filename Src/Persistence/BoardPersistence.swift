@@ -71,7 +71,7 @@ enum KanbanBoardPersistence
             let defaults = try persistenceDefaults(     /* Preference storage domain */
                 suiteName: suiteName)                   /* Validated preferences store receiving the Board document */
 
-            defaults.set(data, forKey: storageKey)
+            try WorkspacePayload.write(data, key: storageKey, in: defaults)
         }
     }
 
@@ -112,7 +112,7 @@ enum KanbanBoardPersistence
                         let defaults = try persistenceDefaults(         /* Preference storage domain */
                             suiteName: suiteName)               /* Validated preferences store supplying the Board document */
 
-                        guard let data = defaults.data(forKey: storageKey)
+                        guard let data = try WorkspacePayload.read(storageKey, in: defaults)
                         else
                         {                               /* Stored Board document awaiting decoding */
                             return SampleData.lists
@@ -208,7 +208,7 @@ enum KanbanBoardPersistence
         {
             let defaults = try persistenceDefaults(suiteName: batch.suiteName)
             let data = try JSONEncoder().encode(batch.lists)
-            defaults.set(data, forKey: storageKey)
+            try WorkspacePayload.write(data, key: storageKey, in: defaults)
         }
         Task { @MainActor in
             let activity = DatabaseActivity.shared

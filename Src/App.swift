@@ -45,6 +45,9 @@ struct Plenact: App
         {
             try DailyReviewTransaction.recover()
             try FullMonthExampleStore.live().recoverInterruptedSwitch()
+            try ExampleCardLocations.recoverPending(in: .standard)
+            try WorkspacePayload.migrateLegacy()
+            WorkspacePayload.pruneAtLaunch()
 
             _recoveryError = State(initialValue: nil)
         }
@@ -80,7 +83,9 @@ struct Plenact: App
                         {
                             try DailyReviewTransaction.recover();
 
-                            try FullMonthExampleStore.live().recoverInterruptedSwitch();
+                            try FullMonthExampleStore.live().recoverInterruptedSwitch()
+                            try ExampleCardLocations.recoverPending(in: .standard)
+                            try WorkspacePayload.migrateLegacy()
 
                             self.recoveryError = nil
                         }

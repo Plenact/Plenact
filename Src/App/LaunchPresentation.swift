@@ -692,7 +692,7 @@ enum PlenactLaunchPreparation
             return CalendarSnapshot(document: document, week: week, seedsFreshDemoImportance: false,
                                     requiresSave: !matches)
         }
-        let legacyData = defaults.data(forKey: "Plenact.Board.v1")
+        let legacyData = try WorkspacePayload.read("Plenact.Board.v1", in: defaults)
         if let legacyData { _ = try JSONDecoder().decode([KanbanList].self, from: legacyData) }
         var calendar = Calendar.current
         calendar.firstWeekday = 2

@@ -1018,7 +1018,7 @@ extension MigrationStudioTests
                 PortableEditedExport.prepare(LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root))))
 
             let savedCalendar =                                                                 /* Saved calendar             */
-                try XCTUnwrap(defaults.data(forKey: PlanningCalendarStore.key))
+                try XCTUnwrap(WorkspacePayload.read(PlanningCalendarStore.key, in: defaults))
             var unsaved       =                                                                 /* Unsaved comparison fixture */
                 try JSONDecoder().decode(PlanningCalendarDocument.self, from: savedCalendar)
 
@@ -1027,7 +1027,7 @@ extension MigrationStudioTests
             defaults.set(try JSONEncoder().encode(unsaved), forKey: PlanningCalendarStore.key)
             XCTAssertThrowsError(try PortableEditedExport.prepare(LegacyWorkspaceExport.capture(
                 defaults: defaults, domain: domain, root: root)))
-            defaults.set(savedCalendar, forKey: PlanningCalendarStore.key)
+            try WorkspacePayload.write(savedCalendar, key: PlanningCalendarStore.key, in: defaults)
 
             let runtimeURL   =                                                                          /* Runtime URL   */
                 root.appendingPathComponent(PortableRuntimeEvidence.area + "/IdentityAliases.json")
@@ -1041,7 +1041,7 @@ extension MigrationStudioTests
 
             XCTAssertThrowsError(try PortableTemplateApplication.reserve(retryPreview, original: current,
                 importantIDs: [], root: root))
-            XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), savedCalendar)
+            XCTAssertEqual(try WorkspacePayload.read(PlanningCalendarStore.key, in: defaults), savedCalendar)
             try validAliases.write(to: runtimeURL)
 
             let prefix =        /* Leading lookup or display text */

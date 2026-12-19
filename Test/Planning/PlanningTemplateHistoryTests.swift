@@ -123,11 +123,11 @@ final class PlanningTemplateHistoryTests: XCTestCase
             var next = baseline
             next.templates[0].name = "Backup history"
             let saved = try PlanningRoutineStore.save(next, baseline: baseline, to: defaults)
-            let bytes = try XCTUnwrap(defaults.data(forKey: PlanningRoutineStore.key))
+            let bytes = try XCTUnwrap(WorkspacePayload.read(PlanningRoutineStore.key, in: defaults))
             XCTAssertEqual(try JSONDecoder().decode(PlanningRoutineLibrary.self, from: bytes), saved)
             var corrupt = saved
             corrupt.revisions?[0].template.name = ""
-            defaults.set(try JSONEncoder().encode(corrupt), forKey: PlanningRoutineStore.key)
+            try WorkspacePayload.write(JSONEncoder().encode(corrupt), key: PlanningRoutineStore.key, in: defaults)
             let retained = defaults.data(forKey: PlanningRoutineStore.key)
             XCTAssertThrowsError(try PlanningRoutineStore.load(from: defaults))
             XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), retained)
@@ -160,7 +160,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
         var edited = baseline
         edited.templates[0].name = "Preserved history"
         let saved = try PlanningRoutineStore.save(edited, baseline: baseline, to: defaults)
-        let original = try XCTUnwrap(defaults.data(forKey: PlanningRoutineStore.key))
+        let original = try XCTUnwrap(WorkspacePayload.read(PlanningRoutineStore.key, in: defaults))
         let backup = try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root)
         let bytes = try XCTUnwrap(backup.files.fileWrappers?["Preferences.plist"]?.regularFileContents)
         let values = try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, format: nil) as? [String: Any])
@@ -217,4 +217,107 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+}
+
+@MainActor
+final class WorkspacePayloadTests: XCTestCase {
+    private func suite(_ test: (UserDefaults, String) throws -> Void) throws {
+        let name = "Plenact.PayloadTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        try test(defaults, name)
+    }
+
+    func testLargeBackupLeavesExistingCalendarAndTemplatesReadable() throws {
+        try suite { defaults, name in
+            let calendar = Data(repeating: 7, count: 2732)
+            let routines = Data(repeating: 3, count: 3_412_574)
+            let backup = Data(repeating: 4, count: 4_556_976)
+            defaults.set(calendar, forKey: PlanningCalendarStore.key)
+            defaults.set(routines, forKey: PlanningRoutineStore.key)
+            try WorkspacePayload.migrateLegacy(in: defaults)
+            try WorkspacePayload.migrateLegacy(in: defaults)
+            try WorkspacePayload.write(backup, key: ExampleCardLocations.backupKey, in: defaults)
+            let reader = try XCTUnwrap(UserDefaults(suiteName: name))
+            for (key, bytes) in [(PlanningRoutineStore.key, routines), (ExampleCardLocations.backupKey, backup)] {
+                XCTAssertLessThan(try XCTUnwrap(reader.data(forKey: key)).count, 128)
+                XCTAssertEqual(try WorkspacePayload.read(key, in: reader), bytes)
+            }
+            XCTAssertEqual(reader.data(forKey: PlanningCalendarStore.key), calendar)
+        }
+    }
+
+    func testUnreadableOrMisplacedReferenceFailsClosed() throws {
+        try suite { defaults, _ in
+            let key = PlanningRoutineStore.key
+            let bytes = try JSONEncoder().encode(PlanningRoutineLibrary.seeded)
+            try WorkspacePayload.write(bytes, key: key, in: defaults)
+            var ref = try XCTUnwrap(defaults.data(forKey: key))
+            XCTAssertLessThan(ref.count, 128)
+            XCTAssertThrowsError(try WorkspacePayload.resolve(ref, key: PlanningCalendarStore.key, in: defaults))
+            XCTAssertThrowsError(try WorkspacePayload.encodeDomain([key: ref], in: defaults))
+            ref[ref.count - 1] ^= 1
+            defaults.set(ref, forKey: key)
+            XCTAssertThrowsError(try WorkspacePayload.migrateLegacy(in: defaults))
+            XCTAssertThrowsError(try PlanningRoutineStore.load(from: defaults))
+            XCTAssertEqual(defaults.data(forKey: key), ref)
+        }
+    }
+
+    func testLargeJournalRecoversOriginalBytesWithFreshReader() throws {
+        try suite { defaults, name in
+            let key = PlanningRoutineStore.key
+            let original = try JSONEncoder().encode(PlanningRoutineLibrary.seeded)
+            try WorkspacePayload.write(original, key: key, in: defaults)
+            _ = try DailyReviewTransaction.begin(in: defaults, additionalKeys: [key])
+            XCTAssertLessThan(try XCTUnwrap(defaults.data(forKey: DailyReviewTransaction.key)).count, 128)
+            defaults.set(Data("edited".utf8), forKey: key)
+            let reader = try XCTUnwrap(UserDefaults(suiteName: name))
+            try DailyReviewTransaction.recover(in: reader)
+            XCTAssertEqual(try WorkspacePayload.read(key, in: reader), original)
+            XCTAssertNil(reader.object(forKey: DailyReviewTransaction.key))
+        }
+    }
+
+    func testInterruptedLocationMigrationRecoversAndRetainsEvidence() throws {
+        try suite { defaults, name in
+            let key = PlanningCalendarStore.key
+            let snapshot = [key: Data(repeating: 9, count: 4_500_000), "Plenact.Board.v1": Data("[]".utf8)]
+            let bytes = try JSONEncoder().encode(snapshot)
+            try WorkspacePayload.write(bytes, key: ExampleCardLocations.backupKey, in: defaults)
+            let pending = "Plenact.ExampleCardLocations.Pending.v4"
+            defaults.set(true, forKey: pending)
+            defaults.set(Data("partial".utf8), forKey: key)
+            defaults.set(Data("new library".utf8), forKey: "Plenact.PersonalCollections.v1")
+            let reader = try XCTUnwrap(UserDefaults(suiteName: name))
+            try ExampleCardLocations.recoverPending(in: reader)
+            XCTAssertEqual(try WorkspacePayload.read(key, in: reader), snapshot[key])
+            XCTAssertNil(reader.object(forKey: "Plenact.PersonalCollections.v1"))
+            XCTAssertNil(reader.object(forKey: pending))
+            XCTAssertEqual(try WorkspacePayload.read(ExampleCardLocations.backupKey, in: reader), bytes)
+        }
+    }
+
+    func testLargeCalendarBoardAndLibraryRoundTrip() async throws {
+        let name = "Plenact.LargeWorkspace." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        var week = DatedPlanningWeek.make(for: .now)
+        let title = week.collection.lists[0].title
+        let text = String(repeating: "A long description. ", count: 230_000)
+        let card = KanbanCard(id: 73, word: "Large", listTitle: title, checklists: [], descriptionOverride: text)
+        week.collection.lists[0].cards = [card]
+        let calendar = PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week])
+        try PlanningCalendarStore.save(calendar, to: defaults)
+        try PersonalCollectionStore.saveChecked([week.collection], to: defaults)
+        try KanbanBoardPersistence.saveListsChecked(week.collection.lists, suiteName: name)
+        let reader = try XCTUnwrap(UserDefaults(suiteName: name))
+        for key in [PlanningCalendarStore.key, "Plenact.PersonalCollections.v1", "Plenact.Board.v1"] {
+            XCTAssertLessThan(try XCTUnwrap(reader.data(forKey: key)).count, 128)
+        }
+        XCTAssertEqual(try PlanningCalendarStore.load(from: reader), calendar)
+        XCTAssertEqual(try PersonalCollectionStore.loadChecked(from: reader), [week.collection])
+        let board = await KanbanBoardPersistence.loadListsInBackground(suiteName: name)
+        XCTAssertEqual(board, week.collection.lists)
+    }
 }

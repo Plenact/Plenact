@@ -374,7 +374,7 @@ enum LocalBackupRestore
         var destination =       /* Destination for the operation */
             (defaults.persistentDomain(forName: domain) ?? [:]).filter { !LegacyStoreValidation.includes($0.key) }
 
-        destination.merge(backup.values) { _, imported in imported }
+        destination.merge(try WorkspacePayload.encodeDomain(backup.values, in: defaults)) { _, imported in imported }
         defaults.setPersistentDomain(destination, forName: domain)
         guard defaults.synchronize(), NSDictionary(dictionary: destination).isEqual(to: defaults.persistentDomain(forName: domain) ?? [:]) else
         {

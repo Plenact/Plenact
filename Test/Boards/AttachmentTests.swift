@@ -64,7 +64,7 @@ extension PlenactBoardDocumentTests
                 "routine-strokes.drawing"])
 
         let bytes     =                                                         /* Stored preference bytes   */
-            try XCTUnwrap(defaults.data(forKey: PlanningRoutineStore.key))
+            try XCTUnwrap(WorkspacePayload.read(PlanningRoutineStore.key, in: defaults))
         let documents = folder.appendingPathComponent("Documents")              /* Store document snapshots  */
         let media     =                                                         /* Original media references */
             documents.appendingPathComponent("CardAttachments")
@@ -84,7 +84,7 @@ extension PlenactBoardDocumentTests
         try store.loadExample(FullMonthExample.make())
         XCTAssertNil(defaults.object(forKey: PlanningRoutineStore.key))
         try store.restoreUserData()
-        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes)
+        XCTAssertEqual(try WorkspacePayload.read(PlanningRoutineStore.key, in: defaults), bytes)
         XCTAssertEqual(try Data(contentsOf: media.appendingPathComponent("routine-preview.png")), preview)
         XCTAssertEqual(try Data(contentsOf: media.appendingPathComponent("routine-strokes.drawing")), strokes)
     }

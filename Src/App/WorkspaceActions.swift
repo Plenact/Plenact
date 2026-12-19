@@ -599,12 +599,12 @@ extension AppRootView
 
         _ = try PlanningCalendarStore.load()
 
-        if let data = UserDefaults.standard.data(forKey: "Plenact.PersonalCollections.v1")
+        if let data = try WorkspacePayload.read("Plenact.PersonalCollections.v1")
         {
             _ = try JSONDecoder().decode([PersonalCollection].self, from: data)
         }
 
-        if let data = UserDefaults.standard.data(forKey: "Plenact.Board.v1")
+        if let data = try WorkspacePayload.read("Plenact.Board.v1")
         {
             _ = try JSONDecoder().decode([KanbanList].self, from: data)
         }
@@ -932,12 +932,12 @@ extension AppRootView
             _ = try JSONEncoder().encode(current.collection.lists)
             _ = try PlanningCalendarStore.load()
 
-            if let data = UserDefaults.standard.data(forKey: "Plenact.Board.v1")
+            if let data = try WorkspacePayload.read("Plenact.Board.v1")
             {
                 _ = try JSONDecoder().decode([KanbanList].self, from: data)
             }
 
-            if let data = UserDefaults.standard.data(forKey: "Plenact.PersonalCollections.v1")
+            if let data = try WorkspacePayload.read("Plenact.PersonalCollections.v1")
             {
                 _ = try JSONDecoder().decode([PersonalCollection].self, from: data)
             }
@@ -1635,12 +1635,12 @@ extension AppRootView
                 _ = try PlanningCalendarStore.load()
             }
 
-            if let data = UserDefaults.standard.data(forKey: "Plenact.Board.v1")
+            if let data = try WorkspacePayload.read("Plenact.Board.v1")
             {
                 _ = try JSONDecoder().decode([KanbanList].self, from: data)
             }
 
-            if let data = UserDefaults.standard.data(forKey: "Plenact.PersonalCollections.v1")
+            if let data = try WorkspacePayload.read("Plenact.PersonalCollections.v1")
             {
                 _ = try JSONDecoder().decode([PersonalCollection].self, from: data)
             }
@@ -2444,26 +2444,20 @@ extension AppRootView
         do
         {
             let persistedWeek =                 /* Persisted week */
-            try UserDefaults.standard.data(
-                forKey: "Plenact.Board.v1"
-            )                                   /* Stored Week lists protecting referenced media */
+            try WorkspacePayload.read("Plenact.Board.v1")                                   /* Stored Week lists protecting referenced media */
             .map
             {
                 try JSONDecoder().decode([KanbanList].self, from: $0)
             }
             ?? []
             let persistedCollections =          /* Persisted collections */
-            try UserDefaults.standard.data(
-                forKey: "Plenact.PersonalCollections.v1"
-            )                                                   /* Stored personal collections protecting referenced media */
+            try WorkspacePayload.read("Plenact.PersonalCollections.v1")                                                   /* Stored personal collections protecting referenced media */
             .map
             {
                 try JSONDecoder().decode([PersonalCollection].self, from: $0)
             }
             ?? []
-            let undo = try UserDefaults.standard.data(          /* Restore the prior edit */
-                forKey: "Plenact.ExampleLoadUndo.v1"
-            )                                           /* Stored example-load recovery snapshot */
+            let undo = try WorkspacePayload.read("Plenact.ExampleLoadUndo.v1")                                           /* Stored example-load recovery snapshot */
             .map
             {
                 try JSONDecoder().decode(ExampleLoadUndoSnapshot.self, from: $0)

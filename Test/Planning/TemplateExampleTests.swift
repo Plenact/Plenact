@@ -171,7 +171,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(PlanPreferencesStore.load(from: defaults).preferredMapsApp, .google)
 
         let backup = try JSONDecoder().decode([String: Data].self,                      /* Recoverable native snapshot */
-            from: XCTUnwrap(defaults.data(forKey: ExampleCardLocations.backupKey)))
+            from: XCTUnwrap(WorkspacePayload.read(ExampleCardLocations.backupKey, in: defaults)))
 
         XCTAssertEqual(backup, previous)
 
@@ -259,7 +259,7 @@ extension PlenactBoardDocumentTests
             lists: week.collection.lists, calendar: calendar, collections: [], to: defaults))
         for (key, value) in previous
         {
-            XCTAssertEqual(defaults.data(forKey: key), value)
+            XCTAssertEqual(try WorkspacePayload.read(key, in: defaults), value)
         }
 
         XCTAssertFalse(defaults.bool(forKey: ExampleCardLocations.migrationKey))
@@ -2525,12 +2525,12 @@ extension PlenactBoardDocumentTests
         })
         library.templates[index].collection.lists[list].cards[first].appearance?.inactiveStyle = .sideRail
         let bytes = try JSONEncoder().encode(library)
-        defaults.set(bytes, forKey: PlanningRoutineStore.key)
+        try WorkspacePayload.write(bytes, key: PlanningRoutineStore.key, in: defaults)
         let upgraded = try PlanningRoutineStore.load(from: defaults)
         XCTAssertEqual(upgraded.templates[index].collection.lists[list].cards[first].appearance?.inactiveStyle, .sideRail)
         XCTAssertTrue(upgraded.templates[index].collection.lists.dropFirst().flatMap(\.cards)
             .filter { !$0.isSectionDivider }.allSatisfy { $0.appearance?.inactiveStyle == .compactPaperItalics })
-        XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes)
+        XCTAssertEqual(try WorkspacePayload.read(PlanningRoutineStore.key, in: defaults), bytes)
     }
 
     @MainActor

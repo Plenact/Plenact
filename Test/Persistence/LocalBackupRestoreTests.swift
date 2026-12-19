@@ -20,7 +20,7 @@ final class LocalBackupRestoreTests: XCTestCase
     /// @param[in] body Assertions with source, destination root, suite/domain and recovery store
     /// @return Void after removing only this test's owned files and suite
     /// @throws Setup or test-operation errors
-    private func fixture(_ body: (URL, URL, UserDefaults, String, FullMonthExampleStore) throws -> Void) throws
+    private func fixture(large: Bool = false, _ body: (URL, URL, UserDefaults, String, FullMonthExampleStore) throws -> Void) throws
     {
         let root     =                                                  /* Synthetic workspace root    */
             FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).resolvingSymlinksInPath()
@@ -56,6 +56,10 @@ final class LocalBackupRestoreTests: XCTestCase
         defaults.set(try JSONEncoder().encode(document), forKey: "Plenact.CalendarWeeks.v1")
         defaults.set(try JSONEncoder().encode(week.collection.lists), forKey: "Plenact.Board.v1")
 
+        if large {
+            try WorkspacePayload.write(JSONEncoder().encode(PlanningRoutineLibrary.seeded),
+                                        key: PlanningRoutineStore.key, in: defaults)
+        }
         let originals =                                                         /* Retained original files */
             sourceRoot.appendingPathComponent("Documents/CardAttachments")
 
@@ -244,4 +248,20 @@ final class LocalBackupRestoreTests: XCTestCase
             try store.undoNativeSource()
         }
     }
+    func testLargeRoutineBackupRestoresWithoutEmbeddedLocalReferences() throws {
+        try fixture(large: true) { source, destination, defaults, domain, store in
+            let review = try LocalBackupRestore.review(at: source)
+            let raw = try XCTUnwrap(review.values[PlanningRoutineStore.key] as? Data)
+            let original = try JSONDecoder().decode(PlanningRoutineLibrary.self, from: raw)
+            XCTAssertGreaterThan(raw.count, WorkspacePayload.limit)
+            try store.installNativeSource {
+                try LocalBackupRestore.install(review, root: destination, defaults: defaults, domain: domain)
+            }
+            XCTAssertLessThan(try XCTUnwrap(defaults.data(forKey: PlanningRoutineStore.key)).count, 128)
+            XCTAssertEqual(try PlanningRoutineStore.load(from: defaults), original)
+            try store.undoNativeSource()
+            XCTAssertNil(defaults.object(forKey: PlanningRoutineStore.key))
+        }
+    }
+
 }

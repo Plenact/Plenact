@@ -846,7 +846,7 @@ enum PlanningRoutineStore
     ///
     static func load(from defaults: UserDefaults = .standard) throws -> PlanningRoutineLibrary
     {
-        guard let data = defaults.data(forKey: key) else
+        guard let data = try WorkspacePayload.read(key, in: defaults) else
         {
             return .seeded
         }
@@ -1133,22 +1133,7 @@ enum PlanningRoutineStore
         try validate(recorded)
 
         let data     = try JSONEncoder().encode(recorded)          /* Encoded record bytes          */
-        let previous = defaults.data(forKey: key)               /* Previous value for comparison */
-
-        defaults.set(data, forKey: key)
-        guard defaults.synchronize(), defaults.data(forKey: key) == data else
-        {
-            if let previous
-            {
-                defaults.set(previous, forKey: key)
-            }
-            else
-            {
-                defaults.removeObject(forKey: key)
-            }
-
-            throw CocoaError(.fileWriteUnknown)
-        }
+        try WorkspacePayload.write(data, key: key, in: defaults)
         return recorded
     }
 

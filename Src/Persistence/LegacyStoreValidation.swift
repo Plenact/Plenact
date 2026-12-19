@@ -36,7 +36,9 @@ enum LegacyStoreValidation
 
     static let recoveryKeys: Set<String> = [                                    /* Recovery keys */
         "Plenact.DailyReviewTransaction.v1", "Plenact.ExampleLoadUndo.v1",
-        "Plenact.ExampleCardLocations.Applied.v1", "Plenact.ExampleCardLocations.Backup.v1"
+        "Plenact.ExampleCardLocations.Applied.v1", "Plenact.ExampleCardLocations.Backup.v1",
+        "Plenact.ExampleCardLocations.Applied.v4", "Plenact.ExampleCardLocations.Backup.v4",
+        "Plenact.ExampleCardLocations.Pending.v4"
     ]                                                                                           /* Retained recovery evidence, never executed by export */
 
 
@@ -135,7 +137,7 @@ enum LegacyStoreValidation
     /// @return Optional diagnostic code; nil means the checks available here passed
     static func check(key: String, value: Any) -> String?
     {
-        if key == "Plenact.DailyReviewTransaction.v1"
+        if key == "Plenact.DailyReviewTransaction.v1" || key == "Plenact.ExampleCardLocations.Pending.v4"
         {
             return "pending_recovery_transaction"
         }
@@ -147,7 +149,7 @@ enum LegacyStoreValidation
                 "Plenact.CompletedCards.hideEmptySections", "Plenact.Cards.expandSectionsOnAdd",
                 "Plenact.ActivityRecentSquareCards", "Plenact.LibraryShowsCollectionPreviews",
                 "Plenact.LibraryScrollsCollectionPreviews",
-                    "Plenact.ExampleCardLocations.Applied.v1"]
+                    "Plenact.ExampleCardLocations.Applied.v1", "Plenact.ExampleCardLocations.Applied.v4"]
 
             if booleans.contains(key)
             {

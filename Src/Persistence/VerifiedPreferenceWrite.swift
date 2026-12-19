@@ -5,6 +5,7 @@
 //             This is not a multi-store transaction or a concurrent compare-and-swap operation
 // -------------------------------------------------------------------------------------------------
 import Foundation
+import CryptoKit
 
 
 /// @section Purpose
@@ -38,5 +39,143 @@ enum VerifiedPreferenceWrite
             return false
         }
         return true
+    }
+}
+
+
+/// Small records keep their original representation. Large records are immutable
+/// so a retained preference snapshot still identifies the exact previous bytes.
+enum WorkspacePayload {
+    static let limit = 512 * 1024
+    private static let prefix = Data("Plenact-payload-v1:".utf8)
+    static let keys: Set<String> = [
+        "Plenact.PlanningTemplates.v1", "Plenact.CalendarWeeks.v1", "Plenact.Board.v1",
+        "Plenact.PersonalCollections.v1", "Plenact.DayListHistory.v1",
+        "Plenact.ExampleLoadUndo.v1", "Plenact.DailyReviewTransaction.v1",
+        "Plenact.ExampleCardLocations.Backup.v4"
+    ]
+
+    private static func directory(_ defaults: UserDefaults) throws -> URL {
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                appropriateFor: nil, create: true)
+        return support.appendingPathComponent(defaults === UserDefaults.standard
+            ? "PlenactPayloads-v1" : "PlenactSuitePayloads-v1", isDirectory: true)
+    }
+
+    private static func digest(_ bytes: Data, key: String) -> Data {
+        var hash = SHA256()
+        hash.update(data: Data(key.utf8))
+        hash.update(data: bytes)
+        return Data(hash.finalize())
+    }
+
+    private static func filename(_ token: Data) throws -> String {
+        guard token.count == prefix.count + 32 else { throw CocoaError(.fileReadCorruptFile) }
+        return token.suffix(32).map { String(format: "%02x", $0) }.joined() + ".blob"
+    }
+
+    static func resolve(_ stored: Data, key: String, in defaults: UserDefaults) throws -> Data {
+        guard stored.starts(with: prefix) else { return stored }
+        let file = try directory(defaults).appendingPathComponent(filename(stored))
+        let bytes = try Data(contentsOf: file)
+        guard prefix + digest(bytes, key: key) == stored else { throw CocoaError(.fileReadCorruptFile) }
+        return bytes
+    }
+
+    static func read(_ key: String, in defaults: UserDefaults = .standard) throws -> Data? {
+        guard let value = defaults.object(forKey: key) else { return nil }
+        guard let data = value as? Data else { throw CocoaError(.fileReadCorruptFile) }
+        return try resolve(data, key: key, in: defaults)
+    }
+
+    /// Verify the complete file before publishing its reference. Imported data
+    /// may never supply a reference to a file already on this device.
+    static func prepare(_ bytes: Data, key: String, in defaults: UserDefaults) throws -> Data {
+        guard keys.contains(key), !bytes.starts(with: prefix) else { throw CocoaError(.fileReadCorruptFile) }
+        guard bytes.count >= limit else { return bytes }
+        let token = prefix + digest(bytes, key: key)
+        let folder = try directory(defaults)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = try folder.appendingPathComponent(filename(token))
+        if (try? Data(contentsOf: file)) == bytes { return token }
+        try bytes.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard try Data(contentsOf: file) == bytes else { throw CocoaError(.fileWriteUnknown) }
+        return token
+    }
+
+    static func write(_ bytes: Data, key: String, in defaults: UserDefaults) throws {
+        let stored = try prepare(bytes, key: key, in: defaults)
+        guard VerifiedPreferenceWrite.save(stored, forKey: key, to: defaults) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+
+    /// Prepare both records before changing either key. The workspace journal
+    /// covers interrupted transactions, while a rejected save restores history here.
+    static func write(_ bytes: Data, key: String, history: Data, in defaults: UserDefaults) throws {
+        let stored = try prepare(bytes, key: key, in: defaults)
+        let historyKey = "Plenact.DayListHistory.v1"
+        let storedHistory = try prepare(history, key: historyKey, in: defaults)
+        let oldHistory = defaults.object(forKey: historyKey)
+        defaults.set(storedHistory, forKey: historyKey)
+        guard defaults.data(forKey: historyKey) == storedHistory,
+              VerifiedPreferenceWrite.save(stored, forKey: key, to: defaults) else {
+            defaults.set(oldHistory, forKey: historyKey)
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+
+    static func encodeDomain(_ domain: [String: Any], in defaults: UserDefaults) throws -> [String: Any] {
+        var result = domain
+        for key in keys {
+            if let bytes = domain[key] as? Data {
+                result[key] = try prepare(bytes, key: key, in: defaults)
+            }
+        }
+        return result
+    }
+
+    static func decodeDomain(_ domain: [String: Any], in defaults: UserDefaults) throws -> [String: Any] {
+        var result = domain
+        for key in keys {
+            if let stored = domain[key] as? Data {
+                result[key] = try resolve(stored, key: key, in: defaults)
+            }
+        }
+        return result
+    }
+
+    // Only at cold launch, after interrupted operations have recovered. Workspace
+    // switch snapshots keep their own Application Support directory.
+    static func migrateLegacy(in defaults: UserDefaults = .standard) throws {
+        for key in keys {
+            guard let data = defaults.data(forKey: key) else { continue }
+            if data.starts(with: prefix) {
+                // Stop before any store can mistake an unreadable file for a fresh install.
+                _ = try resolve(data, key: key, in: defaults)
+            } else if data.count >= limit {
+                try write(data, key: key, in: defaults)
+            }
+        }
+    }
+
+    static func pruneAtLaunch() {
+        let defaults = UserDefaults.standard
+        guard let domain = Bundle.main.bundleIdentifier,
+              let values = defaults.persistentDomain(forName: domain),
+              let folder = try? directory(defaults),
+              let files = try? FileManager.default.contentsOfDirectory(at: folder,
+                includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        var keep = Set<String>()
+        for key in keys {
+            guard let data = values[key] as? Data, data.starts(with: prefix) else { continue }
+            guard let name = try? filename(data) else { return }
+            keep.insert(name)
+        }
+        let cutoff = Date().addingTimeInterval(-86400)
+        for file in files where file.pathExtension == "blob" && !keep.contains(file.lastPathComponent) {
+            if let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+               modified < cutoff { try? FileManager.default.removeItem(at: file) }
+        }
     }
 }

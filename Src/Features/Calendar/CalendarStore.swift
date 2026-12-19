@@ -35,7 +35,7 @@ enum PlanningCalendarStore
     ///
     static func load(from defaults: UserDefaults = .standard) throws -> PlanningCalendarDocument?
     {
-        guard let data = defaults.data(forKey: key) else
+        guard let data = try WorkspacePayload.read(key, in: defaults) else
         {
             return nil
         }
@@ -78,8 +78,7 @@ enum PlanningCalendarStore
         if previous == document { return }
         let data = try JSONEncoder().encode(document)
         let history = try DayListHistoryStore.recording(from: previous, to: document, defaults: defaults)
-        defaults.set(history, forKey: DayListHistoryStore.key)
-        defaults.set(data, forKey: key)
+        try WorkspacePayload.write(data, key: key, history: history, in: defaults)
         ActivitySavedOrderStore.record(previous: previous?.weeks.map(\.collection) ?? [],
             current: document.weeks.map(\.collection), defaults: defaults)
         if defaults === UserDefaults.standard

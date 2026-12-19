@@ -368,7 +368,7 @@ enum DayListHistoryStore
     /// @throws     Saved history cannot be decoded
     static func load(from defaults: UserDefaults = .standard, now: Date = .now) throws -> [Entry]
     {
-        guard let data = defaults.data(forKey: key) else { return [] }
+        guard let data = try WorkspacePayload.read(key, in: defaults) else { return [] }
         return try JSONDecoder().decode([Entry].self, from: data)
             .filter { now.timeIntervalSince($0.timestamp) < retention }
             .sorted { $0.timestamp == $1.timestamp ? $0.id.uuidString > $1.id.uuidString : $0.timestamp > $1.timestamp }

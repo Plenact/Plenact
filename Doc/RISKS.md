@@ -44,6 +44,10 @@ Board checked saves wait on a serial persistence queue. Review transactions seri
 
 Do not remove recovery journals, ordering barriers, or checked saves as a shortcut. A future storage-worker design must preserve serialization, conflict checks, recovery, and error visibility
 
+On December 18, 2026 the iPhone 15 Pro Max simulator logged a preferences size fault at the 4 MiB threshold and switched to direct mode. The Week screen showed an empty range and full date badges despite matching persisted Board and Week lists. A failed launch save can produce this fallback, but the log does not establish the cause of that instance.
+
+Launch now skips the redundant transaction when the retained calendar is unchanged, the stored Board is present, its loaded lists match the current Week, and no recovery journal is pending. This reduces write pressure. The size risk remains open. Verify large workspaces through restart, Week rollover and recovery before relying on this mitigation alone.
+
 ### LAUNCH-005 — Icons do not identify the blocked operation
 
 **Open**

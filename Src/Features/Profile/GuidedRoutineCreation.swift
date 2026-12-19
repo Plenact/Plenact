@@ -19,6 +19,15 @@ struct GuidedRoutineDraft: Codable, Equatable
     var name = ""
     var template: PlanningRoutineTemplate?
     var publishedTemplate: PlanningRoutineTemplate?
+    var shape: RoutineShape?
+
+    static func shapedWeek(calendar: Calendar) -> Self
+    {
+        var draft = Self()
+        draft.name = "A week for me"
+        draft.shape = RoutineShape(calendar: calendar)
+        return draft
+    }
 
     /// @fcn GuidedRoutineDraft.begin
     /// @brief Create empty reusable content for the chosen scope without copying an example Week
@@ -85,10 +94,29 @@ struct GuidedRoutineDraft: Codable, Equatable
 }
 
 
+extension Binding where Value == RoutineShape?
+{
+    /// SwiftUI can still read the outgoing form after accepting a draft clears its answers.
+    /// Give those reads a snapshot and ignore late edits once review has taken over.
+    var routineQuestions: Binding<RoutineShape>?
+    {
+        guard let snapshot = wrappedValue else { return nil }
+        return Binding<RoutineShape>(
+            get: { self.wrappedValue ?? snapshot },
+            set: { answers in
+                guard self.wrappedValue != nil else { return }
+                self.wrappedValue = answers
+            })
+    }
+}
+
+
 /// @section Purpose
 ///     Guide a small personal routine from an empty draft to a saved, reusable template
 struct GuidedRoutineCreationView: View
 {
+    let profile: LocalProfile?
+    @Environment(\.colorScheme) private var scheme
     let initial: GuidedRoutineDraft
     let calendar: Calendar
     let examples: [PlanningRoutineTemplate]
@@ -114,8 +142,9 @@ struct GuidedRoutineCreationView: View
          onDraft: @escaping (GuidedRoutineDraft) -> Bool,
          onSaved: @escaping (GuidedRoutineDraft) -> Bool,
          onApply: @escaping (PlanningRoutineTemplate) -> Void,
-         onDiscard: @escaping () -> Bool, defaults: UserDefaults = .standard)
+         onDiscard: @escaping () -> Bool, defaults: UserDefaults = .standard, profile: LocalProfile? = nil)
     {
+        self.profile = profile
         self.initial = initial
         self.calendar = calendar
         self.examples = examples
@@ -177,117 +206,150 @@ struct GuidedRoutineCreationView: View
         }
     }
 
+    private func acceptShape()
+    {
+        guard let shape = draft.shape, draft.stage == .beginning, draft.template == nil else { return }
+        do
+        {
+            let template = try shape.makeTemplate(name: draft.name, date: .now, calendar: calendar)
+            var proposed = draft
+            proposed.template = template
+            proposed.name = template.name
+            proposed.shape = nil
+            proposed.stage = .review
+            guard saves.flush(), onDraft(proposed) else
+            {
+                message = "Your draft could not be saved. Your answers are still here. Please retry"
+                return
+            }
+            message = nil
+            draft = proposed
+        }
+        catch
+        {
+            message = "Your week could not be prepared. Check the days and times and try again. Your answers are still here"
+        }
+    }
+
     var body: some View
     {
         NavigationStack
         {
             Form
             {
-                Section
+                if let shape = $draft.shape.routineQuestions
                 {
-                    Text("Start small. Your routine can grow with you").font(.title2.bold())
-                    Text(
-                        """
-                        A template doesn't need to describe your whole life—just something you'd \
-                        like to make easier next time. You can change it later
-                        """
-                    ).foregroundStyle(.secondary)
+                    RoutineShapeQuestions(shape: shape, name: $draft.name, profile: profile,
+                                          calendar: calendar, accept: acceptShape)
                 }
-                switch draft.stage
+                else
                 {
-                case .beginning:
-                    Section("Choose your scope")
+                    Section
                     {
-                        Picker("Start with", selection: $draft.kind)
-                        {
-                            Text("One day").tag(PlanningRoutineTemplate.Kind.day)
-                            Text("A Week").tag(PlanningRoutineTemplate.Kind.week)
-                        }.pickerStyle(.segmented)
-                        Text("""
-                        One day is a manageable place to begin. A Week gives each day its own \
-                        list
-                        """)
-                            .font(.footnote).foregroundStyle(.secondary)
-                        TextField("Name your routine", text: $draft.name)
-                            .focused($nameFocused).textInputAutocapitalization(.sentences)
-                        Text("For example: My workday, A study day, or A week that works for me")
-                            .font(.footnote).foregroundStyle(.secondary)
-                        Button("Build my routine", action: begin)
-                            .disabled(draft.name.trimmingCharacters(
-                                in: .whitespacesAndNewlines).isEmpty)
-                            .accessibilityIdentifier("setup.routine.begin")
+                        Text("Start small. Your routine can grow with you").font(.title2.bold())
+                        Text(
+                            """
+                            A template doesn't need to describe your whole life—just something you'd \
+                            like to make easier next time. You can change it later
+                            """
+                        ).foregroundStyle(.secondary)
                     }
-                case .editing, .review:
-                    if let template = draft.template
+                    switch draft.stage
                     {
-                        Section("Your reusable starting point")
+                    case .beginning:
+                        Section("Choose your scope")
                         {
-                            LabeledContent("Name", value: template.name)
-                            LabeledContent("Scope", value: template.kind.rawValue)
-                            LabeledContent("Items", value: String(template.itemCount))
-                            ForEach(template.collection.lists)
-                            { list in
-                                if !list.cards.isEmpty
+                            Picker("Start with", selection: $draft.kind)
+                            {
+                                Text("One day").tag(PlanningRoutineTemplate.Kind.day)
+                                Text("A Week").tag(PlanningRoutineTemplate.Kind.week)
+                            }.pickerStyle(.segmented)
+                            Text("""
+                            One day is a manageable place to begin. A Week gives each day its own \
+                            list
+                            """)
+                                .font(.footnote).foregroundStyle(.secondary)
+                            TextField("Name your routine", text: $draft.name)
+                                .focused($nameFocused).textInputAutocapitalization(.sentences)
+                            Text("For example: My workday, A study day, or A week that works for me")
+                                .font(.footnote).foregroundStyle(.secondary)
+                            Button("Build my routine", action: begin)
+                                .disabled(draft.name.trimmingCharacters(
+                                    in: .whitespacesAndNewlines).isEmpty)
+                                .accessibilityIdentifier("setup.routine.begin")
+                        }
+                    case .editing, .review:
+                        if let template = draft.template
+                        {
+                            Section("Your reusable starting point")
+                            {
+                                LabeledContent("Name", value: template.name)
+                                LabeledContent("Scope", value: template.kind.rawValue)
+                                LabeledContent("Items", value: String(template.itemCount))
+                                ForEach(template.collection.lists)
+                                { list in
+                                    if !list.cards.isEmpty
+                                    {
+                                        Text(list.title).font(.headline)
+                                        ForEach(list.cards) { card in Text(card.word) }
+                                    }
+                                }
+                                Button("Keep shaping my routine") { editing = template }
+                                Text(
+                                    """
+                                    Saving adds this template to Library. It won't change your current \
+                                    plans. Applying it later creates independent copies
+                                    """
+                                ).font(.footnote).foregroundStyle(.secondary)
+                                if !GuidedRoutineDraft.canPublish(template)
                                 {
-                                    Text(list.title).font(.headline)
-                                    ForEach(list.cards) { card in Text(card.word) }
+                                    Text("""
+                                    One item is enough. Add a title and check any Start and Finish \
+                                    times
+                                    """)
+                                        .font(.footnote)
                                 }
                             }
-                            Button("Keep shaping my routine") { editing = template }
-                            Text(
-                                """
-                                Saving adds this template to Library. It won't change your current \
-                                plans. Applying it later creates independent copies
-                                """
-                            ).font(.footnote).foregroundStyle(.secondary)
-                            if !GuidedRoutineDraft.canPublish(template)
-                            {
-                                Text("""
-                                One item is enough. Add a title and check any Start and Finish \
-                                times
-                                """)
-                                    .font(.footnote)
-                            }
                         }
-                    }
-                case .saved:
-                    if let template = draft.publishedTemplate
-                    {
-                        Section
+                    case .saved:
+                        if let template = draft.publishedTemplate
                         {
-                            Label("You made \(template.name)", systemImage: "checkmark.circle.fill")
-                                .font(.headline).foregroundStyle(.teal)
-                            Text("""
-                            It's saved in Library. Make it part of your plans whenever you're \
-                            ready
-                            """)
-                            Button("Preview and apply now")
+                            Section
                             {
-                                saves.cancel()
-                                onApply(template)
-                            }
-                            .accessibilityIdentifier("setup.routine.apply")
-                            Button("Keep for later")
-                            {
-                                if retain() { dismiss() }
-                            }
-                            Button("Edit this template")
-                            {
-                                draft.stage = .editing
-                                editing = template
+                                Label("You made \(template.name)", systemImage: "checkmark.circle.fill")
+                                    .font(.headline).foregroundStyle(.teal)
+                                Text("""
+                                It's saved in Library. Make it part of your plans whenever you're \
+                                ready
+                                """)
+                                Button("Preview and apply now")
+                                {
+                                    saves.cancel()
+                                    onApply(template)
+                                }
+                                .accessibilityIdentifier("setup.routine.apply")
+                                Button("Keep for later")
+                                {
+                                    if retain() { dismiss() }
+                                }
+                                Button("Edit this template")
+                                {
+                                    draft.stage = .editing
+                                    editing = template
+                                }
                             }
                         }
                     }
-                }
-                Section("A little inspiration")
-                {
-                    Text("""
-                    Try one regular commitment, something you want to make room for, or a moment \
-                    to recharge
-                    """)
-                    Button("Look at examples", systemImage: "book") { showsExamples = true }
-                    Text("Looking at an example won't replace your draft or add it to your plans")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    Section("A little inspiration")
+                    {
+                        Text("""
+                        Try one regular commitment, something you want to make room for, or a moment \
+                        to recharge
+                        """)
+                        Button("Look at examples", systemImage: "book") { showsExamples = true }
+                        Text("Looking at an example won't replace your draft or add it to your plans")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 if let message { Section { Text(message).foregroundStyle(.red) } }
                 if draft.stage != .saved
@@ -303,7 +365,11 @@ struct GuidedRoutineCreationView: View
                     .listRowBackground(Color.clear)
                 }
             }
-            .navigationTitle("Your routine")
+            .id(draft.shape?.page)
+            .scrollContentBackground(.hidden)
+            .background(PlanningFormPalette.canvas(for: scheme))
+            .tint(PlanningFormPalette.accent(for: scheme))
+            .navigationTitle(draft.shape == nil ? "Your routine" : "Shape my routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {

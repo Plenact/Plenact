@@ -785,6 +785,8 @@ enum PlanningTemplateItemCreation
     /// @param[in] allLists Other Lists in the template, including archived identities
     /// @param[in] root App container or isolated synthetic container
     /// @param[in] createdAt Authored creation instant, independent of the template's anchor date
+    /// @param[in] title Initial activity name for a guided Week
+    /// @param[in] start Optional initial local start for a guided Week
     /// @return Void after successful reservation and draft append
     /// @throws Invalid runtime evidence or exhausted identity space
     static func append(
@@ -792,7 +794,9 @@ enum PlanningTemplateItemCreation
         to list:        inout KanbanList,
         allLists:       [KanbanList],
         root:           URL  = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true),
-        createdAt:      Date = .now) throws
+        createdAt:      Date = .now,
+        title:          String? = nil,
+        start:          Date? = nil) throws
     {
         let maximum =                                                                   /* Upper supported bound */
             ((allLists.flatMap(\.allCards) + list.allCards).map(\.id).max() ?? -1)
@@ -804,11 +808,15 @@ enum PlanningTemplateItemCreation
 
         let next =                                                                      /* Candidate next state     */
             try PortableCreationIdentity.reserve(proposed: maximum + 1, root: root)
-        let card =                                                                      /* Card under consideration */
-            KanbanCard(id: next, word: presentation == .note ? "New note" : "New card",
+        var card =                                                                      /* Card under consideration */
+            KanbanCard(id: next, word: title ?? (presentation == .note ? "New note" : "New card"),
                 listTitle: list.title, checklists: [], descriptionOverride: "", subtitleOverride: "",
                 presentation: presentation, createdAt: createdAt)
-
+        if let start
+        {
+            card.startDate = start
+            card.startDateKind = .dateAndTime
+        }
         list.cards.append(card)
     }
 }

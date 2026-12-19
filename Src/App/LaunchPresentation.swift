@@ -669,6 +669,7 @@ enum PlenactLaunchPreparation
         var document: PlanningCalendarDocument
         var week: DatedPlanningWeek
         var seedsFreshDemoImportance: Bool
+        var requiresSave = true
     }
 
     static func calendar(legacy: [KanbanList], saved: Set<Int>, date: Date = .now,
@@ -676,6 +677,7 @@ enum PlenactLaunchPreparation
     {
         if var document = try PlanningCalendarStore.load(from: defaults)
         {
+            let retained = document
             try document.repairLegacyMondayFirstLayout(now: date)
             guard let previous = document.weeks.first(where: { $0.startKey == document.currentWeekKey })
             else { throw CocoaError(.coderReadCorrupt) }
@@ -683,7 +685,12 @@ enum PlenactLaunchPreparation
                 ? try PlanningRoutineStore.newWeek(for: date, calendar: document.calendar, defaults: defaults) : nil
             let week = document.rollForward(to: date, currentLists: previous.collection.lists,
                 saved: previous.collection.savedCardIDs, newWeek: newWeek)
-            return CalendarSnapshot(document: document, week: week, seedsFreshDemoImportance: false)
+            // Opening an already synchronized Week needs no recovery journal or write.
+            // A failed redundant transaction would otherwise strip the board's date context.
+            let matches = document == retained && legacy == week.collection.lists
+                && defaults.data(forKey: "Plenact.Board.v1") != nil
+            return CalendarSnapshot(document: document, week: week, seedsFreshDemoImportance: false,
+                                    requiresSave: !matches)
         }
         let legacyData = defaults.data(forKey: "Plenact.Board.v1")
         if let legacyData { _ = try JSONDecoder().decode([KanbanList].self, from: legacyData) }

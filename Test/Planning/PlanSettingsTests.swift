@@ -563,6 +563,17 @@ extension PlanSettingsTests
                 onApply: { _ in XCTFail("Rendering must not apply") }, onDiscard: { false },
                 defaults: defaults))))
         }
+        for page in 0...3
+        {
+            var guided = GuidedRoutineDraft.shapedWeek(calendar: .current)
+            guided.shape?.page = page
+            guided.shape?.focus.title = "Write a chapter"
+            views.append(("Shape \(page)", AnyView(GuidedRoutineCreationView(initial: guided,
+                calendar: .current, examples: examples,
+                onDraft: { _ in true }, onSaved: { _ in XCTFail("Unexpected publication"); return false },
+                onApply: { _ in XCTFail("Rendering must not apply") }, onDiscard: { false },
+                defaults: defaults))))
+        }
         views.append(("Editor", AnyView(PlanningTemplateEditor(template: template,
             isGuided: true, examples: examples, onSave: { _ in false }))))
         for (name, view) in views
@@ -655,5 +666,98 @@ extension PlanSettingsTests
         XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), current)
         XCTAssertFalse(try PlanningRoutineStore.newWeek(for: .now.addingTimeInterval(7 * 86400),
             calendar: .current, defaults: defaults).hasContent)
+    }
+}
+
+extension PlanSettingsTests
+{
+    func testOutgoingRoutinePreviewSurvivesUseThisDraft() throws
+    {
+        var draft = GuidedRoutineDraft.shapedWeek(calendar: .current)
+        draft.shape?.page = 3
+        draft.shape?.focus.title = "Write"
+        let source = Binding(get: { draft }, set: { draft = $0 })
+        let preview = try XCTUnwrap(source.shape.routineQuestions)
+        let title = preview.focus.title
+        title.wrappedValue = "Read"
+        XCTAssertEqual(draft.shape?.focus.title, "Read")
+
+        let outgoing = try XCTUnwrap(source.shape.routineQuestions)
+        var review = draft
+        review.template = try XCTUnwrap(draft.shape).makeTemplate(name: draft.name, date: .now,
+            calendar: .current, root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        review.shape = nil
+        review.stage = .review
+        source.wrappedValue = review
+
+        XCTAssertNil(source.shape.routineQuestions)
+        XCTAssertEqual(outgoing.focus.title.wrappedValue, "Read")
+        XCTAssertEqual(preview.page.wrappedValue, 3)
+        title.wrappedValue = "Late edit"
+        outgoing.page.wrappedValue = 2
+        XCTAssertEqual(draft, review)
+    }
+
+    func testShapeWeekResumesBeforePublishingAndMapsLocalTimes() throws
+    {
+        let suite = "Plenact.Shape." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        calendar.firstWeekday = 2
+        let date = try XCTUnwrap(PlanningDate.date("2026-12-16", calendar: calendar))
+        var draft = GuidedRoutineDraft.shapedWeek(calendar: calendar)
+        var shape = try XCTUnwrap(draft.shape)
+        shape.page = 2
+        shape.wake = .init(title: "Wake", days: Set(1...7), minutes: 420)
+        shape.commitments = [.init(title: "School pickup", days: [2], minutes: 945)]
+        shape.focus = .init(title: " Write ", days: [2], minutes: 615)
+        shape.habit = .init(title: "Walk", days: [2])
+        shape.goal.title = "Finish a chapter"
+        draft.shape = shape
+        var progress = FirstRunSetup.Progress(step: .startingPoint, freshWorkspace: true)
+        progress.routineDraft = draft
+        try FirstRunSetup.save(progress, to: defaults)
+        XCTAssertEqual(FirstRunSetup.pending(in: defaults)?.routineDraft, draft)
+        XCTAssertNil(draft.template)
+        XCTAssertEqual(RoutineShape.weekdays(calendar), [2, 3, 4, 5, 6, 7, 1])
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        let template = try shape.makeTemplate(name: draft.name, date: date, calendar: calendar, root: root)
+        let cards = template.collection.lists.flatMap(\.cards)
+        XCTAssertEqual(cards.count, 11)
+        XCTAssertEqual(Set(cards.map(\.id)).count, cards.count)
+        let monday = try XCTUnwrap(template.collection.lists.first { $0.id == template.weekdays[2] })
+        XCTAssertEqual(monday.cards.map(\.word), ["Wake", "Write", "School pickup", "Walk"])
+        XCTAssertNil(monday.cards.last?.startDate)
+        let start = try XCTUnwrap(monday.cards[1].startDate)
+        XCTAssertEqual(calendar.component(.weekday, from: start), 2)
+        XCTAssertEqual(calendar.component(.hour, from: start), 10)
+        XCTAssertEqual(calendar.component(.minute, from: start), 15)
+        XCTAssertEqual(shape.goal.days, [1])
+        XCTAssertFalse(try PlanningRoutineStore.load(from: defaults).templates.contains { $0.id == template.id })
+        draft.shape = nil
+        draft.template = template
+        draft.stage = .review
+        try draft.publish(to: defaults)
+        XCTAssertTrue(try PlanningRoutineStore.load(from: defaults).templates.contains { $0.id == template.id })
+        XCTAssertNil(defaults.object(forKey: PlanningCalendarStore.key))
+    }
+
+    func testShapeWeekRequiresValidActivitiesAndSupportsOlderDrafts() throws
+    {
+        let legacy = Data(#"{"name":"Personal","stage":"beginning","kind":"Week"}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(GuidedRoutineDraft.self, from: legacy).shape)
+        var shape = RoutineShape(calendar: .current)
+        XCTAssertNotNil(shape.problem)
+        shape.rest = .init(title: "Recharge", days: [])
+        XCTAssertNotNil(shape.problem)
+        shape.rest.days = [7]
+        shape.rest.minutes = 1440
+        XCTAssertNotNil(shape.problem)
+        shape.rest.minutes = nil
+        XCTAssertNil(shape.problem)
+        XCTAssertEqual(shape.count, 1)
+        XCTAssertTrue(shape.items(on: 1).isEmpty)
     }
 }

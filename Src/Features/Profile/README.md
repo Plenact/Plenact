@@ -2,6 +2,17 @@
 
 This feature provides a local-only identity, Today avatar, Account & Settings screen, and personalization without passwords, authentication, accounts, or network access.
 
+## Shape my routine
+
+In Getting Started → Your starting point, choose **Shape my routine** for a guided Week or **Create my own routine** for the manual Day or Week editor. If a draft already exists, **Continue my routine** resumes it. Only one setup draft is kept at a time.
+
+1. Name the week and optionally add a wake-up Card and regular commitments.
+2. Choose time for a focus and a habit. Expand **Inspiration from my profile** to consult existing planning context or personal direction. Tapping a value can fill an empty focus. Opening the section alone adds nothing.
+3. Add time to recharge and a concrete step that would make the week feel successful.
+4. Preview all seven days. Blank activities are skipped. Named activities need at least one weekday. Times are optional, and shared start times are flagged for review. Use **Previous step** to change answers.
+
+**Keep draft** retains the answers locally during setup. **Use this draft** converts the answers into editable Cards and replaces the questionnaire with the routine review. Choose **Keep shaping my routine** to edit individual Cards. **Confirm** saves a reusable template in Library. Applying it to current plans requires a separate preview and decision. The future Weeks switch starts on for a saved Week and can be changed before completing setup.
+
 ## Contents
 
 - `ProfileModels.swift`: Codable local identity, avatar palette, and preferences.

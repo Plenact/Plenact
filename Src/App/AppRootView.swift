@@ -505,8 +505,7 @@ struct AppRootView: View
             await Task.yield()
 
             var seedsFreshDemoImportance = false                /* Seeds fresh demo importance */
-            var preparedDocument: PlanningCalendarDocument?     /* Prepared document           */
-            var preparedWeek: DatedPlanningWeek?                /* Prepared week               */
+            var snapshot: PlenactLaunchPreparation.CalendarSnapshot?
 
             do
             {
@@ -515,8 +514,7 @@ struct AppRootView: View
                 {
                     try PlenactLaunchPreparation.calendar(legacy: legacy, saved: saved)
                 }.value
-                preparedDocument = prepared.document
-                preparedWeek = prepared.week
+                snapshot = prepared
                 seedsFreshDemoImportance = prepared.seedsFreshDemoImportance
             }
             catch
@@ -534,14 +532,19 @@ struct AppRootView: View
             launchProgress.stage = .ready
 
             await Task.yield()
-            if let document = preparedDocument, let current = preparedWeek
+            if let snapshot
             {
+                let document = snapshot.document
+                let current = snapshot.week
                 do
                 {
-                    try DailyReviewTransaction.perform
+                    if snapshot.requiresSave || UserDefaults.standard.object(forKey: DailyReviewTransaction.key) != nil
                     {
-                        try PlanningCalendarStore.save(document)
-                        try KanbanBoardPersistence.saveListsChecked(current.collection.lists)
+                        try DailyReviewTransaction.perform
+                        {
+                            try PlanningCalendarStore.save(document)
+                            try KanbanBoardPersistence.saveListsChecked(current.collection.lists)
+                        }
                     }
 
                     lists = current.collection.lists

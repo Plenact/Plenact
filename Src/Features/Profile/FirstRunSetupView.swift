@@ -23,7 +23,12 @@ struct FirstRunSetupView: View
     var presentationReady = true
     var onRoutineDraft: ((GuidedRoutineDraft?) -> Bool)? = nil
     var onRoutineSaved: ((GuidedRoutineDraft) -> Bool)? = nil
-    @State private var showsRoutineCreator = false
+    private enum RoutineLaunch: String, Identifiable
+    {
+        case questions, manual
+        var id: String { rawValue }
+    }
+    @State private var routineLaunch: RoutineLaunch?
     @State private var pendingCreatedTemplate: PlanningRoutineTemplate?
     @Environment(\.planningCalendarAccess) private var access
     @State private var showsProfile = false
@@ -247,16 +252,19 @@ struct FirstRunSetupView: View
                 })
                 .environment(\.planningCalendarAccess, access)
         }
-        .sheet(isPresented: $showsRoutineCreator, onDismiss: {
+        .sheet(item: $routineLaunch, onDismiss: {
             if let pendingCreatedTemplate
             {
                 selectedTemplate = pendingCreatedTemplate
                 self.pendingCreatedTemplate = nil
             }
         })
-        {
-            GuidedRoutineCreationView(initial: progress.routineDraft ?? GuidedRoutineDraft(),
-                calendar: access?.document.calendar ?? .current, examples: templates,
+        { launch in
+            let calendar = access?.document.calendar ?? .current
+            let initial = progress.routineDraft ?? (launch == .questions
+                ? GuidedRoutineDraft.shapedWeek(calendar: calendar) : GuidedRoutineDraft())
+            GuidedRoutineCreationView(initial: initial,
+                calendar: calendar, examples: templates,
                 onDraft: { draft in onRoutineDraft?(draft) ?? false },
                 onSaved: { draft in
                     let accepted = onRoutineSaved?(draft) ?? false
@@ -264,8 +272,8 @@ struct FirstRunSetupView: View
                     return accepted
                 }, onApply: { template in
                     pendingCreatedTemplate = template
-                    showsRoutineCreator = false
-                }, onDiscard: { onRoutineDraft?(nil) ?? false }, defaults: defaults)
+                    routineLaunch = nil
+                }, onDiscard: { onRoutineDraft?(nil) ?? false }, defaults: defaults, profile: profile)
         }
         .alert("Skip Getting Started?", isPresented: $confirmsSkipSetup)
         {
@@ -570,11 +578,22 @@ struct FirstRunSetupView: View
     {
         VStack(alignment: .leading, spacing: 14)
         {
-            Button { showsRoutineCreator = true } label:
+            if progress.routineDraft == nil
+            {
+                Button { routineLaunch = .questions } label:
+                {
+                    setupChoiceLabel("Shape my routine",
+                        subtitle: "Answer a few questions and preview a week built around you", symbol: "sunrise.fill")
+                        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("setup.routine.shape")
+            }
+            Button { routineLaunch = .manual } label:
             {
                 setupChoiceLabel(progress.routineDraft == nil ? "Create my own routine"
                     : (progress.routineDraft?.stage == .saved ? "View my saved routine" : "Continue my routine"),
-                    subtitle: "Start small with the things that matter to you", symbol: "square.and.pencil")
+                    subtitle: progress.routineDraft == nil ? "Build a day or week from scratch" : "Pick up where you left off", symbol: "square.and.pencil")
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
                     .overlay(RoundedRectangle(cornerRadius: 22).stroke(.teal.opacity(0.18), lineWidth: 1))

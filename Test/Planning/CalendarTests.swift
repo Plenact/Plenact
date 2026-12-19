@@ -2741,6 +2741,40 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
     }
 
+    func testMatchingWeekLaunchRetainsCompactDatesWithoutRewritingBoard() throws
+    {
+        let suite = "Plenact.MatchingWeek." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-19", calendar: calendar))
+        let start = day.addingTimeInterval(5 * 3600)
+        var card = KanbanCard(id: 30, word: "Wake", listTitle: "Saturday",
+            startDate: start, dueDate: start.addingTimeInterval(1800))
+        card.startDateKind = .dateAndTime
+        card.dueDateKind = .dateAndTime
+        let week = DatedPlanningWeek.make(for: day,
+            lists: [KanbanList(id: 5, title: PlanningDate.weekdayTitle(day, calendar: calendar), cards: [card])],
+            calendar: calendar)
+        let document = PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week])
+        let lists = week.collection.lists
+        defaults.set(try JSONEncoder().encode(document), forKey: PlanningCalendarStore.key)
+        defaults.set(try JSONEncoder().encode(lists), forKey: "Plenact.Board.v1")
+        let result = try PlenactLaunchPreparation.calendar(legacy: lists, saved: [], date: day, defaults: defaults)
+        XCTAssertFalse(result.requiresSave)
+        let key = try XCTUnwrap(result.week.dayListIDs.first { $0.value == 5 }?.key)
+        let date = try XCTUnwrap(PlanningDate.date(key, calendar: calendar))
+        XCTAssertEqual(date, day)
+        XCTAssertTrue(card.usesTimeOnlySchedule(on: date, calendar: calendar))
+        XCTAssertFalse(card.usesTimeOnlySchedule(on: day.addingTimeInterval(86400), calendar: calendar))
+        XCTAssertTrue(try PlenactLaunchPreparation.calendar(legacy: [], saved: [], date: day, defaults: defaults).requiresSave)
+        XCTAssertTrue(try PlenactLaunchPreparation.calendar(legacy: lists, saved: [],
+            date: day.addingTimeInterval(7 * 86400), defaults: defaults).requiresSave)
+        defaults.removeObject(forKey: "Plenact.Board.v1")
+        XCTAssertTrue(try PlenactLaunchPreparation.calendar(legacy: lists, saved: [], date: day, defaults: defaults).requiresSave)
+    }
+
     func testLaunchCalendarPreparationRejectsCorruptionWithoutReplacingIt() throws
     {
         let name = "Plenact.LaunchCorruption.\(UUID().uuidString)"

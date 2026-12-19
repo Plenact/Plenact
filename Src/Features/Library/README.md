@@ -8,6 +8,10 @@ Each result shows its owning collection and List and opens that canonical Card o
 
 Manage filters edits saved rules, uses Edit/drag to reorder, and confirms removal of a shortcut only. Editing has an isolated draft with Save/Cancel and unsaved-writing dismissal protection. Definitions use `Plenact.LibrarySavedFilters.v1`, stable UUIDs, creation/update dates, and an ordered array. Checked saves reject conflicting, duplicate-name, invalid, corrupt, or unsupported data without resetting it. Merely opening or searching does not write
 
+In Up for Brew, tap the teapot beside the title to choose All, one of the six Brew labels, or a saved Library filter. The subtitle shows the current selection. The title still toggles the List guide. All clears the filter and respects the List’s completed-item setting.
+
+My Filters shares definitions with Library. Creating, editing, reordering or removing a filter affects both menus. Up for Brew applies the rule only to its own Cards and Notes. Choosing a filter does not assign labels to new items. Apply them in Card labels. The selection lasts for this visit.
+
 The native user-data export/backup validation recognizes this store; the complete example-workspace backup retains/restores its key. Definitions are currently device-local: cloud ownership, portable-model migration, deletion propagation, and cross-platform synchronization still require explicit implementation. Selecting a filter is temporary presentation state and is not synchronized
 
 Regression coverage: any/every rules, Cards/Notes, unavailable labels, owner-qualified identity, duplicate owner suppression, archives/dividers, search and live membership, persistence/reordering/removal, validation/conflicts, and no-write native menu/editor presentation

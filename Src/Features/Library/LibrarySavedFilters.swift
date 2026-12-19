@@ -5,6 +5,26 @@
 import Foundation
 import SwiftUI
 
+extension LabelLibrary
+{
+    var brewCategories: [KanbanLabel]
+    {
+        Self.brewLabels.map { standard in labels.first { $0.id == standard.id } ?? standard }
+    }
+
+    /// Filter a single List by stable identity. Never substitute Library-wide search results.
+    func brewMatches(_ cards: [KanbanCard], categoryID: String?, saved: LibrarySavedFilter?) -> [KanbanCard]
+    {
+        if let saved
+        {
+            let available = Set(includingBrew.labels.map(\.id))
+            return cards.filter { saved.includes($0, availableLabelIDs: available) }
+        }
+        guard let categoryID else { return cards }
+        return cards.filter { !$0.isSectionDivider && $0.labelIDs.contains(categoryID) }
+    }
+}
+
 struct LibrarySavedFilter: Codable, Equatable, Identifiable
 {
     enum Match: String, Codable, CaseIterable, Identifiable

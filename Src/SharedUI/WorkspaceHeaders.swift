@@ -583,20 +583,30 @@ struct CompletionFilterScope<Content: View>: View
 
 struct CompletionFilterButton: View
 {
+    var inMenu = false
     @Environment(\.workspaceCompletionFilter) private var filter
 
     var body: some View
     {
         if let filter
         {
-            Button(action: filter.toggle)
+            let title = filter.hidden ? "Show completed items" : "Hide completed items"
+            if inMenu
             {
-                WorkspaceHeaderIcon(systemName: filter.hidden ? "eye.slash" : "eye")
-                    .foregroundStyle(.white)
+                Button(title, systemImage: filter.hidden ? "eye" : "eye.slash", action: filter.toggle)
+                    .accessibilityIdentifier("workspace.completed.toggle")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(filter.hidden ? "Show completed items" : "Hide completed items")
-            .accessibilityIdentifier("workspace.completed.toggle")
+            else
+            {
+                Button(action: filter.toggle)
+                {
+                    WorkspaceHeaderIcon(systemName: filter.hidden ? "eye.slash" : "eye")
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .accessibilityIdentifier("workspace.completed.toggle")
+            }
         }
     }
 }

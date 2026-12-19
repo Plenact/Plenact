@@ -513,6 +513,20 @@ extension PlenactBoardDocumentTests
     }
 
 
+    @MainActor
+    func testBrewWallpaperPhonePreview() throws
+    {
+        let background = try XCTUnwrap(CollectionBackground.defaultListBackground(for: BrewSpace.title))
+        let surface = CollectionBackgroundSurface(background: background).frame(width: 393, height: 852)
+        let image = try XCTUnwrap(ImageRenderer(content: surface).uiImage)
+        XCTAssertEqual(image.size, CGSize(width: 393, height: 852))
+        let preview = XCTAttachment(image: image)
+        preview.name = "Up for Brew wallpaper"
+        preview.lifetime = .keepAlways
+        add(preview)
+    }
+
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testDefaultListPhotosAreBundledAndRespectCustomBackgrounds
     /// @brief      Verify that default List Photos Are Bundled And Respect Custom Backgrounds
@@ -527,6 +541,7 @@ extension PlenactBoardDocumentTests
     {
         for (title, preset, asset) in [
             ("On the Table", CollectionBackgroundPreset.tabletop, "DefaultListTable"),
+            (BrewSpace.title, .brew, "DefaultListBrew"),
             ("In the Queue", .forestPath, "DefaultListQueue"), ("Scheduled", .sunlitWall,
                 "DefaultListScheduled"
             )

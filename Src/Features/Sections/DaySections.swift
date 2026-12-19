@@ -122,11 +122,11 @@ enum DaySections
     ///
     /// @note       Translate native List offsets through the visible projection, keeping hidden members in storage
     ///
-    static func visibleMove(_ cards: [KanbanCard], sourceOffsets: IndexSet, destinationOffset: Int, hidingCompleted: Bool = false) -> (
+    static func visibleMove(_ cards: [KanbanCard], sourceOffsets: IndexSet, destinationOffset: Int, hidingCompleted: Bool = false, visibleRows: [KanbanCard]? = nil) -> (
         id: Int, index: Int
     )?
     {
-        let rows = visible(cards, hidingCompleted: hidingCompleted)       /* Rows used by this layout */
+        let rows = visibleRows ?? visible(cards, hidingCompleted: hidingCompleted)       /* Rows used by this layout */
 
         guard let source = sourceOffsets.first, rows.indices.contains(source),
         (0 ... rows.count).contains(destinationOffset),

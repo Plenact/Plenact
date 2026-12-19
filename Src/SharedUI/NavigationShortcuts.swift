@@ -221,6 +221,16 @@ enum QuickListNavigation
         return names.firstIndex(of: owner.isBrew ? "Scheduled" : owner.title)
     }
 
+    /// The Queue toolbar may open Brew even when its empty List is hidden in Library.
+    static func brewShortcut(from reference: WorkspaceListReference?,
+        in library: [PersonalCollection]) -> WorkspaceListReference?
+    {
+        guard let index = index(of: reference, in: library), names[index] == "In the Queue",
+              let brew = BrewSpace.available(in: library),
+              let list = brew.lists.first(where: { !$0.isArchived }) else { return nil }
+        return WorkspaceListReference(ownerID: brew.id, listID: list.id)
+    }
+
     /// @brief Resolve a neighbor only when its destination is available and unambiguous
     static func neighbor(from reference: WorkspaceListReference?, isDay: Bool, forward: Bool,
         access: PlanningCalendarAccess, now: Date = .now) -> WorkspaceListReference?

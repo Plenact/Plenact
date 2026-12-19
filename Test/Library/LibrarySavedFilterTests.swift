@@ -20,6 +20,30 @@ final class LibrarySavedFilterTests: XCTestCase
         return result
     }
     private func defaults() -> UserDefaults { UserDefaults(suiteName: "Plenact.SavedFilterTests." + UUID().uuidString)! }
+    func testBrewFiltersKeepListOrderAndMapVisibleMoves() throws
+    {
+        let library = LabelLibrary.starter
+        let labels = library.brewCategories
+        XCTAssertEqual(labels.count, 6)
+        for label in labels
+        {
+            let items = [card(1, labels: []), card(2, labels: [label.id]),
+                         card(3, labels: []), card(4, labels: [label.id], note: true)]
+            XCTAssertEqual(library.brewMatches(items, categoryID: nil, saved: nil), items)
+            let rows = library.brewMatches(items, categoryID: label.id, saved: nil)
+            XCTAssertEqual(rows.map(\.id), [2, 4])
+            let move = try XCTUnwrap(DaySections.visibleMove(items, sourceOffsets: IndexSet(integer: 1),
+                destinationOffset: 0, visibleRows: rows))
+            XCTAssertEqual(move.id, 4)
+            XCTAssertEqual(move.index, 1)
+            var rule = LibrarySavedFilter()
+            rule.labelIDs = [label.id]
+            rule.kind = .notes
+            XCTAssertEqual(library.brewMatches(items, categoryID: nil, saved: rule).map(\.id), [4])
+            XCTAssertTrue(library.brewMatches([], categoryID: label.id, saved: nil).isEmpty)
+        }
+    }
+
     func testAnyEveryAndKindsRespectStableLabels()
     {
         var f = filter(); f.labelIDs.append("bug")
@@ -253,6 +277,8 @@ final class LibrarySavedFilterTests: XCTestCase
         defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
         var writes = 0
         let views = [AnyView(LibraryFilterPicker(selection: .all, saved: state) { _ in }),
+                     AnyView(LibraryFilterPicker(selection: .all, saved: state,
+                         brewLabels: LabelLibrary.starter.brewCategories, brewSelection: .constant("brew-idea")) { _ in }),
                      AnyView(LibrarySavedFilterManager(saved: state)),
                      AnyView(LibrarySavedFilterEditor(initial: filter()) { _ in writes += 1; return true })]
         for (index, view) in views.enumerated()

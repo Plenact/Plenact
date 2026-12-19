@@ -509,39 +509,23 @@ struct CardDestinationMenu: View
                             })
                         {
                             destination in
-                            if destination.group == "Plans" && destination.title == BrewSpace.title
+                            Button
                             {
-                                Menu(BrewSpace.title, systemImage: "cup.and.saucer.fill")
+                                guard beforeMove?() != false else { return }
+                                if let result = access.move?(card, currentSource, destination)
+                                { completeMove(result) }
+                            } label: {
+                                if group == "Plans"
                                 {
-                                    Button("Move and pause reminders and alarms")
-                                    {
-                                        guard beforeMove?() != false else { return }
-                                        if let result = access.move?(card, currentSource, destination)
-                                        { completeMove(result) }
-                                    }
+                                    let icon = KanbanList.defaultHeaderIcon(for: destination.title)
+                                    Label(destination.title, systemImage: icon?.rawValue ?? "list.bullet")
                                 }
-                                .disabled(isCurrentDestination(destination))
-                            }
-                            else
-                            {
-                                Button
+                                else
                                 {
-                                    guard beforeMove?() != false else { return }
-                                    if let result = access.move?(card, currentSource, destination)
-                                    { completeMove(result) }
-                                } label: {
-                                    if group == "Plans"
-                                    {
-                                        let icon = KanbanList.defaultHeaderIcon(for: destination.title)
-                                        Label(destination.title, systemImage: icon?.rawValue ?? "list.bullet")
-                                    }
-                                    else
-                                    {
-                                        Text(destination.title)
-                                    }
+                                    Text(destination.title)
                                 }
-                                .disabled(isCurrentDestination(destination))
                             }
+                            .disabled(isCurrentDestination(destination))
                         }
                     }
                     .disabled(!destinations.contains

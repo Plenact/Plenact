@@ -8,6 +8,8 @@ struct LibraryFilterPicker: View
 {
     let selection: LibraryBrowseFilter
     @ObservedObject var saved: LibrarySavedFilterState
+    var brewLabels: [KanbanLabel]? = nil
+    var brewSelection: Binding<String?> = .constant(nil)
     let onSelect: (LibraryBrowseFilter) -> Void
     @Environment(\.dismiss) private var dismiss
     var body: some View
@@ -16,7 +18,22 @@ struct LibraryFilterPicker: View
         {
             VStack(alignment: .leading, spacing: 0)
             {
-                ForEach([LibraryBrowseFilter.all, .lists, .boards, .labels]) { builtin($0) }
+                if let brewLabels
+                {
+                    Button { saved.selectedID = nil; brewSelection.wrappedValue = nil; dismiss() } label: {
+                        row("All", symbol: "tray", selected: saved.selected == nil && brewSelection.wrappedValue == nil)
+                    }.buttonStyle(.plain)
+                    ForEach(brewLabels) { label in
+                        Button { saved.selectedID = nil; brewSelection.wrappedValue = label.id; dismiss() } label: {
+                            row(label.name, symbol: "tag.fill", selected: brewSelection.wrappedValue == label.id,
+                                tint: label.color.color)
+                        }.buttonStyle(.plain)
+                    }
+                }
+                else
+                {
+                    ForEach([LibraryBrowseFilter.all, .lists, .boards, .labels]) { builtin($0) }
+                }
                 Divider().padding(.vertical, 6)
                 Text("MY FILTERS").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 8)
                 ForEach(saved.document.filters)
@@ -35,8 +52,11 @@ struct LibraryFilterPicker: View
                     }
                 } label: { row(saved.document.filters.isEmpty ? "Create a filter" : "Manage filters", symbol: "plus.circle", selected: false) }
                 .buttonStyle(.plain)
-                Divider().padding(.vertical, 6)
-                ForEach([LibraryBrowseFilter.examples, .templates, .help]) { builtin($0) }
+                if brewLabels == nil
+                {
+                    Divider().padding(.vertical, 6)
+                    ForEach([LibraryBrowseFilter.examples, .templates, .help]) { builtin($0) }
+                }
             }.padding(.vertical, 8)
         }
         .frame(width: 280).frame(maxHeight: 510)
@@ -48,11 +68,11 @@ struct LibraryFilterPicker: View
             row(filter.rawValue, symbol: filter.symbol, selected: saved.selectedID == nil && selection == filter)
         }.buttonStyle(.plain)
     }
-    private func row(_ title: String, symbol: String, selected: Bool) -> some View
+    private func row(_ title: String, symbol: String, selected: Bool, tint: Color = .primary) -> some View
     {
         HStack(spacing: 12)
         {
-            Image(systemName: symbol).frame(width: 22)
+            Image(systemName: symbol).foregroundStyle(tint).frame(width: 22)
             Text(title).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 12)
             if selected { Image(systemName: "checkmark").fontWeight(.semibold) }
@@ -61,8 +81,51 @@ struct LibraryFilterPicker: View
     }
 }
 
+/// Share Library definitions, but keep the active choice local to this Brew visit.
+struct BrewFilterButton: View
+{
+    @ObservedObject var saved: LibrarySavedFilterState
+    @Binding var categoryID: String?
+    @Binding var library: LabelLibrary
+    @State private var showing = false
+
+    var body: some View
+    {
+        let labels = library.brewCategories
+        let name = saved.selected?.name ?? labels.first { $0.id == categoryID }?.name
+        Button {
+            saved.reload()
+            showing = true
+        } label: {
+            PlenactTeapot(steaming: false, tint: .white)
+                .frame(width: 25, height: 25)
+                .frame(width: 40, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Filter Up for Brew")
+        .accessibilityValue(name ?? "All")
+        .accessibilityIdentifier("brew.filters")
+        .popover(isPresented: $showing, arrowEdge: .top)
+        {
+            LibraryFilterPicker(selection: .all, saved: saved, brewLabels: labels, brewSelection: $categoryID)
+            { _ in categoryID = nil }
+                .presentationCompactAdaptation(.popover)
+                .presentationBackground(.clear)
+        }
+        .sheet(isPresented: $saved.showsManager, onDismiss: {
+            saved.reload()
+            if saved.selected != nil { categoryID = nil }
+            let latest = LabelLibraryStore.load()
+            if latest != library { library = latest }
+        }) {
+            LibrarySavedFilterManager(includesBrewLabels: true, saved: saved)
+        }
+    }
+}
+
 struct LibrarySavedFilterManager: View
 {
+    var includesBrewLabels = false
     @ObservedObject var saved: LibrarySavedFilterState
     @Environment(\.dismiss) private var dismiss
     @State private var draft: LibrarySavedFilter?
@@ -103,7 +166,7 @@ struct LibrarySavedFilterManager: View
             }
             .sheet(item: $draft)
             { filter in
-                LibrarySavedFilterEditor(initial: filter)
+                LibrarySavedFilterEditor(initial: filter, includesBrewLabels: includesBrewLabels)
                 { updated in
                     guard saved.document.filters.first(where: { $0.id == updated.id }) == original
                     else { saved.error = LibrarySavedFilterStore.Failure.conflict.localizedDescription; return false }
@@ -137,20 +200,31 @@ struct LibrarySavedFilterEditor: View
     var errorMessage: () -> String? = { nil }
     @Environment(\.dismiss) private var dismiss
     @State private var draft: LibrarySavedFilter
-    @State private var catalog = LabelLibraryStore.load()
+    @State private var catalog: LabelLibrary
+    private let includesBrewLabels: Bool
     @State private var error: String?
     @State private var confirmsDiscard = false
     @State private var labelQuery = ""
     @State private var newLabelName = ""
     @State private var newLabelColor: KanbanLabelColor = .blue
     @State private var newLabelCategoryID = ""
-    init(initial: LibrarySavedFilter, onSave: @escaping (LibrarySavedFilter) -> Bool, errorMessage: @escaping () -> String? = { nil })
-    { self.initial = initial; self.onSave = onSave; self.errorMessage = errorMessage; _draft = State(initialValue: initial) }
+    init(initial: LibrarySavedFilter, includesBrewLabels: Bool = false, onSave: @escaping (LibrarySavedFilter) -> Bool, errorMessage: @escaping () -> String? = { nil })
+    {
+        self.initial = initial
+        self.onSave = onSave
+        self.errorMessage = errorMessage
+        _draft = State(initialValue: initial)
+        let showBrew = includesBrewLabels || LabelLibrary.brewLabels.contains { initial.labelIDs.contains($0.id) }
+        self.includesBrewLabels = showBrew
+        let library = LabelLibraryStore.load()
+        _catalog = State(initialValue: showBrew ? library.includingBrew : library)
+    }
     private func createLabel()
     {
         do
         {
             var latest = LabelLibraryStore.load()
+            if includesBrewLabels { latest = latest.includingBrew }
             let label = try LibraryFilterLabelCreation.create(name: newLabelName, color: newLabelColor,
                 categoryID: newLabelCategoryID.isEmpty ? nil : newLabelCategoryID, in: &latest)
             LabelLibraryStore.save(latest)

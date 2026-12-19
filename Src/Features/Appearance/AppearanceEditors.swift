@@ -903,7 +903,8 @@ struct BoardAppearanceSheet: View
                 Text("Default").tag(Optional<CollectionBackgroundPreset>.none)
                 ForEach(CollectionBackgroundPreset.allCases.filter
                     {
-                        $0 != .photo
+                        // Brew is a List default only. Keep it out of saved appearance overrides.
+                        $0 != .photo && $0 != .brew
                     })
                 {
                     preset in

@@ -47,6 +47,27 @@ struct TodayListDetailView: View
     @State private var openedCornerList: WorkspaceListReference?
     var onQuickNavigate: ((WorkspaceListReference) -> Void)? = nil
     @State private var showsQuickNavigationHelp = false
+    @StateObject private var brewFilters = LibrarySavedFilterState()
+    @State private var brewCategoryID: String?
+
+    private var isBrewList: Bool
+    {
+        representedDate == nil && focusedList?.title == BrewSpace.title
+            && planningCalendarAccess?.library.contains { $0.id == dayMovementSource && $0.isBrew } == true
+    }
+
+    private var brewFilterName: String?
+    {
+        guard isBrewList else { return nil }
+        return brewFilters.selected?.name ?? labelLibrary.brewCategories.first { $0.id == brewCategoryID }?.name
+    }
+
+    private func clearBrewFilter()
+    {
+        brewFilters.selectedID = nil
+        brewCategoryID = nil
+    }
+
 
     /// @brief Avoid navigating away from an inline draft, detail editor, or active reorder gesture
     private var canQuickNavigate: Bool
@@ -912,6 +933,10 @@ struct TodayListDetailView: View
                     ScrollViewReader
                     {
                         scrollProxy in
+                        let filterName = brewFilterName
+                        let matches = filterName == nil ? focusedList.cards : labelLibrary.brewMatches(
+                            focusedList.cards, categoryID: brewCategoryID, saved: brewFilters.selected)
+                        let rows = DaySections.visible(matches, hidingCompleted: hidesCompletedCards)
                         let cards = List        /* Scrollable rows beneath the guidance */
                         {
                             if let day = representedDate
@@ -938,11 +963,23 @@ struct TodayListDetailView: View
                             }
 
 
-                            if hidesCompletedCards && CompletedCardDisplay.allComplete(focusedList.cards)
+                            if let filterName, matches.isEmpty
+                            {
+                                VStack(spacing: 8)
+                                {
+                                    Text("No items match “\(filterName)” yet.").font(.subheadline)
+                                    Button("Show all in Up for Brew", action: clearBrewFilter)
+                                        .buttonStyle(.borderless).frame(minHeight: 44)
+                                }
+                                .frame(maxWidth: .infinity).padding(12)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                                .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                            }
+                            else if hidesCompletedCards && CompletedCardDisplay.allComplete(matches)
                             {
                                 CompletedListMessage()
                             }
-                            ForEach(DaySections.visible(focusedList.cards, hidingCompleted: hidesCompletedCards))
+                            ForEach(rows)
                             {
                                 card in
 
@@ -1113,7 +1150,7 @@ struct TodayListDetailView: View
                                 guard editMode == .active,
                                 let move = DaySections.visibleMove(
                                     focusedList.cards, sourceOffsets: sourceOffsets,
-                                    destinationOffset: destinationOffset, hidingCompleted: hidesCompletedCards)
+                                    destinationOffset: destinationOffset, visibleRows: rows)
                                 else
                                 {
                                     return
@@ -1419,6 +1456,9 @@ struct TodayListDetailView: View
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0)
             {
+                let brew = representedDate == nil ? QuickListNavigation.brewShortcut(
+                    from: dayMovementSource.map { WorkspaceListReference(ownerID: $0, listID: listID) },
+                    in: planningCalendarAccess?.library ?? []) : nil
                 VStack(spacing: 0)
                 {
                     AdaptiveWorkspaceHeaderLayout(regularSpacing: 12, layoutDirection: headerLayoutDirection)
@@ -1434,20 +1474,28 @@ struct TodayListDetailView: View
 
                         .buttonStyle(.plain)
                         .accessibilityLabel("Back to \(returnDestinationTitle)")
+                        if isBrewList
+                        {
+                            BrewFilterButton(saved: brewFilters, categoryID: $brewCategoryID, library: $labelLibrary)
+                                .disabled(editMode == .active)
+                        }
                         VStack(alignment: .leading, spacing: 2)
                         {
                             HStack(spacing: 8)
                             {
-                                ItemAppearanceMark(
-                                    appearance: focusedList?.headerAppearance(
-                                        collectionIcon: planningCalendarAccess?.library.first(where:
-                                            {
-                                                $0.id == dayMovementSource
-                                            })?.icon,
-                                        collectionColor: planningCalendarAccess?.library.first(where:
-                                            {
-                                                $0.id == dayMovementSource
-                                            })?.color))
+                                if !isBrewList
+                                {
+                                    ItemAppearanceMark(
+                                        appearance: focusedList?.headerAppearance(
+                                            collectionIcon: planningCalendarAccess?.library.first(where:
+                                                {
+                                                    $0.id == dayMovementSource
+                                                })?.icon,
+                                            collectionColor: planningCalendarAccess?.library.first(where:
+                                                {
+                                                    $0.id == dayMovementSource
+                                                })?.color))
+                                }
                                 let title = SlideableHeaderText(
                                     text: focusedList?.title ?? representedDate.map
                                     {
@@ -1513,6 +1561,11 @@ struct TodayListDetailView: View
                                     }
                                 }
                             }
+                            else if let name = brewFilterName
+                            {
+                                SlideableHeaderText(text: name).font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.white)
+                            }
                             else if let subtitle = focusedList?.subtitle, !subtitle.isEmpty
                             {
                                 SlideableHeaderText(text: subtitle)
@@ -1557,7 +1610,23 @@ struct TodayListDetailView: View
                             WorkspaceHeaderIcon(systemName: "magnifyingglass").foregroundStyle(.white)
                         }
                         .accessibilityLabel("Search Plenact")
-                        CompletionFilterButton()
+                        if let brew
+                        {
+                            Button { openQuickDestination(brew) } label: {
+                                PlenactTeapot(steaming: false, tint: .white)
+                                    .frame(width: 24, height: 24)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!canQuickNavigate)
+                            .accessibilityLabel("Open Up for Brew")
+                            .accessibilityIdentifier("queue.openBrew")
+                        }
+                        else
+                        {
+                            CompletionFilterButton()
+                        }
                         Button
                         {
                             if onOpenSelectedWeek == nil, onSelectDay == nil, let planningCalendarAccess,
@@ -1586,6 +1655,7 @@ struct TodayListDetailView: View
                         .accessibilityLabel("Open this week")
                         Menu
                         {
+                            if brew != nil { CompletionFilterButton(inMenu: true) }
                             Button("Quick navigation", systemImage: "arrow.left.arrow.right")
                             {
                                 showsQuickNavigationHelp = true

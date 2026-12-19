@@ -1,5 +1,11 @@
 # Default List background originals
 
+## Up for Brew
+
+[Whenever You’re Ready](up-for-brew/whenever-youre-ready.png) is original AI-generated artwork created for Plenact. The app bundles a full-resolution JPEG in `DefaultListBrew.imageset`. The Pexels sources and license below apply to the other three Lists.
+
+## Pexels originals
+
 Full-resolution JPEG downloads from Pexels, archived on October 16, 2026 for the three default Plenact Lists. Files are the downloaded bytes, without local cropping, resizing, retouching, or recompression. These are the original-size Pexels downloads, not camera RAW originals.
 
 Each List folder contains its photo and an `Original Source.webloc` shortcut that opens the source page. `sources.json` records photographer credits, source and download URLs, byte sizes, and SHA-256 checksums. The Scheduled download filename names Ian Panelo; the source page displays the photographer as Nothing Ahead.

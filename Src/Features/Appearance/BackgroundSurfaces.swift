@@ -726,7 +726,7 @@ struct CollectionBackgroundSurface: View
             [Color(red: 0.08, green: 0.26, blue: 0.36), Color(red: 0.21, green: 0.49, blue: 0.53)]
         case .plum:
             [Color(red: 0.26, green: 0.18, blue: 0.31), Color(red: 0.49, green: 0.34, blue: 0.43)]
-        case .sandstone:
+        case .sandstone, .brew:
             [Color(red: 0.43, green: 0.28, blue: 0.22), Color(red: 0.65, green: 0.47, blue: 0.34)]
         case .midnight:
             [Color(red: 0.10, green: 0.13, blue: 0.23), Color(red: 0.22, green: 0.27, blue: 0.38)]
@@ -743,6 +743,8 @@ struct CollectionBackgroundSurface: View
             return UIImage(named: "DefaultListTable")
         case .forestPath:
             return UIImage(named: "DefaultListQueue")
+        case .brew:
+            return UIImage(named: "DefaultListBrew")
         case .sunlitWall:
             return UIImage(named: "DefaultListScheduled")
         default:

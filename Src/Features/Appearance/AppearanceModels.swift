@@ -75,7 +75,7 @@ enum BoardCardDetail: String, Codable, CaseIterable, Identifiable, Sendable
 ///
 enum CollectionBackgroundPreset: String, Codable, CaseIterable, Identifiable, Sendable
 {
-    case linen, sage, ocean, plum, sandstone, midnight, photo, tabletop, forestPath, sunlitWall, plain
+    case linen, sage, ocean, plum, sandstone, midnight, photo, tabletop, forestPath, sunlitWall, brew, plain
     var id: String      /* Record or view identity */
     {
         rawValue
@@ -103,6 +103,8 @@ enum CollectionBackgroundPreset: String, Codable, CaseIterable, Identifiable, Se
                     "Ready for today"
         case .forestPath:
                     "The path ahead"
+        case .brew:
+                    "Whenever You’re Ready"
         case .sunlitWall:
                     "Light through the day"
         case .plain:
@@ -151,7 +153,7 @@ struct CollectionBackground: Hashable, Codable, Sendable
         case "In the Queue":
             return CollectionBackground(preset: .forestPath)
         case BrewSpace.title:
-            return CollectionBackground(preset: .sandstone)
+            return CollectionBackground(preset: .brew)
         case "Scheduled":
             return CollectionBackground(preset: .sunlitWall)
         default:

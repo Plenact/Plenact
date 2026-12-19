@@ -697,6 +697,7 @@ struct CaptureListShortcuts: View
 struct PlenactTeapot: View
 {
     let steaming: Bool
+    var tint: Color = BrewSpace.caramel.color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 
@@ -704,7 +705,7 @@ struct PlenactTeapot: View
     {
         Canvas { context, size in
             context.scaleBy(x: size.width / 32, y: size.height / 32)
-            let clay = GraphicsContext.Shading.color(BrewSpace.caramel.color)
+            let clay = GraphicsContext.Shading.color(tint)
             context.stroke(Path(ellipseIn: CGRect(x: 21, y: 13, width: 9.5, height: 11)),
                            with: clay, lineWidth: 2.5)
             var pot = Path()
@@ -732,7 +733,7 @@ struct PlenactTeapot: View
                                   control2: CGPoint(x: x + 3, y: 4))
                 }
             }
-            .stroke(BrewSpace.caramel.color, style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
+            .stroke(tint, style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
             .keyframeAnimator(initialValue: CGFloat.zero, trigger: steaming) { steam, rise in
                 steam.offset(y: -2 * rise).opacity(0.85 - 0.4 * rise)
             } keyframes: { _ in

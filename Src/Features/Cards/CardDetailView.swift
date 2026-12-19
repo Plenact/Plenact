@@ -2452,7 +2452,12 @@ struct CardDetailView: View
                         kind: field == .start ? startDateKind : dueDateKind,
                         oppositeDate: field == .start ? dueDate : startDate,
                         oppositeKind: field == .start ? dueDateKind : startDateKind,
-                        isStart: field == .start
+                        isStart: field == .start,
+                        reminder: workingCardSnapshot.planReminder,
+                        reminderDay: relocatedCard == nil ? listedOnDate : relocatedCard?.day,
+                        onSaveWithReminders: field == .start ? { value, kind, reminder in
+                            saveDate(value, kind: kind, for: field, reminderOverride: .some(reminder))
+                        } : nil
                     )
                     {
                         value, kind in
@@ -2484,7 +2489,7 @@ struct CardDetailView: View
                 case .planReminder:
                     CardDetailComponent
                     {
-                        AnyView(PlanItemReminderEditor(card: workingCardSnapshot)
+                        AnyView(PlanItemReminderEditor(card: workingCardSnapshot, owningDay: relocatedCard == nil ? listedOnDate : relocatedCard?.day)
                         { updated in
                             let previous = planReminder
                             planReminder = updated

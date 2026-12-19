@@ -132,6 +132,7 @@ struct QuickNoteComposer: View
         QuickCaptureVoice()
     @State private var voiceSaveOption: VoiceCaptureSaveOption = .both          /* Voice save option                   */
     @State private var replaceRecording                        = false          /* Replace recording                   */
+    @State private var draftPlanReminder: PlanItemReminder?
     @State private var hasStartDate                            = false          /* Start Date availability             */
     @State private var hasStopDate                             = false          /* Stop Date availability              */
     @State private var startDate                               = Date.now       /* Start date                          */
@@ -142,7 +143,7 @@ struct QuickNoteComposer: View
     private var schedule: QuickCaptureSchedule          /* Item date and time settings */
     {
         QuickCaptureSchedule(
-            start: hasStartDate ? startDate : nil, stop: hasStopDate ? stopDate : nil, includesTime: includesDateTime)
+            start: hasStartDate ? startDate : nil, stop: hasStopDate ? stopDate : nil, includesTime: includesDateTime, planReminder: draftPlanReminder)
     }
 
     private var voiceReady: Bool        /* Voice ready */
@@ -538,7 +539,7 @@ struct QuickNoteComposer: View
             if hasStartDate
             {
                 PlenactCreationScheduleField(title: "Start", selection: $startDate,
-                    includesTime: includesDateTime, onSaved: {
+                    includesTime: includesDateTime, reminder: $draftPlanReminder, onSaved: {
                         if !showsQuickDates { offerStartPlacement() }
                     })
                     .environment(\.calendar, creationCalendar)
@@ -559,7 +560,9 @@ struct QuickNoteComposer: View
                 """
             )
             .font(.caption).foregroundStyle(.secondary)
-            if !schedule.isValid(calendar: creationCalendar)
+            if hasStartDate && !StartReminderRules.isValid(draftPlanReminder, kind: includesDateTime ? .dateAndTime : .date, owningDay: nil)
+            { Text("Open Start to choose a reminder clock time for this date-only event").foregroundStyle(.red) }
+            else if !schedule.isValid(calendar: creationCalendar)
             {
                 Text(includesDateTime ? "Stop must be after Start" : "Stop must be on or after Start").foregroundStyle(.red)
             }
@@ -1783,6 +1786,7 @@ struct PlenactCreationScheduleField: View
     let title: String
     @Binding var selection: Date
     let includesTime: Bool
+    var reminder: Binding<PlanItemReminder?>? = nil
     var onSaved: (() -> Void)? = nil
     @State private var didSaveDate = false
     @Environment(\.calendar) private var calendar
@@ -1816,7 +1820,15 @@ struct PlenactCreationScheduleField: View
         {
             CardDateEditorSheet(title: title + " date", date: selection,
                 kind: includesTime ? .dateAndTime : .date,
-                allowsPrecisionSelection: false, allowsRemoval: false)
+                allowsPrecisionSelection: false, allowsRemoval: false,
+                reminder: reminder?.wrappedValue,
+                onSaveWithReminders: reminder.map { binding in { date, _, value in
+                    guard let date else { return false }
+                    selection = includesTime ? date : CardScheduleDaySelection.replacingDay(of: selection, with: date, calendar: calendar)
+                    binding.wrappedValue = value
+                    didSaveDate = true
+                    return true
+                } })
             { date, _ in
                 guard let date else { return false }
                 // Keep the hidden clock when Include times is off, so toggling it back on is lossless.

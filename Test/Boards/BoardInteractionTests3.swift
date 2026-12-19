@@ -1082,10 +1082,11 @@ extension PlenactBoardDocumentTests
             [KanbanList(id: 1, title: "Today", cards: [original])]
         var edited = original                                           /* Snapshot after requested edits */
 
-        edited.startDate = Date(timeIntervalSince1970: 10000)
+        let scheduleDay = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 0))
+        edited.startDate = scheduleDay.addingTimeInterval(10000)
         edited.startDateKind = .time
         lists[0].cards[0].word = "Changed while the date editor was open"
-        lists[0].cards[0].dueDate = Date(timeIntervalSince1970: 20000)
+        lists[0].cards[0].dueDate = scheduleDay.addingTimeInterval(20000)
         lists[0].cards[0].dueDateKind = .dateAndTime
 
         let liveDue = lists[0].cards[0].dueDate         /* Live due */
@@ -1098,7 +1099,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(lists[0].cards[0].dueDateKind, .dateAndTime)
         XCTAssertFalse(lists[0].cards[0].editHistory?.isEmpty ?? true)
 
-        edited.dueDate = Date(timeIntervalSince1970: 30000)
+        edited.dueDate = scheduleDay.addingTimeInterval(30000)
         edited.dueDateKind = .dateAndTime
 
         XCTAssertTrue(TodayFocusDateUpdate.apply(edited, isStart: false, to: &lists))

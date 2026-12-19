@@ -191,7 +191,7 @@ final class PlanReminderNotifications: ObservableObject
         {
             status = "\(count) alerts scheduled through \(last.formatted(date: .abbreviated, time: .shortened)) · Open Plenact regularly to refresh upcoming alerts"
         }
-        else { status = "No upcoming timed activities · Add a date and time to a Card or Note" }
+        else { status = "No upcoming alerts · Add a Start schedule and reminder times to a Card or Note" }
         if !notificationAccess && !confirmedAlarms.isEmpty
         { status += "\nNotifications are off · Early reminders and follow-ups cannot be delivered" }
         if let alarmError { status += "\nSome alarms could not be set: \(alarmError). Open this screen to retry" }

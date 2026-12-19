@@ -171,3 +171,127 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(writes, 0)
     }
 }
+
+extension PlanReminderTests
+{
+    func testMultipleStartRemindersHaveDistinctIdentitiesAndReplaceDefaultLead() throws
+    {
+        var card = timedCard()
+        var reminder = PlanItemReminder(mode: .notification)
+        reminder.startReminderMinutes = [0, 7, 30]
+        card.planReminder = reminder
+        let events = PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now)
+        XCTAssertEqual(events.count, 3)
+        XCTAssertEqual(Set(events.map(\.id)).count, 3)
+        XCTAssertEqual(events.map(\.reminderOffsetMinutes), [30, 7, 0])
+        XCTAssertEqual(events.map(\.date), [now.addingTimeInterval(1800), now.addingTimeInterval(3180), now.addingTimeInterval(3600)])
+        let restored = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertEqual(restored.planReminder, reminder)
+        XCTAssertEqual(restored.replacingLocation(id: 80, listTitle: "Other").planReminder, reminder)
+        card.isTitleChecked = true
+        XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
+    }
+
+    func testDateOnlyStartRequiresExplicitReminderClockAndTimeOnlyResolvesDay() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let day = try XCTUnwrap(PlanningDate.date("2027-03-14", calendar: calendar))
+        var reminder = PlanItemReminder(mode: .notification)
+        reminder.startReminderMinutes = [0, 60]
+        XCTAssertFalse(StartReminderRules.isValid(reminder, kind: .date, owningDay: nil))
+        XCTAssertNil(StartReminderRules.anchor(date: day, kind: .date, reminder: reminder, owningDay: nil, calendar: calendar))
+        reminder.dateOnlyTimeMinutes = 9 * 60 + 30
+        let anchor = try XCTUnwrap(StartReminderRules.anchor(date: day, kind: .date, reminder: reminder, owningDay: nil, calendar: calendar))
+        XCTAssertEqual(calendar.component(.hour, from: anchor), 9)
+        XCTAssertEqual(calendar.component(.minute, from: anchor), 30)
+        XCTAssertTrue(calendar.isDate(anchor, inSameDayAs: day))
+        XCTAssertFalse(StartReminderRules.isValid(reminder, kind: .time, owningDay: nil))
+        reminder.timeOnlyDay = day
+        XCTAssertTrue(StartReminderRules.isValid(reminder, kind: .time, owningDay: nil))
+        let time = now.addingTimeInterval(3600)
+        let resolved = try XCTUnwrap(StartReminderRules.anchor(date: time, kind: .time, reminder: reminder, owningDay: nil, calendar: calendar))
+        XCTAssertTrue(calendar.isDate(resolved, inSameDayAs: day))
+        let nextDay = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: day))
+        XCTAssertTrue(calendar.isDate(try XCTUnwrap(StartReminderRules.anchor(date: time, kind: .time, reminder: reminder,
+            owningDay: nextDay, calendar: calendar)), inSameDayAs: nextDay), "An owning Day takes precedence after a move")
+    }
+
+    func testCustomStartRemindersRejectCorruptOffsetsAndKeepLegacyBehavior() throws
+    {
+        for json in [#"{"startReminderMinutes":[-1]}"#, #"{"startReminderMinutes":[5,5]}"#, #"{"dateOnlyTimeMinutes":1440}"#]
+        { XCTAssertThrowsError(try JSONDecoder().decode(PlanItemReminder.self, from: Data(json.utf8))) }
+        let legacy = try JSONDecoder().decode(PlanItemReminder.self, from: Data(#"{"mode":"notification","leadMinutes":15}"#.utf8))
+        XCTAssertNil(legacy.startReminderMinutes)
+        var card = timedCard(); card.planReminder = legacy
+        XCTAssertEqual(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).count, 2)
+        let reminder = card.planReminder
+        QuickCaptureSchedule(start: card.startDate, stop: card.dueDate, includesTime: true, planReminder: reminder)
+            .apply(to: &card)
+        XCTAssertEqual(card.planReminder, reminder)
+    }
+}
+
+extension PlanReminderTests
+{
+    func testStartReminderChangesMergeIntoFocusAndUndoTogetherWithDate() throws
+    {
+        let original = timedCard()
+        var edited = original
+        var reminder = PlanItemReminder(mode: .notification)
+        reminder.startReminderMinutes = [0, 10, 45]
+        edited.planReminder = reminder
+        edited.startDate = original.startDate?.addingTimeInterval(60)
+        var lists = [KanbanList(id: 1, title: "Friday", cards: [original])]
+        XCTAssertTrue(TodayFocusDateUpdate.apply(edited, isStart: true, to: &lists))
+        XCTAssertEqual(lists[0].cards[0].planReminder, reminder)
+        var dueOnly = edited
+        dueOnly.planReminder = nil
+        dueOnly.dueDate = original.dueDate?.addingTimeInterval(600)
+        XCTAssertTrue(TodayFocusDateUpdate.apply(dueOnly, isStart: false, to: &lists))
+        XCTAssertEqual(lists[0].cards[0].planReminder, reminder, "A Finish edit must preserve Start reminder choices")
+        let changed = edited.recordingEdits(from: original)
+        let record = try XCTUnwrap(changed.revisions.first)
+        let undone = try record.undo(on: changed)
+        XCTAssertEqual(undone.startDate, original.startDate)
+        XCTAssertEqual(undone.planReminder, original.planReminder)
+        var capture = QuickCaptureSchedule(start: edited.startDate, stop: nil, includesTime: true, planReminder: reminder)
+        XCTAssertTrue(capture.isValid())
+        capture.includesTime = false
+        XCTAssertFalse(capture.isValid(), "Switching to Date only requires an explicit reminder clock")
+    }
+}
+
+extension PlanReminderTests
+{
+    func testStartReminderScheduleEditorsRenderAllPrecisionsWithoutSaving() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var saves = 0
+        for kind in CardDateKind.allCases
+        {
+            var reminder = PlanItemReminder(mode: .notification)
+            reminder.startReminderMinutes = [0, 15, 60]
+            reminder.dateOnlyTimeMinutes = 9 * 60
+            reminder.timeOnlyDay = now.addingTimeInterval(86400)
+            let view = CardDateEditorSheet(title: "Start date", date: now.addingTimeInterval(86400), kind: kind,
+                reminder: reminder, onSaveWithReminders: { _, _, _ in saves += 1; return true })
+                { _, _ in saves += 1; return true }
+            let host = UIHostingController(rootView: view)
+            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(150))
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image
+            { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) }
+            let path = FileManager.default.temporaryDirectory.appendingPathComponent("plenact-start-reminders-\(kind.rawValue).png")
+            try image.pngData()?.write(to: path)
+            print("Start reminder preview: \(path.path)")
+            XCTAssertEqual(saves, 0, "Opening or rendering reminder controls must not commit the date or choices")
+        }
+    }
+}

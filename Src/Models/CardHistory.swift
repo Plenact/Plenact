@@ -205,7 +205,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
                 "descriptionOverride":
                 "Description",
             "completionEvents": "Completion reflection",
-            "isTitleChecked": "Completion", "startDate": "Start date", "startDateKind": "Start date",
+            "isTitleChecked": "Completion", "planReminder": "Reminders", "startDate": "Start date", "startDateKind": "Start date",
             "location": "Location", "locationOptions": "Location options", "dueDate": "Due date", "dueDateKind": "Due date", "checklists":
                 "Checklists",
             "members": "Members", "labelIDs": "Labels", "attachments": "Attachments",
@@ -504,7 +504,7 @@ extension CardEditRecord
         {
             ["word", "todayFocusTitle", "subtitleOverride", "descriptionOverride", "startDate",
                 "startDateKind",
-             "dueDate", "dueDateKind", "location", "locationOptions"].contains($0.field)
+             "dueDate", "dueDateKind", "location", "locationOptions", "planReminder"].contains($0.field)
         }
     }
 
@@ -592,6 +592,8 @@ extension CardEditRecord
                 restored.subtitleOverride = try restore(change, card.subtitleOverride)
             case "descriptionOverride":
                 restored.descriptionOverride = try restore(change, card.descriptionOverride)
+            case "planReminder":
+                restored.planReminder = try restore(change, card.planReminder)
             case "startDate":
                 restored.startDate = try restore(change, card.startDate)
             case "startDateKind":

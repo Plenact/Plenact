@@ -283,6 +283,7 @@ struct QuickCaptureSchedule: Equatable
     var start: Date?            /* Range start    */
     var stop:  Date?            /* Range endpoint */
     var includesTime = false    /* Includes time  */
+    var planReminder: PlanItemReminder? = nil
 
 
     ///
@@ -297,6 +298,8 @@ struct QuickCaptureSchedule: Equatable
     ///
     func isValid(calendar: Calendar = .current) -> Bool
     {
+        if start != nil && !StartReminderRules.isValid(planReminder, kind: includesTime ? .dateAndTime : .date, owningDay: nil)
+        { return false }
         guard let start, let stop else
         {
             return true
@@ -333,6 +336,7 @@ struct QuickCaptureSchedule: Equatable
 
         card.startDateKind = kind;
         card.dueDateKind = kind
+        card.planReminder = planReminder
     }
 }
 

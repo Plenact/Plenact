@@ -162,14 +162,16 @@ struct PlanItemReminderEditor: View
 {
     let card: KanbanCard
     let onSave: (PlanItemReminder?) -> Bool
+    var owningDay: Date?
     @Environment(\.dismiss) private var dismiss
     @State private var draft: PlanItemReminder
     @State private var message: String?
     @State private var saving = false
     @State private var showsSettings = false
-    init(card: KanbanCard, onSave: @escaping (PlanItemReminder?) -> Bool)
+    init(card: KanbanCard, owningDay: Date? = nil, onSave: @escaping (PlanItemReminder?) -> Bool)
     {
         self.card = card
+        self.owningDay = owningDay
         self.onSave = onSave
         _draft = State(initialValue: card.planReminder ?? PlanItemReminder())
     }
@@ -182,13 +184,15 @@ struct PlanItemReminderEditor: View
                 Section
                 {
                     Text(card.word).font(.headline)
-                    Picker("At the scheduled time", selection: $draft.mode)
+                    Picker("Alert style", selection: $draft.mode)
                     {
                         ForEach(PlanItemReminder.Mode.allCases) { mode in
                             Text(mode.title).tag(mode).disabled(mode == .alarm && !PlanAlarmService.isSupported)
                         }
                     }
                 }
+                Section("Start reminder times")
+                { StartReminderChoices(reminder: $draft, kind: card.startDateKind, owningDay: owningDay) }
                 Section
                 {
                     Picker("Early reminder", selection: $draft.leadMinutes)
@@ -198,6 +202,7 @@ struct PlanItemReminderEditor: View
                             Text(value == 0 ? "None" : "\(value) minutes before").tag(Optional(value))
                         }
                     }
+                    .disabled(draft.startReminderMinutes != nil)
                     Picker("Follow-up", selection: $draft.followUpMinutes)
                     {
                         Text("Use Plan settings").tag(Optional<Int>.none)
@@ -230,6 +235,8 @@ struct PlanItemReminderEditor: View
     {
         saving = true
         defer { saving = false }
+        guard StartReminderRules.isValid(draft, kind: card.startDateKind, owningDay: owningDay)
+        else { message = "Choose the reminder clock time or day before saving"; return }
         let value: PlanItemReminder? = draft == PlanItemReminder() ? nil : draft
         guard onSave(value) else { message = "Could not save this reminder. Your previous choice is retained"; return }
         do
@@ -250,5 +257,112 @@ struct PlanItemReminderEditor: View
             else { dismiss() }
         }
         catch { message = "Your choice is saved, but reminder access needs attention: \(error.localizedDescription)" }
+    }
+}
+
+/// Shared draft-only Start reminder controls used by item-backed scheduling editors.
+struct StartReminderChoices: View
+{
+    @Binding var reminder: PlanItemReminder
+    let kind: CardDateKind
+    var owningDay: Date? = nil
+    @Environment(\.calendar) private var calendar
+    @State private var customMinutes = ""
+    @State private var showsSettings = false
+    private var offsets: [Int] { reminder.startReminderMinutes ?? [] }
+    private var clock: Binding<Date>
+    {
+        Binding(get: {
+            let minutes = reminder.dateOnlyTimeMinutes ?? 540
+            return calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now
+        }, set: { value in
+            let parts = calendar.dateComponents([.hour, .minute], from: value)
+            reminder.dateOnlyTimeMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        })
+    }
+    private func add(_ minutes: Int)
+    {
+        guard minutes >= 0, !offsets.contains(minutes) else { return }
+        reminder.startReminderMinutes = (offsets + [minutes]).sorted(by: >)
+        if reminder.mode == .off { reminder.mode = .notification }
+    }
+    var body: some View
+    {
+        VStack(alignment: .leading, spacing: 14)
+        {
+            Label("Start reminders", systemImage: "bell.badge").font(.headline)
+            if reminder.startReminderMinutes == nil
+            { Text("Using your Reminder & Alarm settings").font(.caption).foregroundStyle(.secondary) }
+            ForEach(offsets, id: \.self)
+            { minutes in
+                HStack
+                {
+                    Text(minutes == 0 ? "At the event" : "\(minutes) minutes before")
+                    Spacer()
+                    Button(role: .destructive)
+                    { reminder.startReminderMinutes = offsets.filter { $0 != minutes } }
+                    label: { Image(systemName: "trash") }
+                        .accessibilityLabel("Remove " + (minutes == 0 ? "at-event reminder" : "\(minutes)-minute reminder"))
+                }
+            }
+            Menu("Add reminder", systemImage: "plus.circle")
+            {
+                ForEach([0, 5, 10, 15, 30, 60, 1440], id: \.self)
+                { value in
+                    Button(value == 0 ? "At the event" : "\(value) minutes before") { add(value) }
+                        .disabled(offsets.contains(value))
+                }
+            }
+            HStack
+            {
+                TextField("Custom minutes before", text: $customMinutes).keyboardType(.numberPad)
+                    .accessibilityLabel("Custom reminder minutes before Start")
+                Button("Add")
+                { if let value = Int(customMinutes) { add(value); customMinutes = "" } }
+                    .disabled(Int(customMinutes).map { $0 < 0 || offsets.contains($0) } ?? true)
+            }
+            if !offsets.isEmpty
+            {
+                Picker("Alert style", selection: $reminder.mode)
+                {
+                    ForEach(PlanItemReminder.Mode.allCases)
+                    { mode in Text(mode.title).tag(mode).disabled(mode == .alarm && !PlanAlarmService.isSupported) }
+                }
+                if kind == .date
+                {
+                    Text("Choose a clock time for this date-only event").font(.caption).foregroundStyle(.secondary)
+                    Toggle("Set a reminder time", isOn: Binding(
+                        get: { reminder.dateOnlyTimeMinutes != nil },
+                        set: { reminder.dateOnlyTimeMinutes = $0 ? 540 : nil }))
+                    if reminder.dateOnlyTimeMinutes != nil
+                    { PlenactScheduleValueField(title: "Reminder time", date: clock, kind: .constant(.time), allowsPrecisionSelection: false) }
+                }
+                if kind == .time && owningDay == nil
+                {
+                    Text("This time-only item needs a day for its reminders").font(.caption).foregroundStyle(.secondary)
+                    Toggle("Choose a reminder day", isOn: Binding(
+                        get: { reminder.timeOnlyDay != nil },
+                        set: { reminder.timeOnlyDay = $0 ? calendar.startOfDay(for: .now) : nil }))
+                    if reminder.timeOnlyDay != nil
+                    {
+                        PlenactCalendarDateField(title: "Reminder day", selection: Binding(
+                            get: { reminder.timeOnlyDay ?? .now }, set: { reminder.timeOnlyDay = $0 }))
+                    }
+                }
+                Text("Early reminders use notifications. An at-event alarm follows your alert style. Past alerts are not scheduled")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if reminder.startReminderMinutes != nil
+            {
+                Button("Use default reminder times") { reminder.startReminderMinutes = nil; reminder.dateOnlyTimeMinutes = nil; reminder.timeOnlyDay = nil }
+                Text("Your custom list replaces the default early and at-event alerts; follow-ups remain separate")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Button("Reminder settings & permissions", systemImage: "bell") { showsSettings = true }
+            if (try? PlanReminderPreferences.load().enabled) != true
+            { Text("Plan reminders are off. Enable them in Reminder settings to receive these alerts").font(.caption).foregroundStyle(.secondary) }
+        }
+        .buttonStyle(.borderless)
+        .sheet(isPresented: $showsSettings) { PlanReminderSettingsView() }
     }
 }

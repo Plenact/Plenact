@@ -412,8 +412,16 @@ struct CardDateEditorSheet: View
     @Environment(\.calendar) private var calendar
     @Environment(\.colorScheme) private var colorScheme
     @State private var saveFailed = false
+    @State private var reminderDraft = PlanItemReminder()
+    let reminderDay: Date?
+    let onSaveWithReminders: ((Date?, CardDateKind, PlanItemReminder?) -> Bool)?
 
     private var validSchedule: Bool
+    {
+        validDateRange && (!isStart || onSaveWithReminders == nil
+            || StartReminderRules.isValid(reminderDraft, kind: kind, owningDay: reminderDay))
+    }
+    private var validDateRange: Bool
     {
         let value = kind.normalized(date, calendar: calendar)
         return CardScheduleRules.isValid(
@@ -447,8 +455,13 @@ struct CardDateEditorSheet: View
     init(title: String, date: Date?, kind: CardDateKind,
          oppositeDate: Date? = nil, oppositeKind: CardDateKind = .date, isStart: Bool = true,
          allowsPrecisionSelection: Bool = true, allowsRemoval: Bool = true,
+         reminder: PlanItemReminder? = nil, reminderDay: Date? = nil,
+         onSaveWithReminders: ((Date?, CardDateKind, PlanItemReminder?) -> Bool)? = nil,
          onSave: @escaping (Date?, CardDateKind) -> Bool)
     {
+        self.reminderDay = reminderDay
+        self.onSaveWithReminders = onSaveWithReminders
+        _reminderDraft = State(initialValue: reminder ?? PlanItemReminder())
         self.allowsPrecisionSelection = allowsPrecisionSelection
         self.allowsRemoval = allowsRemoval
         self.oppositeDate = oppositeDate
@@ -459,6 +472,24 @@ struct CardDateEditorSheet: View
         self.onSave = onSave
         _date = State(initialValue: date ?? .now)
         _kind = State(initialValue: kind)
+    }
+
+    private func saveValue(_ value: Date?, _ precision: CardDateKind) -> Bool
+    {
+        let reminder = reminderDraft == PlanItemReminder() ? nil : reminderDraft
+        let saved = onSaveWithReminders?(value, precision, reminder) ?? onSave(value, precision)
+        if saved, onSaveWithReminders != nil
+        {
+            Task { @MainActor in
+                if let settings = try? PlanReminderPreferences.load(), settings.enabled
+                {
+                    try? await PlanReminderNotifications.shared.authorize(alarms:
+                        reminderDraft.mode == .alarm || (reminderDraft.mode == .automatic && settings.defaultAlarm))
+                }
+                await PlanReminderNotifications.shared.refresh()
+            }
+        }
+        return saved
     }
 
     var body: some View         /* Card Date Editor layout */
@@ -505,7 +536,14 @@ struct CardDateEditorSheet: View
                         .frame(maxHeight: 180)
                     }
 
-                    if !validSchedule
+                    if isStart && onSaveWithReminders != nil
+                    {
+                        StartReminderChoices(reminder: $reminderDraft, kind: kind, owningDay: reminderDay)
+                            .padding().background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
+                        if !StartReminderRules.isValid(reminderDraft, kind: kind, owningDay: reminderDay)
+                        { Text("Choose the reminder time or day before saving").font(.footnote).foregroundStyle(.red) }
+                    }
+                    if !validDateRange
                     {
                         Text(
                             """
@@ -526,7 +564,7 @@ struct CardDateEditorSheet: View
                     {
                         Button("Remove", role: .destructive)
                         {
-                            if onSave(nil, .date)
+                            if saveValue(nil, .date)
                             {
                                 dismiss()
                             }
@@ -556,7 +594,7 @@ struct CardDateEditorSheet: View
                 {
                     Button("Save")
                     {
-                        if validSchedule && onSave(kind.normalized(date, calendar: calendar), kind)
+                        if validSchedule && saveValue(kind.normalized(date, calendar: calendar), kind)
                         {
                             dismiss()
                         }
@@ -881,6 +919,15 @@ struct CardPreviewDateEditor: ViewModifier
     let card:     KanbanCard                    /* Card under consideration */
     let isStart:  Bool                          /* Start state              */
     let onUpdate: (KanbanCard) -> Void          /* Publish item edits       */
+    @Environment(\.planningCalendarAccess) private var reminderAccess
+    @Environment(\.cardMovementSource) private var reminderOwner
+    private var owningReminderDay: Date?
+    {
+        guard let access = reminderAccess else { return nil }
+        let matches = PlanReminderPlanner.items(document: access.document, library: access.library).filter
+        { $0.source.card == card && (reminderOwner == nil || $0.source.collectionID == reminderOwner) }
+        return matches.count == 1 ? matches[0].day : nil
+    }
     @State private var confirmsCompletedEdit = false
     @State private var isPresented = false      /* Presentation visibility  */
 
@@ -929,7 +976,18 @@ struct CardPreviewDateEditor: ViewModifier
                 date: isStart ? card.startDate : card.dueDate,
                 kind: isStart ? card.startDateKind : card.dueDateKind,
                 oppositeDate: isStart ? card.dueDate : card.startDate,
-                oppositeKind: isStart ? card.dueDateKind : card.startDateKind, isStart: isStart
+                oppositeKind: isStart ? card.dueDateKind : card.startDateKind, isStart: isStart,
+                reminder: card.planReminder, reminderDay: owningReminderDay,
+                onSaveWithReminders: isStart ? { value, kind, reminder in
+                    guard !card.isEditingLocked else { return false }
+                    var updated = card
+                    updated.startDate = value
+                    updated.startDateKind = value == nil ? .date : kind
+                    updated.planReminder = reminder
+                    guard CardScheduleRules.isValid(updated) else { return false }
+                    onUpdate(updated)
+                    return true
+                } : nil
             )
             {
                 value, kind in

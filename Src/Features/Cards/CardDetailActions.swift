@@ -1506,8 +1506,10 @@ extension CardDetailView
     ///
     /// @note       Commit date value and kind together; failed persistence retains the original selection
     ///
-    func saveDate(_ value: Date?, kind: CardDateKind, for field: DateField) -> Bool
+    func saveDate(_ value: Date?, kind: CardDateKind, for field: DateField, reminderOverride: PlanItemReminder?? = nil) -> Bool
     {
+        let previousReminder = planReminder
+        if let reminderOverride { planReminder = reminderOverride }
         let previousStart = startDate, previousDue = dueDate    /* Schedule before editing     */
         let previousStartKind =                                 /* Prior schedule date kinds   */
             startDateKind, previousDueKind = dueDateKind
@@ -1534,6 +1536,7 @@ extension CardDetailView
         syncCardState(clearStartDate: field == .start && value == nil, clearDueDate: field == .due && value == nil)
         else
         {
+            planReminder = previousReminder
             startDate = previousStart;
             dueDate = previousDue
             startDateKind = previousStartKind;

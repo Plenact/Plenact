@@ -24,18 +24,29 @@ struct PlanItemReminder: Codable, Hashable, Sendable
     var mode: Mode = .automatic
     var leadMinutes: Int? = nil
     var followUpMinutes: Int? = nil
+    var startReminderMinutes: [Int]? = nil
+    var dateOnlyTimeMinutes: Int? = nil
+    var timeOnlyDay: Date? = nil
 
     init(mode: Mode = .automatic, leadMinutes: Int? = nil, followUpMinutes: Int? = nil)
     {
         self.mode = mode; self.leadMinutes = leadMinutes; self.followUpMinutes = followUpMinutes
     }
-    private enum CodingKeys: String, CodingKey { case mode, leadMinutes, followUpMinutes }
+    private enum CodingKeys: String, CodingKey { case mode, leadMinutes, followUpMinutes, startReminderMinutes, dateOnlyTimeMinutes, timeOnlyDay }
     init(from decoder: Decoder) throws
     {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         mode = try values.decodeIfPresent(Mode.self, forKey: .mode) ?? .automatic
         leadMinutes = try values.decodeIfPresent(Int.self, forKey: .leadMinutes)
         followUpMinutes = try values.decodeIfPresent(Int.self, forKey: .followUpMinutes)
+        startReminderMinutes = try values.decodeIfPresent([Int].self, forKey: .startReminderMinutes)
+        dateOnlyTimeMinutes = try values.decodeIfPresent(Int.self, forKey: .dateOnlyTimeMinutes)
+        timeOnlyDay = try values.decodeIfPresent(Date.self, forKey: .timeOnlyDay)
+        guard startReminderMinutes.map({ $0.allSatisfy { $0 >= 0 } && Set($0).count == $0.count }) ?? true,
+              dateOnlyTimeMinutes.map({ (0..<1440).contains($0) }) ?? true,
+              timeOnlyDay.map({ $0.timeIntervalSince1970.isFinite }) ?? true
+        else { throw DecodingError.dataCorruptedError(forKey: .startReminderMinutes, in: values,
+            debugDescription: "Invalid Start reminder choices") }
         guard leadMinutes.map(PlanReminderPreferences.leadChoices.contains) ?? true,
               followUpMinutes.map(PlanReminderPreferences.followUpChoices.contains) ?? true else
         {
@@ -118,7 +129,8 @@ struct PlanReminderEvent: Codable, Equatable
     let body: String
     let usesAlarm: Bool
     var finishDate: Date? = nil
-    var id: String { "plan.item.\(target.key).\(Int(anchor.timeIntervalSince1970 * 1000)).\(finishDate?.timeIntervalSince1970.description ?? "none").\(phase.rawValue)" }
+    var reminderOffsetMinutes: Int? = nil
+    var id: String { "plan.item.\(target.key).\(Int(anchor.timeIntervalSince1970 * 1000)).\(finishDate?.timeIntervalSince1970.description ?? "none").\(phase.rawValue)" + (reminderOffsetMinutes.map { ".before.\($0)" } ?? "") }
 }
 
 struct PlanReminderItem
@@ -183,7 +195,12 @@ enum PlanReminderPlanner
             let override = card.planReminder ?? PlanItemReminder()
             guard !card.isTitleChecked, !card.isSectionDivider, !card.isInactive, override.mode != .off,
                   preferences.includesNotes || card.presentation != .note else { continue }
-            let start = timedDate(card.startDate, kind: card.startDateKind, day: item.day, calendar: calendar)
+            let start: Date?
+            if override.startReminderMinutes != nil
+            { start = StartReminderRules.anchor(date: card.startDate, kind: card.startDateKind,
+                reminder: override, owningDay: item.day, calendar: calendar) }
+            else { start = timedDate(card.startDate, kind: card.startDateKind, day: item.day, calendar: calendar) }
+            if override.startReminderMinutes != nil && start == nil { continue }
             let finish = timedDate(card.dueDate, kind: card.dueDateKind, day: item.day, calendar: calendar)
             guard let anchor = start ?? finish, anchor > .distantPast, anchor < .distantFuture else { continue }
             let target = PlanReminderTarget(ownerID: item.source.collectionID, cardID: card.id, createdAt: card.createdAt)
@@ -192,12 +209,25 @@ enum PlanReminderPlanner
             let alarm = override.mode == .alarm || (override.mode == .automatic && preferences.defaultAlarm)
             let title = card.word.trimmingCharacters(in: .whitespacesAndNewlines)
             let name = title.isEmpty ? (card.presentation == .note ? "Your Note" : "Your next step") : title
-            func append(_ phase: PlanReminderEvent.Phase, _ date: Date, _ body: String, alarm: Bool = false)
+            func append(_ phase: PlanReminderEvent.Phase, _ date: Date, _ body: String, alarm: Bool = false, offset: Int? = nil)
             {
                 guard date > now, date.timeIntervalSince1970.isFinite else { return }
                 events.append(PlanReminderEvent(target: target, date: date, anchor: anchor, phase: phase,
-                    title: name, body: body, usesAlarm: alarm, finishDate: finish))
+                    title: name, body: body, usesAlarm: alarm, finishDate: finish, reminderOffsetMinutes: offset))
             }
+            if let offsets = override.startReminderMinutes
+            {
+                for offset in Set(offsets).sorted(by: >) where offset >= 0
+                {
+                    append(offset == 0 ? .scheduled : .upcoming,
+                        anchor.addingTimeInterval(-Double(offset) * 60),
+                        offset == 0 ? "It’s time for your next step · \(item.source.listTitle)"
+                            : "Coming up in \(offset) minutes · \(item.source.listTitle)",
+                        alarm: offset == 0 && alarm, offset: offset)
+                }
+            }
+            else
+            {
             if lead > 0
             {
                 append(.upcoming, anchor.addingTimeInterval(-Double(min(lead, 1440)) * 60),
@@ -206,6 +236,7 @@ enum PlanReminderPlanner
             append(.scheduled, anchor,
                    start == nil ? "This item is due now · Open your plan and choose your next step"
                                 : "It’s time for your next step · \(item.source.listTitle)", alarm: alarm)
+            }
             if followUp > 0
             {
                 let end = max(anchor, finish ?? anchor)
@@ -214,5 +245,33 @@ enum PlanReminderPlanner
             }
         }
         return events.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date < $1.date }
+    }
+}
+
+/// Resolve explicit Start reminders without inventing a clock or a calendar day.
+enum StartReminderRules
+{
+    static func anchor(date: Date?, kind: CardDateKind, reminder: PlanItemReminder,
+                       owningDay: Date?, calendar: Calendar) -> Date?
+    {
+        guard let date else { return nil }
+        switch kind
+        {
+        case .dateAndTime: return date
+        case .date:
+            guard let minutes = reminder.dateOnlyTimeMinutes, (0..<1440).contains(minutes) else { return nil }
+            return calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: date)
+        case .time:
+            return PlanReminderPlanner.timedDate(date, kind: .time,
+                day: owningDay ?? reminder.timeOnlyDay, calendar: calendar)
+        }
+    }
+    static func isValid(_ reminder: PlanItemReminder?, kind: CardDateKind, owningDay: Date?) -> Bool
+    {
+        guard let reminder, let offsets = reminder.startReminderMinutes, !offsets.isEmpty, reminder.mode != .off else { return true }
+        guard offsets.allSatisfy({ $0 >= 0 }), Set(offsets).count == offsets.count else { return false }
+        if kind == .date { return reminder.dateOnlyTimeMinutes.map { (0..<1440).contains($0) } == true }
+        if kind == .time { return owningDay != nil || reminder.timeOnlyDay != nil }
+        return true
     }
 }

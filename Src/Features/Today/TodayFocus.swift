@@ -921,7 +921,16 @@ struct TodayFocusSection: View
                 kind: editsStartDate ? card.startDateKind : card.dueDateKind,
                 oppositeDate: editsStartDate ? card.dueDate : card.startDate,
                 oppositeKind: editsStartDate ? card.dueDateKind : card.startDateKind,
-                isStart: editsStartDate
+                isStart: editsStartDate,
+                reminder: card.planReminder,
+                reminderDay: Date(),
+                onSaveWithReminders: editsStartDate ? { value, kind, reminder in
+                    var edited = card
+                    edited.startDate = value
+                    edited.startDateKind = value == nil ? .date : kind
+                    edited.planReminder = reminder
+                    return onUpdateDate(edited, true)
+                } : nil
             )
             {
                 value, kind in
@@ -1273,6 +1282,7 @@ enum TodayFocusDateUpdate
         {
             current.startDate = edited.startDate
             current.startDateKind = edited.startDate == nil ? .date : edited.startDateKind
+            current.planReminder = edited.planReminder
         }
 
         else

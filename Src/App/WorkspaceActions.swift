@@ -1571,6 +1571,23 @@ extension AppRootView
                 card, from: normalizedSource, to: normalizedDestination,
                 week: &updatedWeek, collections: &combined, saved: &updatedSaved)
 
+            if let from = source ?? currentID, from != ownerID
+            {
+                var overrides = document?.checklistLinkWeeks ?? [:]
+                if let currentID
+                {
+                    StepRelocation.redirect(in: &updatedWeek, owner: currentID, source: from, oldID: card.id,
+                                            destination: ownerID, newID: moved.id, overrides: &overrides)
+                }
+                for index in combined.indices
+                {
+                    let owner = combined[index].id
+                    StepRelocation.redirect(in: &combined[index].lists, owner: owner, source: from, oldID: card.id,
+                                            destination: ownerID, newID: moved.id, overrides: &overrides)
+                }
+                document?.checklistLinkWeeks = overrides.isEmpty ? nil : overrides
+            }
+
             let libraryIDs     = Set(collections.map(\.id))     /* Library i ds    */
             let updatedLibrary = combined.filter                /* Updated library */
             {

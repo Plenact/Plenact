@@ -170,7 +170,7 @@ struct ListCheckmarkReset: Equatable
         {
             checklist in
             KanbanChecklist(
-                id: checklist.id, title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
+                id: checklist.id, title: checklist.title, subtitle: checklist.subtitle, style: checklist.style, showsCompletedCount: checklist.showsCompletedCount,
                 items: checklist.items.map
                 {
                     original in

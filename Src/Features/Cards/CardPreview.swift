@@ -782,9 +782,14 @@ struct KanbanCardView: View
 
         if displaySettings.showChecklistProgress && (!effectiveCompact || !card.checklists.isEmpty)
         {
-            Label("\(card.completedChecklistItems)/\(card.checklistItems.count)", systemImage:
-                "checklist"
-            )
+            if card.checklists.first?.style == .steps
+            {
+                LinkedStepsBadge(card: card)
+            }
+            else
+            {
+                Label("\(card.completedChecklistItems)/\(card.checklistItems.count)", systemImage: "checklist")
+            }
         }
 
 
@@ -1010,5 +1015,18 @@ struct SingleListNoteRow: View
         {
             Text("Permanently deletes this item and its details. This cannot be undone")
         }
+    }
+}
+
+
+/// Keep workspace changes local to the badge, outside the row's interaction state.
+private struct LinkedStepsBadge: View
+{
+    let card: KanbanCard
+    @Environment(\.planningCalendarAccess) private var access
+
+    var body: some View
+    {
+        Label("\(card.stepCompletionCount(using: access))/\(card.checklistItems.count)", systemImage: "checklist")
     }
 }

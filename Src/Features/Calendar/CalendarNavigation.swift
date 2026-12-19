@@ -26,6 +26,7 @@ struct PlanningCalendarAccess
     var openLibraryCard: (PersonalSavedCardTarget) -> Void      /* Open library card callback   */
     var saveLibrary:     (PersonalCollection)      -> Bool      /* Save library callback        */
     /// Resolve current root state when a presented editor outlives its environment snapshot
+    var resolveStepLibrary: ((UUID) -> PersonalCollection?)? = nil
     var resolveWeek: ((UUID) -> DatedPlanningWeek?)? = nil
 
     var applyWeeklyReview:                                      /* Apply weekly review callback */

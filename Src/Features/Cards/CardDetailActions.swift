@@ -1942,7 +1942,7 @@ extension CardDetailView
 
         checklists[checklistIndex] = KanbanChecklist(
             id: checklist.id,
-            title: trimmedTitle, subtitle: subtitle ?? checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
+            title: trimmedTitle, subtitle: subtitle ?? checklist.subtitle, style: checklist.style, showsCompletedCount: checklist.showsCompletedCount,
             items: checklist.items,
             completedItemIndices: checklist.completedItemIndices
         )
@@ -1980,18 +1980,12 @@ extension CardDetailView
 
 
         let checklist            = checklists[checklistIndex]           /* Current checklist snapshot */
-        let allItemsAreCompleted =                                      /* All items are completed    */
-        !checklist.items.isEmpty
-        && checklist.completedItemIndices.count == checklist.items.count        /* Whether all items are complete  */
-        let completedIndices =                                                  /* Completed indices               */
-        allItemsAreCompleted ? Set<Int>() : Set(checklist.items.indices)        /* Completion indices after toggle */
-
-        checklists[checklistIndex] = KanbanChecklist(
-            id: checklist.id,
-            title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
-            items: checklist.items,
-            completedItemIndices: completedIndices
-        )
+        let manual = checklist.items.indices.filter {
+            checklist.style != .steps || checklist.items[$0].type != .linkedCard
+        }
+        guard !manual.isEmpty else { return }
+        let complete = !manual.allSatisfy { checklist.items[$0].isCompleted }
+        for index in manual { checklists[checklistIndex].items[index].isCompleted = complete }
 
         syncCardState()
     }
@@ -2091,7 +2085,9 @@ extension CardDetailView
         }
 
 
-        let titles = MultilineEntry.titles(text)        /* Ordered display titles */
+        let lines = MultilineEntry.titles(text)
+        let numbered = OrderedActionText.numbered(lines)
+        let titles = lines.indices.map { numbered[$0] ?? lines[$0] }        /* Ordered display titles */
 
         guard !titles.isEmpty else
         {
@@ -2101,8 +2097,8 @@ extension CardDetailView
         let checklist = checklists[checklistIndex]      /* Checklist group and items */
 
         checklists[checklistIndex] = KanbanChecklist(
-            id: checklist.id, title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
-            items: checklist.items + titles.map
+            id: checklist.id, title: checklist.title, subtitle: checklist.subtitle, style: (checklist.items.isEmpty || checklist.hasBlankStarter) && checklist.style == .standard && !numbered.isEmpty ? .numbered : checklist.style, showsCompletedCount: checklist.showsCompletedCount,
+            items: (checklist.hasBlankStarter ? [] : checklist.items) + titles.map
             {
                 KanbanChecklistItem(title: $0)
             },
@@ -2159,7 +2155,7 @@ extension CardDetailView
         // Update the checklist with the new set of completed item indices
         checklists[checklistIndex] = KanbanChecklist(
             id: checklist.id,
-            title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
+            title: checklist.title, subtitle: checklist.subtitle, style: checklist.style, showsCompletedCount: checklist.showsCompletedCount,
             items: checklist.items,
             completedItemIndices: completedItemIndices
         )
@@ -2215,7 +2211,7 @@ extension CardDetailView
         // Update the checklist with the modified items array
         checklists[checklistIndex] = KanbanChecklist(
             id: checklist.id,
-            title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
+            title: checklist.title, subtitle: checklist.subtitle, style: checklist.style, showsCompletedCount: checklist.showsCompletedCount,
             items: items,
             completedItemIndices: checklist.completedItemIndices
         )
@@ -2287,7 +2283,7 @@ extension CardDetailView
         // Update the checklist with the recalculated completed item indices
         checklists[checklistIndex] = KanbanChecklist(
             id: checklist.id,
-            title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
+            title: checklist.title, subtitle: checklist.subtitle, style: checklist.style, showsCompletedCount: checklist.showsCompletedCount,
             items: items,
             completedItemIndices: completedItemIndices
         )
@@ -2345,7 +2341,7 @@ extension CardDetailView
 
         checklists[checklistIndex] = KanbanChecklist(
             id: checklist.id,
-            title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
+            title: checklist.title, subtitle: checklist.subtitle, style: checklist.style, showsCompletedCount: checklist.showsCompletedCount,
             items: items
         )
 
@@ -2368,7 +2364,7 @@ extension CardDetailView
     /// @post       Rendering the block does not mutate checklist state
     ///
     @ViewBuilder
-    func checklistBlock(for checklist: KanbanChecklist) -> some View
+    func checklistBlock(for checklist: KanbanChecklist, workspace: StepWorkspace?) -> some View
     {
         let checklistIndex =            /* Checklist index */
         checklists.firstIndex(where:
@@ -2377,7 +2373,28 @@ extension CardDetailView
             }) ?? 0                     /* Current checklist position */
 
         ChecklistBlock(
-            checklist: checklist,
+            checklist: workspace?.displaying(checklist) ?? checklist,
+            workspace: workspace,
+            onReplace: { value in
+                guard let index = checklists.firstIndex(where: { $0.id == value.id }), !isEditingLocked else { return false }
+                if requiresCompletedEditConfirmation
+                {
+                    requestCompletedEdit {
+                        guard checklists.indices.contains(index), checklists[index].id == value.id else { return }
+                        let previous = checklists
+                        checklists[index] = value
+                        if !syncCardState() { checklists = previous }
+                    }
+                    return true
+                }
+                let previous = checklists
+                checklists[index] = value
+                guard syncCardState() else { checklists = previous; return false }
+                return true
+            },
+            onCreateStep: { name, itemID in
+                createStepCard(name, checklistID: checklist.id, itemID: itemID)
+            },
             onChangeCompletedCount:
             {
                 value in
@@ -2385,7 +2402,7 @@ extension CardDetailView
                 let previous = checklists
                 let current = checklists[index]
                 checklists[index] = KanbanChecklist(id: current.id, title: current.title,
-                    subtitle: current.subtitle, showsCompletedCount: value, items: current.items)
+                    subtitle: current.subtitle, style: current.style, showsCompletedCount: value, items: current.items)
                 if !syncCardState() { checklists = previous }
             },
             linkedCardsByID: linkedCardsByID,
@@ -2477,7 +2494,7 @@ extension CardDetailView
 
                 items[position] = updated
                 checklists[index] = KanbanChecklist(
-                    id: checklist.id, title: checklists[index].title, subtitle: checklists[index].subtitle, showsCompletedCount: checklists[index].showsCompletedCount, items: items,
+                    id: checklist.id, title: checklists[index].title, subtitle: checklists[index].subtitle, style: checklists[index].style, showsCompletedCount: checklists[index].showsCompletedCount, items: items,
                     completedItemIndices: checklists[index].completedItemIndices)
 
                 if !syncCardState()
@@ -2857,5 +2874,88 @@ extension CardDetailView
         var updated = workingCardSnapshot
         guard updated.removeEarlierCompletion(event) else { return false }
         return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
+    }
+}
+
+
+extension CardDetailView
+{
+    var stepWorkspace: StepWorkspace?
+    {
+        guard let access = checklistTypePlanningAccess,
+              let owner = currentPersonalCollectionID ?? checklistCollectionID
+                ?? access.document.weeks.first(where: { $0.startKey == access.document.currentWeekKey })?.id
+        else { return nil }
+        let graph = StepWorkspace(owner: owner, cardID: recordID, sources: access.searchableItems,
+                                  overrides: access.document.checklistLinkWeeks ?? [:])
+        return graph.targets[graph.parentID] == nil ? nil : graph
+    }
+
+    /// Commit the parent link and its new child together in one checked owner save.
+    func createStepCard(_ name: String, checklistID: UUID, itemID: UUID?) -> Bool
+    {
+        if requiresCompletedEditConfirmation
+        {
+            requestCompletedEdit {
+                if !createStepCard(name, checklistID: checklistID, itemID: itemID)
+                { DatabaseActivity.shared.report("Could not create the linked Card. Please try again.") }
+            }
+            return true
+        }
+        guard !isEditingLocked, !hasDeletedCard, !hasMovedCard,
+              let access = checklistTypePlanningAccess, let graph = stepWorkspace,
+              let source = graph.targets[graph.parentID], let index = checklists.firstIndex(where: { $0.id == checklistID }),
+              syncCardState() else { return false }
+        let id = source.collectionID
+        let week = access.resolveWeek?(id)
+        let library = access.resolveStepLibrary?(id)
+        guard var owner = week?.collection ?? library,
+              let list = owner.lists.firstIndex(where: { $0.id == source.listID && !$0.isArchived }),
+              let position = owner.lists[list].cards.firstIndex(where: { $0.id == recordID }),
+              owner.lists[list].cards[position].checklists == checklists,
+              !owner.lists[list].cards[position].isEditingLocked else { return false }
+        do
+        {
+            let parent = try StepCardCreation.append(name, to: &owner, list: list, parent: position,
+                                                     checklist: index, replacing: itemID)
+            if var current = week
+            {
+                current.collection = owner
+                guard access.saveWeek(current) else { return false }
+            }
+            else if !access.saveLibrary(owner) { return false }
+            checklists = parent.checklists
+            lastSavedHistoryCard = parent
+            return true
+        }
+        catch { return false }
+    }
+}
+
+@MainActor
+enum StepCardCreation
+{
+    static func append(_ name: String, to owner: inout PersonalCollection, list: Int, parent: Int,
+                       checklist: Int, replacing: UUID?,
+                       root: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) throws -> KanbanCard
+    {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let maximum = owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        guard !title.isEmpty, !title.contains(where: \.isNewline), !KanbanCard.isDividerTitle(title),
+              maximum < Int.max, owner.lists.indices.contains(list),
+              owner.lists[list].cards.indices.contains(parent),
+              owner.lists[list].cards[parent].checklists.indices.contains(checklist)
+        else { throw CocoaError(.validationMissingMandatoryProperty) }
+        let id = try PortableCreationIdentity.reserve(proposed: maximum + 1, root: root)
+        var child = owner.lists[list].makeItem(id: id, title: title, description: "",
+            presentationOverride: .card, actions: [])
+        var updated = owner.lists[list].cards[parent]
+        if let replacing, let old = updated.checklists[checklist].items.first(where: { $0.id == replacing })
+        { child.isTitleChecked = old.isCompleted }
+        guard updated.checklists[checklist].linkStep(child, owner: owner.id, replacing: replacing)
+        else { throw CocoaError(.validationMissingMandatoryProperty) }
+        owner.lists[list].cards[parent] = updated
+        owner.lists[list].cards.append(child)
+        return owner.lists[list].cards[parent]
     }
 }

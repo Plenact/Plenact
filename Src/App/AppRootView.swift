@@ -1052,7 +1052,7 @@ struct AppRootView: View
 
                     return false
                 }
-            }, resolveWeek: { id in
+            }, resolveStepLibrary: { id in collections.first { $0.id == id && $0.isActive } }, resolveWeek: { id in
                 calendarDocument?.weeks.first { $0.id == id }
             }, applyWeeklyReview: applyWeeklyReview, applyDailyReview: applyDailyReview,
             moveForDailyPlan: movePriorityForVision, setFirstWeekday: setPlanningFirstWeekday,

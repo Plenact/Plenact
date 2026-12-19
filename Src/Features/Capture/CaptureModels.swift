@@ -592,13 +592,42 @@ struct NoteCreationText
 }
 
 
-/// One structured Card from first-line title, prose, and dash-prefixed checklist items
+/// Recognize runs of consecutive numbered actions, preserving standalone numbers and prose.
+enum OrderedActionText
+{
+    static func numbered(_ lines: [String]) -> [Int: String]
+    {
+        var previous: (index: Int, number: Int, title: String)?
+        var result: [Int: String] = [:]
+        for (index, line) in lines.enumerated()
+        {
+            if line.isEmpty { continue }
+            let digits = line.prefix { $0.isASCII && $0.isNumber }
+            let suffix = line.dropFirst(digits.count)
+            let title = suffix.dropFirst().trimmingCharacters(in: .whitespaces)
+            guard let number = Int(digits), number > 0, number < Int.max,
+                  suffix.first == "." || suffix.first == ")",
+                  suffix.dropFirst().first?.isWhitespace == true, !title.isEmpty
+            else { previous = nil; continue }
+            if let last = previous, last.number + 1 == number
+            {
+                result[last.index] = last.title
+                result[index] = title
+            }
+            previous = (index, number, title)
+        }
+        return result
+    }
+}
+
+/// One structured Card from first-line title, prose, and checklist items
 /// Plain multiline batches remain distinguishable because this requires at least one list line
 struct CardCreationText
 {
     let title: String
     let body: String
     let actions: [String]
+    let style: KanbanChecklist.Style
 
     /// Extract body checklist lines without treating the first body line as a Card title
     static func fromDescription(_ text: String) -> Self?
@@ -618,13 +647,29 @@ struct CardCreationText
     static func split(_ text: String, existingBody: String = "") -> Self?
     {
         let lines = MultilineEntry.titles(PlanRichText.plain(text))
-        let listedItems = lines.compactMap(actionTitle)
+        let numbered = OrderedActionText.numbered(lines)
+        let style: KanbanChecklist.Style = numbered.isEmpty ? .standard : .numbered
+        let listedItems = lines.indices.compactMap { numbered[$0] ?? actionTitle(lines[$0]) }
         if !lines.isEmpty && listedItems.count == lines.count
         {
-            return Self(title: "Checklist", body: existingBody, actions: listedItems)
+            return Self(title: "Checklist", body: existingBody, actions: listedItems, style: style)
         }
-        guard let writing = NoteCreationText.split(text) else { return nil }
-        let attributed = PlanRichText.attributed(writing.body)
+        let attributed: NSAttributedString
+        let title: String
+        var position: Int
+        if numbered[0] != nil
+        {
+            title = "Checklist"
+            attributed = PlanRichText.attributed(text)
+            position = 0
+        }
+        else
+        {
+            guard let writing = NoteCreationText.split(text) else { return nil }
+            title = writing.title
+            attributed = PlanRichText.attributed(writing.body)
+            position = 1
+        }
         let source = attributed.string as NSString
         let body = NSMutableAttributedString(string: "")
         var actions: [String] = []
@@ -634,7 +679,8 @@ struct CardCreationText
             let range = source.lineRange(for: NSRange(location: cursor, length: 0))
             let line = source.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
             cursor = NSMaxRange(range)
-            if let action = actionTitle(line) { actions.append(action) }
+            defer { if !line.isEmpty { position += 1 } }
+            if !line.isEmpty, let action = numbered[position] ?? actionTitle(line) { actions.append(action) }
             else { body.append(attributed.attributedSubstring(from: range)) }
         }
         guard !actions.isEmpty else { return nil }
@@ -648,7 +694,7 @@ struct CardCreationText
             if body.length > 0 { body.append(NSAttributedString(string: "\n\n")) }
             body.append(PlanRichText.attributed(existingBody))
         }
-        return Self(title: writing.title, body: PlanRichText.encode(body), actions: actions)
+        return Self(title: title, body: PlanRichText.encode(body), actions: actions, style: style)
     }
 }
 

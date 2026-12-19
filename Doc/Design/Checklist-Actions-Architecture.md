@@ -8,7 +8,7 @@ The [five reviews](Planning-Rhythm.md) and [delivery plan](Planning-Rhythm-Deliv
 
 Review suggestions require explicit confirmation before editing actions. Preserve linked-card ownership, reduced Action Detail content, ordering, and source references through moves. A tutorial's Try it checklist is guidance and should not enter the automatic unfinished-task review queue
 
-**Status:** Stable action persistence, linked-card navigation, reduced Action Detail editing, and seeded demonstrations are implemented. User-facing controls to create or convert rich action types are not yet implemented.
+**Status:** Stable action persistence, linked-card navigation, reduced Action Detail editing, and seeded demonstrations are implemented. The checklist menu also supports numbered items and linked Steps.
 
 ## Product Model
 
@@ -62,6 +62,18 @@ Every seeded non-divider card receives the following examples in its first check
 - A review Action Detail with description, two nested standard actions, and a comment.
 
 Divider cards remain structural and do not receive rich actions. These examples appear only when `SampleData` initializes a new board; existing persisted boards are not overwritten.
+
+## Checklist styles and linked Steps
+
+In a Card or Note, expand **Checklists**, then use the checklist’s **••• → Checklist style** menu.
+
+- **Standard** is the default for existing and new checklists.
+- **Numbered** adds a position beside each checkbox. Drag a row or use Move up and Move down. Hiding completed items preserves the original positions.
+- **Steps** shows a connected sequence. Tap a simple step’s circle to toggle completion. Use its **•••** menu to convert it to a Card. **New Card** creates a separate Card in the parent’s list and saves the link with it. **Link existing** searches active Cards and Notes across Weeks and Library.
+
+Tap a linked title to open its source. Return to the sequence using Back. **Part of** lists parent sequences in the linked item’s Checklists section. Linked Steps follow the target’s completion when it is completed or reopened. Check All only changes independent items. Unlink keeps a simple step. Remove step leaves the target intact.
+
+Links use a collection or Week identity plus a local Card ID. The picker excludes the current item and its ancestors. Missing targets remain visible as unavailable. Native checklist storage omits the style for Standard. Portable migration still requires a compatible schema for additional fields.
 
 ## Linked-Card Rules
 

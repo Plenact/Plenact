@@ -111,7 +111,7 @@ struct ChecklistActionDetailView: View
 
         checklists[checklistIndex] = KanbanChecklist(
             id: checklist.id,
-            title: checklist.title, subtitle: checklist.subtitle, showsCompletedCount: checklist.showsCompletedCount,
+            title: checklist.title, subtitle: checklist.subtitle, style: checklist.style, showsCompletedCount: checklist.showsCompletedCount,
             items: items
         )
     }
@@ -289,6 +289,79 @@ struct ChecklistBlock: View
 {
     @AppStorage(CardContentExpansionPolicy.key) private var expandsSectionsOnAdd = true
     let checklist: KanbanChecklist                                                                      /* The checklist data rendered by the block                                */
+    let workspace: StepWorkspace?
+    let onReplace: (KanbanChecklist) -> Bool
+    let onCreateStep: (String, UUID?) -> Bool
+    @State private var circular = false
+    @State private var showsPicker = false
+    @State private var showsCreation = false
+    @State private var createName = ""
+    @State private var replacing: UUID?
+    @State private var failed = false
+    @State private var opened: PlanningSearchResult?
+
+    private func replace(_ value: KanbanChecklist)
+    {
+        if !onReplace(value) { failed = true }
+    }
+
+    private func moveItem(_ index: Int, by delta: Int)
+    {
+        var value = checklist
+        value.items.swapAt(index, index + delta)
+        replace(value)
+    }
+
+    private func offerCreation(_ item: KanbanChecklistItem? = nil)
+    {
+        createName = item?.title ?? ""
+        replacing = item?.id
+        showsCreation = true
+    }
+
+    @ViewBuilder private var stepActions: some View
+    {
+        if checklist.style == .steps, workspace != nil
+        {
+            HStack
+            {
+                Button("Link existing", systemImage: "link") { replacing = nil; showsPicker = true }
+                Spacer()
+                Button("New Card", systemImage: "plus.rectangle") { offerCreation() }
+            }
+            .font(.subheadline).buttonStyle(.borderless).padding(.vertical, 8)
+        }
+    }
+
+    @ViewBuilder private func itemMenu(_ item: KanbanChecklistItem, index: Int) -> some View
+    {
+        if checklist.style == .steps
+        {
+            if item.type == .standard, workspace != nil
+            {
+                Button("Convert to Card", systemImage: "rectangle.stack.badge.plus") { offerCreation(item) }
+                Button("Link existing Card or Note", systemImage: "link") { replacing = item.id; showsPicker = true }
+            }
+            if item.type == .linkedCard
+            {
+                Button("Unlink step", systemImage: "link.badge.plus") {
+                    var value = checklist
+                    if let target = workspace?.target(item) { value.items[index].title = target.card.word }
+                    value.items[index].content = .standard
+                    value.items[index].retainedCardID = nil
+                    value.items[index].linkedCollectionID = nil
+                    replace(value)
+                }
+            }
+        }
+        if index > 0 { Button("Move up", systemImage: "arrow.up") { moveItem(index, by: -1) } }
+        if index + 1 < checklist.items.count { Button("Move down", systemImage: "arrow.down") { moveItem(index, by: 1) } }
+        if checklist.style == .steps
+        {
+            Button("Remove step", systemImage: "trash", role: .destructive) { onDeleteItem(index) }
+        }
+    }
+
     var onChangeCompletedCount: ((Bool) -> Void)? = nil
     let linkedCardsByID:                                                                                /* Linked cards by ID                                                      */
     [Int: KanbanCard]                                                                                   /* Linked cards keyed by stable ID                                         */
@@ -333,10 +406,15 @@ struct ChecklistBlock: View
     /// @pre        Checklist items and completion indices represent the current checklist state
     /// @post       No checklist state is modified
     ///
+    private var manuallyChecked: [KanbanChecklistItem]
+    {
+        checklist.items.filter { checklist.style != .steps || $0.type != .linkedCard }
+    }
+
     private var allItemsAreCompleted: Bool      /* All items are completed              */
     {                                           /* Non-empty checklist completion state */
         /// Check if all items in the checklist are completed
-        !checklist.items.isEmpty && checklist.completedItemIndices.count == checklist.items.count
+        !manuallyChecked.isEmpty && manuallyChecked.allSatisfy(\.isCompleted)
     }
 
 
@@ -356,7 +434,7 @@ struct ChecklistBlock: View
         checklist.items.enumerated().filter
         {
             item in
-            !hideCompletedItems || !checklist.completedItemIndices.contains(item.offset)
+            !hideCompletedItems || !item.element.isCompleted
         }
     }
 
@@ -377,12 +455,14 @@ struct ChecklistBlock: View
     ///             actions receive text editing and first-item focus requests
     ///
     @ViewBuilder
-    private func actionRow(for entry: (offset: Int, element: KanbanChecklistItem)) -> some View
+    private func actionRow(for entry: (offset: Int, element: KanbanChecklistItem), first: Bool, last: Bool) -> some View
     {
         switch entry.element.content
         {
         case .webLink(let url):
             ChecklistItemRow(
+                style: checklist.style, number: entry.offset + 1,
+                first: first, continues: !last,
                 item: entry.element.title, isCompleted: entry.element.isCompleted,
                 webURL: url, onToggle:
                 {
@@ -401,8 +481,10 @@ struct ChecklistBlock: View
                 })
         case .standard:
             ChecklistItemRow(
+                style: checklist.style, number: entry.offset + 1,
+                first: first, continues: !last,
                 item: entry.element.title,
-                isCompleted: checklist.completedItemIndices.contains(entry.offset),
+                isCompleted: entry.element.isCompleted,
                 onToggle:
                 {
                     onToggleItem(entry.offset)
@@ -423,8 +505,11 @@ struct ChecklistBlock: View
 
         case .linkedCard(let cardID):           /* Stable target card identity */
             ChecklistItemRow(
+                style: checklist.style, number: entry.offset + 1,
+                first: first, continues: !last,
                 item: entry.element.title,
-                isCompleted: checklist.completedItemIndices.contains(entry.offset),
+                isCompleted: entry.element.isCompleted,
+                stepTarget: workspace?.target(entry.element), openStep: { opened = $0 },
                 planningLinkID: entry.element.id,
                 linkedCardID: cardID,
                 linkedCollectionID: entry.element.linkedCollectionID,
@@ -451,8 +536,10 @@ struct ChecklistBlock: View
 
         case .actionDetail:
             ChecklistItemRow(
+                style: checklist.style, number: entry.offset + 1,
+                first: first, continues: !last,
                 item: entry.element.title,
-                isCompleted: checklist.completedItemIndices.contains(entry.offset),
+                isCompleted: entry.element.isCompleted,
                 onOpenDetail:
                 {
                     onOpenActionDetail(entry.element.id)
@@ -628,6 +715,26 @@ struct ChecklistBlock: View
 
                 Menu
                 {
+                    Menu("Checklist style", systemImage: "list.bullet")
+                    {
+                        ForEach(KanbanChecklist.Style.allCases, id: \.self) { style in
+                            Button {
+                                var value = checklist
+                                if style == .steps, let workspace,
+                                   value.items.contains(where: { item in
+                                       guard let target = workspace.target(item) else { return false }
+                                       return workspace.excluded.contains(target.id)
+                                   })
+                                { circular = true; return }
+                                value.style = style
+                                if style != .standard && value.hasBlankStarter { value.items = [] }
+                                replace(value)
+                            } label: {
+                                if style == checklist.style { Label(style.title, systemImage: "checkmark") }
+                                else { Text(style.title) }
+                            }
+                        }
+                    }
                     Toggle("Hide Completed", isOn: $hideCompletedItems)
                     if let onChangeCompletedCount
                     {
@@ -650,7 +757,7 @@ struct ChecklistBlock: View
                             systemImage: allItemsAreCompleted ? "square" : "checkmark.square")
                     }
 
-                    .disabled(checklist.items.isEmpty)
+                    .disabled(manuallyChecked.isEmpty)
 
                     Divider()
 
@@ -721,13 +828,26 @@ struct ChecklistBlock: View
 
             if !isCollapsed
             {
-                ForEach(visibleItems, id: \.element.id)
+                let visible = visibleItems
+                ForEach(visible, id: \.element.id)
                 {
                     entry in
-                    actionRow(for: entry)
+                    HStack(spacing: 4)
+                    {
+                        actionRow(for: entry, first: entry.offset == visible.first?.offset,
+                                  last: entry.offset == visible.last?.offset)
+                        if checklist.style == .steps
+                        {
+                            Menu { itemMenu(entry.element, index: entry.offset) }
+                            label: { Image(systemName: "ellipsis").frame(width: 36, height: 44) }
+                            .accessibilityLabel("Step options")
+                        }
+                    }
+                    .modifier(ChecklistRowDrag(group: checklist, itemID: entry.element.id, save: onReplace))
                     .contextMenu
                     {
-                        if onChangeType != nil
+                        itemMenu(entry.element, index: entry.offset)
+                        if onChangeType != nil && checklist.style != .steps
                         {
                             ForEach(ChecklistItemType.allCases)
                             {
@@ -749,7 +869,7 @@ struct ChecklistBlock: View
                     }
                     .accessibilityActions
                     {
-                        if onChangeType != nil
+                        if onChangeType != nil && checklist.style != .steps
                         {
                             Button("Change item type")
                             {
@@ -768,7 +888,7 @@ struct ChecklistBlock: View
                     {
                         if newItemText.isEmpty
                         {
-                            Text("Add item...").font(.subheadline).foregroundStyle(.tertiary)
+                            Text(checklist.style == .steps ? "Add a simple step..." : "Add item...").font(.subheadline).foregroundStyle(.tertiary)
                                 .padding(.top, 3).allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
@@ -794,9 +914,33 @@ struct ChecklistBlock: View
                 }
                 .font(.subheadline)
                 .padding(.vertical, 6)
+                stepActions
             }
         }
-
+        .fullScreenCover(item: $opened) { StepDestination(result: $0) }
+        .sheet(isPresented: $showsPicker) {
+            if let workspace
+            {
+                StepPicker(workspace: workspace) { target in
+                    var value = checklist
+                    guard !workspace.excluded.contains(target.id),
+                          value.linkStep(target.card, owner: target.collectionID, replacing: replacing)
+                    else { return false }
+                    return onReplace(value)
+                }
+            }
+        }
+        .alert("This would create a loop", isPresented: $circular) { Button("OK") {} }
+            message: { Text("Remove the link back to this sequence before switching to Steps.") }
+        .alert("Create a linked Card", isPresented: $showsCreation) {
+            TextField("Card title", text: $createName)
+            Button("Cancel", role: .cancel) {}
+            Button("Create") { if !onCreateStep(createName, replacing) { failed = true } }
+                .disabled(createName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        } message: { Text("The new Card will appear in this same list. Removing the step keeps the Card.") }
+        .alert("Couldn’t save this step", isPresented: $failed) {
+            Button("OK") {}
+        } message: { Text("Check that the item is editable and try again.") }
         .padding(.vertical, 6)
         .onChange(of: checklist.items.map(\.id)) { previous, current in
             if expandsSectionsOnAdd, !Set(current).subtracting(previous).isEmpty
@@ -865,6 +1009,12 @@ struct ChecklistBlock: View
 struct ChecklistItemRow: View
 {
     @Environment(\.planningCalendarAccess) private var planningAccess           /* Planning access      */
+    let style: KanbanChecklist.Style
+    let number: Int
+    let first: Bool
+    let continues: Bool
+    let stepTarget: PlanningSearchResult?
+    let openStep: ((PlanningSearchResult) -> Void)?
     let planningLinkID:     UUID?                                               /* Planning link ID     */
     let linkedCollectionID: UUID?                                               /* Linked collection ID */
     @Environment(\.cardMovementSource) private var linkedSourceID               /* Linked source ID     */
@@ -913,8 +1063,14 @@ struct ChecklistItemRow: View
     /// @post       Initialization installs inputs without invoking any callbacks
     ///
     init(
+        style:              KanbanChecklist.Style = .standard,
+        number:             Int = 1,
+        first:              Bool = true,
+        continues:          Bool = false,
         item:               String,
         isCompleted:        Bool,
+        stepTarget:         PlanningSearchResult? = nil,
+        openStep:           ((PlanningSearchResult) -> Void)? = nil,
         planningLinkID:     UUID?       = nil,
         linkedCardID:       Int?        = nil,
         linkedCollectionID: UUID?       = nil,
@@ -929,6 +1085,12 @@ struct ChecklistItemRow: View
         onFocusHandled:     @escaping () -> Void
     )
     {
+        self.style = style
+        self.number = number
+        self.first = first
+        self.continues = continues
+        self.stepTarget = stepTarget
+        self.openStep = openStep
         self.item = item
         self.isCompleted = isCompleted
         self.planningLinkID = planningLinkID
@@ -959,101 +1121,118 @@ struct ChecklistItemRow: View
     ///
     var body: some View                 /* Editable checklist row                           */
     {                                   /* Checklist action row and swipe-to-delete control */
-        ZStack(alignment: .trailing)
+        HStack(spacing: 10)
         {
-            Button(role: .destructive)
-            {
-                horizontalOffset = 0
-
-                onDelete()
-            }
-            label:
-            {
-                Image(systemName: "trash")
-                .foregroundStyle(.white)
-                .frame(width: 72)
-                .frame(maxHeight: .infinity)
-                .background(.red)
+            Button {
+                if style == .steps, let stepTarget { openStep?(stepTarget) }
+                else { onToggle() }
+            } label: {
+                if style == .steps
+                {
+                    ZStack {
+                        Circle().fill(isCompleted ? Color.teal : Color.teal.opacity(0.13))
+                        if isCompleted { Image(systemName: "checkmark").foregroundStyle(.white) }
+                        else { Text(String(number)).foregroundStyle(.primary).minimumScaleFactor(0.5) }
+                    }
+                    .font(.subheadline.weight(.semibold)).frame(width: 30, height: 30)
+                    .frame(width: 36, height: 44)
+                }
+                else
+                {
+                    Image(systemName: isCompleted ? "checkmark.square.fill" : "square")
+                        .foregroundStyle(isCompleted ? .blue : .secondary)
+                }
             }
 
             .buttonStyle(.plain)
-            .accessibilityLabel("Delete item")
-            // Keep the delete button outside the transparent row until the swipe exposes it
-            .offset(x: showsBackground ? 0 : 72 + horizontalOffset)
-            .allowsHitTesting(showsBackground || horizontalOffset < 0)
-            .accessibilityHidden(!showsBackground && horizontalOffset == 0)
-
-            HStack(spacing: 10)
+            .disabled(style == .steps && linkedCardID != nil && stepTarget == nil)
+            .accessibilityLabel(style == .steps && linkedCardID != nil ? "Open step \(number), \(isCompleted ? "complete" : "incomplete")" : (isCompleted ? "Mark item incomplete" : "Mark item complete"))
+            .accessibilityActions
             {
-                Button(action: onToggle)
-                {
-                    Image(systemName: isCompleted ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(isCompleted ? .blue : .secondary)
-                }
+                Button("Delete item", role: .destructive, action: onDelete)
+            }
 
-                .buttonStyle(.plain)
-                .accessibilityLabel(isCompleted ? "Mark item incomplete" : "Mark item complete")
-                .accessibilityActions
+            if style == .numbered
+            {
+                Text("\(number).").monospacedDigit().font(.subheadline.weight(.medium)).foregroundStyle(.teal)
+            }
+            if style == .steps, linkedCardID != nil
+            {
+                if let stepTarget
                 {
-                    if !showsBackground
-                    {
-                        Button("Delete item", role: .destructive, action: onDelete)
-                    }
+                    Button { openStep?(stepTarget) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(stepTarget.card.word).foregroundStyle(.primary)
+                                    .strikethrough(isCompleted)
+                                let count = stepTarget.card.checklistItems.count
+                                if count > 0 {
+                                    Text("\(stepTarget.card.stepCompletionCount(using: planningAccess)) of \(count) complete")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.teal)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
-
-                if let webURL
+                else { Text("\(item) · Unavailable").foregroundStyle(.secondary) }
+            }
+            else if let webURL
+            {
+                Link(destination: webURL)
                 {
-                    Link(destination: webURL)
-                    {
-                        Image(systemName: "globe").frame(width: 32, height: 32)
-                    }
-                    .accessibilityLabel("Open website")
+                    Image(systemName: "globe").frame(width: 32, height: 32)
                 }
-                else if let linkedCardID
+                .accessibilityLabel("Open website")
+            }
+            else if let linkedCardID
+            {
+                if let planningLinkID, planningAccess?.document.checklistLinkWeeks? [planningLinkID] != nil
                 {
-                    if let planningLinkID, planningAccess?.document.checklistLinkWeeks? [planningLinkID] != nil
-                    {
-                        PlanningChecklistLink(itemID: planningLinkID, cardID: linkedCardID, title: item)
-                    }
-                    else if let owner = linkedCollectionID,
-                    owner
-                    != (linkedSourceID
-                        ?? planningAccess?.document.weeks.first(where:
-                            {
-                                $0.startKey == planningAccess?.document.currentWeekKey
-                            })?.id)
-                    {
-                        PlanningChecklistLink(
-                            itemID: planningLinkID ?? UUID(), cardID: linkedCardID, title: item, ownerID: owner)
-                    }
-                    else if let linkedCard
-                    {
-                        NavigationLink(value: linkedCard)
+                    PlanningChecklistLink(itemID: planningLinkID, cardID: linkedCardID, title: item)
+                }
+                else if let owner = linkedCollectionID,
+                owner
+                != (linkedSourceID
+                    ?? planningAccess?.document.weeks.first(where:
                         {
-                            Image(systemName: "link").frame(width: 28, height: 28).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Open linked card: \(item)")
-                    }
-                    else
-                    {
-                        Image(systemName: "link.badge.plus")
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
-                        .accessibilityLabel("Linked card \(linkedCardID) is unavailable")
-                    }
-                }
-                else if let onOpenDetail
+                            $0.startKey == planningAccess?.document.currentWeekKey
+                        })?.id)
                 {
-                    Button(action: onOpenDetail)
+                    PlanningChecklistLink(
+                        itemID: planningLinkID ?? UUID(), cardID: linkedCardID, title: item, ownerID: owner)
+                }
+                else if let linkedCard
+                {
+                    NavigationLink(value: linkedCard)
                     {
-                        Image(systemName: "doc.text").frame(width: 28, height: 28).contentShape(Rectangle())
+                        Image(systemName: "link").frame(width: 28, height: 28).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Open action details: \(item)")
+                    .accessibilityLabel("Open linked card: \(item)")
                 }
+                else
+                {
+                    Image(systemName: "link.badge.plus")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: 28)
+                    .accessibilityLabel("Linked card \(linkedCardID) is unavailable")
+                }
+            }
+            else if let onOpenDetail
+            {
+                Button(action: onOpenDetail)
+                {
+                    Image(systemName: "doc.text").frame(width: 28, height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open action details: \(item)")
+            }
 
 
+            if style != .steps || linkedCardID == nil
+            {
                 ChecklistTextField(
                     text: Binding(get:
                         {
@@ -1083,49 +1262,86 @@ struct ChecklistItemRow: View
                 }
 
 
-                Spacer()
             }
+        }
 
-            .padding(.vertical, 6)
-            .padding(.horizontal, 2)
-            .background
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
+        .background(alignment: .leading) {
+            if style == .steps {
+                GeometryReader { proxy in
+                    let length = max(0, proxy.size.height / 2 - 15)
+                    if !first {
+                        Rectangle().fill(.teal.opacity(0.35)).frame(width: 2, height: length).offset(x: 19)
+                    }
+                    if continues {
+                        Rectangle().fill(.teal.opacity(0.35)).frame(width: 2, height: length)
+                            .offset(x: 19, y: proxy.size.height / 2 + 15)
+                    }
+                }.allowsHitTesting(false)
+            }
+        }
+        .background
+        {
+            if showsBackground
             {
-                if showsBackground
+                Rectangle().fill(.background)
+            }
+        }
+        .contentShape(Rectangle())
+        .offset(x: horizontalOffset)
+        .simultaneousGesture(
+
+            DragGesture(minimumDistance: 12)
+            .onChanged
+            {
+                value in
+                guard abs(value.translation.width) > abs(value.translation.height) else
                 {
-                    Rectangle().fill(.background)
+                    return
+                }
+
+
+                horizontalOffset = min(0, max(-72, value.translation.width))
+            }
+            .onEnded
+            {
+                value in
+                guard abs(value.translation.width) > abs(value.translation.height) else
+                {
+                    return
+                }
+
+
+                withAnimation(.easeOut(duration: 0.2))
+                {
+                    horizontalOffset = value.translation.width < -36 ? -72 : 0
                 }
             }
-            .contentShape(Rectangle())
-            .offset(x: horizontalOffset)
-            .simultaneousGesture(
+        )
+        .background(alignment: .trailing)
+        {
+            Button(role: .destructive)
+            {
+                horizontalOffset = 0
 
-                DragGesture(minimumDistance: 12)
-                .onChanged
-                {
-                    value in
-                    guard abs(value.translation.width) > abs(value.translation.height) else
-                    {
-                        return
-                    }
+                onDelete()
+            }
+            label:
+            {
+                Image(systemName: "trash")
+                .foregroundStyle(.white)
+                .frame(width: 72)
+                .frame(maxHeight: .infinity)
+                .background(.red)
+            }
 
-
-                    horizontalOffset = min(0, max(-72, value.translation.width))
-                }
-                .onEnded
-                {
-                    value in
-                    guard abs(value.translation.width) > abs(value.translation.height) else
-                    {
-                        return
-                    }
-
-
-                    withAnimation(.easeOut(duration: 0.2))
-                    {
-                        horizontalOffset = value.translation.width < -36 ? -72 : 0
-                    }
-                }
-            )
+            .buttonStyle(.plain)
+            .accessibilityLabel("Delete item")
+            // Keep the delete button outside the row until the swipe exposes it
+            .offset(x: 72 + horizontalOffset)
+            .allowsHitTesting(horizontalOffset < 0)
+            .accessibilityHidden(horizontalOffset == 0)
         }
 
         .clipped()
@@ -1416,6 +1632,234 @@ struct ChecklistEntryTextView: UIViewRepresentable
         {
             if text == "\n" { parent.onSubmit(); return false }
             return true
+        }
+    }
+}
+
+
+/// Resolve owner-local IDs against live items, including older Week link overrides.
+struct StepWorkspace
+{
+    let owner: UUID
+    let parentID: String
+    let sources: [PlanningSearchResult]
+    let targets: [String: PlanningSearchResult]
+    let overrides: [UUID: UUID]
+    private(set) var parents: [PlanningSearchResult] = []
+    private(set) var excluded: Set<String> = []
+
+    init(owner: UUID, cardID: Int, sources: [PlanningSearchResult], overrides: [UUID: UUID] = [:])
+    {
+        self.owner = owner
+        self.parentID = "\(owner):\(cardID)"
+        self.sources = sources
+        self.overrides = overrides
+        self.targets = Dictionary(sources.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var incoming: [String: Set<String>] = [:]
+        var direct: Set<String> = []
+        for source in sources
+        {
+            for checklist in source.card.checklists
+            {
+                for item in checklist.items
+                {
+                    guard case .linkedCard(let id) = item.content else { continue }
+                    let key = "\(overrides[item.id] ?? item.linkedCollectionID ?? source.collectionID):\(id)"
+                    incoming[key, default: []].insert(source.id)
+                    if checklist.style == .steps, key == parentID, direct.insert(source.id).inserted
+                    { parents.append(source) }
+                }
+            }
+        }
+        // Ancestors would create a cycle. Also terminate on malformed older graphs.
+        var pending = [parentID]
+        while let id = pending.popLast()
+        {
+            guard excluded.insert(id).inserted else { continue }
+            pending.append(contentsOf: incoming[id] ?? [])
+        }
+    }
+
+    func target(_ item: KanbanChecklistItem) -> PlanningSearchResult?
+    {
+        guard case .linkedCard(let id) = item.content else { return nil }
+        return targets["\(overrides[item.id] ?? item.linkedCollectionID ?? owner):\(id)"]
+    }
+
+    func displaying(_ checklist: KanbanChecklist) -> KanbanChecklist
+    {
+        guard checklist.style == .steps else { return checklist }
+        var displayed = checklist
+        displayed.items = checklist.items.map { original in
+            guard let result = target(original) else { return original }
+            var item = original
+            item.isCompleted = result.card.isTitleChecked
+            return item
+        }
+        return displayed
+    }
+}
+
+extension KanbanChecklist
+{
+    var hasBlankStarter: Bool
+    {
+        items.count == 1 && items[0].title.isEmpty && items[0].type == .standard &&
+            !items[0].isCompleted && items[0].retainedDetail == nil && items[0].retainedURL == nil &&
+            items[0].retainedCardID == nil
+    }
+
+    mutating func linkStep(_ card: KanbanCard, owner: UUID, replacing id: UUID?) -> Bool
+    {
+        guard style == .steps else { return false }
+        var item = KanbanChecklistItem(title: card.word)
+        if let id
+        {
+            guard let index = items.firstIndex(where: { $0.id == id }),
+                  items[index].type == .standard else { return false }
+            item = items[index]
+        }
+        item.content = .linkedCard(cardID: card.id)
+        item.linkedCollectionID = owner
+        item.isCompleted = card.isTitleChecked
+        if hasBlankStarter { items = [item] }
+        else if let index = items.firstIndex(where: { $0.id == item.id }) { items[index] = item }
+        else { items.append(item) }
+        return true
+    }
+}
+
+struct StepDestination: View
+{
+    let result: PlanningSearchResult
+    @Environment(\.planningCalendarAccess) private var access
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View
+    {
+        if let week = access?.document.weeks.first(where: { $0.id == result.collectionID })
+        {
+            PlanningCalendarWeekView(week: week, initialDayID: result.listID,
+                initialCardID: result.card.id, onLeaveForHome: { dismiss() })
+        }
+        else if let collection = access?.library.first(where: { $0.isActive && $0.id == result.collectionID })
+        {
+            PlanningSearchLibraryView(collection: collection, initialListID: result.listID,
+                initialCardID: result.card.id, onLeaveForHome: { dismiss() })
+        }
+        else { Button("Item unavailable. Go back") { dismiss() } }
+    }
+}
+
+struct StepParents: View
+{
+    let parents: [PlanningSearchResult]
+    @State private var selected: PlanningSearchResult?
+    var body: some View
+    {
+        if !parents.isEmpty
+        {
+            VStack(alignment: .leading, spacing: 6)
+            {
+                Text("Part of").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                ForEach(parents) { parent in
+                    Button { selected = parent } label: {
+                        Label(parent.card.word, systemImage: "arrow.up.left").font(.subheadline)
+                    }.buttonStyle(.borderless)
+                }
+            }
+            .padding(.vertical, 6)
+            .fullScreenCover(item: $selected) { StepDestination(result: $0) }
+        }
+    }
+}
+
+private struct StepPicker: View
+{
+    let workspace: StepWorkspace
+    let select: (PlanningSearchResult) -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @State private var failed = false
+    var body: some View
+    {
+        NavigationStack
+        {
+            let options = workspace.sources.filter {
+                !workspace.excluded.contains($0.id) && (search.isEmpty ||
+                    ($0.card.word + " " + $0.listTitle + " " + $0.collectionTitle).localizedCaseInsensitiveContains(search))
+            }
+            List(options) { option in
+                Button {
+                    if select(option) { dismiss() } else { failed = true }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4)
+                    {
+                        Label(option.card.word, systemImage: option.card.presentation == .note ? "note.text" : "rectangle")
+                        Text("\(option.collectionTitle) · \(option.listTitle)").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .overlay { if options.isEmpty { ContentUnavailableView("No matching Cards or Notes", systemImage: "link") } }
+            .navigationTitle("Link a step").navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $search, prompt: "Find a Card or Note")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .alert("Couldn’t link this step", isPresented: $failed) { Button("OK") {} }
+        }
+    }
+}
+
+
+extension KanbanCard
+{
+    /// Resolve only linked Steps for preview badges without building a workspace-wide graph per tile.
+    func stepCompletionCount(using access: PlanningCalendarAccess?) -> Int
+    {
+        guard let access, let first = checklists.first, first.style == .steps else { return completedChecklistItems }
+        var result = 0
+        for item in first.items
+        {
+            var checked = item.isCompleted
+            if case .linkedCard(let id) = item.content,
+               let owner = access.document.checklistLinkWeeks?[item.id] ?? item.linkedCollectionID
+            {
+                let collection = access.document.weeks.first { $0.id == owner }?.collection
+                    ?? access.library.first { $0.id == owner && $0.isActive }
+                if let target = collection?.lists.lazy.filter({ !$0.isArchived })
+                    .compactMap({ $0.cards.first(where: { $0.id == id }) }).first
+                { checked = target.isTitleChecked }
+            }
+            if checked { result += 1 }
+        }
+        return result
+    }
+}
+
+
+private struct ChecklistRowDrag: ViewModifier
+{
+    let group: KanbanChecklist
+    let itemID: UUID
+    let save: (KanbanChecklist) -> Bool
+
+    func body(content: Content) -> some View
+    {
+        if group.style == .standard || group.items.count < 2 { content }
+        else
+        {
+            let prefix = "plenact.checklist.\(group.id)."
+            content.draggable(prefix + itemID.uuidString)
+                .dropDestination(for: String.self) { tokens, _ in
+                    guard tokens.count == 1, let token = tokens.first, token.hasPrefix(prefix),
+                          let sourceID = UUID(uuidString: String(token.dropFirst(prefix.count))),
+                          let from = group.items.firstIndex(where: { $0.id == sourceID }),
+                          let to = group.items.firstIndex(where: { $0.id == itemID }), from != to
+                    else { return false }
+                    var next = group
+                    let moved = next.items.remove(at: from)
+                    next.items.insert(moved, at: to)
+                    return save(next)
+                }
         }
     }
 }

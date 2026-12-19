@@ -360,10 +360,12 @@ extension CardDetailView
                 }
             )
             {
+                let workspace = stepWorkspace
+                StepParents(parents: workspace?.parents ?? [])
                 ForEach(checklists)
                 {
                     checklist in
-                    checklistBlock(for: checklist)
+                    checklistBlock(for: checklist, workspace: workspace)
                 }
             }
 

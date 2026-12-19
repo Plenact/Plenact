@@ -21,7 +21,9 @@ This creates **Plan a relaxed evening**, with **Leave room for a quiet finish to
 - A bare hyphen and double-hyphen lines remain prose
 - Separately entered description text is appended after the captured prose; existing rich-text formatting is retained
 - Separately entered action titles are appended to the captured Actions checklist
-- At least one nonempty dash-prefixed item is required to recognize this structured form
+- Two or more consecutive positive numbers followed by a period or closing parenthesis, whitespace and text create a Numbered checklist. Blank lines can separate items. Isolated numbers and decimal values stay intact
+- A numbered run at the beginning uses **Checklist** as the title. In the description field the existing title is preserved. If both bullets and numbered runs occur, the combined Actions checklist uses Numbered style
+- The numbers come from the current item positions. The original numeric prefixes are removed
 
 Ordinary multiline Card entries without checklist lines retain the existing one-Card-per-line quick-capture behavior. Notes retain first-line-title/body parsing, without converting their body bullets to checklists. Existing Card title edits and divider creation do not use this new interpretation
 
@@ -37,8 +39,20 @@ If every nonblank line begins with a single hyphen and contains item text, every
 
 ## Lists in the new Card description
 
-Dash-prefixed lines in the new Card’s description field also become Actions checklist items when the Card is created. The separately entered Card title stays unchanged. Remaining prose stays in the description, retaining rich-text formatting
+Dash-prefixed lines and numbered runs in the new Card’s description field also become Actions checklist items when the Card is created. The separately entered Card title stays unchanged. Remaining prose stays in the description, retaining rich-text formatting
 
 If the title, description, and Small steps fields each supply items, they are combined into one Actions checklist in that order. Notes and existing Card description edits keep their text unchanged
 
 The checklist **Add item** control uses a native multiline text view to preserve pasted separators before the existing line splitter runs. A multiline paste creates separate items in one checked save; Return still submits a normal entry. Existing item titles retain their pasted text, including any hyphen prefix
+
+## Try numbered capture
+
+Paste this into the New Card title field.
+
+    Prepare for release
+    Before Friday
+    1. Review open issues
+    2. Run the tests
+    3. Publish to TestFlight
+
+The Card keeps “Before Friday” as its description. **Actions** contains three numbered items. In an existing checklist, paste into **Add item**. An empty Standard checklist switches to Numbered for a numbered run. Populated lists and Steps keep their selected style.

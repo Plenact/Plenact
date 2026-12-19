@@ -860,3 +860,41 @@ enum BoardContentArchiving
         return candidate
     }
 }
+
+
+/// A destination may have allocated a different local ID. Redirect only references
+/// to the exact source item as part of the same checked workspace save.
+enum StepRelocation
+{
+    static func redirect(in lists: inout [KanbanList], owner: UUID, source: UUID, oldID: Int,
+                         destination: UUID, newID: Int, overrides: inout [UUID: UUID])
+    {
+        func redirected(_ cards: [KanbanCard]) -> [KanbanCard]
+        {
+            cards.map { original in
+                var card = original
+                for (index, group) in original.checklists.enumerated() where group.style == .steps
+                {
+                    for (position, item) in group.items.enumerated()
+                    {
+                        guard case .linkedCard(let id) = item.content, id == oldID,
+                              (overrides[item.id] ?? item.linkedCollectionID ?? owner) == source else { continue }
+                        var link = item
+                        link.linkedCollectionID = destination
+                        link.content = .linkedCard(cardID: newID)
+                        overrides.removeValue(forKey: item.id)
+                        card.checklists[index].items[position] = link
+                    }
+                }
+                return card
+            }
+        }
+        for index in lists.indices
+        {
+            let active = redirected(lists[index].cards)
+            if active != lists[index].cards { lists[index].cards = active }
+            let archived = redirected(lists[index].archivedCards)
+            if archived != lists[index].archivedCards { lists[index].archivedCards = archived }
+        }
+    }
+}

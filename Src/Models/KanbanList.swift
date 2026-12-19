@@ -289,7 +289,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         {
             titles in
             titles.isEmpty
-            ? [] : [KanbanChecklist(title: "Actions", items: titles.map
+            ? [] : [KanbanChecklist(title: "Actions", style: cardText?.style == .numbered || descriptionText?.style == .numbered ? .numbered : .standard, items: titles.map
                     {
                         KanbanChecklistItem(title: $0)
                     })]

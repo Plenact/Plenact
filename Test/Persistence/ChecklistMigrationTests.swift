@@ -102,6 +102,8 @@ final class ChecklistMigrationTests: XCTestCase
             return view.subviews.lazy.compactMap { checklistField($0) }.first
         }
         let field = try XCTUnwrap(checklistField(host.view))
+        // The previous location keyboard may still be resigning on a cold simulator.
+        for _ in 0..<20 where !field.isFirstResponder { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertTrue(field.isFirstResponder)
         field.insertText("First step")
         try await Task.sleep(for: .milliseconds(100))
@@ -862,5 +864,170 @@ extension ChecklistMigrationTests
         XCTAssertEqual(writes, 2, "CRLF and blank lines must still produce one batch")
         XCTAssertEqual(saved.checklists[0].items[0], prior)
 
+    }
+}
+
+
+extension ChecklistMigrationTests
+{
+    @MainActor
+    func testNumberedCardCaptureAndStylePersistence() throws
+    {
+        let list = KanbanList(id: 1, title: "Ideas", cards: [])
+        let cards = list.makeItems(startingAt: 1, titles: "Release\r\nBefore Friday\r\n1. Test\r\n2. Publish")
+        XCTAssertEqual(cards.count, 1)
+        let card = try XCTUnwrap(cards.first)
+        XCTAssertEqual(card.word, "Release")
+        XCTAssertEqual(PlanRichText.plain(card.descriptionOverride ?? ""), "Before Friday")
+        var checklist = try XCTUnwrap(card.checklists.first)
+        XCTAssertEqual(checklist.style, .numbered)
+        XCTAssertEqual(checklist.items.map(\.title), ["Test", "Publish"])
+        let first = checklist.items[0].id
+        checklist.items[0].isCompleted = true
+        checklist.items.swapAt(0, 1)
+        for style in KanbanChecklist.Style.allCases
+        {
+            checklist.style = style
+            let data = try JSONEncoder().encode(checklist)
+            let copy = try JSONDecoder().decode(KanbanChecklist.self, from: data)
+            XCTAssertEqual(copy, checklist)
+            XCTAssertEqual(copy.items.last?.id, first)
+            XCTAssertEqual(copy.completedItemIndices, [1])
+        }
+        let body = "First paragraph\n1) Write\n\n2) Read\nAfter"
+        let fromBody = list.makeItem(id: 3, title: "Draft", description: body)
+        XCTAssertEqual(fromBody.checklists.first?.style, .numbered)
+        XCTAssertEqual(fromBody.checklistItems, ["Write", "Read"])
+        XCTAssertTrue(PlanRichText.plain(fromBody.descriptionOverride ?? "").contains("After"))
+        let only = try XCTUnwrap(CardCreationText.split("1. First\n2. Second"))
+        XCTAssertEqual(only.title, "Checklist")
+        XCTAssertEqual(only.actions, ["First", "Second"])
+        XCTAssertNil(CardCreationText.split("Plan\n1. Heading\nSome prose\n2. Heading"))
+        XCTAssertNil(CardCreationText.split("Prices\n1.50\n2.50"))
+        XCTAssertEqual(CardCreationText.split("- Apples\n- Pears")?.style, .standard)
+        XCTAssertTrue(list.makeItem(id: 4, title: "Note", description: body,
+                                   presentationOverride: .note).checklists.isEmpty)
+    }
+
+    @MainActor
+    func testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening() throws
+    {
+        let home = UUID(), other = UUID()
+        func source(_ owner: UUID, _ card: KanbanCard) -> PlanningSearchResult
+        {
+            PlanningSearchResult(weekKey: nil, collectionID: owner, collectionTitle: "Plans",
+                                 listID: 1, listTitle: "Ideas", card: card)
+        }
+        var child = KanbanCard(id: 1, word: "Read", listTitle: "Ideas", checklists: [])
+        var steps = KanbanChecklist(title: "Steps", style: .steps)
+        XCTAssertTrue(steps.linkStep(child, owner: other, replacing: nil))
+        let parent = KanbanCard(id: 1, word: "Prepare", listTitle: "Ideas", checklists: [steps])
+        var previous = KanbanChecklist(title: "Steps", style: .steps)
+        XCTAssertTrue(previous.linkStep(parent, owner: home, replacing: nil))
+        let ancestor = KanbanCard(id: 2, word: "Plan", listTitle: "Ideas", checklists: [previous])
+        func graph(_ owner: UUID) -> StepWorkspace
+        {
+            StepWorkspace(owner: owner, cardID: 1, sources: [source(home, parent), source(home, ancestor), source(other, child)])
+        }
+        let target = graph(other)
+        XCTAssertEqual(target.parents.map(\.card.word), ["Prepare"])
+        XCTAssertEqual(target.excluded.count, 3)
+        XCTAssertEqual(graph(home).target(steps.items[0])?.card.word, "Read")
+        child.isTitleChecked = true
+        XCTAssertEqual(graph(home).displaying(steps).completed, 1)
+        child.isTitleChecked = false
+        XCTAssertEqual(graph(home).displaying(steps).completed, 0)
+        XCTAssertNil(StepWorkspace(owner: home, cardID: 1, sources: [source(home, parent)]).target(steps.items[0]))
+    }
+
+    @MainActor
+    func testStepConversionCreatesOneIndependentCardAndKeepsIdentity() throws
+    {
+        var owner = PersonalCollection(title: "Plans", kind: .list)
+        let step = KanbanChecklistItem(title: "Prepare", isCompleted: true)
+        let group = KanbanChecklist(title: "Steps", style: .steps, items: [step])
+        owner.lists = [KanbanList(id: 4, title: "Plans", cards: [
+            KanbanCard(id: 7, word: "Release", listTitle: "Plans", checklists: [group])])]
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let original = owner
+        XCTAssertThrowsError(try StepCardCreation.append(" ", to: &owner, list: 0, parent: 0, checklist: 0,
+                                                         replacing: step.id, root: root))
+        XCTAssertEqual(owner, original)
+        let updated = try StepCardCreation.append("Prepare", to: &owner, list: 0, parent: 0, checklist: 0,
+                                                  replacing: step.id, root: root)
+        XCTAssertEqual(owner.lists[0].cards.count, 2)
+        let item = updated.checklists[0].items[0]
+        let child = owner.lists[0].cards[1]
+        XCTAssertEqual(item.id, step.id)
+        XCTAssertEqual(item.linkedCollectionID, owner.id)
+        XCTAssertEqual(item.content, .linkedCard(cardID: child.id))
+        XCTAssertTrue(child.isTitleChecked)
+        owner.lists[0].cards[0].checklists[0].items.removeAll()
+        XCTAssertEqual(owner.lists[0].cards[1], child)
+    }
+}
+
+extension ChecklistMigrationTests
+{
+    func testStepMoveRespectsCollectionAndRenumberedTarget()
+    {
+        let source = UUID(), destination = UUID(), unrelated = UUID()
+        let child = KanbanCard(id: 1, word: "Read", listTitle: "Books")
+        var steps = KanbanChecklist(title: "Sequence", style: .steps)
+        XCTAssertTrue(steps.linkStep(child, owner: source, replacing: nil))
+        XCTAssertTrue(steps.linkStep(child, owner: unrelated, replacing: nil))
+        let card = KanbanCard(id: 2, word: "Study", listTitle: "Plan", checklists: [steps])
+        var lists = [KanbanList(id: 3, title: "Plan", cards: [card])]
+        var overrides = [steps.items[0].id: source]
+        StepRelocation.redirect(in: &lists, owner: unrelated, source: source, oldID: 1,
+                                destination: destination, newID: 9, overrides: &overrides)
+        let updated = lists[0].cards[0].checklists[0]
+        XCTAssertEqual(updated.items[0].content, .linkedCard(cardID: 9))
+        XCTAssertEqual(updated.items[0].linkedCollectionID, destination)
+        XCTAssertEqual(updated.items[1], steps.items[1])
+        XCTAssertTrue(overrides.isEmpty)
+    }
+}
+
+
+extension ChecklistMigrationTests
+{
+    @MainActor
+    func testStepsRenderMixedRowsAndLiveCompletion() async throws
+    {
+        let owner = UUID()
+        let child = KanbanCard(id: 8, word: "Review open issues", listTitle: "Work",
+                               checklists: [KanbanChecklist(title: "Tests", items: ["One", "Two"], completed: 1)])
+        var steps = KanbanChecklist(title: "Prepare for release", style: .steps,
+            items: [KanbanChecklistItem(title: "Write release notes", isCompleted: true)])
+        XCTAssertTrue(steps.linkStep(child, owner: owner, replacing: nil))
+        steps.items.append("Publish to TestFlight")
+        let result = PlanningSearchResult(weekKey: nil, collectionID: owner, collectionTitle: "Plans",
+                                          listID: 1, listTitle: "Work", card: child)
+        let workspace = StepWorkspace(owner: owner, cardID: 7, sources: [result])
+        let block = ChecklistBlock(checklist: steps, workspace: workspace, onReplace: { _ in false },
+            onCreateStep: { _, _ in false }, linkedCardsByID: [8: child], onDelete: {},
+            onAddItem: { _ in }, onToggleItem: { _ in }, onUpdateItem: { _, _ in }, onDeleteItem: { _ in },
+            onOpenActionDetail: { _ in }, onRename: { _ in }, onToggleAllItems: {}, onMove: { _ in },
+            canMoveUp: false, canMoveDown: false, focusFirstItem: false, onFirstItemFocused: {})
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: block.padding().frame(width: 358))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(350))
+        host.view.layoutIfNeeded()
+        let size = host.sizeThatFits(in: CGSize(width: 358, height: 800))
+        XCTAssertGreaterThan(size.height, 180)
+        let image = UIGraphicsImageRenderer(bounds: CGRect(x: host.view.bounds.midX - 179,
+            y: host.view.bounds.midY - size.height / 2, width: 358, height: size.height)).image {
+            host.view.layer.render(in: $0.cgContext)
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "Linked Steps"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

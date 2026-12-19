@@ -272,7 +272,7 @@ extension KanbanCard
             }
             normalized.append(KanbanChecklist(
                 id: previous.id, title: previous.title, subtitle: previous.subtitle,
-                showsCompletedCount: previous.showsCompletedCount, items: items))
+                style: previous.style, showsCompletedCount: previous.showsCompletedCount, items: items))
         }
         var comparison = old
         comparison.word = word

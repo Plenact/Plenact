@@ -762,6 +762,7 @@ struct KanbanListView: View
                                 }
                             }
                         }
+                        .contentShape(Rectangle())
                         .background
                         {
                             GeometryReader
@@ -908,7 +909,10 @@ struct KanbanListView: View
             .listRowBackground(Color.clear)
         }
 
-        .simultaneousGesture(TapGesture().onEnded { guidanceInteractionRequest += 1 })
+        // A Week column has no tutorial. Keep the List's native row selection
+        // free of the guide's competing tap recognizer and state updates.
+        .simultaneousGesture(guidanceVisible
+            ? TapGesture().onEnded { guidanceInteractionRequest += 1 } : nil)
         .listStyle(.plain)
         // List sizes its rows from this environment; hidden guidance must occupy zero height
         .environment(\.defaultMinListRowHeight, 0)
@@ -920,7 +924,7 @@ struct KanbanListView: View
         .frame(height: cardCollectionHeight)
         .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)",
             showsBottomBoundary: presentation == .standard && allowsBottomBoundary,
-            onScrollMotion: { moving in if moving { guidanceInteractionRequest += 1 } }))
+            onScrollMotion: { moving in if moving && guidanceVisible { guidanceInteractionRequest += 1 } }))
         // Native swipe presentation survives isEditing = false. Only departed Lists receive
         // a reset after Board scrolling settles; the incoming List keeps its native identity
         .id(swipeDismissalGeneration)

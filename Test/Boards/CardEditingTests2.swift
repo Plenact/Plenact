@@ -627,7 +627,22 @@ extension PlenactBoardDocumentTests
     @MainActor
     func testWeekRootRequestPopsCardDetailWithoutChangingContent() async throws
     {
-        var lists    = SampleData.lists         /* Board lists under verification                           */
+        try await verifyWeekRowSelection(in: SampleData.lists)
+    }
+
+    @MainActor
+    func testWeekRowOpensNoteWithStepsAfterReturningToBoard() async throws
+    {
+        let steps = KanbanChecklist(title: "Steps", style: .steps, items: ["Review", "Publish"])
+        let note = KanbanCard(id: 10, word: "Release notes", listTitle: "Friday",
+                              checklists: [steps], descriptionOverride: "Keep me", presentation: .note)
+        try await verifyWeekRowSelection(in: [KanbanList(id: 4, title: "Friday", cards: [note])])
+    }
+
+    @MainActor
+    private func verifyWeekRowSelection(in initialLists: [KanbanList]) async throws
+    {
+        var lists = initialLists
         let original = lists                    /* Pre-operation value for preservation checks              */
         let card     = try XCTUnwrap(           /* Synthetic card fixture                                   */
             lists[0].cards.first

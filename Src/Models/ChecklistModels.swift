@@ -409,9 +409,15 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
 {
     let id:    UUID                     /* Stable checklist ID     */
     let title: String                   /* Checklist display title */
+    enum Style: String, CaseIterable, Codable, Sendable
+    {
+        case standard, numbered, steps
+        var title: String { rawValue.capitalized }
+    }
+    var style: Style
     let showsCompletedCount: Bool?      /* nil is a legacy value awaiting its initial parent snapshot */
     let subtitle: String?               /* Optional checklist context */
-    let items: [KanbanChecklistItem]    /* Ordered action records  */
+    var items: [KanbanChecklistItem]    /* Ordered action records  */
 
     ///
     /// @fcn        KanbanChecklist.completedItemIndices
@@ -466,6 +472,7 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
         id:                   UUID = UUID(),
         title:                String,
         subtitle:             String? = nil,
+        style:                Style = .standard,
         showsCompletedCount:  Bool? = nil,
         items:                [KanbanChecklistItem] = [],
         completed:            Int?                  = nil,
@@ -491,6 +498,7 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
 
 
         self.id = id
+        self.style = style
         self.showsCompletedCount = showsCompletedCount
         self.title = title
         let context = subtitle?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -518,6 +526,7 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
         let title     = try container.decode(String.self, forKey: .title)       /* Checklist title  */
 
         let subtitle = try container.decodeIfPresent(String.self, forKey: .subtitle)
+        let style = try container.decodeIfPresent(Style.self, forKey: .style) ?? .standard
         let showsCompletedCount = try container.decodeIfPresent(Bool.self, forKey: .showsCompletedCount)
         if var currentItems = try? container.decode([KanbanChecklistItem].self, forKey: .items)
         {                                                                                       /* Current actions */
@@ -530,7 +539,7 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
             }
 
 
-            self.init(id: id, title: title, subtitle: subtitle, showsCompletedCount: showsCompletedCount, items: currentItems)
+            self.init(id: id, title: title, subtitle: subtitle, style: style, showsCompletedCount: showsCompletedCount, items: currentItems)
 
             return
         }
@@ -550,7 +559,7 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
         }
 
 
-        self.init(id: id, title: title, subtitle: subtitle, showsCompletedCount: showsCompletedCount, items: migratedItems)
+        self.init(id: id, title: title, subtitle: subtitle, style: style, showsCompletedCount: showsCompletedCount, items: migratedItems)
     }
 
 
@@ -573,6 +582,7 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
         try container.encode(id, forKey: .id)
         try container.encode(title, forKey: .title)
         try container.encodeIfPresent(subtitle, forKey: .subtitle)
+        if style != .standard { try container.encode(style, forKey: .style) }
         try container.encodeIfPresent(showsCompletedCount, forKey: .showsCompletedCount)
         try container.encode(items, forKey: .items)
     }
@@ -589,7 +599,7 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
         case id                         /* Checklist identity        */
         case title                      /* Checklist display title   */
         case subtitle                   /* Optional checklist context */
-        case showsCompletedCount
+        case style, showsCompletedCount
         case items                      /* Current or legacy actions */
         case completedItemIndices       /* Revision 0 completion     */
     }
@@ -681,7 +691,7 @@ enum ChecklistCountCreationDefaults
                 return item
             }
             return KanbanChecklist(id: list.id, title: list.title, subtitle: list.subtitle,
-                                   showsCompletedCount: list.showsCompletedCount ?? parent, items: items)
+                                   style: list.style, showsCompletedCount: list.showsCompletedCount ?? parent, items: items)
         }
     }
 

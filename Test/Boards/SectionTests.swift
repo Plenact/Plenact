@@ -1581,6 +1581,26 @@ extension PlenactBoardDocumentTests
 ///     Keep emoji icons compatible with existing saved appearance and image rendering
 extension PlenactBoardDocumentTests
 {
+    @MainActor
+    func testMyIconsRetainsExistingImportsAndExcludesBundledIcons() throws
+    {
+        let suite = "MyIcons." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(try CustomItemIconLibrary.imported(from: defaults).isEmpty)
+        let data = try CustomItemIconLibrary.renderEmoji("🫖")
+        let existing = CustomItemIcon(id: UUID(), title: "Custom icon", imageData: data)
+        defaults.set(try JSONEncoder().encode([existing]), forKey: CustomItemIconLibrary.key)
+        let file = try CustomItemIconLibrary.importImage(data, title: "Teapot", defaults: defaults)
+        let photo = try CustomItemIconLibrary.importImage(data, title: "Custom icon", defaults: defaults)
+        XCTAssertEqual(try CustomItemIconLibrary.imported(from: defaults), [existing, file, photo])
+        XCTAssertNotEqual(existing.id, photo.id)
+        let damaged = Data([0xff])
+        defaults.set(damaged, forKey: CustomItemIconLibrary.key)
+        XCTAssertThrowsError(try CustomItemIconLibrary.importImage(data, title: "Test", defaults: defaults))
+        XCTAssertEqual(defaults.data(forKey: CustomItemIconLibrary.key), damaged)
+    }
+
     /// @fcn PlenactBoardDocumentTests.testEmojiIconsRenderAndRoundTripAppearance
     /// @brief Preserve single and joined emoji in bounded transparent PNG icons without new schemas
     /// @throws Emoji rendering or appearance encoding fails

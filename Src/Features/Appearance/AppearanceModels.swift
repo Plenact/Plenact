@@ -622,13 +622,11 @@ enum CustomItemIconLibrary
         }
     }()
 
-    /// @fcn CustomItemIconLibrary.load
-    /// @brief Load imported icons alongside the bundled routine icons
-    /// @return ([CustomItemIcon]) available reusable icons
-    static func load() -> [CustomItemIcon]
+    /// Read the existing personal collection in import order, independent of bundled icons.
+    static func imported(from defaults: UserDefaults = .standard) throws -> [CustomItemIcon]
     {
-        bundled + ((try? UserDefaults.standard.data(forKey: key).map
-            { try JSONDecoder().decode([CustomItemIcon].self, from: $0) }) ?? [])
+        guard let data = defaults.data(forKey: key) else { return [] }
+        return try JSONDecoder().decode([CustomItemIcon].self, from: data)
     }
 
     /// @fcn CustomItemIconLibrary.renderEmoji
@@ -662,7 +660,7 @@ enum CustomItemIconLibrary
     /// @param[in] title Display name for the imported icon
     /// @return (CustomItemIcon) saved icon with bounded image dimensions
     /// @throws Image decoding, encoding, or persistence failure
-    static func importImage(_ data: Data, title: String) throws -> CustomItemIcon
+    static func importImage(_ data: Data, title: String, defaults: UserDefaults = .standard) throws -> CustomItemIcon
     {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
@@ -674,11 +672,11 @@ enum CustomItemIconLibrary
         else { throw CocoaError(.fileReadCorruptFile) }
 
         let icon = CustomItemIcon(id: UUID(), title: title, imageData: png)
-        var imported = load().filter { !bundled.map(\.id).contains($0.id) }
+        var imported = try Self.imported(from: defaults)
         imported.append(icon)
         let saved = try JSONEncoder().encode(imported)
-        UserDefaults.standard.set(saved, forKey: key)
-        guard UserDefaults.standard.data(forKey: key) == saved else { throw CocoaError(.fileWriteUnknown) }
+        defaults.set(saved, forKey: key)
+        guard defaults.data(forKey: key) == saved else { throw CocoaError(.fileWriteUnknown) }
         return icon
     }
 }

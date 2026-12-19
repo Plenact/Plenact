@@ -1304,7 +1304,7 @@ struct ItemIconPicker: View
 {
     @Binding var selection: ItemAppearance
     let title: String
-    @State private var customIcons = CustomItemIconLibrary.load()
+    @State private var importedIcons: [CustomItemIcon] = []
     @State private var customPhoto: PhotosPickerItem?
     @State private var showsCustomPhotos = false
     @State private var showsCustomFiles = false
@@ -1331,9 +1331,21 @@ struct ItemIconPicker: View
     private func addCustomIcon(_ data: Data, title: String) throws
     {
         let icon = try CustomItemIconLibrary.importImage(data, title: title)
-        customIcons = CustomItemIconLibrary.load()
+        importedIcons = try CustomItemIconLibrary.imported()
         selection.customIcon = icon
         selection.icon = nil
+    }
+
+    private func customIconLabel(_ icon: CustomItemIcon) -> some View
+    {
+        Label {
+            Text(icon.title)
+        } icon: {
+            if let image = UIImage(data: icon.imageData)
+            {
+                Image(uiImage: image).renderingMode(.original)
+            }
+        }
     }
 
     var body: some View
@@ -1363,21 +1375,36 @@ struct ItemIconPicker: View
                 Button("Emoji…", systemImage: "face.smiling") { showsEmojiIcons = true }
                 Menu("Custom icons")
                 {
-                    ForEach(customIcons)
+                    Menu("My icons", systemImage: "photo.stack")
                     {
-                        icon in
-                        Button
+                        if importedIcons.isEmpty
                         {
+                            Text("Add an icon from Photos or Files to reuse it here.")
+                        }
+                        else
+                        {
+                            Picker("My icons", selection: Binding(
+                                get: { selection.customIcon?.id },
+                                set: { id in
+                                    guard let icon = importedIcons.first(where: { $0.id == id }) else { return }
+                                    selection.customIcon = icon
+                                    selection.icon = nil
+                                }))
+                            {
+                                ForEach(importedIcons.reversed()) { icon in
+                                    customIconLabel(icon).tag(Optional(icon.id))
+                                }
+                            }
+                            .pickerStyle(.inline)
+                        }
+                    }
+                    .accessibilityIdentifier("appearance.icon.myIcons")
+                    Divider()
+                    ForEach(CustomItemIconLibrary.bundled) { icon in
+                        Button {
                             selection.customIcon = icon
                             selection.icon = nil
-                        }
-                        label:
-                        {
-                            if let image = UIImage(data: icon.imageData)
-                            {
-                                Label { Text(icon.title) } icon: { Image(uiImage: image) }
-                            }
-                        }
+                        } label: { customIconLabel(icon) }
                     }
                     Divider()
                     Button("Add from Photos…") { showsCustomPhotos = true }
@@ -1397,6 +1424,10 @@ struct ItemIconPicker: View
                 }
             }
             .accessibilityIdentifier("appearance.icon")
+            .onAppear {
+                do { importedIcons = try CustomItemIconLibrary.imported() }
+                catch { customIconError = error.localizedDescription }
+            }
             .photosPicker(isPresented: $showsCustomPhotos, selection: $customPhoto, matching: .images)
             .task(id: customPhoto)
             {
@@ -1422,7 +1453,7 @@ struct ItemIconPicker: View
                 }
                 catch { customIconError = error.localizedDescription }
             }
-            .alert("Could not add icon", isPresented: Binding(
+            .alert("Could not load or save icon", isPresented: Binding(
                 get: { customIconError != nil }, set: { if !$0 { customIconError = nil } }))
             {
                 Button("OK") { customIconError = nil }

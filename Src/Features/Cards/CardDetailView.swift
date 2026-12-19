@@ -602,7 +602,7 @@ struct CardDetailView: View
         _startDateKind = State(initialValue: card.startDateKind)
         _dueDateKind = State(initialValue: card.dueDateKind)
         _descriptionText = State(
-            initialValue: card.presentation == .note ? (card.descriptionOverride ?? "") : card.funParagraph)
+            initialValue: card.descriptionText)
         _presentation = State(initialValue: [.note, .title, .text].contains(card.displayFormat) ? .note : .card)
         _displayFormat = State(initialValue: card.displayFormat)
         _recordID = State(initialValue: card.id)

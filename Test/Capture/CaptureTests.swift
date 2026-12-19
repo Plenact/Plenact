@@ -1982,3 +1982,23 @@ extension PlenactBoardDocumentTests
     }
 
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testTitleOnlyCardDescriptionStaysEmpty() throws
+    {
+        let list = KanbanList(id: 4, title: "Today", cards: [])
+        let capture = QuickCaptureSubmission(listID: 4, title: "Visit the park", body: "",
+            subtitle: "", presentation: .card, actions: nil, attachments: [], schedule: nil)
+        let created = try XCTUnwrap(ListItemCreation.items(capture, in: list, startingAt: 1)?.first)
+        XCTAssertEqual(created.descriptionText, "")
+        var restored = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(created))
+        XCTAssertEqual(restored.descriptionText, "")
+        restored.descriptionOverride = nil
+        XCTAssertEqual(restored.descriptionText, "")
+        restored.descriptionOverride = "Walk around the lake"
+        XCTAssertEqual(restored.descriptionText, "Walk around the lake")
+        restored.descriptionOverride = ""
+        XCTAssertEqual(restored.descriptionText, "")
+    }
+}

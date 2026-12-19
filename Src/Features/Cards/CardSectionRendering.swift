@@ -197,7 +197,7 @@ extension CardDetailView
         //****************************************************************************//
         // SECTION: Description                                                       //
         //                                                                            //
-        //          Presents humorous context assoc with selected card. Text expands  //
+        //          Presents the description of the selected card. Text expands     //
         //          vertically so the complete description remains readable           //
         //****************************************************************************//
 
@@ -533,7 +533,7 @@ enum CompletedCardSectionPolicy
             case .quickActions:
                 return false // Creation controls have no retained section content
             case .description:
-                return !PlanRichText.plain(card.funParagraph)
+                return !PlanRichText.plain(card.descriptionText)
                     .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             case .checklists:
                 return !card.checklists.isEmpty

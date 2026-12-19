@@ -673,7 +673,7 @@ extension PlenactBoardDocumentTests
                     XCTAssertTrue(card.checklists.isEmpty)
                     if card.word == "Gym"
                     {
-                        XCTAssertTrue(card.funParagraph.contains("meditation, walking, or massage"))
+                        XCTAssertTrue(card.descriptionText.contains("meditation, walking, or massage"))
                     }
                     else
                     {
@@ -1045,7 +1045,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertTrue(copied[1].comments.isEmpty)
         XCTAssertEqual(copied[1].createdAt, targetDate)
-        XCTAssertEqual(copied[1].funParagraph, source.collection.lists[index].cards[0].funParagraph)
+        XCTAssertEqual(copied[1].descriptionText, source.collection.lists[index].cards[0].descriptionText)
         XCTAssertEqual(copied[1].subtitle, source.collection.lists[index].cards[0].subtitle)
         XCTAssertNotEqual(copied[1].attachments?.first?.id, drawing.id)
         XCTAssertEqual(copied[1].attachments?.first?.drawingFileName, drawing.drawingFileName)

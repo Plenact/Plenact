@@ -341,7 +341,7 @@ struct RichTextEditor: UIViewRepresentable
                 coordinator?.parent.onPasteImages?(images, body, range)
             }
         }
-        if onPasteImages != nil { view.enablePhotoTaps() }
+        if onPasteImages != nil { view.enableWritingTaps() }
         view.autocapitalizationType = .sentences
         view.backgroundColor = .clear
         view.isScrollEnabled = false
@@ -1074,9 +1074,9 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         }
     }
 
-    func enablePhotoTaps()
+    func enableWritingTaps()
     {
-        let tap = UITapGestureRecognizer(target: self, action: #selector(openPhoto(_:)))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleWritingTap(_:)))
         tap.cancelsTouchesInView = false
         tap.delegate = delegate as? RichTextEditor.Coordinator
         addGestureRecognizer(tap)
@@ -1096,10 +1096,22 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         return index
     }
 
-    @objc private func openPhoto(_ tap: UITapGestureRecognizer)
+    @objc private func handleWritingTap(_ tap: UITapGestureRecognizer)
     {
-        guard let index = photoIndex(at: tap.location(in: self)) else { return }
-        editPhoto(at: index)
+        guard isEditable, isUserInteractionEnabled else { return }
+        let point = tap.location(in: self)
+        if let index = photoIndex(at: point)
+        {
+            editPhoto(at: index)
+            return
+        }
+        // Let UIKit handle selection when already writing. On the first tap the
+        // surrounding SwiftUI scroll view can leave the editor without focus.
+        guard !isFirstResponder, becomeFirstResponder() else { return }
+        if let position = closestPosition(to: point)
+        {
+            selectedTextRange = textRange(from: position, to: position)
+        }
     }
 
     func editPhoto(at index: Int)
@@ -1215,15 +1227,9 @@ private struct InlinePhotoPanel: View
 
 extension RichTextEditor.Coordinator
 {
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool
-    {
-        guard let editor = gestureRecognizer.view as? PlanRichTextView else { return false }
-        return editor.photoIndex(at: touch.location(in: editor)) != nil
-    }
-
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
     {
-        otherGestureRecognizer is UITapGestureRecognizer
+        true
     }
 }

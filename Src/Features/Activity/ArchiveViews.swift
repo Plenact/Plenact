@@ -480,7 +480,7 @@ struct ArchivedListContentsView: View
                 }
 
                 .font(.headline)
-                Text(PlanRichText.display(card.funParagraph)).foregroundStyle(.secondary)
+                Text(PlanRichText.display(card.descriptionText)).foregroundStyle(.secondary)
                 Button("Delete Card", systemImage: "trash", role: .destructive)
                 {
                     deletingCard = card
@@ -607,7 +607,7 @@ struct ArchivedCardInspectionView: View
 
             Section("Description")
             {
-                Text(PlanRichText.display(card.funParagraph))
+                Text(PlanRichText.display(card.descriptionText))
             }
 
             ForEach(card.checklists)
@@ -754,9 +754,9 @@ struct ArchivedCardsView: View
 
                             .font(.headline)
 
-                            if !card.funParagraph.isEmpty
+                            if !card.descriptionText.isEmpty
                             {
-                                Text(PlanRichText.display(card.funParagraph))
+                                Text(PlanRichText.display(card.descriptionText))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(3)

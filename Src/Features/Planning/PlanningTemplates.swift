@@ -255,8 +255,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
                 copy.startSchedule.intent.context = nil
                 copy.finishSchedule.intent.context = nil
                 copy.checklists = card.checklists.map(reusableChecklist)
-                copy.descriptionOverride =
-                card.presentation == .note ? (card.descriptionOverride ?? "") : card.funParagraph
+                copy.descriptionOverride = card.descriptionOverride
                 copy.subtitleOverride = card.subtitle
 
                 return copy
@@ -1427,7 +1426,7 @@ enum PlanningTemplateApplication
                 dueDate: shifted(card.dueDate, kind: card.dueDateKind),
                 checklists: card.checklists.map(freshChecklist), members: card.members, labelIDs: card.labelIDs,
                 attachments: attachments, coverAttachmentID: cover,
-                descriptionOverride: card.presentation == .note ? (card.descriptionOverride ?? "") : card.funParagraph,
+                descriptionOverride: card.descriptionOverride,
                 subtitleOverride: card.subtitle, todayFocusTitle: card.todayFocusTitle,
                 presentation: card.presentation, createdAt: now,
                 appearance: copiedAppearance,

@@ -891,7 +891,7 @@ struct CardInfoEditorSheet: View
         _title = State(initialValue: card.word)
         _subtitle = State(initialValue: card.subtitle)
         _description = State(
-            initialValue: card.presentation == .note ? (card.descriptionOverride ?? "") : card.funParagraph)
+            initialValue: card.descriptionText)
     }
 
 

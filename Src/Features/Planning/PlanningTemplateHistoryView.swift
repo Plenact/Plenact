@@ -149,7 +149,7 @@ struct PlanningTemplateVersionPreview: View
                             Label(card.word, systemImage: card.presentation == .note ? "note.text" : "square")
                                 .font(.headline)
                             if !card.subtitle.isEmpty { Text(card.subtitle).foregroundStyle(.secondary) }
-                            if !card.funParagraph.isEmpty { Text(card.funParagraph).font(.subheadline) }
+                            if !card.descriptionText.isEmpty { Text(card.descriptionText).font(.subheadline) }
                             if let cover = card.coverAttachment
                             {
                                 CardAttachmentThumbnail(attachment: cover)

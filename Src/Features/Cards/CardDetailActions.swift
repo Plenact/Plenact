@@ -1129,7 +1129,7 @@ extension CardDetailView
 
         titleText = restored.word
         subtitleText = restored.subtitle
-        descriptionText = presentation == .note ? (restored.descriptionOverride ?? "") : restored.funParagraph
+        descriptionText = restored.descriptionText
         hasEditedDescription = false
         startIntent = restored.startSchedule.intent
         finishIntent = restored.finishSchedule.intent
@@ -2554,8 +2554,7 @@ extension CardDetailView
 
         if !hasEditedDescription
         {
-            descriptionText = presentation == .note
-                ? (lastSavedHistoryCard.descriptionOverride ?? "") : lastSavedHistoryCard.funParagraph
+            descriptionText = lastSavedHistoryCard.descriptionText
         }
 
         guard syncCardState() else

@@ -94,7 +94,7 @@ struct ReadOnlyCardContent: View
                 }
 
                 let body =                                                                              /* Note or description text */
-                    card.presentation == .note ? card.descriptionOverride ?? "" : card.funParagraph
+                    card.descriptionText
 
                 if !PlanRichText.plain(body).isEmpty
                 {

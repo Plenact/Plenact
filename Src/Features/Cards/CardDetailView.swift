@@ -2522,7 +2522,8 @@ struct CardDetailView: View
                         })
                     }
                 case .labels:
-                    CardLabelsSheet(library: labelLibrary, selectedLabelIDs: selectedLabelIDs)
+                    CardLabelsSheet(library: currentListTitle == BrewSpace.title ? labelLibrary.includingBrew : labelLibrary,
+                                    selectedLabelIDs: selectedLabelIDs)
                     {
                     updatedLibrary, updatedLabelIDs in
 

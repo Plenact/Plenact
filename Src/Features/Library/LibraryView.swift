@@ -109,6 +109,7 @@ struct BoardListsView: View
     @State private var boardTargetCardID:       Int?                                                            /* Exact collection card requested from Saved          */
     @State private var deletingCollection:      PersonalCollection?                                             /* Collection awaiting delete confirmation             */
     @State private var createdNoteDestination:  PersonalCollection?                                             /* Created note destination                            */
+    @State private var directoryPresentation = ItemPresentation.note
     @State private var newNoteDraftDestination:                                                                 /* New note draft destination                          */
     PersonalCollection?                                                                                         /* Personal List selected for the presented Note draft */
     @State private var mostRecentlyOpenedListID: UUID?                                                          /* Last opened List used as the next Note destination  */
@@ -382,7 +383,7 @@ struct BoardListsView: View
             {
                 row(
                     title: collection.title, subtitle: collectionSubtitle,
-                    icon: collection.icon.rawValue,
+                    icon: collection.isBrew ? PersonalCollectionIcon.brew.rawValue : collection.icon.rawValue,
                     color: (collection.kind == .list
                         ? collection.lists.first?.resolvedIconColor(collectionColor: collection.color)?.color : nil)
                     ?? collection.libraryIdentityColor, count: collection.cardCount,
@@ -541,6 +542,7 @@ struct BoardListsView: View
         }
 
 
+        directoryPresentation = .note
         newNoteDraftDestination = destination
     }
 
@@ -593,6 +595,11 @@ struct BoardListsView: View
     ///
     private func saveCollection(_ collection: PersonalCollection)
     {
+        if collection.isBrew && collections.contains(where: { $0.id != collection.id && $0.isBrew && $0.isActive })
+        {
+            DatabaseActivity.shared.report("Up for Brew already exists. Choose + and then Let it brew to add an item.")
+            return
+        }
         let previous = collections.first { $0.id == collection.id }
         var snapshot = collections
         if let index = snapshot.firstIndex(where: { $0.id == collection.id })
@@ -1819,6 +1826,22 @@ struct BoardListsView: View
                 editingCollection = PersonalCollection(title: "", kind: .board, icon: .project)
             }
 
+            if let brew = BrewSpace.available(in: collections)
+            {
+                Menu("Let it brew", systemImage: "cup.and.saucer.fill")
+                {
+                    Button("New Card", systemImage: "rectangle")
+                    {
+                        directoryPresentation = .card
+                        newNoteDraftDestination = brew
+                    }
+                    Button("New Note", systemImage: "note.text")
+                    {
+                        directoryPresentation = .note
+                        newNoteDraftDestination = brew
+                    }
+                }
+            }
             Divider()
             starterListsMenu
             starterBoardsMenu
@@ -1838,7 +1861,7 @@ struct BoardListsView: View
         Menu("Starter Lists", systemImage: "list.bullet")
         {
             ForEach(
-                ["On the Table", "In the Queue", "Scheduled", "Shopping", "Reminders", "Up for Brew",
+                ["On the Table", "In the Queue", "Scheduled", "Shopping", "Reminders",
                     "Misc"],
                 id: \.self
             )
@@ -2504,13 +2527,14 @@ struct BoardListsView: View
 
 
                             var active = collections.filter(    /* Active operation state */
-                                \.isActive)                     /* Active directory entries reordered by the user */
+                                \.appearsInLibrary)             /* Active directory entries reordered by the user */
 
                             active.move(fromOffsets: source, toOffset: destination)
 
-                            collections = active + collections.filter
-                            {
-                                !$0.isActive
+                            // Keep the hidden destination in place when users reorder visible rows.
+                            var reordered = active.makeIterator()
+                            collections = collections.map { owner in
+                                owner.appearsInLibrary ? (reordered.next() ?? owner) : owner
                             }
                         }
 
@@ -2824,7 +2848,8 @@ struct BoardListsView: View
                 collection in
                 NewPersonalNoteComposer(
                     initialCollectionID: collection.id,
-                    availablePersonalLists: collections
+                    availablePersonalLists: collections,
+                    presentation: directoryPresentation
                 )
                 {
                     destinationID, capture, createdAt in

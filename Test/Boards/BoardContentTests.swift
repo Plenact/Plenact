@@ -2189,6 +2189,15 @@ extension PlenactBoardDocumentTests
             XCTAssertEqual(QuickListNavigation.neighbor(from: stops[i], isDay: i == 0,
                 forward: false, access: access, now: today), i == 0 ? nil : stops[i - 1])
         }
+        let brew = DefaultListTutorial.makeStarter(title: BrewSpace.title)
+        access.library.append(brew)
+        let ref = WorkspaceListReference(ownerID: brew.id, listID: brew.lists[0].id)
+        XCTAssertEqual(QuickListNavigation.neighbor(from: ref, isDay: false, forward: false,
+            access: access, now: today), stops[2])
+        XCTAssertEqual(QuickListNavigation.neighbor(from: ref, isDay: false, forward: true,
+            access: access, now: today), day)
+        XCTAssertEqual(QuickListNavigation.neighbor(from: stops[2], isDay: false, forward: true,
+            access: access, now: today), stops[3])
         access.library[1].isArchived = true
         XCTAssertNil(QuickListNavigation.neighbor(from: stops[1], isDay: false,
             forward: true, access: access, now: today))

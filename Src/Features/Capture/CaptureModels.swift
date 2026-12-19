@@ -848,9 +848,31 @@ enum SchedulingCaptureDestination
         case personal(UUID)
     }
 
+    static let titles = ["On the Table", "In the Queue", BrewSpace.title, "Scheduled"]
+
+    struct Shortcut: Identifiable
+    {
+        let title: String
+        let selection: Selection
+        var id: Selection { selection }
+    }
+
+    /// Library drafts use frozen numeric picker indices. Week drafts use personal owner UUIDs.
+    /// A repeated name needs the full picker rather than an ambiguous shortcut.
+    static func shortcuts(personal: [PersonalCollection], lists: [KanbanList],
+                          personalOwners: [Int: UUID]) -> [Shortcut]
+    {
+        titles.compactMap { title in
+            let owners = personal.filter { $0.title == title }
+            let local = lists.filter { !$0.isArchived && personalOwners[$0.id] != nil && $0.title == title }
+            guard owners.count + local.count == 1 else { return nil }
+            if let owner = owners.first { return Shortcut(title: title, selection: .personal(owner.id)) }
+            return local.first.map { Shortcut(title: title, selection: .list($0.id)) }
+        }
+    }
+
     /// @fcn        SchedulingCaptureDestination.choices
-    /// @brief      Return eligible scheduling Lists in On the Table, In the Queue, and Scheduled
-    ///             order
+    /// @brief      Return eligible personal Lists in the same order as the shortcut row.
     ///
     /// @param[in] library Current personal collections
     ///
@@ -858,7 +880,6 @@ enum SchedulingCaptureDestination
     ///             order
     static func choices(in library: [PersonalCollection]) -> [PersonalCollection]
     {
-        let titles = ["On the Table", "In the Queue", "Scheduled"]
         let available = PersonalListNoteDraft.destinations(in: library)
         return titles.flatMap { title in available.filter { $0.title == title } }
     }

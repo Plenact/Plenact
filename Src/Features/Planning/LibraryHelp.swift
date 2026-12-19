@@ -104,10 +104,14 @@ enum PlenactHelpCatalog
         id: "quick-navigation", group: "Make Plenact your own", title: "Quick navigation",
         summary: "Move between your Day and the Lists that keep life moving",
         symbol: "arrow.left.arrow.right", sections: [
+            section("Up for Brew",
+                "In Library, choose + → Let it brew to create a Card or Note. The List appears with its first item and slips away when empty.",
+                "Move an existing item through Plans or choose Let it brew in What belongs next? Dates stay with the item. Alerts pause here and may resume when you move it out.",
+                "Choose Labels inside an item to describe what’s brewing. Weekly Review offers one optional idea to revisit."),
             section("A connected path",
-                "Today's Day ⇄ On the Table ⇄ In the Queue ⇄ Scheduled ⇄ today's Day",
+                "Today’s Day ⇄ On the Table ⇄ In the Queue ⇄ Scheduled ⇄ today’s Day. In Up for Brew, go left to the Queue or right to today’s Day.",
                 """
-                On these three personal Lists, tap the bottom-left corner for the previous stop \
+                On these personal Lists, tap the bottom-left corner for the previous stop \
                 or the bottom-right corner for the next. On a Day, the left corner remains Back; \
                 the right opens On the Table. Returning to Day through the loop always opens today
                 """,
@@ -540,7 +544,7 @@ enum PlenactHelpCatalog
                     when selected as priorities
                     """,
                     """
-                    Leave an item in place, carry it to tomorrow, return it to In the Queue, \
+                    Leave an item in place, carry it to tomorrow, return it to In the Queue, let it brew, \
                     choose a calendar day, mark a Card complete, or archive it. Each item action \
                     asks for confirmation and saves immediately
                     """,

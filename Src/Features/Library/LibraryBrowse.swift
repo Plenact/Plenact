@@ -154,7 +154,7 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
     ///
     func includes(_ collection: PersonalCollection) -> Bool
     {
-        collection.isActive && browsesCollections
+        collection.appearsInLibrary && browsesCollections
         && (self == .all || (self == .lists ? collection.kind == .list : collection.kind == .board))
     }
 }
@@ -237,7 +237,7 @@ enum LibraryPlateSelection
         var fallback: [LibraryPlateItem] = []
         var items: [LibraryPlateItem] = []                                      /* Items being processed  */
 
-        for collection in collections where collection.isActive
+        for collection in collections where collection.isActive && !collection.isBrew
         {
             for list in collection.lists where !list.isArchived
             {

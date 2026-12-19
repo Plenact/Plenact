@@ -382,6 +382,7 @@ struct PersonalCollectionBoardView: View
 ///
 struct PersonalCollectionSettingsView: View
 {
+    private let preservesBrewTitle: Bool
     let isNew:                Bool                              /* Whether this form creates a new collection */
     let onSave:               (PersonalCollection) -> Void      /* Submit the complete collection draft       */
     @FocusState private var titleFocused: Bool
@@ -402,6 +403,7 @@ struct PersonalCollectionSettingsView: View
     ///
     init(collection: PersonalCollection, isNew: Bool, onSave: @escaping (PersonalCollection) -> Void)
     {
+        preservesBrewTitle = collection.isBrew && !isNew
         _draft = State(initialValue: collection)
         self.isNew = isNew
         self.onSave = onSave
@@ -460,6 +462,7 @@ struct PersonalCollectionSettingsView: View
                 {
                     TextField("Name", text: $draft.title).textInputAutocapitalization(.sentences)
                         .focused($titleFocused)
+                        .disabled(preservesBrewTitle)
                     TextField(
                         "Description (optional)",
                         text: Binding(
@@ -512,7 +515,7 @@ struct PersonalCollectionSettingsView: View
                         ForEach(
                             [
                                 ("Teal", ProfileColor.teal), ("Blue", .blue), ("Green", .green),
-                                ("Orange", .orange), ("Coral", .coral), ("Graphite", .graphite)
+                                ("Orange", .orange), ("Caramel", BrewSpace.caramel), ("Coral", .coral), ("Graphite", .graphite)
                             ], id: \.0
                         )
                         {

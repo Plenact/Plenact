@@ -243,7 +243,8 @@ extension PlenactBoardDocumentTests
             let controls = descendants(host.view)
             XCTAssertFalse(controls.contains { $0 is UISegmentedControl })
             let title = try XCTUnwrap(controls.compactMap { $0 as? UITextView }.first
-                { String(describing: type(of: $0)).contains("VerticalTextView") })
+                { presentation == .card ? $0.accessibilityIdentifier == "capture.card.title"
+                    : String(describing: type(of: $0)).contains("VerticalTextView") })
             XCTAssertEqual(title.text, "Retained title")
             let placeholder = presentation == .note
                 ? "Start writing..." : "Notes or a first step (optional)"
@@ -445,38 +446,11 @@ extension PlenactBoardDocumentTests
         }
 
 
-        ///
-        /// @fcn        PlenactBoardDocumentTests.testNewCardDraftFieldsRemainEditableWhileSaving.fields
-        /// @brief      Find fields in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UITextField. Returns all collected matches in
-        ///             hierarchy order
-        ///
-        /// @param[in]  view  Native view inspected or synchronized by the operation
-        ///
-        /// @return     ([UITextField]) resulting values in the ordering described above
-        ///
-        func fields(_ view: UIView) -> [UITextField]
-        {
-            (view as? UITextField).map
-            {
-                [$0]
-            }
-            ?? view.subviews.flatMap
-            {
-                fields($0)
-            }
-        }
-
-        let subtitle = try XCTUnwrap(fields(host.view).first(where:     /* Supporting item text */
-                {
-                    $0.placeholder == "Subtitle (optional)"
-                }))
-
+        let subtitle = try XCTUnwrap(editors(host.view).first {
+            $0.accessibilityIdentifier == "capture.card.subtitle"
+        })
         XCTAssertTrue(subtitle.becomeFirstResponder())
-
-        subtitle.text = "Subtitle"
-
-        subtitle.sendActions(for: .editingChanged)
+        subtitle.insertText("Subtitle")
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertTrue(subtitle.isFirstResponder)
         XCTAssertTrue(TextEditSaveScheduler.flushAll())
@@ -485,7 +459,7 @@ extension PlenactBoardDocumentTests
         let description = try XCTUnwrap(        /* Supporting item description */
             editors(host.view).first(where:
                 {
-                    $0.accessibilityLabel == "Details (optional)"
+                    $0.accessibilityLabel == "Notes or a first step (optional)"
                 }))
 
         XCTAssertTrue(description.becomeFirstResponder())
@@ -1962,4 +1936,49 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(title.text, pasted, "Multiline paste must remain intact for structured capture")
         XCTAssertEqual(creations, 0, "Next and paste must never submit a Card")
     }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testNewCardShortcutRowRendersInLibraryWithoutSaving() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKey() }
+        let library = SchedulingCaptureDestination.titles.map { DefaultListTutorial.makeStarter(title: $0) }
+        let brew = try XCTUnwrap(BrewSpace.available(in: library))
+        let host = UIHostingController(rootView: NewPersonalNoteComposer(initialCollectionID: brew.id,
+            availablePersonalLists: library, presentation: .card) { _, _, _ in XCTFail("Unexpected save") })
+        window.frame = CGRect(x: 0, y: 0, width: 375, height: 900)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(500))
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        let snapshot = XCTAttachment(image: image)
+        snapshot.name = "New Card - List shortcuts"
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+    }
+
+    func testNewCardShortcutDestinations() throws
+    {
+        let library = SchedulingCaptureDestination.titles.reversed().map {
+            DefaultListTutorial.makeStarter(title: $0)
+        }
+        let choices = SchedulingCaptureDestination.shortcuts(personal: library, lists: [], personalOwners: [:])
+        XCTAssertEqual(choices.map(\.title), ["On the Table", "In the Queue", "Up for Brew", "Scheduled"])
+        XCTAssertEqual(choices.map(\.selection), library.reversed().map { .personal($0.id) })
+        let lists = library.enumerated().map { KanbanList(id: $0.offset, title: $0.element.title, cards: []) }
+        let owners = Dictionary(uniqueKeysWithValues: library.enumerated().map { ($0.offset, $0.element.id) })
+        XCTAssertEqual(SchedulingCaptureDestination.shortcuts(personal: [], lists: lists, personalOwners: owners)
+            .map(\.selection), [.list(3), .list(2), .list(1), .list(0)])
+        XCTAssertTrue(SchedulingCaptureDestination.shortcuts(personal: [], lists: lists, personalOwners: [:]).isEmpty)
+        XCTAssertEqual(SchedulingCaptureDestination.shortcuts(personal: library + [library[0]],
+            lists: [], personalOwners: [:]).count, 3)
+    }
+
 }

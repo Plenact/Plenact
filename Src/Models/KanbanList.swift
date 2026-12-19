@@ -98,6 +98,8 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
             .tasks
         case "In the Queue":
             .project
+        case BrewSpace.title:
+            .brew
         case "Scheduled":
             .upcoming
         default:
@@ -124,6 +126,8 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
             ProfileColor(red: 0.48, green: 0.13, blue: 0.16)
         case "In the Queue":
             .teal
+        case BrewSpace.title:
+            BrewSpace.caramel
         case "Scheduled":
             .graphite
         default:
@@ -543,6 +547,8 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
             return "Idea taking shape"
         case "In the Queue":
             return "Things you got started"
+        case BrewSpace.title:
+            return "Possibilities for another time"
         case "Scheduled":
             return "Upcoming activities"
         default:

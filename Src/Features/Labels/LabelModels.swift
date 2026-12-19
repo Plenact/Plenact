@@ -149,6 +149,26 @@ struct KanbanLabel: Identifiable, Hashable, Codable
 ///
 struct LabelLibrary: Hashable, Codable
 {
+    static let brewLabels: [KanbanLabel] = [
+        KanbanLabel(id: "brew-possibility", name: "Possibilities", categoryID: "plenact-brew", color: .yellow),
+        KanbanLabel(id: "brew-idea", name: "Incubating ideas", categoryID: "plenact-brew", color: .mint),
+        KanbanLabel(id: "brew-interrupted", name: "Interrupted ambitions", categoryID: "plenact-brew", color: .purple),
+        KanbanLabel(id: "brew-complex", name: "Complicated pursuits", categoryID: "plenact-brew", color: .blue),
+        KanbanLabel(id: "brew-desire", name: "Personal desires", categoryID: "plenact-brew", color: .coral),
+        KanbanLabel(id: "brew-rediscovery", name: "Rediscoveries", categoryID: "plenact-brew", color: .orange)
+    ]
+
+    var includingBrew: LabelLibrary
+    {
+        var copy = self
+        if !categories.contains(where: { $0.id == "plenact-brew" })
+        {
+            copy.categories.insert(KanbanLabelCategory(id: "plenact-brew", name: BrewSpace.title), at: 0)
+        }
+        copy.labels += Self.brewLabels.filter { candidate in !labels.contains { $0.id == candidate.id } }
+        return copy
+    }
+
     static let dayAreaLabels: [KanbanLabel] = [                                         /* Day area labels */
         KanbanLabel(id: "day-work", name: "Work", categoryID: "work", color: .blue),
         KanbanLabel(id: "day-health", name: "Health", categoryID: "health", color: .green),

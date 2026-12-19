@@ -127,6 +127,35 @@ struct PersonalListNoteDraft
 
 
 ///
+/// A quiet destination. Membership pauses planning pressure without rewriting the item's dates.
+enum BrewSpace
+{
+    static let title = "Up for Brew"
+    static let caramel = ProfileColor(red: 0.62, green: 0.34, blue: 0.14)
+
+    private static func isDestination(_ owner: PersonalCollection) -> Bool
+    {
+        owner.isActive && owner.isBrew && owner.lists.contains { !$0.isArchived }
+    }
+
+    static func available(in library: [PersonalCollection]) -> PersonalCollection?
+    {
+        let matches = library.filter(isDestination)
+        return matches.count == 1 ? matches.first : nil
+    }
+
+    /// Never overwrite an existing example, resurrect an archive or change Today pins.
+    static func includingDestination(_ library: [PersonalCollection]) -> [PersonalCollection]
+    {
+        guard !library.contains(where: isDestination)
+        else { return library }
+        var result = library
+        let index = library.firstIndex { $0.kind == .list && $0.title == "Scheduled" } ?? library.endIndex
+        result.insert(DefaultListTutorial.makeStarter(title: title), at: index)
+        return result
+    }
+}
+
 /// Provides the supported symbols for saved personal collections
 ///
 /// @section    Purpose
@@ -142,6 +171,7 @@ enum PersonalCollectionIcon: String, CaseIterable, Codable, Sendable
     case home = "house"
     case heart = "heart"
     case upcoming = "calendar"
+    case brew = "cup.and.saucer.fill"
 }
 
 
@@ -167,11 +197,14 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     /// Primary shortcut Lists retain their containers while their Cards and Notes remain editable
     var isPrimaryList: Bool     /* Built-in List removal protection */
     {
-        kind == .list && ["On the Table", "In the Queue", "Scheduled"].contains(title)
+        kind == .list && (QuickListNavigation.names.contains(title) || isBrew)
     }
 
 
-    /// The three shortcut Lists share their focused layout across Today and Plans
+    var isBrew: Bool { kind == .list && title == BrewSpace.title }
+    var appearsInLibrary: Bool { isActive && (!isBrew || cardCount > 0) }
+
+    /// The shortcut Lists share their focused layout across Today and Plans
     var preferredFocusedListID: Int?    /* Preferred focused list ID */
     {
         let active = lists.filter       /* Active operation state */

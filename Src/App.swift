@@ -134,6 +134,8 @@ extension PersonalCollectionIcon
                     "Home"
         case .heart:
                     "Heart"
+        case .brew:
+                    "Up for Brew"
         case .upcoming:
                     "Upcoming"
         }

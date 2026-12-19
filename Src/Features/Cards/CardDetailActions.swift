@@ -1730,8 +1730,10 @@ extension CardDetailView
         label:
         {
             Label(
-                collection.title,
-                systemImage: currentPersonalCollectionID == collection.id ? "checkmark" : "folder"
+                collection.isBrew && currentPersonalCollectionID != collection.id
+                    ? "Up for Brew · Pause alerts" : collection.title,
+                systemImage: currentPersonalCollectionID == collection.id ? "checkmark"
+                    : (collection.isBrew ? "cup.and.saucer.fill" : "folder")
             )
         }
         .disabled(currentPersonalCollectionID == collection.id)

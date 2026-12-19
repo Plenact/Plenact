@@ -251,7 +251,7 @@ enum PersonalListExample: String, CaseIterable, Identifiable
 
         case .upForBrew:
 
-            (icon, color) = (.home, .green)
+            (icon, color) = (.brew, BrewSpace.caramel)
 
         case .miscellaneous:
 

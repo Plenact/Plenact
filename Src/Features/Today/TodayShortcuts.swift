@@ -323,10 +323,19 @@ struct TodayShortcutGrid: View
                 {
                     VStack(spacing: usesLargeIcons ? 12 : 8)
                     {
-                        Image(
-                            systemName: destination.list.appearance?.icon?.rawValue ?? destination.owner.icon.rawValue
-                        )
-                        .font(.system(size: usesLargeIcons ? 40 : 25, weight: .medium))
+                        Group
+                        {
+                            if destination.owner.isBrew
+                            {
+                                PlenactTeapot(steaming: false)
+                                    .frame(width: usesLargeIcons ? 52 : 32, height: usesLargeIcons ? 52 : 32)
+                            }
+                            else
+                            {
+                                Image(systemName: destination.list.appearance?.icon?.rawValue ?? destination.owner.icon.rawValue)
+                                    .font(.system(size: usesLargeIcons ? 40 : 25, weight: .medium))
+                            }
+                        }
                         .foregroundStyle(
                             (destination.list.resolvedIconColor(collectionColor: destination.owner.color)?.color
                                 ?? destination.owner.libraryIdentityColor)

@@ -158,7 +158,7 @@ enum PlanReminderPlanner
                 }
             }
         }
-        for owner in library where owner.isActive
+        for owner in library where owner.isActive && !owner.isBrew
         {
             for list in owner.lists where !list.isArchived
             {

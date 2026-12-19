@@ -1068,6 +1068,15 @@ extension AppRootView
 
             result = moved
 
+        case .brew:
+            guard let owner = BrewSpace.available(in: collections),
+                  let list = owner.lists.first(where: { !$0.isArchived }),
+                  let moved = movePriorityForVision(live,
+                      destination: WorkspaceListReference(ownerID: owner.id, listID: list.id),
+                      showsConfirmation: false)
+            else { throw CocoaError(.fileWriteUnknown) }
+            result = moved
+
         case .queue:
             guard
             let queue = collections.first(where:
@@ -1291,8 +1300,8 @@ extension AppRootView
                 }),
             collections.contains(where:
                 {
-                    $0.id == live.collectionID && $0.isActive && $0.kind == .list && $0.title ==
-                        "In the Queue"
+                    $0.id == live.collectionID && $0.isActive && $0.kind == .list
+                        && ($0.title == "In the Queue" || $0.isBrew)
                 }),
             try WeeklyReviewStore.load().records[draft.id] == baseline,
             !draft.decisions.contains(where:
@@ -1846,7 +1855,7 @@ extension AppRootView
         calendarDocument = document
         lists = current.collection.lists
         savedCardIDs = SavedCardPersistence.load()
-        collections = PersonalCollectionStore.load()
+        collections = BrewSpace.includingDestination(PersonalCollectionStore.load())
         profile = LocalProfileStore.load()
         displayedPlanningWeek = nil
         displayedPlanningListID = nil

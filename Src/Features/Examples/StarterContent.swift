@@ -482,6 +482,8 @@ enum DefaultListTutorial
             .coral
         case "In the Queue":
             .teal
+        case BrewSpace.title:
+            .orange
         case "Scheduled":
             .graphite
         default:
@@ -517,6 +519,10 @@ enum DefaultListTutorial
 
             icon = .project;
             color = .teal
+
+        case BrewSpace.title:
+            icon = .brew
+            color = BrewSpace.caramel
 
         case "Scheduled":
 
@@ -556,6 +562,9 @@ enum DefaultListTutorial
         case "In the Queue":
 
             collection.boardAppearance = BoardAppearance(bannerBackground: .teal, addItemTextColor: .white)
+
+        case BrewSpace.title:
+            collection.boardAppearance = BoardAppearance(bannerBackground: .orange, addItemTextColor: .white)
 
         case "Scheduled":
 
@@ -617,6 +626,17 @@ enum DefaultListTutorial
                                     "Move a ready item to On the Table",
                                 "Mark a task complete when it is finished"
             ]
+
+        case BrewSpace.title:
+            heading = "Let it brew"
+            body = """
+                Something can still matter to you, even when it isn’t time for it yet.
+
+                Keep an idea, a wish or a project here until you’re ready. Dates stay with it. Reminders and alarms pause while it’s here and can resume when it moves out.
+
+                Use Labels to describe what’s brewing. Move it to the Table, the Queue or a Day whenever it feels right. There’s no need to clear this List.
+                """
+            steps = ["Save a possibility", "Add an optional label", "Rediscover something in Weekly Review"]
 
         case "Scheduled":
 

@@ -184,6 +184,11 @@ struct PlanItemReminderEditor: View
                 Section
                 {
                     Text(card.word).font(.headline)
+                    if card.listTitle == BrewSpace.title
+                    {
+                        Label("Alerts are paused in Up for Brew. These settings apply again when you move it out.",
+                              systemImage: "cup.and.saucer.fill").font(.footnote)
+                    }
                     Picker("Alert style", selection: $draft.mode)
                     {
                         ForEach(PlanItemReminder.Mode.allCases) { mode in

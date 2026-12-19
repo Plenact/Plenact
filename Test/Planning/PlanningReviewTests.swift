@@ -2305,6 +2305,80 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(library.lists[0].cards.count, 3, "Candidate selection does not mutate the workspace")
     }
 
+    @MainActor
+    func testBrewQuietDestinationAndCapture() throws
+    {
+        let library = BrewSpace.includingDestination(QuickListNavigation.names.map {
+            DefaultListTutorial.makeStarter(title: $0)
+        })
+        let owner = try XCTUnwrap(BrewSpace.available(in: library))
+        XCTAssertEqual(BrewSpace.includingDestination(library), library)
+        XCTAssertFalse(LibraryBrowseFilter.all.includes(owner))
+        XCTAssertFalse(LibraryBrowseFilter.lists.includes(owner))
+        XCTAssertTrue(owner.isPrimaryList)
+        XCTAssertEqual(owner.icon, .brew)
+        XCTAssertTrue(try XCTUnwrap(DefaultListTutorial.guidance(for: owner.title)).isEditingLocked)
+        let catalog = LabelLibrary.starter.includingBrew
+        XCTAssertEqual(catalog.includingBrew, catalog)
+        XCTAssertEqual(Set(LabelLibrary.brewLabels.map(\.id)).count, 6)
+        for format in [ItemPresentation.card, .note]
+        {
+            let capture = QuickCaptureSubmission(listID: owner.lists[0].id, title: "Someday",
+                body: "Interior", subtitle: "A possibility", presentation: format,
+                actions: [], attachments: [], schedule: nil)
+            var updated = try SchedulingCaptureDestination.add(capture, to: owner.id,
+                library: library, calendar: .current)
+            XCTAssertTrue(LibraryBrowseFilter.all.includes(updated))
+            XCTAssertTrue(LibraryBrowseFilter.lists.includes(updated))
+            XCTAssertEqual(updated.lists[0].cards.first?.presentation, format)
+            let data = try JSONEncoder().encode(updated)
+            XCTAssertEqual(try JSONDecoder().decode(PersonalCollection.self, from: data), updated)
+            updated.lists[0].cards.removeAll()
+            XCTAssertFalse(updated.appearsInLibrary)
+        }
+    }
+
+    @MainActor
+    func testBrewMovePreservesScheduleAndRediscoveryIsOptional() throws
+    {
+        let date = Date()
+        let week = DatedPlanningWeek.make(for: date, calendar: .current)
+        var card = KanbanCard(id: 11, word: "Visit family", listTitle: "Monday")
+        card.startDate = date
+        card.dueDate = date.addingTimeInterval(3600)
+        card.planReminder = PlanItemReminder()
+        var lists = [KanbanList(id: 1, title: "Monday", cards: [card])]
+        var saved: Set<Int> = [11]
+        var library = BrewSpace.includingDestination([])
+        let owner = library[0]
+        let moved = try CrossBoardCardMovement.move(lists[0].cards[0], from: nil,
+            to: CardMoveDestination(collectionID: owner.id, listID: owner.lists[0].id,
+                title: owner.title, group: "Plans"), week: &lists, collections: &library, saved: &saved)
+        XCTAssertTrue(lists[0].cards.isEmpty)
+        XCTAssertTrue(library[0].savedCardIDs.contains(moved.id))
+        XCTAssertEqual(moved.planReminder, card.planReminder)
+        XCTAssertEqual(moved.startDate, card.startDate)
+        XCTAssertTrue(PlanReminderPlanner.items(document: nil, library: library).isEmpty)
+        XCTAssertTrue(LibraryPlateSelection.items(in: library, important: [], now: date).isEmpty)
+        let access = PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+            library: library, saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {},
+            openLibraryCard: { _ in }, saveLibrary: { _ in false })
+        XCTAssertTrue(TodayReviewSelection.items(plan: DailyPlan(date: date), date: date, access: access,
+            referenceLabelIDs: [], calendar: .current, includesQueue: true).isEmpty)
+        var review = WeeklyReviewRecord(date: date, calendar: .current)
+        let idea = try XCTUnwrap(WeeklyReviewView.brewSuggestion(for: review, access: access))
+        let priority = DailyPlanPriority(idea)
+        review.decisions.append(DailyReviewDecision(source: priority, result: priority, action: .keep))
+        XCTAssertNil(WeeklyReviewView.brewSuggestion(for: review, access: access))
+        let encoded = try JSONEncoder().encode(DailyReviewAction.brew)
+        XCTAssertEqual(try JSONDecoder().decode(DailyReviewAction.self, from: encoded), .brew)
+        let restored = try CrossBoardCardMovement.move(moved, from: owner.id,
+            to: CardMoveDestination(collectionID: nil, listID: 1, title: "Monday", group: "Week"),
+            week: &lists, collections: &library, saved: &saved)
+        XCTAssertEqual(restored.planReminder, card.planReminder)
+        XCTAssertFalse(library[0].appearsInLibrary)
+    }
+
     func testNextRecommendationsUseDatesAndOwnerQualifiedMoveHistory()
     {
         let date = Date(timeIntervalSince1970: 1_800_000_000)

@@ -462,7 +462,44 @@ struct QuickNoteComposer: View
                     .accessibilityHint("Choose another destination list")
             }
         }
-        else { originalDestinationPicker }
+        else
+        {
+            originalDestinationPicker
+        }
+    }
+
+    @ViewBuilder
+    private var destinationShortcuts: some View
+    {
+        let shortcuts = SchedulingCaptureDestination.shortcuts(
+            personal: personalDestinations, lists: lists, personalOwners: automaticNotePersonalOwners)
+        if !shortcuts.isEmpty
+        {
+            CaptureListShortcuts(choices: shortcuts,
+                selected: chosenStartDestination == nil ? destinationSelection.wrappedValue : nil)
+            { selection in
+                chosenStartDestination = nil
+                destinationSelection.wrappedValue = selection
+            }
+            .listRowInsets(EdgeInsets(top: 3, leading: 12, bottom: 3, trailing: 12))
+        }
+        brewReminderHint
+    }
+
+    @ViewBuilder
+    private var brewReminderHint: some View
+    {
+        if chosenStartDestination == nil,
+           personalDestinations.contains(where: { $0.id == selectedPersonalID && $0.isBrew })
+            || lists.contains(where: { $0.id == selectedListID && $0.title == BrewSpace.title })
+        {
+            Label {
+                Text("Dates are kept. Reminders and alarms pause while this is brewing.")
+            } icon: {
+                PlenactTeapot(steaming: false).frame(width: 20, height: 20)
+            }
+            .font(.footnote).foregroundStyle(.secondary)
+        }
     }
 
     private var originalDestinationPicker: some View
@@ -885,6 +922,7 @@ struct QuickNoteComposer: View
                     destinationPicker
                         .fixedSize(horizontal: true, vertical: false)
                 }
+                brewReminderHint
                 NoteCreationDateLabel(createdAt: createdAt)
                 RichTextEditor(placeholder: "Start writing...", text: $description, minimumHeight: 96)
 
@@ -1019,6 +1057,7 @@ struct QuickNoteComposer: View
                 {
                     destinationPicker
                         .accessibilityIdentifier("capture.destination")
+                    destinationShortcuts
                 }
             }
 
@@ -1502,6 +1541,7 @@ struct QuickNoteComposer: View
 ///
 struct NewPersonalNoteComposer: View
 {
+    let presentation: ItemPresentation
     let availablePersonalLists:        [PersonalCollection]                                     /* Available personal lists */
     let onSave:                        (UUID, QuickCaptureSubmission, Date) throws -> Void      /* Persist the edited value */
     @State private var destinationIDs: [UUID]                                                   /* Destination i ds         */
@@ -1524,9 +1564,11 @@ struct NewPersonalNoteComposer: View
     init(
         initialCollectionID:    UUID,
         availablePersonalLists: [PersonalCollection],
+        presentation: ItemPresentation = .note,
         onSave:                 @escaping (UUID, QuickCaptureSubmission, Date) throws -> Void
     )
     {
+        self.presentation = presentation
         self.initialCollectionID = initialCollectionID
         self.availablePersonalLists = availablePersonalLists
         self.onSave = onSave
@@ -1599,7 +1641,7 @@ struct NewPersonalNoteComposer: View
             automaticNotePersonalOwners: Dictionary(uniqueKeysWithValues:
                 destinationIDs.enumerated().map { ($0.offset, $0.element) }),
             includesSchedulingLists: false,
-            initialPresentation: .note, onSaveCapture: save
+            initialPresentation: presentation, onSaveCapture: save
         )
         {
             id, title, body, subtitle, presentation, actions in

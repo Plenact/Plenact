@@ -509,15 +509,39 @@ struct CardDestinationMenu: View
                             })
                         {
                             destination in
-                            Button(destination.title)
+                            if destination.group == "Plans" && destination.title == BrewSpace.title
                             {
-                                guard beforeMove?() != false else { return }
-                                if let result = access.move?(card, currentSource, destination)
+                                Menu(BrewSpace.title, systemImage: "cup.and.saucer.fill")
                                 {
-                                    completeMove(result)
+                                    Button("Move and pause reminders and alarms")
+                                    {
+                                        guard beforeMove?() != false else { return }
+                                        if let result = access.move?(card, currentSource, destination)
+                                        { completeMove(result) }
+                                    }
                                 }
+                                .disabled(isCurrentDestination(destination))
                             }
-                            .disabled(isCurrentDestination(destination))
+                            else
+                            {
+                                Button
+                                {
+                                    guard beforeMove?() != false else { return }
+                                    if let result = access.move?(card, currentSource, destination)
+                                    { completeMove(result) }
+                                } label: {
+                                    if group == "Plans"
+                                    {
+                                        let icon = KanbanList.defaultHeaderIcon(for: destination.title)
+                                        Label(destination.title, systemImage: icon?.rawValue ?? "list.bullet")
+                                    }
+                                    else
+                                    {
+                                        Text(destination.title)
+                                    }
+                                }
+                                .disabled(isCurrentDestination(destination))
+                            }
                         }
                     }
                     .disabled(!destinations.contains

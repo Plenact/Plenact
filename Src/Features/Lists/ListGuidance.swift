@@ -43,7 +43,7 @@ struct SessionListGuidance: View
     @State private var reportedInitialPresentation = false                      /* Reported initial presentation */
     @State private var automaticRevealAttempted    = false                      /* Automatic reveal attempted    */
     @State private var handledToggleRequest        = 0                          /* Handled toggle request        */
-    @State private var entryWasEmpty: Bool                                      /* Entry was empty               */
+    @State private var automaticallyShowsGuide: Bool                                      /* Show guide on entry               */
     @State private var isVisible            = false                             /* Visible state                 */
     @State private var hasPreparedLayout    = false                             /* Prepared Layout availability  */
     @State private var guideHeight: CGFloat = 220                               /* Guide height                  */
@@ -89,7 +89,7 @@ struct SessionListGuidance: View
         self.toggleRequest = toggleRequest
         self.onPresentationChange = onPresentationChange
         self.onVisibilityChange = onVisibilityChange
-        _entryWasEmpty = State(initialValue: list.cards.isEmpty && DefaultListTutorial.guidance(for: list.title) != nil)
+        _automaticallyShowsGuide = State(initialValue: (list.cards.isEmpty || list.title == BrewSpace.title) && DefaultListTutorial.guidance(for: list.title) != nil)
     }
 
 
@@ -126,7 +126,10 @@ struct SessionListGuidance: View
                 {
                     VStack(alignment: .leading, spacing: 10)
                     {
-                        Label("About this List", systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+                        Label(list.title == BrewSpace.title ? BrewSpace.title : "About this List",
+                              systemImage: list.title == BrewSpace.title ? "cup.and.saucer.fill" : "info.circle")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(list.title == BrewSpace.title ? BrewSpace.caramel.color : Color.secondary)
                         Text(guide.word).font(.headline).foregroundStyle(.primary)
                         Text(guide.descriptionOverride ?? "").font(.subheadline).foregroundStyle(.secondary).lineLimit(
                             3)
@@ -134,7 +137,14 @@ struct SessionListGuidance: View
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                    .background {
+                        RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground))
+                        if list.title == BrewSpace.title
+                        {
+                            RoundedRectangle(cornerRadius: 14).fill(Color.orange.opacity(0.10))
+                            RoundedRectangle(cornerRadius: 14).strokeBorder(BrewSpace.caramel.color.opacity(0.28))
+                        }
+                    }
                     .padding(.vertical, 4)
                 }
                 .buttonStyle(.plain)
@@ -183,7 +193,7 @@ struct SessionListGuidance: View
 
             reportedInitialPresentation = true
 
-            onPresentationChange(!entryWasEmpty)
+            onPresentationChange(!automaticallyShowsGuide)
             onVisibilityChange(isVisible)
         }
         .task(id: toggleRequest)
@@ -205,7 +215,7 @@ struct SessionListGuidance: View
 
             if toggleRequest == 0
             {
-                guard entryWasEmpty, !automaticRevealAttempted else
+                guard automaticallyShowsGuide, !automaticRevealAttempted else
                 {
                     return
                 }

@@ -575,7 +575,7 @@ struct TodayHomeView: View
     private var yourShortcutsSection: some View         /* Your shortcuts section */
     {
         let owners = WorkspaceBrowseIndex.owners(                       /* Qualified record owners    */
-            document: planningCalendarAccess?.document, library: planningCalendarAccess?.library ?? [])
+            document: planningCalendarAccess?.document, library: planningCalendarAccess?.library.filter(\.appearsInLibrary) ?? [])
         let available = WorkspaceBrowseIndex.lists(in: owners)          /* Available operation inputs */
         let pinned    =                                                 /* Ordered shortcut selection */
             TodayListPins.decode(listPinData).compactMap

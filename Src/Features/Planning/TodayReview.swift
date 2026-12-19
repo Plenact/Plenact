@@ -19,7 +19,7 @@ import SwiftUI
 ///
 enum DailyReviewAction: Codable, Equatable
 {
-    case keep, keepTomorrow, table, complete, archive, queue, tomorrow, date(String)
+    case keep, keepTomorrow, table, complete, archive, queue, brew, tomorrow, date(String)
     var title: String                                                                   /* User-facing title */
     {
         switch self
@@ -34,6 +34,8 @@ enum DailyReviewAction: Codable, Equatable
                     "Mark complete"
         case .archive:
                     "Archive"
+        case .brew:
+                    "Let it brew"
         case .queue:
                     "Return to In the Queue"
         case .tomorrow:
@@ -54,6 +56,7 @@ extension DailyReviewAction
         case .keep: return "Left ‘\(item)’ in place · decision saved"
         case .keepTomorrow: return "Kept ‘\(item)’ on the Table for tomorrow"
         case .table: return "Moved ‘\(item)’ onto On the Table"
+        case .brew: return "Moved ‘\(item)’ to Up for Brew"
         case .queue: return "Moved ‘\(item)’ into In the Queue"
         case .tomorrow: return "Moved ‘\(item)’ to tomorrow's Day list"
         case .date(let key): return "Moved ‘\(item)’ to the Day list for \(key)"
@@ -78,6 +81,9 @@ extension DailyReviewAction
         case .table:
             effect = "Move this item onto On the Table"
             detail = "Its existing dates and details are preserved"
+        case .brew:
+            effect = "Move this item to Up for Brew"
+            detail = "Keep its dates and details. Pause reminders and alarms until it moves out. No review is required."
         case .queue:
             effect = "Move this item into In the Queue"
             detail = "Its existing dates and details are preserved"
@@ -180,10 +186,11 @@ enum TodayReviewSelection
                 $0.isActive && $0.kind == .list && $0.title == "On the Table"
             } .map(\.id))
 
+        let brewing = Set(access.library.filter(\.isBrew).map(\.id))
         return access.searchableItems.filter
         {
             item in
-            guard !item.card.isDivider, !item.card.isInactive,
+            guard !brewing.contains(item.collectionID), !item.card.isDivider, !item.card.isInactive,
                 Set(item.card.labelIDs).isDisjoint(with: referenceLabelIDs) else
             {
                 return false
@@ -403,6 +410,11 @@ struct TodayReviewView: View
                                     }
                                     Section("Set aside")
                                     {
+                                        if BrewSpace.available(in: access?.library ?? []) != nil
+                                        {
+                                            Button("Let it brew", systemImage: "cup.and.saucer.fill")
+                                            { propose(.brew, source: source) }
+                                        }
                                         Button("Archive") { propose(.archive, source: source) }
                                     }
                                 } .disabled(access?.applyDailyReview == nil)
@@ -1228,6 +1240,35 @@ struct WeeklyReviewView: View
         access?.searchableItems ?? []
     }
 
+    // One optional invitation per review. Never cycle through a backlog after a decision.
+    private var brewing: PlanningSearchResult?
+    {
+        guard let access else { return nil }
+        return Self.brewSuggestion(for: draft, access: access)
+    }
+
+    static func brewSuggestion(for draft: WeeklyReviewRecord, access: PlanningCalendarAccess) -> PlanningSearchResult?
+    {
+        guard let owner = BrewSpace.available(in: access.library), owner.cardCount > 0,
+              !draft.decisions.contains(where: { $0.source.ownerID == owner.id })
+        else { return nil }
+        let reference = LabelLibraryStore.load().referenceLabelID
+        let candidates = owner.lists.filter { !$0.isArchived }.flatMap { list in
+            list.cards.map { card in
+                PlanningSearchResult(weekKey: nil, collectionID: owner.id, collectionTitle: owner.title,
+                    listID: list.id, listTitle: list.title, card: card)
+            }
+        }.filter { item in
+            !item.card.isTitleChecked && !item.card.isInactive && !item.card.isDivider
+                && !item.card.labelIDs.contains(reference)
+                && !draft.decisions.contains { $0.result.resolve(in: [item]) != nil }
+        }
+        guard !candidates.isEmpty else { return nil }
+        let week = PlanningDate.date(draft.startKey, calendar: draft.calendar)
+            .map { Int(($0.timeIntervalSinceReferenceDate / 604800).rounded()) } ?? 0
+        return candidates[abs(week) % candidates.count]
+    }
+
     private var queue: [PlanningSearchResult]           /* Queue lookup entries */
     {
         let owners = Set(                               /* Qualified record owners    */
@@ -1541,6 +1582,27 @@ struct WeeklyReviewView: View
                 }
                 else if draft.step == 1
                 {
+                    if let item = brewing
+                    {
+                        Section
+                        {
+                            Label("What’s brewing?", systemImage: "cup.and.saucer.fill")
+                                .font(.headline).foregroundStyle(BrewSpace.caramel.color)
+                            Text(item.card.word).font(.body.weight(.medium))
+                            Text("Does this feel right for this week? You can leave it here as long as you like.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            Menu("Consider this idea")
+                            {
+                                Button("Keep brewing") { propose(.keep, item) }
+                                Button("Bring onto the Table") { propose(.table, item) }
+                                Button("Move to In the Queue") { propose(.queue, item) }
+                                Button("Choose a day") { dateSource = item }
+                            }
+                            .disabled(access?.applyWeeklyReview == nil)
+                        } footer: {
+                            Text("Optional. Moving it out can resume reminders and alarms.")
+                        }
+                    }
                     Section("Review In the Queue")
                     {
                         Text(
@@ -1589,6 +1651,11 @@ struct WeeklyReviewView: View
                                                         !$0.isArchived
                                                     })
                                             }) != true)
+                                    if BrewSpace.available(in: access?.library ?? []) != nil
+                                    {
+                                        Button("Let it brew", systemImage: "cup.and.saucer.fill")
+                                        { propose(.brew, source) }
+                                    }
                                     Button("Keep in the Queue")
                                     {
                                         propose(.keep, source)
@@ -1881,7 +1948,7 @@ enum NextStepRecommendation
             for decision in decisions where !counted.contains(decision.id)
             {
                 let isMove: Bool
-                switch decision.action { case .tomorrow, .date(_), .table, .queue: isMove = true; default: isMove = false }
+                switch decision.action { case .tomorrow, .date(_), .table, .queue, .brew: isMove = true; default: isMove = false }
                 guard isMove, identities.contains(where:
                 {
                     ($0.id == decision.result.id && $0.sourceCreatedAt == decision.result.sourceCreatedAt)

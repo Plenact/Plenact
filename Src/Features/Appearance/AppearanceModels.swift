@@ -150,6 +150,8 @@ struct CollectionBackground: Hashable, Codable, Sendable
             return CollectionBackground(preset: .tabletop)
         case "In the Queue":
             return CollectionBackground(preset: .forestPath)
+        case BrewSpace.title:
+            return CollectionBackground(preset: .sandstone)
         case "Scheduled":
             return CollectionBackground(preset: .sunlitWall)
         default:
@@ -235,7 +237,7 @@ struct BoardAppearance: Hashable, Codable, Sendable
     func resolvedAddItemTextColor(list: ItemAppearance?, title: String) -> ProfileColor?
     {
         list?.addItemTextColor ?? addItemTextColor
-        ?? (["On the Table", "In the Queue", "Scheduled"].contains(title) ? .white : nil)
+        ?? (["On the Table", "In the Queue", BrewSpace.title, "Scheduled"].contains(title) ? .white : nil)
     }
 
 

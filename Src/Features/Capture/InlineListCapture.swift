@@ -646,3 +646,100 @@ struct DayAddButtonArtwork: View
         .accessibilityHidden(true)
     }
 }
+
+
+/// The shortcut and picker write the same draft value. Each button owns its entire column.
+struct CaptureListShortcuts: View
+{
+    let choices: [SchedulingCaptureDestination.Shortcut]
+    let selected: SchedulingCaptureDestination.Selection?
+    let select: (SchedulingCaptureDestination.Selection) -> Void
+
+    var body: some View
+    {
+        HStack(spacing: 4)
+        {
+            ForEach(choices)
+            { choice in
+                let active = selected == choice.selection
+                let tint = KanbanList.fixedIconColor(for: choice.title)?.color ?? Color.accentColor
+                Button { select(choice.selection) } label: {
+                    ZStack
+                    {
+                        if choice.title == BrewSpace.title
+                        {
+                            PlenactTeapot(steaming: active).frame(width: 32, height: 32)
+                        }
+                        else if let icon = KanbanList.defaultHeaderIcon(for: choice.title)
+                        {
+                            Image(systemName: icon.rawValue).font(.system(size: 23, weight: .medium))
+                        }
+                    }
+                    .foregroundStyle(tint)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(tint.opacity(active ? 0.13 : 0), in: RoundedRectangle(cornerRadius: 13))
+                    .overlay {
+                        if active { RoundedRectangle(cornerRadius: 13).strokeBorder(tint, lineWidth: 1.5) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(choice.title)
+                .accessibilityHint("Choose this List for the new Card")
+                .accessibilityAddTraits(active ? .isSelected : [])
+                .accessibilityIdentifier("capture.list." + choice.title)
+            }
+        }
+    }
+}
+
+/// Rounded pot, pierced handle and a little brass finial. Steam lifts once on selection.
+struct PlenactTeapot: View
+{
+    let steaming: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+
+    var body: some View
+    {
+        Canvas { context, size in
+            context.scaleBy(x: size.width / 32, y: size.height / 32)
+            let clay = GraphicsContext.Shading.color(BrewSpace.caramel.color)
+            context.stroke(Path(ellipseIn: CGRect(x: 21, y: 13, width: 9.5, height: 11)),
+                           with: clay, lineWidth: 2.5)
+            var pot = Path()
+            pot.move(to: CGPoint(x: 10, y: 13))
+            pot.addQuadCurve(to: CGPoint(x: 7, y: 18), control: CGPoint(x: 8, y: 15))
+            pot.addCurve(to: CGPoint(x: 0, y: 11), control1: CGPoint(x: 5, y: 17), control2: CGPoint(x: 5, y: 10))
+            pot.addCurve(to: CGPoint(x: 7, y: 24), control1: CGPoint(x: 3, y: 15), control2: CGPoint(x: 1, y: 22))
+            pot.addQuadCurve(to: CGPoint(x: 12, y: 29), control: CGPoint(x: 8, y: 28))
+            pot.addLine(to: CGPoint(x: 21, y: 29))
+            pot.addCurve(to: CGPoint(x: 23, y: 13), control1: CGPoint(x: 28, y: 27), control2: CGPoint(x: 28, y: 19))
+            pot.closeSubpath()
+            context.fill(pot, with: clay)
+            var lid = Path()
+            lid.move(to: CGPoint(x: 9, y: 11.5))
+            lid.addQuadCurve(to: CGPoint(x: 24, y: 11.5), control: CGPoint(x: 16.5, y: 4))
+            context.fill(lid, with: clay)
+            context.fill(Path(ellipseIn: CGRect(x: 14.5, y: 4, width: 4, height: 4)),
+                         with: .color(Color(red: 0.94, green: 0.65, blue: 0.18)))
+        }
+        .overlay(alignment: .topLeading) {
+            Path { path in
+                for x in [CGFloat(2.5), 6.5] {
+                    path.move(to: CGPoint(x: x, y: 8))
+                    path.addCurve(to: CGPoint(x: x, y: 2), control1: CGPoint(x: x - 3, y: 6),
+                                  control2: CGPoint(x: x + 3, y: 4))
+                }
+            }
+            .stroke(BrewSpace.caramel.color, style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
+            .keyframeAnimator(initialValue: CGFloat.zero, trigger: steaming) { steam, rise in
+                steam.offset(y: -2 * rise).opacity(0.85 - 0.4 * rise)
+            } keyframes: { _ in
+                CubicKeyframe(steaming && !reduceMotion ? CGFloat(1) : 0, duration: 0.7)
+                CubicKeyframe(CGFloat.zero, duration: 0.6)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

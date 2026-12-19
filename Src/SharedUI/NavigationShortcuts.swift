@@ -217,7 +217,8 @@ enum QuickListNavigation
             $0.id == reference.ownerID && $0.isActive && $0.kind == .list
         }), owner.lists.contains(where: { $0.id == reference.listID && !$0.isArchived })
         else { return nil }
-        return names.firstIndex(of: owner.title)
+        // Brew and Scheduled share the same neighbors. Queue still goes straight to Scheduled.
+        return names.firstIndex(of: owner.isBrew ? "Scheduled" : owner.title)
     }
 
     /// @brief Resolve a neighbor only when its destination is available and unambiguous

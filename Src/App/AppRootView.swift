@@ -492,7 +492,7 @@ struct AppRootView: View
                 }
             }
 
-            collections = TodayListPins.loadInitialCollections()
+            collections = BrewSpace.includingDestination(TodayListPins.loadInitialCollections())
 
             launchProgress = PlenactLaunchProgress()
             launchShadowFading = false

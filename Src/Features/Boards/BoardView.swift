@@ -381,6 +381,7 @@ struct ContentView: View
     }
 
     @State var draggedCardID:    Int?                   /* Card identity participating in the native drag session    */
+    @State var pendingListMove: BoardListMove?
     @State var pendingDayReschedule: DayDropReschedule?
     @State var cardDragLocation: CGPoint?               /* Current card-drag pointer in global coordinates           */
     @State var cardDragToken = UUID().uuidString        /* Per-Board token rejecting drags from other Board surfaces */
@@ -1773,6 +1774,7 @@ struct ContentView: View
                     .environment(\.cardMovementSource, personalCollectionID)
                 }
             }
+            .modifier(BoardListMovePresentation(pending: $pendingListMove, lists: $lists, owner: moveOwnerID))
             .modifier(DayDropPresentation(pending: $pendingDayReschedule, lists: $lists))
             .sheet(item: $listToMove)
             {

@@ -898,3 +898,108 @@ enum StepRelocation
         }
     }
 }
+
+
+enum ListMoveConfirmation
+{
+    static let key = "Plenact.ConfirmMovesBetweenLists"
+    static func isEnabled(in defaults: UserDefaults = .standard) -> Bool
+    {
+        defaults.object(forKey: key) as? Bool ?? true
+    }
+}
+
+/// A drop is only a proposal. Re-resolve its owner, item and insertion boundary on approval.
+struct BoardListMove: Identifiable
+{
+    let id = UUID()
+    let owner: UUID?
+    let sourceID: Int
+    let sourceTitle: String
+    let destinationTitle: String
+    let target: BoardCardDropTarget
+    let original: KanbanCard
+    var conflict: DayDropReschedule?
+    let day: Date?
+    let calendar: Calendar
+
+    init?(cardID: Int, target: BoardCardDropTarget, lists: [KanbanList],
+          owner: UUID?, day: Date?, calendar: Calendar)
+    {
+        guard let source = lists.first(where: { $0.cards.contains { $0.id == cardID } }),
+              source.id != target.listID, !source.isArchived,
+              let card = source.cards.first(where: { $0.id == cardID }), !card.isSectionDivider,
+              let destination = lists.first(where: { $0.id == target.listID && !$0.isArchived })
+        else { return nil }
+        self.owner = owner
+        sourceID = source.id
+        sourceTitle = source.title
+        destinationTitle = destination.title
+        self.original = card
+        self.target = target
+        self.day = day
+        self.calendar = calendar
+    }
+
+    var untimed: KanbanCard? {
+        guard var conflict else { return nil }
+        conflict.removingTimes = true
+        return conflict.updatedCard(start: nil, finish: nil, base: shifted ?? original)
+    }
+
+    var offersSchedule: Bool {
+        !original.isEditingLocked && (original.startDate != nil || original.dueDate != nil)
+    }
+
+    /// Shift explicit dates together in local calendar days, including overnight ranges.
+    /// Time-only values already follow the owning Day and retain their precision.
+    var shifted: KanbanCard?
+    {
+        guard offersSchedule, let day,
+              let anchor = (original.startDateKind.includesDate ? original.startDate : nil)
+                ?? (original.dueDateKind.includesDate ? original.dueDate : nil),
+              let delta = calendar.dateComponents([.day], from: calendar.startOfDay(for: anchor),
+                                                   to: calendar.startOfDay(for: day)).day, delta != 0
+        else { return nil }
+        var card = original
+        if let start = card.startDate, card.startDateKind.includesDate {
+            guard let date = calendar.date(byAdding: .day, value: delta, to: start) else { return nil }
+            card.startDate = date
+        }
+        if let finish = card.dueDate, card.dueDateKind.includesDate {
+            guard let date = calendar.date(byAdding: .day, value: delta, to: finish) else { return nil }
+            card.dueDate = date
+        }
+        return CardScheduleRules.isValid(card, calendar: calendar) ? card : nil
+    }
+
+    func applying(to lists: [KanbanList], owner: UUID?, schedule: KanbanCard?,
+                  chronological: Bool) -> [KanbanList]?
+    {
+        var result = lists
+        guard owner == self.owner,
+              lists.contains(where: { $0.id == sourceID && $0.title == sourceTitle && $0.cards.contains(original) }),
+              let destination = lists.firstIndex(where: { $0.id == target.listID && $0.title == destinationTitle }),
+              (try? BoardCardMovement.move(original.id, to: target.listID, before: target.beforeCardID,
+                                           in: &result)) == true,
+              let index = result[destination].cards.firstIndex(where: { $0.id == original.id })
+        else { return nil }
+        if let schedule {
+            guard offersSchedule, schedule.id == original.id,
+                  CardScheduleRules.isValid(schedule, calendar: calendar) else { return nil }
+            var moved = result[destination].cards[index]
+            moved.startDate = schedule.startDate
+            moved.startDateKind = schedule.startDateKind
+            moved.dueDate = schedule.dueDate
+            moved.dueDateKind = schedule.dueDateKind
+            if original.startDateKind.includesTime && !moved.startDateKind.includesTime {
+                moved.planReminder?.dateOnlyTimeMinutes = nil
+            }
+            result[destination].cards[index] = moved.recordingEdits(from: original)
+        }
+        if chronological && day != nil {
+            result[destination].cards = DayListTimeOrder.cards(result[destination].cards, calendar: calendar)
+        }
+        return result
+    }
+}

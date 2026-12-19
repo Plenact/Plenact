@@ -120,6 +120,7 @@ struct PlanSettingsModulePage: View
     @Binding var preferences: LocalProfilePreferences           /* Planning and display choices */
     @Binding var firstWeekday: Int                              /* Calendar week boundary       */
     var completedSectionPreference: Binding<Bool> = .constant(true)
+    var moveConfirmation: Binding<Bool> = .constant(true)
     var expandSectionsPreference: Binding<Bool> = .constant(true)
     let lists: [KanbanList]                                     /* Ordered List records         */
     let onSave: ()      -> Void                                 /* Persist the edited value     */
@@ -348,6 +349,11 @@ struct PlanSettingsModulePage: View
                     independently
                     """
                 )
+            }
+            Section {
+                Toggle("Confirm moves between Lists", isOn: moveConfirmation)
+            } footer: {
+                Text("Ask before dragging a Card or Note to another Day or Board List. Reordering within a List and using Move stay the same.")
             }
             Section("Navigation")
             {

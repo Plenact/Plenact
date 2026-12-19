@@ -21,6 +21,7 @@ struct PlanSettingsView: View
     @State private var preferences                     =                /* Planning and display choices    */
         PlanPreferencesStore.load()
     @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
+    @State private var confirmsListMoves = ListMoveConfirmation.isEnabled()
     @State private var expandsSectionsOnAdd = CardContentExpansionPolicy.isEnabled()
     @State private var firstWeekday                    = 1              /* Calendar week boundary          */
     @State private var loaded                          = false          /* Initial load completed          */
@@ -47,6 +48,7 @@ struct PlanSettingsView: View
         {
             return false
         }
+        UserDefaults.standard.set(confirmsListMoves, forKey: ListMoveConfirmation.key)
         UserDefaults.standard.set(expandsSectionsOnAdd, forKey: CardContentExpansionPolicy.key)
         PlanPreferencesStore.save(preferences)
         UserDefaults.standard.set(hidesEmptyCompletedSections,
@@ -113,6 +115,7 @@ struct PlanSettingsView: View
                 page in
                 PlanSettingsModulePage(page: page, preferences: $preferences, firstWeekday: $firstWeekday,
                     completedSectionPreference: $hidesEmptyCompletedSections,
+                    moveConfirmation: $confirmsListMoves,
                     expandSectionsPreference: $expandsSectionsOnAdd,
                     lists: lists, onSave: commitAndDismiss,
                     onStudio: {
@@ -184,6 +187,7 @@ struct PlanSettingsView: View
 
             if preferences != PlanPreferencesStore.load() || firstWeekday != savedFirstWeekday
                 || hidesEmptyCompletedSections != CompletedCardSectionPolicy.isEnabled()
+                || confirmsListMoves != ListMoveConfirmation.isEnabled()
                 || expandsSectionsOnAdd != CardContentExpansionPolicy.isEnabled()
             {
                 confirmsTemplateNavigation = true

@@ -256,6 +256,14 @@ Calendar persistence rejects corrupt or unsupported retained documents before wr
 
 Week, Day, and focused lists such as On the Table use the same native drag interaction and preview. When UIKit exposes a lift recognizer, the pickup delay is 0.22 seconds with 18 points of movement tolerance. UIKit handles edge scrolling.
 
+### Confirm moves between Lists
+
+By default, dropping a Card or Note into another Week or Board List keeps it in its original List until you confirm. Cancel or dismiss the prompt to leave the item and its reminders alone. Reordering within a List and using the explicit Move command skip this confirmation.
+
+For a scheduled item, keep its existing dates or choose a new time. When the destination represents a different day, you can also shift explicit dates together to that day. Time-only reminders follow the owning Day. If time ordering conflicts with the drop position, the same sheet can offer a suggested time or removal of the scheduled time. Locked items keep their schedule.
+
+To skip cross-List confirmations on this device, open **Account → Settings → Navigation & Shortcuts**, turn off **Confirm moves between Lists**, and save. The existing rescheduling prompt still applies when a timed drop conflicts with chronological ordering.
+
 Day View reordering uses a short press-and-hold on a Card or Note body, then dragging to the insertion line. The held gesture takes priority over vertical scrolling; an ordinary swipe still scrolls. Hold near the visible top or bottom to scroll a longer List. Releasing commits the section-aware movement; cancellation leaves the order unchanged. Existing Reorder cards controls and importance-star holds remain available.
 
 ## Inactive template items

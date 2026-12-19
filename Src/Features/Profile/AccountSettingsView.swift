@@ -133,6 +133,7 @@ struct AccountSettingsView: View
     @State private var avatarForegroundColor:        ProfileAvatarForegroundColor       /* Draft icon color                  */
     @State private var preferences: LocalProfilePreferences
     @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
+    @State private var confirmsListMoves = ListMoveConfirmation.isEnabled()
     @State private var expandsSectionsOnAdd = CardContentExpansionPolicy.isEnabled()
     @State private var showsStudio = false
     @State private var showsTemplates = false
@@ -271,6 +272,7 @@ struct AccountSettingsView: View
         let updatedProfile = DevelopmentSavedPlaces.applying(to: draftedProfile, isNew: profile == nil)
 
         UserDefaults.standard.set(hidesEmptyCompletedSections, forKey: CompletedCardSectionPolicy.key)
+        UserDefaults.standard.set(confirmsListMoves, forKey: ListMoveConfirmation.key)
         UserDefaults.standard.set(expandsSectionsOnAdd, forKey: CardContentExpansionPolicy.key)
         onSave(updatedProfile)
         ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
@@ -436,6 +438,7 @@ struct AccountSettingsView: View
         {
             PlanSettingsModulePage(page: page, preferences: $preferences, firstWeekday: $firstWeekday,
                 completedSectionPreference: $hidesEmptyCompletedSections,
+                moveConfirmation: $confirmsListMoves,
                 expandSectionsPreference: $expandsSectionsOnAdd, lists: lists,
                 onSave: saveProfile, onStudio: { showsStudio = true },
                 onTemplates: { showsTemplates = true }, onShortcuts: { showsShortcutEditor = true },

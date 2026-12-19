@@ -929,3 +929,145 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(defaults.data(forKey: "Plenact.Board.v1"), invalidData)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testListMovePreferenceDefaultsOnAndRetainsOptOut() throws
+    {
+        let domain = "Plenact.ListMoveTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        XCTAssertTrue(ListMoveConfirmation.isEnabled(in: defaults))
+        defaults.set(false, forKey: ListMoveConfirmation.key)
+        XCTAssertFalse(ListMoveConfirmation.isEnabled(in: defaults))
+    }
+
+    func testListMoveConfirmationIsDeferredAndPreservesNoteBoundary() throws
+    {
+        let owner = UUID()
+        let note = KanbanCard(id: 1, word: "Keep", listTitle: "Ideas", presentation: .note)
+        let anchor = KanbanCard(id: 2, word: "Next", listTitle: "Ready")
+        let lists = [KanbanList(id: 10, title: "Ideas", cards: [note]),
+                     KanbanList(id: 11, title: "Ready", cards: [anchor])]
+        let original = lists
+        let move = try XCTUnwrap(BoardListMove(cardID: 1, target: .init(listID: 11, beforeCardID: 2),
+            lists: lists, owner: owner, day: nil, calendar: .current))
+        XCTAssertFalse(move.offersSchedule)
+        XCTAssertNil(BoardListMove(cardID: 1, target: .init(listID: 10, beforeCardID: nil),
+            lists: lists, owner: owner, day: nil, calendar: .current))
+        XCTAssertNil(move.applying(to: lists, owner: UUID(), schedule: nil, chronological: false))
+        var changed = lists
+        changed[1].cards = []
+        XCTAssertNil(move.applying(to: changed, owner: owner, schedule: nil, chronological: false))
+        changed = lists
+        changed[0].cards[0].startDate = .now
+        XCTAssertNil(move.applying(to: changed, owner: owner, schedule: nil, chronological: false))
+        let result = try XCTUnwrap(move.applying(to: lists, owner: owner, schedule: nil, chronological: true))
+        XCTAssertTrue(result[0].cards.isEmpty)
+        XCTAssertEqual(result[1].cards.map(\.id), [1, 2])
+        XCTAssertEqual(result[1].cards.first?.presentation, .note)
+        XCTAssertEqual(lists, original)
+    }
+
+    func testListMoveScheduleChoicesAcrossDaylightSaving() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let day = try XCTUnwrap(PlanningDate.date("2026-03-09", calendar: calendar))
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 6, hour: 22)))
+        var card = KanbanCard(id: 1, word: "Work", listTitle: "Friday")
+        card.startDate = start
+        card.startDateKind = .dateAndTime
+        card.dueDate = start.addingTimeInterval(4 * 3600)
+        card.dueDateKind = .dateAndTime
+        card.planReminder = PlanItemReminder(mode: .notification, leadMinutes: 15)
+        let lists = [KanbanList(id: 1, title: "Friday", cards: [card]), KanbanList(id: 2, title: "Monday", cards: [])]
+        let owner = UUID()
+        let original = lists
+        let move = try XCTUnwrap(BoardListMove(cardID: 1, target: .init(listID: 2, beforeCardID: nil),
+            lists: lists, owner: owner, day: day, calendar: calendar))
+        XCTAssertTrue(move.offersSchedule)
+        let kept = try XCTUnwrap(move.applying(to: lists, owner: owner, schedule: nil, chronological: true))
+        XCTAssertEqual(kept[1].cards.first?.startDate, start)
+        var draft = try XCTUnwrap(move.shifted)
+        let updated = try XCTUnwrap(move.applying(to: lists, owner: owner, schedule: draft, chronological: true))
+        let saved = try XCTUnwrap(updated[1].cards.first)
+        XCTAssertEqual(calendar.component(.hour, from: try XCTUnwrap(saved.startDate)), 22)
+        XCTAssertEqual(calendar.component(.day, from: try XCTUnwrap(saved.dueDate)), 10)
+        XCTAssertEqual(saved.planReminder, card.planReminder)
+        draft.dueDate = start
+        XCTAssertNil(move.applying(to: lists, owner: owner, schedule: draft, chronological: false))
+        XCTAssertEqual(lists, original)
+    }
+}
+
+
+private struct ListMoveHost: View
+{
+    let move: BoardListMove
+    @Binding var lists: [KanbanList]
+    @State private var pending: BoardListMove?
+
+    var body: some View {
+        NavigationStack {
+            Color(.systemGroupedBackground)
+                .modifier(BoardListMovePresentation(pending: $pending, lists: $lists, owner: move.owner))
+                .onAppear { pending = move }
+        }
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testListMovePresentsOnePromptBeforeChangingContent() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKey()
+        }
+        let calendar = Calendar.current
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-19", calendar: calendar))
+        for scheduled in [false, true] {
+            var item = KanbanCard(id: 1, word: scheduled ? "Gym" : "Release notes",
+                                  listTitle: "Friday", presentation: scheduled ? .card : .note)
+            if scheduled {
+                item.startDate = calendar.date(byAdding: .hour, value: -7, to: calendar.startOfDay(for: day))
+                item.startDateKind = .dateAndTime
+            }
+            var lists = [KanbanList(id: 1, title: "Friday", cards: [item]),
+                         KanbanList(id: 2, title: "Saturday", cards: [])]
+            let original = lists
+            let move = try XCTUnwrap(BoardListMove(cardID: 1, target: .init(listID: 2, beforeCardID: nil),
+                lists: lists, owner: UUID(), day: day, calendar: calendar))
+            if scheduled {
+                let shifted = try XCTUnwrap(move.shifted?.startDate)
+                XCTAssertTrue(calendar.isDate(shifted, inSameDayAs: day))
+                XCTAssertEqual(calendar.component(.hour, from: shifted), 17)
+            }
+            let host = UIHostingController(rootView: ListMoveHost(move: move,
+                lists: Binding(get: { lists }, set: { lists = $0 })))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(850))
+            let modal = try XCTUnwrap(host.presentedViewController)
+            XCTAssertNil(modal.presentedViewController)
+            XCTAssertEqual(original, lists)
+            let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let snapshot = XCTAttachment(image: image)
+            snapshot.name = scheduled ? "Scheduled move" : "Simple move"
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+            host.dismiss(animated: false)
+            await Task.yield()
+            XCTAssertEqual(original, lists)
+        }
+    }
+}

@@ -769,7 +769,11 @@ extension ContentView
             return
         }
 
-        guard !offerDayReschedule(cardID, listID: listID, proposed: reordered) else { return }
+        if let request = dayReschedule(cardID, listID: listID, proposed: reordered)
+        {
+            pendingDayReschedule = request
+            return
+        }
         cards = reordered
 
         DaySections.reveal(cardID, in: &cards)
@@ -1601,9 +1605,24 @@ extension ContentView
             var proposed = lists
             guard try BoardCardMovement.move(cardID, to: target.listID, before: target.beforeCardID, in: &proposed)
             else { return false }
+            if ListMoveConfirmation.isEnabled(),
+               var move = BoardListMove(cardID: cardID, target: target, lists: lists,
+                                        owner: moveOwnerID, day: dayDate(for: target.listID),
+                                        calendar: planningCalendarAccess?.document.calendar ?? .current)
+            {
+                if let destination = proposed.first(where: { $0.id == target.listID }) {
+                    move.conflict = dayReschedule(cardID, listID: target.listID, proposed: destination.cards)
+                }
+                pendingListMove = move
+                // Reject the native move for now so the preview returns to its source.
+                return false
+            }
             if let destination = proposed.first(where: { $0.id == target.listID }),
-               offerDayReschedule(cardID, listID: target.listID, proposed: destination.cards)
-            { return false }
+               let request = dayReschedule(cardID, listID: target.listID, proposed: destination.cards)
+            {
+                pendingDayReschedule = request
+                return false
+            }
             lists = proposed
             return true
         }
@@ -1619,21 +1638,207 @@ extension ContentView
             return false
         }
     }
-    private func offerDayReschedule(_ cardID: Int, listID: Int, proposed: [KanbanCard]) -> Bool
+    var moveOwnerID: UUID?
+    {
+        if let personalCollectionID { return personalCollectionID }
+        guard let doc = planningCalendarAccess?.document else { return nil }
+        return doc.weeks.first { $0.startKey == doc.currentWeekKey }?.id
+    }
+
+    private func dayReschedule(_ cardID: Int, listID: Int, proposed: [KanbanCard]) -> DayDropReschedule?
     {
         guard let day = dayDate(for: listID), let document = planningCalendarAccess?.document,
               let owner = document.week(for: day)?.id,
               PlanPreferencesStore.load().keepsDayListsInTimeOrder,
               let origin = lists.first(where: { $0.cards.contains { $0.id == cardID } }),
-              var source = lists.first(where: { $0.id == listID })?.cards else { return false }
+              var source = lists.first(where: { $0.id == listID })?.cards else { return nil }
         if origin.id != listID, let moved = proposed.first(where: { $0.id == cardID })
         { source.append(moved) }
         guard var request = DayDropReschedule(source: source, proposed: proposed,
             movedCardID: cardID, ownerID: owner, listID: listID, day: day, calendar: document.calendar)
-        else { return false }
+        else { return nil }
         if origin.id != listID { request.originListID = origin.id }
-        pendingDayReschedule = request
-        return true
+        return request
     }
 
+}
+
+
+struct BoardListMovePresentation: ViewModifier
+{
+    @Binding var pending: BoardListMove?
+    @Binding var lists: [KanbanList]
+    let owner: UUID?
+    @Environment(\.planningCalendarAccess) private var access
+    @State private var failure: String?
+
+    func body(content: Content) -> some View
+    {
+        content
+            .alert("Move to \(pending?.destinationTitle ?? "")?", isPresented: Binding(
+                get: { pending?.offersSchedule == false },
+                set: { if !$0 && pending?.offersSchedule == false { pending = nil } }
+            ), presenting: pending) { move in
+                Button("Move to \(move.destinationTitle)") {
+                    if !commit(move, nil) { DatabaseActivity.shared.report(failure ?? "Could not move this item.") }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { move in
+                if move.day != nil {
+                    Text("“\(move.original.word)” is currently on the \(move.sourceTitle) list.")
+                } else {
+                    Text("“\(move.original.word)” is currently in \(move.sourceTitle).")
+                }
+            }
+            .sheet(item: Binding(get: { pending?.offersSchedule == true ? pending : nil },
+                                 set: { pending = $0 }), onDismiss: { failure = nil }) { move in
+                BoardScheduleMove(move: move, failure: $failure) { schedule in
+                    if commit(move, schedule) { pending = nil }
+                }
+            }
+    }
+
+    private func commit(_ move: BoardListMove, _ schedule: KanbanCard?) -> Bool
+    {
+        failure = "This item or its List changed. Cancel and try the move again."
+        let ordered = PlanPreferencesStore.load().keepsDayListsInTimeOrder
+        guard let updated = move.applying(to: lists, owner: owner, schedule: schedule,
+                                          chronological: ordered) else { return false }
+        if let day = move.day {
+            guard let access, let owner else { return false }
+            let snapshot: DatedPlanningWeek?
+            if let resolve = access.resolveWeek { snapshot = resolve(owner) }
+            else { snapshot = access.document.weeks.first { $0.id == owner } }
+            guard var week = snapshot, week.id == owner,
+                  week.dayListIDs[PlanningDate.key(day, calendar: move.calendar)] == move.target.listID,
+                  let candidate = move.applying(to: week.collection.lists, owner: owner,
+                                                schedule: schedule, chronological: ordered)
+            else { return false }
+            week.collection.lists = candidate
+            guard access.saveWeek(week) else {
+                failure = "Couldn’t save this Week. Try the move again."
+                return false
+            }
+            var live = lists
+            for i in live.indices where live[i].id == move.sourceID || live[i].id == move.target.listID {
+                if let replacement = candidate.first(where: { $0.id == live[i].id }) { live[i] = replacement }
+            }
+            if live != lists { lists = live }
+        } else {
+            lists = updated
+        }
+        failure = nil
+        Task { await PlanReminderNotifications.shared.refresh() }
+        return true
+    }
+}
+
+private struct BoardScheduleMove: View
+{
+    let move: BoardListMove
+    @Binding var failure: String?
+    let submit: (KanbanCard?) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var editing = false
+    @State private var draft: KanbanCard
+
+    init(move: BoardListMove, failure: Binding<String?>, submit: @escaping (KanbanCard?) -> Void)
+    {
+        self.move = move
+        _failure = failure
+        self.submit = submit
+        _draft = State(initialValue: move.shifted ?? move.original)
+    }
+
+    var body: some View
+    {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(move.original.word).font(.headline)
+                    Label("\(move.sourceTitle) → \(move.destinationTitle)", systemImage: "arrow.right.square")
+                    if move.original.isTitleChecked { Text("This item will stay complete.") }
+                }
+                if editing {
+                    Section("New schedule") {
+                        if let start = Binding($draft.startDate) {
+                            PlenactScheduleValueField(title: "Start", date: start, kind: $draft.startDateKind)
+                        }
+                        if let finish = Binding($draft.dueDate) {
+                            PlenactScheduleValueField(title: "Finish", date: finish, kind: $draft.dueDateKind)
+                        }
+                        if !valid { Text("Check that Finish follows Start.").foregroundStyle(.red) }
+                    }
+                } else {
+                    Section("Current schedule") {
+                        if let start = move.original.startDate {
+                            LabeledContent("Start", value: move.original.startDateKind.label(for: start))
+                        }
+                        if let finish = move.original.dueDate {
+                            LabeledContent("Finish", value: move.original.dueDateKind.label(for: finish))
+                        }
+                    }
+                    Section {
+                        if let shifted = move.shifted {
+                            Button("Move and update dates", systemImage: "calendar") { submit(shifted) }
+                        }
+                        Button(move.shifted == nil ? "Move and keep schedule" : "Move and keep existing dates",
+                               systemImage: "arrow.right") { submit(nil) }
+                        if let conflict = move.conflict, let time = conflict.suggestedTime,
+                           let suggested = conflict.updatedCard(
+                            start: move.original.startDate != nil && move.original.startDateKind.includesTime
+                                ? conflict.initialStart : nil,
+                            finish: move.original.dueDate != nil && move.original.dueDateKind.includesTime
+                                ? conflict.initialFinish : nil, base: move.shifted ?? move.original) {
+                            Button("Move to \(CardDateKind.time.label(for: time))", systemImage: "clock.badge.checkmark") {
+                                submit(suggested)
+                            }
+                        }
+                        Button("Choose a new time", systemImage: "clock") { editing = true }
+                        if let untimed = move.untimed {
+                            Button("Move without a time", systemImage: "clock.badge.xmark") { submit(untimed) }
+                        }
+                    } footer: {
+                        if move.conflict != nil {
+                            Text("Time order may change the position you chose. Removing the time pauses timed alerts.")
+                        } else if move.day != nil {
+                            Text("Time-only reminders follow the Day. Reminders with a date follow the saved schedule.")
+                        } else {
+                            Text("This List has no date. Keep the current schedule or choose a new one.")
+                        }
+                    }
+                }
+                if let failure { Text(failure).foregroundStyle(.red) }
+            }
+            .onChange(of: draft.startDate) { old, new in
+                guard editing, let old, let new, let finish = draft.dueDate, finish > old,
+                      draft.startDateKind == .dateAndTime, draft.dueDateKind == .dateAndTime else { return }
+                draft.dueDate = new.addingTimeInterval(finish.timeIntervalSince(old))
+            }
+            .scrollContentBackground(.hidden)
+            .background(PlenactCalendarPalette.paper(scheme).ignoresSafeArea())
+            .navigationTitle(editing ? "Choose a new time" : "Move to \(move.destinationTitle)?")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(editing ? "Back" : "Cancel") {
+                        if editing { editing = false; failure = nil; draft = move.shifted ?? move.original }
+                        else { dismiss() }
+                    }
+                }
+                if editing {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Move") { submit(draft) }.disabled(!valid)
+                    }
+                }
+            }
+        }
+        .environment(\.calendar, move.calendar)
+        .environment(\.timeZone, move.calendar.timeZone)
+        .tint(PlenactCalendarPalette.teal(scheme))
+        .presentationDetents([.large])
+    }
+
+    private var valid: Bool { CardScheduleRules.isValid(draft, calendar: move.calendar) }
 }

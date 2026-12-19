@@ -231,7 +231,8 @@ struct BoardHeader: View
         nil
     var onAdjustZoom:               ((AccessibilityAdjustmentDirection) -> Void)? =     /* Adjust zoom callback           */
         nil
-    var calendarOnTitle = false
+    var isWeekBoard = false
+    var calendarOnTitle: Bool { isWeekBoard && onClose == nil }
     var calendarAccessibilityTitle: String                                        =     /* Calendar accessibility title   */
         "Open this month"
     var onSubtitleTap:              (() -> Void)?                                 =     /* Subtitle tap callback          */
@@ -242,6 +243,7 @@ struct BoardHeader: View
     @State private var subtitleOverflows = false        /* Subtitle overflows                                  */
     @State private var showsBoardOptions = false        /* Board Options visibility                            */
     @State private var showsQuickNavigationHelp = false
+    @State private var showingRoutine = false
     @State private var showingSettings   = false        /* Controls the visibility of the board settings sheet */
 
     /// Controls confirmation before archiving the complete board
@@ -287,6 +289,8 @@ struct BoardHeader: View
             onHistory?()
         case .quickNavigation:
             showsQuickNavigationHelp = true
+        case .routine:
+            showingRoutine = true
         case .settings:
 
             showingSettings = true
@@ -479,7 +483,7 @@ struct BoardHeader: View
                     canArchive: onArchiveBoard != nil, canDelete: onDeleteBoard != nil,
                     deleteTitle: deleteBoardTitle, hasGallery: onToggleGallery != nil, isGallery: isGallery,
                     canResetZoom: onResetZoom != nil, hasListActions: onListActions != nil,
-                    hasHistory: onHistory != nil, listViewMode: listViewMode
+                    hasHistory: onHistory != nil, hasRoutine: isWeekBoard, listViewMode: listViewMode
                 )
                 {
                     action in
@@ -539,6 +543,7 @@ struct BoardHeader: View
         {
             PlenactHelpArticleView(article: PlenactHelpCatalog.quickNavigation)
         }
+        .sheet(isPresented: $showingRoutine) { YourRoutineView() }
         .sheet(isPresented: $showingSettings)
         {
             BoardSettingsView(
@@ -953,7 +958,7 @@ struct MemberColorEditorSheet: View
 enum BoardOptionsAction
 {
     case first, last, gallery, resetZoom, appearance, listActions, history, quickNavigation
-    case settings, archived, archive, delete
+    case settings, archived, archive, delete, routine
 }
 
 
@@ -978,6 +983,7 @@ struct BoardOptionsPopover: View
     var canResetZoom                               = false              /* Reset Zoom availability   */
     var hasListActions                             = false              /* List Actions availability */
     var hasHistory = false
+    var hasRoutine = false
     var listViewMode: Binding<SingleListViewMode>? = nil                /* List view mode            */
     let onAction:     (BoardOptionsAction) -> Void                      /* Action callback           */
 
@@ -1100,6 +1106,14 @@ struct BoardOptionsPopover: View
             .padding(.horizontal, 8)
             .accessibilityIdentifier("board.quickNavigationHelp")
 
+            if hasRoutine
+            {
+                Button { onAction(.routine) } label: {
+                    Label("Your routine", systemImage: "calendar.badge.clock")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .padding(.horizontal, 8)
+            }
             if hasHistory
             {
                 Button { onAction(.history) }

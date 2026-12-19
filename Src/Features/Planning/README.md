@@ -83,6 +83,43 @@ The panel observes the daily-plan preference data, reloads on foregrounding and 
 
 Each Check-in optionally records a `CheckInMood` value (emoji and label) on its history entry. The menu offers Great, Good, Okay, Low, Struggling, and Custom. Custom accepts one emoji grapheme and a nonempty trimmed feeling of up to 40 characters; Save waits for both fields. New Check-ins always start with no mood selection. Mood-only entries are valid; leaving unsaved mood input prompts for explicit discard. Daily review shows the saved mood next to the entry time. Optional decoding preserves earlier entries without a mood, and mood values remain independent of future preset changes. No mood score or inferred assessment is recorded.
 
+## Your routine
+
+Open **Your routine** from Account, Week → …, Library → Templates or Weekly Review. The dashboard reads the Week template selected by `PlanningRoutineLibrary.defaultWeekID`. A saved week is an independent plan and may differ from the current default.
+
+- Tap a weekday to find its activities. Tap a title for details, or tap the start time to adjust it. A clock change preserves the duration of a timed block with matching start and finish precision.
+- When a title and item type match exactly once on another day, choose which days to update. Only the original day starts selected. Check each day before applying, especially for common titles.
+- Hold an activity to move, copy, duplicate or remove it. Use the reorder control to drag within a day. Copying a day appends to the destination and can produce duplicates.
+- **Review** summarizes edits. Saving checks the original library snapshot and uses the existing version history. Cancel and discard leave the saved routine intact. Choosing **Empty week** keeps saved templates.
+- **Shape a new routine** uses the guided builder. Unfinished dashboard builder drafts use the local key `Plenact.WeekBuilderDraft.v1`, separate from onboarding. Publishing creates a Library template. Confirm the default separately.
+- **Preview adding to a week** requires calendar access. It offers an explicit, additive copy of the entire routine. It never merges or replaces existing activities.
+
+### Verification
+
+1. Open a saved week, change a routine clock for two days, review and save. Check the new revision, the unchanged saved week and a newly created week.
+2. Add a second matching activity on one day. Verify that this day is skipped when extending a change from another day.
+3. Try copying, moving and reordering, then discard. Reopen and verify the original order and times.
+4. Start the guided builder, keep a draft and reopen it. Preview adding to a populated week, then cancel and check its original items.
+
+## Routine, plan and reflection
+
+A Week routine describes a repeatable intention. A dated week records how it fits into life. Editing a dated Card or Note changes that instance. Reviewing a pattern never writes back to the routine on its own.
+
+### Where to look
+
+- Open a newly generated Card or Note → **Info & History** → **From your routine**. Compare its original day and schedule with its current details, completion reflections and edit history.
+- Open **Weekly Review** → **How did your routine fit?** on the first step. The counts cover active, linked activities originally placed through today for the current default routine. Adjusted and completed can overlap. Items outside the reviewed four-week range, archived items, inactive items and undated destinations are outside the observation set.
+- A matching weekday move within the same week or a repeated new start time in at least three distinct weeks out of four can prompt one optional suggestion. The review week is the last week in that range. Duplicate occurrences for one activity and day are excluded from the evidence. Earlier revisions do not vote. A destination with a matching activity is skipped to avoid creating a duplicate.
+- **Preview adjustment** opens an independent draft. Review and save explicitly to change newly generated weeks. Cancel leaves the routine and existing plans alone. **Keep my routine** and **Leave for later** belong to that weekly review when saved. They do not schedule a reminder or permanently suppress later suggestions.
+
+### Native data and compatibility
+
+Each new dated Week-template instance stores optional `routineOrigin` metadata with the template UUID, source activity ID, revision UUID when available, original names, day key and start/finish snapshots. Moves retain this association. Independent copies and captured templates clear it. Legacy content stays unlinked. The optional `routineResponse` records the choice on a weekly review. Both use the native Codable storage path. The portable 1.0 migration schema has no corresponding fields and its strict source checks can reject these records. Use native backups for preservation. Cross-platform schema support is pending.
+
+### Verification
+
+Create three new weeks from a test routine with a Monday walk. Move each walk to Tuesday. Review the third week after Monday. Preview the suggested move and cancel, then verify the original routine and dated weeks. Repeat with only two moves, duplicate one source occurrence, or change the routine revision. No suggestion should use those insufficient or ambiguous observations. Automated examples are in `PlanSettingsTests`.
+
 ## Day and Week templates
 
 Library → Templates (or + → Templates → Browse all templates) manages local routines. `PlanningTemplates.swift` stores versioned independent snapshots under `Plenact.PlanningTemplates.v1`; `PlanningTemplatesView.swift` provides capture, edit, duplicate/delete, default selection, and preview/apply. The default is Jmr, a timed seven-day routine. Work Week (a reusable copy of the original example layout) and Vacation Day remain editable starting points. Example Week remains available separately. An absent store reads bundled starting points without writing; choosing Empty week persists automatic loading off. Existing content is never migrated or refilled.

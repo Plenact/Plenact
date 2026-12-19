@@ -228,6 +228,12 @@ struct ContentView: View
     @Environment(\.planningHomeExit) var planningHomeExit                       /* Planning home exit        */
     @Environment(\.planningDisplayedWeekKey) var displayedWeekKey               /* Displayed week key        */
 
+    /// The current Week owns the root lists directly. Navigated Weeks carry a dated key.
+    static func isWeekBoard(collectionID: UUID?, displayedWeekKey: String?) -> Bool
+    {
+        collectionID == nil || displayedWeekKey != nil
+    }
+
     var calendarOpeningDate: Date       /* Calendar opening date */
     {
         if let displayedWeekKey, let date = PlanningDate.date(displayedWeekKey)
@@ -714,7 +720,7 @@ struct ContentView: View
                             zoomPercentage: Int((boardZoomScale * 100).rounded()),
                             onResetZoom: !isGallery ? resetBoardZoom : nil,
                             onAdjustZoom: adjustBoardZoom,
-                            calendarOnTitle: displayedWeekKey != nil && onClose == nil,
+                            isWeekBoard: Self.isWeekBoard(collectionID: personalCollectionID, displayedWeekKey: displayedWeekKey),
                             calendarAccessibilityTitle: calendarOpeningDate.formatted(.dateTime.month(.wide))
                             + " calendar",
                             onSubtitleTap: (displayedWeekKey != nil || personalCollectionID == nil

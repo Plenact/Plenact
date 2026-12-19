@@ -77,6 +77,7 @@ final class PlanSettingsTests: XCTestCase
     ///     pages
     private final class Draft: ObservableObject
     {
+        @Published var confirmsListMoves = true
         @Published var preferences = LocalProfilePreferences()          /* Planning and display choices */
         @Published var weekday     = 2                                  /* Calendar weekday number      */
         var saves                  = 0                                  /* Number of requested saves    */
@@ -95,7 +96,7 @@ final class PlanSettingsTests: XCTestCase
             NavigationStack
             {
                 PlanSettingsModulePage(page: page, preferences: $draft.preferences,
-                    firstWeekday: $draft.weekday, lists: [KanbanList(id: 1, title: "Synthetic List", cards: [])],
+                    firstWeekday: $draft.weekday, moveConfirmation: $draft.confirmsListMoves, lists: [KanbanList(id: 1, title: "Synthetic List", cards: [])],
                     onSave: {
                         draft.saves += 1
                     }, onStudio: {}, onTemplates: {}, onShortcuts: {})
@@ -279,10 +280,12 @@ final class PlanSettingsTests: XCTestCase
             try XCTUnwrap(descendants(host.view, of: UISwitch.self).first)
         let before  = draft.preferences                                         /* State before the operation */
 
+        let originalMoveChoice = draft.confirmsListMoves
         control.setOn(!control.isOn, animated: false)
         control.sendActions(for: .valueChanged)
         try await Task.sleep(for: .milliseconds(150))
-        XCTAssertNotEqual(draft.preferences, before)
+        XCTAssertTrue(draft.preferences != before || draft.confirmsListMoves != originalMoveChoice)
+        let editedMoveChoice = draft.confirmsListMoves
 
         let edited = draft.preferences          /* Snapshot after requested edits */
 
@@ -294,6 +297,7 @@ final class PlanSettingsTests: XCTestCase
 
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(draft.preferences, edited)
+        XCTAssertEqual(draft.confirmsListMoves, editedMoveChoice)
         XCTAssertEqual(draft.saves, 0)
         XCTAssertEqual(PlanPreferencesStore.load(), original)
     }
@@ -554,7 +558,14 @@ extension PlanSettingsTests
         draft.publishedTemplate = template
         draft.stage = .saved
         let examples = PlanningRoutineLibrary.seeded.templates
-        var views: [(String, AnyView)] = []
+        var views: [(String, AnyView)] = [("Empty dashboard", AnyView(YourRoutineView(defaults: defaults)))]
+        let demo = try XCTUnwrap(UserDefaults(suiteName: suite + ".demo"))
+        defer { demo.removePersistentDomain(forName: suite + ".demo") }
+        let baseline = try PlanningRoutineStore.load(from: demo)
+        var selected = baseline
+        selected.defaultWeekID = PlanningRoutineLibrary.jmrID
+        _ = try PlanningRoutineStore.save(selected, baseline: baseline, to: demo)
+        views.append(("Dashboard", AnyView(YourRoutineView(defaults: demo))))
         for (name, value) in [("Beginning", GuidedRoutineDraft()), ("Review", review), ("Saved", draft)]
         {
             views.append((name, AnyView(GuidedRoutineCreationView(initial: value,
@@ -759,5 +770,159 @@ extension PlanSettingsTests
         XCTAssertNil(shape.problem)
         XCTAssertEqual(shape.count, 1)
         XCTAssertTrue(shape.items(on: 1).isEmpty)
+    }
+}
+
+extension PlanSettingsTests {
+    func testRoutineCopyMoveAndClockPreserveDaysAndDuration() throws {
+        var week = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.id == PlanningRoutineLibrary.jmrID })
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.weekdays[2] })
+        let target = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.weekdays[3] })
+        let item = try XCTUnwrap(week.collection.lists[source].cards.first { $0.word == "Wake" })
+        var later = item.startSchedule
+        later.date = try XCTUnwrap(item.startDate).addingTimeInterval(1800)
+        let updated = week.rescheduled(item, start: later)
+        XCTAssertEqual(updated.dueDate, item.dueDate?.addingTimeInterval(1800))
+        XCTAssertEqual(week.routineMatches(item, on: target).count, 1)
+        try week.transferRoutineItems([item], from: source, to: target, copy: true, root: root)
+        let copy = try XCTUnwrap(week.collection.lists[target].cards.last)
+        XCTAssertNotEqual(copy.id, item.id)
+        XCTAssertEqual(week.routineMatches(item, on: target).count, 2)
+        XCTAssertEqual(week.calendar.component(.weekday, from: try XCTUnwrap(copy.startDate)), 3)
+        XCTAssertEqual(week.routineMatches(item, on: source), [item])
+        try week.transferRoutineItems([copy], from: target, to: source, copy: false, root: root)
+        XCTAssertEqual(week.collection.lists[source].cards.last?.id, copy.id)
+        XCTAssertEqual(week.collection.lists[source].cards.last?.startDate, item.startDate)
+        XCTAssertEqual(week.routineMatches(item, on: target).count, 1)
+        XCTAssertTrue(GuidedRoutineDraft.canPublish(week))
+    }
+}
+
+extension PlanSettingsTests {
+    private func continuityFixture() throws -> (PlanningRoutineLibrary, PlanningCalendarDocument) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        let date = try XCTUnwrap(PlanningDate.date("2026-01-05", calendar: calendar))
+        var week = DatedPlanningWeek.make(for: date, calendar: calendar)
+        let monday = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.dayListIDs["2026-01-05"] })
+        let start = try XCTUnwrap(calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date))
+        week.collection.lists[monday].cards = [KanbanCard(id: 42, word: "Walk", listTitle: "Monday",
+            startDate: start, dueDate: start.addingTimeInterval(1800), checklists: [],
+            startDateKind: .dateAndTime, dueDateKind: .dateAndTime)]
+        let source = try PlanningRoutineTemplate.capture(name: "Fresh air", week: week, calendar: calendar)
+        var library = PlanningRoutineLibrary(templates: [source], defaultWeekID: source.id)
+        library = library.recordingChanges(from: .seeded, at: date)
+        let weeks = try (0..<3).map { offset -> DatedPlanningWeek in
+            let day = try XCTUnwrap(calendar.date(byAdding: .day, value: 7 * offset, to: date))
+            return try PlanningTemplateApplication.apply(source, to: .make(for: day, calendar: calendar),
+                date: day, calendar: calendar, mode: .add, revisionID: library.history(for: source.id).first?.id,
+                now: calendar.startOfDay(for: date))
+        }
+        return (library, PlanningCalendarDocument(currentWeekKey: weeks[2].startKey, firstWeekday: 2, weeks: weeks))
+    }
+
+    func testRoutineProvenanceSurvivesMovesAndCodingButCopiesAreIndependent() throws {
+        let (library, document) = try continuityFixture()
+        let week = document.weeks[0]
+        let item = try XCTUnwrap(week.collection.lists.flatMap(\.cards).first)
+        let origin = try XCTUnwrap(item.routineOrigin)
+        XCTAssertFalse(item.isInactive)
+        XCTAssertEqual(origin.activityID, 42)
+        XCTAssertEqual(origin.revisionID, library.revisions?.first?.id)
+        XCTAssertEqual(origin.start, item.startSchedule)
+        XCTAssertEqual(origin.day, "2026-01-05")
+        let moved = item.replacingLocation(id: 501, listTitle: "Tuesday")
+        XCTAssertEqual(moved.routineOrigin, origin)
+        XCTAssertNil(item.replacingLocation(id: 502, listTitle: "Tuesday", creationDate: .now).routineOrigin)
+        let captured = try PlanningRoutineTemplate.capture(name: "Copy", week: week, calendar: document.calendar)
+        XCTAssertNil(captured.collection.lists.flatMap(\.cards).first?.routineOrigin)
+        let data = try JSONEncoder().encode(document)
+        XCTAssertEqual(try JSONDecoder().decode(PlanningCalendarDocument.self, from: data), document)
+        let old = KanbanCard(id: 1, word: "Walk", listTitle: "Monday")
+        XCTAssertNil(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(old)).routineOrigin)
+    }
+
+    func testRoutineReflectionRequiresDistinctWeeksAndNeverRewritesLivePlans() throws {
+        var (library, document) = try continuityFixture()
+        let calendar = document.calendar
+        let now = try XCTUnwrap(PlanningDate.date("2026-01-25", calendar: calendar))
+        func report() -> RoutineLookBack {
+            RoutineLookBack.read(document, week: document.currentWeekKey, library: library, calendar: calendar, now: now)
+        }
+        XCTAssertNil(report().suggestion)
+        for i in document.weeks.indices {
+            var week = document.weeks[i]
+            let source = try XCTUnwrap(week.collection.lists.firstIndex { !$0.cards.isEmpty })
+            let next = try XCTUnwrap(PlanningDate.days(in: week.startKey, calendar: calendar).dropFirst().first)
+            let target = try XCTUnwrap(week.collection.lists.firstIndex {
+                $0.id == week.dayListIDs[PlanningDate.key(next, calendar: calendar)]
+            })
+            let card = week.collection.lists[source].cards.removeFirst()
+            week.collection.lists[target].cards.append(card.replacingLocation(id: 500, listTitle: "Tuesday"))
+            document.weeks[i] = week
+            if i < 2 { XCTAssertNil(report().suggestion) }
+        }
+        let before = document
+        let result = report()
+        XCTAssertEqual(result.adjusted, 1)
+        let suggestion = try XCTUnwrap(result.suggestion)
+        let template = library.templates[0]
+        let preview = try XCTUnwrap(suggestion.preview(in: template))
+        XCTAssertEqual(preview.weekdays[3], suggestion.destinationID)
+        XCTAssertEqual(preview.collection.lists.flatMap(\.cards).first?.id, 42)
+        XCTAssertEqual(document, before)
+        XCTAssertNotEqual(template, preview)
+        library.templates[0] = preview
+        XCTAssertNil(report().suggestion)
+        XCTAssertNil(suggestion.preview(in: preview))
+    }
+
+    func testRoutineTimePatternSkipsDuplicatesAndPreservesDuration() throws {
+        var (library, document) = try continuityFixture()
+        let now = try XCTUnwrap(PlanningDate.date("2026-01-25", calendar: document.calendar))
+        func result() -> RoutineSuggestion? {
+            RoutineLookBack.read(document, week: document.currentWeekKey, library: library,
+                                 calendar: document.calendar, now: now).suggestion
+        }
+        for i in document.weeks.indices {
+            let day = try XCTUnwrap(document.weeks[i].collection.lists.firstIndex { !$0.cards.isEmpty })
+            var card = document.weeks[i].collection.lists[day].cards[0]
+            card.startDate = card.startDate?.addingTimeInterval(600)
+            document.weeks[i].collection.lists[day].cards[0] = card
+        }
+        let suggestion = try XCTUnwrap(result())
+        XCTAssertEqual(suggestion.minutes, 550)
+        let preview = try XCTUnwrap(suggestion.preview(in: library.templates[0]))
+        let updated = try XCTUnwrap(preview.collection.lists.flatMap(\.cards).first)
+        XCTAssertEqual(updated.dueDate, suggestion.activity.dueDate?.addingTimeInterval(600))
+        let day = try XCTUnwrap(document.weeks[0].collection.lists.firstIndex { !$0.cards.isEmpty })
+        let copy = document.weeks[0].collection.lists[day].cards[0].replacingLocation(id: 500, listTitle: "Monday")
+        document.weeks[0].collection.lists[day].cards.append(copy)
+        XCTAssertNil(result())
+        document.weeks[0].collection.lists[day].cards.removeLast()
+        library.revisions?[0].id = UUID()
+        XCTAssertNil(result())
+    }
+}
+
+extension PlanSettingsTests {
+    func testRoutineReviewDecisionIsSavedOnlyWithReview() throws {
+        let key = "Plenact.RoutineResponseTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        var review = WeeklyReviewRecord(date: .now, calendar: .current)
+        let old = try JSONEncoder().encode(review)
+        XCTAssertNil(try JSONDecoder().decode(WeeklyReviewRecord.self, from: old).routineResponse)
+        review.routineResponse = RoutineResponse(templateID: UUID(), activityID: 42, choice: .later)
+        XCTAssertNil(defaults.data(forKey: WeeklyReviewStore.key))
+        let saved = try WeeklyReviewStore.save(review, replacing: nil, to: defaults)
+        XCTAssertEqual(saved.routineResponse, review.routineResponse)
+        let stored = try WeeklyReviewStore.load(from: defaults)
+        XCTAssertEqual(stored.records[review.id]?.routineResponse, review.routineResponse)
+        XCTAssertNil(defaults.data(forKey: PlanningRoutineStore.key))
+        XCTAssertNil(defaults.data(forKey: PlanningCalendarStore.key))
     }
 }

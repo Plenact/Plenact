@@ -1003,6 +1003,7 @@ struct WeeklyReviewRecord: Codable, Equatable, Identifiable
     var constraints                        = ""         /* Available time or capacity  */
     var risks                              = ""         /* Saved planning concerns     */
     var priorities:  [DailyPlanPriority]   = []         /* Ordered planning priorities */
+    var routineResponse: RoutineResponse?
     var decisions:   [DailyReviewDecision] = []         /* Saved review decisions      */
     var updatedAt:   Date?                              /* Updated at                  */
     var completedAt: Date?                              /* Completed at                */
@@ -1515,6 +1516,10 @@ struct WeeklyReviewView: View
                 }
                 else if draft.step == 0
                 {
+                    if let access {
+                        RoutineReflection(document: access.document, week: draft.startKey, calendar: draft.calendar, defaults: defaults,
+                                          response: $draft.routineResponse)
+                    }
                     Section("Look back")
                     {
                         let days = draft.dailyPlans(in: daily)          /* Dates in the selected range */
@@ -1709,6 +1714,7 @@ struct WeeklyReviewView: View
                 }
                 else
                 {
+                    Section("Your weekly rhythm") { YourRoutineButton(defaults: defaults) }
                     Section("Next week's direction")
                     {
                         TextField(

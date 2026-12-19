@@ -285,6 +285,7 @@ struct AccountSettingsView: View
     {
         Group
         {
+            if !isFirstRunProfile { YourRoutineButton() }
             ProfilePlanningContextFields(context: $context)
             ProfilePersonalDirectionFields(direction: $personalDirection, customValues: $customValues)
         }

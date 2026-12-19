@@ -2,7 +2,7 @@ import Foundation
 
 /// One native endpoint. Exact values keep their existing lossless native coding keys.
 /// Never manufacture a Date for an open intention or a calendar window.
-struct PlenactSchedule: Hashable, Sendable {
+struct PlenactSchedule: Hashable, Sendable, Codable {
     var date: Date? {
         didSet {
             if date != nil { intent.when = nil }

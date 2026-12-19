@@ -250,6 +250,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
 
                 copy.isTitleChecked = false
                 copy.completionEvents = nil
+                copy.routineOrigin = nil
                 copy.editHistory = nil
                 copy.startSchedule.intent.context = nil
                 copy.finishSchedule.intent.context = nil
@@ -1171,7 +1172,8 @@ enum PlanningRoutineStore
 
         let source = DevelopmentSavedPlaces.applyingLocations(to: template,
             profile: LocalProfileStore.load(from: defaults))
-        return try PlanningTemplateApplication.apply(source, to: blank, date: date, calendar: calendar, mode: .add)
+        return try PlanningTemplateApplication.apply(source, to: blank, date: date, calendar: calendar,
+            mode: .add, revisionID: library.history(for: template.id).first?.id)
     }
 }
 
@@ -1246,6 +1248,7 @@ enum PlanningTemplateApplication
         date:        Date,
         calendar:    Calendar,
         mode:        Mode,
+        revisionID: UUID? = nil,
         now:         Date = .now
     ) throws -> DatedPlanningWeek
     {
@@ -1532,6 +1535,12 @@ enum PlanningTemplateApplication
                     item.showsDueDateInList = true
                 }
 
+                if template.kind == .week, !item.isSectionDivider, let destinationDate {
+                    item.routineOrigin = RoutineOrigin(templateID: template.id, activityID: card.id,
+                        revisionID: revisionID, routineName: template.name, activityName: card.word,
+                        day: PlanningDate.key(destinationDate, calendar: calendar),
+                        start: item.startSchedule, finish: item.finishSchedule)
+                }
                 item.isInactive = item.templateScheduleHasElapsed(at: now, calendar: calendar, on: destinationDate)
                 if template.collection.savedCardIDs.contains(card.id)
                 || template.exampleFocus?.bookmarked.contains(card.id) == true

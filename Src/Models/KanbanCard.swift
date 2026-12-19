@@ -80,6 +80,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var members:  [CardAssignee]        /* Registered and manual card assignments    */
     var labelIDs: [String]              /* Stable IDs of labels assigned to the card */
 
+    // A generated activity retains its intention independently of its live schedule.
+    var routineOrigin: RoutineOrigin?
     var startSchedule = PlenactSchedule()
     var startDate: Date? {
         get { startSchedule.date }
@@ -239,6 +241,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder,
             isInactive: isInactive
         )
+        result.routineOrigin = creationDate == nil ? routineOrigin : nil
         result.startSchedule = startSchedule
         result.finishSchedule = finishSchedule
         return result
@@ -787,6 +790,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             locationOptions: try container.decodeIfPresent([String].self, forKey: .locationOptions)
         )
 
+        routineOrigin = try container.decodeIfPresent(RoutineOrigin.self, forKey: .routineOrigin)
         startSchedule.intent = try container.decodeIfPresent(PlenactSchedule.Intent.self, forKey: .startIntent) ?? .init()
         guard startSchedule.intent.valid(date: startDate, kind: startDateKind) else {
             throw DecodingError.dataCorruptedError(forKey: .startIntent, in: container, debugDescription: "Invalid schedule")
@@ -837,6 +841,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         try values.encodeIfPresent(listTitle, forKey: .listTitle)
         try values.encodeIfPresent(isDivider, forKey: .isDivider)
         try values.encodeIfPresent(isTitleChecked, forKey: .isTitleChecked)
+        try values.encodeIfPresent(routineOrigin, forKey: .routineOrigin)
         try values.encodeIfPresent(startSchedule.intent.stored, forKey: .startIntent)
         try values.encodeIfPresent(finishSchedule.intent.stored, forKey: .finishIntent)
         try values.encodeIfPresent(startDate, forKey: .startDate)
@@ -882,6 +887,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         case location
         case locationOptions
         case showsDueDateInList
+        case routineOrigin
         case startIntent
         case startDateKind
         case finishIntent

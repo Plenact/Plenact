@@ -118,7 +118,16 @@ private struct RoutineActivityFields: View
         {
             VStack(alignment: .leading, spacing: 8)
             {
-                Text("Repeat on").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text("Repeat on").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Menu("Quick picks") {
+                        Button("Every day") { item.days = Set(1...7) }
+                        Button("Weekdays") { item.days = Set(2...6) }
+                        Button("Weekends") { item.days = [1, 7] }
+                    }
+                    .font(.subheadline)
+                }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2),
                                          count: size.isAccessibilitySize ? 3 : 7), spacing: 4)
                 {
@@ -166,6 +175,7 @@ struct RoutineShapeQuestions: View
     let accept: () -> Void
     @Environment(\.colorScheme) private var scheme
     @State private var showHints = false
+    @State private var showsPreview = false
     private var accent: Color { PlanningFormPalette.accent(for: scheme) }
     private var panel: Color { PlanningFormPalette.panel(for: scheme) }
 
@@ -320,6 +330,20 @@ struct RoutineShapeQuestions: View
         Group
         {
             Section { heading }
+            if shape.page < 3 {
+                Section {
+                    DisclosureGroup("Your week · \(shape.count) activities", isExpanded: $showsPreview) {
+                        ForEach(RoutineShape.weekdays(calendar), id: \.self) { day in
+                            let names = shape.items(on: day).map(\.name)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(calendar.standaloneWeekdaySymbols[day - 1]).font(.subheadline.bold())
+                                Text(names.isEmpty ? "Open day" : names.joined(separator: " · "))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }.listRowBackground(panel)
+            }
             switch shape.page
             {
             case 0: anchors

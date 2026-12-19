@@ -1100,6 +1100,9 @@ struct CardEditHistorySheet: View
                     }
                 }
 
+                if let origin = card.routineOrigin {
+                    RoutineOriginSection(origin: origin, card: card)
+                }
                 if let events = card.completionEvents, !events.isEmpty
                 {
                     Section("Completion reflections")

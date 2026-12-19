@@ -1800,6 +1800,14 @@ extension PlenactBoardDocumentTests
     }
 
 
+    @MainActor
+    func testWeekHeaderRecognizesCurrentAndNavigatedWeeksWithoutIncludingPersonalBoards()
+    {
+        XCTAssertTrue(ContentView.isWeekBoard(collectionID: nil, displayedWeekKey: nil))
+        XCTAssertTrue(ContentView.isWeekBoard(collectionID: UUID(), displayedWeekKey: "2026-12-14"))
+        XCTAssertFalse(ContentView.isWeekBoard(collectionID: UUID(), displayedWeekKey: nil))
+    }
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testBoardHeaderSwipeAreaFillsAvailableWidth()
     /// @brief      Keep short Board titles from shrinking the header swipe target
@@ -1854,11 +1862,13 @@ extension PlenactBoardDocumentTests
                 {
                     XCTFail("Layout must not navigate")
                 },
-                calendarOnTitle: !hasBackAction,
+                isWeekBoard: true,
                 onAddList:
                 {
                 }
             )
+            XCTAssertTrue(header.isWeekBoard)
+            XCTAssertEqual(header.calendarOnTitle, !hasBackAction)
             let controller = UIHostingController(       /* Native view controller */
                 rootView: header.titleSwipeArea)        /* Hosted controller for layout assertions */
 

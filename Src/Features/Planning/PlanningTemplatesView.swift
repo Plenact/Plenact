@@ -174,6 +174,7 @@ struct PlanningTemplateLibraryRows: View
                 {
                     Section
                     {
+                        YourRoutineButton(defaults: defaults, onClose: reload)
                         Picker(
                             "New weeks use",
                             selection: Binding(
@@ -834,6 +835,7 @@ struct PlanningTemplateCardEditor: View
     @Binding var card: KanbanCard       /* Card under consideration */
     let anchor:        Date             /* Layout anchor position   */
 
+    var isRoutine = false
     var isGuided = false
     @State private var showsLocations = false
 
@@ -869,8 +871,8 @@ struct PlanningTemplateCardEditor: View
             Section(isGuided ? "Optional times" : "Relative dates")
             {
                 if !isGuided {
-                    TemplateScheduleField(title: "Source start", value: $card.startSchedule, anchor: anchor)
-                    TemplateScheduleField(title: "Source due", value: $card.finishSchedule, anchor: anchor)
+                    TemplateScheduleField(title: isRoutine ? "Start" : "Source start", value: $card.startSchedule, anchor: anchor)
+                    TemplateScheduleField(title: isRoutine ? "Finish" : "Source due", value: $card.finishSchedule, anchor: anchor)
                 } else {
                     Toggle("Start", isOn: Binding(get: { card.startDate != nil }, set: { enabled in
                         card.startSchedule = PlenactSchedule(date: enabled ? anchor : nil, kind: .dateAndTime)
@@ -902,7 +904,7 @@ struct PlanningTemplateCardEditor: View
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
-            if isGuided
+            if isGuided || isRoutine
             {
                 Section("Optional locations")
                 {
@@ -1025,6 +1027,8 @@ struct PlanningTemplateChecklistEditor: View
 ///
 struct PlanningTemplateApplyView: View
 {
+    var routineOnly = false
+    @State private var confirmAddition = false
     let template: PlanningRoutineTemplate                                               /* Reusable planning template     */
     var onWeekCompleted: ((ManualWeekOpening) -> Void)? = nil                           /* Week completed callback        */
     var onApplied: ((DatedPlanningWeek) -> Void)? = nil
@@ -1067,8 +1071,10 @@ struct PlanningTemplateApplyView: View
         do
         {
             let source = DevelopmentSavedPlaces.applyingLocations(to: template, profile: LocalProfileStore.load())
+            let latest = (try? PlanningRoutineStore.load())?.history(for: template.id).first
             preview = try PlanningTemplateApplication.apply(
-                source, to: target, date: date, calendar: access.document.calendar, mode: mode)
+                source, to: target, date: date, calendar: access.document.calendar, mode: mode,
+                revisionID: latest?.template == template ? latest?.id : nil)
             exampleImportantIDs = PlanningTemplateApplication.exampleImportantIDs(template, in: target)
         }
         catch
@@ -1186,14 +1192,16 @@ struct PlanningTemplateApplyView: View
                     PlenactCalendarDateField(
                         title: template.kind == .week ? "Destination week" : "Destination day", selection: $date,
                         opensWeek: template.kind == .week)
-                    Picker("Apply as", selection: $mode)
-                    {
-                        ForEach(PlanningTemplateApplication.Mode.allCases, id: \.self)
-                        {
-                            Text($0.rawValue).tag($0)
+                    if routineOnly {
+                        Text("This adds a full copy of the routine. Activities already in this week may appear twice.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Picker("Apply as", selection: $mode) {
+                            ForEach(PlanningTemplateApplication.Mode.allCases, id: \.self) {
+                                Text($0.rawValue).tag($0)
+                            }
                         }
                     }
-
                     Button("Refresh preview", systemImage: "arrow.clockwise", action: prepare)
                 }
                 footer:
@@ -1257,7 +1265,8 @@ struct PlanningTemplateApplyView: View
                 {
                     Button("Apply")
                     {
-                        if mode == .replace && baseline?.hasContent == true
+                        if routineOnly { confirmAddition = true }
+                        else if mode == .replace && baseline?.hasContent == true
                         {
                             confirmsReplace = true
                         }
@@ -1282,6 +1291,12 @@ struct PlanningTemplateApplyView: View
             {
                 _, _ in
                 prepare()
+            }
+            .confirmationDialog("Add a copy of this routine?", isPresented: $confirmAddition, titleVisibility: .visible) {
+                Button("Add routine to week", action: apply)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("All existing items stay in place. Matching items will be duplicated.")
             }
             .confirmationDialog("Replace the selected plan?", isPresented: $confirmsReplace, titleVisibility: .visible)
             {

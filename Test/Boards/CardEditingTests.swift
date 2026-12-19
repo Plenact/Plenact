@@ -3325,3 +3325,165 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+final class PlenactScheduleTests: XCTestCase {
+    private var calendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/Chicago")!
+        cal.firstWeekday = 2
+        return cal
+    }
+
+    func testAnchoredWindowsAndOpenIntentions() throws {
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-19", calendar: calendar))
+        for (expression, start, end) in [
+            (PlenactSchedule.Expression.laterToday, "2026-12-19", "2026-12-19"),
+            (.tomorrow, "2026-12-20", "2026-12-20"), (.thisWeek, "2026-12-19", "2026-12-20"),
+            (.weekend, "2026-12-19", "2026-12-20"), (.nextWeek, "2026-12-21", "2026-12-27"),
+            (.month, "2026-12-19", "2026-12-31")
+        ] {
+            let timing = PlenactSchedule.Timing.resolve(expression, on: day, calendar: calendar)
+            XCTAssertTrue(timing.isValid)
+            XCTAssertEqual(timing.start, start)
+            XCTAssertEqual(timing.end, end)
+            XCTAssertEqual(timing.placementDay(calendar: calendar) != nil, start == end)
+            XCTAssertTrue(timing.includes(try XCTUnwrap(PlanningDate.date(end, calendar: calendar)), calendar: calendar))
+            XCTAssertFalse(timing.includes(day.addingTimeInterval(40 * 86400), calendar: calendar))
+        }
+        for expression in [PlenactSchedule.Expression.soon, .whenFree, .someday] {
+            let timing = PlenactSchedule.Timing.resolve(expression, on: day, calendar: calendar)
+            XCTAssertNil(timing.start)
+            XCTAssertTrue(timing.isValid)
+            XCTAssertFalse(timing.includes(day, calendar: calendar))
+        }
+    }
+
+    func testBoundariesAndFrozenMeaning() throws {
+        for (key, expected) in [("2028-02-28","2028-02-29"), ("2026-12-31","2027-01-01"),
+                                ("2026-03-08","2026-03-09"), ("2026-11-01","2026-11-02")] {
+            let day = try XCTUnwrap(PlanningDate.date(key, calendar: calendar))
+            let value = PlenactSchedule.Timing.resolve(.tomorrow, on: day, calendar: calendar)
+            XCTAssertEqual(value.start, expected)
+            XCTAssertNotEqual(value.label(now: day.addingTimeInterval(172800), calendar: calendar), "Tomorrow")
+        }
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-20", calendar: calendar))
+        XCTAssertEqual(PlenactSchedule.Timing.resolve(.weekend, on: day, calendar: calendar).start, "2026-12-20")
+        var sunday = calendar
+        sunday.firstWeekday = 1
+        XCTAssertEqual(PlenactSchedule.Timing.resolve(.nextWeek, on: day, calendar: sunday).start, "2026-12-27")
+    }
+
+    func testCaptureMoveRestoreAndUndo() throws {
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-19", calendar: calendar))
+        let exact = KanbanCard(id: 3, word: "Coffee", listTitle: "Saturday", startDate: day, startDateKind: .dateAndTime)
+        let oldData = try JSONEncoder().encode(exact)
+        XCTAssertFalse(String(decoding: oldData, as: UTF8.self).contains("startIntent"))
+        var card = try JSONDecoder().decode(KanbanCard.self, from: oldData)
+        XCTAssertEqual(card.startDate, day)
+        var draft = QuickCaptureSchedule(start: nil, stop: nil)
+        draft.startIntent.when = .resolve(.laterToday, on: day, calendar: calendar)
+        draft.startIntent.period = .afterWork
+        draft.startIntent.context = "Keep private"
+        draft.startIntent.importance = .mild
+        draft.stopIntent.when = .resolve(.soon, on: day, calendar: calendar)
+        draft.apply(to: &card, calendar: calendar)
+        XCTAssertNil(card.startDate)
+        XCTAssertNil(card.dueDate)
+        XCTAssertTrue(card.hasWindow(on: day, calendar: calendar))
+        XCTAssertTrue(TodayFocusEntry(card: card, sectionID: nil, heading: nil).isUpNext(at: day, calendar: calendar))
+        XCTAssertNil(card.startSchedule.intent.templateCopy.context)
+        XCTAssertFalse(card.startDateLabel.contains("Keep private"))
+        XCTAssertTrue(card.startDateLabel.contains("After Work"))
+        card.showsDueDateInList = true
+        XCTAssertEqual(card.scheduleBadges(on: day).count, 2)
+        let moved = card.replacingLocation(id: 9, listTitle: "On the Table")
+        let roundTrip = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(moved))
+        XCTAssertEqual(roundTrip.startSchedule, card.startSchedule)
+        XCTAssertEqual(roundTrip.finishSchedule, card.finishSchedule)
+        let changed = card.recordingEdits(from: exact)
+        let restored = try XCTUnwrap(changed.revisions.last).undo(on: changed)
+        XCTAssertEqual(restored.startSchedule, exact.startSchedule)
+        XCTAssertEqual(restored.finishSchedule, exact.finishSchedule)
+    }
+
+    func testRemindersNeedExplicitDayAndTime() throws {
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-19", calendar: calendar))
+        var reminder = PlanItemReminder()
+        reminder.startReminderMinutes = [0, 10]
+        reminder.dateOnlyTimeMinutes = 1080
+        XCTAssertFalse(StartReminderRules.isValid(reminder, kind: .date, owningDay: day, flexible: true))
+        reminder.timeOnlyDay = day
+        XCTAssertTrue(StartReminderRules.isValid(reminder, kind: .date, owningDay: nil, flexible: true))
+        var card = KanbanCard(id: 2, word: "Coffee", listTitle: "Saturday")
+        card.startSchedule.intent.when = .resolve(.soon, on: day, calendar: calendar)
+        var prefs = PlanReminderPreferences()
+        prefs.enabled = true
+        func events() -> [PlanReminderEvent] {
+            let item = PlanReminderItem(source: PlanningSearchResult(weekKey: nil, collectionID: UUID(),
+                collectionTitle: "List", listID: 1, listTitle: "Saturday", card: card), day: nil)
+            return PlanReminderPlanner.events(items: [item], preferences: prefs, now: day, calendar: calendar)
+        }
+        XCTAssertTrue(events().isEmpty)
+        card.planReminder = reminder
+        XCTAssertTrue(events().contains { calendar.component(.hour, from: $0.date) == 18 })
+    }
+}
+
+extension PlenactScheduleTests {
+    func testTemplateReanchorsOnlyNewOccurrences() throws {
+        let sourceDay = try XCTUnwrap(PlanningDate.date("2026-12-19", calendar: calendar))
+        let next = try XCTUnwrap(PlanningDate.date("2026-12-26", calendar: calendar))
+        var card = KanbanCard(id: 1, word: "Coffee", listTitle: "Routine", presentation: .note)
+        card.startSchedule.intent.when = .resolve(.tomorrow, on: sourceDay, calendar: calendar)
+        card.startSchedule.intent.context = "Private"
+        var source = PersonalCollection(title: "Routine", kind: .list)
+        source.lists[0].cards = [card]
+        let template = PlanningRoutineTemplate(name: "Routine", kind: .day,
+            anchorKey: "2026-12-19", timeZoneID: calendar.timeZone.identifier,
+            firstWeekday: 2, collection: source, weekdays: [7: source.lists[0].id])
+        let applied = try PlanningTemplateApplication.apply(template,
+            to: DatedPlanningWeek.make(for: next, calendar: calendar),
+            date: next, calendar: calendar, mode: .add, now: next)
+        let result = try XCTUnwrap(applied.collection.lists.flatMap(\.cards).first { $0.word == "Coffee" })
+        XCTAssertEqual(result.startSchedule.intent.when?.start, "2026-12-27")
+        XCTAssertNil(result.startSchedule.intent.context)
+        XCTAssertEqual(card.startSchedule.intent.when?.start, "2026-12-20")
+    }
+
+    func testInvalidTimingRejectedAndLegacyClockUnchanged() throws {
+        var card = KanbanCard(id: 5, word: "Coffee", listTitle: "Plans")
+        card.startSchedule.intent.when = .resolve(.tomorrow, on: .now, calendar: calendar)
+        card.startSchedule.intent.importance = .mild
+        let data = try JSONEncoder().encode(card)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var intent = try XCTUnwrap(object["startIntent"] as? [String: Any])
+        intent["version"] = "1.1"
+        object["startIntent"] = intent
+        XCTAssertThrowsError(try JSONDecoder().decode(KanbanCard.self, from: JSONSerialization.data(withJSONObject: object)))
+        card.startDate = Date(timeIntervalSince1970: 1_800_000_000)
+        card.startDateKind = .time
+        XCTAssertNil(card.startSchedule.intent.when)
+        XCTAssertEqual(card.startSchedule.intent.importance, .mild)
+        XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card)).startSchedule, card.startSchedule)
+    }
+
+    @MainActor
+    func testFlexibleSheetOpensWithoutSaving() async throws {
+        var saves = 0
+        var info = PlenactSchedule.Intent()
+        info.when = .resolve(.laterToday, on: .now, calendar: calendar)
+        info.period = .afterWork
+        let sheet = CardDateEditorSheet(title: "Start date", date: nil, kind: .date,
+            intent: info, onSchedule: { _, _ in saves += 1; return true })
+        let host = UIHostingController(rootView: sheet.environment(\.calendar, calendar))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
+        try await Task.sleep(for: .milliseconds(250))
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.view.bounds.width, 0)
+        XCTAssertEqual(saves, 0)
+    }
+}

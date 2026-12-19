@@ -251,6 +251,8 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
                 copy.isTitleChecked = false
                 copy.completionEvents = nil
                 copy.editHistory = nil
+                copy.startSchedule.intent.context = nil
+                copy.finishSchedule.intent.context = nil
                 copy.checklists = card.checklists.map(reusableChecklist)
                 copy.descriptionOverride =
                 card.presentation == .note ? (card.descriptionOverride ?? "") : card.funParagraph
@@ -1432,6 +1434,17 @@ enum PlanningTemplateApplication
                 showsReactionsInPreviews: card.showsReactionsInPreviews, location: card.location,
                 locationOptions: card.locationOptions)
 
+            func instantiated(_ original: PlenactSchedule.Intent) -> PlenactSchedule.Intent {
+                var result = original.templateCopy
+                if let timing = original.when, let key = timing.anchor,
+                   let day = PlanningDate.date(key, calendar: template.calendar),
+                   let target = shifted(day, kind: .date) {
+                    result.when = .resolve(timing.expression, on: target, calendar: calendar)
+                }
+                return result
+            }
+            created.startSchedule.intent = instantiated(card.startSchedule.intent)
+            created.finishSchedule.intent = instantiated(card.finishSchedule.intent)
             NewCardAppearanceDefaults.apply(to: &created, origin: .template(template.name))
             return created
         }
@@ -1512,7 +1525,7 @@ enum PlanningTemplateApplication
                     fresh(card, title: result.collection.lists[index].title)
 
                 if template.exampleFocus?.allDay.contains(card.id) == true,
-                item.startDate == nil, item.dueDate == nil, let destinationDate
+                !item.startSchedule.isSet, !item.finishSchedule.isSet, let destinationDate
                 {
                     item.dueDate = calendar.startOfDay(for: destinationDate)
                     item.dueDateKind = .date

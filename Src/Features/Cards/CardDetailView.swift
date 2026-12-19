@@ -121,6 +121,8 @@ struct CardDetailView: View
 
     @State var showsActivitySaveFailure = false
     @State var isActivityCollapsed = false                                      /* Activity Collapsed state       */
+    @State var startIntent: PlenactSchedule.Intent
+    @State var finishIntent: PlenactSchedule.Intent
     @State var startDateKind:      CardDateKind                                 /* Start date kind                */
     @State var dueDateKind:        CardDateKind                                 /* Due date kind                  */
     @State var showsDueDateInList: Bool                                         /* Due Date In List visibility    */
@@ -595,6 +597,8 @@ struct CardDetailView: View
         _dueDate = State(initialValue: card.dueDate)                                    /* Initialize the due date from the card state    */
         _sectionLayout = State(initialValue: card.sectionLayout ?? CardSectionLayout())
         _showsDueDateInList = State(initialValue: card.showsDueDateInList)
+        _startIntent = State(initialValue: card.startSchedule.intent)
+        _finishIntent = State(initialValue: card.finishSchedule.intent)
         _startDateKind = State(initialValue: card.startDateKind)
         _dueDateKind = State(initialValue: card.dueDateKind)
         _descriptionText = State(
@@ -927,6 +931,8 @@ struct CardDetailView: View
         let choices = CardLocationChoices.values(active: location, alternatives: locationOptions)
         updated.locationOptions = choices.count > 1 ? choices : nil
         updated.showsDueDateInList = showsDueDateInList
+        updated.startSchedule.intent = startIntent
+        updated.finishSchedule.intent = finishIntent
         updated.startDateKind = startDateKind
         updated.dueDateKind = dueDateKind
         updated.members = members
@@ -2479,14 +2485,11 @@ struct CardDetailView: View
                         isStart: field == .start,
                         reminder: workingCardSnapshot.planReminder,
                         reminderDay: relocatedCard == nil ? listedOnDate : relocatedCard?.day,
-                        onSaveWithReminders: field == .start ? { value, kind, reminder in
-                            saveDate(value, kind: kind, for: field, reminderOverride: .some(reminder))
-                        } : nil
-                    )
-                    {
-                        value, kind in
-                        saveDate(value, kind: kind, for: field)
-                    }
+                        intent: field == .start ? startIntent : finishIntent,
+                        onSchedule: { schedule, reminder in
+                            saveDate(schedule.date, kind: schedule.kind, for: field,
+                                reminderOverride: field == .start ? .some(reminder) : nil, intent: schedule.intent)
+                        })
                     .presentationDetents([.large])
                     .databaseActivityOverlay()
 

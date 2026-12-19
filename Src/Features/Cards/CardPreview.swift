@@ -925,19 +925,19 @@ struct SingleListNoteRow: View
                     if !compactInactive { ItemReactionPreview(card: card) }
                     if card.showsDueDateInList
                     {
-                        if let start = card.startDate
+                        if card.startSchedule.isSet
                         {
-                            Text((card.dueDate == nil ? "" : "Start · ")
-                                 + dateText(start, kind: card.startDateKind))
+                            Text((!card.finishSchedule.isSet ? "" : "Start · ")
+                                 + (card.hasScheduleDetails ? card.startDateLabel : card.startDate.map { dateText($0, kind: card.startDateKind) } ?? ""))
                             .font(.caption).foregroundStyle(
                                 .secondary)
                             .modifier(CardPreviewDateEditor(card: card, isStart: true, onUpdate: onUpdateCard))
                         }
 
-                        if let due = card.dueDate
+                        if card.finishSchedule.isSet
                         {
-                            Text((card.startDate == nil ? "" : "Due · ")
-                                 + dateText(due, kind: card.dueDateKind))
+                            Text((!card.startSchedule.isSet ? "" : "Due · ")
+                                 + (card.hasScheduleDetails ? card.dueDateLabel : card.dueDate.map { dateText($0, kind: card.dueDateKind) } ?? ""))
                             .font(.caption).foregroundStyle(
                                 .secondary)
                             .modifier(CardPreviewDateEditor(card: card, isStart: false, onUpdate: onUpdateCard))

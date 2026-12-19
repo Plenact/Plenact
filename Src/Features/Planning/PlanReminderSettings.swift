@@ -197,7 +197,7 @@ struct PlanItemReminderEditor: View
                     }
                 }
                 Section("Start reminder times")
-                { StartReminderChoices(reminder: $draft, kind: card.startDateKind, owningDay: owningDay) }
+                { StartReminderChoices(reminder: $draft, kind: card.startDateKind, owningDay: owningDay, flexible: card.startSchedule.intent.isFlexible) }
                 Section
                 {
                     Picker("Early reminder", selection: $draft.leadMinutes)
@@ -240,7 +240,7 @@ struct PlanItemReminderEditor: View
     {
         saving = true
         defer { saving = false }
-        guard StartReminderRules.isValid(draft, kind: card.startDateKind, owningDay: owningDay)
+        guard StartReminderRules.isValid(draft, kind: card.startDateKind, owningDay: owningDay, flexible: card.startSchedule.intent.isFlexible)
         else { message = "Choose the reminder clock time or day before saving"; return }
         let value: PlanItemReminder? = draft == PlanItemReminder() ? nil : draft
         guard onSave(value) else { message = "Could not save this reminder. Your previous choice is retained"; return }
@@ -271,6 +271,7 @@ struct StartReminderChoices: View
     @Binding var reminder: PlanItemReminder
     let kind: CardDateKind
     var owningDay: Date? = nil
+    var flexible = false
     @Environment(\.calendar) private var calendar
     @State private var customMinutes = ""
     @State private var showsSettings = false
@@ -297,12 +298,12 @@ struct StartReminderChoices: View
         {
             Label("Start reminders", systemImage: "bell.badge").font(.headline)
             if reminder.startReminderMinutes == nil
-            { Text("Using your Reminder & Alarm settings").font(.caption).foregroundStyle(.secondary) }
+            { Text(flexible ? "Add a reminder and choose its day and time." : "Using your Reminder & Alarm settings").font(.caption).foregroundStyle(.secondary) }
             ForEach(offsets, id: \.self)
             { minutes in
                 HStack
                 {
-                    Text(minutes == 0 ? "At the event" : "\(minutes) minutes before")
+                    Text(minutes == 0 ? (flexible ? "At the chosen time" : "At the event") : "\(minutes) minutes before")
                     Spacer()
                     Button(role: .destructive)
                     { reminder.startReminderMinutes = offsets.filter { $0 != minutes } }
@@ -314,7 +315,7 @@ struct StartReminderChoices: View
             {
                 ForEach([0, 5, 10, 15, 30, 60, 1440], id: \.self)
                 { value in
-                    Button(value == 0 ? "At the event" : "\(value) minutes before") { add(value) }
+                    Button(value == 0 ? (flexible ? "At the chosen time" : "At the event") : "\(value) minutes before") { add(value) }
                         .disabled(offsets.contains(value))
                 }
             }
@@ -335,16 +336,16 @@ struct StartReminderChoices: View
                 }
                 if kind == .date
                 {
-                    Text("Choose a clock time for this date-only event").font(.caption).foregroundStyle(.secondary)
+                    Text(flexible ? "Choose a clock time for this reminder." : "Choose a clock time for this date-only event").font(.caption).foregroundStyle(.secondary)
                     Toggle("Set a reminder time", isOn: Binding(
                         get: { reminder.dateOnlyTimeMinutes != nil },
                         set: { reminder.dateOnlyTimeMinutes = $0 ? 540 : nil }))
                     if reminder.dateOnlyTimeMinutes != nil
                     { PlenactScheduleValueField(title: "Reminder time", date: clock, kind: .constant(.time), allowsPrecisionSelection: false) }
                 }
-                if kind == .time && owningDay == nil
+                if flexible || (kind == .time && owningDay == nil)
                 {
-                    Text("This time-only item needs a day for its reminders").font(.caption).foregroundStyle(.secondary)
+                    Text(flexible ? "Pick a reminder day independently of your flexible timing." : "This time-only item needs a day for its reminders").font(.caption).foregroundStyle(.secondary)
                     Toggle("Choose a reminder day", isOn: Binding(
                         get: { reminder.timeOnlyDay != nil },
                         set: { reminder.timeOnlyDay = $0 ? calendar.startOfDay(for: .now) : nil }))

@@ -407,14 +407,15 @@ struct TodayCalendarView: View
                     }
                     ?? false)           /* Due date marker   */
 
-                guard starts || due else
+                let flexible = card.hasWindow(on: date, calendar: calendar)
+                guard starts || due || flexible else
                 {
                     return nil
                 }
 
 
                 let dateLabel =                                                 /* Date label                */
-                starts && due ? "Starts & due" : (due ? "Due" : "Starts")       /* Display-only date meaning */
+                flexible && !starts && !due ? "Flexible" : starts && due ? "Starts & due" : (due ? "Due" : "Starts")       /* Display-only date meaning */
 
                 return CalendarCardResult(
                     cardID: card.id, title: card.word, listID: list.id, listTitle: list.title, dateLabel: dateLabel)

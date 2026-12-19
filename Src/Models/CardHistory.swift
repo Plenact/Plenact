@@ -206,6 +206,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
                 "Description",
             "completionEvents": "Completion reflection",
             "isTitleChecked": "Completion", "planReminder": "Reminders", "startDate": "Start date", "startDateKind": "Start date",
+            "startIntent": "Start timing", "finishIntent": "Finish timing",
             "location": "Location", "locationOptions": "Location options", "dueDate": "Due date", "dueDateKind": "Due date", "checklists":
                 "Checklists",
             "members": "Members", "labelIDs": "Labels", "attachments": "Attachments",
@@ -503,7 +504,7 @@ extension CardEditRecord
         changes.filter
         {
             ["word", "todayFocusTitle", "subtitleOverride", "descriptionOverride", "startDate",
-                "startDateKind",
+                "startDateKind", "startIntent", "finishIntent",
              "dueDate", "dueDateKind", "location", "locationOptions", "planReminder"].contains($0.field)
         }
     }
@@ -538,7 +539,7 @@ extension CardEditRecord
         if !replacingConflicts
         {
             var affected = Set(changes.map(\.field))
-            for pair: Set<String> in [["startDate", "startDateKind"], ["dueDate", "dueDateKind"]]
+            for pair: Set<String> in [["startDate", "startDateKind", "startIntent"], ["dueDate", "dueDateKind", "finishIntent"]]
             {
                 if !affected.isDisjoint(with: pair)
                 {
@@ -611,6 +612,17 @@ extension CardEditRecord
             }
         }
 
+        // Restore the intent after legacy date setters have run, independent of key order.
+        for change in changes {
+            if change.field == "startIntent" {
+                restored.startSchedule.intent = try restore(change, card.startSchedule.intent.stored) ?? .init()
+            } else if change.field == "finishIntent" {
+                restored.finishSchedule.intent = try restore(change, card.finishSchedule.intent.stored) ?? .init()
+            }
+        }
+        guard restored.startSchedule.intent.valid(date: restored.startDate, kind: restored.startDateKind),
+              restored.finishSchedule.intent.valid(date: restored.dueDate, kind: restored.dueDateKind)
+        else { throw CardRevisionUndoError.conflict }
         guard restored != card else
         {
             throw CardRevisionUndoError.unavailable

@@ -1131,6 +1131,8 @@ extension CardDetailView
         subtitleText = restored.subtitle
         descriptionText = presentation == .note ? (restored.descriptionOverride ?? "") : restored.funParagraph
         hasEditedDescription = false
+        startIntent = restored.startSchedule.intent
+        finishIntent = restored.finishSchedule.intent
         startDate = restored.startDate
         startDateKind = restored.startDateKind
         dueDate = restored.dueDate
@@ -1506,8 +1508,10 @@ extension CardDetailView
     ///
     /// @note       Commit date value and kind together; failed persistence retains the original selection
     ///
-    func saveDate(_ value: Date?, kind: CardDateKind, for field: DateField, reminderOverride: PlanItemReminder?? = nil) -> Bool
+    func saveDate(_ value: Date?, kind: CardDateKind, for field: DateField, reminderOverride: PlanItemReminder?? = nil, intent: PlenactSchedule.Intent = .init()) -> Bool
     {
+        let previousIntents = (startIntent, finishIntent)
+        if field == .start { startIntent = intent } else { finishIntent = intent }
         let previousReminder = planReminder
         if let reminderOverride { planReminder = reminderOverride }
         let previousStart = startDate, previousDue = dueDate    /* Schedule before editing     */
@@ -1537,6 +1541,7 @@ extension CardDetailView
         else
         {
             planReminder = previousReminder
+            (startIntent, finishIntent) = previousIntents
             startDate = previousStart;
             dueDate = previousDue
             startDateKind = previousStartKind;
@@ -1545,11 +1550,14 @@ extension CardDetailView
             return false
         }
 
+        let placementCalendar = checklistTypePlanningAccess?.document.calendar ?? .current
         if field == .start, cardMovementAccess.moveToDate != nil,
-           let proposed = StartDatePlacement.proposed(value: normalized, kind: kind,
-                previous: previousStart, previousKind: previousStartKind,
+           let proposed = StartDatePlacement.proposed(
+                value: normalized ?? intent.when?.placementDay(calendar: placementCalendar), kind: kind,
+                previous: previousStart ?? previousIntents.0.when?.placementDay(calendar: placementCalendar),
+                previousKind: previousStartKind,
                 sourceDay: relocatedCard == nil ? listedOnDate : relocatedCard?.day,
-                calendar: checklistTypePlanningAccess?.document.calendar ?? .current)
+                calendar: placementCalendar)
         { proposedStartDestination = proposed }
         return true
     }
@@ -1785,6 +1793,7 @@ extension CardDetailView
     func dateRow(for field: DateField) -> some View
     {
         let currentDate = field == .start ? startDate : dueDate                                                         /* Date currently stored for the selected field */
+        let hasTiming = currentDate != nil || (field == .start ? startIntent : finishIntent).isFlexible
         let timeOnly    = workingCardSnapshot.usesTimeOnlySchedule(on: relocatedCard.map(\.day) ?? listedOnDate)        /* Time only                                    */
         let iconName    =                                                                                               /* Icon name                                    */
         timeOnly
@@ -1794,11 +1803,11 @@ extension CardDetailView
             timeOnly ? (field == .start ? "Start" : "Finish") : field.title
         let kind      =                                                         /* Content kind discriminator */
             field == .start ? startDateKind : dueDateKind
-        let dateLabel = currentDate.map                                         /* Date label                 */
+        let baseLabel = currentDate.map                                         /* Date label                 */
         {
             (timeOnly ? CardDateKind.time : kind).label(for: $0)
         }
-        ?? "Add date"
+        let dateLabel = (field == .start ? startIntent : finishIntent).label(baseLabel) ?? "Add date"
         let fieldName = field.title.lowercased()        /* Accessibility label value */
 
         let row = HStack(alignment: .center)    /* Rendered or stored item row  */
@@ -1821,11 +1830,11 @@ extension CardDetailView
             }
 
             .buttonStyle(.plain)
-            .accessibilityLabel("\(currentDate == nil ? "Add" : "Edit") \(fieldName)")
+            .accessibilityLabel("\(hasTiming ? "Edit" : "Add") \(fieldName)")
         }
 
 
-        if currentDate != nil
+        if hasTiming
         {
             ActivitySwipeRow(
                 onDelete:
@@ -2665,7 +2674,7 @@ extension CardDetailView
             }
             label:
             {
-                Label(startDate == nil ? "Add start date" : "Edit start date", systemImage:
+                Label(startDate == nil && !startIntent.isFlexible ? "Add start date" : "Edit start date", systemImage:
                     "calendar"
                 )
             }
@@ -2676,7 +2685,7 @@ extension CardDetailView
             }
             label:
             {
-                Label(dueDate == nil ? "Add due date" : "Edit due date", systemImage:
+                Label(dueDate == nil && !finishIntent.isFlexible ? "Add due date" : "Edit due date", systemImage:
                     "calendar.badge.clock"
                 )
             }

@@ -204,7 +204,7 @@ enum TodayReviewSelection
             let inWorkingList =         /* In working list */
             (item.collectionID == day?.id && item.listID == listID) || tables.contains(item.collectionID)
 
-            let scheduledToday = [(item.card.startDate, item.card.startDateKind),
+            let scheduledToday = item.card.hasWindow(on: date, calendar: calendar) || [(item.card.startDate, item.card.startDateKind),
                                   (item.card.dueDate, item.card.dueDateKind)].contains
             { value, kind in kind.includesDate && value.map { calendar.isDate($0, inSameDayAs: date) } == true }
             let overdue = item.card.dueDateKind.includesDate && item.card.dueDate.map
@@ -322,7 +322,7 @@ struct TodayReviewView: View
     {
         let day = access?.document.week(for: date, calendar: calendar)
         let list = day?.dayListIDs[PlanningDate.key(date, calendar: calendar)]
-        let scheduled = [(item.card.startDate, item.card.startDateKind), (item.card.dueDate, item.card.dueDateKind)]
+        let scheduled = item.card.hasWindow(on: date, calendar: calendar) || [(item.card.startDate, item.card.startDateKind), (item.card.dueDate, item.card.dueDateKind)]
             .contains { value, kind in kind.includesDate && value.map { calendar.isDate($0, inSameDayAs: date) } == true }
         if (item.collectionID == day?.id && item.listID == list) || scheduled
             || plan.priorities.contains(where: { $0.resolve(in: [item]) != nil }) { return "From today" }
@@ -363,6 +363,12 @@ struct TodayReviewView: View
                                     get: { expandedIDs.contains(expansionKey) },
                                     set: { if $0 { expandedIDs.insert(expansionKey) } else { expandedIDs.remove(expansionKey) } }))
                                 {
+                                if source.card.startSchedule.intent.isFlexible {
+                                    Label(source.card.startDateLabel, systemImage: "calendar")
+                                }
+                                if source.card.finishSchedule.intent.isFlexible {
+                                    Label(source.card.dueDateLabel, systemImage: "calendar")
+                                }
                                 if let due = source.card.dueDate
                                 {
                                     Label("Due · " + source.card.dueDateKind.label(for: due), systemImage:
@@ -1627,6 +1633,12 @@ struct WeeklyReviewView: View
                             VStack(alignment: .leading, spacing: 8)
                             {
                                 Text(source.card.word).completedItemTitle(source.card.isTitleChecked, font: .headline, color: .primary)
+                                if source.card.startSchedule.intent.isFlexible {
+                                    Label(source.card.startDateLabel, systemImage: "calendar")
+                                }
+                                if source.card.finishSchedule.intent.isFlexible {
+                                    Label(source.card.dueDateLabel, systemImage: "calendar")
+                                }
                                 if let due = source.card.dueDate
                                 {
                                     Label("Due · " + source.card.dueDateKind.label(for: due), systemImage:

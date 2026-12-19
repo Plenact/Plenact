@@ -106,14 +106,14 @@ struct ReadOnlyCardContent: View
                     optionCount: CardLocationChoices.values(active: card.location,
                         alternatives: card.locationOptions ?? []).count)
 
-                if let start = card.startDate
+                if card.startSchedule.isSet
                 {
-                    Label("Start: " + card.startDateKind.label(for: start), systemImage: "calendar")
+                    Label("Start: " + card.startDateLabel, systemImage: "calendar")
                 }
 
-                if let due = card.dueDate
+                if card.finishSchedule.isSet
                 {
-                    Label("Due: " + card.dueDateKind.label(for: due), systemImage:
+                    Label("Due: " + card.dueDateLabel, systemImage:
                         "calendar.badge.clock"
                     )
                 }

@@ -956,7 +956,7 @@ enum PlanningCalendarContent
                 calendar.isDate($0, inSameDayAs: date)
             }
 
-            return planned || scheduled
+            return planned || scheduled || item.card.hasWindow(on: date, calendar: calendar)
         }
     }
 }

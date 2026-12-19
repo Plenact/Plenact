@@ -434,14 +434,14 @@ struct TodayFocusEntry: Identifiable
 
     var scheduleLabel: String?          /* Schedule label */
     {
-        if let start = card.startDate
+        if card.startSchedule.isSet
         {
-            return "Start · " + card.startDateKind.label(for: start)
+            return "Start · " + card.startDateLabel
         }
 
-        if let due = card.dueDate
+        if card.finishSchedule.isSet
         {
-            return "Due · " + card.dueDateKind.label(for: due)
+            return "Due · " + card.dueDateLabel
         }
 
         return nil
@@ -463,6 +463,7 @@ struct TodayFocusEntry: Identifiable
     ///
     func isUpNext(at now: Date, calendar: Calendar) -> Bool
     {
+        if card.hasWindow(on: now, calendar: calendar) { return true }
         ///
         /// @fcn        TodayFocusEntry.isUpNext.resolved
         /// @brief      Resolve a schedule endpoint for Up Next matching
@@ -943,7 +944,10 @@ struct LocalProfilePreferences: Hashable, Codable
                     heading = name
                 }
             }
-            else if !card.isInactive && (!todayFocusHidesCompleted || !card.isTitleChecked)
+            else if !card.isInactive
+            && (!card.flexibleTimings.contains { $0.kind == .window } || card.hasWindow(on: day, calendar: calendar)
+                || card.startDate != nil || card.dueDate != nil)
+            && (!todayFocusHidesCompleted || !card.isTitleChecked)
             && ((!todayFocusIncludesImportant && !todayFocusIncludesBookmarked && !todayFocusIncludesUpNext)
                 || (todayFocusIncludesUpNext
                     && TodayFocusEntry(card: card, sectionID: sectionID, heading: heading).isUpNext(

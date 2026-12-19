@@ -249,14 +249,14 @@ extension CardDetailView
                     .frame(minHeight: 44)
                     Divider()
                 }
-                if startDate != nil
+                if startDate != nil || startIntent.isFlexible
                 {
                     dateRow(for: .start)
                     Divider()
                 }
 
 
-                if dueDate != nil
+                if dueDate != nil || finishIntent.isFlexible
                 {
                     dateRow(for: .due)
                     Divider()
@@ -541,7 +541,7 @@ enum CompletedCardSectionPolicy
                 return card.headerAttachment != nil || !card.attachmentsExcludingCover.isEmpty
                     || (layout.hidesCover != true && card.coverAttachment != nil)
             case .details:
-                return card.startDate != nil || card.dueDate != nil
+                return card.startSchedule.isSet || card.finishSchedule.isSet
                     || CardLocation.normalized(card.location) != nil
                     || card.locationOptions?.isEmpty == false
                     || !card.labelIDs.isEmpty || !card.members.isEmpty
@@ -588,8 +588,8 @@ enum CardContentExpansionPolicy
 
         if after.labelIDs.contains(where: { !before.labelIDs.contains($0) })
             || after.members.contains(where: { !before.members.contains($0) })
-            || (after.startDate != nil && after.startDate != before.startDate)
-            || (after.dueDate != nil && after.dueDate != before.dueDate)
+            || (after.startSchedule.isSet && after.startSchedule != before.startSchedule)
+            || (after.finishSchedule.isSet && after.finishSchedule != before.finishSchedule)
             || (after.location?.isEmpty == false && after.location != before.location)
             || (after.locationOptions ?? []).contains(where: { !(before.locationOptions ?? []).contains($0) })
         { result.insert(.details) }

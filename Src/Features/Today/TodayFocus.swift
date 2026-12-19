@@ -616,7 +616,12 @@ struct TodayFocusSection: View
                                 }
 
                                 Spacer(minLength: 8)
-                                if showsSchedule, let time = entry.previewTimeLabel
+                                if showsSchedule, card.hasScheduleDetails, let summary = entry.scheduleLabel {
+                                    focusDateControl(summary, card: card, isStart: card.startSchedule.isSet)
+                                        .font(.caption).foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.trailing)
+                                }
+                                else if showsSchedule, let time = entry.previewTimeLabel
                                 {
                                     focusDateControl(time, card: card, isStart: entry.previewTime?.isStart == true)
                                     .font(.caption)
@@ -924,31 +929,15 @@ struct TodayFocusSection: View
                 isStart: editsStartDate,
                 reminder: card.planReminder,
                 reminderDay: Date(),
-                onSaveWithReminders: editsStartDate ? { value, kind, reminder in
+                intent: editsStartDate ? card.startSchedule.intent : card.finishSchedule.intent,
+                onSchedule: { schedule, reminder in
                     var edited = card
-                    edited.startDate = value
-                    edited.startDateKind = value == nil ? .date : kind
-                    edited.planReminder = reminder
-                    return onUpdateDate(edited, true)
-                } : nil
-            )
-            {
-                value, kind in
-
-                var edited = card       /* Snapshot after requested edits */
-
-                if editsStartDate
-                {
-                    edited.startDate = value
-                    edited.startDateKind = value == nil ? .date : kind
-                }
-                else
-                {
-                    edited.dueDate = value
-                    edited.dueDateKind = value == nil ? .date : kind
-                }
-                return onUpdateDate(edited, editsStartDate)
-            }
+                    if editsStartDate {
+                        edited.startSchedule = schedule
+                        edited.planReminder = reminder
+                    } else { edited.finishSchedule = schedule }
+                    return onUpdateDate(edited, editsStartDate)
+                })
             .presentationDetents([.large])
             .databaseActivityOverlay()
         }
@@ -1280,15 +1269,13 @@ enum TodayFocusDateUpdate
 
         if isStart
         {
-            current.startDate = edited.startDate
-            current.startDateKind = edited.startDate == nil ? .date : edited.startDateKind
+            current.startSchedule = edited.startSchedule.isSet ? edited.startSchedule : .init()
             current.planReminder = edited.planReminder
         }
 
         else
         {
-            current.dueDate = edited.dueDate
-            current.dueDateKind = edited.dueDate == nil ? .date : edited.dueDateKind
+            current.finishSchedule = edited.finishSchedule.isSet ? edited.finishSchedule : .init()
         }
 
         guard CardScheduleRules.isValid(current) else { return false }

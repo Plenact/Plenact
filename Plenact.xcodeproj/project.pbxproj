@@ -184,6 +184,7 @@
 		C7AAEDDF6BD2D7A282747F80 /* LaunchPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CCEEE35286732C38F29265D /* LaunchPresentation.swift */; };
 		CB52DCF8A8B774FC8DE7EDA3 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7099BF5ADBC275F38C65A0A7 /* CalendarStore.swift */; };
 		CB83B4013A0A055BE1B4F1A0 /* KanbanCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E898D5F386EC180CF91D1341 /* KanbanCard.swift */; };
+		5B1664081000000000000001 /* PlenactSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1664081000000000000002 /* PlenactSchedule.swift */; };
 		CBB7FFA96722DC4162A0A312 /* MigrationContentDates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A639E12BD86EBA59065DE40 /* MigrationContentDates.swift */; };
 		CC5635924BD7243D568E2837 /* BoardInteractionTests2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086FD4C6ED3F11DBAA364C69 /* BoardInteractionTests2.swift */; };
 		CC85712DD14D468DAA003431 /* PortableEditedExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC85712DD14D468DAA003432 /* PortableEditedExport.swift */; };
@@ -463,6 +464,7 @@
 		E5DC355E68594281A29ADB57 /* GuidedRoutineCreation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedRoutineCreation.swift; sourceTree = "<group>"; };
 		E7753D84ADB67748C5E4116F /* FullMonthExamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullMonthExamples.swift; sourceTree = "<group>"; };
 		E898D5F386EC180CF91D1341 /* KanbanCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanbanCard.swift; sourceTree = "<group>"; };
+		5B1664081000000000000002 /* PlenactSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlenactSchedule.swift; sourceTree = "<group>"; };
 		E8B9B5E35FE4B04504E3F967 /* ListEditors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListEditors.swift; sourceTree = "<group>"; };
 		E9122EA632CA7DB3CBAB1BEF /* BoardInteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardInteractionTests.swift; sourceTree = "<group>"; };
 		E9CB2DEC479AA5FD985E816C /* ContentLifecycleActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentLifecycleActions.swift; sourceTree = "<group>"; };
@@ -784,6 +786,7 @@
 				B843EF46F71BF2055E62E451 /* ChecklistModels.swift */,
 				977060EC58B17FD0E975F13F /* ItemMetadata.swift */,
 				E898D5F386EC180CF91D1341 /* KanbanCard.swift */,
+				5B1664081000000000000002 /* PlenactSchedule.swift */,
 				DA97E749648A358277CCB8D1 /* KanbanList.swift */,
 				0BEACEDBCFF73376A2637C12 /* CardHistory.swift */,
 				6BE406189F1E2DC20C03B948 /* PersonalCollection.swift */,
@@ -1361,6 +1364,7 @@
 				DD66C2451FCD085EF7399AC8 /* ChecklistModels.swift in Sources */,
 				1ACBBE22D424A2587D4447EF /* ItemMetadata.swift in Sources */,
 				CB83B4013A0A055BE1B4F1A0 /* KanbanCard.swift in Sources */,
+				5B1664081000000000000001 /* PlenactSchedule.swift in Sources */,
 				1FA85C5972F4EDE973F28613 /* KanbanList.swift in Sources */,
 				8362272BED75E7B7FC8A5889 /* PersonalCollection.swift in Sources */,
 				D33E6AA6D91B0E7C6B048EBB /* BoardPersistence.swift in Sources */,

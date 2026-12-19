@@ -404,6 +404,9 @@ enum MigrationContentConverter
         owner:    String,
         context:  MigrationContentValues) throws -> [String: Any]
     {
+        if card.hasScheduleDetails {
+            throw MigrationContentValues.Failure.unsupportedField("card.PlenactSchedule")
+        }
         // Model 1.0 has only an active location. Reject a lossy conversion; native backups
         // retain the complete source until the portable contract gains location alternatives
         if card.locationOptions?.isEmpty == false

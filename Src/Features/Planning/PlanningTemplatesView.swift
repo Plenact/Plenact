@@ -868,44 +868,29 @@ struct PlanningTemplateCardEditor: View
 
             Section(isGuided ? "Optional times" : "Relative dates")
             {
-                Toggle(
-                    "Start", isOn: Binding(get:
-                                                    {
-                                                        card.startDate != nil
-                                                    }, set:
-                                                    {
-                                                        card.startDate = $0 ? anchor : nil
-                                if isGuided { card.startDateKind = .dateAndTime }
-                                                    }))
-                if card.startDate != nil
-                {
-                    PlenactScheduleValueField(title: isGuided ? "Start time" : "Source start",
-                        date: Binding(get: { card.startDate ?? anchor }, set: { card.startDate = $0 }),
-                        kind: Binding(get: { isGuided ? .time : card.startDateKind },
-                            set: { card.startDateKind = isGuided ? .dateAndTime : $0 }),
-                        allowsPrecisionSelection: !isGuided)
+                if !isGuided {
+                    TemplateScheduleField(title: "Source start", value: $card.startSchedule, anchor: anchor)
+                    TemplateScheduleField(title: "Source due", value: $card.finishSchedule, anchor: anchor)
+                } else {
+                    Toggle("Start", isOn: Binding(get: { card.startDate != nil }, set: { enabled in
+                        card.startSchedule = PlenactSchedule(date: enabled ? anchor : nil, kind: .dateAndTime)
+                    }))
+                    if card.startDate != nil {
+                        PlenactScheduleValueField(title: "Start time",
+                            date: Binding(get: { card.startDate ?? anchor }, set: { card.startDate = $0 }),
+                            kind: .constant(.time), allowsPrecisionSelection: false)
+                    }
+                    Toggle("Finish", isOn: Binding(get: { card.dueDate != nil }, set: { enabled in
+                        let finish = (card.startDate ?? anchor).addingTimeInterval(3600)
+                        card.finishSchedule = PlenactSchedule(date: enabled ? finish : nil, kind: .dateAndTime)
+                    }))
+                    if card.dueDate != nil {
+                        PlenactScheduleValueField(title: "Finish time",
+                            date: Binding(get: { card.dueDate ?? anchor }, set: { card.dueDate = $0 }),
+                            kind: .constant(.time), allowsPrecisionSelection: false)
+                    }
                 }
-
-                Toggle(isGuided ? "Finish" : "Due", isOn: Binding(get:
-                        {
-                            card.dueDate != nil
-                        }, set:
-                        {
-                            card.dueDate = $0
-                                ? (isGuided
-                                    ? (card.startDate ?? anchor).addingTimeInterval(3600) : anchor)
-                                : nil
-                            if isGuided { card.dueDateKind = .dateAndTime }
-                        }))
-                if card.dueDate != nil
-                {
-                    PlenactScheduleValueField(title: isGuided ? "Finish time" : "Source due",
-                        date: Binding(get: { card.dueDate ?? anchor }, set: { card.dueDate = $0 }),
-                        kind: Binding(get: { isGuided ? .time : card.dueDateKind },
-                            set: { card.dueDateKind = isGuided ? .dateAndTime : $0 }),
-                        allowsPrecisionSelection: !isGuided)
-                }
-                if isGuided, !CardScheduleRules.isValid(card)
+                if !CardScheduleRules.isValid(card)
                 {
                     Text("Finish must be after Start when both include a time")
                         .font(.footnote).foregroundStyle(.red)
@@ -1662,6 +1647,28 @@ struct LibraryExampleWeekTemplateButton: View
         message:
         {
             Text(message ?? "")
+        }
+    }
+}
+
+private struct TemplateScheduleField: View {
+    let title: String
+    @Binding var value: PlenactSchedule
+    let anchor: Date
+    @State private var editing = false
+
+    var body: some View {
+        Button { editing = true } label: {
+            LabeledContent(title, value: value.intent.label(value.date.map { value.kind.label(for: $0) }) ?? "Add")
+        }
+        .sheet(isPresented: $editing) {
+            CardDateEditorSheet(title: title, date: value.date ?? (value.isSet ? nil : anchor),
+                kind: value.kind, allowsRemoval: value.isSet,
+                intent: value.intent, templateAnchor: anchor,
+                onSchedule: { edited, _ in
+                    value = edited
+                    return true
+                })
         }
     }
 }

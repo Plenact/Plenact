@@ -284,6 +284,8 @@ struct QuickCaptureSchedule: Equatable
     var stop:  Date?            /* Range endpoint */
     var includesTime = false    /* Includes time  */
     var planReminder: PlanItemReminder? = nil
+    var startIntent = PlenactSchedule.Intent()
+    var stopIntent = PlenactSchedule.Intent()
 
 
     ///
@@ -298,6 +300,7 @@ struct QuickCaptureSchedule: Equatable
     ///
     func isValid(calendar: Calendar = .current) -> Bool
     {
+        if startIntent.isFlexible && !StartReminderRules.isValid(planReminder, kind: .date, owningDay: nil, flexible: true) { return false }
         if start != nil && !StartReminderRules.isValid(planReminder, kind: includesTime ? .dateAndTime : .date, owningDay: nil)
         { return false }
         guard let start, let stop else
@@ -334,8 +337,12 @@ struct QuickCaptureSchedule: Equatable
             kind.normalized($0, calendar: calendar)
         }
 
-        card.startDateKind = kind;
-        card.dueDateKind = kind
+        card.startDateKind = startIntent.isFlexible ? .date : kind
+        card.dueDateKind = stopIntent.isFlexible ? .date : kind
+        card.startSchedule.intent = startIntent
+        card.finishSchedule.intent = stopIntent
+        if card.startDateKind.includesTime { card.startSchedule.intent.period = nil }
+        if card.dueDateKind.includesTime { card.finishSchedule.intent.period = nil }
         card.planReminder = planReminder
     }
 }
@@ -829,7 +836,7 @@ enum WeekToolbarDateContext
     static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date,
                             calendar: Calendar = .current) -> Date?
     {
-        guard let day = schedule.start,
+        guard let day = schedule.start ?? schedule.startIntent.when?.placementDay(calendar: calendar),
               !calendar.isDate(day, inSameDayAs: sourceDay) else { return nil }
         return day
     }
@@ -977,7 +984,7 @@ final class NewNoteSession: ObservableObject
             .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             || !(card.attachments ?? []).isEmpty || !card.checklists.isEmpty
             || !card.comments.isEmpty || !card.members.isEmpty || !card.labelIDs.isEmpty
-            || !(card.reactions ?? []).isEmpty || card.startDate != nil || card.dueDate != nil
+            || !(card.reactions ?? []).isEmpty || card.startSchedule.isSet || card.finishSchedule.isSet
             || card.location != nil || !(card.locationOptions ?? []).isEmpty
             || card.appearance != baselineAppearance || card.isTitleChecked || card.isEditingLocked
             || card.presentation != .note || card.displayFormat != .note

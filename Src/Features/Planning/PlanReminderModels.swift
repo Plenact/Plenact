@@ -197,7 +197,7 @@ enum PlanReminderPlanner
                   preferences.includesNotes || card.presentation != .note else { continue }
             let start: Date?
             if override.startReminderMinutes != nil
-            { start = StartReminderRules.anchor(date: card.startDate, kind: card.startDateKind,
+            { start = StartReminderRules.anchor(date: card.startSchedule.intent.isFlexible ? override.timeOnlyDay : card.startDate, kind: card.startDateKind,
                 reminder: override, owningDay: item.day, calendar: calendar) }
             else { start = timedDate(card.startDate, kind: card.startDateKind, day: item.day, calendar: calendar) }
             if override.startReminderMinutes != nil && start == nil { continue }
@@ -266,10 +266,11 @@ enum StartReminderRules
                 day: owningDay ?? reminder.timeOnlyDay, calendar: calendar)
         }
     }
-    static func isValid(_ reminder: PlanItemReminder?, kind: CardDateKind, owningDay: Date?) -> Bool
+    static func isValid(_ reminder: PlanItemReminder?, kind: CardDateKind, owningDay: Date?, flexible: Bool = false) -> Bool
     {
         guard let reminder, let offsets = reminder.startReminderMinutes, !offsets.isEmpty, reminder.mode != .off else { return true }
         guard offsets.allSatisfy({ $0 >= 0 }), Set(offsets).count == offsets.count else { return false }
+        if flexible && reminder.timeOnlyDay == nil { return false }
         if kind == .date { return reminder.dateOnlyTimeMinutes.map { (0..<1440).contains($0) } == true }
         if kind == .time { return owningDay != nil || reminder.timeOnlyDay != nil }
         return true

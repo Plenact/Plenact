@@ -414,15 +414,24 @@ struct CardDateEditorSheet: View
     @State private var saveFailed = false
     @State private var reminderDraft = PlanItemReminder()
     let reminderDay: Date?
-    let onSaveWithReminders: ((Date?, CardDateKind, PlanItemReminder?) -> Bool)?
+    private let supportsIntent: Bool
+
+    @State private var details: PlenactSchedule.Intent
+    @State private var confirmsRemoval = false
+    private var referenceDay: Date?
+    private var templateMode: Bool { referenceDay != nil }
+    private let saveSchedule: (PlenactSchedule, PlanItemReminder?) -> Bool
+    private var flexible: Bool { details.isFlexible }
+    private let editsReminders: Bool
 
     private var validSchedule: Bool
     {
-        validDateRange && (!isStart || onSaveWithReminders == nil
-            || StartReminderRules.isValid(reminderDraft, kind: kind, owningDay: reminderDay))
+        validDateRange && (!editsReminders
+            || StartReminderRules.isValid(reminderDraft, kind: flexible ? .date : kind, owningDay: reminderDay, flexible: flexible))
     }
     private var validDateRange: Bool
     {
+        if flexible { return true }
         let value = kind.normalized(date, calendar: calendar)
         return CardScheduleRules.isValid(
             start: isStart ? value : oppositeDate,
@@ -433,7 +442,6 @@ struct CardDateEditorSheet: View
 
     let title:            String                                /* User-facing title              */
     let hasExistingValue: Bool                                  /* Existing Value availability    */
-    let onSave:           (Date?, CardDateKind) -> Bool         /* Persist the edited value       */
     @Environment(\.dismiss) private var dismiss                 /* Close the current presentation */
     @State private var date: Date                               /* Date used by this operation    */
     @State private var kind: CardDateKind                       /* Content kind discriminator     */
@@ -459,8 +467,28 @@ struct CardDateEditorSheet: View
          onSaveWithReminders: ((Date?, CardDateKind, PlanItemReminder?) -> Bool)? = nil,
          onSave: @escaping (Date?, CardDateKind) -> Bool)
     {
+        self.init(title: title, date: date, kind: kind, oppositeDate: oppositeDate,
+                  oppositeKind: oppositeKind, isStart: isStart, allowsPrecisionSelection: allowsPrecisionSelection,
+                  allowsRemoval: allowsRemoval, reminder: reminder, reminderDay: reminderDay,
+                  intent: .init(), supportsIntent: false, allowsReminders: onSaveWithReminders != nil,
+                  onSchedule: { value, settings in
+                      onSaveWithReminders?(value.date, value.kind, settings) ?? onSave(value.date, value.kind)
+                  })
+    }
+
+    init(title: String, date: Date?, kind: CardDateKind,
+         oppositeDate: Date? = nil, oppositeKind: CardDateKind = .date, isStart: Bool = true,
+         allowsPrecisionSelection: Bool = true, allowsRemoval: Bool = true,
+         reminder: PlanItemReminder? = nil, reminderDay: Date? = nil,
+         intent: PlenactSchedule.Intent, templateAnchor: Date? = nil,
+         supportsIntent: Bool = true, allowsReminders: Bool = true,
+         onSchedule: @escaping (PlenactSchedule, PlanItemReminder?) -> Bool) {
+        self.supportsIntent = supportsIntent
+        saveSchedule = onSchedule
+        referenceDay = templateAnchor
+        editsReminders = isStart && allowsReminders && templateAnchor == nil
+        _details = State(initialValue: intent)
         self.reminderDay = reminderDay
-        self.onSaveWithReminders = onSaveWithReminders
         _reminderDraft = State(initialValue: reminder ?? PlanItemReminder())
         self.allowsPrecisionSelection = allowsPrecisionSelection
         self.allowsRemoval = allowsRemoval
@@ -468,17 +496,33 @@ struct CardDateEditorSheet: View
         self.oppositeKind = oppositeKind
         self.isStart = isStart
         self.title = title
-        self.hasExistingValue = date != nil
-        self.onSave = onSave
+        self.hasExistingValue = date != nil || intent.isFlexible
         _date = State(initialValue: date ?? .now)
         _kind = State(initialValue: kind)
     }
 
     private func saveValue(_ value: Date?, _ precision: CardDateKind) -> Bool
     {
-        let reminder = reminderDraft == PlanItemReminder() ? nil : reminderDraft
-        let saved = onSaveWithReminders?(value, precision, reminder) ?? onSave(value, precision)
-        if saved, onSaveWithReminders != nil
+        var draft = reminderDraft
+        if value == nil && isStart {
+            draft.startReminderMinutes = nil
+            draft.timeOnlyDay = nil
+            draft.dateOnlyTimeMinutes = nil
+        }
+        let reminder = draft == PlanItemReminder() ? nil : draft
+        var schedule = PlenactSchedule()
+        if value != nil {
+            schedule.date = flexible ? nil : value
+            schedule.kind = flexible ? .date : precision
+            var info = details
+            if schedule.kind.includesTime { info.period = nil }
+            let context = info.context?.trimmingCharacters(in: .whitespacesAndNewlines)
+            info.context = context?.isEmpty == true ? nil : context
+            schedule.intent = info
+        }
+        guard schedule.intent.valid(date: schedule.date, kind: schedule.kind) else { return false }
+        let saved = saveSchedule(schedule, reminder)
+        if saved, editsReminders
         {
             Task { @MainActor in
                 if let settings = try? PlanReminderPreferences.load(), settings.enabled
@@ -503,7 +547,10 @@ struct CardDateEditorSheet: View
                     PlenactCalendarHeading(title: title,
                         subtitle: "Choose when, then Save when you’re ready",
                         systemImage: kind.includesDate ? "calendar" : "clock")
-                    if allowsPrecisionSelection
+                    if supportsIntent {
+                        FlexibleTimingPicker(details: $details, referenceDay: referenceDay)
+                    }
+                    if !flexible && allowsPrecisionSelection
                     {
                         Picker("Set", selection: $kind)
                         {
@@ -515,7 +562,7 @@ struct CardDateEditorSheet: View
                         }
                         .pickerStyle(.segmented)
                     }
-                    if kind.includesDate
+                    if !flexible && kind.includesDate
                     {
                         PlenactCalendarMonthView(selectedDate: date, calendar: calendar,
                             selectionHint: "Choose this date; Save applies your changes") { selected in
@@ -523,7 +570,7 @@ struct CardDateEditorSheet: View
                         }
                     }
 
-                    if kind.includesTime
+                    if !flexible && kind.includesTime
                     {
                         HStack
                         {
@@ -536,11 +583,14 @@ struct CardDateEditorSheet: View
                         .frame(maxHeight: 180)
                     }
 
-                    if isStart && onSaveWithReminders != nil
+                    if supportsIntent {
+                        TimingDetails(details: $details, allowsPeriod: flexible || kind == .date, templateMode: templateMode)
+                    }
+                    if editsReminders
                     {
-                        StartReminderChoices(reminder: $reminderDraft, kind: kind, owningDay: reminderDay)
+                        StartReminderChoices(reminder: $reminderDraft, kind: flexible ? .date : kind, owningDay: reminderDay, flexible: flexible)
                             .padding().background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
-                        if !StartReminderRules.isValid(reminderDraft, kind: kind, owningDay: reminderDay)
+                        if !StartReminderRules.isValid(reminderDraft, kind: flexible ? .date : kind, owningDay: reminderDay, flexible: flexible)
                         { Text("Choose the reminder time or day before saving").font(.footnote).foregroundStyle(.red) }
                     }
                     if !validDateRange
@@ -564,11 +614,13 @@ struct CardDateEditorSheet: View
                     {
                         Button("Remove", role: .destructive)
                         {
-                            if saveValue(nil, .date)
-                            {
-                                dismiss()
+                            confirmsRemoval = true
+                        }
+                        .confirmationDialog(isStart ? "Remove Start, its details and custom start reminders?" : "Remove this timing and its details?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                            Button("Remove", role: .destructive) {
+                                if saveValue(nil, .date) { dismiss() }
+                                else { saveFailed = true }
                             }
-                            else { saveFailed = true }
                         }
                     }
                 } .padding()
@@ -978,41 +1030,18 @@ struct CardPreviewDateEditor: ViewModifier
                 oppositeDate: isStart ? card.dueDate : card.startDate,
                 oppositeKind: isStart ? card.dueDateKind : card.startDateKind, isStart: isStart,
                 reminder: card.planReminder, reminderDay: owningReminderDay,
-                onSaveWithReminders: isStart ? { value, kind, reminder in
+                intent: isStart ? card.startSchedule.intent : card.finishSchedule.intent,
+                onSchedule: { schedule, reminder in
                     guard !card.isEditingLocked else { return false }
                     var updated = card
-                    updated.startDate = value
-                    updated.startDateKind = value == nil ? .date : kind
-                    updated.planReminder = reminder
+                    if isStart {
+                        updated.startSchedule = schedule
+                        updated.planReminder = reminder
+                    } else { updated.finishSchedule = schedule }
                     guard CardScheduleRules.isValid(updated) else { return false }
                     onUpdate(updated)
                     return true
-                } : nil
-            )
-            {
-                value, kind in
-                guard !card.isEditingLocked else
-                {
-                    return false
-                }
-
-                var updated = card      /* Edited value to publish */
-
-                if isStart
-                {
-                    updated.startDate = value
-                    updated.startDateKind = value == nil ? .date : kind
-                }
-                else
-                {
-                    updated.dueDate = value
-                    updated.dueDateKind = value == nil ? .date : kind
-                }
-
-                guard CardScheduleRules.isValid(updated) else { return false }
-                onUpdate(updated)
-                return true
-            }
+                })
             .presentationDetents([.large])
             .databaseActivityOverlay()
         }
@@ -1467,5 +1496,75 @@ struct PlenactScheduleValueField: View
             .environment(\.calendar, calendar)
             .presentationDetents([.large])
         }
+    }
+}
+
+private struct FlexibleTimingPicker: View {
+    @Binding var details: PlenactSchedule.Intent
+    let referenceDay: Date?
+    @Environment(\.calendar) private var calendar
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle(isOn: Binding(get: { details.isFlexible }, set: { enabled in
+                details.when = enabled ? .resolve(.laterToday, on: referenceDay ?? .now, calendar: calendar) : nil
+            })) { Label("Flexible", systemImage: "clock.arrow.circlepath") }
+            if let timing = details.when {
+                HStack {
+                    Text("When")
+                    Spacer()
+                    Menu {
+                        ForEach(PlenactSchedule.Expression.allCases, id: \.self) { choice in
+                            Button(choice.title) {
+                                details.when = .resolve(choice, on: referenceDay ?? .now, calendar: calendar)
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text(timing.label(now: referenceDay ?? .now, calendar: calendar))
+                            Image(systemName: "chevron.up.chevron.down")
+                        }
+                    }
+                }
+                Text(timing.bounds(calendar) ?? "No deadline. Revisit this when you’re ready.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }.padding().background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
+    }
+}
+
+private struct TimingDetails: View {
+    @Binding var details: PlenactSchedule.Intent
+    let allowsPeriod: Bool
+    let templateMode: Bool
+
+    private func choice<T: RawRepresentable & CaseIterable & Hashable>(
+        _ title: String, _ selection: Binding<T?>, empty: String = "Unspecified"
+    ) -> some View where T.RawValue == String {
+        HStack {
+            Text(title)
+            Spacer()
+            Picker(title, selection: selection) {
+                Text(empty).tag(T?.none)
+                ForEach(Array(T.allCases), id: \.self) { option in
+                    Text(option.rawValue.replacingOccurrences(of: "_", with: " ").capitalized).tag(Optional(option))
+                }
+            }.labelsHidden()
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if allowsPeriod { choice("Time of day", $details.period, empty: "Anytime") }
+            DisclosureGroup("Additional details") {
+                choice("Importance", $details.importance)
+                choice("Commitment", $details.commitment)
+                choice("Flexibility", $details.flexibility)
+                if !templateMode {
+                    TextField("Why this timing matters", text: Binding(
+                        get: { details.context ?? "" }, set: { details.context = $0 }), axis: .vertical)
+                        .lineLimit(2...6).accessibilityLabel("Timing context")
+                }
+            }
+        }.padding().background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
     }
 }

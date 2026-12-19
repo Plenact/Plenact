@@ -80,14 +80,28 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var members:  [CardAssignee]        /* Registered and manual card assignments    */
     var labelIDs: [String]              /* Stable IDs of labels assigned to the card */
 
-    var startDate:           Date?                      /* Optional start date for the card                                */
+    var startSchedule = PlenactSchedule()
+    var startDate: Date? {
+        get { startSchedule.date }
+        set { startSchedule.date = newValue }
+    }
     var locationOptions: [String]?
     var location:            String?                    /* Optional place name or address opened in the preferred maps app */
-    var dueDate:             Date?                      /* Optional due date for the card                                  */
+    var finishSchedule = PlenactSchedule()
+    var dueDate: Date? {
+        get { finishSchedule.date }
+        set { finishSchedule.date = newValue }
+    }
     let createdAt:           Date?                      /* Unknown for records created before timestamp support            */
     var descriptionOverride: String?                    /* Optional user-edited description                                */
-    var startDateKind:       CardDateKind               /* Start date kind                                                 */
-    var dueDateKind:         CardDateKind               /* Due date kind                                                   */
+    var startDateKind: CardDateKind {
+        get { startSchedule.kind }
+        set { startSchedule.kind = newValue }
+    }
+    var dueDateKind: CardDateKind {
+        get { finishSchedule.kind }
+        set { finishSchedule.kind = newValue }
+    }
     var showsDueDateInList:  Bool                       /* Due Date In List visibility                                     */
     var sectionLayout:       CardSectionLayout?         /* Section layout                                                  */
     var subtitleOverride:    String?                    /* Optional user-edited board subtitle                             */
@@ -192,7 +206,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     ///
     func replacingLocation(id: Int, listTitle: String, creationDate: Date? = nil) -> KanbanCard
     {
-        KanbanCard(
+        var result = KanbanCard(
             id: id,
             word: word,
             listTitle: listTitle,
@@ -225,6 +239,9 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder,
             isInactive: isInactive
         )
+        result.startSchedule = startSchedule
+        result.finishSchedule = finishSchedule
+        return result
     }
 
 
@@ -667,11 +684,11 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         self.listTitle = listTitle                                      /* Name of the list where the card resides            */
         self.isDivider = isDivider                                      /* Whether this item renders as a section divider     */
         self.isTitleChecked = isTitleChecked                            /* Whether the card's main title checkbox is selected */
-        self.startDate = startDate                                      /* Optional start date for the card                   */
-        self.startDateKind = startDateKind
-        self.dueDateKind = dueDateKind
+        self.startSchedule.date = startDate                                      /* Optional start date for the card                   */
+        self.startSchedule.kind = startDateKind
+        self.finishSchedule.kind = dueDateKind
         self.showsDueDateInList = showsDueDateInList ?? Self.defaultDueDateVisibility()
-        self.dueDate = dueDate                                                          /* Optional due date for the card                     */
+        self.finishSchedule.date = dueDate                                                          /* Optional due date for the card                     */
         self.createdAt = createdAt
         self.comments = comments                        /* Array of comments associated with the card */
         self.members = members                          /* Names of users assigned to the card        */
@@ -770,6 +787,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             locationOptions: try container.decodeIfPresent([String].self, forKey: .locationOptions)
         )
 
+        startSchedule.intent = try container.decodeIfPresent(PlenactSchedule.Intent.self, forKey: .startIntent) ?? .init()
+        guard startSchedule.intent.valid(date: startDate, kind: startDateKind) else {
+            throw DecodingError.dataCorruptedError(forKey: .startIntent, in: container, debugDescription: "Invalid schedule")
+        }
+        finishSchedule.intent = try container.decodeIfPresent(PlenactSchedule.Intent.self, forKey: .finishIntent) ?? .init()
+        guard finishSchedule.intent.valid(date: dueDate, kind: dueDateKind) else {
+            throw DecodingError.dataCorruptedError(forKey: .finishIntent, in: container, debugDescription: "Invalid schedule")
+        }
         inactive = try container.decodeIfPresent(Bool.self, forKey: .inactive) == true ? true : nil
         planReminder = try container.decodeIfPresent(PlanItemReminder.self, forKey: .planReminder)
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
@@ -812,6 +837,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         try values.encodeIfPresent(listTitle, forKey: .listTitle)
         try values.encodeIfPresent(isDivider, forKey: .isDivider)
         try values.encodeIfPresent(isTitleChecked, forKey: .isTitleChecked)
+        try values.encodeIfPresent(startSchedule.intent.stored, forKey: .startIntent)
+        try values.encodeIfPresent(finishSchedule.intent.stored, forKey: .finishIntent)
         try values.encodeIfPresent(startDate, forKey: .startDate)
         try values.encodeIfPresent(dueDate, forKey: .dueDate)
         try values.encodeIfPresent(location, forKey: .location)
@@ -855,7 +882,9 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         case location
         case locationOptions
         case showsDueDateInList
+        case startIntent
         case startDateKind
+        case finishIntent
         case dueDateKind
         case createdAt
         case checklists
@@ -889,13 +918,15 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     ///
     var startDateLabel: String          /* Start date label                 */
     {                                   /* Start-date badge text or default */
+        if let timing = startSchedule.intent.when { return startSchedule.intent.label(nil) ?? timing.expression.title }
         guard let startDate else
         {                               /* No explicit start date */
             return ""
         }
 
 
-        return startDateKind.label(for: startDate)
+        let label = startDateKind.label(for: startDate)
+        return startSchedule.intent.label(label) ?? label
     }
 
 
@@ -910,13 +941,15 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     ///
     var dueDateLabel: String    /* Due date label                 */
     {                           /* Due-date badge text or default */
+        if let timing = finishSchedule.intent.when { return finishSchedule.intent.label(nil) ?? timing.expression.title }
         guard let dueDate else
         {                       /* No explicit due date */
             return ""
         }
 
 
-        return dueDateKind.label(for: dueDate)
+        let label = dueDateKind.label(for: dueDate)
+        return finishSchedule.intent.label(label) ?? label
     }
 
 
@@ -1081,7 +1114,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     ///
     func usesTimeOnlySchedule(on listDate: Date?, calendar: Calendar = .current) -> Bool
     {
-        guard let listDate else
+        guard !hasScheduleDetails, let listDate else
         {
             return false
         }
@@ -1124,6 +1157,12 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             return []
         }
 
+        if hasScheduleDetails {
+            var badges: [CardScheduleBadge] = []
+            if startSchedule.isSet { badges.append(.init(title: "Start", value: startDateLabel, systemImage: "calendar")) }
+            if finishSchedule.isSet { badges.append(.init(title: "Finish", value: dueDateLabel, systemImage: "calendar.badge.clock")) }
+            return badges
+        }
         var entries: [(title: String, date: Date, kind: CardDateKind)] =        /* Entries being processed */
             []
 

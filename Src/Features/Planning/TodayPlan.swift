@@ -935,7 +935,7 @@ struct TodayPlanView: View
                                 .disabled(!loaded || (!hasChanges && baseline != nil))
                                 Divider()
                             }
-                            Button { ListSwipeNavigation.perform { workspaceSelection.wrappedValue = .today } } label:
+                            Button { workspaceSelection.wrappedValue = .today } label:
                             {
                                 Label("Today", systemImage: "sun.max")
                             }
@@ -1658,7 +1658,7 @@ private struct TodayPlanWelcome: View
                 .padding(.vertical, 2)
             if let selection
             {
-                TodaySpaceNavigation(selection: selection, confirmsSwitches: space == .pre || space == .post)
+                TodaySpaceNavigation(selection: selection)
             }
             HStack(alignment: .top, spacing: 14)
             {

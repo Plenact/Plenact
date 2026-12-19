@@ -485,7 +485,7 @@ struct InactiveCardStyleSettings: View
                 Toggle("Hide Completed Cards?", isOn: $hidesCompleted)
             }
             header: { Text("Completed Cards") }
-            footer: { Text("Hiding only changes the listing. Your completed Cards and their history are kept; turn this off to show them again") }
+            footer: { Text("This sets the default for new views. Use the eye in a Week, Board or List to show or hide completed Cards and Notes there. Your items and history are kept") }
             Section
             {
                 Toggle("Hide completed day lists from their Week boards?", isOn: $hidesCompletedDays)

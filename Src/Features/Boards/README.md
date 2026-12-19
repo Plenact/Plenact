@@ -147,6 +147,12 @@ List `subtitleOverride` is an optional Codable field. Older snapshots without it
 
 Weekday routing remains title-based by product choice: renaming “Thursday” to “My plans” makes it an ordinary List. Today recreates a blank Thursday List when needed, preserving the renamed List and its work.
 
+## Focus on what’s left
+
+Tap the eye beside Search in Week, Board, Day, or List to hide completed Cards and Notes. A crossed-out eye means they’re hidden. Tap again to show them. A brief message reports the completed item count. In a fully completed list, the sunrise and **Show completed items** button provide another way back. On a Board this button restores completed items across that Board.
+
+Each Week, Board, and focused List remembers its own choice on this device. A Day uses its calendar date across entry points. A standalone List shares its choice with the same List opened directly. Until you make a choice, the view follows **Settings → Inactive Card Style → Hide Completed Cards?**. The filter also applies to the Board gallery. It leaves progress, completion history, and the separate past-day setting intact.
+
 ## Dragging Cards Between Lists
 
 In Week or a personal Board, **hold the Card, Note, or divider itself**, then drag it to another list or another position in its current list. iOS provides a native row preview; the destination list is outlined and a line marks the insertion boundary. Drop on an empty list to add its first record. There is no separate drag handle. The focused Day list supports the same long-press reordering within that list.

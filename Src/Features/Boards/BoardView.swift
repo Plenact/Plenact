@@ -617,6 +617,13 @@ struct ContentView: View
     ///
     var body: some View                         /* Board layout and navigation     */
     {                                           /* Board scene and list collection */
+        let key = CompletedCardDisplay.workspaceKey(owner: personalCollectionID,
+            listID: isStandaloneListView ? lists.first?.id : nil)
+        CompletionFilterScope(key: key, lists: { presentedLists }) { _ in boardContentWithFilter }
+    }
+
+    private var boardContentWithFilter: some View
+    {
         // Native links need a synchronous path write. A queued swipe reset can cancel a push.
         NavigationStack(path: $navigationPath)
         {
@@ -727,7 +734,7 @@ struct ContentView: View
                         if isGallery
                         {
                             BoardGalleryView(
-                                lists: lists,
+                                lists: presentedLists,
                                 listTitle:
                                 {
                                     list in

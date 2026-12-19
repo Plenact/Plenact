@@ -415,6 +415,8 @@ struct BoardHeader: View
                 .accessibilityLabel("Search Plenact")
             }
 
+            CompletionFilterButton()
+
             Button(action: onOpenCalendar)
             {
                 WorkspaceHeaderIcon(systemName: "calendar").foregroundStyle(.white)

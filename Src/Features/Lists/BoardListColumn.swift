@@ -21,7 +21,9 @@ import UniformTypeIdentifiers
 ///
 struct KanbanListView: View
 {
-    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
+    @Environment(\.workspaceCompletionFilter) private var completionFilter
+    private var hidesCompletedCards: Bool { completionFilter?.hidden ?? false }
+    private var showsAllComplete: Bool { hidesCompletedCards && CompletedCardDisplay.allComplete(list.cards) }
 
     @State private var confirmsCheckmarkReset = false           /* Confirms checkmark reset */
 
@@ -352,7 +354,7 @@ struct KanbanListView: View
         }
 
 
-        return max(88, rowHeight + 64 + (guidanceVisible ? 220 : 0))
+        return max(88, rowHeight + 64 + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
     }
 
 
@@ -621,6 +623,7 @@ struct KanbanListView: View
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
 
+            if showsAllComplete { CompletedListMessage() }
             ForEach(DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards))
             {
                 card in

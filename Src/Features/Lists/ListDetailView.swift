@@ -19,7 +19,6 @@ import UniformTypeIdentifiers
 struct TodayListDetailView: View
 {
     @AppStorage(DayAddButtonStyle.key) private var addButtonStyle = DayAddButtonStyle.raised.rawValue
-    @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceSummaryMotion
     @State private var timeOrderNoticeID: UUID?
@@ -611,7 +610,12 @@ struct TodayListDetailView: View
             }
             else
             {
-                dayContent
+                let key = CompletedCardDisplay.workspaceKey(owner: dayMovementSource, listID: listID,
+                    day: representedDate.map { PlanningDate.key($0, calendar: planningCalendarAccess?.document.calendar ?? .current) })
+                CompletionFilterScope(key: key, lists: { focusedList.map { [$0] } ?? [] })
+                { hidden in
+                    dayContent(hidesCompletedCards: hidden)
+                }
             }
         }
         .completionReflectionSuggestion(request: $completionSuggestion, lists: $lists)
@@ -895,7 +899,7 @@ struct TodayListDetailView: View
     }
 
 
-    private var dayContent: some View                   /* Day content                                           */
+    private func dayContent(hidesCompletedCards: Bool) -> some View                   /* Day content                                           */
     {                                                   /* Focused-list Board surface and card-detail navigation */
         // Native navigation must see its path update synchronously. Row actions finish
         // swipe cleanup before requesting the push, rather than delaying this binding
@@ -934,6 +938,10 @@ struct TodayListDetailView: View
                             }
 
 
+                            if hidesCompletedCards && CompletedCardDisplay.allComplete(focusedList.cards)
+                            {
+                                CompletedListMessage()
+                            }
                             ForEach(DaySections.visible(focusedList.cards, hidingCompleted: hidesCompletedCards))
                             {
                                 card in
@@ -1549,6 +1557,7 @@ struct TodayListDetailView: View
                             WorkspaceHeaderIcon(systemName: "magnifyingglass").foregroundStyle(.white)
                         }
                         .accessibilityLabel("Search Plenact")
+                        CompletionFilterButton()
                         Button
                         {
                             if onOpenSelectedWeek == nil, onSelectDay == nil, let planningCalendarAccess,

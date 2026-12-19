@@ -791,6 +791,30 @@ enum CompletedCardDisplay
     {
         enabled && !card.isSectionDivider && card.presentation == .card && card.isTitleChecked
     }
+    static func workspaceKey(owner: UUID?, listID: Int? = nil, day: String? = nil) -> String
+    {
+        let prefix = "Plenact.CompletedItems.hidden.v1."
+        if let day { return prefix + "day." + day }
+        let base = prefix + (owner?.uuidString ?? "week")
+        return listID.map { base + ".list.\($0)" } ?? base + ".board"
+    }
+
+    static func isCompletedItem(_ card: KanbanCard) -> Bool
+    {
+        card.isTitleChecked && !card.isSectionDivider
+    }
+
+    static func allComplete(_ cards: [KanbanCard]) -> Bool
+    {
+        var found = false
+        for card in cards where !card.isSectionDivider
+        {
+            if !card.isTitleChecked { return false }
+            found = true
+        }
+        return found
+    }
+
     static func isPastDay(_ day: Date?, now: Date, calendar: Calendar) -> Bool
     {
         guard let day else { return false }

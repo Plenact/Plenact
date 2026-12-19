@@ -62,6 +62,7 @@ enum DaySections
     ///
     static func visible(_ cards: [KanbanCard], hidingCompleted: Bool = false) -> [KanbanCard]
     {
+        if hidingCompleted && CompletedCardDisplay.allComplete(cards) { return [] }
         var collapsed = false           /* Collapsed-section state */
 
         return cards.filter
@@ -74,7 +75,7 @@ enum DaySections
                 return true
             }
 
-            return !collapsed && !CompletedCardDisplay.hides(card, enabled: hidingCompleted)
+            return !collapsed && !(hidingCompleted && CompletedCardDisplay.isCompletedItem(card))
         }
     }
 

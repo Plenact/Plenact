@@ -2584,15 +2584,41 @@ extension PlenactBoardDocumentTests
         note.presentation = .note
         note.isTitleChecked = true
         let cards = [completed, unfinished, last, note]
-        XCTAssertEqual(DaySections.visible(cards, hidingCompleted: true).map(\.id), [1, 2, 3])
+        XCTAssertEqual(DaySections.visible(cards, hidingCompleted: true).map(\.id), [1, 2])
         XCTAssertEqual(DaySections.visible(cards).map(\.id), [0, 1, 2, 3])
         let move = try XCTUnwrap(DaySections.visibleMove(cards, sourceOffsets: IndexSet(integer: 0),
             destinationOffset: 2, hidingCompleted: true))
         XCTAssertEqual(move.id, 1)
-        XCTAssertEqual(move.index, 2)
+        XCTAssertEqual(move.index, 3)
         XCTAssertEqual(cards[0], completed)
+        let list = KanbanList(id: 9, title: "Today", cards: cards)
+        XCTAssertEqual(BoardGalleryGroup.groups(in: list, hidingCompleted: true).flatMap { $0.cards.map(\.id) }, [1, 2])
+        XCTAssertFalse(CompletedCardDisplay.allComplete(cards))
+        let divider = KanbanCard(id: 4, word: "--- Tasks", listTitle: "Today", isDivider: true)
+        XCTAssertFalse(CompletedCardDisplay.allComplete([]))
+        XCTAssertFalse(CompletedCardDisplay.allComplete([divider]))
+        XCTAssertTrue(CompletedCardDisplay.allComplete([divider, completed, note]))
+        XCTAssertTrue(DaySections.visible([divider, completed, note], hidingCompleted: true).isEmpty)
+        // Today’s Focus and Library retain their existing Card-only setting.
         XCTAssertFalse(CompletedCardDisplay.hides(note, enabled: true))
         XCTAssertFalse(CompletedCardDisplay.hides(completed, enabled: false))
+    }
+
+    func testCompletionVisibilityScopesSeparateBoardsListsAndDates()
+    {
+        let owner = UUID()
+        let other = UUID()
+        let keys = [
+            CompletedCardDisplay.workspaceKey(owner: owner),
+            CompletedCardDisplay.workspaceKey(owner: other),
+            CompletedCardDisplay.workspaceKey(owner: owner, listID: 1),
+            CompletedCardDisplay.workspaceKey(owner: owner, listID: 2),
+            CompletedCardDisplay.workspaceKey(owner: other, listID: 1),
+            CompletedCardDisplay.workspaceKey(owner: owner, listID: 1, day: "2026-12-18"),
+            CompletedCardDisplay.workspaceKey(owner: owner, listID: 1, day: "2026-12-19")
+        ]
+        XCTAssertEqual(Set(keys).count, keys.count)
+        XCTAssertEqual(keys[5], CompletedCardDisplay.workspaceKey(owner: nil, day: "2026-12-18"))
     }
 
     func testCompletedDaysAreCalendarDatesBeforeTodayNotTaskCompletion() throws
@@ -2672,5 +2698,59 @@ extension PlenactBoardDocumentTests
         edited.templates.removeAll { $0.id == additions[0].id }
         _ = try PlanningRoutineStore.save(edited, baseline: loaded, to: defaults)
         XCTAssertFalse(try PlanningRoutineStore.load(from: defaults).templates.contains { $0.id == additions[0].id })
+    }
+}
+
+private struct CompletionFilterProbe: View
+{
+    @Environment(\.workspaceCompletionFilter) private var filter
+    let report: (WorkspaceCompletionFilter?) -> Void
+
+    var body: some View
+    {
+        CompletionFilterButton()
+            .onChange(of: filter?.hidden, initial: true) { report(filter) }
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testCompletionFilterInheritsThenRemembersEachLocalChoice() async throws
+    {
+        let suite = "CompletionFilter." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: CompletedCardDisplay.hideCardsKey)
+        let owner = UUID()
+        let board = CompletedCardDisplay.workspaceKey(owner: owner)
+        let list = CompletedCardDisplay.workspaceKey(owner: owner, listID: 1)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        var current: WorkspaceCompletionFilter?
+        func mount(_ key: String) async throws
+        {
+            current = nil
+            let view = CompletionFilterScope(key: key, lists: { [] }) { _ in
+                CompletionFilterProbe { current = $0 }
+            }.defaultAppStorage(defaults)
+            window.rootViewController = UIHostingController(rootView: view)
+            window.isHidden = false
+            window.rootViewController?.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(200))
+        }
+
+        try await mount(board)
+        XCTAssertTrue(try XCTUnwrap(current).hidden)
+        try XCTUnwrap(current).toggle()
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertFalse(try XCTUnwrap(current).hidden)
+        XCTAssertTrue(defaults.bool(forKey: CompletedCardDisplay.hideCardsKey))
+        try await mount(list)
+        XCTAssertTrue(try XCTUnwrap(current).hidden)
+        XCTAssertNil(defaults.object(forKey: list))
+        try await mount(board)
+        XCTAssertFalse(try XCTUnwrap(current).hidden)
     }
 }

@@ -34,11 +34,11 @@ struct BoardGalleryGroup: Identifiable
     /// @return     ([BoardGalleryGroup]) ordered visible card groups, beginning with the possibly empty ungrouped
     ///             prefix
     ///
-    static func groups(in list: KanbanList) -> [BoardGalleryGroup]
+    static func groups(in list: KanbanList, hidingCompleted: Bool = false) -> [BoardGalleryGroup]
     {
         var groups = [BoardGalleryGroup(id: 0, divider: nil, cards: [])]        /* Groups lookup entries */
 
-        for card in DaySections.visible(list.cards)
+        for card in DaySections.visible(list.cards, hidingCompleted: hidingCompleted)
         {
             if card.isSectionDivider
             {
@@ -64,6 +64,7 @@ struct BoardGalleryGroup: Identifiable
 ///
 struct BoardGalleryView: View
 {
+    @Environment(\.workspaceCompletionFilter) private var completionFilter
     @Environment(\.boardViewportMemory) private var viewportMemory      /* Viewport memory */
 
     let lists:     [KanbanList]                         /* Ordered List records          */
@@ -110,7 +111,12 @@ struct BoardGalleryView: View
                             }
                         }
 
-                        ForEach(BoardGalleryGroup.groups(in: list))
+                        let hidden = completionFilter?.hidden ?? false
+                        if hidden && CompletedCardDisplay.allComplete(list.cards)
+                        {
+                            CompletedListMessage().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        ForEach(BoardGalleryGroup.groups(in: list, hidingCompleted: hidden))
                         {
                             group in
                             if let divider = group.divider

@@ -501,3 +501,129 @@ struct CreationTitleAutofocus: ViewModifier
         }
     }
 }
+
+// MARK: - Completed item visibility
+
+struct WorkspaceCompletionFilter
+{
+    let hidden: Bool
+    let toggle: () -> Void
+}
+
+extension EnvironmentValues
+{
+    @Entry var workspaceCompletionFilter: WorkspaceCompletionFilter? = nil
+}
+
+/// Resolve an optional per-view choice against the global default without editing the workspace.
+struct CompletionFilterScope<Content: View>: View
+{
+    @AppStorage(CompletedCardDisplay.hideCardsKey) private var defaultHidden = false
+    @AppStorage private var localHidden: Bool?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var notice: String?
+    @State private var noticeID = UUID()
+    private let lists: () -> [KanbanList]
+    private let content: (Bool) -> Content
+    private let key: String
+
+    init(key: String, lists: @escaping () -> [KanbanList], @ViewBuilder content: @escaping (Bool) -> Content)
+    {
+        self.key = key
+        _localHidden = AppStorage(key)
+        self.lists = lists
+        self.content = content
+    }
+
+    private var hidden: Bool { localHidden ?? defaultHidden }
+
+    private func toggle()
+    {
+        let next = !hidden
+        let count = lists().reduce(0) { sum, list in
+            sum + list.cards.lazy.filter(CompletedCardDisplay.isCompletedItem).count
+        }
+        let message = count == 0
+            ? (next ? "Completed items will be hidden" : "Completed items will be shown")
+            : "\(count) completed \(count == 1 ? "item" : "items") \(next ? "hidden" : "shown")"
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22))
+        {
+            localHidden = next
+            notice = message
+            noticeID = UUID()
+        }
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+
+    var body: some View
+    {
+        content(hidden)
+            .environment(\.workspaceCompletionFilter, WorkspaceCompletionFilter(hidden: hidden, toggle: toggle))
+            .overlay(alignment: .top)
+            {
+                if let notice
+                {
+                    Text(notice).font(.subheadline.weight(.medium))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.horizontal).padding(.top, 66)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                        .transition(.opacity)
+                        .task(id: noticeID)
+                        {
+                            do { try await Task.sleep(for: .seconds(1.8)) } catch { return }
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { self.notice = nil }
+                        }
+                }
+            }
+            .onChange(of: key) { notice = nil }
+    }
+}
+
+struct CompletionFilterButton: View
+{
+    @Environment(\.workspaceCompletionFilter) private var filter
+
+    var body: some View
+    {
+        if let filter
+        {
+            Button(action: filter.toggle)
+            {
+                WorkspaceHeaderIcon(systemName: filter.hidden ? "eye.slash" : "eye")
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(filter.hidden ? "Show completed items" : "Hide completed items")
+            .accessibilityIdentifier("workspace.completed.toggle")
+        }
+    }
+}
+
+struct CompletedListMessage: View
+{
+    @Environment(\.workspaceCompletionFilter) private var filter
+
+    var body: some View
+    {
+        if let filter, filter.hidden
+        {
+            VStack(spacing: 6)
+            {
+                Image(systemName: "sunrise.fill").font(.title).foregroundStyle(.orange)
+                    .accessibilityHidden(true)
+                Text("You’ve made room.").font(.system(.headline, design: .serif))
+                Text("Everything here is complete.").font(.subheadline).foregroundStyle(.secondary)
+                Button("Show completed items", action: filter.toggle)
+                    .font(.subheadline.weight(.medium)).buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        }
+    }
+}

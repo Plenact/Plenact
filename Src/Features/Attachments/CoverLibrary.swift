@@ -1018,7 +1018,7 @@ struct CardHeaderPhotoSurface: View
 ///     Keep title editing and toolbar controls above an independently tappable header image
 struct CardHeaderPhotoBackground: ViewModifier
 {
-    let card: KanbanCard
+    let photo: KanbanAttachment?
     var tracksBounds = true
     let onView: (KanbanAttachment) -> Void
 
@@ -1028,7 +1028,7 @@ struct CardHeaderPhotoBackground: ViewModifier
     {
         content.background
         {
-            if let photo = card.headerAttachment
+            if let photo
             {
                 CardPhotoReviewButton(label: "View header image", identifier: "item.viewHeaderImage")
                 {
@@ -1039,11 +1039,11 @@ struct CardHeaderPhotoBackground: ViewModifier
         }
         .anchorPreference(key: CardHeaderBounds.self, value: .bounds)
         {
-            !tracksBounds || card.headerAttachment == nil ? nil : $0
+            !tracksBounds || photo == nil ? nil : $0
         }
         .accessibilityAction(named: "View header image")
         {
-            if let photo = card.headerAttachment { onView(photo) }
+            if let photo { onView(photo) }
         }
     }
 }

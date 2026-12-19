@@ -439,7 +439,7 @@ struct CardDetailView: View
     @State var location:           String?                                              /* Editable optional place name or address                      */
     @State var dueDate:            Date?                                                /* Optional due date for the selected card                      */
     @State var editingLink: DescriptionLink?
-    @State var linkedDestination: PlanningSearchResult?
+    @State var linkedDestination: DescriptionLinkDestination?
     @State var missingLink = false
     @State var descriptionText:    String                                               /* Editable description shown on this card                      */
     @State var activeSheet:        ActiveSheet?                                         /* The date picker or member editor currently presented         */
@@ -1115,7 +1115,7 @@ struct CardDetailView: View
                     CardDetailComponent { AnyView(headerLabels) }
                 }
             }
-            .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
+            .modifier(CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment) { photo in
                 headerPhotoPreview = photo
             })
         )
@@ -1737,7 +1737,7 @@ struct CardDetailView: View
                 .accessibilityHidden(true)
             }
         }
-        .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot, tracksBounds: false) { photo in
+        .modifier(CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment, tracksBounds: false) { photo in
             headerPhotoPreview = photo
         })
     }
@@ -1808,10 +1808,11 @@ struct CardDetailView: View
 
                     if presentation == .card
                     {
-                        editableCardHeading
+                        // Defer metadata resolution until the scroll content has finished building.
+                        CardDetailComponent { AnyView(editableCardHeading) }
                         if !selectedLabels.isEmpty || workingCardSnapshot.isInactive
                         {
-                            headerLabels
+                            CardDetailComponent { AnyView(headerLabels) }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 6)
                         }
@@ -1862,6 +1863,87 @@ struct CardDetailView: View
                 && appearance?.hidesSubtitle(subtitleText) != true)
     }
 
+    private var cardTitleField: some View
+    {
+        Group
+        {
+            if editingHeaderField == .title
+            {
+                TextField("Card title", text: $titleText)
+                .textInputAutocapitalization(.sentences)
+                .focused($focusedField, equals: .title)
+                .task
+                {
+                    focusedField = .title
+                }
+                .submitLabel(.done)
+                .onSubmit
+                {
+                    dismissEditing()
+                }
+                .onChange(of: titleText)
+                {
+                    _, value in
+                    scheduleTextSave()
+                }
+            }
+            else
+            {
+                SlideableHeaderText(
+                    text: titleText.isEmpty ? "Card title" : titleText,
+                    onTap:
+                    {
+                        editingHeaderField = .title
+                    }
+                )
+                .accessibilityLabel("Card title, " + titleText)
+                .accessibilityIdentifier("card.readableTitle")
+            }
+        }
+    }
+
+    private var cardSubtitleField: some View
+    {
+        Group
+        {
+            if isEditingCardHeading
+            {
+                TextField("Card subtitle", text: $subtitleText)
+                .textInputAutocapitalization(.sentences)
+                .focused($focusedField, equals: .subtitle)
+                .task
+                {
+                    if editingHeaderField == .subtitle
+                    {
+                        focusedField = .subtitle
+                    }
+                }
+                .submitLabel(.done)
+                .onSubmit
+                {
+                    dismissEditing()
+                }
+                .onChange(of: subtitleText)
+                {
+                    _, value in
+                    scheduleTextSave()
+                }
+            }
+            else
+            {
+                SlideableHeaderText(
+                    text: subtitleText,
+                    onTap:
+                    {
+                        editingHeaderField = .subtitle
+                    }
+                )
+                .accessibilityLabel("Card subtitle, " + subtitleText)
+                .accessibilityIdentifier("card.readableSubtitle")
+            }
+        }
+    }
+
     private var editableCardHeading: some View
     {
         HStack(alignment: .center, spacing: 12)
@@ -1881,41 +1963,7 @@ struct CardDetailView: View
                 HStack(alignment: .firstTextBaseline, spacing: 8)
                 {
                     ItemAppearanceMark(appearance: appearance, isCompleted: titleChecked)
-                    Group
-                    {
-                        if editingHeaderField == .title
-                        {
-                            TextField("Card title", text: $titleText)
-                            .textInputAutocapitalization(.sentences)
-                            .focused($focusedField, equals: .title)
-                            .task
-                            {
-                                focusedField = .title
-                            }
-                            .submitLabel(.done)
-                            .onSubmit
-                            {
-                                dismissEditing()
-                            }
-                            .onChange(of: titleText)
-                            {
-                                _, value in
-                                scheduleTextSave()
-                            }
-                        }
-                        else
-                        {
-                            SlideableHeaderText(
-                                text: titleText.isEmpty ? "Card title" : titleText,
-                                onTap:
-                                {
-                                    editingHeaderField = .title
-                                }
-                            )
-                            .accessibilityLabel("Card title, " + titleText)
-                            .accessibilityIdentifier("card.readableTitle")
-                        }
-                    }
+                    CardDetailComponent { AnyView(cardTitleField) }
                     .completedItemTitle(titleChecked, font: .title2.weight(.bold), color: appearance?.bannerTitleColor ?? .primary)
                     .itemTitleBanner(appearance)
                     .layoutPriority(1)
@@ -1924,44 +1972,7 @@ struct CardDetailView: View
 
                 if showsCardHeadingSubtitle
                 {
-                    Group
-                    {
-                        if isEditingCardHeading
-                        {
-                            TextField("Card subtitle", text: $subtitleText)
-                            .textInputAutocapitalization(.sentences)
-                            .focused($focusedField, equals: .subtitle)
-                            .task
-                            {
-                                if editingHeaderField == .subtitle
-                                {
-                                    focusedField = .subtitle
-                                }
-                            }
-                            .submitLabel(.done)
-                            .onSubmit
-                            {
-                                dismissEditing()
-                            }
-                            .onChange(of: subtitleText)
-                            {
-                                _, value in
-                                scheduleTextSave()
-                            }
-                        }
-                        else
-                        {
-                            SlideableHeaderText(
-                                text: subtitleText,
-                                onTap:
-                                {
-                                    editingHeaderField = .subtitle
-                                }
-                            )
-                            .accessibilityLabel("Card subtitle, " + subtitleText)
-                            .accessibilityIdentifier("card.readableSubtitle")
-                        }
-                    }
+                    CardDetailComponent { AnyView(cardSubtitleField) }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                     .font((appearance?.subtitleItalic ?? inheritedSubtitleItalic)
                           ? .subheadline.italic() : .subheadline)
@@ -1974,7 +1985,7 @@ struct CardDetailView: View
         }
 
         .padding(16)
-        .modifier(CardHeaderPhotoBackground(card: workingCardSnapshot) { photo in
+        .modifier(CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment) { photo in
             headerPhotoPreview = photo
         })
         .animation(reduceToolbarMotion ? nil : .easeInOut(duration: 0.18),
@@ -2089,7 +2100,7 @@ struct CardDetailView: View
                 }
                 else
                 {
-                    editableDetail(using: scrollProxy)
+                    CardDetailComponent { AnyView(editableDetail(using: scrollProxy)) }
                 }
             }
 

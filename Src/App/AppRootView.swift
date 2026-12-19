@@ -186,14 +186,17 @@ struct AppRootView: View
             }
             else if hasLoadedBoard, let progress = firstRunProgress
             {
-                FirstRunSetupView(progress: progress, profile: profile, lists: lists,
-                    onProgress: saveFirstRunProgress,
-                    onSaveProfile: { updated in
-                        LocalProfileStore.save(updated)
-                        profile = updated
-                    }, onPreferences: saveFirstRunPreferences, onFinish: finishFirstRunSetup,
-                    onSkip: skipFirstRunSetup, presentationReady: !launchOverlayVisible,
-                    onRoutineDraft: saveFirstRunRoutineDraft, onRoutineSaved: saveFirstRunRoutine)
+                AppNavigationSurface
+                {
+                    FirstRunSetupView(progress: progress, profile: profile, lists: lists,
+                        onProgress: saveFirstRunProgress,
+                        onSaveProfile: { updated in
+                            LocalProfileStore.save(updated)
+                            profile = updated
+                        }, onPreferences: saveFirstRunPreferences, onFinish: finishFirstRunSetup,
+                        onSkip: skipFirstRunSetup, presentationReady: !launchOverlayVisible,
+                        onRoutineDraft: saveFirstRunRoutineDraft, onRoutineSaved: saveFirstRunRoutine)
+                }
                     .environment(\.planningCalendarAccess, planningCalendarAccess)
                     .allowsHitTesting(!launchOverlayVisible)
                     .accessibilityHidden(launchOverlayVisible)

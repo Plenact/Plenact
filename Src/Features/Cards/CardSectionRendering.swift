@@ -612,9 +612,16 @@ enum DescriptionLinkChoice {
     case create(String)
 }
 
+/// Keep the full Card snapshot out of every CardDetailView value until a link opens.
+final class DescriptionLinkDestination: Identifiable {
+    let result: PlanningSearchResult
+    var id: String { result.id }
+    init(_ result: PlanningSearchResult) { self.result = result }
+}
+
 struct DescriptionLinkPresentation: ViewModifier {
     @Binding var editing: DescriptionLink?
-    @Binding var destination: PlanningSearchResult?
+    @Binding var destination: DescriptionLinkDestination?
     @Binding var missing: Bool
     let workspace: () -> StepWorkspace?
     let apply: (DescriptionLink, DescriptionLinkChoice) -> Bool
@@ -629,7 +636,7 @@ struct DescriptionLinkPresentation: ViewModifier {
                 DescriptionLinkEditor(selection: selection, workspace: workspace(),
                     save: { apply(selection, $0) }, openItem: { pendingOpen = $0 })
             }
-            .fullScreenCover(item: $destination) { StepDestination(result: $0) }
+            .fullScreenCover(item: $destination) { StepDestination(result: $0.result) }
             .alert("Linked item unavailable", isPresented: $missing) {
                 Button("OK", role: .cancel) {}
             } message: { Text("The Card or Note may have moved or been archived. Your text is still here.") }

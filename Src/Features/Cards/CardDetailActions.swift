@@ -2982,7 +2982,7 @@ extension CardDetailView
     func openDescriptionLink(_ value: String) {
         guard let id = DescriptionLink.itemID(value), let target = stepWorkspace?.targets[id],
               !target.card.isSectionDivider, flushTextEdits() else { missingLink = true; return }
-        linkedDestination = target
+        linkedDestination = DescriptionLinkDestination(target)
     }
 
     func saveDescriptionLink(_ selection: DescriptionLink, _ choice: DescriptionLinkChoice) -> Bool {

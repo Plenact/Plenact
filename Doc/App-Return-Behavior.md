@@ -74,3 +74,19 @@ Four focused tests passed on both the Simulator and physical iPhone: repeated co
 ## Gentle return to Today — December 11, 2026
 
 An eligible eight-hour background return reveals Today beneath a warm canvas fade over 0.65 seconds, or 0.2 seconds with Reduce Motion. Cold launches retain the launch reveal without a second fade. Leaving for the background cancels the pending reveal. The existing absence threshold, one-shot consumption and open-work protection remain unchanged
+
+## Opening a Card from a List or Week board — v2.1 follow-up
+
+The physical iPhone debugger stopped with `EXC_BAD_ACCESS` while SwiftUI built `editableCardHeading` inside `editableDetail(using:)`. Stack exhaustion is suspected given the earlier incident. The screenshot alone cannot confirm it.
+
+The scroll content, heading, labels, title and subtitle now render through separate `CardDetailComponent` boundaries. Keep these boundaries when changing the editor. The header background takes just the attachment. Description link navigation holds the selected search result through a reference so each detail value need not include space for another Card.
+
+In matching arm64 Debug simulator runs, the largest observed stack depth at heading entry fell from 1,053,816 to 103,352 bytes across the repeated completion, long header and Week Note opening tests. These temporary samples measure one point in construction. Both versions passed on the simulator, which did not reproduce the device crash.
+
+The original root view body also measured 8,888 bytes, above the existing 8,192-byte guard. Deferring the first-run setup branch through `AppNavigationSurface` reduced the body to 4,400 bytes in the same simulator build. This measures the root value separately from the heading stack samples.
+
+For device verification, run `testWeekRowOpensCardWithArtworkAndLabels` and `testCustomCardDetailReopensAfterRepeatedCompletionCycles` on the affected iPhone. Open the original Card from a List and Week, go back and reopen it. Check title and subtitle focus, labels, header photo and linked destinations. If the crash recurs, retain the symbolicated crash report and inspect the fault address against the thread stack region.
+
+### Separate open issue with Note artwork
+
+`testDetailHeaderCoversStatusAreaWhileScrolling` reports changes in the transparent toolbar sample for a Note with a Studio photo background at scroll offsets 130, 310 and 570. The same three comparisons failed on the unmodified source. The status strip checks passed. Verify how the Note toolbar should scroll with a long description before changing the layout or its test.

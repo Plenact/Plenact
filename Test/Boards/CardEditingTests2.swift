@@ -640,6 +640,17 @@ extension PlenactBoardDocumentTests
     }
 
     @MainActor
+    func testWeekRowOpensCardWithArtworkAndLabels() async throws
+    {
+        let week = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.id == PlanningRoutineLibrary.jmrID })
+        var card = try XCTUnwrap(week.collection.lists.flatMap(\.cards).first { $0.headerAttachment != nil })
+        card.labelIDs = ["day-work"]
+        // Keep the header modifier from carrying an entire Card through layout again.
+        XCTAssertLessThan(MemoryLayout<CardHeaderPhotoBackground>.size, MemoryLayout<KanbanCard>.size)
+        try await verifyWeekRowSelection(in: [KanbanList(id: 4, title: card.listTitle, cards: [card])])
+    }
+
+    @MainActor
     private func verifyWeekRowSelection(in initialLists: [KanbanList]) async throws
     {
         var lists = initialLists

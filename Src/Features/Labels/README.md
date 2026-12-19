@@ -10,7 +10,17 @@ This is an implemented local feature. Labels are not synchronized between users 
 4. Tap **Create and add label** to add the new label to the current card.
 5. Tap **Save** to save the card assignments and any new library entries. **Cancel** discards changes made in the sheet.
 
-Selected labels appear as wrapping, readable chips beneath Card and Note headings, including when a Note’s information panel is closed. Tap a heading chip to open the existing label picker; locked items display their labels without allowing edits. Unlabeled items omit the row. Labels also remain in Details and on board cards. Board cards show up to three chips followed by a count when more labels are assigned.
+Selected labels appear as wrapping, readable chips beneath Card and Note headings, including when a Note’s information panel is closed. Tap a heading chip to open the existing label picker; locked items display their labels without allowing edits. Unlabeled items omit the row. When no labels are assigned, use Labels in Details. Board cards show up to three chips followed by a count when more labels are assigned.
+
+## Sublabels
+
+In Card labels, tap the plus beside a top-level label such as **Plenact**. Enter **Idea**, choose a color, tap **Add**, then **Save**. The sublabel inherits the category and starts with the parent color. It has its own checkmark. Selecting a child alone shows one chip, **Plenact.Idea**. To reuse it, tap that row under Plenact. Cancel discards the draft catalog and assignments.
+
+Library → Labels, saved filters, Activity and Up for Brew include children when filtering by a parent. **Plenact** includes both **Plenact.Feature** and **Plenact.Idea**. Each item appears once per group. **Finance.Idea** remains independent. In the Library filter editor, set **Parent label** to create a child directly. Labels created there are saved immediately.
+
+Each child stores a UUID, the full display name, and an optional parentID linking it to one top-level label. Membership is computed from IDs without adding extra assignments. Existing dotted labels remain independent. A name collision with a standalone label requires a different child name. Reusing a sibling name ignores case and keeps its existing identity and color.
+
+Native catalog backups preserve parentID. The portable v1 label schema only carries the full name, category and color. Migration preview counts pending sublabels and keeps the label store marked for later conversion to prevent loss of the hierarchy.
 
 ## Design Model
 

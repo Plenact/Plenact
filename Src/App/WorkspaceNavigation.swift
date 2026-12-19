@@ -412,6 +412,7 @@ enum WorkspaceBrowseIndex
     ///
     static func labels(in owners: [PersonalCollection], catalog: LabelLibrary) -> [WorkspaceLabelUsage]
     {
+        let membership = LabelMembership(catalog)
         var matches: [String: [PlanningSearchResult]] = [:]     /* Matching source entries */
 
         for destination in lists(in: owners)
@@ -423,14 +424,14 @@ enum WorkspaceBrowseIndex
                     collectionTitle: destination.owner.title, listID: destination.list.id,
                     listTitle: destination.list.title, card: card)
 
-                for labelID in Set(card.labelIDs)
+                for labelID in Set(card.labelIDs + card.labelIDs.compactMap({ membership.parents[$0] }))
                 {
                     matches[labelID, default: []].append(result)
                 }
             }
         }
 
-        return catalog.labels.compactMap
+        return catalog.groupedLabels.compactMap
         {
             label in
             guard let cards = matches[label.id], !cards.isEmpty else

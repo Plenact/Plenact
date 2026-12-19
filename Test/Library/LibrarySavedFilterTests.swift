@@ -345,3 +345,59 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(empty.labels, [created])
     }
 }
+
+extension LibrarySavedFilterTests
+{
+    func testSublabelsKeepIndependentIdentityAndGroupWithoutDuplicates() throws
+    {
+        var catalog = LabelLibrary.starter
+        let roots = try ["Plenact", "Finance", "Spirituality"].map {
+            try LibraryFilterLabelCreation.create(name: $0, color: .mint, categoryID: nil, in: &catalog)
+        }
+        let children = try roots.map {
+            try LibraryFilterLabelCreation.create(name: " Idea ", color: .blue, categoryID: nil, parentID: $0.id, in: &catalog)
+        }
+        XCTAssertEqual(children.map(\.name), ["Plenact.Idea", "Finance.Idea", "Spirituality.Idea"])
+        XCTAssertEqual(Set(children.map(\.id)).count, 3)
+        XCTAssertEqual(try catalog.sublabel(named: "IDEA", under: roots[0].id, color: .red), children[0])
+        let feature = try catalog.sublabel(named: "Feature", under: roots[0].id, color: .orange)
+        let restored = try JSONDecoder().decode(LabelLibrary.self, from: JSONEncoder().encode(catalog))
+        XCTAssertEqual(restored, catalog)
+        let assigned = [children[0].id, feature.id, roots[0].id]
+        let cards = [card(1, labels: assigned), card(2, labels: [children[1].id], note: true),
+                     card(3, labels: [feature.id], note: true), card(4, labels: [roots[0].id])]
+        let owners = [owner(cards)]
+        let usages = WorkspaceBrowseIndex.labels(in: owners, catalog: restored)
+        XCTAssertEqual(usages.first { $0.id == roots[0].id }?.matches.map(\.card.id), [1, 3, 4])
+        XCTAssertEqual(usages.first { $0.id == children[0].id }?.matches.map(\.card.id), [1])
+        let membership = LabelMembership(restored)
+        var query = filter()
+        func ids() -> [Int] {
+            query.results(in: owners, availableLabelIDs: membership.ids, parents: membership.parents).map(\.card.id)
+        }
+        query.labelIDs = [roots[0].id]
+        XCTAssertEqual(ids(), [1, 3, 4])
+        query.labelIDs = [children[1].id]
+        XCTAssertEqual(ids(), [2])
+        query.labelIDs = [feature.id, roots[0].id]
+        query.match = .every
+        XCTAssertEqual(ids(), [1, 3])
+        XCTAssertEqual(restored.brewMatches(cards, categoryID: nil, saved: query).map(\.id), [1, 3])
+        XCTAssertEqual(cards[0].labelIDs, assigned)
+    }
+
+    func testSublabelsLeaveLegacyDottedNamesIndependentAndRejectInvalidParents() throws
+    {
+        let data = Data(#"{"categories":[{"id":"x","name":"Work"}],"labels":[{"id":"p","name":"Plenact","categoryID":"x","color":"blue"},{"id":"i","name":"Plenact.Idea","categoryID":"x","color":"red"}]}"#.utf8)
+        var catalog = try JSONDecoder().decode(LabelLibrary.self, from: data)
+        XCTAssertTrue(LabelMembership(catalog).parents.isEmpty)
+        XCTAssertThrowsError(try catalog.sublabel(named: "Idea", under: "p", color: .blue))
+        let bug = try catalog.sublabel(named: "Bug", under: "p", color: .red)
+        let original = catalog
+        for (name, id) in [("Detail", bug.id), ("Issue", "missing"), ("  ", "p"), ("Bug.Child", "p")] {
+            XCTAssertThrowsError(try catalog.sublabel(named: name, under: id, color: .red))
+        }
+        XCTAssertEqual(catalog, original)
+        XCTAssertEqual(catalog.groupedLabels.map(\.id), ["p", bug.id, "i"])
+    }
+}

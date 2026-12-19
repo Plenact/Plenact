@@ -132,6 +132,9 @@ struct KanbanLabel: Identifiable, Hashable, Codable
     var name:       String              /* User-facing label name          */
     var categoryID: String              /* Stable owning-category identity */
     var color:      KanbanLabelColor    /* Persisted palette selection     */
+    /// A nil parent preserves existing labels, including names with literal periods.
+    var parentID: String? = nil
+
 }
 
 
@@ -393,5 +396,74 @@ struct KanbanLabelChip: View
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
         .background(label.color.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+    }
+}
+
+/// A one-level index for browsing and filtering. Membership never changes the stored chip IDs.
+struct LabelMembership
+{
+    let ids: Set<String>
+    let parents: [String: String]
+
+    init(_ catalog: LabelLibrary)
+    {
+        ids = Set(catalog.labels.map(\.id))
+        let roots = Set(catalog.labels.filter { $0.parentID == nil }.map(\.id))
+        var map: [String: String] = [:]
+        for label in catalog.labels
+        {
+            if let parent = label.parentID, roots.contains(parent) { map[label.id] = parent }
+        }
+        parents = map
+    }
+
+    func matches(_ assigned: [String], labelID: String) -> Bool
+    {
+        assigned.contains { $0 == labelID || parents[$0] == labelID }
+    }
+}
+
+extension LabelLibrary
+{
+    /// Keep full names on the labels so chips, search, and older readers show the same path.
+    /// Relationships always use IDs. A period in an existing label does not create a relationship.
+    mutating func sublabel(named input: String, under parentID: String, color: KanbanLabelColor) throws -> KanbanLabel
+    {
+        let leaf = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !leaf.isEmpty, !leaf.contains(".") else { throw SublabelError.invalidName }
+        guard let parent = labels.first(where: { $0.id == parentID && $0.parentID == nil })
+        else { throw SublabelError.missingParent }
+        let name = parent.name + "." + leaf
+        if let existing = labels.first(where: { $0.parentID == parentID && $0.name.caseInsensitiveCompare(name) == .orderedSame })
+        { return existing }
+        guard !labels.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
+        else { throw SublabelError.conflict }
+        let label = KanbanLabel(id: UUID().uuidString, name: name, categoryID: parent.categoryID,
+                                color: color, parentID: parent.id)
+        labels.append(label)
+        return label
+    }
+
+    enum SublabelError: LocalizedError
+    {
+        case invalidName, missingParent, conflict
+        var errorDescription: String?
+        {
+            switch self
+            {
+            case .invalidName: "Enter a sublabel name without periods."
+            case .missingParent: "Choose an available top-level label."
+            case .conflict: "Another label already uses that full name. Choose a different name."
+            }
+        }
+    }
+
+    var groupedLabels: [KanbanLabel]
+    {
+        let children = Dictionary(grouping: labels.filter { $0.parentID != nil }, by: \.parentID)
+        let roots = labels.filter { $0.parentID == nil }
+        let known = Set(roots.map(\.id))
+        return roots.flatMap { [$0] + (children[$0.id] ?? []) }
+            + labels.filter { label in label.parentID.map { !known.contains($0) } ?? false }
     }
 }

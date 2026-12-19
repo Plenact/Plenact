@@ -126,7 +126,7 @@ struct MigrationPreview
     /// @param[in,out] journal Stable source identity mappings
     /// @return Canonical categories followed by labels in their authored order
     /// @throws Wrong types, unsupported fields, duplicate IDs or missing categories
-    private static func labels(_ value: Any?, journal: inout MigrationIdentityJournal) throws -> [[String: Any]]
+    private static func labels(_ value: Any?, sublabelCount: inout Int, journal: inout MigrationIdentityJournal) throws -> [[String: Any]]
     {
         guard let value else
         {
@@ -138,7 +138,10 @@ struct MigrationPreview
               let categories = raw["categories"] as? [[String: Any]],
               let labels = raw["labels"] as? [[String: Any]],
               categories.allSatisfy({ Set($0.keys) == ["id", "name"] }),
-              labels.allSatisfy({ Set($0.keys) == ["id", "name", "categoryID", "color"] }) else
+              labels.allSatisfy({ label in
+                  let expected: Set<String> = ["id", "name", "categoryID", "color"]
+                  return Set(label.keys) == expected || (label["parentID"] is String && Set(label.keys) == expected.union(["parentID"]))
+              }) else
         {
             throw Failure.unsupportedFields
         }
@@ -150,6 +153,15 @@ struct MigrationPreview
               Set(library.labels.map(\.id)).count == library.labels.count else
         {
             throw Failure.invalidLabels
+        }
+
+        // The v1 portable schema supports the full display name but cannot express a parent link.
+        let roots = Set(library.labels.filter { $0.parentID == nil }.map(\.id))
+        for label in library.labels
+        {
+            guard let parent = label.parentID else { continue }
+            guard roots.contains(parent) else { throw Failure.invalidLabels }
+            sublabelCount += 1
         }
 
         var categoryIDs: [String: String] = [:]         /* Category i ds            */
@@ -270,8 +282,9 @@ struct MigrationPreview
                 "Plenact.PlanningTemplates.v1"].contains(where: { values[$0] != nil })
         let defaultCatalog =                                                                    /* Default catalog         */
             usesDefaultLabels ? try JSONEncoder().encode(LabelLibrary.starter.includingDayAreas) : nil
+        var sublabelCount = 0
         var records        =                                                                    /* Records being processed */
-            try labels(values["Plenact.LabelLibrary.v1"] ?? defaultCatalog, journal: &journal)
+            try labels(values["Plenact.LabelLibrary.v1"] ?? defaultCatalog, sublabelCount: &sublabelCount, journal: &journal)
 
         records.append(contentsOf: try displays(values, journal: &journal))
 
@@ -452,7 +465,8 @@ struct MigrationPreview
         let encodedRecords                                   =                  /* Encoded records                */
             try records.map { try JSONSerialization.data(withJSONObject: $0, options: encoderOptions) }
         var supported                                        =                  /* Supported fields or operations */
-            Set(displayKeys.keys).union(["Plenact.LabelLibrary.v1"])
+            Set(displayKeys.keys)
+        if sublabelCount == 0 { supported.insert("Plenact.LabelLibrary.v1") }
 
         if content?.boardConverted == true
         {
@@ -487,6 +501,7 @@ struct MigrationPreview
             "preview_workspace_id": journal.previewWorkspaceID.uuidString.lowercased(),
             "source_preferences_sha256": MigrationBackupReader.digest(try MigrationBackupReader.file(
                 "Preferences.plist", in: backup.files)),
+            "pending_sublabel_count": sublabelCount,
             "converted_record_count": records.count, "remaining_source_stores": remaining,
             "content_record_count": (content?.records.count ?? 0) - (content?.metadataRecordCount ?? 0),
             "calendar_template_record_count": content?.metadataRecordCount ?? 0,

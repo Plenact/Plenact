@@ -26,6 +26,7 @@ struct CardLabelsSheet: View
     let onSave: (LabelLibrary, [String]) -> Void        /* Callback returning the edited catalog and assignments */
 
     @Environment(\.dismiss) private var dismiss                         /* Dismiss action for sheet */
+    @State private var addingUnder: KanbanLabel?
     @State private var library:          LabelLibrary                   /* Draft label library      */
     @State private var selectedLabelIDs: [String]                       /* Currently selected IDs   */
     @State private var labelNameDraft                  = ""             /* Draft name for new label */
@@ -162,6 +163,12 @@ struct CardLabelsSheet: View
         }
 
 
+        if let existing = library.labels.first(where: { $0.name.caseInsensitiveCompare(trimmedLabelName) == .orderedSame })
+        {
+            if !selectedLabelIDs.contains(existing.id) { selectedLabelIDs.append(existing.id) }
+            labelNameDraft = ""
+            return
+        }
         let categoryID: String          /* Category assigned to the new label */
 
         if categorySelection == newCategoryID
@@ -203,6 +210,35 @@ struct CardLabelsSheet: View
     }
 
 
+    private func labelRow(_ label: KanbanLabel) -> some View
+    {
+        let selected = selectedLabelIDs.contains(label.id)
+        return HStack(spacing: 8) {
+            Button { toggleLabel(label.id) } label: {
+                HStack(spacing: 10) {
+                    if label.parentID != nil {
+                        Image(systemName: "arrow.turn.down.right").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Circle().fill(label.color.color).frame(width: 10, height: 10)
+                    Text(label.name).foregroundStyle(.primary)
+                    Spacer()
+                    if selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                }
+                .frame(minHeight: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label.name)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            if label.parentID == nil {
+                Button { addingUnder = label } label: {
+                    Image(systemName: "plus.circle").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Add sublabel to " + label.name)
+            }
+        }
+    }
+
     ///
     /// @fcn        CardLabelsSheet.body
     /// @brief      Build the categorized label assignment interface
@@ -218,6 +254,7 @@ struct CardLabelsSheet: View
     {                           /* Categorized label browser and editor */
         NavigationStack
         {
+            let grouped = Dictionary(grouping: library.groupedLabels, by: \.categoryID)
             List
             {
                 ForEach(library.categories)
@@ -226,53 +263,9 @@ struct CardLabelsSheet: View
 
                     Section(category.name)
                     {
-                        let categoryLabels = library.labels.filter      /* Category labels */
-                        {
-                            $0.categoryID == category.id
-                        }                                       /* Labels in this category */
-
-
-                        if categoryLabels.isEmpty
-                        {
-                            Text("No labels yet")
-                            .foregroundStyle(.secondary)
-                        }
-                        else
-                        {
-                            ForEach(categoryLabels)
-                            {
-                                label in
-
-                                Button
-                                {
-                                    toggleLabel(label.id)
-                                }
-                                label:
-                                {
-                                    HStack(spacing: 10)
-                                    {
-                                        Circle()
-                                        .fill(label.color.color)
-                                        .frame(width: 10, height: 10)
-
-                                        Text(label.name)
-                                        .foregroundStyle(.primary)
-
-                                        Spacer()
-
-                                        if selectedLabelIDs.contains(label.id)
-                                        {
-                                            Image(systemName: "checkmark")
-                                            .foregroundStyle(.tint)
-                                        }
-                                    }
-
-                                    .contentShape(Rectangle())
-                                }
-
-                                .buttonStyle(.plain)
-                            }
-                        }
+                        let categoryLabels = grouped[category.id] ?? []
+                        if categoryLabels.isEmpty { Text("No labels yet").foregroundStyle(.secondary) }
+                        ForEach(categoryLabels) { label in labelRow(label) }
                     }
                 }
 
@@ -329,6 +322,8 @@ struct CardLabelsSheet: View
                     }
 
                     .disabled(!canCreateLabel)
+                    Text("Tap the plus beside a label to add a sublabel.")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
             }
 
@@ -356,7 +351,62 @@ struct CardLabelsSheet: View
             }
         }
 
+        .sheet(item: $addingUnder) { parent in
+            NewSublabelSheet(parent: parent) { name, color in
+                let child = try library.sublabel(named: name, under: parent.id, color: color)
+                if !selectedLabelIDs.contains(child.id) { selectedLabelIDs.append(child.id) }
+            }
+        }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+private struct NewSublabelSheet: View
+{
+    let parent: KanbanLabel
+    let add: (String, KanbanLabelColor) throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var color: KanbanLabelColor
+    @State private var errorMessage: String?
+
+    init(parent: KanbanLabel, add: @escaping (String, KanbanLabelColor) throws -> Void)
+    {
+        self.parent = parent
+        self.add = add
+        _color = State(initialValue: parent.color)
+    }
+
+    var body: some View
+    {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Sublabel name", text: $name).textInputAutocapitalization(.words)
+                    Picker("Color", selection: $color) {
+                        ForEach(KanbanLabelColor.allCases) { token in
+                            Label(token.title, systemImage: "tag.fill").foregroundStyle(token.color).tag(token)
+                        }
+                    }
+                    let leaf = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !leaf.isEmpty {
+                        Label { Text(parent.name + "." + leaf) } icon: { Image(systemName: "tag.fill").foregroundStyle(color.color) }
+                    }
+                } header: { Text("Under " + parent.name) }
+                footer: { Text("Filtering by \(parent.name) also finds its sublabels. Save your labels to keep this change.") }
+                if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+            }
+            .navigationTitle("New sublabel").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        do { try add(name, color); dismiss() }
+                        catch { errorMessage = error.localizedDescription }
+                    }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }.presentationDetents([.medium, .large])
     }
 }

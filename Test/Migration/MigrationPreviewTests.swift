@@ -266,6 +266,20 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
+    func testSublabelPreviewRetainsNativeHierarchyForLaterConversion() throws
+    {
+        var catalog = try JSONDecoder().decode(LabelLibrary.self, from: library())
+        let root = try XCTUnwrap(catalog.labels.first)
+        let child = try catalog.sublabel(named: "Idea", under: root.id, color: .blue)
+        try fixture(["Plenact.LabelLibrary.v1": JSONEncoder().encode(catalog)]) { backup, url in
+            let preview = try MigrationPreview.prepare(backup: backup, journalURL: url)
+            XCTAssertTrue(preview.remainingStores.contains("Plenact.LabelLibrary.v1"))
+            XCTAssertTrue(try records(preview).contains { ($0["payload"] as? [String: Any])?["name"] as? String == child.name })
+            XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: preview.files),
+                           try MigrationBackupReader.file("Preferences.plist", in: backup.files))
+        }
+    }
+
     /// @fcn MigrationPreviewTests.testMissingLabelCategoryRejectsWithoutCreatingJournal
     /// @brief Do not fabricate a category to make a broken source library appear valid
     /// @return Void after verifying no output identity file is persisted

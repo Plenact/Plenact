@@ -15,13 +15,13 @@ extension LabelLibrary
     /// Filter a single List by stable identity. Never substitute Library-wide search results.
     func brewMatches(_ cards: [KanbanCard], categoryID: String?, saved: LibrarySavedFilter?) -> [KanbanCard]
     {
+        let membership = LabelMembership(includingBrew)
         if let saved
         {
-            let available = Set(includingBrew.labels.map(\.id))
-            return cards.filter { saved.includes($0, availableLabelIDs: available) }
+            return cards.filter { saved.includes($0, availableLabelIDs: membership.ids, parents: membership.parents) }
         }
         guard let categoryID else { return cards }
-        return cards.filter { !$0.isSectionDivider && $0.labelIDs.contains(categoryID) }
+        return cards.filter { !$0.isSectionDivider && membership.matches($0.labelIDs, labelID: categoryID) }
     }
 }
 
@@ -39,22 +39,23 @@ struct LibrarySavedFilter: Codable, Equatable, Identifiable
     var createdAt = Date()
     var updatedAt = Date()
 
-    func includes(_ card: KanbanCard, availableLabelIDs: Set<String>) -> Bool
+    func includes(_ card: KanbanCard, availableLabelIDs: Set<String>, parents: [String: String] = [:]) -> Bool
     {
         guard !card.isSectionDivider, !labelIDs.isEmpty,
               kind == .both || (kind == .notes ? card.presentation == .note : card.presentation != .note)
         else { return false }
-        let assigned = Set(card.labelIDs).intersection(availableLabelIDs)
+        var assigned = Set(card.labelIDs).intersection(availableLabelIDs)
+        assigned.formUnion(assigned.compactMap { parents[$0] }.filter { availableLabelIDs.contains($0) })
         let wanted = Set(labelIDs)
         return match == .any ? !assigned.isDisjoint(with: wanted) : wanted.isSubset(of: assigned)
     }
-    func results(in owners: [PersonalCollection], availableLabelIDs: Set<String>, query: String = "") -> [PlanningSearchResult]
+    func results(in owners: [PersonalCollection], availableLabelIDs: Set<String>, parents: [String: String] = [:], query: String = "") -> [PlanningSearchResult]
     {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         var seen = Set<String>()
         return WorkspaceBrowseIndex.lists(in: owners).flatMap { destination in
             destination.list.cards.compactMap { card -> PlanningSearchResult? in
-                guard includes(card, availableLabelIDs: availableLabelIDs),
+                guard includes(card, availableLabelIDs: availableLabelIDs, parents: parents),
                       search.isEmpty || card.word.localizedStandardContains(search)
                         || card.subtitle.localizedStandardContains(search)
                         || PlanRichText.plain(card.descriptionOverride ?? "").localizedStandardContains(search)
@@ -275,11 +276,12 @@ enum LibraryFilterLabelCreation
         }
     }
 
-    static func create(name: String, color: KanbanLabelColor, categoryID: String?,
+    static func create(name: String, color: KanbanLabelColor, categoryID: String?, parentID: String? = nil,
                        in catalog: inout LabelLibrary) throws -> KanbanLabel
     {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw Failure.emptyName }
+        if let parentID { return try catalog.sublabel(named: name, under: parentID, color: color) }
         if let existing = catalog.labels.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
         { return existing }
         let category: String

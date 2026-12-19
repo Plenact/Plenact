@@ -400,9 +400,11 @@ struct SavedCardsView: View
                 $0.card.labelIDs
             })
 
+        let membership = LabelMembership(focusLabelLibrary)
+        let visible = assigned.union(assigned.compactMap { membership.parents[$0] })
         return focusLabelLibrary.labels.filter
         {
-            assigned.contains($0.id)
+            visible.contains($0.id)
         }
         .sorted
         {
@@ -451,9 +453,10 @@ struct SavedCardsView: View
                 return []
             }
 
+            let membership = LabelMembership(focusLabelLibrary)
             return items.filter
             {
-                $0.card.labelIDs.contains(selectedLabelID)
+                membership.matches($0.card.labelIDs, labelID: selectedLabelID)
             }
         }
     }

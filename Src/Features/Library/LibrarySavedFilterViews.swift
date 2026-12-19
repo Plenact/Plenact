@@ -208,6 +208,7 @@ struct LibrarySavedFilterEditor: View
     @State private var newLabelName = ""
     @State private var newLabelColor: KanbanLabelColor = .blue
     @State private var newLabelCategoryID = ""
+    @State private var newLabelParentID = ""
     init(initial: LibrarySavedFilter, includesBrewLabels: Bool = false, onSave: @escaping (LibrarySavedFilter) -> Bool, errorMessage: @escaping () -> String? = { nil })
     {
         self.initial = initial
@@ -226,7 +227,8 @@ struct LibrarySavedFilterEditor: View
             var latest = LabelLibraryStore.load()
             if includesBrewLabels { latest = latest.includingBrew }
             let label = try LibraryFilterLabelCreation.create(name: newLabelName, color: newLabelColor,
-                categoryID: newLabelCategoryID.isEmpty ? nil : newLabelCategoryID, in: &latest)
+                categoryID: newLabelCategoryID.isEmpty ? nil : newLabelCategoryID,
+                parentID: newLabelParentID.isEmpty ? nil : newLabelParentID, in: &latest)
             LabelLibraryStore.save(latest)
             let saved = LabelLibraryStore.load()
             guard saved.labels.contains(label) else
@@ -264,7 +266,13 @@ struct LibrarySavedFilterEditor: View
                         ForEach(KanbanLabelColor.allCases)
                         { color in Label(color.title, systemImage: "tag.fill").foregroundStyle(color.color).tag(color) }
                     }
-                    if !catalog.categories.isEmpty
+                    Picker("Parent label", selection: $newLabelParentID) {
+                        Text("None").tag("")
+                        ForEach(catalog.labels.filter { $0.parentID == nil }) { parent in
+                            Text(parent.name).tag(parent.id)
+                        }
+                    }
+                    if newLabelParentID.isEmpty && !catalog.categories.isEmpty
                     {
                         Picker("Category", selection: $newLabelCategoryID)
                         {
@@ -301,7 +309,7 @@ struct LibrarySavedFilterEditor: View
                     }
                 }
                 header: { Text("Choose labels") }
-                footer: { Text("Labels keep their identity when renamed. Choose one or more labels; a filter never moves or duplicates your items") }
+                footer: { Text("Choose a parent to include all its sublabels, or a sublabel for just that group.") }
                 if let error { Text(error).foregroundStyle(.red) }
             }
             .navigationTitle(initial.name.isEmpty ? "New Library filter" : "Edit filter")
@@ -339,8 +347,9 @@ struct LibrarySavedFilterRows: View
     @Environment(\.planningCalendarAccess) private var access
     var body: some View
     {
-        let catalogIDs = Set(LabelLibraryStore.load().labels.map(\.id))
-        let matches = filter.results(in: WorkspaceBrowseIndex.owners(document: access?.document, library: collections), availableLabelIDs: catalogIDs, query: query)
+        let membership = LabelMembership(LabelLibraryStore.load())
+        let catalogIDs = membership.ids
+        let matches = filter.results(in: WorkspaceBrowseIndex.owners(document: access?.document, library: collections), availableLabelIDs: catalogIDs, parents: membership.parents, query: query)
             .filter { !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
         Section
         {

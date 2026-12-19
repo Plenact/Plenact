@@ -24,7 +24,6 @@ struct TodayListDetailView: View
     @Environment(\.accessibilityReduceMotion) private var reduceSummaryMotion
     @State private var timeOrderNoticeID: UUID?
     @State private var pendingDayReschedule: DayDropReschedule?
-    @State private var dayRescheduleFailure: String?
     @State private var showsDayPlan = false
     @State private var daySummaryScrollID = 0
     @State private var canDismissPartiallyVisibleSummary = false
@@ -617,13 +616,8 @@ struct TodayListDetailView: View
             }
         }
         .completionReflectionSuggestion(request: $completionSuggestion, lists: $lists)
-        .sheet(item: $pendingDayReschedule)
-        { request in
-            DayDropRescheduleSheet(request: request, failureMessage: $dayRescheduleFailure)
-            { start, finish in
-                saveDayReschedule(request, start: start, finish: finish)
-            }
-        }
+        .modifier(DayDropPresentation(pending: $pendingDayReschedule, lists: $lists,
+            representedDay: representedDate, displayedListID: listID))
         .sheet(isPresented: $showsDayPlan)
         {
             if let day = representedDate
@@ -2008,7 +2002,6 @@ struct TodayListDetailView: View
                 source: source, proposed: proposed, movedCardID: movedCardID,
                 ownerID: owner, listID: listID, day: day, calendar: calendar)
         {
-            dayRescheduleFailure = nil
             pendingDayReschedule = request
             return nil
         }
@@ -2023,47 +2016,6 @@ struct TodayListDetailView: View
                 )
         }
         return ordered
-    }
-
-
-    /// @fcn TodayListDetailView.saveDayReschedule
-    /// @brief Save the live Week snapshot before publishing a confirmed timed-drop edit
-    /// @return True only when owner, day, item identity, and the checked save still match
-    private func saveDayReschedule(
-        _ request: DayDropReschedule, start: Date?, finish: Date?
-    ) -> Bool
-    {
-        guard request.matches(representedDay: representedDate, listID: listID),
-              let access = planningCalendarAccess else
-        {
-            dayRescheduleFailure = DayDropReschedule.Failure.destination.localizedDescription
-            return false
-        }
-        let week: DatedPlanningWeek?
-        if let resolve = access.resolveWeek { week = resolve(request.ownerID) }
-        else { week = access.document.weeks.first(where: { $0.id == request.ownerID }) }
-        guard let week else
-        {
-            dayRescheduleFailure = DayDropReschedule.Failure.owner.localizedDescription
-            return false
-        }
-        if let failure = request.validationFailure(in: week, start: start, finish: finish)
-        {
-            dayRescheduleFailure = failure.localizedDescription
-            return false
-        }
-        guard let saved = request.saving(
-                in: week, start: start, finish: finish, save: access.saveWeek),
-              let updated = saved.collection.lists.first(where: { $0.id == listID }) else
-        {
-            dayRescheduleFailure = DayDropReschedule.Failure.rejectedSave.localizedDescription
-            return false
-        }
-        if let local = lists.firstIndex(where: { $0.id == listID })
-        {
-            lists[local] = updated
-        }
-        return true
     }
 
 
@@ -2409,6 +2361,87 @@ struct TodayListDetailView: View
 }
 
 
+struct DayDropPresentation: ViewModifier
+{
+    @Binding var pending: DayDropReschedule?
+    @Binding var lists: [KanbanList]
+    var representedDay: Date? = nil
+    var displayedListID: Int? = nil
+    @Environment(\.planningCalendarAccess) private var planningCalendarAccess
+    @State private var dayRescheduleFailure: String?
+    @State private var receipt: String?
+
+    func body(content: Content) -> some View
+    {
+        content.sheet(item: $pending, onDismiss: { dayRescheduleFailure = nil }) { request in
+            DayDropRescheduleSheet(request: request, failureMessage: $dayRescheduleFailure) { start, finish in
+                var draft = request
+                draft.removingTimes = start == nil && finish == nil
+                return saveDayReschedule(draft, start: start, finish: finish)
+            }
+        }
+        .overlay {
+            if let receipt { TransferConfirmationToast(message: receipt).id(receipt) }
+        }
+        .task(id: receipt) {
+            guard receipt != nil else { return }
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            receipt = nil
+        }
+    }
+
+    private func saveDayReschedule(
+        _ request: DayDropReschedule, start: Date?, finish: Date?
+    ) -> Bool
+    {
+        let listID = request.listID
+        guard (displayedListID.map { request.matches(representedDay: representedDay, listID: $0) } ?? true),
+              let access = planningCalendarAccess else
+        {
+            dayRescheduleFailure = DayDropReschedule.Failure.destination.localizedDescription
+            return false
+        }
+        let week: DatedPlanningWeek?
+        if let resolve = access.resolveWeek { week = resolve(request.ownerID) }
+        else { week = access.document.weeks.first(where: { $0.id == request.ownerID }) }
+        guard let snapshot = week, let week = request.stagingMove(in: snapshot) else
+        {
+            dayRescheduleFailure = DayDropReschedule.Failure.owner.localizedDescription
+            return false
+        }
+        if let failure = request.validationFailure(in: week, start: start, finish: finish)
+        {
+            dayRescheduleFailure = failure.localizedDescription
+            return false
+        }
+        guard let saved = request.saving(
+                in: week, start: start, finish: finish, save: access.saveWeek),
+              let updated = saved.collection.lists.first(where: { $0.id == listID }) else
+        {
+            dayRescheduleFailure = DayDropReschedule.Failure.rejectedSave.localizedDescription
+            return false
+        }
+        var result = lists
+        for index in result.indices where result[index].id == listID || result[index].id == request.originListID
+        {
+            if let replacement = saved.collection.lists.first(where: { $0.id == result[index].id })
+            { result[index] = replacement }
+        }
+        if result != lists { lists = result }
+        let title = updated.cards.first(where: { $0.id == request.original.id })?.word ?? request.original.word
+        if let time = start ?? finish
+        {
+            var style = Date.FormatStyle(date: .omitted, time: .shortened)
+            style.timeZone = request.calendar.timeZone
+            receipt = "‘\(title)’ moved to \(time.formatted(style))"
+        }
+        else { receipt = "‘\(title)’ moved without a scheduled time" }
+        UIAccessibility.post(notification: .announcement, argument: receipt)
+        Task { await PlanReminderNotifications.shared.refresh() }
+        return true
+    }
+}
+
 /// @section Purpose
 ///     Edit a conflicting timed drop locally and commit only after explicit Reschedule
 struct DayDropRescheduleSheet: View
@@ -2419,6 +2452,7 @@ struct DayDropRescheduleSheet: View
     @Environment(\.colorScheme) private var colorScheme
     @State private var start: Date
     @State private var finish: Date
+    @State private var choosingTime = false
     @State private var usesStart: Bool
     @State private var usesFinish: Bool
     @Binding var failureMessage: String?
@@ -2478,86 +2512,113 @@ struct DayDropRescheduleSheet: View
                         LabeledContent("Current Finish",
                             value: summaryLabel(for: finish, kind: request.original.dueDateKind))
                     }
-                    Text(
-                        """
-                        This item stays in this Day List. Its new time determines its position \
-                        within the chosen section
-                        """
-                    ).font(.footnote).foregroundStyle(.secondary)
-                    if request.suggestedTime == nil
+                    if request.original.isTitleChecked
                     {
-                        Text(
-                            """
-                            There is no five-minute time gap at that position. Choose a time; \
-                            automatic ordering may place the Card elsewhere in the section
-                            """
-                        ).font(.footnote).foregroundStyle(.secondary)
+                        Text("This item is complete. Changing its schedule keeps it complete.")
                     }
                 }
-                Section("New schedule")
+                if !choosingTime
                 {
-                    Toggle("Start time", isOn: $usesStart)
-                    if usesStart
-                    {
-                        PlenactScheduleValueField(title: "Start", date: $start,
-                            kind: .constant(.dateAndTime), allowsPrecisionSelection: false)
-                            .accessibilityIdentifier("day.reschedule.start")
+                    Section {
+                        if let time = request.suggestedTime, isValid
+                        {
+                            Button("Schedule for \(summaryLabel(for: time, kind: .time))", systemImage: "clock") {
+                                if onSave(usesStart ? start : nil, usesFinish ? finish : nil) { dismiss() }
+                            }
+                        }
+                        else
+                        {
+                            Text("There isn’t enough room here for a suggested time")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Button("Choose another time", systemImage: "clock.arrow.circlepath") { choosingTime = true }
+                        Button("Remove scheduled time", systemImage: "clock.badge.xmark") {
+                            if onSave(nil, nil) { dismiss() }
+                        }
+                        Button("Keep current schedule", systemImage: "arrow.uturn.backward") { dismiss() }
+                    } header: {
+                        Text("What would fit here?")
+                    } footer: {
+                        Text("Reminders follow the new time. Removing the time keeps the date and pauses timed alerts. Keeping the current schedule cancels the move.")
                     }
-                    Toggle("Finish time", isOn: $usesFinish)
-                    if usesFinish
+                }
+                else
+                {
+                    Section("New schedule")
                     {
-                        PlenactScheduleValueField(title: "Finish", date: $finish,
-                            kind: .constant(.dateAndTime), allowsPrecisionSelection: false)
-                            .accessibilityIdentifier("day.reschedule.finish")
-                    }
-                    Text(
-                        """
-                        With both times enabled, changing Start moves Finish to preserve duration. \
-                        Finish can be adjusted separately
-                        """
-                    )
-                        .font(.footnote).foregroundStyle(.secondary)
-                    if !isValid
-                    {
+                        Toggle("Start time", isOn: $usesStart)
+                        if usesStart
+                        {
+                            PlenactScheduleValueField(title: "Start", date: $start,
+                                kind: .constant(.dateAndTime), allowsPrecisionSelection: false)
+                                .accessibilityIdentifier("day.reschedule.start")
+                        }
+                        Toggle("Finish time", isOn: $usesFinish)
+                        if usesFinish
+                        {
+                            PlenactScheduleValueField(title: "Finish", date: $finish,
+                                kind: .constant(.dateAndTime), allowsPrecisionSelection: false)
+                                .accessibilityIdentifier("day.reschedule.finish")
+                        }
                         Text(
                             """
-                            Keep at least one time. Finish must be after Start when both are timed
+                            With both times enabled, changing Start moves Finish to preserve duration. \
+                            Finish can be adjusted separately
                             """
                         )
-                            .font(.footnote).foregroundStyle(.red)
+                            .font(.footnote).foregroundStyle(.secondary)
+                        if !isValid
+                        {
+                            Text(
+                                """
+                                Keep at least one time. Finish must be after Start when both are timed
+                                """
+                            )
+                                .font(.footnote).foregroundStyle(.red)
+                        }
                     }
-                    if let failureMessage
-                    {
-                        Text(failureMessage).font(.footnote).foregroundStyle(.red)
-                    }
+                }
+                if let failureMessage
+                {
+                    Text(failureMessage).font(.footnote).foregroundStyle(.red)
                 }
             }
             .scrollContentBackground(.hidden)
             .background(PlenactCalendarPalette.paper(colorScheme).ignoresSafeArea())
             .toolbarBackground(PlenactCalendarPalette.paper(colorScheme), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .navigationTitle(
-                request.original.presentation == .note ? "Reschedule Note" : "Reschedule Card")
+            .navigationTitle(choosingTime ? "Choose another time" : "A change of plans?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
                 ToolbarItem(placement: .cancellationAction)
                 {
-                    Button("Cancel") { dismiss() }
+                    Button(choosingTime ? "Back" : "Cancel") {
+                        if choosingTime {
+                            start = request.initialStart
+                            finish = request.initialFinish
+                            usesStart = request.original.startDate != nil && request.original.startDateKind.includesTime
+                            usesFinish = request.original.dueDate != nil && request.original.dueDateKind.includesTime
+                            failureMessage = nil
+                            choosingTime = false
+                        } else { dismiss() }
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction)
                 {
+                    if choosingTime {
                     Button("Reschedule")
                     {
                         if onSave(usesStart ? start : nil, usesFinish ? finish : nil) { dismiss() }
                     }
                     .disabled(!isValid)
                     .accessibilityIdentifier("day.reschedule.save")
+                    }
                 }
             }
             .onChange(of: start)
             { previous, next in
-                guard usesStart, usesFinish, finish > previous else { return }
+                guard choosingTime, usesStart, usesFinish, finish > previous else { return }
                 finish = next.addingTimeInterval(finish.timeIntervalSince(previous))
             }
         }

@@ -2107,7 +2107,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(baseline.map(\.id), [1, 2, 3, 4, 5],
             "Opening or canceling the draft does not move data")
         XCTAssertEqual(calendar.component(.hour, from: request.initialStart), 16)
-        XCTAssertEqual(calendar.component(.minute, from: request.initialStart), 30)
+        XCTAssertEqual(calendar.component(.minute, from: request.initialStart), 5)
         XCTAssertEqual(request.initialFinish.timeIntervalSince(request.initialStart), 2700)
         let applied = try XCTUnwrap(request.applying(to: baseline, start: request.initialStart,
                                                    finish: request.initialFinish))
@@ -2125,6 +2125,61 @@ extension PlenactBoardDocumentTests
             start: request.initialStart, finish: request.initialFinish))
         XCTAssertNil(request.applying(to: Array(baseline.dropLast()), start: request.initialStart,
                                      finish: request.initialFinish))
+    }
+
+    func testTimedDropFitsDurationAndRemovesClocksWithoutLosingPlacement() throws
+    {
+        let calendar = Calendar.current
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-02", calendar: calendar))
+        var week = DatedPlanningWeek.make(for: day, calendar: calendar)
+        let target = week.prepareDay(day)
+        let origin = week.prepareDay(day.addingTimeInterval(-86400))
+        func block(_ id: Int, _ hour: Int, _ minutes: Int) -> KanbanCard
+        {
+            var card = KanbanCard(id: id, word: "Block", listTitle: "Wednesday")
+            card.startDate = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)
+            card.startDateKind = .dateAndTime
+            card.dueDate = card.startDate?.addingTimeInterval(Double(minutes * 60))
+            card.dueDateKind = .dateAndTime
+            return card
+        }
+        let lower = block(1, 9, 30), upper = block(2, 10, 30)
+        var moving = block(3, 17, 45)
+        var reminders = PlanItemReminder()
+        reminders.startReminderMinutes = [0, 15]
+        moving.planReminder = reminders
+        func draft(_ card: KanbanCard) throws -> DayDropReschedule
+        {
+            try XCTUnwrap(DayDropReschedule(source: [lower, upper, card], proposed: [lower, card, upper],
+                movedCardID: card.id, ownerID: week.id, listID: target, day: day, calendar: calendar))
+        }
+        var request = try draft(moving)
+        XCTAssertNil(request.suggestedTime)
+        request.originListID = origin
+        request.removingTimes = true
+        let from = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == origin })
+        let to = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == target })
+        week.collection.lists[from].cards = [moving]
+        week.collection.lists[to].cards = [lower, upper]
+        let beforeDrop = week
+        let staged = try XCTUnwrap(request.stagingMove(in: week))
+        XCTAssertEqual(week, beforeDrop)
+        let saved = try XCTUnwrap(request.saving(in: staged, start: nil, finish: nil) { _ in true })
+        XCTAssertTrue(saved.collection.lists[from].cards.isEmpty)
+        let result = saved.collection.lists[to].cards
+        XCTAssertEqual(result.map(\.id), [1, 3, 2])
+        XCTAssertEqual(result[1].startDateKind, .date)
+        XCTAssertEqual(result[1].dueDateKind, .date)
+        XCTAssertEqual(result[1].startDate, calendar.startOfDay(for: day))
+        XCTAssertEqual(result[1].planReminder, reminders)
+        moving.dueDate = moving.startDate?.addingTimeInterval(1800)
+        let fits = try draft(moving)
+        XCTAssertEqual(fits.suggestedTime, lower.dueDate)
+        XCTAssertEqual(fits.initialFinish, upper.startDate)
+        let first = try XCTUnwrap(DayDropReschedule(source: [lower, moving], proposed: [moving, lower],
+            movedCardID: moving.id, ownerID: week.id, listID: target, day: day, calendar: calendar))
+        XCTAssertEqual(first.initialFinish, lower.startDate)
+        XCTAssertEqual(fits.updatedCard(start: fits.initialStart, finish: fits.initialFinish)?.planReminder, reminders)
     }
 
     /// @fcn testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems

@@ -1255,6 +1255,21 @@ struct DayDropReschedule: Identifiable
     let proposedIDs: [Int]
     let calendar: Calendar
     let suggestedTime: Date?
+    var removingTimes = false
+    var originListID: Int?
+
+    // Stage a cross-list drop against a copy, never moving the live item before approval.
+    func stagingMove(in week: DatedPlanningWeek) -> DatedPlanningWeek?
+    {
+        guard let originListID else { return week }
+        var staged = week
+        guard week.id == ownerID,
+              week.collection.lists.contains(where: { $0.id == originListID && $0.cards.contains { $0.id == original.id } }),
+              (try? BoardCardMovement.move(original.id, to: listID, in: &staged.collection.lists)) == true
+        else { return nil }
+        return staged
+    }
+
     let initialStart: Date
     let initialFinish: Date
 
@@ -1350,29 +1365,40 @@ struct DayDropReschedule: Identifiable
         guard let index = proposed.firstIndex(where: { $0.id == movedCardID }) else { return nil }
         let before = proposed[..<index].reversed().prefix { !$0.isSectionDivider }
         let after = proposed.dropFirst(index + 1).prefix { !$0.isSectionDivider }
-        let lower = before.compactMap {
-            DayListTimeOrder.time(for: $0, on: day, calendar: calendar)
-        }.first
-        let upper = after.compactMap {
-            DayListTimeOrder.time(for: $0, on: day, calendar: calendar)
-        }.first
-        let target: Date
-        if let lower, let upper
-        {
-            guard upper > lower else { return nil }
-            target = lower.addingTimeInterval(upper.timeIntervalSince(lower) / 2)
+        let moving = proposed[index]
+        let length = duration(of: moving, day: day, calendar: calendar) ?? 0
+        let midnight = calendar.startOfDay(for: day)
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: midnight) else { return nil }
+        let prior = before.compactMap { card -> Date? in
+            guard let start = DayListTimeOrder.time(for: card, on: day, calendar: calendar) else { return nil }
+            return start.addingTimeInterval(max(300, duration(of: card, day: day, calendar: calendar) ?? 0))
+        }.max()
+        let next = after.compactMap { DayListTimeOrder.time(for: $0, on: day, calendar: calendar) }.min()
+        guard prior != nil || next != nil else { return nil }
+        let lower = prior ?? midnight
+        let upper = (next ?? tomorrow).addingTimeInterval(-max(300, length))
+        guard lower <= upper else { return nil }
+        let minute = calendar.component(.minute, from: lower)
+        guard var slot = calendar.dateInterval(of: .minute, for: lower)?.start else { return nil }
+        slot = slot.addingTimeInterval(Double((5 - minute % 5) % 5) * 60)
+        if slot < lower { slot = slot.addingTimeInterval(300) }
+        // A separate section can still occupy the same clock interval.
+        let occupied = proposed.compactMap { card -> DateInterval? in
+            guard card.id != movedCardID, !card.isSectionDivider,
+                  let clock = DayListTimeOrder.time(for: card, on: day, calendar: calendar) else { return nil }
+            return DateInterval(start: clock, duration: max(300, duration(of: card, day: day, calendar: calendar) ?? 0))
         }
-        else if let lower { target = lower.addingTimeInterval(300) }
-        else if let upper { target = upper.addingTimeInterval(-300) }
-        else { return nil }
-        let parts = calendar.dateComponents([.hour, .minute], from: target)
-        guard var rounded = calendar.date(bySettingHour: parts.hour ?? 0,
-            minute: (parts.minute ?? 0) / 5 * 5, second: 0, of: target) else { return nil }
-        if let lower, rounded <= lower { rounded = rounded.addingTimeInterval(300) }
-        guard calendar.isDate(rounded, inSameDayAs: day),
-              lower.map({ rounded > $0 }) ?? true, upper.map({ rounded < $0 }) ?? true
-        else { return nil }
-        return rounded
+        if prior == nil
+        {
+            slot = slot.addingTimeInterval(floor(upper.timeIntervalSince(slot) / 300) * 300)
+        }
+        while slot >= lower && slot <= upper
+        {
+            let end = slot.addingTimeInterval(max(300, length))
+            if !occupied.contains(where: { $0.start < end && slot < $0.end }) { return slot }
+            slot = slot.addingTimeInterval(prior == nil ? -300 : 300)
+        }
+        return nil
     }
 
     /// @fcn DayDropReschedule.updatedCard
@@ -1382,8 +1408,27 @@ struct DayDropReschedule: Identifiable
         start: Date?, finish: Date?, base: KanbanCard? = nil
     ) -> KanbanCard?
     {
-        guard start != nil || finish != nil else { return nil }
         var card = base ?? original
+        if removingTimes
+        {
+            guard start == nil, finish == nil else { return nil }
+            if let value = card.startDate, card.startDateKind.includesTime
+            {
+                card.startDate = card.startDateKind == .time || originListID != nil
+                    ? day : calendar.startOfDay(for: value)
+                card.startDateKind = .date
+            }
+            if let value = card.dueDate, card.dueDateKind.includesTime
+            {
+                card.dueDate = card.dueDateKind == .time || originListID != nil
+                    ? day : calendar.startOfDay(for: value)
+                card.dueDateKind = .date
+            }
+            // Retain offsets for later reuse without reviving a former date-only clock.
+            card.planReminder?.dateOnlyTimeMinutes = nil
+            return CardScheduleRules.isValid(card, calendar: calendar) ? card : nil
+        }
+        guard start != nil || finish != nil else { return nil }
         if let start { card.startDate = start; card.startDateKind = .dateAndTime }
         else if card.startDateKind.includesTime { card.startDate = nil }
         if let finish { card.dueDate = finish; card.dueDateKind = .dateAndTime }
@@ -1438,10 +1483,17 @@ struct DayDropReschedule: Identifiable
         let ids = current.map(\.id)
         guard ids == sourceIDs || ids == canonicalSourceIDs else { return .order }
         guard let card = current.first(where: { $0.id == original.id }),
-              card.createdAt == original.createdAt, !card.isEditingLocked, !card.isSectionDivider,
+              card.createdAt == original.createdAt, card.isTitleChecked == original.isTitleChecked, !card.isEditingLocked, !card.isSectionDivider,
               card.startDate == original.startDate, card.startDateKind == original.startDateKind,
               card.dueDate == original.dueDate, card.dueDateKind == original.dueDateKind
         else { return .schedule }
+        if let suggestedTime, (start ?? finish) == suggestedTime
+        {
+            let lookup = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
+            let proposed = proposedIDs.compactMap { lookup[$0] }
+            guard Self.suggestion(in: proposed, movedCardID: original.id, day: day, calendar: calendar) == suggestedTime
+            else { return .order }
+        }
         guard updatedCard(start: start, finish: finish, base: card) != nil
         else { return .invalidTimes }
         return nil

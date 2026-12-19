@@ -769,6 +769,7 @@ extension ContentView
             return
         }
 
+        guard !offerDayReschedule(cardID, listID: listID, proposed: reordered) else { return }
         cards = reordered
 
         DaySections.reveal(cardID, in: &cards)
@@ -1597,7 +1598,14 @@ extension ContentView
 
         do
         {
-            return try BoardCardMovement.move(cardID, to: target.listID, before: target.beforeCardID, in: &lists)
+            var proposed = lists
+            guard try BoardCardMovement.move(cardID, to: target.listID, before: target.beforeCardID, in: &proposed)
+            else { return false }
+            if let destination = proposed.first(where: { $0.id == target.listID }),
+               offerDayReschedule(cardID, listID: target.listID, proposed: destination.cards)
+            { return false }
+            lists = proposed
+            return true
         }
         catch
         {
@@ -1611,4 +1619,21 @@ extension ContentView
             return false
         }
     }
+    private func offerDayReschedule(_ cardID: Int, listID: Int, proposed: [KanbanCard]) -> Bool
+    {
+        guard let day = dayDate(for: listID), let document = planningCalendarAccess?.document,
+              let owner = document.week(for: day)?.id,
+              PlanPreferencesStore.load().keepsDayListsInTimeOrder,
+              let origin = lists.first(where: { $0.cards.contains { $0.id == cardID } }),
+              var source = lists.first(where: { $0.id == listID })?.cards else { return false }
+        if origin.id != listID, let moved = proposed.first(where: { $0.id == cardID })
+        { source.append(moved) }
+        guard var request = DayDropReschedule(source: source, proposed: proposed,
+            movedCardID: cardID, ownerID: owner, listID: listID, day: day, calendar: document.calendar)
+        else { return false }
+        if origin.id != listID { request.originListID = origin.id }
+        pendingDayReschedule = request
+        return true
+    }
+
 }

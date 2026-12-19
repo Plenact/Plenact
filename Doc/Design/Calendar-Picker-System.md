@@ -101,7 +101,13 @@ Time-only scheduling headings now use a clock icon; date-bearing headings retain
 
 A source scan now finds no direct SwiftUI DatePicker calls in feature screens and no standalone uses of FiveMinuteDatePicker outside the shared scheduling sheet. The full Calendar content browser remains purposefully separate. This completes control adoption, not a claim that all real-device accessibility or date/time edge cases have been exhaustively verified.
 
-Access: in a Day list with chronological ordering enabled, drag a timed item into a position conflicting with its schedule to raise Reschedule Card/Note. Enable Start or Finish as needed, then tap its value. Save returns to the rescheduling draft; Reschedule commits the change.
+In Day and Week, dragging a timed item to a position that chronological ordering would undo opens **A change of plans?** Manual ordering and compatible drops keep their normal behavior. Keep current schedule cancels the entire move, including a proposed move between days.
+
+- Schedule for the suggested time to accept a five-minute slot that fits the existing duration. Items with only one time reserve five minutes for this calculation.
+- Choose another time to edit Start and Finish. Save returns to the draft. Reschedule confirms the change and chronological ordering determines the final position.
+- Remove scheduled time to retain date-only placement in the requested slot. Timed notifications pause and the item keeps its reminder offsets.
+
+Successful changes refresh local reminders and show a green confirmation. A rejected save leaves the draft open.
 
 Acceptance: cancel an endpoint edit, change Start with both endpoints enabled and verify duration, adjust Finish separately, reject reversed ranges, verify a failed outer save retains the draft, and confirm final order. Test VoiceOver focus/announcements and date selection on device, 12/24-hour formats, large text scrolling, dark appearance and Reduce Motion. The automated locale/time-zone fixture includes Africa/Lagos with en_NG to exercise a user context outside the developer’s location.
 

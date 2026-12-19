@@ -819,17 +819,17 @@ struct CardDetailView: View
     /// @details    Keeps the gallery's view-builder expression separate from the full card editor
     /// @return     (some View) horizontal photo gallery and remaining media
     ///
-    var noteGalleryAttachments: [KanbanAttachment]
+    var visibleGalleryAttachments: [KanbanAttachment]
     {
         let files = Set((PlanRichText.runs(descriptionText) ?? []).compactMap(\.imageFileName))
         return workingCardSnapshot.attachmentsExcludingCover.filter {
-            presentation != .note || !files.contains($0.fileName ?? "")
+            !files.contains($0.fileName ?? "")
         }
     }
 
     var attachmentGallery: some View                                            /* Attachment gallery                            */
     {                                                                           /* Attached media displayed with editing actions */
-        attachmentGallery(noteGalleryAttachments)
+        attachmentGallery(visibleGalleryAttachments)
     }
 
 
@@ -1043,7 +1043,7 @@ struct CardDetailView: View
     /// @brief Reserve a generous writing area before separate photos, without a first-keystroke jump
     private var noteBodyMinimumHeight: CGFloat
     {
-        workingCardSnapshot.coverAttachment != nil || !noteGalleryAttachments.isEmpty ? 450 : 280
+        workingCardSnapshot.coverAttachment != nil || !visibleGalleryAttachments.isEmpty ? 450 : 280
     }
 
 
@@ -1074,7 +1074,7 @@ struct CardDetailView: View
                 .accessibilityIdentifier("note.selectedCoverPreview")
             }
 
-            if !noteGalleryAttachments.isEmpty || workingCardSnapshot.headerAttachment != nil
+            if !visibleGalleryAttachments.isEmpty || workingCardSnapshot.headerAttachment != nil
             {
                 attachmentGallery
             }
@@ -1184,7 +1184,7 @@ struct CardDetailView: View
             RichTextEditor(
                 placeholder: "Start writing...", text: descriptionEditingBinding,
                 focus: richTextFocusBinding(for: .description), minimumHeight: noteBodyMinimumHeight,
-                onPasteImages: isEditingLocked ? nil : pasteInlineNoteImages,
+                onPasteImages: isEditingLocked ? nil : insertInlineImages,
                 onCommitEdit: { _ = flushTextEdits() }
             )
             .accessibilityLabel("Note body")

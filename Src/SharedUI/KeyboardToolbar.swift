@@ -783,8 +783,13 @@ final class PlenactKeyboardToolbar: UIView
             input?.resignFirstResponder()
         }
 
-        let models =                                                                    /* Models lookup entries */
-            [exit, previous, next, undo, redo, attachment, checklist, format, done]
+        var models = [exit, previous, next, undo, redo, attachment, checklist, format, done]
+        if let editor = input as? PlanRichTextView, editor.pasteImages != nil
+        {
+            models.insert(action("Insert photo in text", symbol: "photo.badge.plus") { [weak editor] in
+                editor?.chooseInlinePhoto()
+            }, at: 5)
+        }
 
         buttonViews = models.map
         {
@@ -838,7 +843,7 @@ final class PlenactKeyboardToolbar: UIView
             ])
 
         let strip =                                                                     /* Strip operation value */
-            UIStackView(arrangedSubviews: [buttonViews[0].1, scroll, buttonViews[8].1])
+            UIStackView(arrangedSubviews: [buttonViews[0].1, scroll, buttonViews[buttonViews.count - 1].1])
 
         subviews.filter
         {

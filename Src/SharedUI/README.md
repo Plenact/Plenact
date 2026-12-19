@@ -43,3 +43,13 @@ User navigation through tabs, Card/Note entry, Today spaces, primary shortcuts, 
 Today’s Focus uses a controlled `SlidingFocusDeleteAction` instead of rebuilding its List. Navigation cleanup slides the exposed action back over 220 ms, keeps only one row exposed, and respects Reduce Motion. The existing owner callbacks still handle deletion and Undo; full-swipe deletion is not enabled
 
 Today’s Focus displays a grey italic swipe hint below its items until the first completed gesture reveals Delete or the hint has remained on screen for eight seconds. It then fades away and stays retired on this device via `Plenact.TodayFocus.didRevealDelete.v1`. Leaving the view before the timeout cancels its timer; short or vertical drags do not count as discovering Delete. Empty Focus states do not show it, and VoiceOver describes the available Delete action instead of requiring the visual gesture
+
+### Inline photos in Card and Note descriptions
+
+Place the cursor in the editable Card description or Note body. Paste an image or use the photo button beside the keyboard paperclip. The system picker inserts one photo at a time. Tap a photo to open its layout controls, then tap the preview to see it full screen.
+
+- Automatic preserves the original fit-to-width behavior. Thumbnail, Small, Medium, Large, and Full width use 20%, 35%, 60%, 85%, and 100% of the writing area. The slider supports custom widths from 10% through 100%.
+- Inline keeps the image at the cursor. Left, Center, and Right separate it from adjacent writing with line breaks. Switching back to Inline keeps those breaks so the user can edit them.
+- Save applies layout to that occurrence. Cancel leaves the body unchanged. Remove from text retains the underlying attachment, which becomes visible in Gallery when no longer used inline.
+
+The existing rich-text v1 image run stores an owned imageFileName and optional imageWidth (a fraction) and imageAlignment (left, center, or right). Missing fields preserve older layouts. Formatting never resamples the stored original. Only the main editable descriptions enable photo insertion. Plain-text summaries continue to use [Image].

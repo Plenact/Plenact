@@ -42,6 +42,8 @@ enum PlanRichText
         var color:    String? = nil             /* Resolved color value        */
         var fontName: String? = nil             /* Font name                   */
         var imageFileName: String? = nil
+        var imageWidth: Double? = nil
+        var imageAlignment: String? = nil
         var fontSize: Double? = nil             /* Font size                   */
     }
 
@@ -105,7 +107,8 @@ enum PlanRichText
         {
             if let file = run.imageFileName
             {
-                result.append(NSAttributedString(attachment: PlanInlineImageAttachment(fileName: file)))
+                result.append(PlanInlineImageAttachment(fileName: file, fraction: run.imageWidth,
+                                                        alignment: run.imageAlignment).richValue)
                 continue
             }
             var traits: UIFontDescriptor.SymbolicTraits = []    /* Native display traits */
@@ -186,13 +189,14 @@ enum PlanRichText
             let traits =                                                                /* Native display traits */
                 (attributes[.font] as? UIFont)?.fontDescriptor.symbolicTraits ?? []
 
+            let photo = attributes[.attachment] as? PlanInlineImageAttachment
             runs.append(
                 Run(
                     text: (value.string as NSString).substring(with: range), bold: traits.contains(.traitBold),
                     italic: traits.contains(.traitItalic),
                     color: attributes[NSAttributedString.Key("PlenactColor")] as? String,
                     fontName: attributes[NSAttributedString.Key("PlenactFontName")] as? String,
-                    imageFileName: (attributes[.attachment] as? PlanInlineImageAttachment)?.fileName,
+                    imageFileName: photo?.fileName, imageWidth: photo?.fraction, imageAlignment: photo?.alignment,
                     fontSize: attributes[NSAttributedString.Key("PlenactFontSize")] as? Double))
         }
 
@@ -337,6 +341,7 @@ struct RichTextEditor: UIViewRepresentable
                 coordinator?.parent.onPasteImages?(images, body, range)
             }
         }
+        if onPasteImages != nil { view.enablePhotoTaps() }
         view.autocapitalizationType = .sentences
         view.backgroundColor = .clear
         view.isScrollEnabled = false
@@ -460,7 +465,7 @@ struct RichTextEditor: UIViewRepresentable
     ///     Retains current bindings, tracks the text view and placeholder weakly, and guards
     ///     deferred focus updates against re-entry
     ///
-    class Coordinator: NSObject, UITextViewDelegate
+    class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate
     {
         var parent:    RichTextEditor                   /* Latest representable bindings */
         weak var view: UITextView?                      /* View being rendered           */
@@ -830,10 +835,24 @@ struct RichTextEditor: UIViewRepresentable
 
 
 /// @section Purpose
-///     A stable body reference to media owned by the Note's attachment collection
+///     A stable body reference to media owned by a Card or Note
 final class PlanInlineImageAttachment: NSTextAttachment
 {
     let fileName: String
+    let fraction: Double?
+    let alignment: String?
+
+    var richValue: NSAttributedString
+    {
+        let value = NSMutableAttributedString(attachment: self)
+        if let alignment
+        {
+            let style = NSMutableParagraphStyle()
+            style.alignment = alignment == "right" ? .right : alignment == "center" ? .center : .left
+            value.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: 1))
+        }
+        return value
+    }
 
     /// @fcn        PlanInlineImageAttachment.init
     /// @brief      Load an owned inline image by safe filename, using a placeholder when the
@@ -842,9 +861,11 @@ final class PlanInlineImageAttachment: NSTextAttachment
     /// @param[in] fileName Owned image filename without directory components
     ///
     /// @return     (PlanInlineImageAttachment) Initialized PlanInlineImageAttachment
-    init(fileName: String)
+    init(fileName: String, fraction: Double? = nil, alignment: String? = nil)
     {
         self.fileName = fileName
+        self.fraction = fraction.map { min(1, max(0.1, $0)) }
+        self.alignment = alignment
         super.init(data: nil, ofType: nil)
         if fileName == (fileName as NSString).lastPathComponent, fileName != ".", fileName != "..",
            let url = CardAttachmentStore.fileURL(for: KanbanAttachment(fileName: fileName))
@@ -864,6 +885,8 @@ final class PlanInlineImageAttachment: NSTextAttachment
     required init?(coder: NSCoder)
     {
         fileName = coder.decodeObject(forKey: "PlenactImageFileName") as? String ?? ""
+        fraction = coder.containsValue(forKey: "widthFraction") ? coder.decodeDouble(forKey: "widthFraction") : nil
+        alignment = coder.containsValue(forKey: "alignment") ? coder.decodeObject(of: NSString.self, forKey: "alignment") as String? : nil
         super.init(coder: coder)
     }
 
@@ -878,6 +901,8 @@ final class PlanInlineImageAttachment: NSTextAttachment
     {
         super.encode(with: coder)
         coder.encode(fileName, forKey: "PlenactImageFileName")
+        if let fraction { coder.encode(fraction, forKey: "widthFraction") }
+        if let alignment { coder.encode(alignment, forKey: "alignment") }
     }
 
     /// @fcn        PlanInlineImageAttachment.fit
@@ -889,7 +914,7 @@ final class PlanInlineImageAttachment: NSTextAttachment
     func fit(width: CGFloat)
     {
         guard let image, image.size.width > 0 else { return }
-        let width = min(max(1, width), image.size.width)
+        let width = fraction.map { max(1, width * $0) } ?? min(max(1, width), image.size.width)
         bounds = CGRect(x: 0, y: 0, width: width, height: width * image.size.height / image.size.width)
     }
 }
@@ -898,6 +923,7 @@ final class PlanInlineImageAttachment: NSTextAttachment
 ///     Uses the system Paste command; clipboard bytes are read only after the user requests Paste
 final class PlanRichTextView: UITextView
 {
+    private var pendingPhoto: (body: String, selection: NSRange)?
     var imagePasteboard: UIPasteboard = .general
     var pasteImages: (([UIImage], NSAttributedString, NSRange) -> NSAttributedString?)?
 
@@ -925,13 +951,17 @@ final class PlanRichTextView: UITextView
     /// @return     (Void) No return value
     override func paste(_ sender: Any?)
     {
-        guard isEditable, let pasteImages, imagePasteboard.hasImages else
+        guard isEditable, pasteImages != nil, imagePasteboard.hasImages else
         {
             super.paste(sender)
             return
         }
-        let images = imagePasteboard.images ?? imagePasteboard.image.map { [$0] } ?? []
-        guard !images.isEmpty else { return }
+        insertPhotos(imagePasteboard.images ?? imagePasteboard.image.map { [$0] } ?? [])
+    }
+
+    func insertPhotos(_ images: [UIImage])
+    {
+        guard isEditable, let pasteImages, !images.isEmpty else { return }
         let previous = NSAttributedString(attributedString: attributedText)
         let selection = selectedRange
         guard let inserted = pasteImages(images, previous, selection) else { return }
@@ -959,6 +989,7 @@ final class PlanRichTextView: UITextView
         selectedRange = selection
         var attributes = typingAttributes
         attributes.removeValue(forKey: .attachment)
+        attributes.removeValue(forKey: .paragraphStyle)
         typingAttributes = attributes
         delegate?.textViewDidChange?(self)
         invalidateIntrinsicContentSize()
@@ -988,5 +1019,211 @@ final class PlanRichTextView: UITextView
             layoutManager.invalidateLayout(forCharacterRange: NSRange(location: 0, length: textStorage.length), actualCharacterRange: nil)
             invalidateIntrinsicContentSize()
         }
+    }
+}
+
+extension PlanRichTextView: PHPickerViewControllerDelegate
+{
+    private var photoPresenter: UIViewController?
+    {
+        var presenter = window?.rootViewController
+        while let next = presenter?.presentedViewController { presenter = next }
+        guard let presenter, presenter.viewIfLoaded?.window === window, !presenter.isBeingDismissed,
+              isDescendant(of: presenter.view) else { return nil }
+        return presenter
+    }
+
+    func chooseInlinePhoto()
+    {
+        guard isEditable, pasteImages != nil, let presenter = photoPresenter else { return }
+        pendingPhoto = (PlanRichText.encode(attributedText), selectedRange)
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = self
+        presenter.present(picker, animated: true)
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult])
+    {
+        let target = pendingPhoto
+        pendingPhoto = nil
+        guard let target, let provider = results.first?.itemProvider else
+        {
+            picker.dismiss(animated: true)
+            return
+        }
+        provider.loadObject(ofClass: UIImage.self) { [weak self, weak picker] object, _ in
+            let image = object as? UIImage
+            DispatchQueue.main.async {
+                guard let picker, picker.presentingViewController != nil else { return }
+                picker.dismiss(animated: true) {
+                    guard let self, self.window != nil, self.pasteImages != nil else { return }
+                    guard let image, PlanRichText.encode(self.attributedText) == target.body else
+                    {
+                        let alert = UIAlertController(title: "Couldn’t insert photo",
+                            message: "Your text is unchanged. Choose the photo again.", preferredStyle: .alert)
+                        alert.addAction(UIAlertAction(title: "OK", style: .default))
+                        self.photoPresenter?.present(alert, animated: true)
+                        return
+                    }
+                    self.selectedRange = target.selection
+                    self.insertPhotos([image])
+                }
+            }
+        }
+    }
+
+    func enablePhotoTaps()
+    {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(openPhoto(_:)))
+        tap.cancelsTouchesInView = false
+        tap.delegate = delegate as? RichTextEditor.Coordinator
+        addGestureRecognizer(tap)
+    }
+
+    func photoIndex(at point: CGPoint) -> Int?
+    {
+        guard pasteImages != nil, textStorage.length > 0 else { return nil }
+        let position = CGPoint(x: point.x - textContainerInset.left, y: point.y - textContainerInset.top)
+        let glyph = layoutManager.glyphIndex(for: position, in: textContainer)
+        guard glyph < layoutManager.numberOfGlyphs else { return nil }
+        let index = layoutManager.characterIndexForGlyph(at: glyph)
+        guard index < textStorage.length,
+              textStorage.attribute(.attachment, at: index, effectiveRange: nil) is PlanInlineImageAttachment,
+              layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1),
+                                         in: textContainer).contains(position) else { return nil }
+        return index
+    }
+
+    @objc private func openPhoto(_ tap: UITapGestureRecognizer)
+    {
+        guard let index = photoIndex(at: tap.location(in: self)) else { return }
+        editPhoto(at: index)
+    }
+
+    func editPhoto(at index: Int)
+    {
+        guard index >= 0, index < textStorage.length, let presenter = photoPresenter,
+              let photo = textStorage.attribute(.attachment, at: index, effectiveRange: nil)
+                as? PlanInlineImageAttachment, let image = photo.image else { return }
+        let original = PlanRichText.encode(attributedText)
+        let panel = InlinePhotoPanel(image: image, fraction: photo.fraction, alignment: photo.alignment)
+        { [weak self] width, alignment, remove in
+            guard let self, PlanRichText.encode(self.attributedText) == original else { return }
+            self.updatePhoto(at: index, fraction: width, alignment: alignment, remove: remove)
+        }
+        presenter.present(UIHostingController(rootView: panel), animated: true)
+    }
+
+    func updatePhoto(at index: Int, fraction: Double?, alignment: String?, remove: Bool = false)
+    {
+        guard isEditable, pasteImages != nil, index >= 0, index < textStorage.length,
+              let old = textStorage.attribute(.attachment, at: index, effectiveRange: nil)
+                as? PlanInlineImageAttachment else { return }
+        let body = NSMutableAttributedString(attributedString: attributedText)
+        let replacement = NSMutableAttributedString(string: "")
+        if !remove
+        {
+            guard fraction != old.fraction || alignment != old.alignment else { return }
+            let text = body.string as NSString
+            let newline = NSAttributedString(string: "\n", attributes: [.font: UIFont.preferredFont(forTextStyle: .body)])
+            if alignment != nil, index > 0, text.character(at: index - 1) != 10 { replacement.append(newline) }
+            let updated = PlanInlineImageAttachment(fileName: old.fileName, fraction: fraction, alignment: alignment)
+            replacement.append(updated.richValue)
+            if alignment != nil, index + 1 < text.length, text.character(at: index + 1) != 10 { replacement.append(newline) }
+        }
+        body.replaceCharacters(in: NSRange(location: index, length: 1), with: replacement)
+        replaceBody(body, selection: NSRange(location: index + replacement.length, length: 0))
+        undoManager?.setActionName(remove ? "Remove inline photo" : "Format photo")
+        (delegate as? RichTextEditor.Coordinator)?.parent.onCommitEdit?()
+    }
+}
+
+private struct InlinePhotoPanel: View
+{
+    let image: UIImage
+    @State var fraction: Double?
+    @State var alignment: String?
+    let apply: (Double?, String?, Bool) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var fullScreen = false
+    private let presets = [20, 35, 60, 85, 100]
+    private let names = ["Thumbnail", "Small", "Medium", "Large", "Full width"]
+
+    var body: some View
+    {
+        NavigationStack {
+            Form {
+                Section {
+                    Button { fullScreen = true } label: {
+                        GeometryReader { proxy in
+                            Image(uiImage: image).resizable().scaledToFit()
+                                .frame(width: proxy.size.width * (fraction ?? 1), height: proxy.size.height)
+                                .frame(maxWidth: .infinity, alignment: alignment == "right" ? .trailing :
+                                        alignment == "left" ? .leading : .center)
+                        }.frame(height: 190)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .padding(10).background(.regularMaterial, in: Circle())
+                        }
+                    }.accessibilityLabel("View full photo")
+                }
+                Section("Photo size") {
+                    Picker("Width", selection: $fraction) {
+                        Text("Automatic").tag(nil as Double?)
+                        ForEach(presets.indices, id: \.self) { i in
+                            Text("\(names[i]) · \(presets[i])%").tag(Optional(Double(presets[i]) / 100))
+                        }
+                        if let fraction, !presets.contains(where: { Double($0) / 100 == fraction }) {
+                            Text("Custom · \(Int((fraction * 100).rounded()))%").tag(Optional(fraction))
+                        }
+                    }
+                    Slider(value: Binding(get: { fraction ?? 1 }, set: { fraction = ($0 * 100).rounded() / 100 }),
+                           in: 0.1...1, step: 0.01)
+                        .accessibilityLabel("Custom photo width")
+                }
+                Section {
+                    Picker("Alignment", selection: $alignment) {
+                        Text("Inline").tag(nil as String?)
+                        ForEach(["left", "center", "right"], id: \.self) { side in
+                            Text(side.capitalized).tag(Optional(side))
+                        }
+                    }.pickerStyle(.segmented)
+                } header: { Text("Alignment") } footer: {
+                    Text("Left, center and right place the photo on its own line.")
+                }
+                Section {
+                    Button("Remove from text", role: .destructive) { apply(nil, nil, true); dismiss() }
+                } footer: { Text("The photo stays in your attachments.") }
+            }
+            .navigationTitle("Photo in text").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { apply(fraction, alignment, false); dismiss() } }
+            }
+            .fullScreenCover(isPresented: $fullScreen) {
+                ZStack(alignment: .topTrailing) {
+                    Color.black.ignoresSafeArea()
+                    Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Button("Done") { fullScreen = false }.buttonStyle(.borderedProminent).padding()
+                }
+            }
+        }.tint(.teal)
+    }
+}
+
+extension RichTextEditor.Coordinator
+{
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool
+    {
+        guard let editor = gestureRecognizer.view as? PlanRichTextView else { return false }
+        return editor.photoIndex(at: touch.location(in: editor)) != nil
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
+    {
+        otherGestureRecognizer is UITapGestureRecognizer
     }
 }

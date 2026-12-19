@@ -185,8 +185,7 @@ extension CardDetailView
 
             if presentation == .card
             {
-                let visibleAttachments = workingCardSnapshot    /* Visible attachments                          */
-                .attachmentsExcludingCover                      /* Gallery records excluding the featured cover */
+                let visibleAttachments = visibleGalleryAttachments
 
                 if !visibleAttachments.isEmpty || workingCardSnapshot.headerAttachment != nil
                 {
@@ -211,6 +210,7 @@ extension CardDetailView
                     RichTextEditor(
                         placeholder: "Description", text: descriptionEditingBinding,
                         focus: richTextFocusBinding(for: .description),
+                        onPasteImages: isEditingLocked ? nil : insertInlineImages,
                         onCommitEdit: { _ = flushTextEdits() }
                     )
                     .onChange(of: descriptionText)

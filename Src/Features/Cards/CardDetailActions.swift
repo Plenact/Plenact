@@ -483,8 +483,8 @@ extension CardDetailView
 
         do
         {
-            // Keep featured header and inline Note originals in their existing slots
-            let visibleIDs = noteGalleryAttachments.filter {
+            // Keep featured header and inline originals in their existing slots
+            let visibleIDs = visibleGalleryAttachments.filter {
                 $0.kind == .photo && $0.id != updated.headerAttachment?.id
             }.map(\.id)
             guard ids.count == visibleIDs.count, Set(ids) == Set(visibleIDs) else { return false }
@@ -2718,19 +2718,19 @@ extension CardDetailView
 ///     Commit pasted Note images and their owned media together before updating the editor
 extension CardDetailView
 {
-    /// @fcn        CardDetailView.pasteInlineNoteImages
+    /// @fcn        CardDetailView.insertInlineImages
     /// @brief      Save inline image placement and owned attachments before publishing the changed
-    ///             Note body
+    ///             description
     ///
-    /// @param[in] images Clipboard images to retain as owned Note media
-    /// @param[in] body Original attributed Note body
+    /// @param[in] images Clipboard images to retain as owned Card or Note media
+    /// @param[in] body Original attributed description
     /// @param[in] range Cursor or replacement range in the original attributed body
     ///
     /// @return     (NSAttributedString?) Updated attributed body, or nil if image insertion cannot
     ///             be committed
-    func pasteInlineNoteImages(_ images: [UIImage], into body: NSAttributedString, at range: NSRange) -> NSAttributedString?
+    func insertInlineImages(_ images: [UIImage], into body: NSAttributedString, at range: NSRange) -> NSAttributedString?
     {
-        guard presentation == .note, !hasDeletedCard, !hasMovedCard, !isEditingLocked,
+        guard !requiresCompletedEditConfirmation, !hasDeletedCard, !hasMovedCard, !isEditingLocked,
               range.location >= 0, range.location <= body.length,
               range.length >= 0, range.length <= body.length - range.location else { return nil }
         let previous = attachments
@@ -2767,7 +2767,7 @@ extension CardDetailView
             try? CardAttachmentStore.removeDeletedFiles(Set(imported.flatMap(\.storedFileNames)),
                                                        keeping: Set(previous.flatMap(\.storedFileNames)))
             attachmentNoticeMessage =
-                "Could not paste the image. Your Note was retained. Please try again"
+                "Could not insert the photo. Your text is unchanged. Please try again"
             showingAttachmentNotice = true
             return nil
         }

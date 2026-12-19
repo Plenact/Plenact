@@ -9,6 +9,7 @@
 @testable import Plenact
 import AVFoundation
 import PencilKit
+import PhotosUI
 import SwiftUI
 import UserNotifications
 import XCTest
@@ -2366,8 +2367,41 @@ extension PlenactBoardDocumentTests
     @MainActor
     func testInlineNoteImageRoundTripsAtCursorWithOwnedMedia() async throws
     {
+        try await verifyInlinePhoto(in: .note)
+    }
+
+    @MainActor
+    func testInlineCardPhotoLayout() async throws
+    {
+        try await verifyInlinePhoto(in: .card)
+    }
+
+    @MainActor
+    func testInlinePhotoMetadata() throws
+    {
+        let legacy = PlanInlineImageAttachment(fileName: "legacy.png")
+        let old = PlanRichText.encode(legacy.richValue)
+        XCTAssertNil(PlanRichText.runs(old)?.first?.imageWidth)
+        let photo = PlanInlineImageAttachment(fileName: "legacy.png", fraction: 0.37, alignment: "right")
+        let rich = NSMutableAttributedString(attributedString: legacy.richValue)
+        rich.append(NSAttributedString(string: "\n"))
+        rich.append(photo.richValue)
+        let text = PlanRichText.attributed(PlanRichText.encode(rich))
+        let restored = try XCTUnwrap(text.attribute(.attachment, at: 2, effectiveRange: nil) as? PlanInlineImageAttachment)
+        XCTAssertEqual(restored.alignment, "right")
+        XCTAssertEqual(restored.fraction, 0.37)
+        restored.fit(width: 200)
+        XCTAssertEqual(restored.bounds.width, 74, accuracy: 0.01)
+        restored.fit(width: 400)
+        XCTAssertEqual(restored.bounds.width, 148, accuracy: 0.01)
+        XCTAssertNil((text.attribute(.attachment, at: 0, effectiveRange: nil) as? PlanInlineImageAttachment)?.fraction)
+    }
+
+    @MainActor
+    private func verifyInlinePhoto(in presentation: ItemPresentation) async throws
+    {
         let note = KanbanCard(id: 905, word: "Image paste test", listTitle: "Test", checklists: [],
-                              descriptionOverride: "Before after", presentation: .note)
+                              descriptionOverride: "Before after", presentation: presentation)
         var saved = note
         let host = UIHostingController(rootView: CardDetailView(card: note, onTitleToggle: { saved = $0 }))
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -2419,6 +2453,60 @@ extension PlenactBoardDocumentTests
         XCTAssertNotNil(attachment.image)
         XCTAssertEqual(editor.selectedRange.location, 8)
         let undo = try XCTUnwrap(editor.undoManager)
+        if presentation == .card
+        {
+            func waitForPresentation(_ visible: Bool) async throws
+            {
+                for _ in 0..<100
+                {
+                    if let controller = host.presentedViewController
+                    {
+                        if visible, !controller.isBeingPresented, controller.transitionCoordinator == nil,
+                           controller.viewIfLoaded?.window != nil { return }
+                    }
+                    else if !visible { return }
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+                XCTFail("Photo presentation did not settle")
+            }
+            editor.editPhoto(at: 7)
+            try await waitForPresentation(true)
+            let panel = try XCTUnwrap(host.presentedViewController)
+            XCTAssertTrue(panel.view.window === window)
+            host.dismiss(animated: false)
+            try await waitForPresentation(false)
+            editor.chooseInlinePhoto()
+            try await waitForPresentation(true)
+            let picker = try XCTUnwrap(host.presentedViewController as? PHPickerViewController)
+            editor.picker(picker, didFinishPicking: [])
+            try await waitForPresentation(false)
+            XCTAssertNil(host.presentedViewController)
+            XCTAssertEqual(PlanRichText.plain(saved.descriptionOverride ?? ""), "Before [Image]after")
+            editor.becomeFirstResponder()
+            editor.updatePhoto(at: 7, fraction: 0.35, alignment: "center")
+            try await Task.sleep(for: .milliseconds(200))
+            let encoded = try XCTUnwrap(saved.descriptionOverride)
+            XCTAssertEqual(PlanRichText.plain(encoded), "Before \n[Image]\nafter")
+            let body = PlanRichText.attributed(encoded)
+            let photo = try XCTUnwrap(body.attribute(.attachment, at: 8, effectiveRange: nil) as? PlanInlineImageAttachment)
+            XCTAssertEqual(photo.fileName, file)
+            XCTAssertEqual(photo.fraction, 0.35)
+            XCTAssertEqual(photo.alignment, "center")
+            photo.fit(width: 200)
+            XCTAssertEqual(photo.bounds.height, 14, accuracy: 0.1)
+            editor.layoutIfNeeded()
+            let rect = editor.layoutManager.boundingRect(forGlyphRange: NSRange(location: 8, length: 1),
+                                                        in: editor.textContainer)
+            XCTAssertEqual(editor.photoIndex(at: CGPoint(x: rect.midX, y: rect.midY + editor.textContainerInset.top)), 8)
+            editor.updatePhoto(at: 8, fraction: nil, alignment: nil, remove: true)
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertFalse(PlanRichText.plain(saved.descriptionOverride ?? "").contains("[Image]"))
+            XCTAssertTrue(saved.attachments?.contains(where: { $0.fileName == file }) == true)
+            undo.undo()
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertEqual(PlanRichText.plain(saved.descriptionOverride ?? ""), "Before \n[Image]\nafter")
+            return
+        }
         XCTAssertTrue(undo.canUndo)
         undo.undo()
         try await Task.sleep(for: .milliseconds(100))

@@ -306,6 +306,7 @@ struct StudioUnsplashPicker: View
                     }
                 }
             }
+            .searchHelp(query)
             .navigationTitle("Unsplash")
             .toolbar
             {

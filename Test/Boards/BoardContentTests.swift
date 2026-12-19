@@ -234,6 +234,14 @@ extension PlenactBoardDocumentTests
 
         XCTAssertFalse(LibraryBrowseFilter.help.includes(collection))
         XCTAssertEqual(LibraryBrowseFilter.help.searchPrompt, "Find in Help")
+        for query in ["help", "Help", "HELP", "  hElP\n"]
+        {
+            XCTAssertTrue(PlenactHelpCatalog.offersShortcut(for: query))
+        }
+        for query in ["", "hel", "helpful", "help me", "need help"]
+        {
+            XCTAssertFalse(PlenactHelpCatalog.offersShortcut(for: query))
+        }
 
         let articles = PlenactHelpCatalog.articles      /* Articles comparison fixture */
 

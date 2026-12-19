@@ -325,6 +325,7 @@ struct TodaySearchView: View
                 Color(.systemBackground)
                 StudioWorkspaceBackground(destination: .search)
             }
+            .searchHelp(query)
             .navigationTitle(resultProvider == nil ? "Search your Week" : "Search Plenact")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar

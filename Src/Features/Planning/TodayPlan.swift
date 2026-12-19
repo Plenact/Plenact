@@ -1265,6 +1265,7 @@ struct DailyPriorityPicker: View
             }
             .navigationTitle("Choose priorities")
             .navigationBarTitleDisplayMode(.inline)
+            .searchHelp(query)
             .searchable(text: $query, prompt: "Find a Card, Note, List, or Board")
             .toolbar
             {

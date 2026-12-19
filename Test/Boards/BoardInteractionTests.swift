@@ -776,7 +776,19 @@ extension PlenactBoardDocumentTests
                         LibraryHelpRows(query: "")
                     }
                 }),
-            AnyView(PlenactHelpArticleView(article: article))
+            AnyView(PlenactHelpArticleView(article: article)),
+            AnyView(NavigationStack {
+                List { Text("Matching item") }
+                    .searchHelp("Help")
+                    .searchable(text: .constant("Help"))
+                    .navigationTitle("Search")
+                    .navigationBarTitleDisplayMode(.inline)
+            }),
+            AnyView(Form {
+                TextField("Find an item", text: .constant("help"))
+                    .searchHelp("help", inline: true)
+                Text("Matching item")
+            })
         ]
 
         for (index, view) in views.enumerated()

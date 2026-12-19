@@ -712,6 +712,7 @@ struct TodayReviewView: View
                     {
                         TextField("Find an item", text: $reviewQuery)
                             .accessibilityLabel("Search review items")
+                            .searchHelp(reviewQuery, inline: true)
                     }
 
                     if !review.decisions.isEmpty

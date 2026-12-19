@@ -1747,6 +1747,15 @@ struct BoardListsView: View
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+            .searchHelp(searchText, inline: true)
+            {
+                isLibrarySearchFocused = false
+                searchText = ""
+                showsRecentShelf = false
+                savedFilters.selectedID = nil
+                libraryEditMode = .inactive
+                browseFilter = .help
+            }
             if savedFilters.selected == nil && (isLibrarySearchFocused || !searchText.isEmpty)
             {
                 Text(browseFilter.searchContext)

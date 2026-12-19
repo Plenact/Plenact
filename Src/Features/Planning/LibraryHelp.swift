@@ -78,6 +78,12 @@ struct PlenactHelpArticle: Identifiable
 ///
 enum PlenactHelpCatalog
 {
+    static func offersShortcut(for query: String) -> Bool
+    {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "help"
+    }
+
+
     static let groups = [       /* Groups lookup entries */
             "Plan a life that matters", "Make Plenact your own", "Your Planning Rhythm",
                 "Your first week with v1.0"
@@ -906,5 +912,113 @@ struct PlenactHelpArticleView: View
                 TodayPlanView(calendar: access?.document.calendar ?? .current)
             }
         }
+    }
+}
+
+/// Keep the originating search or draft alive while browsing the same catalog as Library.
+private struct SearchLibraryHelp: View
+{
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var article: PlenactHelpArticle?
+
+    var body: some View
+    {
+        NavigationStack
+        {
+            List
+            {
+                LibraryHelpRows(query: query) { article = $0 }
+            }
+            .navigationTitle("Library Help")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: "Find in Help")
+            .toolbar
+            {
+                ToolbarItem(placement: .confirmationAction)
+                {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .sheet(item: $article) { PlenactHelpArticleView(article: $0) }
+        }
+    }
+}
+
+/// Dedicated search screens use the toolbar. Embedded searches keep Help beside the field.
+private struct SearchHelpShortcut: ViewModifier
+{
+    let query: String
+    let inline: Bool
+    let openInLibrary: (() -> Void)?
+    @State private var showingHelp = false
+
+    private func open()
+    {
+        if let openInLibrary { openInLibrary() }
+        else { showingHelp = true }
+    }
+
+    private var icon: some View
+    {
+        Button(action: open)
+        {
+            Image(systemName: "questionmark.circle")
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Open Library Help")
+        .accessibilityIdentifier("search.openHelp")
+    }
+
+    @ViewBuilder private var shortcut: some View
+    {
+        if PlenactHelpCatalog.offersShortcut(for: query)
+        {
+            Button(action: open)
+            {
+                Label("Open Library Help", systemImage: "questionmark.circle")
+                    .font(.body.weight(.medium))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("search.helpResult")
+        }
+    }
+
+    func body(content: Content) -> some View
+    {
+        Group
+        {
+            if inline
+            {
+                VStack(spacing: 0)
+                {
+                    HStack(spacing: 4) { content; icon }
+                    shortcut
+                }
+            }
+            else
+            {
+                content
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { icon } }
+                    .safeAreaInset(edge: .top, spacing: 0)
+                    {
+                        shortcut.padding(.horizontal).background(.regularMaterial)
+                    }
+            }
+        }
+        .sheet(isPresented: $showingHelp) { SearchLibraryHelp() }
+    }
+}
+
+extension View
+{
+    func searchHelp(_ query: String, inline: Bool = false, openInLibrary: (() -> Void)? = nil) -> some View
+    {
+        modifier(SearchHelpShortcut(query: query, inline: inline, openInLibrary: openInLibrary))
     }
 }

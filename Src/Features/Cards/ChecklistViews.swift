@@ -1802,6 +1802,7 @@ private struct StepPicker: View
             }
             .overlay { if options.isEmpty { ContentUnavailableView("No matching Cards or Notes", systemImage: "link") } }
             .navigationTitle("Link a step").navigationBarTitleDisplayMode(.inline)
+            .searchHelp(search)
             .searchable(text: $search, prompt: "Find a Card or Note")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .alert("Couldn’t link this step", isPresented: $failed) { Button("OK") {} }

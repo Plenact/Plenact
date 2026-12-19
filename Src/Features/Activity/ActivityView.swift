@@ -1191,6 +1191,7 @@ struct SavedCardsView: View
                 TextField("Find in Activity", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .submitLabel(.search)
+                .searchHelp(query, inline: true)
             }
 
             if revisit != nil

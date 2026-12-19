@@ -512,6 +512,7 @@ struct LibraryLabelMatchesView: View
             }
             .navigationTitle(label.name)
             .navigationBarTitleDisplayMode(.inline)
+            .searchHelp(query)
             .searchable(text: $query, prompt: "Find in this label")
             .toolbar
             {

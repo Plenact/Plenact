@@ -792,6 +792,7 @@ struct CardCoverLibrary: View
                 .padding()
             }
 
+            .searchHelp(query)
             .navigationTitle("Cover Library")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar

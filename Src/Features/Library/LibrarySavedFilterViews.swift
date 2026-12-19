@@ -285,6 +285,7 @@ struct LibrarySavedFilterEditor: View
                 {
                     if catalog.labels.isEmpty { Text("Create your first label below, then use it in this filter") }
                     TextField("Find a label", text: $labelQuery).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .searchHelp(labelQuery, inline: true)
                     ForEach(catalog.labels.filter { labelQuery.isEmpty || $0.name.localizedStandardContains(labelQuery) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
                     { label in
                         Toggle(isOn: Binding(get: { draft.labelIDs.contains(label.id) }, set: { include in

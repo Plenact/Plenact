@@ -478,6 +478,7 @@ struct CardLocationSearchView: View
         .navigationTitle("Find on map")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
+        .searchHelp(model.query)
         .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt:
             "Place or address"
         )

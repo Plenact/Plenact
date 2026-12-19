@@ -1919,3 +1919,47 @@ extension PlenactBoardDocumentTests
             previousKind: .date, sourceDay: today, calendar: calendar))
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testNewCardReturnAdvancesTitleContextAndBodyWithoutCreatingOrAddingNewlines() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var creations = 0
+        let view = QuickNoteComposer(lists: .constant([KanbanList(id: 1, title: "Ideas", cards: [])]),
+            initialListID: 1, initialTitle: "A small beginning", initialPresentation: .card,
+            onSaveCapture: { _ in creations += 1; return false })
+            { _, _, _, _, _, _ in creations += 1 }
+        let host = UIHostingController(rootView: view)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 1000)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(500))
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        let fields = descendants(host.view).compactMap { $0 as? UITextView }
+        let title = try XCTUnwrap(fields.first { $0.accessibilityIdentifier == "capture.card.title" })
+        let context = try XCTUnwrap(fields.first { $0.accessibilityIdentifier == "capture.card.subtitle" })
+        let body = try XCTUnwrap(fields.first { $0 !== title && $0 !== context })
+        XCTAssertEqual(title.returnKeyType, .next)
+        XCTAssertEqual(context.returnKeyType, .next)
+        XCTAssertEqual(title.delegate?.textView?(title, shouldChangeTextIn: NSRange(location: title.text.utf16.count, length: 0), replacementText: "\n"), false)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(context.isFirstResponder, "Title Return should focus context")
+        XCTAssertEqual(title.text, "A small beginning")
+        XCTAssertEqual(context.delegate?.textView?(context, shouldChangeTextIn: NSRange(location: 0, length: 0), replacementText: "\n"), false)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(body.isFirstResponder, "Context Return should focus the rich-text body")
+        XCTAssertEqual(context.text, "")
+        let pasted = "Title from paste\nDescription from paste\n- First action\n- Second action"
+        XCTAssertEqual(title.delegate?.textView?(title, shouldChangeTextIn: NSRange(location: 0, length: title.text.utf16.count), replacementText: pasted), true)
+        title.text = pasted
+        title.delegate?.textViewDidChange?(title)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(title.text, pasted, "Multiline paste must remain intact for structured capture")
+        XCTAssertEqual(creations, 0, "Next and paste must never submit a Card")
+    }
+}

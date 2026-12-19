@@ -28,3 +28,7 @@ records. Existing list defaults and new-card appearance preferences still apply.
 Validation covers full-submission materialization, Note/Card differences, personal
 List checklist/date retention, invalid schedule rejection, live text draft editing,
 shared composer rendering, and media rollback behavior.
+
+## New Card keyboard progression — December 18, 2026
+
+The Card title and optional context fields show a Next return key. A keyboard Return moves title → context → rich-text body without inserting a newline or creating an item. Native plain-text inputs distinguish a Return from a multiline paste, retaining pasted title/body/checklist text for the existing structured-capture parser. The body retains ordinary multiline editing. Hosted coverage verifies both focus transitions, text preservation, and no creation callback.

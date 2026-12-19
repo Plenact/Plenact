@@ -92,6 +92,8 @@ struct QuickNoteComposer: View
         catch { return false }
     }
 
+    @State private var contextFocused = false
+    @State private var bodyFocused = false
     @FocusState private var titleFocused: Bool
     @State private var isFullscreen = false
     @State private var keyboardContextID     = UUID()                                           /* Keyboard context ID        */
@@ -978,18 +980,21 @@ struct QuickNoteComposer: View
 
             Section
             {
-                TextField("Name your plan", text: $title, axis: .vertical)
-                    .textInputAutocapitalization(.sentences)
-                    .focused($titleFocused)
-                    .font(.title3.weight(.semibold))
-                    .lineLimit(1 ... 6)
-                    .padding(.vertical, 6)
-                    .accessibilityLabel("Card title")
-                    .accessibilityIdentifier("capture.card.title")
-                TextField("A little context (optional)", text: $subtitle)
-                    .textInputAutocapitalization(.sentences)
-                    .accessibilityLabel("Card subtitle")
-                RichTextEditor(placeholder: "Notes or a first step (optional)", text: $description)
+                CreationNextTextField(text: $title,
+                    focused: Binding(get: { titleFocused }, set: { titleFocused = $0 }),
+                    placeholder: "Name your plan", isTitle: true, identifier: "capture.card.title")
+                {
+                    titleFocused = false
+                    contextFocused = true
+                }
+                CreationNextTextField(text: $subtitle, focused: $contextFocused,
+                    placeholder: "A little context (optional)", isTitle: false, identifier: "capture.card.subtitle")
+                {
+                    contextFocused = false
+                    bodyFocused = true
+                }
+                RichTextEditor(placeholder: "Notes or a first step (optional)", text: $description, focus: $bodyFocused)
+                    .accessibilityIdentifier("capture.card.body")
             }
             header:
             {
@@ -1306,6 +1311,9 @@ struct QuickNoteComposer: View
                 showsPhotoSources = true
             }
         }
+        .onChange(of: titleFocused) { _, value in if value { contextFocused = false; bodyFocused = false } }
+        .onChange(of: contextFocused) { _, value in if value { titleFocused = false; bodyFocused = false } }
+        .onChange(of: bodyFocused) { _, value in if value { titleFocused = false; contextFocused = false } }
         .onChange(of: startDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
         .onChange(of: hasStartDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
         .onChange(of: selectedListID) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
@@ -1819,6 +1827,93 @@ struct PlenactCreationScheduleField: View
             }
             .environment(\.calendar, calendar)
             .presentationDetents([.large])
+        }
+    }
+}
+
+/// Plain-text draft fields distinguish a keyboard Return from a multiline paste.
+struct CreationNextTextField: UIViewRepresentable
+{
+    @Binding var text: String
+    @Binding var focused: Bool
+    let placeholder: String
+    let isTitle: Bool
+    let identifier: String
+    let onNext: () -> Void
+
+    final class TextView: UITextView
+    {
+        let placeholderLabel = UILabel()
+        override func layoutSubviews()
+        {
+            super.layoutSubviews()
+            placeholderLabel.frame = CGRect(x: 0, y: textContainerInset.top,
+                width: bounds.width, height: font?.lineHeight ?? 24)
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> TextView
+    {
+        let view = TextView()
+        view.delegate = context.coordinator
+        let font = UIFont.preferredFont(forTextStyle: isTitle ? .title3 : .body)
+        view.font = isTitle ? UIFont(descriptor: font.fontDescriptor.addingAttributes(
+            [.traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.semibold.rawValue]]), size: 0) : font
+        view.adjustsFontForContentSizeCategory = true
+        view.backgroundColor = .clear
+        view.textColor = .label
+        view.textContainerInset = UIEdgeInsets(top: 6, left: 0, bottom: 6, right: 0)
+        view.textContainer.lineFragmentPadding = 0
+        view.isScrollEnabled = false
+        view.returnKeyType = .next
+        view.autocapitalizationType = .sentences
+        view.accessibilityLabel = isTitle ? "Card title" : "Card subtitle"
+        view.accessibilityIdentifier = identifier
+        view.placeholderLabel.text = placeholder
+        view.placeholderLabel.font = view.font
+        view.placeholderLabel.textColor = .placeholderText
+        view.placeholderLabel.isAccessibilityElement = false
+        view.placeholderLabel.isUserInteractionEnabled = false
+        view.addSubview(view.placeholderLabel)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return view
+    }
+    func updateUIView(_ view: TextView, context: Context)
+    {
+        context.coordinator.parent = self
+        if view.text != text { view.text = text }
+        view.placeholderLabel.isHidden = !text.isEmpty
+        let coordinator = context.coordinator
+        DispatchQueue.main.async
+        { [weak view, weak coordinator] in
+            guard let view, let coordinator, view.window != nil else { return }
+            if coordinator.parent.focused && !view.isFirstResponder { view.becomeFirstResponder() }
+            else if !coordinator.parent.focused && view.isFirstResponder { view.resignFirstResponder() }
+        }
+    }
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: TextView, context: Context) -> CGSize?
+    {
+        let width = proposal.width ?? 320
+        return CGSize(width: width, height: max((uiView.font?.lineHeight ?? 22) + 12,
+            uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height))
+    }
+    final class Coordinator: NSObject, UITextViewDelegate
+    {
+        var parent: CreationNextTextField
+        init(_ parent: CreationNextTextField) { self.parent = parent }
+        func textViewDidChange(_ view: UITextView)
+        {
+            parent.text = view.text
+            (view as? TextView)?.placeholderLabel.isHidden = !view.text.isEmpty
+            view.invalidateIntrinsicContentSize()
+        }
+        func textViewDidBeginEditing(_ view: UITextView) { parent.focused = true }
+        func textViewDidEndEditing(_ view: UITextView) { parent.focused = false }
+        func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool
+        {
+            if text == "\n" && view.markedTextRange == nil { parent.onNext(); return false }
+            return true
         }
     }
 }

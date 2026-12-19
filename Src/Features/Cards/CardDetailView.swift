@@ -1401,6 +1401,14 @@ struct CardDetailView: View
     {
         AnyView(Group
         {
+            Button("Appearance", systemImage: "paintpalette")
+            {
+                dismissEditing()
+
+                activeSheet = .appearance
+            }
+            .disabled(onTitleToggle == nil)
+
             if displayFormat != .divider
             {
                 Button("Add reaction", systemImage: "face.smiling")
@@ -1488,14 +1496,6 @@ struct CardDetailView: View
                 showsFocusTitleEditor = true
             }
             .disabled(onTitleToggle == nil && onUpdateMovedNote == nil && relocatedCard == nil)
-
-            Button("Appearance", systemImage: "paintpalette")
-            {
-                dismissEditing()
-
-                activeSheet = .appearance
-            }
-            .disabled(onTitleToggle == nil)
 
         })
     }

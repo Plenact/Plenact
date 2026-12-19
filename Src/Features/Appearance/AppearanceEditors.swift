@@ -85,6 +85,11 @@ struct ItemAppearanceSheet: View
         {
             Form
             {
+                if !showsListBackground
+                {
+                    ItemIconPicker(selection: $draft)
+                }
+
                 StudioSurfaceSettings(surface: $draft.studioSurface, header: $draft.background, italic: $draft.subtitleItalic,
                     titleColor: $draft.cardTitleColor, textColor: $draft.cardTextColor)
                 if showsListBackground
@@ -309,10 +314,10 @@ struct ItemAppearanceSheet: View
                     }
                 }
 
-                ItemIconPicker(selection: $draft)
-
                 if showsListBackground
                 {
+                    ItemIconPicker(selection: $draft)
+
                     Section("List background")
                     {
                         Picker("Background color", selection: $draft.listBackground)

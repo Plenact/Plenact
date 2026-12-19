@@ -218,6 +218,7 @@ enum LibraryPlateSelection
     ///             Excludes other dated days, completed items, archived sources, and dividers
     ///
     /// @param[in]  collections  Personal collection values available to the operation
+    /// @param[in]  weeks        Live Weeks with their dated Day list mappings
     /// @param[in]  important    Importance selections or the Important filter state
     /// @param[in]  now          Reference time used instead of an implicit clock read
     /// @param[in]  calendar     Calendar supplying local-day, time-zone, and week-boundary rules
@@ -227,6 +228,7 @@ enum LibraryPlateSelection
     ///
     static func items(
         in collections: [PersonalCollection],
+        weeks:          [DatedPlanningWeek] = [],
         important:      [LibraryRecentItem],
         now:            Date     = .now,
         calendar:       Calendar = .current,
@@ -237,17 +239,35 @@ enum LibraryPlateSelection
         var fallback: [LibraryPlateItem] = []
         var items: [LibraryPlateItem] = []                                      /* Items being processed  */
 
-        for collection in collections where collection.isActive && !collection.isBrew
+        // Prefer live Week contents when a library snapshot includes the same owner.
+        let weekIDs = Set(weeks.map(\.id))
+        let owners = collections.filter { !weekIDs.contains($0.id) } + weeks.map(\.collection)
+        var dayKeys: [UUID: [Int: String]] = [:]
+        for week in weeks
+        {
+            for (key, listID) in week.dayListIDs
+            {
+                dayKeys[week.id, default: [:]][listID] = key
+            }
+        }
+
+        for collection in owners where collection.isActive && !collection.isBrew
         {
             for list in collection.lists where !list.isArchived
             {
+                lazy var day = dayKeys[collection.id]?[list.id].flatMap { PlanningDate.date($0, calendar: calendar) }
+                func assigned(_ date: Date?, _ kind: CardDateKind) -> Date?
+                {
+                    guard let date, !kind.includesDate else { return date }
+                    return PlanReminderPlanner.timedDate(date, kind: kind, day: day, calendar: calendar)
+                }
+
                 for card in list.cards where !card.isSectionDivider && !card.isTitleChecked && !card.isInactive
                 {
                     let marked =                        /* Owner-qualified importance state */
                         important.contains(LibraryRecentItem(collectionID: collection.id, cardID: card.id))
-                    // Time-only fields have no calendar day and cannot enter the dated shelf
-                    let assignedStart = card.startDateKind.includesDate ? card.startDate : nil
-                    let assignedEnd = card.dueDateKind.includesDate ? card.dueDate : nil
+                    let assignedStart = assigned(card.startDate, card.startDateKind)
+                    let assignedEnd = assigned(card.dueDate, card.dueDateKind)
                     let start = assignedStart.flatMap
                     {
                         calendar.isDate($0, inSameDayAs: today) ? $0 : nil
@@ -673,5 +693,115 @@ enum LibraryPlateLifecycle
         var next = owner
         BoardContentDeletion.card(card.id, in: &next.lists, savedCardIDs: &next.savedCardIDs)
         return next
+    }
+}
+
+
+/// Measure the real scroll content, including Dynamic Type, without adding a scroll item.
+struct ComingSoonTileBounds: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+struct ComingSoonDust: View {
+    let tile: Anchor<CGRect>
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var settled = false
+
+    static func space(beside tile: CGRect, in size: CGSize, rtl: Bool) -> CGRect? {
+        let edge = CardShelfEdgeFade.edgeWidth
+        let left = rtl ? edge : tile.maxX + 10
+        let right = rtl ? tile.minX - 10 : size.width - edge
+        guard right - left >= 78, size.height >= 72 else { return nil }
+        let width = min(208, right - left)
+        return CGRect(x: left + min(18, (right - left - width) / 2), y: 0,
+                      width: width, height: size.height)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let rtl = direction == .rightToLeft
+            if let area = Self.space(beside: proxy[tile], in: proxy.size, rtl: rtl) {
+                ComingSoonDustDrawing(progress: reduceMotion || settled ? 1 : 0)
+                    .frame(width: area.width, height: area.height)
+                    .clipped()
+                    .position(x: area.midX, y: area.midY)
+                    .onAppear {
+                        guard !reduceMotion else { return }
+                        withAnimation(.easeInOut(duration: 6.5)) { settled = true }
+                    }
+            }
+        }
+    }
+}
+
+/// One passing eddy per appearance. Fixed particle seeds keep the path continuous
+/// when the surrounding shelf refreshes. The final still needs no running timer.
+struct ComingSoonDustDrawing: View, Animatable {
+    var progress: Double
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let phase = progress
+        let ink = scheme == .dark ? Color(red: 1, green: 0.84, blue: 0.57)
+                                  : Color(red: 0.49, green: 0.29, blue: 0.13)
+        return Canvas { context, size in
+            let scale = min(size.width / 168, size.height / 140)
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: scale, y: scale)
+
+            // A rising curl with a long, tapering tail.
+            func point(_ t: Double) -> CGPoint {
+                let radius = 58 - 51 * t
+                let angle = 2.23 - t * 8.1 + 0.22 * sin(phase * 2 * .pi)
+                return CGPoint(x: 10 + radius * cos(angle) - 40 * pow(1 - t, 5),
+                               y: -6 + radius * sin(angle) * 0.82 + 13 * pow(1 - t, 3))
+            }
+            for strand in 0..<3 {
+                var curve = Path()
+                for step in 0...64 {
+                    let t = Double(step) / 64
+                    var p = point(t * (1 - Double(strand) * 0.27))
+                    p.y += Double(strand) * (5 + 3 * cos(t * 5 + phase * 4))
+                    if step == 0 { curve.move(to: p) } else { curve.addLine(to: p) }
+                }
+                let opacity = 0.36 - Double(strand) * 0.09
+                context.stroke(curve, with: .linearGradient(Gradient(colors: [
+                    .clear, ink.opacity(opacity * 0.65), ink.opacity(opacity), .clear
+                ]), startPoint: CGPoint(x: -64, y: 0), endPoint: CGPoint(x: 68, y: 0)), lineWidth: 1.1)
+            }
+            for index in 0..<44 {
+                let seed = Double(index)
+                let t = (seed * 0.618034 + phase * (0.55 + 0.14 * sin(seed))).truncatingRemainder(dividingBy: 1)
+                let center = point(t)
+                let spread = 4 + 16 * pow(sin(seed * 27.1), 2)
+                let x = center.x + spread * cos(seed * 5 + phase * 3)
+                let y = center.y + spread * sin(seed * 3 + phase * 4)
+                let strength = sin(.pi * t)
+                let radius = 0.7 + 1.3 * pow(cos(seed * 23), 2)
+                let dot = CGRect(x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius)
+                let tint = index.isMultiple(of: 3) ? Color.orange : ink
+                context.fill(Path(ellipseIn: dot), with: .color(tint.opacity(0.62 * strength)))
+            }
+            for (index, center) in [CGPoint(x: -40, y: 6), CGPoint(x: 44, y: -37), CGPoint(x: 20, y: 31)].enumerated() {
+                let light = 0.5 + 0.5 * sin(phase * 10 + Double(index) * 4)
+                let r = 3.5 + light * 3
+                var glint = Path()
+                glint.move(to: CGPoint(x: 0, y: -r))
+                for end in [CGPoint(x: r * 0.72, y: 0), CGPoint(x: 0, y: r),
+                            CGPoint(x: -r * 0.72, y: 0), CGPoint(x: 0, y: -r)] {
+                    glint.addQuadCurve(to: end, control: .zero)
+                }
+                let star = glint.offsetBy(dx: center.x, dy: center.y - 3 * light)
+                context.fill(star, with: .color(ink.opacity(0.4 + light * 0.35)))
+            }
+        }
     }
 }

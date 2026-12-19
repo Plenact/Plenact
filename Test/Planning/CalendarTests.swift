@@ -1688,6 +1688,52 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
+    func testComingSoonResolvesTimeOnlyOnOwningDay() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        let day = calendar.startOfDay(for: try XCTUnwrap(PlanningDate.date("2026-12-18", calendar: calendar)))
+        let now = day.addingTimeInterval(15 * 3600)
+        var week = DatedPlanningWeek.make(for: day, calendar: calendar)
+        let id = try XCTUnwrap(week.dayListIDs["2026-12-18"])
+        let otherID = try XCTUnwrap(week.dayListIDs["2026-12-19"])
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == id })
+        let other = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == otherID })
+        var a = KanbanCard(id: 1, word: "A", listTitle: "Friday")
+        a.presentation = .note
+        a.isTitleChecked = false
+        var b = KanbanCard(id: 2, word: "B", listTitle: "Friday",
+                           startDate: day.addingTimeInterval(16 * 3600 + 35 * 60), startDateKind: .dateAndTime)
+        b.isTitleChecked = false
+        week.collection.lists[index].cards = [a, b]
+        let snapshot = week.collection
+        func shelf() -> [LibraryPlateItem]
+        {
+            LibraryPlateSelection.items(in: [snapshot], weeks: [week], important: [],
+                                        now: now, calendar: calendar, limit: nil)
+        }
+        XCTAssertEqual(shelf().map(\.card.word), ["B"])
+        a.presentation = .card
+        // A stored clock's placeholder date must never determine eligibility.
+        a.startDate = day.addingTimeInterval(-86400 + 18 * 3600 + 35 * 60)
+        a.startDateKind = .time
+        week.collection.lists[index].cards[0] = a
+        XCTAssertEqual(shelf().map(\.card.word), ["B", "A"])
+        XCTAssertEqual(shelf().last?.date, day.addingTimeInterval(18 * 3600 + 35 * 60))
+        XCTAssertEqual(shelf().last?.card.startDate, a.startDate)
+        week.collection.lists[index].cards[0].startDate = now.addingTimeInterval(-600)
+        XCTAssertEqual(shelf().first?.scheduleStatus, .started)
+        week.collection.lists[index].cards[0].dueDate = now.addingTimeInterval(-60)
+        week.collection.lists[index].cards[0].dueDateKind = .time
+        XCTAssertEqual(shelf().first?.scheduleStatus, .overdue)
+        let moved = week.collection.lists[index].cards.removeFirst()
+        week.collection.lists[other].cards = [moved]
+        XCTAssertEqual(shelf().map(\.card.word), ["B"])
+        let tomorrow = LibraryPlateSelection.items(in: [], weeks: [week], important: [],
+            now: day.addingTimeInterval(86400), calendar: calendar)
+        XCTAssertEqual(tomorrow.map(\.card.word), ["A"])
+    }
+
     /// @fcn        testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit
     /// @brief      Verify that Coming Soon ranks Cards and Notes across owners and applies the
     ///             ten-item limit
@@ -3113,5 +3159,32 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(picker.minuteInterval, 5)
         XCTAssertEqual(picker.date, request.initialStart)
         XCTAssertEqual(saves, 0)
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testComingSoonDustFitsBesideTileAndYieldsToLargeText() throws {
+        let size = CGSize(width: 350, height: 173)
+        let tile = CGRect(x: 16, y: 4, width: 132, height: 165)
+        let space = try XCTUnwrap(ComingSoonDust.space(beside: tile, in: size, rtl: false))
+        XCTAssertFalse(space.intersects(tile))
+        XCTAssertLessThanOrEqual(space.maxX, size.width - CardShelfEdgeFade.edgeWidth)
+        XCTAssertNil(ComingSoonDust.space(beside: tile.insetBy(dx: -120, dy: 0), in: size, rtl: false))
+        let mirrored = tile.offsetBy(dx: size.width - tile.maxX - tile.minX, dy: 0)
+        let other = try XCTUnwrap(ComingSoonDust.space(beside: mirrored, in: size, rtl: true))
+        XCTAssertLessThan(other.maxX, mirrored.minX)
+        XCTAssertEqual(space.width, other.width)
+        for phase in [0.0, 0.5, 1.0] {
+            let drawing = ComingSoonDustDrawing(progress: phase).frame(width: 168, height: 165)
+                .background(Color(red: 0.84, green: 0.75, blue: 0.66))
+            let renderer = ImageRenderer(content: drawing)
+            renderer.scale = 2
+            let image = try XCTUnwrap(renderer.uiImage)
+            let snapshot = XCTAttachment(image: image)
+            snapshot.name = "Coming Soon dust \(phase)"
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+        }
     }
 }

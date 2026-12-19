@@ -69,13 +69,6 @@ struct BoardListsView: View
         false
     @State private var openedPlateWeekCard: PlanningSearchResult?
 
-    private var plateCollections: [PersonalCollection]
-    {
-        let weeks = planningAccess?.document.weeks.map(\.collection) ?? []
-        let weekIDs = Set(weeks.map(\.id))
-        return collections.filter { !weekIDs.contains($0.id) } + weeks
-    }
-
     @State private var automaticallyCollapsedEmptyPlate = false
     @State private var plateShelfVisit = UUID()    /* Fresh scroll identity per Library visit */
     @State private var isPlateShelfCollapsed = false                                                            /* Coming Soon disclosure state                        */
@@ -1251,18 +1244,19 @@ struct BoardListsView: View
     private var plateSection: some View         /* Plate section */
     {
         // Capture live workspace inputs outside the clock's retained content closure
-        let owners = plateCollections
+        let owners = collections
+        let weeks = planningAccess?.document.weeks ?? []
         let importance = importantItems
         return TimelineView(.everyMinute)
         {
             context in
             let items = LibraryPlateSelection.items(
-                in: owners, important: importance, now: context.date, limit: 10)
+                in: owners, weeks: weeks, important: importance, now: context.date, limit: 10)
             VStack(alignment: .leading, spacing: 10)
             {
                 plateHeader(dueTodayCount: isPlateShelfCollapsed
                     ? LibraryPlateSelection.items(
-                        in: owners, important: importance, now: context.date, limit: nil)
+                        in: owners, weeks: weeks, important: importance, now: context.date, limit: nil)
                         .filter { Calendar.current.isDate($0.date, inSameDayAs: context.date) }.count
                     : 0)
                     .padding(.horizontal, 28)
@@ -1496,6 +1490,7 @@ struct BoardListsView: View
                     }
                 }
                 .padding(.vertical, 4)
+                .anchorPreference(key: ComingSoonTileBounds.self, value: .bounds) { items.count == 1 ? $0 : nil }
                 .onGeometryChange(for: Bool.self)
                 {
                     geometry in
@@ -1522,6 +1517,13 @@ struct BoardListsView: View
             .coordinateSpace(.named("comingSoonViewport"))
             .contentMargins(.vertical, 0, for: .scrollContent)
             .frame(height: plateTileHeight + 8)
+            .overlayPreferenceValue(ComingSoonTileBounds.self) { anchor in
+                if let anchor, items.count == 1 {
+                    ComingSoonDust(tile: anchor)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .modifier(CardShelfEdgeFade())
         }
     }

@@ -1,0 +1,1 @@
+PLENACT_DEVELOPMENT_PLACES_INPUT = $(SRCROOT)/Work/Development/SavedPlaces.local.json

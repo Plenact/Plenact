@@ -2077,3 +2077,79 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(LegacyStoreValidation.check(key: ActivitySavedOrderStore.key, value: data))
     }
 }
+
+extension PlenactBoardDocumentTests {
+    func testActivitySwipeDeletion() throws {
+        for presentation in [ItemPresentation.card, .note] {
+            var owner = PersonalCollection(title: "Plans", kind: .list)
+            var card = KanbanCard(id: 1, word: "Review", listTitle: "Plans", checklists: [])
+            card.presentation = presentation
+            owner.lists[0].cards = [card, KanbanCard(id: 2, word: "Keep", listTitle: "Plans")]
+            owner.savedCardIDs = [1, 2]
+            let target = ActivityItemDeletion(ownerID: owner.id, isWeek: false,
+                listID: owner.lists[0].id, card: card, location: "Plans")
+            let updated = try XCTUnwrap(target.updatedOwner(owner))
+            XCTAssertEqual(updated.lists[0].cards.map(\.id), [2])
+            XCTAssertEqual(updated.savedCardIDs, [2])
+            XCTAssertEqual(owner.lists[0].cards.count, 2)
+            XCTAssertNil(target.updatedOwner(updated))
+            var other = PersonalCollection(title: "Other", kind: .list)
+            other.lists = owner.lists
+            XCTAssertNil(target.updatedOwner(other))
+            var changed = owner
+            changed.lists[0].cards[0].word = "Edited"
+            XCTAssertNil(target.updatedOwner(changed))
+            changed = owner
+            changed.lists[0].isArchived = true
+            XCTAssertNil(target.updatedOwner(changed))
+            changed = owner
+            changed.lists[0].cards.removeFirst()
+            changed.lists.append(KanbanList(id: owner.lists[0].id + 1, title: "Moved", cards: [card]))
+            XCTAssertNil(target.updatedOwner(changed))
+            card.isEditingLocked = true
+            owner.lists[0].cards[0] = card
+            let locked = ActivityItemDeletion(ownerID: owner.id, isWeek: false,
+                listID: owner.lists[0].id, card: card, location: "Plans")
+            XCTAssertNil(locked.updatedOwner(owner))
+        }
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testActivityRestoresSelectedDeletionWithoutReplacingLaterEdits() throws {
+        var owner = PersonalCollection(title: "Plans", kind: .list)
+        owner.lists[0].cards = [
+            KanbanCard(id: 1, word: "Card", listTitle: "Plans"),
+            KanbanCard(id: 2, word: "Note", listTitle: "Plans", presentation: .note),
+            KanbanCard(id: 3, word: "Keep", listTitle: "Plans")
+        ]
+        owner.savedCardIDs = [1, 3]
+        var history = ListSwipeUndo()
+        defer { history.expire() }
+        for _ in 0..<2 {
+            let list = owner.lists[0]
+            history.delete(list.cards[0], from: list, bookmarks: owner.savedCardIDs,
+                reduceMotion: true, cleanMedia: nil, ownerID: owner.id) { id in
+                    owner.permanentlyDeleteCard(id)
+                    return true
+                }
+        }
+        owner.lists[0].cards[0].word = "Later edit"
+        let first = try XCTUnwrap(history.deletions.first)
+        XCTAssertNil(first.restoredActivityOwner(PersonalCollection(title: "Other", kind: .list)))
+        history.undo(first) { deletion in
+            guard let restored = deletion.restoredActivityOwner(owner) else { return false }
+            owner = restored
+            return true
+        }
+        XCTAssertEqual(owner.savedCardIDs, [1, 3])
+        XCTAssertEqual(owner.lists[0].cards.map(\.word), ["Card", "Later edit"])
+        XCTAssertEqual(history.deletions.count, 1)
+        XCTAssertNil(first.restoredActivityOwner(owner))
+        let last = try XCTUnwrap(history.deletions.last)
+        let restored = try XCTUnwrap(last.restoredActivityOwner(owner))
+        XCTAssertEqual(restored.lists[0].cards.map(\.word), ["Card", "Note", "Later edit"])
+        XCTAssertEqual(restored.savedCardIDs, [1, 3])
+    }
+}

@@ -817,7 +817,7 @@ struct AppRootView: View
                     onRestoreBoard: restoreBoard,
                     onDeleteBoard: deletePersonalBoard,
                     onArchiveCard: archiveWeekCard,
-                    onDeleteCard: deleteWeekCard
+                    onDeleteCard: deleteActivityItem, onRestoreCard: restoreActivityItem
                 )
             }
             .environment(\.appReturnResetRequest, activityReturnResetRequest)
@@ -996,6 +996,48 @@ struct AppRootView: View
         .databaseActivityOverlay()
     }
 
+
+    /// Recheck the live owner after confirmation, including any unsaved current Week edits.
+    func deleteActivityItem(_ target: ActivityItemDeletion) -> Bool {
+        guard let access = planningCalendarAccess else { return false }
+        if target.isWeek {
+            guard var week = access.document.weeks.first(where: { $0.id == target.ownerID }) else { return false }
+            if week.startKey == access.document.currentWeekKey {
+                week.collection.lists = lists
+                week.collection.savedCardIDs = savedCardIDs
+                guard target.matches(week.collection) else { return false }
+                return deleteWeekCard(target.card.id)
+            }
+            guard let updated = target.updatedOwner(week.collection) else { return false }
+            let removed = CardAttachmentStore.fileNames(in: week.collection.lists)
+                .subtracting(CardAttachmentStore.fileNames(in: updated.lists))
+            week.collection = updated
+            guard access.saveWeek(week) else { return false }
+            if !removed.isEmpty { cleanDeletedMedia(removed) }
+            return true
+        }
+        guard let owner = collections.first(where: { $0.id == target.ownerID }),
+              let updated = target.updatedOwner(owner) else { return false }
+        return access.saveLibrary(updated)
+    }
+
+    /// Merge into the live owner. Never overwrite unrelated edits with a pre-delete snapshot.
+    func restoreActivityItem(_ deletion: ListSwipeUndo.Deletion) -> Bool {
+        guard let id = deletion.ownerID, let access = planningCalendarAccess else { return false }
+        if var week = access.document.weeks.first(where: { $0.id == id }) {
+            guard !collections.contains(where: { $0.id == id }) else { return false }
+            if week.startKey == access.document.currentWeekKey {
+                week.collection.lists = lists
+                week.collection.savedCardIDs = savedCardIDs
+            }
+            guard let restored = deletion.restoredActivityOwner(week.collection) else { return false }
+            week.collection = restored
+            return access.saveWeek(week)
+        }
+        guard let owner = collections.first(where: { $0.id == id }),
+              let restored = deletion.restoredActivityOwner(owner) else { return false }
+        return access.saveLibrary(restored)
+    }
 
     var planningCalendarAccess: PlanningCalendarAccess?         /* Planning calendar access */
     {

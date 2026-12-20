@@ -1499,10 +1499,12 @@ struct DeferredFocusCelebration: Identifiable
 
 
 /// Keep the row mounted so a revealed Delete action can slide closed before navigation.
-struct SlidingFocusDeleteAction: ViewModifier
+struct SlidingFocusDeleteAction<ID: Equatable>: ViewModifier
 {
-    let cardID: Int
-    @Binding var exposedID: Int?
+    let cardID: ID
+    @Binding var exposedID: ID?
+    var enabled = true
+    var actionIdentifier = "today.focus.swipeDelete"
     var onSwipe: () -> Void = {}
     var onReveal: () -> Void = {}
     let onDelete: () -> Void
@@ -1516,6 +1518,10 @@ struct SlidingFocusDeleteAction: ViewModifier
 
     func body(content: Content) -> some View
     {
+        if enabled { sliding(content) } else { content }
+    }
+
+    private func sliding(_ content: Content) -> some View {
         content
             .offset(x: offset)
             .simultaneousGesture(
@@ -1556,7 +1562,7 @@ struct SlidingFocusDeleteAction: ViewModifier
                 .offset(x: actionWidth + offset)
                 .allowsHitTesting(isOpen)
                 .accessibilityHidden(!isOpen)
-                .accessibilityIdentifier("today.focus.swipeDelete")
+                .accessibilityIdentifier(actionIdentifier)
 
             }
         .clipped()

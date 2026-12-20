@@ -356,6 +356,7 @@ enum DailyPlanStore
 ///
 struct TodayPlanView: View
 {
+    @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
@@ -658,11 +659,14 @@ struct TodayPlanView: View
     {
         Form
         {
-            Section
+            if space == nil
             {
-                TodayPlanWelcome(date: date, space: space, selection: workspaceSelection)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: space == nil ? 4 : 0, leading: 0, bottom: 4, trailing: 0))
+                Section
+                {
+                    TodayPlanWelcome(date: date, space: nil, selection: workspaceSelection)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                }
             }
 
             Section
@@ -724,6 +728,18 @@ struct TodayPlanView: View
                         Label("What belongs next?", systemImage: "arrow.triangle.branch")
                             .font(.headline).frame(minHeight: 44)
                     }.disabled(access == nil)
+                }
+            }
+            header:
+            {
+                // Grouped rows clip their corners even when transparent. Keep the welcome area outside the row.
+                if let space
+                {
+                    TodayPlanWelcome(date: date, space: space, selection: workspaceSelection)
+                        .textCase(nil)
+                        .foregroundColor(.primary)
+                        .padding(.bottom, 40) // Preserve the former gap between form sections.
+                        .listRowInsets(EdgeInsets())
                 }
             }
             footer:
@@ -883,6 +899,7 @@ struct TodayPlanView: View
             .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
             }
         .contentMargins(.top, space == nil ? nil : 8, for: .scrollContent)
+        .contentMargins(.bottom, space != nil && toolbarHeight > 0 ? toolbarHeight + 12 : nil, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(PlanningFormPalette.canvas(for: colorScheme))
         .tint(PlanningFormPalette.accent(for: colorScheme))

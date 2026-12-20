@@ -36,3 +36,8 @@ Plenact.xcodeproj/project.xcworkspace/xcuserdata/
 # Isolated QA reports, derived data, and Python caches
 /Test/out_*/
 /Test/Runner/__pycache__/
+
+# Local Debug profile inputs
+/Work/Development/SavedPlaces.local.json
+/Work/Development/SavedPlaces.local.xcconfig
+/Media/User/Profile Shot.jpg

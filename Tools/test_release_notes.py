@@ -2,7 +2,7 @@
 
 import unittest
 
-from release_notes import entries
+from release_notes import entries, validate_coverage
 
 
 class ReleaseNotesTests(unittest.TestCase):
@@ -16,6 +16,20 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertIn('New release only', sections['v1.1'][1])
         self.assertNotIn('Future only', sections['v1.1'][1])
         self.assertNotIn('Old release only', sections['v1.1'][1])
+
+    def test_only_numeric_release_tags_need_notes(self):
+        tags = {"v1.7", "v1.9", "v2.1.1", "v1.7a", "user-data-model-v1.0"}
+        self.assertEqual(validate_coverage(tags, dict.fromkeys(["v1.7", "v1.9", "v2.1.1", "Unreleased"])), 3)
+
+    def test_missing_notes_and_absent_tags_are_both_reported(self):
+        with self.assertRaisesRegex(ValueError, r"CHANGELOG.md sections for v1.5, v2.1.*No local tag for v1.8"):
+            validate_coverage({"v1.5", "v2.1"}, {"v1.8": None})
+        with self.assertRaisesRegex(ValueError, "git fetch --tags"):
+            validate_coverage(set(), {"Unreleased": None})
+
+    def test_malformed_heading_cannot_leak_into_the_previous_release(self):
+        with self.assertRaisesRegex(ValueError, "Invalid changelog section"):
+            entries("## v2.1 — 2026-12-19\n- First\n## v2.0 - 2026-12-19\n- Other")
 
     def test_duplicate_versions_are_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Duplicate'):

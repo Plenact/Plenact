@@ -10,33 +10,25 @@ Revision tags describe repository versions. They do not by themselves indicate a
 
 Add concise, user-facing notes under Unreleased. Group related work under Added, Changed, and Fixed; use Maintenance for relevant engineering changes. Describe the final behavior, verify it against the commits, and avoid exposing private data or unfinished implementation claims.
 
-## Creating the next release
+## Preparing a version
 
-1. Finish the release's implementation and normal validation.
-2. Move Unreleased notes into a new `## vMAJOR.MINOR — YYYY-MM-DD` or `## vMAJOR.MINOR.PATCH — YYYY-MM-DD` section. Leave an Unreleased section for future work, or remove it temporarily if empty. Add a comparison link to the preceding tag.
-3. Review and commit the changelog together with the release contents. Tag that commit with the agreed version, then push the commit and tag. The release command intentionally never creates or moves a tag on your behalf.
-4. The Publish tagged revision history workflow checks all version-tag entries, extracts only the new tag's section, and creates its GitHub Release. Inspect the published result and confirm its source tag.
+1. Fetch all tags with `git fetch --tags`. Check the current coverage with `python3 Tools/release_notes.py --check`.
+2. Move the relevant Unreleased bullets into a dated section such as `## v2.1 — 2026-12-19`. Use the tagged commit’s author date. Include a comparison link when the two revisions share history. Remove the Unreleased section if it would be empty.
+3. Review the diff and commit the notes with the release contents. Create the agreed version tag locally on that exact commit. Check the current commit with `git rev-parse HEAD` and the local tag with `git rev-parse 'v2.1^{commit}'`, substituting the new tag.
+4. Run the [production gate](../../Test/README.md). Its `release-notes.log` must show complete coverage. Missing tags, missing sections or malformed notes stop the run. A plan-only invocation does not execute the gate.
+5. After acceptance, push the reviewed commit and that specific tag. Numeric tags such as `v2.1` or `v2.1.1` trigger publication. Suffix tags such as `v1.7a` are outside this workflow.
 
-The publishing workflow becomes available after these files are committed and pushed. It runs for future `v*` tag pushes; it does not retroactively run on existing tags. It preserves an existing Release rather than replacing manually edited notes. GitHub repository settings must allow the workflow's requested contents-write permission.
+## Previewing or publishing an existing tag
 
-To validate coverage locally after tagging:
+Once the workflow and changelog are on the default branch, open **Actions → Publish tagged revision history → Run workflow**. Choose the default branch and enter one existing numeric tag. Leave **publish** unchecked. Read the proposed notes in the run summary and verify the tag against the release history.
 
-```sh
-python3 Tools/release_notes.py --check
-```
+To publish after review, run the workflow again on the default branch with the same tag and **publish** checked. It verifies that the remote tag exists, preserves any existing release and passes `--latest=false` for a backfill. Repeat for each missing release individually. The workflow does not upload app binaries or touch TestFlight.
 
-Before tagging, the next version's entry is expected to have no matching tag yet; review it directly. The coverage check becomes fully valid once the matching local tag exists. Do not retag an existing version to make notes match later work.
-
-## Publishing an existing tag manually
-
-Use the current checked-out changelog to backfill notes for an older tag; the original tagged source does not need to contain this tooling. Confirm the tag already exists on GitHub, then:
+A failed historical run uses the older source if rerun. Use the manual workflow on the default branch to pick up corrections. Do not move or recreate published tags. For a local preview without GitHub access, use the following command from a checkout with all tags.
 
 ```sh
-python3 Tools/release_notes.py --tag v1.4 --output /tmp/plenact-release.md
-gh release create v1.4 --verify-tag --title 'Plenact v1.4' --notes-file /tmp/plenact-release.md
+python3 Tools/release_notes.py --check --tag v2.1 --output /tmp/plenact-v2.1.md
 ```
-
-Replace `v1.4` with the existing version being published. `--verify-tag` prevents accidental tag creation. Historical entries should state the tagged version's actual behavior, not features added afterward. Use an explicitly chosen latest-release designation when backfilling older versions so an old tag does not replace the newest version in the Releases page.
 
 ## What is published
 

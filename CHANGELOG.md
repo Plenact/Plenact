@@ -6,11 +6,94 @@ Published versions: [GitHub Releases](https://github.com/Plenact/Plenact/release
 
 ## Unreleased
 
-Changes after v1.4; no new version number has been assigned.
+### Fixed
+
+- Keep linked Steps connected to the correct Cards when copying routines. Reserve deleted Card identities so an old Step cannot open an unrelated replacement.
+- Preserve custom Today’s Focus titles, inactive status and reminders in supported iOS portable transfers. Verify profile writes before reporting success.
+- Keep independent navigation requests from cancelling each other and reuse Step lookup results during repeated rendering.
+
+[Changes since v2.1](https://github.com/Plenact/Plenact/compare/v2.1...main)
+
+## v2.1 — 2026-12-19
 
 ### Added
 
-- Give bundled Gym Cards the Oshkosh Planet Fitness location and Work Cards Mercury Marine Plant 33. Fill matching empty locations once across existing editable Cards and routines, preserving custom locations and keeping a pre-update backup.
+- Plan with flexible timing such as later today or this weekend. Add context, importance and flexibility when a precise time would be premature.
+- Review and adjust Your Routine separately from live plans. Try the new chiropractic practice Week routine.
+- Insert resizable photos and hyperlinks in Card and Note descriptions. Organize labels into distinct sublabels under each parent.
+- Reach Library Help from search screens or by searching for “help”.
+
+### Fixed
+
+- Restore tap-to-edit in descriptions, remove unwanted filler text and show time-only items from dated Day Lists in Coming Soon.
+- Reduce memory used on the stack when opening Cards and strengthen workspace recovery during migration.
+
+[Changes since v2.0](https://github.com/Plenact/Plenact/compare/v2.0...v2.1)
+
+## v2.0 — 2026-12-19
+
+### Added
+
+- Review unfinished work in smaller groups through What belongs next? and set longer-term possibilities aside in Up for Brew.
+- Turn multiline entries into checklists, number Steps and link Steps to Cards.
+- Reuse saved places and find your current location on the map. Set multiple start reminders and choose how to reschedule a timed Card when dragging it.
+- Choose how inactive and completed Cards appear, hide finished work and access the Week calendar from the Plenact title.
+
+### Fixed
+
+- Improve startup recovery and dismiss open swipe actions when leaving a view.
+
+[Changes since v1.9](https://github.com/Plenact/Plenact/compare/v1.9...v2.0)
+
+## v1.9 — 2026-12-11
+
+### Added
+
+- Move between Pre, Today and Post to plan the day and reflect on completed work. Set reminders and optional alarms.
+- Personalize the profile with values and direction. Choose from expanded Card and Note artwork.
+
+### Changed
+
+- Open new Notes in the full-screen editor and use multiline text to populate new items.
+- Keep archive views open when a save fails and fix a checklist focus hang in Notes.
+
+[Changes since v1.7](https://github.com/Plenact/Plenact/compare/v1.7...v1.9)
+
+## v1.7 — 2026-12-04
+
+### Added
+
+- Get started with guided routine creation. Choose locations and icons during Card creation and export user data from Account settings.
+- Select between multiple places on Cards and Notes. Review conflicting times when moving scheduled items.
+
+### Changed
+
+- Focus Coming Soon on today's incomplete items and support swipe deletion with Undo.
+- Create items for the focused day from Week and preserve duration during schedule changes.
+
+[Changes since v1.6](https://github.com/Plenact/Plenact/compare/v1.6...v1.7)
+
+## v1.6 — 2026-11-29
+
+### Added
+
+- Undo completion in Today’s Focus, paste clipboard images into Notes and add subtitles to checklists.
+- View history for individual Lists, Boards and Weeks. Open On the Table from Day view.
+
+### Changed
+
+- Protect primary Lists against deletion and archiving. Keep a Card or Note open after moving it.
+- Collapse Coming Soon and Recent shelves and see why timed Cards return to their scheduled positions.
+
+[Changes since v1.5](https://github.com/Plenact/Plenact/compare/v1.5...v1.6)
+
+## v1.5 — 2026-11-08
+
+### Added
+
+- Undo Library List and Board deletion, review the day from the Week overview and return to Today after extended time away.
+
+- Add suggested locations to bundled Gym and Work Cards. Fill matching empty locations once across existing editable Cards and routines, preserving custom locations and keeping a pre-update backup.
 
 - Find Card locations with an embedded Apple Maps search, selectable place results, and a map preview. “Use this location” fills the editor draft; Save remains the only action that changes the Card.
 
@@ -49,7 +132,7 @@ Changes after v1.4; no new version number has been assigned.
 - Resolve Swift return-expression warnings introduced by formatting.
 - Establish this tagged revision history and a GitHub Release publishing workflow.
 
-[Changes since v1.4](https://github.com/Plenact/Plenact/compare/v1.4...main)
+[Browse v1.5](https://github.com/Plenact/Plenact/tree/v1.5)
 
 ## v1.4 — 2026-10-23
 

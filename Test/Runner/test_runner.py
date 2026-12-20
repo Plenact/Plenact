@@ -65,6 +65,7 @@ class RunnerTests(unittest.TestCase):
             p=Path(d);qa.finish(p,{'profile':'production_test','status':'PLAN_ONLY','exitCode':0,'blockers':[]},[])
             self.assertIn('<skipped', (p/'gate-junit.xml').read_text())
             self.assertIn('native-tests',json.loads((p/'summary.json').read_text())['notRun'])
+            self.assertIn('release-notes',json.loads((p/'summary.json').read_text())['notRun'])
     def test_native_timeout_stops_before_xcode_restart(self):
         with tempfile.TemporaryDirectory() as d:
             run=qa.Run(Path(d),15)

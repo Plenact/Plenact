@@ -3,39 +3,67 @@ name: Publish tagged revision history
 on:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag, for example v2.1
+        required: true
+        type: string
+      publish:
+        description: Create the missing GitHub Release (leave unchecked to preview)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   publish:
+    if: (github.event_name == 'push' && !github.event.deleted) || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - name: Check out tagged source and all tags
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check out revision history and all tags
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Validate and extract curated notes
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 Tools/release_notes.py --check --tag "$RELEASE_TAG" --output "$RUNNER_TEMP/plenact-release.md"
+        shell: bash
+        run: |
+          notes="$RUNNER_TEMP/plenact-release.md"
+          if ! python3 Tools/release_notes.py --check --tag "$RELEASE_TAG" --output "$notes"; then
+            echo "::error file=CHANGELOG.md::Check the version list above. Fix the notes on the default branch, then use Run workflow for the existing tag."
+            exit 1
+          fi
+          echo "## Release notes for $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          cat "$notes" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish this version
+        if: github.event_name == 'push' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "A release already exists for $RELEASE_TAG; preserving its published notes."
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            args+=(--latest=false)
+          fi
+          # A failed lookup must stop the job before any release is created.
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name' > "$RUNNER_TEMP/release-tags"
+          if grep -Fxq -- "$RELEASE_TAG" "$RUNNER_TEMP/release-tags"; then
+            echo "Release $RELEASE_TAG already exists. Preserving its published notes." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          gh release create "$RELEASE_TAG" --verify-tag \
+          gh release create "$RELEASE_TAG" --verify-tag "${args[@]}" \
             --title "Plenact $RELEASE_TAG" \
             --notes-file "$RUNNER_TEMP/plenact-release.md"

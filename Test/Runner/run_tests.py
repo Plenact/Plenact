@@ -153,7 +153,7 @@ class Run:
 def finish(out,report,steps):
     report['steps']=steps
     expected=['environment','runner-self-tests','native-tests','native-summary','coverage']
-    if report['profile']=='production_test':expected += ['tool-dependencies','model-publication','model-tooling','release-tooling','release-build','static-analysis']
+    if report['profile']=='production_test':expected += ['release-notes','tool-dependencies','model-publication','model-tooling','release-tooling','release-build','static-analysis']
     report['notRun']=[x for x in expected if x not in {step['name'] for step in steps}]
     report['finishedAtUTC']=dt.datetime.now(dt.timezone.utc).isoformat();dump(out/'summary.json',report)
     lines=['# Plenact test report','',f"Profile: **{report['profile']}**",f"Status: **{report['status']}**",f"Commit: `{report.get('commit','unknown')}`",'',f"Selected native tests: {report.get('selectedTests',0)}",'']
@@ -193,6 +193,7 @@ def main():
         if args.profile in ('stability_04_09', 'production_test'):
             run.command('private-inputs',['sh',TEST/'BugFixes'/'Fix07PrivateInputs.sh'])
         if args.profile=='production_test':
+            run.command('release-notes',[sys.executable,'Tools/release_notes.py','--check'])
             run.command('tool-dependencies',[args.python,'-c','import jsonschema, openapi_spec_validator, jcs'])
             run.command('model-publication',[args.python,'Tools/UserDataModel/publication_gate.py'])
             run.command('model-tooling',[args.python,'-m','unittest','discover','-s','Tools/UserDataModel','-p','test_*.py'])

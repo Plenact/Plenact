@@ -14,6 +14,9 @@ HEADING = re.compile(r"^## (Unreleased|v\d+\.\d+(?:\.\d+)?)(?: — (\d{4}-\d{2}-
 
 def entries(text):
     """Read distinct, dated release sections without including adjacent versions."""
+    for line in text.splitlines():
+        if line.startswith("## ") and not HEADING.fullmatch(line):
+            raise ValueError(f"Invalid changelog section {line!r}. Use ## vMAJOR.MINOR — YYYY-MM-DD or ## Unreleased.")
     headings = list(HEADING.finditer(text))
     result = {}
     for index, heading in enumerate(headings):
@@ -32,6 +35,25 @@ def entries(text):
     return result
 
 
+def validate_coverage(tags, sections):
+    """Require a one-to-one match between version tags and dated notes."""
+    versions = {tag for tag in tags if TAG.fullmatch(tag)}
+    if not versions:
+        raise ValueError("No version tags available. Fetch tags with git fetch --tags.")
+    missing = versions - sections.keys()
+    extra = sections.keys() - versions - {"Unreleased"}
+    problems = []
+    if missing:
+        problems.append("Add dated CHANGELOG.md sections for " + ", ".join(sorted(missing))
+                        + " using '## vMAJOR.MINOR — YYYY-MM-DD' and at least one bullet.")
+    if extra:
+        problems.append("No local tag for " + ", ".join(sorted(extra))
+                        + ". Fetch tags or return untagged notes to Unreleased.")
+    if problems:
+        raise ValueError(" ".join(problems))
+    return len(versions)
+
+
 def main():
     """Check all local release tags, or extract exactly one existing tagged entry."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -47,13 +69,9 @@ def main():
     try:
         sections = entries(args.changelog.read_text(encoding="utf-8"))
         tags = set(subprocess.check_output(["git", "tag", "--list"], cwd=ROOT, text=True).splitlines())
-        versions = {tag for tag in tags if TAG.fullmatch(tag)}
         if args.check:
-            missing = versions - sections.keys()
-            extra = sections.keys() - versions - {"Unreleased"}
-            if missing or extra:
-                raise ValueError(f"Missing tag notes: {sorted(missing)}; entries without tags: {sorted(extra)}")
-            print(f"Validated {len(versions)} tagged versions.")
+            count = validate_coverage(tags, sections)
+            print(f"Validated {count} tagged versions.")
         if args.tag:
             if not TAG.fullmatch(args.tag) or args.tag not in tags:
                 raise ValueError("--tag must name an existing vMAJOR.MINOR or vMAJOR.MINOR.PATCH tag")

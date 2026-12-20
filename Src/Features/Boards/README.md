@@ -256,6 +256,14 @@ Calendar persistence rejects corrupt or unsupported retained documents before wr
 
 Week, Day, and focused lists such as On the Table use the same native drag interaction and preview. When UIKit exposes a lift recognizer, the pickup delay is 0.22 seconds with 18 points of movement tolerance. UIKit handles edge scrolling.
 
+### Find a moved Card or Note
+
+Tap the green **Moved** banner with a chevron to open the destination List. Plenact scrolls to the saved item and briefly outlines it in green. Back returns to the previous screen. A hidden completed row or a collapsed section can be revealed locally without changing saved preferences. If the destination is unavailable, Plenact leaves your current screen in place. Copy notices and section Undo keep their existing behavior.
+
+Tap **Undo** on the right within six seconds to return the item to its original position without opening the destination. The open editor follows the restored item. Moves made during review also restore the associated decision and priority links. A replacement banner or navigation through the message ends the offer. Undo checks the workspace and open draft before saving. If newer changes conflict, Plenact leaves them in place.
+
+For a device check, move a bookmarked Note between Lists while editing it. Tap Undo, edit the title, then reopen the source and check the position, bookmark and edited title. Repeat with a Card and tap the message instead to verify destination navigation. Automated checks are in `Test/Boards/ContentMovementTests.swift`.
+
 ### Confirm moves between Lists
 
 By default, dropping a Card or Note into another Week or Board List keeps it in its original List until you confirm. Cancel or dismiss the prompt to leave the item and its reminders alone. Reordering within a List and using the explicit Move command skip this confirmation.

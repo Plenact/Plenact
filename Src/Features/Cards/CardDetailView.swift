@@ -1564,7 +1564,7 @@ struct CardDetailView: View
 
                             closeDetail()
                         }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
-                        sourceListID: relocatedCard?.listID, menuTitle: recordMoveTitle)
+                        sourceListID: relocatedCard?.listID, beforeMove: flushTextEdits, menuTitle: recordMoveTitle)
                 }
                 else
                 {

@@ -1074,3 +1074,217 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    private func moveBannerAccess(owner: PersonalCollection) -> PlanningCalendarAccess
+    {
+        PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: "2026-12-14", weeks: []),
+            library: [owner], saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {},
+            openLibraryCard: { _ in }, saveLibrary: { _ in XCTFail("Revealing a move must not save"); return false })
+    }
+
+    func testMovedBannerTargetResolvesSavedIdentity() throws
+    {
+        var owner = PersonalCollection(title: "Destination", kind: .list)
+        let card = KanbanCard(id: 8, word: "Recurring", listTitle: "Destination", createdAt: .now)
+        owner.lists[0].cards = [card]
+        let listID = owner.lists[0].id
+        let target = MovedItemTarget(ownerID: owner.id, listID: listID, card: card)
+        let access = moveBannerAccess(owner: owner)
+        let reference = WorkspaceListReference(ownerID: owner.id, listID: listID)
+        XCTAssertEqual(target.resolve(in: access), reference)
+        let result = DailyPlanPriority(try XCTUnwrap(access.searchableItems.first))
+        XCTAssertEqual(MovedItemTarget(DailyReviewDecision(source: result, result: result, action: .table))?
+            .resolve(in: access), reference)
+        XCTAssertNil(MovedItemTarget(DailyReviewDecision(source: result, result: result, action: .archive)))
+        XCTAssertNil(MovedItemTarget(ownerID: UUID(), listID: listID, card: card).resolve(in: access))
+        XCTAssertNil(MovedItemTarget(ownerID: owner.id, listID: listID + 1, card: card).resolve(in: access))
+        var week = DatedPlanningWeek.make(for: .now, calendar: .current)
+        var note = card
+        note.presentation = .note
+        week.collection.lists[0].cards = [note]
+        var calendarAccess = access
+        calendarAccess.document.weeks = [week]
+        let dayID = week.collection.lists[0].id
+        XCTAssertEqual(MovedItemTarget(ownerID: week.id, listID: dayID, card: note).resolve(in: calendarAccess),
+                       WorkspaceListReference(ownerID: week.id, listID: dayID))
+        owner.lists[0].isArchived = true
+        XCTAssertNil(target.resolve(in: moveBannerAccess(owner: owner)))
+        owner.lists[0].isArchived = false
+        owner.lists[0].cards = [KanbanCard(id: 8, word: card.word, listTitle: card.listTitle, createdAt: .distantPast)]
+        XCTAssertNil(target.resolve(in: moveBannerAccess(owner: owner)))
+    }
+
+    @MainActor
+    func testMoveToastRoutesOnlyInsideBanner() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let presenter = TransferConfirmationPresenter.shared
+        let previousAnchor = presenter.listPresenter
+        let main = UIWindow(windowScene: scene)
+        defer {
+            presenter.dismiss()
+            main.isHidden = true
+            main.rootViewController = nil
+            presenter.listPresenter = previousAnchor
+            previous?.makeKeyAndVisible()
+        }
+        var owner = PersonalCollection(title: "Destination", kind: .list)
+        owner.lists[0].cards = (1...50).map { KanbanCard(id: $0, word: "Item \($0)", listTitle: "Destination", createdAt: .now) }
+        let target = MovedItemTarget(ownerID: owner.id, listID: owner.lists[0].id, card: owner.lists[0].cards[39])
+        let root = UIHostingController(rootView: Color.clear.background(MovedItemListPresenter())
+            .environment(\.planningCalendarAccess, moveBannerAccess(owner: owner)))
+        main.rootViewController = root
+        main.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(300))
+        let editor = UIHostingController(rootView: Text("Open editor"))
+        editor.modalPresentationStyle = .fullScreen
+        root.present(editor, animated: false)
+        try await Task.sleep(for: .milliseconds(200))
+        presenter.show(TransferConfirmation(title: "Item 40", destination: "Destination"), target: target)
+        try await Task.sleep(for: .milliseconds(400))
+        let banner = try XCTUnwrap(scene.windows.compactMap { $0 as? TransferConfirmationWindow }.first { !$0.isHidden })
+        let area = banner.touchRegion
+        XCTAssertGreaterThan(area.width, 100)
+        XCTAssertTrue(main.isKeyWindow)
+        XCTAssertNil(banner.hitTest(CGPoint(x: area.midX, y: area.minY - 20), with: nil))
+        XCTAssertNotNil(banner.hitTest(CGPoint(x: area.midX, y: area.midY), with: nil))
+        let toast = try XCTUnwrap(banner.rootViewController as? UIHostingController<TransferConfirmationToast>)
+        try XCTUnwrap(toast.rootView.open)()
+        try await Task.sleep(for: .milliseconds(1200))
+        XCTAssertTrue(banner.isHidden)
+        let destination = try XCTUnwrap(editor.presentedViewController as? UIHostingController<MovedItemListPresenter.Destination>)
+        XCTAssertEqual(destination.rootView.target, target)
+        func list(in view: UIView) -> UICollectionView?
+        {
+            if let list = view as? UICollectionView, list.numberOfSections > 0,
+               list.numberOfItems(inSection: 0) >= 50 { return list }
+            return view.subviews.lazy.compactMap { list(in: $0) }.first
+        }
+        let rows = try XCTUnwrap(list(in: destination.view))
+        XCTAssertTrue(rows.indexPathsForVisibleItems.contains { $0.item == 39 })
+        let snapshot = XCTAttachment(image: UIGraphicsImageRenderer(size: main.bounds.size)
+            .image { _ in main.drawHierarchy(in: main.bounds, afterScreenUpdates: true) })
+        snapshot.name = "Moved item destination"
+        snapshot.lifetime = .keepAlways
+        add(snapshot)
+        destination.dismiss(animated: false)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(root.presentedViewController === editor)
+        editor.dismiss(animated: false)
+        try await Task.sleep(for: .milliseconds(200))
+    }
+
+    @MainActor
+    func testMoveUndoRestoresIdentityAndRejectsConflicts() throws
+    {
+        let suite = "MoveUndo." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var source = PersonalCollection(title: "Source", kind: .list)
+        let destination = PersonalCollection(title: "Destination", kind: .list)
+        let note = KanbanCard(id: 9, word: "Original", listTitle: "Source", createdAt: .distantPast)
+        source.lists[0].cards = [note]
+        source.lists[0].cards[0].presentation = .note
+        source.savedCardIDs = [note.id]
+        let before = MoveWorkspaceState(generation: UUID(), document: nil, lists: [], bookmarks: [],
+                                        library: [source, destination])
+        var owners = before.library
+        let moved = try PersonalCollectionNoteMovement.move(noteID: note.id, from: source.id,
+                                                            to: destination.id, in: &owners)
+        XCTAssertEqual(moved.createdAt, note.createdAt)
+        try PersonalCollectionStore.saveChecked(owners, to: defaults)
+        let after = MoveWorkspaceState(generation: before.generation, document: nil, lists: [], bookmarks: [],
+                                       library: owners)
+        XCTAssertThrowsError(try before.restore(ifCurrent: before, matches: after, suiteName: suite) { XCTFail() })
+        defaults.set([7], forKey: "Plenact.SavedCardIDs.v1")
+        XCTAssertThrowsError(try before.restore(ifCurrent: after, matches: after, suiteName: suite) {
+            defaults.set([8], forKey: "Plenact.SavedCardIDs.v1")
+            throw DailyPlanStore.Failure.write
+        })
+        XCTAssertEqual(defaults.array(forKey: "Plenact.SavedCardIDs.v1") as? [Int], [7])
+        XCTAssertEqual(try PersonalCollectionStore.loadChecked(from: defaults), owners)
+        try before.restore(ifCurrent: after, matches: after, suiteName: suite) {}
+        XCTAssertEqual(try PersonalCollectionStore.loadChecked(from: defaults), before.library)
+        XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
+    }
+
+    @MainActor
+    func testMoveUndoRestoresWeekAndBookmarksAfterSorting() throws
+    {
+        let suite = "MoveUndo." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var week = DatedPlanningWeek.make(for: .now, calendar: .current)
+        let title = week.collection.lists[0].title
+        var late = KanbanCard(id: 1, word: "Late", listTitle: title)
+        late.startDate = Calendar.current.date(bySettingHour: 15, minute: 0, second: 0, of: .now)
+        late.startDateKind = .dateAndTime
+        var early = KanbanCard(id: 2, word: "Early", listTitle: title)
+        early.startDate = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: .now)
+        early.startDateKind = .dateAndTime
+        let generation = UUID()
+        func snapshot(_ value: DatedPlanningWeek) -> MoveWorkspaceState
+        {
+            MoveWorkspaceState(generation: generation,
+                document: PlanningCalendarDocument(currentWeekKey: value.startKey, weeks: [value]),
+                lists: value.collection.lists, bookmarks: value.collection.savedCardIDs, library: [])
+        }
+        week.collection.lists[0].cards = [late]
+        week.collection.savedCardIDs = [1]
+        let before = snapshot(week)
+        week.collection.lists[0].cards.append(early)
+        week.collection.savedCardIDs.insert(2)
+        let sorted = snapshot(week).afterDayOrdering()
+        XCTAssertEqual(sorted.lists[0].cards.map(\.id), [2, 1])
+        XCTAssertThrowsError(try before.restore(ifCurrent: sorted, matches: snapshot(week), suiteName: suite) {})
+        try before.restore(ifCurrent: sorted, matches: snapshot(week), suiteName: suite, allowsDayOrdering: true) {}
+        XCTAssertEqual(try PlanningCalendarStore.load(from: defaults), before.document)
+        XCTAssertEqual(defaults.array(forKey: "Plenact.SavedCardIDs.v1") as? [Int], [1])
+        let board = try XCTUnwrap(WorkspacePayload.read("Plenact.Board.v1", in: defaults))
+        XCTAssertEqual(try JSONDecoder().decode([KanbanList].self, from: board), before.lists)
+    }
+
+    @MainActor
+    func testMoveUndoIsSeparateAndSingleUse() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let presenter = TransferConfirmationPresenter.shared
+        defer { presenter.dismiss() }
+        let card = KanbanCard(id: 9, word: "Morning walk", listTitle: "Saturday", createdAt: .now)
+        let target = MovedItemTarget(ownerID: UUID(), listID: 1, card: card)
+        var calls = 0
+        var restored = false
+        func offer() async throws -> TransferConfirmationToast
+        {
+            presenter.show(TransferConfirmation(title: card.word, destination: card.listTitle),
+                           target: target, undo: { calls += 1; return true })
+            try await Task.sleep(for: .milliseconds(400))
+            let banner = try XCTUnwrap(scene.windows.compactMap { $0 as? TransferConfirmationWindow }.first { !$0.isHidden })
+            let area = banner.touchRegion
+            XCTAssertNotNil(banner.hitTest(CGPoint(x: area.maxX - 30, y: area.midY), with: nil))
+            let snapshot = XCTAttachment(image: UIGraphicsImageRenderer(size: banner.bounds.size)
+                .image { _ in banner.drawHierarchy(in: banner.bounds, afterScreenUpdates: true) })
+            snapshot.name = "Undo move"
+            snapshot.lifetime = .keepAlways
+            add(snapshot)
+            return try XCTUnwrap(banner.rootViewController as? UIHostingController<TransferConfirmationToast>).rootView
+        }
+        let first = try await offer()
+        let second = try await offer()
+        try XCTUnwrap(first.undo)()
+        XCTAssertEqual(calls, 0)
+        presenter.bindEditor(ownerID: target.ownerID, card: card, canRestore: { false }, didRestore: { XCTFail() })
+        try XCTUnwrap(second.undo)()
+        XCTAssertEqual(calls, 0)
+        let third = try await offer()
+        presenter.bindEditor(ownerID: target.ownerID, card: card, canRestore: { true }, didRestore: { restored = true })
+        XCTAssertNotNil(third.open)
+        try XCTUnwrap(third.undo)()
+        try XCTUnwrap(third.undo)()
+        XCTAssertEqual(calls, 1)
+        XCTAssertTrue(restored)
+    }
+}

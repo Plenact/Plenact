@@ -334,7 +334,7 @@ extension AppRootView
 
         if let card = created.last
         {
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            // Composer dismissal owns keyboard focus. A global resign here re-enters Today during save.
             CreatedContentReveal.shared.request(listID: listID, card: card)
             openBoardList(listID)
         }

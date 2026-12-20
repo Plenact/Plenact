@@ -911,7 +911,7 @@ struct PlanningTemplateCardEditor: View
             {
                 Section("Optional locations")
                 {
-                    Button(card.location ?? "Add location options") { showsLocations = true }
+                    Button(card.location.map(CardLocation.display) ?? "Add location options") { showsLocations = true }
                 }
             }
             ForEach($card.checklists)

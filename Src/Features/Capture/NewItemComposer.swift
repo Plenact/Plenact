@@ -1102,7 +1102,7 @@ struct QuickNoteComposer: View
             {
                 CreationAttachmentList(draft: attachmentDraft)
                 Button { showsLocations = true } label: {
-                    Label(location ?? "Add a place", systemImage: "mappin.and.ellipse")
+                    Label(location.map(CardLocation.display) ?? "Add a place", systemImage: "mappin.and.ellipse")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityLabel(location.map { "Location: " + $0 } ?? "Add location")

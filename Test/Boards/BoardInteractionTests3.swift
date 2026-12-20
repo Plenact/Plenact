@@ -2536,3 +2536,26 @@ extension PlenactBoardDocumentTests
         XCTAssertNotEqual(records[0].cards.last?.id, 49, "The final Card must be movable upward")
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    func testUSLocationLabelsKeepFullMapsQuery() throws
+    {
+        let full = "123 Main St, 123 Main St, Madison, WI 53703, United States"
+        XCTAssertEqual(CardLocation.display(full), "123 Main St, Madison, WI 53703")
+        XCTAssertEqual(CardLocation.display("Cafe, 123 Main St, Madison, WI, United States"), "Cafe, 123 Main St, Madison, WI")
+        XCTAssertEqual(CardLocation.display("123 Main St\r\nMadison, WI\r\nUNITED STATES "), "123 Main St\r\nMadison, WI")
+        for label in ["United States", "United States Postal Service, Madison, WI", "Vancouver, BC, Canada",
+                      "London, United Kingdom", "United States Embassy, Paris, France", "Home"]
+        {
+            XCTAssertEqual(CardLocation.display(label), label)
+        }
+        for provider in PreferredMapsApp.allCases
+        {
+            let url = try XCTUnwrap(provider.placeURL(for: full))
+            let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+            XCTAssertTrue(query.contains { $0.value == full })
+        }
+    }
+}

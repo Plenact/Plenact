@@ -93,6 +93,23 @@ enum CardLocation
 
         return trimmed
     }
+
+    /// Shorten display labels only. Keep the original query for Maps, editing and storage.
+    static func display(_ value: String) -> String
+    {
+        guard let suffix = value.range(of: #"[,\r\n]\s*United States\s*$"#,
+                                       options: [.regularExpression, .caseInsensitive]),
+              let address = normalized(String(value[..<suffix.lowerBound])) else { return value }
+
+        // Maps sometimes supplies the numbered street as both the name and first address line.
+        let parts = address.split(separator: ",", maxSplits: 2, omittingEmptySubsequences: false)
+        if parts.count == 3, parts[0].first?.isNumber == true,
+           String(parts[0]).caseInsensitiveCompare(parts[1].trimmingCharacters(in: .whitespaces)) == .orderedSame
+        {
+            return String(address[parts[1].startIndex...]).trimmingCharacters(in: .whitespaces)
+        }
+        return address
+    }
 }
 
 
@@ -132,6 +149,7 @@ struct CardLocationRow: View
 
         if let location = CardLocation.normalized(location), let url = maps.placeURL(for: location)
         {
+            let label = CardLocation.display(location)
             HStack(spacing: 10)
             {
                 Image(systemName: "mappin.and.ellipse")
@@ -144,14 +162,14 @@ struct CardLocationRow: View
                     .foregroundStyle(.secondary)
                     if optionCount > 1 && canEdit
                     {
-                        Button(action: onEdit) { Text(location).lineLimit(3) }
+                        Button(action: onEdit) { Text(label).lineLimit(3) }
                             .buttonStyle(.plain).foregroundStyle(.blue)
-                            .accessibilityLabel("Choose location, active: " + location)
+                            .accessibilityLabel("Choose location, active: " + label)
                             .accessibilityIdentifier("card.location.choose")
                     }
                     else
                     {
-                        Link(location, destination: url)
+                        Link(label, destination: url)
                         .lineLimit(3)
                         .accessibilityHint("Opens in \(maps.title)")
                         .accessibilityIdentifier("card.location.open")
@@ -505,14 +523,14 @@ struct CardLocationOptionsSheet: View
                                 VStack(alignment: .leading, spacing: 4)
                                 {
                                     Text(place.name).font(.headline).foregroundStyle(Color.primary)
-                                    Text(place.address).font(.caption).foregroundStyle(Color.secondary)
+                                    Text(CardLocation.display(place.address)).font(.caption).foregroundStyle(Color.secondary)
                                 }
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Use saved place " + place.name + ", " + place.address)
+                        .accessibilityLabel("Use saved place " + place.name + ", " + CardLocation.display(place.address))
                     }
                     Button("Manage saved places", systemImage: "mappin.and.ellipse")
                     { showsSavedPlaces = true }
@@ -542,15 +560,15 @@ struct CardLocationOptionsSheet: View
                                 HStack
                                 {
                                     Image(systemName: option == active ? "checkmark.circle.fill" : "circle")
-                                    Text(option).foregroundStyle(.primary)
+                                    Text(CardLocation.display(option)).foregroundStyle(.primary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Use " + option)
+                            .accessibilityLabel("Use " + CardLocation.display(option))
                             Button { editing = LocationDraft(original: option) }
                             label: { Image(systemName: "pencil").frame(width: 44, height: 44) }
-                            .buttonStyle(.plain).accessibilityLabel("Edit " + option)
+                            .buttonStyle(.plain).accessibilityLabel("Edit " + CardLocation.display(option))
                         }
                     }
                     .onDelete

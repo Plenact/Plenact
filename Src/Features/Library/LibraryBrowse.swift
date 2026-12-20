@@ -709,43 +709,53 @@ struct ComingSoonDust: View {
     let tile: Anchor<CGRect>
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var settled = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var start = Date.now
+
+    static let sweepDuration = 6.5 / 0.75
 
     static func space(beside tile: CGRect, in size: CGSize, rtl: Bool) -> CGRect? {
         let edge = CardShelfEdgeFade.edgeWidth
-        let left = rtl ? edge : tile.maxX + 10
-        let right = rtl ? tile.minX - 10 : size.width - edge
+        let gap: CGFloat = 4
+        let left = rtl ? edge : tile.maxX + gap
+        let right = rtl ? tile.minX - gap : size.width - edge
         guard right - left >= 78, size.height >= 72 else { return nil }
-        let width = min(208, right - left)
-        return CGRect(x: left + min(18, (right - left - width) / 2), y: 0,
-                      width: width, height: size.height)
+        let width = min(416, right - left)
+        return CGRect(x: rtl ? right - width : left, y: 0, width: width, height: size.height)
     }
 
     var body: some View {
         GeometryReader { proxy in
             let rtl = direction == .rightToLeft
             if let area = Self.space(beside: proxy[tile], in: proxy.size, rtl: rtl) {
-                ComingSoonDustDrawing(progress: reduceMotion || settled ? 1 : 0)
-                    .frame(width: area.width, height: area.height)
-                    .clipped()
-                    .position(x: area.midX, y: area.midY)
-                    .onAppear {
-                        guard !reduceMotion else { return }
-                        withAnimation(.easeInOut(duration: 6.5)) { settled = true }
-                    }
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active)) { time in
+                    let elapsed = max(0, time.date.timeIntervalSince(start))
+                    ComingSoonDustDrawing(progress: reduceMotion ? 1 : elapsed / Self.sweepDuration)
+                }
+                .frame(width: area.width, height: area.height)
+                .clipped()
+                .position(x: area.midX, y: area.midY)
             }
         }
     }
 }
 
-/// One passing eddy per appearance. Fixed particle seeds keep the path continuous
-/// when the surrounding shelf refreshes. The final still needs no running timer.
-struct ComingSoonDustDrawing: View, Animatable {
-    var progress: Double
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
+/// Keep phase continuous across sweeps. Each particle wraps at zero opacity.
+struct ComingSoonDustDrawing: View {
+    let progress: Double
+
+    // Double the horizontal travel without stretching the dots and stars.
+    // Ease the outer tail into the shelf margin on narrow phones.
+    static func horizontal(_ x: CGFloat, halfWidth: CGFloat) -> CGFloat {
+        let limit = max(1, halfWidth - 7)
+        let linear = limit * 0.8
+        let distance = abs(x) * 2
+        guard distance > linear else { return 2 * x }
+        let margin = limit - linear
+        let offset = linear + margin * tanh((distance - linear) / margin)
+        return x < 0 ? -offset : offset
     }
+
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -753,7 +763,11 @@ struct ComingSoonDustDrawing: View, Animatable {
         let ink = scheme == .dark ? Color(red: 1, green: 0.84, blue: 0.57)
                                   : Color(red: 0.49, green: 0.29, blue: 0.13)
         return Canvas { context, size in
-            let scale = min(size.width / 168, size.height / 140)
+            let scale = min(min(size.width, 208) / 168, size.height / 140)
+            guard scale > 0 else { return }
+            func horizontal(_ x: CGFloat) -> CGFloat {
+                Self.horizontal(x, halfWidth: size.width / (2 * scale))
+            }
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.scaleBy(x: scale, y: scale)
 
@@ -769,20 +783,21 @@ struct ComingSoonDustDrawing: View, Animatable {
                 for step in 0...64 {
                     let t = Double(step) / 64
                     var p = point(t * (1 - Double(strand) * 0.27))
+                    p.x = horizontal(p.x)
                     p.y += Double(strand) * (5 + 3 * cos(t * 5 + phase * 4))
                     if step == 0 { curve.move(to: p) } else { curve.addLine(to: p) }
                 }
                 let opacity = 0.36 - Double(strand) * 0.09
                 context.stroke(curve, with: .linearGradient(Gradient(colors: [
                     .clear, ink.opacity(opacity * 0.65), ink.opacity(opacity), .clear
-                ]), startPoint: CGPoint(x: -64, y: 0), endPoint: CGPoint(x: 68, y: 0)), lineWidth: 1.1)
+                ]), startPoint: CGPoint(x: horizontal(-64), y: 0), endPoint: CGPoint(x: horizontal(68), y: 0)), lineWidth: 1.1)
             }
             for index in 0..<44 {
                 let seed = Double(index)
                 let t = (seed * 0.618034 + phase * (0.55 + 0.14 * sin(seed))).truncatingRemainder(dividingBy: 1)
                 let center = point(t)
                 let spread = 4 + 16 * pow(sin(seed * 27.1), 2)
-                let x = center.x + spread * cos(seed * 5 + phase * 3)
+                let x = horizontal(center.x + spread * cos(seed * 5 + phase * 3))
                 let y = center.y + spread * sin(seed * 3 + phase * 4)
                 let strength = sin(.pi * t)
                 let radius = 0.7 + 1.3 * pow(cos(seed * 23), 2)
@@ -799,7 +814,7 @@ struct ComingSoonDustDrawing: View, Animatable {
                             CGPoint(x: -r * 0.72, y: 0), CGPoint(x: 0, y: -r)] {
                     glint.addQuadCurve(to: end, control: .zero)
                 }
-                let star = glint.offsetBy(dx: center.x, dy: center.y - 3 * light)
+                let star = glint.offsetBy(dx: horizontal(center.x), dy: center.y - 3 * light)
                 context.fill(star, with: .color(ink.opacity(0.4 + light * 0.35)))
             }
         }

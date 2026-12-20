@@ -466,7 +466,7 @@ struct CardDetailView: View
     @State var lockedSnapshot:     KanbanCard?                                          /* Locked snapshot                                              */
     @State var planReminder:       PlanItemReminder?
     @State var coverAttachmentID:  UUID?                                                /* Explicit cover selection; nil means disabled                 */
-    @State var headerPhotoPreview: KanbanAttachment?
+    @State private var headerRaised = false
     @State var showsHeaderLibrary = false
     @State var showsHeaderCrop    = false
 
@@ -638,6 +638,15 @@ struct CardDetailView: View
         _checklists                  = State(initialValue: card.checklists)                                                     /* Initialize checklist state from the card's stored values */
     }
 
+
+    private func headerPhotoBackground(tracksBounds: Bool = true) -> CardHeaderPhotoBackground
+    {
+        CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment,
+                                  tracksBounds: tracksBounds, raised: headerRaised)
+        {
+            headerRaised = true
+        }
+    }
 
     /// @fcn CardDetailView.headerPhotoControls
     /// @brief Manage independent header placement using the shared attached originals
@@ -1125,9 +1134,7 @@ struct CardDetailView: View
                     CardDetailComponent { AnyView(headerLabels) }
                 }
             }
-            .modifier(CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment) { photo in
-                headerPhotoPreview = photo
-            })
+            .modifier(headerPhotoBackground())
         )
     }
 
@@ -1788,9 +1795,7 @@ struct CardDetailView: View
                 .accessibilityHidden(true)
             }
         }
-        .modifier(CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment, tracksBounds: false) { photo in
-            headerPhotoPreview = photo
-        })
+        .modifier(headerPhotoBackground(tracksBounds: false))
     }
 
 
@@ -2044,9 +2049,7 @@ struct CardDetailView: View
         }
 
         .padding(16)
-        .modifier(CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment) { photo in
-            headerPhotoPreview = photo
-        })
+        .modifier(headerPhotoBackground())
         .animation(reduceToolbarMotion ? nil : .easeInOut(duration: 0.18),
                    value: showsCardHeadingSubtitle)
     }
@@ -2191,7 +2194,7 @@ struct CardDetailView: View
                     noteToolbar(using: scrollProxy)
                 }
             }
-            .modifier(FullWidthCardHeaderPhoto(card: workingCardSnapshot))
+            .modifier(FullWidthCardHeaderPhoto(card: workingCardSnapshot, raised: $headerRaised))
             .background
             {
                 ZStack
@@ -2488,10 +2491,6 @@ struct CardDetailView: View
                 )
             }
 
-            .fullScreenCover(item: $headerPhotoPreview)
-            { photo in
-                CardAttachmentPreview(attachment: photo)
-            }
             .confirmationDialog("Move this item to its Start day?", isPresented: $showsStartDestinationChoice, titleVisibility: .visible)
             {
                 if let day = proposedStartDestination

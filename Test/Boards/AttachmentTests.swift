@@ -2582,13 +2582,13 @@ extension PlenactBoardDocumentTests
 }
 
 /// @section Purpose
-///     Verify header-image review is separate from title editing and opens the original full screen
+///     Verify inline header review stays clear of system controls and preserves the editor
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testHeaderImageReviewOpensFullScreenWithoutEditing
-    /// @brief Activate real Card and Note header buttons and verify modal geometry and no edits
+    /// @fcn PlenactBoardDocumentTests.testHeaderImageRaisesInlineAndCollapsesWithoutEditing
+    /// @brief Check both positions using real Card and Note header buttons
     @MainActor
-    func testHeaderImageReviewOpensFullScreenWithoutEditing() async throws
+    func testHeaderImageRaisesInlineAndCollapsesWithoutEditing() async throws
     {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }.first)
@@ -2625,19 +2625,25 @@ extension PlenactBoardDocumentTests
                 $0.accessibilityIdentifier == "item.viewHeaderImage" && $0.bounds.height > 60
             })
             XCTAssertGreaterThan(button.bounds.width, 100)
+            let originalTop = button.convert(button.bounds, to: window).minY
             button.sendActions(for: .touchUpInside)
             try await Task.sleep(for: .milliseconds(500))
-            XCTAssertEqual(updates, 0, "Image viewing must not edit the Card or Note")
-            let modal = try XCTUnwrap(controller.presentedViewController)
-            let frame = modal.view.convert(modal.view.bounds, to: window)
-            XCTAssertEqual(frame.height, window.bounds.height, accuracy: 1)
+            XCTAssertNil(controller.presentedViewController)
+            let collapse = try XCTUnwrap(buttons(window).first { $0.accessibilityIdentifier == "item.collapseHeaderImage" })
+            let frame = collapse.convert(collapse.bounds, to: window)
+            XCTAssertGreaterThanOrEqual(frame.minY, window.safeAreaInsets.top - 1)
+            XCTAssertGreaterThan(frame.height, 80)
+            XCTAssertEqual(button.convert(button.bounds, to: window).minY, originalTop + frame.height, accuracy: 2)
             let snapshot = XCTAttachment(image: UIGraphicsImageRenderer(size: window.bounds.size)
                 .image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) })
-            snapshot.name = "Full-screen header original " + presentation.rawValue
+            snapshot.name = "Raised header " + presentation.rawValue
             snapshot.lifetime = .keepAlways
             add(snapshot)
-            modal.dismiss(animated: false)
-            try await Task.sleep(for: .milliseconds(100))
+            collapse.sendActions(for: .touchUpInside)
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertNil(buttons(window).first { $0.accessibilityIdentifier == "item.collapseHeaderImage" })
+            XCTAssertEqual(button.convert(button.bounds, to: window).minY, originalTop, accuracy: 2)
+            XCTAssertEqual(updates, 0, "Image viewing must not edit the Card or Note")
         }
     }
 }

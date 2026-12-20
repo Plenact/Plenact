@@ -58,7 +58,7 @@ struct TodayPerspectiveSection: View
 
             GeometryReader
             { proxy in
-                TodayPerspectiveLandscape(sunriseProgress: landscapeRevealed ? 1 : 0)
+                TodayPerspectiveLandscape(size: proxy.size, revealed: landscapeRevealed, visible: landscapeVisible)
                 .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .aspectRatio(2.8, contentMode: .fit)
@@ -219,64 +219,159 @@ struct TodayPerspectiveSection: View
 }
 
 
-/// @section Purpose
-///     Offer a quiet decorative pause above the lower Today panels
-private struct TodayPerspectiveLandscape: View, Animatable
+/// The drawing and touch surface share the same point coordinates and horizon.
+struct PerspectiveSky
 {
-    @Environment(\.colorScheme) private var colorScheme
-    var sunriseProgress: Double
+    let size: CGSize
+    var radius: CGFloat { size.height * 0.20 }
+    var home: CGPoint { CGPoint(x: size.width * 0.61, y: size.height * 0.40) }
+    var start: CGPoint { CGPoint(x: home.x - size.height * 0.65, y: home.y + size.height * 0.65) }
+    var targetDiameter: CGFloat { max(44, radius * 2.3) }
 
-    var animatableData: Double
+    var hills: Path
     {
-        get { sunriseProgress }
-        set { sunriseProgress = newValue }
+        var distant = Path()
+        distant.move(to: CGPoint(x: 0, y: size.height * 0.82))
+        distant.addCurve(to: CGPoint(x: size.width * 0.52, y: size.height * 0.69),
+            control1: CGPoint(x: size.width * 0.23, y: size.height * 0.28),
+            control2: CGPoint(x: size.width * 0.29, y: size.height * 0.38))
+        distant.addCurve(to: CGPoint(x: size.width, y: size.height * 0.57),
+            control1: CGPoint(x: size.width * 0.72, y: size.height * 0.94),
+            control2: CGPoint(x: size.width * 0.83, y: size.height * 0.41))
+        distant.addLine(to: CGPoint(x: size.width, y: size.height))
+        distant.addLine(to: CGPoint(x: 0, y: size.height))
+        distant.closeSubpath()
+        return distant
     }
 
-    /// @fcn TodayPerspectiveLandscape.body
-    /// @brief Draw a sunrise and rolling hills without competing with planning controls
-    /// @details Normalized paths scale to the available width; the bounded height leaves tomorrow
-    ///          within reach. The parent animates its entrance without adding an accessibility stop
-    /// @return A softly faded landscape in warm gold and muted teal
+    /// Let the sun nestle into each hill, keeping its center above the skyline.
+    func constrained(_ point: CGPoint) -> CGPoint
+    {
+        let edge = min(size.width / 2, radius * 1.15)
+        let x = min(size.width - edge, max(edge, point.x))
+        let path = hills
+        var low = radius * 1.12
+        var high = min(size.height * 0.68, max(low, point.y))
+        func obscured(_ y: CGFloat) -> Bool { path.contains(CGPoint(x: x, y: y + radius * 0.15)) }
+        guard obscured(high) else { return CGPoint(x: x, y: high) }
+        for _ in 0..<9
+        {
+            let middle = (low + high) / 2
+            if obscured(middle) { high = middle }
+            else { low = middle }
+        }
+        return CGPoint(x: x, y: low)
+    }
+
+    func landing(from point: CGPoint, velocity: CGSize, reduceMotion: Bool) -> CGPoint
+    {
+        guard !reduceMotion else { return point }
+        let speed = hypot(velocity.width, velocity.height)
+        let coast = min(0.085, radius * 1.6 / max(1, speed))
+        return constrained(CGPoint(x: point.x + velocity.width * coast, y: point.y + velocity.height * coast))
+    }
+}
+
+private struct TodayPerspectiveLandscape: View
+{
+    let size: CGSize
+    let revealed: Bool
+    let visible: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var origin: CGPoint?
+    @State private var placement: CGPoint?
+    @State private var resting = false
+
     var body: some View
     {
+        let sky = PerspectiveSky(size: size)
+        PerspectiveSunArtwork(sky: sky, center: placement ?? (revealed || reduceMotion ? sky.home : sky.start),
+            lift: origin == nil ? 0 : 1, changed: { center, translation in
+                if origin == nil
+                {
+                    resting = false
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) { origin = center }
+                }
+                let anchor = origin ?? center
+                placement = sky.constrained(CGPoint(x: anchor.x + translation.width, y: anchor.y + translation.height))
+            }, released: { velocity in
+                guard origin != nil, let placement else { return }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.32))
+                {
+                    origin = nil
+                    self.placement = sky.landing(from: placement, velocity: velocity, reduceMotion: reduceMotion)
+                }
+                resting = true
+            })
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.55), trigger: origin != nil) { _, held in held }
+        .task(id: resting)
+        {
+            guard resting else { return }
+            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            guard !Task.isCancelled, resting, origin == nil else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 2.2)) { reset() }
+        }
+        .onChange(of: visible) { _, showing in if !showing { reset() } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { reset() } }
+        .onChange(of: size) { _, _ in reset() }
+        .onChange(of: reduceMotion) { _, _ in reset() }
+        .onDisappear { reset() }
+    }
+
+    private func reset()
+    {
+        resting = false
+        origin = nil
+        placement = nil
+    }
+}
+
+/// Interpolate the hit area with the drawing so a returning sun can be caught again.
+struct PerspectiveSunArtwork: View, Animatable
+{
+    let sky: PerspectiveSky
+    var center: CGPoint
+    var lift: CGFloat
+    let changed: (CGPoint, CGSize) -> Void
+    let released: (CGSize) -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var touching = false
+
+    var animatableData: AnimatablePair<CGPoint.AnimatableData, CGFloat>
+    {
+        get { AnimatablePair(center.animatableData, lift) }
+        set { center.animatableData = newValue.first; lift = newValue.second }
+    }
+
+    var body: some View
+    {
+        let distant = sky.hills
         Canvas { context, size in
             let dark = colorScheme == .dark
             let gold = Color(red: 0.83, green: 0.65, blue: 0.35)
             let teal = Color(red: 0.35, green: 0.55, blue: 0.52)
 
-            var distant = Path()
-            distant.move(to: CGPoint(x: 0, y: size.height * 0.82))
-            distant.addCurve(to: CGPoint(x: size.width * 0.52, y: size.height * 0.69),
-                control1: CGPoint(x: size.width * 0.23, y: size.height * 0.28),
-                control2: CGPoint(x: size.width * 0.29, y: size.height * 0.38))
-            distant.addCurve(to: CGPoint(x: size.width, y: size.height * 0.57),
-                control1: CGPoint(x: size.width * 0.72, y: size.height * 0.94),
-                control2: CGPoint(x: size.width * 0.83, y: size.height * 0.41))
-            distant.addLine(to: CGPoint(x: size.width, y: size.height))
-            distant.addLine(to: CGPoint(x: 0, y: size.height))
-            distant.closeSubpath()
             context.drawLayer { skyContext in
                 // Keep the rising sun behind the hillside even though the hills are translucent
-                var sky = Path(CGRect(origin: .zero, size: size))
-                sky.addPath(distant)
-                skyContext.clip(to: sky, style: FillStyle(eoFill: true))
-                let remainingRise = (1 - min(1, max(0, sunriseProgress))) * size.height * 0.65
-                let center = CGPoint(x: size.width * 0.61 - remainingRise,
-                                     y: size.height * 0.40 + remainingRise)
-                let radius = size.height * 0.20
-                let glowRadius = radius * 1.8
+                var skyMask = Path(CGRect(origin: .zero, size: size))
+                skyMask.addPath(distant)
+                skyContext.clip(to: skyMask, style: FillStyle(eoFill: true))
+                let radius = sky.radius * (reduceMotion ? 1 : 1 + lift * 0.09)
+                let glowRadius = radius * (1.8 + lift * 0.45)
                 let glow = CGRect(x: center.x - glowRadius, y: center.y - glowRadius,
                                   width: glowRadius * 2, height: glowRadius * 2)
                 skyContext.fill(Path(ellipseIn: glow), with: .radialGradient(
                     Gradient(stops: [
-                        .init(color: gold.opacity(dark ? 0.30 : 0.34), location: 0),
+                        .init(color: gold.opacity((dark ? 0.30 : 0.34) + 0.16 * lift), location: 0),
                         .init(color: gold.opacity(dark ? 0.18 : 0.22), location: 0.34),
                         .init(color: gold.opacity(0.07), location: 0.65),
                         .init(color: .clear, location: 1)
                     ]),
                     center: center, startRadius: 0, endRadius: glowRadius))
                 let sunRadius = radius * 1.12
-                let sunColor = gold.opacity(dark ? 0.825 : 0.80)
+                let sunColor = gold.opacity((dark ? 0.825 : 0.80) + 0.15 * lift)
                 skyContext.fill(Path(ellipseIn: CGRect(
                     x: center.x - sunRadius, y: center.y - sunRadius,
                     width: sunRadius * 2, height: sunRadius * 2)),
@@ -303,8 +398,7 @@ private struct TodayPerspectiveLandscape: View, Animatable
             near.closeSubpath()
             context.fill(near, with: .color(teal.opacity(dark ? 0.38 : 0.29)))
         }
-        .aspectRatio(2.8, contentMode: .fit)
-        .frame(maxWidth: 460, maxHeight: 150)
+        .frame(width: sky.size.width, height: sky.size.height)
         .mask {
             LinearGradient(stops: [
                 .init(color: .black, location: 0),
@@ -312,9 +406,23 @@ private struct TodayPerspectiveLandscape: View, Animatable
                 .init(color: .clear, location: 1)
             ], startPoint: .top, endPoint: .bottom)
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
         .allowsHitTesting(false)
+        .overlay(alignment: .topLeading) {
+            Color.clear
+                .frame(width: sky.targetDiameter, height: sky.targetDiameter)
+                .contentShape(Circle())
+                .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .updating($touching) { _, active, _ in active = true }
+                    .onChanged { changed(center, $0.translation) }
+                    .onEnded { released($0.velocity) })
+                .position(center)
+                .allowsHitTesting(!distant.contains(center) && center.y < sky.size.height)
+        }
+        .onChange(of: touching) { _, active in
+            // A cancelled gesture resets GestureState without sending onEnded.
+            if !active { released(.zero) }
+        }
+        .accessibilityHidden(true)
     }
 }
 

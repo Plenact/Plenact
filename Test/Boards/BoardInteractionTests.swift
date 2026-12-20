@@ -3049,3 +3049,65 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(visibility.last, true)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testPerspectiveSunStaysReachableAndLimitsFlicks()
+    {
+        for height: CGFloat in [80, 120, 150]
+        {
+            let sky = PerspectiveSky(size: CGSize(width: height * 2.8, height: height))
+            XCTAssertGreaterThanOrEqual(sky.targetDiameter, 44)
+            XCTAssertEqual(sky.constrained(sky.home), sky.home)
+            for x in stride(from: -50 as CGFloat, through: sky.size.width + 50, by: 5)
+            {
+                let point = sky.constrained(CGPoint(x: x, y: 1000))
+                XCTAssertFalse(sky.hills.contains(point))
+                XCTAssertGreaterThanOrEqual(point.x, sky.radius)
+                XCTAssertLessThanOrEqual(point.x, sky.size.width - sky.radius)
+                XCTAssertGreaterThanOrEqual(sky.constrained(CGPoint(x: x, y: -500)).y, sky.radius)
+            }
+            let flick = CGSize(width: 10000, height: 0)
+            let landing = sky.landing(from: sky.home, velocity: flick, reduceMotion: false)
+            XCTAssertGreaterThan(landing.x, sky.home.x)
+            XCTAssertLessThanOrEqual(landing.x - sky.home.x, 1.61 * sky.radius)
+            XCTAssertEqual(sky.landing(from: sky.home, velocity: flick, reduceMotion: true), sky.home)
+            XCTAssertEqual(sky.landing(from: sky.home, velocity: .zero, reduceMotion: false), sky.home)
+        }
+    }
+
+    @MainActor
+    func testPerspectiveSunRendersAtDraggedPosition() throws
+    {
+        let sky = PerspectiveSky(size: CGSize(width: 350, height: 125))
+        let held = sky.constrained(CGPoint(x: 80, y: 34))
+        for center in [sky.home, held]
+        {
+            let artwork = PerspectiveSunArtwork(sky: sky, center: center, lift: center == held ? 1 : 0,
+                changed: { _, _ in XCTFail() }, released: { _ in XCTFail() })
+                .background(Color.white)
+            let image = try XCTUnwrap(ImageRenderer(content: artwork).uiImage)
+            let attachment = XCTAttachment(image: image)
+            attachment.name = center == held ? "Perspective held" : "Perspective home"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            let cg = try XCTUnwrap(image.cgImage)
+            func warmth(_ point: CGPoint) throws -> Int
+            {
+                let pixel = try XCTUnwrap(cg.cropping(to: CGRect(origin: point, size: CGSize(width: 1, height: 1))))
+                var rgba = [UInt8](repeating: 0, count: 4)
+                try rgba.withUnsafeMutableBytes { bytes in
+                    let context = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: 1, height: 1,
+                        bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                    context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+                }
+                return Int(rgba[0]) - Int(rgba[2])
+            }
+            XCTAssertGreaterThan(try warmth(center), 60)
+            XCTAssertLessThan(try warmth(center == held ? sky.home : held), 10)
+        }
+    }
+}

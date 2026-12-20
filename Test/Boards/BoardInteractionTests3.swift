@@ -1996,7 +1996,7 @@ extension PlenactBoardDocumentTests
             onRestoreBoard: { _ in },
             onDeleteBoard: { _ in false },
             onArchiveCard: { _ in false },
-            onDeleteCard: { _ in false }
+            onDeleteCard: { _ in false }, onRestoreCard: { _ in false }
         ).defaultAppStorage(defaults))
 
         window.rootViewController = host
@@ -2036,6 +2036,12 @@ extension PlenactBoardDocumentTests
         })
         let frame = browser.convert(browser.bounds, to: host.view)      /* Layout frame */
 
+        // Each result must be a native row to support its own trailing swipe action.
+        let nativeList = try XCTUnwrap(browser as? UICollectionView)
+        let rowCount = (0..<nativeList.numberOfSections).reduce(0) {
+            $0 + nativeList.numberOfItems(inSection: $1)
+        }
+        XCTAssertGreaterThanOrEqual(rowCount, cards.count)
         XCTAssertGreaterThan(browser.bounds.height, 100)
         XCTAssertGreaterThan(browser.contentSize.height, browser.bounds.height + 500)
         XCTAssertGreaterThanOrEqual(frame.minY, 0)

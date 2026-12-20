@@ -42,6 +42,41 @@ enum SavedActivityResult: Identifiable
     var id: String { switch self { case .week(let value): "week/\(value.listID)/\(value.card.id)"; case .personal(let value): "personal/" + value.id } }
 }
 
+/// Retain the exact source shown when Delete was requested. IDs can repeat across owners.
+struct ActivityItemDeletion {
+    let ownerID: UUID
+    let isWeek: Bool
+    let listID: Int
+    let card: KanbanCard
+    let location: String
+
+    func matches(_ owner: PersonalCollection) -> Bool {
+        guard owner.id == ownerID, owner.isActive, !card.isEditingLocked, !card.isSectionDivider,
+              let list = owner.lists.first(where: { $0.id == listID && !$0.isArchived }),
+              list.cards.first(where: { $0.id == card.id }) == card else { return false }
+        return true
+    }
+
+    func updatedOwner(_ owner: PersonalCollection) -> PersonalCollection? {
+        guard matches(owner) else { return nil }
+        var updated = owner
+        updated.permanentlyDeleteCard(card.id)
+        return updated
+    }
+}
+
+
+extension ListSwipeUndo.Deletion {
+    func restoredActivityOwner(_ owner: PersonalCollection) -> PersonalCollection? {
+        guard owner.id == ownerID, owner.isActive,
+              let result = restoring(in: owner.lists, bookmarks: owner.savedCardIDs) else { return nil }
+        var updated = owner
+        updated.lists = result.0
+        updated.savedCardIDs = result.1
+        return updated
+    }
+}
+
 struct SavedCardResult: Identifiable
 {
     let card:      KanbanCard           /* Saved card data           */
@@ -316,9 +351,13 @@ struct SavedCardsView: View
     }
 
     @AppStorage(ActivitySavedOrderStore.key) private var savedOrderData = Data()
+    private var currentWeekID: UUID? {
+        planningDocument?.weeks.first { $0.startKey == planningDocument?.currentWeekKey }?.id
+    }
+
     private var orderedSavedItems: [SavedActivityResult]
     {
-        let weekID = planningDocument?.weeks.first { $0.startKey == planningDocument?.currentWeekKey }?.id
+        let weekID = currentWeekID
         return ActivitySavedOrderStore.newestFirst(savedCards.map(SavedActivityResult.week)
             + personalSavedCards.map(SavedActivityResult.personal), card: { $0.card },
             ownerID: { $0.ownerID ?? weekID }, hints: ActivitySavedOrderStore.decode(savedOrderData))
@@ -495,6 +534,7 @@ struct SavedCardsView: View
     {
         Button
         {
+            exposedActivityItem = nil
             isBrowserCollapsed = true
         }
         label:
@@ -511,7 +551,7 @@ struct SavedCardsView: View
 
     /// @fcn        SavedCardsView.browserPanel
     /// @brief      Clip the mounted browser into a compact three-line expansion handle
-    /// @details    Keeps the ScrollView's viewport height and identity stable to retain its offset
+    /// @details    Keeps the List's viewport height and identity stable to retain its offset
     /// @return     (some View) animated browser surface
     private var browserPanel: some View
     {
@@ -520,10 +560,17 @@ struct SavedCardsView: View
             geometry in
             ZStack(alignment: .top)
             {
-                ScrollView(.vertical)
+                List
                 {
                     activityBrowserContents
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .buttonStyle(.borderless)
+                .onChange(of: selectedLabelID) { exposedActivityItem = nil }
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(width: max(0, geometry.size.width - 32), height: max(0, geometry.size.height - 32), alignment: .top)
                 .padding(16)
@@ -576,9 +623,25 @@ struct SavedCardsView: View
     }
 
 
+    private func activitySwipe(_ target: ActivityItemDeletion?) -> some ViewModifier {
+        SlidingFocusDeleteAction(cardID: target.map { "\($0.ownerID)/\($0.listID)/\($0.card.id)" } ?? "",
+            exposedID: $exposedActivityItem, enabled: target?.card.isEditingLocked == false,
+            actionIdentifier: "activity.swipeDelete", onSwipe: { swipeGuard.recordSwipe() },
+            onDelete: { deletingCard = target })
+    }
+
+    private func acceptsRowTap() -> Bool {
+        guard swipeGuard.allowsTap() else { return false }
+        guard exposedActivityItem == nil else {
+            exposedActivityItem = nil
+            return false
+        }
+        return true
+    }
+
     private var focusContent: some View         /* Focus content */
     {
-        VStack(alignment: .leading, spacing: 12)
+        Group
         {
             if focus == .labels
             {
@@ -645,6 +708,7 @@ struct SavedCardsView: View
                     {
                         Button
                         {
+                            guard acceptsRowTap() else { return }
                             if result.card.isTitleChecked
                             {
                                 undoCompletion(result.item)
@@ -713,11 +777,41 @@ struct SavedCardsView: View
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+                .modifier(activitySwipe(ActivityItemDeletion(ownerID: result.item.collectionID,
+                    isWeek: result.week != nil, listID: result.list.id,
+                    card: result.card, location: result.location)))
                 .transition(reduceRecentMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
             }
-        } .padding(16)
+        }
     }
 
+
+    private func deleteItem(_ target: ActivityItemDeletion) {
+        let source: [KanbanList]
+        let bookmarks: Set<Int>
+        if target.isWeek && target.ownerID == currentWeekID {
+            source = lists
+            bookmarks = savedCardIDs
+        } else {
+            let owner = target.isWeek
+                ? planningDocument?.weeks.first(where: { $0.id == target.ownerID })?.collection
+                : collections.first(where: { $0.id == target.ownerID })
+            guard let owner, target.matches(owner) else { deletionFailed = true; return }
+            source = owner.lists
+            bookmarks = owner.savedCardIDs
+        }
+        guard let list = source.first(where: { $0.id == target.listID && !$0.isArchived }),
+              list.cards.contains(target.card) else { deletionFailed = true; return }
+        let previous = deletionHistory.deletions.last?.token
+        deletionHistory.delete(target.card, from: list, bookmarks: bookmarks,
+            reduceMotion: reduceRecentMotion, cleanMedia: completionAccess?.cleanDeletedMedia,
+            ownerID: target.ownerID, save: { _ in onDeleteCard(target) })
+        guard previous != deletionHistory.deletions.last?.token else { deletionFailed = true; return }
+        pendingCompletions.removeAll {
+            $0.collectionID == target.ownerID && $0.cardID == target.card.id
+        }
+    }
 
     /// @fcn        SavedCardsView.saveCompletion(_:checked:)
     /// @brief      Save completion through the item's current, owner-qualified workspace
@@ -926,6 +1020,7 @@ struct SavedCardsView: View
     ///
     private func openRecent(_ result: ActivityRecentResult)
     {
+        guard acceptsRowTap() else { return }
         historicalTarget = result
     }
 
@@ -1069,9 +1164,14 @@ struct SavedCardsView: View
     let onRestoreBoard:                 (UUID) -> Void          /* Restore a saved board by identity                    */
     let onDeleteBoard:                  (UUID) -> Bool          /* Save permanent collection removal and report success */
     let onArchiveCard:                  (Int)  -> Bool          /* Archive a Week bookmark's canonical card             */
-    let onDeleteCard:                   (Int)  -> Bool          /* Report confirmed Week bookmark-card removal          */
+    let onDeleteCard: (ActivityItemDeletion) -> Bool
     @State private var deletingBoard:   PersonalCollection?     /* Saved collection awaiting removal                    */
-    @State private var deletingCard:    KanbanCard?             /* Week bookmark awaiting removal                       */
+    let onRestoreCard: (ListSwipeUndo.Deletion) -> Bool
+    @State private var exposedActivityItem: String?
+    @State private var swipeGuard = FocusSwipeTapGuard()
+    @State private var deletionHistory = ListSwipeUndo()
+    @State private var deletingCard: ActivityItemDeletion?
+    @State private var deletionFailed = false
     @State private var inspectingBoard: PersonalCollection?     /* Archived collection being browsed                    */
 
     ///
@@ -1230,12 +1330,12 @@ struct SavedCardsView: View
     ///
     private var activityBrowserContents: some View      /* Activity browser contents */
     {
-        VStack(alignment: .leading, spacing: 16)
+        Group
         {
             if revisit == nil && focus == .saved
             {
                 browserCollapsePrompt("Bookmarked cards and notes across your Week and Plans")
-                    .padding(.horizontal, 16).padding(.top, 12)
+                    .padding(.top, 6)
             }
             if revisit == nil && focus != .saved
             {
@@ -1243,7 +1343,7 @@ struct SavedCardsView: View
             }
             else if revisit == nil || revisit == .bookmarked
             {
-                VStack(alignment: .leading, spacing: 10)
+                Group
                 {
                     if savedCards.isEmpty && personalSavedCards.isEmpty
                     {
@@ -1309,12 +1409,11 @@ struct SavedCardsView: View
                                     {
                                         _ = onArchiveCard(result.card.id)
                                     }
-
-                                    Button("Delete Card")
-                                    {
-                                        deletingCard = result.card
-                                    }
                                 }
+                                .modifier(activitySwipe(currentWeekID.map { id in
+                                    ActivityItemDeletion(ownerID: id, isWeek: true, listID: result.listID,
+                                        card: result.card, location: result.listTitle)
+                                }))
                             case .personal(let result):
                                 Button
                                 {
@@ -1366,14 +1465,16 @@ struct SavedCardsView: View
                                     \(result.listTitle)
                                     """
                                     )
+                                .modifier(activitySwipe(ActivityItemDeletion(ownerID: result.collectionID, isWeek: false,
+                                        listID: result.listID, card: result.card,
+                                        location: result.collectionTitle == result.listTitle ? result.listTitle
+                                            : result.collectionTitle + " · " + result.listTitle)))
                             }
                         }
                     }
                 }
 
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+
             }
 
 
@@ -1456,7 +1557,6 @@ struct SavedCardsView: View
                         : "No archived collections match this search"))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
 
@@ -1538,7 +1638,10 @@ struct SavedCardsView: View
             .id(revisit)
         }
 
-        .overlay(alignment: .bottom) { completionNotice }
+        .overlay(alignment: .bottom) { if deletionHistory.deletions.isEmpty { completionNotice } }
+        .modifier(ListSwipeUndoBanner(history: $deletionHistory,
+            accessibilityID: "activity.delete.undo", clearsWorkspaceToolbar: true,
+            restore: onRestoreCard))
         .task(id: pendingCompletions.last?.id)
         {
             guard !pendingCompletions.isEmpty else { return }
@@ -1546,7 +1649,7 @@ struct SavedCardsView: View
             catch { return }
             withAnimation(.easeInOut(duration: 0.45)) { pendingCompletions.removeAll() }
         }
-        .onDisappear { pendingCompletions.removeAll() }
+        .onDisappear { pendingCompletions.removeAll(); deletionHistory.expire() }
         .id(appReturnResetRequest)
         .onChange(of: appReturnResetRequest)
         {
@@ -1680,41 +1783,21 @@ struct SavedCardsView: View
         }
 
         .confirmationDialog(
-            "Delete \(deletingCard?.word ?? "card")?",
-            isPresented: Binding(
-                get:
-                {
-                    deletingCard != nil
-                }, set:
-                {
-                    if !$0
-                    {
-                        deletingCard = nil
-                    }
-                }
-            ), titleVisibility: .visible
-        )
-        {
-            Button("Delete Card", role: .destructive)
-            {
-                if let deletingCard
-                {                                       /* Saved Week card awaiting permanent deletion */
-                    _ = onDeleteCard(deletingCard.id)
-                }
-
-
-                deletingCard = nil
+            "Delete “\(deletingCard?.card.word ?? "item")”?",
+            isPresented: Binding(get: { deletingCard != nil }, set: { if !$0 { deletingCard = nil } }),
+            titleVisibility: .visible, presenting: deletingCard
+        ) { target in
+            Button("Delete \(target.card.presentation.title)", role: .destructive) {
+                deleteItem(target)
             }
-
-
-            Button("Cancel", role: .cancel)
-            {
-                deletingCard = nil
-            }
+            Button("Cancel", role: .cancel) {}
+        } message: { target in
+            Text("Deletes the original \(target.card.presentation.title.lowercased()) from \(target.location) and removes its bookmark. You can briefly undo this in Activity.")
         }
-        message:
-        {
-            Text("Permanently deletes the card and its bookmark from Week. This cannot be undone")
+        .alert("Couldn’t delete this item", isPresented: $deletionFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check the original list and try again. The item may have changed.")
         }
 
         .sheet(item: $inspectingBoard)

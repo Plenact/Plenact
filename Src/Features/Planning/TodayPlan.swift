@@ -367,6 +367,7 @@ struct TodayPlanView: View
     @State private var showsPicker         = false                      /* Picker visibility              */
     @State private var showsNewPriority    = false                      /* New Priority visibility        */
     @State private var showsVision         = false                      /* Vision visibility              */
+    @State private var showsRoutine = false
     @State private var showsNext = false
     @State private var showsReview         = false                      /* Review visibility              */
     @State private var showsCheckIn        = false                      /* Check In visibility            */
@@ -942,19 +943,29 @@ struct TodayPlanView: View
                     {
                         Menu
                         {
-                            if loadError == nil
-                            {
-                                if space != .post { EditButton() }
-                                Button(action: save)
-                                {
-                                    Label("Save", systemImage: "checkmark")
-                                }
-                                .disabled(!loaded || (!hasChanges && baseline != nil))
-                                Divider()
-                            }
+                            if loadError == nil && space != .post { EditButton() }
                             Button { workspaceSelection.wrappedValue = .today } label:
                             {
                                 Label("Today", systemImage: "sun.max")
+                            }
+                            Button { showsRoutine = true } label:
+                            {
+                                Label("Your routine", systemImage: "calendar.badge.clock")
+                            }
+                            if loadError == nil
+                            {
+                                Section
+                                {
+                                    ControlGroup
+                                    {
+                                        Button(action: save)
+                                        {
+                                            Label("Save", systemImage: "square.and.arrow.down")
+                                        }
+                                        .disabled(!loaded || (!hasChanges && baseline != nil))
+                                    }
+                                    .controlGroupStyle(.compactMenu)
+                                }
                             }
                         }
                         label:
@@ -964,6 +975,7 @@ struct TodayPlanView: View
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
+                        .menuOrder(.fixed)
                         .buttonStyle(.plain)
                         .accessibilityLabel(space == .pre ? "Pre actions" : "Post actions")
                         .accessibilityIdentifier(space == .pre ? "today.pre.menu" : "today.post.menu")
@@ -1048,6 +1060,7 @@ struct TodayPlanView: View
                 }
             }
         }
+        .sheet(isPresented: $showsRoutine) { YourRoutineView(defaults: defaults) }
         .sheet(isPresented: $showsPeriodicReview)
         {
             PeriodicReviewView(calendar: access?.document.calendar ?? planCalendar)

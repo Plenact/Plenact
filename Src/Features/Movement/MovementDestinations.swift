@@ -400,6 +400,7 @@ struct CardDestinationMenu: View
     var sourceListID: Int? = nil                                /* Exact current List after an earlier move   */
 
     var beforeMove: (() -> Bool)? = nil
+    var menuTitle: String? = nil
     var locationTitle: String?          = nil           /* Location title          */
     var usesPrimaryLocationColor = false                /* High-contrast Note navigation label */
     @State private var showsSectionMove = false         /* Section Move visibility */
@@ -552,7 +553,7 @@ struct CardDestinationMenu: View
                 }
                 else
                 {
-                    Label("Move \(card.displayFormat.title.lowercased())", systemImage:
+                    Label(menuTitle ?? "Move \(card.displayFormat.title.lowercased())", systemImage:
                         "arrowshape.turn.up.right"
                     )
                 }

@@ -1248,26 +1248,18 @@ extension CardDetailView
         textSaves.cancel()
         hasDeletedCard = true
 
-        let deleted: Bool       /* Whether the owning collection accepted permanent deletion */
-
-        if relocatedCard != nil
+        let deleted = withRemovalUndo(archiving: false)
         {
-            deleted = saveRelocatedChange
+            if relocatedCard != nil
             {
-                owner, _, _ in
-                owner.permanentlyDeleteCard(recordID)
+                return saveRelocatedChange { owner, _, _ in owner.permanentlyDeleteCard(recordID) }
             }
+            if let currentPersonalCollectionID, currentPersonalCollectionID != personalCollectionID
+            {
+                return onDeleteMovedNote?(currentPersonalCollectionID, workingCardSnapshot) == true
+            }
+            return onDelete()
         }
-        else if let currentPersonalCollectionID,                /* Current owner used to route relocated Note deletion       */
-        currentPersonalCollectionID != personalCollectionID
-        {
-            deleted = onDeleteMovedNote?(currentPersonalCollectionID, workingCardSnapshot) == true
-        }
-        else
-        {
-            deleted = onDelete()
-        }
-
 
         guard deleted else
         {

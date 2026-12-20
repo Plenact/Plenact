@@ -82,6 +82,7 @@ struct CardDetailView: View
     @Environment(\.cardKeyboardNavigation) var keyboardNavigation                   /* Keyboard navigation            */
     @State var keyboardContextID = UUID()                                           /* Keyboard context ID            */
     @Environment(\.workspaceItemToolbarVisibility) private var workspaceItemToolbarVisibility
+    @Environment(\.detailUndoContext) private var detailUndoContext
     @Environment(\.accessibilityReduceMotion) private var reduceToolbarMotion
     @State private var itemToolbar = ItemToolbarVisibility()
 
@@ -1329,7 +1330,14 @@ struct CardDetailView: View
                     {
                         Section
                         {
-                            CardDetailComponent { recordLifecycleActions }
+                            if displayFormat != .divider && onArchive != nil && onDelete != nil
+                            {
+                                ControlGroup {
+                                    CardDetailComponent { recordLifecycleActions }
+                                }
+                                .controlGroupStyle(.compactMenu)
+                            }
+                            else { CardDetailComponent { recordLifecycleActions } }
                         }
                         .disabled(isEditingLocked)
                     }
@@ -1343,6 +1351,7 @@ struct CardDetailView: View
                     .contentShape(Rectangle())
                 }
 
+                .menuOrder(.fixed)
                 .tint(presentation == .note ? Color.primary.opacity(0.8) : Color.accentColor)
                 .accessibilityLabel("\(displayFormat.title) actions")
             )
@@ -1518,6 +1527,10 @@ struct CardDetailView: View
         })
     }
 
+    private var recordMoveTitle: String {
+        presentation == .note ? "Move" : "Move \(displayFormat.title.lowercased())"
+    }
+
     /// Bound action construction without changing menu order or checked callbacks
     private var recordContentActions: AnyView
     {
@@ -1544,14 +1557,14 @@ struct CardDetailView: View
 
                             closeDetail()
                         }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
-                        sourceListID: relocatedCard?.listID)
+                        sourceListID: relocatedCard?.listID, menuTitle: recordMoveTitle)
                 }
                 else
                 {
                     moveCardMenu
                     {
                         Label(
-                            "Move \(displayFormat.title.lowercased())",
+                            recordMoveTitle,
                             systemImage: "arrowshape.turn.up.right")
                     }
                 }
@@ -1617,30 +1630,59 @@ struct CardDetailView: View
             DatabaseActivity.shared.report("Please wait for your selected photo to finish importing")
             return false
         }
-        let accepted: Bool
-        if relocatedCard != nil
+        guard flushTextEdits() else { return false }
+        let accepted = withRemovalUndo(archiving: true)
         {
-            let snapshot = workingCardSnapshot.recordingEdits(from: lastSavedHistoryCard)
-            accepted = saveRelocatedChange { owner, list, item in
-                owner.lists[list].cards[item] = snapshot
-                owner.lists[list].archiveCard(id: recordID)
+            if relocatedCard != nil
+            {
+                let snapshot = workingCardSnapshot.recordingEdits(from: lastSavedHistoryCard)
+                return saveRelocatedChange { owner, list, item in
+                    owner.lists[list].cards[item] = snapshot
+                    owner.lists[list].archiveCard(id: recordID)
+                }
             }
-        }
-        else if let currentPersonalCollectionID, currentPersonalCollectionID != personalCollectionID
-        {
-            guard flushTextEdits() else { return false }
-            accepted = onArchiveMovedNote?(currentPersonalCollectionID, workingCardSnapshot) == true
-        }
-        else
-        {
-            guard flushTextEdits() else { return false }
-            accepted = onArchive()
+            if let currentPersonalCollectionID, currentPersonalCollectionID != personalCollectionID
+            {
+                return onArchiveMovedNote?(currentPersonalCollectionID, workingCardSnapshot) == true
+            }
+            return onArchive()
         }
         guard accepted else { return false }
         hasMovedCard = true
         return true
     }
 
+
+    /// Resolve the live record after flushing edits. A moved item belongs to its new
+    /// collection, even while its original editor is still on screen.
+    func withRemovalUndo(archiving: Bool, save: () -> Bool) -> Bool
+    {
+        guard let context = detailUndoContext else { return save() }
+        let access = checklistTypePlanningAccess
+        let moved = currentPersonalCollectionID != personalCollectionID ? currentPersonalCollectionID : nil
+        let ownerID = relocatedCard?.ownerID ?? moved ?? (context.lists == nil ? checklistCollectionID : nil)
+        let lists: [KanbanList]
+        let bookmarks: Set<Int>
+        if let ownerID
+        {
+            guard let owner = access?.resolveWeek?(ownerID)?.collection ?? access?.resolveStepLibrary?(ownerID)
+            else { return false }
+            lists = owner.lists
+            bookmarks = owner.savedCardIDs
+        }
+        else
+        {
+            guard let source = context.lists else { return save() }
+            lists = source.wrappedValue
+            bookmarks = savedCardIDs
+        }
+        let snapshot = workingCardSnapshot
+        guard let list = lists.first(where: { !$0.isArchived && $0.cards.contains { $0.id == snapshot.id } })
+        else { return false }
+        return context.history.wrappedValue.remove(snapshot, from: list, bookmarks: bookmarks,
+            archiving: archiving, reduceMotion: reduceToolbarMotion, cleanMedia: access?.cleanDeletedMedia,
+            ownerID: ownerID) { _ in save() }
+    }
 
     /// @fcn CardDetailView.closeDetail
     /// @brief Return through the owning List path or the current presentation
@@ -2439,9 +2481,9 @@ struct CardDetailView: View
             {
                 Text(
                     """
-                    This permanently deletes this \(displayFormat.title.lowercased()) and its \
+                    This deletes this \(displayFormat.title.lowercased()) and its \
                     description, checklists, comments, member and label assignments, and \
-                    attachments. This cannot be undone
+                    attachments. Undo is available briefly after deletion
                     """
                 )
             }

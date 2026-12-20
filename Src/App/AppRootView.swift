@@ -108,6 +108,7 @@ struct AppRootView: View
     @State var newLibraryListRequest                      = 0                   /* New library list request                            */
     @State var quickCreateRequest                         = 0                   /* Center-bar quick-create request                     */
     @State var centerNewComposerRequest: ToolbarComposerRequest?
+    @State private var newNoteUndo = ListSwipeUndo()
     @State var centerNewNoteRequest: ToolbarComposerRequest?
     @State var weekToolbarViewedOwnerID: UUID?
     @State var weekToolbarViewedListID: Int?
@@ -965,6 +966,10 @@ struct AppRootView: View
         { request in
             toolbarComposer(for: request)
         }
+        .modifier(ListSwipeUndoBanner(history: $newNoteUndo, accessibilityID: "new.note.delete.undo",
+                                      restore: restoreActivityItem))
+        .environment(\.detailUndoContext, DetailUndoContext(history: $newNoteUndo, lists: nil))
+        .onDisappear { newNoteUndo.expire() }
         // Apply outside the sheet modifiers so toolbar presentations receive this capability too
         .environment(\.newNoteCreation, NewNoteCreationAccess(create: makeNewNoteSession))
     }
@@ -1139,7 +1144,8 @@ struct AppRootView: View
             {
                 week, importantIDs in
                 savePlanningWeek(week, exampleImportantIDs: importantIDs)
-            }, cleanDeletedMedia: cleanDeletedMedia, completeManualWeek: completeManualWeek)
+            }, cleanDeletedMedia: cleanDeletedMedia, restoreRemoval: restoreActivityItem,
+            completeManualWeek: completeManualWeek)
     }
 
 

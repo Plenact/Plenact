@@ -2153,3 +2153,64 @@ extension PlenactBoardDocumentTests {
         XCTAssertEqual(restored.savedCardIDs, [1, 3])
     }
 }
+
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testDetailUndoMixesArchiveAndDeleteWithoutLosingEdits() throws {
+        var owner = PersonalCollection(title: "Ideas", kind: .list)
+        owner.lists[0].cards = [
+            KanbanCard(id: 1, word: "Archive", listTitle: "Ideas"),
+            KanbanCard(id: 2, word: "Delete", listTitle: "Ideas", presentation: .note),
+            KanbanCard(id: 3, word: "Keep", listTitle: "Ideas")
+        ]
+        owner.savedCardIDs = [1, 2]
+        var history = ListSwipeUndo()
+        defer { history.expire() }
+        for archive in [true, false] {
+            let list = owner.lists[0]
+            let accepted = history.remove(list.cards[0], from: list, bookmarks: owner.savedCardIDs,
+                archiving: archive, reduceMotion: true, cleanMedia: nil, ownerID: owner.id) { id in
+                    if archive { owner.lists[0].archiveCard(id: id) }
+                    else { owner.permanentlyDeleteCard(id) }
+                    return true
+                }
+            XCTAssertTrue(accepted)
+        }
+        XCTAssertEqual(history.deletions.map(\.actionTitle), ["Archived", "Deleted"])
+        owner.lists[0].archivedCards[0].word = "Updated archive"
+        owner.lists[0].cards[0].word = "Later edit"
+        for removal in history.deletions {
+            history.undo(removal) { item in
+                guard let restored = item.restoredActivityOwner(owner) else { return false }
+                owner = restored
+                return true
+            }
+        }
+        XCTAssertTrue(history.deletions.isEmpty)
+        XCTAssertTrue(owner.lists[0].archivedCards.isEmpty)
+        XCTAssertEqual(owner.lists[0].cards.map(\.word), ["Updated archive", "Delete", "Later edit"])
+        XCTAssertEqual(owner.savedCardIDs, [1, 2])
+        XCTAssertFalse(owner.lists[0].retiredCardIDs.contains(2))
+    }
+
+    @MainActor
+    func testDetailUndoRejectsFailedSaveAndReplacedArchive() throws {
+        let note = KanbanCard(id: 1, word: "Note", listTitle: "Ideas", presentation: .note, createdAt: .now)
+        var list = KanbanList(id: 1, title: "Ideas", cards: [note])
+        var history = ListSwipeUndo()
+        defer { history.expire() }
+        for archive in [true, false] {
+            XCTAssertFalse(history.remove(note, from: list, bookmarks: [], archiving: archive,
+                reduceMotion: true, cleanMedia: nil) { _ in false })
+        }
+        XCTAssertTrue(history.deletions.isEmpty)
+        XCTAssertTrue(history.remove(note, from: list, bookmarks: [], archiving: true,
+            reduceMotion: true, cleanMedia: nil) { id in list.archiveCard(id: id); return true })
+        let removal = try XCTUnwrap(history.deletions.first)
+        XCTAssertEqual(removal.restoring(in: [list], bookmarks: [])?.0.first?.cards.first?.word, "Note")
+        list.archivedCards = []
+        XCTAssertNil(removal.restoring(in: [list], bookmarks: []))
+        list.archivedCards = [KanbanCard(id: 1, word: "Replacement", listTitle: "Ideas")]
+        XCTAssertNil(removal.restoring(in: [list], bookmarks: []))
+    }
+}

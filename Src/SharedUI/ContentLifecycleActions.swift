@@ -142,7 +142,7 @@ struct ContentLifecycleActions: ViewModifier
 
 
 /// @section Purpose
-///     Retains deleted list items and their media for newest-first Undo
+///     Retains recent removals and protects deleted media for newest-first Undo
 struct ListSwipeUndo
 {
     private(set) var deletions: [Deletion] = []
@@ -161,6 +161,8 @@ struct ListSwipeUndo
         let media: Set<String>
         let cleanMedia: ((Set<String>) -> Void)?
         var ownerID: UUID? = nil
+        var archived = false
+        var actionTitle: String { archived ? "Archived" : "Deleted" }
         var precedingIDs: [Int] = []
         var followingIDs: [Int] = []
 
@@ -177,8 +179,19 @@ struct ListSwipeUndo
         func restoring(in lists: [KanbanList], bookmarks saved: Set<Int>) -> ([KanbanList], Set<Int>)?
         {
             var snapshot = lists
-            guard let listIndex = snapshot.firstIndex(where: { $0.id == self.listID && !$0.isArchived }),
-                  !snapshot.contains(where: { $0.allCards.contains(where: { $0.id == self.card.id }) })
+            guard let listIndex = snapshot.firstIndex(where: { $0.id == self.listID && !$0.isArchived })
+            else { return nil }
+
+            var card = self.card
+            if archived
+            {
+                // Only undo our own archive. Keep any edits made to the retained record.
+                guard let index = snapshot[listIndex].archivedCards.firstIndex(where: {
+                    $0.id == self.card.id && $0.createdAt == self.card.createdAt
+                }) else { return nil }
+                card = snapshot[listIndex].archivedCards.remove(at: index)
+            }
+            guard !snapshot.contains(where: { $0.allCards.contains(where: { $0.id == self.card.id }) })
             else
             {
                 return nil
@@ -192,13 +205,12 @@ struct ListSwipeUndo
                 cards.firstIndex { $0.id == id }
             }.first
             let index = next ?? previous.map { $0 + 1 } ?? min(self.index, cards.count)
-            var card = self.card
             card.listTitle = snapshot[listIndex].title
             snapshot[listIndex].retiredCardIDs.remove(card.id)
             snapshot[listIndex].cards.insert(card, at: index)
 
             var bookmarks = saved
-            if self.wasBookmarked
+            if !archived && self.wasBookmarked
             {
                 bookmarks.insert(card.id)
             }
@@ -225,9 +237,19 @@ struct ListSwipeUndo
                          reduceMotion: Bool, cleanMedia: ((Set<String>) -> Void)?,
                          ownerID: UUID? = nil, save: (Int) -> Bool)
     {
+        _ = remove(card, from: list, bookmarks: bookmarks, archiving: false,
+                   reduceMotion: reduceMotion, cleanMedia: cleanMedia, ownerID: ownerID, save: save)
+    }
+
+    /// Record an Undo only after the owner accepts the archive or deletion.
+    mutating func remove(_ card: KanbanCard, from list: KanbanList, bookmarks: Set<Int>,
+                         archiving: Bool, reduceMotion: Bool, cleanMedia: ((Set<String>) -> Void)?,
+                         ownerID: UUID? = nil, save: (Int) -> Bool) -> Bool
+    {
         let cards = list.cards
-        guard let index = cards.firstIndex(where: { $0.id == card.id && $0.createdAt == card.createdAt })
-        else { return }
+        guard !list.isArchived,
+              let index = cards.firstIndex(where: { $0.id == card.id && $0.createdAt == card.createdAt })
+        else { return false }
 
         let current = cards[index]
         // Rebuild the sequence before pending deletions to retain neighbors for selective Undo
@@ -244,28 +266,29 @@ struct ListSwipeUndo
             previousID: index > 0 ? cards[index - 1].id : nil,
             nextID: index + 1 < cards.count ? cards[index + 1].id : nil,
             wasBookmarked: bookmarks.contains(card.id),
-            media: Set((current.attachments ?? []).flatMap(\.storedFileNames)),
-            cleanMedia: cleanMedia, ownerID: ownerID,
+            media: archiving ? [] : Set((current.attachments ?? []).flatMap(\.storedFileNames)),
+            cleanMedia: archiving ? nil : cleanMedia, ownerID: ownerID, archived: archiving,
             precedingIDs: original.cards.prefix(originalIndex).reversed().map(\.id),
             followingIDs: original.cards.dropFirst(originalIndex + 1).map(\.id)
         )
 
         CardAttachmentStore.retainForUndo(deletion.media, token: deletion.token)
         // Animate the saved List mutation so UIKit can close the row gap with the swipe
-        let deleted = withAnimation(reduceMotion ? nil : .smooth(duration: 0.35))
+        let accepted = withAnimation(reduceMotion ? nil : .smooth(duration: 0.35))
         {
             save(card.id)
         }
-        guard deleted else
+        guard accepted else
         {
             CardAttachmentStore.releaseUndoMedia(token: deletion.token)
-            return
+            return false
         }
 
         withAnimation(.easeOut(duration: 0.2))
         {
             deletions.append(deletion)
         }
+        return true
     }
 
     /// @fcn        ListSwipeUndo.undo(_:restore:)
@@ -284,7 +307,7 @@ struct ListSwipeUndo
         guard restore(deletion) else
         {
             DatabaseActivity.shared.report(
-                "Could not undo the deletion. Your current content has been retained"
+                "Could not restore this item. Your current content has been retained"
             )
             return
         }
@@ -384,6 +407,8 @@ struct ListSwipeUndoBanner: ViewModifier
 
     /// @fcn ListSwipeUndoBanner.deletionHistory
     /// @brief Restore individual recent deletions without consuming the other pending records
+    private var includesArchives: Bool { history.deletions.contains { $0.archived } }
+
     private var deletionHistory: some View
     {
         NavigationStack
@@ -409,7 +434,7 @@ struct ListSwipeUndoBanner: ViewModifier
                                         ? "Untitled" : deletion.card.word)
                                         .foregroundStyle(.primary)
                                     Text(deletion.card.presentation.title + " · "
-                                        + deletion.card.listTitle)
+                                        + deletion.card.listTitle + (includesArchives ? " · " + deletion.actionTitle : ""))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
@@ -424,10 +449,10 @@ struct ListSwipeUndoBanner: ViewModifier
                 }
                 footer:
                 {
-                    Text("Restore any item to its original List. Other items stay deleted")
+                    Text("Restore any item to its original List. Other items stay unchanged")
                 }
             }
-            .navigationTitle("Recently deleted")
+            .navigationTitle(includesArchives ? "Recently archived or deleted" : "Recently deleted")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar
             {
@@ -447,10 +472,10 @@ struct ListSwipeUndoBanner: ViewModifier
         {
             HStack(spacing: 16)
             {
-                Text("\(deletion.card.presentation.title) deleted")
+                Text("\(deletion.card.presentation.title) \(deletion.actionTitle.lowercased())")
                     .font(.subheadline.weight(.medium))
                 Spacer(minLength: 8)
-                Button("Recent deletions", systemImage: "clock.arrow.circlepath")
+                Button(includesArchives ? "Recent archives and deletions" : "Recent deletions", systemImage: "clock.arrow.circlepath")
                 {
                     showsHistory = true
                 }
@@ -480,6 +505,18 @@ struct ListSwipeUndoBanner: ViewModifier
     }
 }
 
+
+/// The presenting screen keeps the banner alive after the detail editor closes.
+struct DetailUndoContext
+{
+    let history: Binding<ListSwipeUndo>
+    let lists: Binding<[KanbanList]>?
+}
+
+extension EnvironmentValues
+{
+    @Entry var detailUndoContext: DetailUndoContext? = nil
+}
 
 extension Notification.Name
 {

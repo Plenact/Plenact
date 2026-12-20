@@ -380,6 +380,7 @@ struct ContentView: View
     ///
     private func restoreSwipeDeletion(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
+        if deletion.ownerID != nil { return planningCalendarAccess?.restoreRemoval?(deletion) == true }
         guard let (snapshot, bookmarks) = deletion.restoring(in: lists + archivedLists, bookmarks: savedCardIDs)
         else { return false }
 
@@ -1732,6 +1733,7 @@ struct ContentView: View
                 )
                 .id(card.id)
                 .environment(\.cardKeyboardNavigation, keyboardNavigation(for: card))
+                .environment(\.detailUndoContext, DetailUndoContext(history: $swipeUndo, lists: $lists))
                 .environment(\.studioCardSurface,
                     lists.first { $0.cards.contains { $0.id == card.id } }?.appearance?.studioCardSurface
                     ?? currentBoardAppearance.studioCardSurface)

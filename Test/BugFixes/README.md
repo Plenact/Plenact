@@ -64,3 +64,13 @@ For this stabilization pass, budget about three minutes with a disposable test p
 2. Reproduce the defect with synthetic data and check the expected behavior after the repair. Include a nearby unaffected case.
 3. Register the file in the PlenactTests Sources phase, the BugFixes Xcode group and [layout inventory](../Runner/layout.json). Add the case to this index. Keep the 01–03 profile scoped to those fixes.
 4. Verify discovery in the production inventory and run the affected tests. Document manual checks only for behavior the automated tests cannot establish.
+
+## New Card on an iPhone with the keyboard open
+
+Run `./Test/run_developer_test_support.sh --device-type com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max` from the project root. The production profile also runs these checks.
+
+- The [runner self-test](../Runner/test_runner.py) rejects direct calls to resignFirstResponder or endEditing during Add. On the affected phone, that keyboard action synchronously rebuilt Today before the save stack unwound. This check catches the original regression even when the simulator has enough stack space.
+- [Capture tests](../Capture/CaptureTests.swift) exercise Add with a focused title and check for one submission and dismissal. A separate test saves a second Card through the calendar and Board transaction in an isolated suite, runs launch preparation twice and checks both Cards in Today’s Focus.
+- [Day ordering tests](../Boards/BoardInteractionTests3.swift) cover untimed Cards, ties, reordered times and section boundaries.
+
+The hosted test invokes the composer’s Add action through a Debug-only hook and uses a test save callback. It does not simulate a physical tap. Startup preparation does not restart the process. For a device release check, open Today with one test Card, use New → Card, then tap Add while the keyboard is visible. Confirm the new Card appears once, close Plenact and open it again without Xcode. Verify Today responds and both Cards remain. Check for an existing save before retrying a failed Add.

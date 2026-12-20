@@ -2000,4 +2000,98 @@ extension PlenactBoardDocumentTests
         restored.descriptionOverride = ""
         XCTAssertEqual(restored.descriptionText, "")
     }
+
+    @MainActor
+    func testNewCardAddWithFocusedTitleSubmitsOnceAndDismisses() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        let presenter = UIViewController()
+        window.rootViewController = presenter
+        window.makeKeyAndVisible()
+        weak var focusedTitle: UITextView?
+        var submitted: [QuickCaptureSubmission] = []
+        let list = KanbanList(id: 1, title: "Today", cards: [KanbanCard(id: 1, word: "Existing", listTitle: "Today")])
+        var composer = QuickNoteComposer(lists: .constant([list]), initialListID: list.id,
+            initialTitle: "From Add", initialPresentation: .card,
+            onSaveCapture: { capture in
+                XCTAssertTrue(focusedTitle?.isFirstResponder == true, "Keep focus through the save callback")
+                submitted.append(capture)
+                return true
+            })
+            { _, _, _, _, _, _ in XCTFail("Expected checked capture") }
+        var add: (() -> Void)?
+        defer { add = nil }
+        composer.registerAddForTesting = { add = $0 }
+        let host = UIHostingController(rootView: composer)
+        presenter.present(host, animated: false)
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        for _ in 0..<60
+        {
+            focusedTitle = descendants(host.view).compactMap { $0 as? UITextView }.first {
+                $0.accessibilityIdentifier == "capture.card.title"
+            }
+            if focusedTitle?.isFirstResponder == true && add != nil { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let title = try XCTUnwrap(focusedTitle)
+        XCTAssertTrue(title.isFirstResponder)
+        let submit = try XCTUnwrap(add)
+        submit()
+        for _ in 0..<40 where presenter.presentedViewController != nil
+        {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(submitted.map(\.title), ["From Add"])
+        XCTAssertEqual(submitted.first?.listID, list.id)
+        XCTAssertNil(presenter.presentedViewController)
+        XCTAssertFalse(title.isFirstResponder)
+    }
+
+    /// Exercise the two-Card Day through checked storage and the same launch projection as Today.
+    @MainActor
+    func testNewCardRepeatedLaunchPreservesTodayFocusAfterCheckedSave() async throws
+    {
+        let suite = "Plenact.AddLaunch." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-20", calendar: calendar))
+        var week = DatedPlanningWeek.make(for: day, lists: [], calendar: calendar)
+        let listID = week.prepareDay(day)
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == listID })
+        var list = week.collection.lists[index]
+        let preferences = LocalProfilePreferences()
+        for (id, title) in [(1, "Existing"), (2, "From Add")]
+        {
+            let created = list.makeItems(startingAt: id, titles: title, presentation: .card,
+                                         creationPreferences: preferences)
+            XCTAssertEqual(created.count, 1)
+            list.cards.append(contentsOf: created)
+            DaySections.reveal(id, in: &list.cards)
+            week.collection.lists[index] = list
+            let document = PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week])
+            try DailyReviewTransaction.perform(in: defaults)
+            {
+                try PlanningCalendarStore.save(document, to: defaults)
+                try KanbanBoardPersistence.saveListsChecked(week.collection.lists, suiteName: suite)
+            }
+            XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
+        }
+
+        for _ in 0..<2
+        {
+            let saved = await KanbanBoardPersistence.loadListsInBackground(suiteName: suite)
+            let launch = try PlenactLaunchPreparation.calendar(legacy: saved, saved: [], date: day, defaults: defaults)
+            XCTAssertFalse(launch.requiresSave)
+            let restored = try XCTUnwrap(launch.week.collection.lists.first { $0.id == listID })
+            XCTAssertEqual(restored.cards, list.cards)
+            let entries = preferences.todayFocusEntries(in: restored.cards, on: day, calendar: calendar)
+            XCTAssertEqual(entries.map(\.id), [1, 2])
+            XCTAssertEqual(entries.map(\.card.word), ["Existing", "From Add"])
+        }
+    }
 }

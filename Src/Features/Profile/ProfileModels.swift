@@ -408,6 +408,11 @@ struct TodayFocusEntry: Identifiable
     /// Date-only values do not claim a time; a timed start takes precedence over a timed due date
     var previewTime: (date: Date, isStart: Bool)?       /* Preview time */
     {
+        Self.previewTime(for: card)
+    }
+
+    static func previewTime(for card: KanbanCard) -> (date: Date, isStart: Bool)?
+    {
         if let start = card.startDate, card.startDateKind != .date
         {
             return (start, true)
@@ -602,7 +607,7 @@ enum ImportanceStarStyle: String, CaseIterable, Codable, Identifiable
 
 
 ///
-/// Keeps timed Day cards ahead of untimed content without crossing section boundaries
+/// Orders timed Day cards in their existing slots without crossing section boundaries
 ///
 /// @section    Purpose
 ///     Shares a stable time-of-day policy between canonical Day Lists and the Focus projection.
@@ -640,7 +645,7 @@ enum DayListTimeOrder
     ///
     static func time(for card: KanbanCard, on day: Date, calendar: Calendar) -> Date?
     {
-        guard let time = TodayFocusEntry(card: card, sectionID: nil, heading: nil).previewTime?.date else
+        guard let time = TodayFocusEntry.previewTime(for: card)?.date else
         {
             return nil
         }
@@ -665,59 +670,38 @@ enum DayListTimeOrder
     ///
     static func cards(_ cards: [KanbanCard], calendar: Calendar = .current) -> [KanbanCard]
     {
-        let day                   = calendar.startOfDay(for: .now)      /* Day under consideration  */
-        var result: [KanbanCard]  = []                                  /* Accumulated output value */
-        var section: [KanbanCard] = []                                  /* Section lookup entries   */
-
-        ///
-        /// @fcn        DayListTimeOrder.cards.flush
-        /// @brief      Append the current section in stable schedule order
-        /// @details    Uses original offsets to order ties and untimed Cards consistently
-        /// @return     (Void) drains the current section into the ordered result
-        ///
-        func flush()
+        guard cards.count > 1 else { return cards }
+        let day = calendar.startOfDay(for: .now)
+        var result = cards
+        // Keep full Card values out of the sorting pipeline on the main thread.
+        var timed: [(index: Int, time: Date)] = []
+        var needsSort = false
+        for index in 0...cards.endIndex
         {
-            let timed = section.enumerated().compactMap         /* Only timed slots participate in sorting */
+            if index < cards.endIndex && !cards[index].isSectionDivider
             {
-                offset, card -> (offset: Int, card: KanbanCard, time: Date)? in
-                guard let value = time(for: card, on: day, calendar: calendar) else
+                if let clock = time(for: cards[index], on: day, calendar: calendar)
                 {
-                    return nil
+                    if let previous = timed.last, previous.time > clock { needsSort = true }
+                    timed.append((index, clock))
                 }
-                return (offset, card, value)
-            }
-            .sorted
-            {
-                lhs, rhs in
-                lhs.time == rhs.time ? lhs.offset < rhs.offset : lhs.time < rhs.time
-            }
-            var iterator = timed.makeIterator()         /* Refill timed slots while retaining untimed positions */
-
-            result += section.map
-            {
-                card in
-                time(for: card, on: day, calendar: calendar) == nil ? card : (iterator.next()?.card ?? card)
+                continue
             }
 
-            section.removeAll(keepingCapacity: true)
+            // A divider or the end of the list closes this section.
+            if needsSort
+            {
+                let ordered = timed.sorted {
+                    $0.time == $1.time ? $0.index < $1.index : $0.time < $1.time
+                }
+                for slot in timed.indices
+                {
+                    result[timed[slot].index] = cards[ordered[slot].index]
+                }
+            }
+            timed.removeAll(keepingCapacity: true)
+            needsSort = false
         }
-
-
-        for card in cards
-        {
-            if card.isSectionDivider
-            {
-                flush()
-                result.append(card)
-            }
-
-            else
-            {
-                section.append(card)
-            }
-        }
-
-        flush()
         return result
     }
 

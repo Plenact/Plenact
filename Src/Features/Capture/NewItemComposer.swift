@@ -115,6 +115,10 @@ struct QuickNoteComposer: View
     @StateObject private var draftSaves = TextEditSaveScheduler()
     @State private var acceptsDraftEdits = true                                                 /* Accepts draft edits        */
     let onCreated: () -> Void
+    #if DEBUG
+    // Let hosted tests invoke the mounted Add action without relying on private toolbar views.
+    var registerAddForTesting: ((@escaping () -> Void) -> Void)?
+    #endif
     let onSaveCapture:                ((QuickCaptureSubmission) -> Bool)?                       /* Save capture callback      */
     @State private var drawings:      [DrawingCaptureDraft] = []                                /* Editable drawing originals */
     @State private var offeredDrawing                       = false                             /* Offered drawing            */
@@ -1330,6 +1334,9 @@ struct QuickNoteComposer: View
                 && !importingPhotos))
         .onAppear
         {
+            #if DEBUG
+            registerAddForTesting?(requestCreation)
+            #endif
             registerKeyboardDraft()
         }
         .onChange(of: [title, subtitle, description])

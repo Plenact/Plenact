@@ -3,6 +3,26 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('qa_runner',Path(__file__).with_name('run_tests.py'));qa=importlib.util.module_from_spec(spec);spec.loader.exec_module(qa)
 class RunnerTests(unittest.TestCase):
+    def test_capture_save_does_not_force_keyboard_layout(self):
+        # On device, a synchronous responder action nested Today rendering inside Add.
+        # Simulator stacks can mask this even when the offending call is present.
+        import re
+        paths = {
+            'App/WorkspaceContentActions.swift': ('addCard', 'saveToolbarCapture'),
+            'Features/Capture/NewItemComposer.swift': ('requestCreation', 'commitCreation'),
+        }
+        for path, names in paths.items():
+            source = (qa.ROOT / 'Src' / path).read_text()
+            for name in names:
+                with self.subTest(method=name):
+                    match = re.search(r'^( *)[^\n/]*\bfunc +' + name + r'\s*\(.*?^\1\}', source,
+                                      re.MULTILINE | re.DOTALL)
+                    self.assertIsNotNone(match, 'Review capture guard after moving or renaming ' + name)
+                    body = re.sub(r'//[^\n]*|/\*.*?\*/', '', match.group(), flags=re.DOTALL)
+                    self.assertNotRegex(body, r'\b(?:resignFirstResponder|endEditing)\b',
+                                        'Leave keyboard dismissal to the composer after saving')
+
+
     def test_numbered_outputs_never_overwrite_and_are_race_safe(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d);(p/'out_0001').mkdir();(p/'out_0001/evidence').write_text('retained')

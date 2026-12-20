@@ -816,6 +816,33 @@ extension PlenactBoardDocumentTests
     }
 
 
+    func testTodayFocusAfterSecondCardAndReload() throws
+    {
+        let calendar = Calendar.current
+        let day = Date.now
+        let preferences = LocalProfilePreferences()
+        var first = KanbanCard(id: 1, word: "First", listTitle: "Today", checklists: [])
+        first.startDate = calendar.date(bySettingHour: 14, minute: 0, second: 0, of: day)
+        first.startDateKind = .time
+        var second = KanbanCard(id: 2, word: "Second", listTitle: "Today", checklists: [])
+        XCTAssertEqual(DayListTimeOrder.cards([first]), [first])
+        for hour in [nil, 14, 9] as [Int?]
+        {
+            second.startDate = hour.flatMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: day) }
+            second.startDateKind = .time
+            let cards = [first, second]
+            let data = try JSONEncoder().encode(cards)
+            let restored = try JSONDecoder().decode([KanbanCard].self, from: data)
+            for snapshot in [cards, restored]
+            {
+                let focus = preferences.todayFocusEntries(in: snapshot, on: day, calendar: calendar)
+                XCTAssertEqual(focus.map(\.id), hour == 9 ? [2, 1] : [1, 2])
+                XCTAssertEqual(focus.map(\.card), DayListTimeOrder.cards(snapshot, calendar: calendar))
+            }
+        }
+    }
+
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testDayTimeOrderingPreservesUntimedSlotsAndFocusInSync
     /// @brief      Sort timed Day slots and retain interleaved untimed Cards after an edited time

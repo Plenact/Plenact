@@ -2954,7 +2954,7 @@ enum StepCardCreation
                        root: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) throws -> KanbanCard
     {
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let maximum = owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        let maximum = KanbanList.reservedCardMaximum(owner.lists)
         guard !title.isEmpty, !title.contains(where: \.isNewline), !KanbanCard.isDividerTitle(title),
               maximum < Int.max, owner.lists.indices.contains(list),
               owner.lists[list].cards.indices.contains(parent),
@@ -3035,7 +3035,7 @@ enum DescriptionLinkCreation
                        list: Int, parent: Int,
                        root: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) throws -> KanbanCard {
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let maximum = owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        let maximum = KanbanList.reservedCardMaximum(owner.lists)
         guard owner.lists.indices.contains(list), !owner.lists[list].isArchived,
               owner.lists[list].cards.indices.contains(parent), !title.isEmpty,
               !title.contains(where: \.isNewline), !KanbanCard.isDividerTitle(title), maximum < Int.max

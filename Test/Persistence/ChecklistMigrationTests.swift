@@ -1117,3 +1117,67 @@ extension ChecklistMigrationTests
         XCTAssertEqual((edit.children.first as? UIAction)?.title, "Edit link…")
     }
 }
+
+extension ChecklistMigrationTests
+{
+    @MainActor
+    func testDeletedStepTargetStaysMissingAfterReopenAndNewChild() throws
+    {
+        var owner = PersonalCollection(title: "Plans", kind: .list)
+        let steps = KanbanChecklist(title: "Steps", style: .steps)
+        let parent = KanbanCard(id: 7, word: "Parent", listTitle: "Plans", checklists: [steps])
+        owner.lists = [KanbanList(id: 4, title: "Plans", cards: [parent])]
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let first = try StepCardCreation.append("First", to: &owner, list: 0, parent: 0,
+                                                checklist: 0, replacing: nil, root: root)
+        let deleted = try XCTUnwrap(owner.lists[0].cards.last)
+        let oldStep = try XCTUnwrap(first.checklists[0].items.first)
+        XCTAssertEqual(oldStep.content, .linkedCard(cardID: deleted.id))
+        var saved = Set<Int>()
+        BoardContentDeletion.card(deleted.id, in: &owner.lists, savedCardIDs: &saved)
+        owner = try JSONDecoder().decode(PersonalCollection.self, from: JSONEncoder().encode(owner))
+
+        let updated = try StepCardCreation.append("Replacement", to: &owner, list: 0, parent: 0,
+                                                  checklist: 0, replacing: nil, root: root)
+        let sources = owner.lists[0].cards.map {
+            PlanningSearchResult(weekKey: nil, collectionID: owner.id, collectionTitle: owner.title,
+                                 listID: 4, listTitle: "Plans", card: $0)
+        }
+        let workspace = StepWorkspace(owner: owner.id, cardID: parent.id, sources: sources)
+        let items = updated.checklists[0].items
+        XCTAssertEqual(items.count, 2)
+        XCTAssertEqual(items.first?.id, oldStep.id)
+        XCTAssertNil(workspace.target(try XCTUnwrap(items.first)))
+        XCTAssertEqual(workspace.target(try XCTUnwrap(items.last))?.card.word, "Replacement")
+    }
+
+    @MainActor
+    func testDescriptionCreationAndNoteMoveRespectMissingStepInArchivedCard() throws
+    {
+        var owner = PersonalCollection(title: "Plans", kind: .list)
+        let child = KanbanCard(id: 8, word: "Gone", listTitle: "Plans")
+        var steps = KanbanChecklist(title: "Steps", style: .steps)
+        XCTAssertTrue(steps.linkStep(child, owner: owner.id, replacing: nil))
+        let archived = KanbanCard(id: 7, word: "Parent", listTitle: "Plans", checklists: [steps])
+        let text = "Prepare"
+        let active = KanbanCard(id: 6, word: "Active", listTitle: "Plans", descriptionOverride: text)
+        owner.lists = [KanbanList(id: 4, title: "Plans", cards: [active])]
+        owner.lists[0].archivedCards = [archived]
+        let selection = try XCTUnwrap(DescriptionLink(body: PlanRichText.attributed(text),
+                                                      range: NSRange(location: 0, length: 7)))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        _ = try DescriptionLinkCreation.append("New", selection: selection, to: &owner,
+                                                list: 0, parent: 0, root: root)
+        XCTAssertEqual(owner.lists[0].cards.last?.id, 9)
+
+        // ID 8 is now a gap below the maximum. A move must still avoid it.
+        var other = PersonalCollection(title: "Other", kind: .list)
+        let note = KanbanCard(id: 8, word: "Unrelated", listTitle: "Other", presentation: .note)
+        other.lists = [KanbanList(id: 5, title: "Other", cards: [note])]
+        var collections = [other, owner]
+        let moved = try PersonalCollectionNoteMovement.move(noteID: note.id, from: other.id,
+                                                            to: owner.id, in: &collections)
+        XCTAssertEqual(moved.id, 10)
+        XCTAssertEqual(collections[1].lists[0].archivedCards, [archived])
+    }
+}

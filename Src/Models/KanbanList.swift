@@ -679,8 +679,20 @@ extension KanbanList {
     /// when the highest numbered target is permanently deleted.
     static func reservedCardMaximum(_ lists: [KanbanList]) -> Int {
         var maximum = -1
+        visitReservedCardIDs(lists) { maximum = max(maximum, $0) }
+        return maximum
+    }
+
+    /// Moves can bring in any number, including a gap below the highest live ID.
+    static func reservedCardIDs(_ lists: [KanbanList]) -> Set<Int> {
+        var ids = Set<Int>()
+        visitReservedCardIDs(lists) { ids.insert($0) }
+        return ids
+    }
+
+    private static func visitReservedCardIDs(_ lists: [KanbanList], visit: (Int) -> Void) {
         func include(_ id: Int) {
-            if id < Int.max - 10000 { maximum = max(maximum, id) }
+            if id < Int.max - 10000 { visit(id) }
         }
         func scan(_ checklists: [KanbanChecklist]) {
             for checklist in checklists {
@@ -693,7 +705,7 @@ extension KanbanList {
         }
         for list in lists {
             for card in list.allCards {
-                maximum = max(maximum, card.id)
+                visit(card.id)
                 scan(card.checklists)
                 if let body = card.descriptionOverride, let runs = PlanRichText.runs(body) {
                     for run in runs {
@@ -702,6 +714,5 @@ extension KanbanList {
                 }
             }
         }
-        return maximum
     }
 }

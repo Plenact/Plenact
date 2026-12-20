@@ -32,10 +32,7 @@ enum ListCopying
     static func copy(_ source: KanbanList, into destination: [KanbanList], crossBoard: Bool) -> KanbanList
     {
         let listID      = (destination.map(\.id).max() ?? -1) + 1       /* Owner-local List identifier        */
-        let firstCardID = (destination.flatMap                          /* First card ID                      */
-            {
-                $0.allCards.map(\.id)
-            } .max() ?? -1) + 1
+        let firstCardID = KanbanList.reservedCardMaximum(destination) + 1
         let ids = Dictionary(                                           /* Record identifiers                 */
             uniqueKeysWithValues: source.allCards.enumerated().map
             {
@@ -231,7 +228,7 @@ enum CrossBoardListMovement
         let source           =                                                          /* Source value for this operation */
             snapshot[sourceIndex].lists[listIndex]
         let destinationLists = snapshot[destinationIndex].lists                         /* Destination lists               */
-        let targetIDs        = Set(destinationLists.flatMap(\.allCards).map(\.id))      /* Target i ds                     */
+        let targetIDs        = KanbanList.reservedCardIDs(destinationLists)
         let sourceIDs        = Set(source.allCards.map(\.id))                           /* Source i ds                     */
 
         guard sourceIDs.count == source.allCards.count else

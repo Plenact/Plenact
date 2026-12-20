@@ -490,7 +490,7 @@ struct TodayShortcutCreation: Identifiable
         }), let index = owner.lists.firstIndex(where: {
             $0.id == reference.listID && !$0.isArchived
         }), capture.listID == reference.listID else { return false }
-        let maximum = owner.lists.flatMap { $0.allCards.map(\.id) }.max() ?? -1
+        let maximum = KanbanList.reservedCardMaximum(owner.lists)
         guard maximum < Int.max else { return false }
         let nextID = maximum + 1
         guard let items = ListItemCreation.items(capture, in: owner.lists[index],

@@ -500,8 +500,7 @@ enum PersonalCollectionNoteMovement
 
         var moved = source.lists[sourceListIndex].cards.remove(         /* Item after transfer */
             at: cardIndex)                                      /* Note detached from its source before relocation            */
-        let destinationIDs = Set(                                       /* Destination i ds    */
-            destination.lists.flatMap(\.allCards).map(\.id))    /* Active and archived identities reserved in the destination */
+        let destinationIDs = KanbanList.reservedCardIDs(destination.lists)
 
         var destinationCardID = moved.id        /* Resulting Note identity adjusted only for a collision */
 
@@ -742,20 +741,21 @@ enum CrossBoardCardMovement
         }
 
         var newID    = card.id                                  /* New ID                     */
-        let reserved =                                          /* Reserved record identities */
-            Set(targetLists.flatMap(\.allCards).map(\.id))
-
-        if !sameBoard && reserved.contains(newID)
+        if !sameBoard
         {
-            let (next, overflow) =                                      /* Next overflow */
-                (reserved.max() ?? -1).addingReportingOverflow(1)
-
-            guard !overflow else
+            let reserved = KanbanList.reservedCardIDs(targetLists)
+            if reserved.contains(newID)
             {
-                throw CocoaError(.validationNumberTooLarge)
-            }
+                let (next, overflow) =                                      /* Next overflow */
+                    (reserved.max() ?? -1).addingReportingOverflow(1)
 
-            newID = next
+                guard !overflow else
+                {
+                    throw CocoaError(.validationNumberTooLarge)
+                }
+
+                newID = next
+            }
         }
 
         sourceLists[sourceIndex].cards.removeAll

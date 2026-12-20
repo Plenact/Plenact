@@ -456,7 +456,7 @@ extension AppRootView
         guard let destinationID, let index = owner.lists.firstIndex(where: {
             !$0.isArchived && $0.id == destinationID
         }) else { return nil }
-        let maximum = owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        let maximum = KanbanList.reservedCardMaximum(owner.lists)
         guard maximum < Int.max else { return nil }
         let writing = NoteCreationText.split(title, existingBody: body)
         var card = KanbanCard(id: maximum + 1, word: writing?.title ?? title, listTitle: owner.lists[index].title,

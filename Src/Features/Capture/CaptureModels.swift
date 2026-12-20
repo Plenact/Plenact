@@ -778,7 +778,7 @@ enum WeekToolbarCaptureCreation
         guard let index = week.collection.lists.firstIndex(where:
             { $0.id == listID && !$0.isArchived }) else
         { throw CocoaError(.validationMissingMandatoryProperty) }
-        let maximum = week.collection.lists.flatMap(\.allCards).map(\.id).max() ?? -1
+        let maximum = KanbanList.reservedCardMaximum(week.collection.lists)
         guard maximum < Int.max else { throw CocoaError(.validationMissingMandatoryProperty) }
         var created = week.collection.lists[index].makeItems(startingAt: maximum + 1,
             titles: capture.title, description: capture.body.isEmpty ? nil : capture.body,

@@ -149,7 +149,7 @@ enum SectionTransfer
 
         let sameOwner           = source.ownerID == destination.ownerID         /* Same owner                    */
         let reserved            =                                               /* Reserved record identities    */
-            Set(owners[to].lists.flatMap(\.allCards).map(\.id))
+            sameOwner ? Set<Int>() : KanbanList.reservedCardIDs(owners[to].lists)
         var next                =                                               /* Candidate next state          */
             max(reserved.max() ?? -1, ids.max() ?? -1)
         var mapping: [Int: Int] = [:]                                           /* Source-to-target identity map */

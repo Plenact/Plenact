@@ -64,7 +64,9 @@ extension PlanningRoutineTemplate {
             // Remap before insertion so a fresh copy does not acquire an artificial edit.
             var inserted = Array(destination.cards.dropFirst(firstCopy))
             destination.cards.removeLast(inserted.count)
+            let batch = RoutineChecklistCopy(owner: collection.id, cardIDs: copies)
             for index in inserted.indices {
+                inserted[index].checklists = inserted[index].checklists.map(batch.checklist)
                 inserted[index].descriptionOverride = DescriptionLink.remap(
                     inserted[index].descriptionOverride, from: collection.id, to: collection.id, ids: copies)
             }
@@ -77,6 +79,49 @@ extension PlanningRoutineTemplate {
         collection.lists[target] = destination
     }
 }
+
+/// Copying keeps the draft's settings and progress. Only targets included in
+/// this batch change identity. An outside link still points to its original.
+private struct RoutineChecklistCopy {
+    let owner: UUID
+    let cardIDs: [Int: Int]
+
+    func checklist(_ source: KanbanChecklist) -> KanbanChecklist {
+        KanbanChecklist(title: source.title, subtitle: source.subtitle, style: source.style,
+                        showsCompletedCount: source.showsCompletedCount, items: source.items.map(item))
+    }
+
+    private func item(_ source: KanbanChecklistItem) -> KanbanChecklistItem {
+        func target(_ id: Int) -> Int {
+            guard source.linkedCollectionID == nil || source.linkedCollectionID == owner else { return id }
+            return cardIDs[id] ?? id
+        }
+
+        var copy = KanbanChecklistItem(title: source.title, isCompleted: source.isCompleted)
+        copy.linkedCollectionID = source.linkedCollectionID
+        copy.retainedCardID = source.retainedCardID.map(target)
+        copy.retainedURL = source.retainedURL
+
+        // Setting active content also updates its retained value. Copy a detail only once.
+        if case .actionDetail(let active) = source.content {
+            copy.content = .actionDetail(detail(active))
+        } else {
+            copy.retainedDetail = source.retainedDetail.map(detail)
+            if case .linkedCard(let id) = source.content {
+                copy.content = .linkedCard(cardID: target(id))
+            } else {
+                copy.content = source.content
+            }
+        }
+        return copy
+    }
+
+    private func detail(_ source: KanbanChecklistActionDetail) -> KanbanChecklistActionDetail {
+        KanbanChecklistActionDetail(description: source.description, checklists: source.checklists.map(checklist),
+            comments: source.comments.map { KanbanComment(author: $0.author, body: $0.body, createdAt: $0.createdAt) })
+    }
+}
+
 
 struct YourRoutineButton: View {
     var defaults: UserDefaults = .standard

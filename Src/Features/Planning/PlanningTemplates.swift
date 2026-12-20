@@ -402,7 +402,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
     static func addingMorningDividers(to lists: [KanbanList]) -> [KanbanList]
     {
         var lists = lists
-        var nextID = (lists.flatMap(\.allCards).map(\.id).max() ?? -1) + 1
+        var nextID = KanbanList.reservedCardMaximum(lists) + 1
         for index in lists.indices
         {
             guard let morning = lists[index].cards.firstIndex(where: { $0.word ==
@@ -440,7 +440,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
     {
         var template = template
         let calendar = template.calendar
-        var nextID = (template.collection.lists.flatMap(\.allCards).map(\.id).max() ?? -1) + 1
+        var nextID = KanbanList.reservedCardMaximum(template.collection.lists) + 1
         for index in template.collection.lists.indices
         {
             for cardIndex in template.collection.lists[index].cards.indices

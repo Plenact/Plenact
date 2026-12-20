@@ -1344,7 +1344,7 @@ enum DailyPriorityCreation
         }
 
         let id   =                                                      /* Record or view identity  */
-            (owner.lists.flatMap(\.allCards).map(\.id).max() ?? -1) + 1
+            KanbanList.reservedCardMaximum(owner.lists) + 1
         var card = KanbanCard(                                          /* Card under consideration */
             id: id, word: title, listTitle: owner.lists[index].title,
             checklists: [], comments: [], members: [], labelIDs: [], attachments: attachments,

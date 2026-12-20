@@ -1416,7 +1416,7 @@ enum LibraryTemplateCapture
 
         var next    = source                                                            /* Candidate next state */
         let nextID  =                                                                   /* Next ID              */
-            (source.collection.lists.flatMap(\.allCards).map(\.id).max() ?? -1) + 1
+            KanbanList.reservedCardMaximum(source.collection.lists) + 1
         var created = source.collection.lists[index].makeItems(                         /* Newly created value  */
             startingAt: nextID, titles: capture.title,
             description: capture.body, subtitle: capture.subtitle, presentation: capture.presentation,

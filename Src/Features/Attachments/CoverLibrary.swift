@@ -1020,30 +1020,27 @@ struct CardHeaderPhotoBackground: ViewModifier
 {
     let photo: KanbanAttachment?
     var tracksBounds = true
-    let onView: (KanbanAttachment) -> Void
+    let raised: Bool
+    let onView: () -> Void
 
-    /// @fcn CardHeaderPhotoBackground.body
-    /// @brief Expose image review only through uncovered header space and accessibility
     func body(content: Content) -> some View
     {
         content.background
         {
-            if let photo
+            if photo != nil
             {
-                CardPhotoReviewButton(label: "View header image", identifier: "item.viewHeaderImage")
-                {
-                    onView(photo)
-                }
-
+                CardPhotoReviewButton(label: "View header image", identifier: "item.viewHeaderImage", onReview: onView)
+                    .allowsHitTesting(!raised)
+                    .accessibilityHidden(raised)
             }
         }
         .anchorPreference(key: CardHeaderBounds.self, value: .bounds)
         {
             !tracksBounds || photo == nil ? nil : $0
         }
-        .accessibilityAction(named: "View header image")
+        .accessibilityActions
         {
-            if let photo { onView(photo) }
+            if photo != nil && !raised { Button("View header image", action: onView) }
         }
     }
 }
@@ -1133,40 +1130,65 @@ struct CardHeaderBounds: PreferenceKey
     }
 }
 
-/// @section Purpose
-///     Draw one continuous image through the top safe area, navigation controls, and title
+/// Keep one image surface mounted as the artwork moves out from behind the title.
 struct FullWidthCardHeaderPhoto: ViewModifier
 {
     let card: KanbanCard
+    @Binding var raised: Bool
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// @fcn FullWidthCardHeaderPhoto.body
-    /// @brief Extend artwork to screen edges without changing content or control positions
     func body(content: Content) -> some View
     {
-        content.backgroundPreferenceValue(CardHeaderBounds.self)
-        {
-            anchor in
-            GeometryReader
-            {
-                geometry in
-                if let anchor, let photo = card.headerAttachment,
-                   let placement = card.appearance?.headerPhoto
-                {
-                    let top = geometry.safeAreaInsets.top
-                    let bottom = max(0, geometry[anchor].maxY)
-                    CardHeaderPhotoSurface(attachment: photo, placement: placement)
-                        .overlay(
-                            LinearGradient(colors: [Color(.systemBackground).opacity(0.6),
-                                                    Color(.systemBackground).opacity(0.9)],
-                                           startPoint: .top, endPoint: .bottom))
-                        .frame(width: geometry.size.width + geometry.safeAreaInsets.leading
-                               + geometry.safeAreaInsets.trailing, height: bottom + top)
-                        .offset(x: -geometry.safeAreaInsets.leading, y: -top)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+        let photo = card.headerAttachment
+        let expanded = raised && photo != nil
+        let height: CGFloat = verticalSize == .compact ? 96 : 176
+        content
+            .padding(.top, expanded ? height : 0)
+            .backgroundPreferenceValue(CardHeaderBounds.self)
+            { anchor in
+                GeometryReader
+                { geometry in
+                    if let photo, let placement = card.appearance?.headerPhoto
+                    {
+                        let top = expanded ? 0 : geometry.safeAreaInsets.top
+                        let bottom = anchor.map { max(0, geometry[$0].maxY) } ?? 0
+                        let leading = expanded ? 0 : geometry.safeAreaInsets.leading
+                        let trailing = expanded ? 0 : geometry.safeAreaInsets.trailing
+                        CardHeaderPhotoSurface(attachment: photo, placement: placement)
+                            .overlay
+                            {
+                                LinearGradient(colors: [Color(.systemBackground).opacity(0.6),
+                                                        Color(.systemBackground).opacity(0.9)],
+                                               startPoint: .top, endPoint: .bottom)
+                                    .opacity(expanded ? 0 : 1)
+                            }
+                            .frame(width: geometry.size.width + leading + trailing,
+                                   height: expanded ? height : (anchor == nil ? 0 : bottom + top))
+                            .offset(x: -leading, y: -top)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
-        }
+            .overlay(alignment: .top)
+            {
+                if expanded
+                {
+                    CardPhotoReviewButton(label: "Collapse header image", identifier: "item.collapseHeaderImage")
+                    {
+                        raised = false
+                    }
+                    .frame(height: height)
+                    .overlay(alignment: .bottomTrailing)
+                    {
+                        Image(systemName: "chevron.up")
+                            .font(.caption.bold()).padding(8).background(.regularMaterial, in: Circle())
+                            .padding(10).allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                }
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: expanded)
+            .onChange(of: photo?.id) { raised = false }
     }
 }
 

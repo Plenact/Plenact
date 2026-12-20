@@ -4,6 +4,10 @@ Plenact cards can hold local photos, local videos, recorded audio, and web links
 
 Users can choose supported media through the system photo picker, add a valid `http` or `https` link, and view attachments associated with a Card or Note. Removal uses the existing save-first, retained-reference cleanup; media retained by Week, personal collections, archives, or undo snapshots must not be deleted.
 
+### Inline header image
+
+Tap an uncovered part of the Card or Note header to bring the image below the status bar. The editor slides down while the image is open. Tap the image or its chevron to fold it back. Reduce Motion skips the slide. This temporary view preserves the saved crop and leaves editing controls available. To open the original attachment, use **View header image** beside **Add photos** in the Gallery.
+
 ### Photo Gallery
 
 Cards and Notes share a horizontal **Gallery** of their existing photo attachments. The selected cover is shown separately, once; the active header photo is also omitted from the Gallery strip and is accessible through **View header image** beside **Add photos**, including when it is the only photo or also serves as the cover. These are presentation choices; the originals remain attached. Other videos and links retain their own **Attachments** grid. Use the existing Add Attachment entry for the first photo, then **Add photos** in the Gallery for more.

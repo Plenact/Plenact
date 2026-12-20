@@ -1100,7 +1100,7 @@ struct TodayPlanView: View
         }
         .sheet(isPresented: $showsPicker)
         {
-            DailyPriorityPicker(sources: sources, priorities: $draft.priorities)
+            DailyPriorityPicker(sources: sources, priorities: $draft.priorities, target: .day(draft.id))
         }
         .sheet(isPresented: $showsNewPriority)
         {
@@ -1202,6 +1202,99 @@ struct TodayPlanView: View
 }
 
 
+/// Presentation only. Every option still refers to exactly one live Card or Note.
+struct PriorityChoices
+{
+    enum Target
+    {
+        case day(String)
+        case after(String)
+
+        func includes(_ day: String) -> Bool
+        {
+            switch self
+            {
+            case .day(let start): day >= start
+            case .after(let end): day > end
+            }
+        }
+    }
+
+    // Week templates assign different activity IDs to the same habit on different days.
+    struct Key: Hashable
+    {
+        let template: UUID
+        let originalTitle: String
+        let title: String
+        let isNote: Bool
+    }
+
+    struct Occurrence: Identifiable
+    {
+        let source: PlanningSearchResult
+        let day: String
+        var id: String { source.id }
+        var available: Bool { !source.card.isInactive && !source.card.isTitleChecked }
+    }
+
+    struct Group: Identifiable
+    {
+        let id: Key
+        let primary: Occurrence
+        let others: [Occurrence]
+        let selectedCount: Int
+    }
+
+    var routines: [Group] = []
+    var other: [PlanningSearchResult] = []
+
+    init(sources: [PlanningSearchResult], weeks: [DatedPlanningWeek], target: Target,
+         priorities: [DailyPlanPriority], query: String, expanded: [Key: String] = [:])
+    {
+        var days: [UUID: [Int: String]] = [:]
+        for week in weeks
+        {
+            for (day, list) in week.dayListIDs { days[week.id, default: [:]][list] = day }
+        }
+        var grouped: [Key: [Occurrence]] = [:]
+        var order: [Key] = []
+        for source in sources
+        {
+            let card = source.card
+            guard query.isEmpty || card.word.localizedStandardContains(query)
+                || source.collectionTitle.localizedStandardContains(query)
+                || source.listTitle.localizedStandardContains(query) else { continue }
+            guard let origin = card.routineOrigin, let day = days[source.collectionID]?[source.listID] else
+            {
+                other.append(source)
+                continue
+            }
+            let key = Key(template: origin.templateID, originalTitle: origin.activityName,
+                          title: card.word, isNote: card.presentation == .note)
+            if grouped[key] == nil { order.append(key) }
+            grouped[key, default: []].append(Occurrence(source: source, day: day))
+        }
+
+        let selected = Set(priorities.map(\.id))
+        for key in order
+        {
+            guard let items = grouped[key] else { continue }
+            let sorted = items.sorted { lhs, rhs in
+                let upcoming = target.includes(lhs.day)
+                if upcoming != target.includes(rhs.day) { return upcoming }
+                if lhs.available != rhs.available { return lhs.available }
+                return upcoming ? lhs.day < rhs.day : lhs.day > rhs.day
+            }
+            let chosen = sorted.filter { selected.contains($0.id) }
+            // Keep dates stationary while the user checks or unchecks individual rows.
+            let pinned = expanded[key].flatMap { id in sorted.first { $0.id == id } }
+            guard let primary = pinned ?? chosen.first ?? sorted.first else { continue }
+            routines.append(Group(id: key, primary: primary,
+                others: sorted.filter { $0.id != primary.id }, selectedCount: chosen.count))
+        }
+    }
+}
+
 ///
 /// Selects live workspace items as daily priorities
 ///
@@ -1216,86 +1309,129 @@ struct DailyPriorityPicker: View
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
     @State private var query = ""                       /* Search text                    */
 
-    private var matches: [PlanningSearchResult]         /* Matching source entries */
+    let target: PriorityChoices.Target
+    @Environment(\.planningCalendarAccess) private var access
+    @AppStorage("Plenact.PriorityPicker.RoutineExpanded") private var showsRoutine = true
+    @State private var expanded: [PriorityChoices.Key: String] = [:]
+
+    private func choice(_ source: PlanningSearchResult, day: String? = nil) -> some View
     {
-        sources.filter
+        let priority = DailyPlanPriority(source)
+        let selected = priorities.contains { $0.id == priority.id }
+        return Button
         {
-            query.isEmpty || $0.card.word.localizedStandardContains(query)
-            || $0.collectionTitle.localizedStandardContains(query) || $0.listTitle.localizedStandardContains(query)
+            if selected { priorities.removeAll { $0.id == priority.id } }
+            else { priorities.append(priority) }
+        }
+        label:
+        {
+            HStack(spacing: 12)
+            {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? Color.accentColor : .secondary)
+                VStack(alignment: .leading, spacing: 4)
+                {
+                    Text(source.card.word).completedItemTitle(source.card.isTitleChecked, font: .headline, color: .primary)
+                    if let day, let date = PlanningDate.date(day)
+                    {
+                        let time = source.card.startDateKind.includesTime ? source.card.startDate : nil
+                        let suffix = time.map { " · " + $0.formatted(date: .omitted, time: .shortened) } ?? ""
+                        Text(date.formatted(.dateTime.weekday().month().day().year()) + suffix)
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    else
+                    {
+                        Text(priority.location).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Image(systemName: source.card.presentation == .note ? "note.text" : "rectangle")
+                    .foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    private func routine(_ group: PriorityChoices.Group) -> some View
+    {
+        let open = expanded[group.id] != nil
+        return HStack(spacing: 4)
+        {
+            choice(group.primary.source, day: group.primary.day)
+            if !group.others.isEmpty
+            {
+                Button
+                {
+                    expanded[group.id] = open ? nil : group.primary.id
+                }
+                label:
+                {
+                    HStack(spacing: 4)
+                    {
+                        if !open && group.selectedCount > 1 { Text("\(group.selectedCount) selected").font(.caption) }
+                        Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.bold())
+                    }
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(open ? "Hide other dates for \(group.id.title)" : "Show other dates for \(group.id.title)")
+            }
         }
     }
 
-    var body: some View         /* Daily Priority Picker layout */
+    var body: some View
     {
+        let choices = PriorityChoices(sources: sources, weeks: access?.document.weeks ?? [],
+                                      target: target, priorities: priorities, query: query, expanded: expanded)
         NavigationStack
         {
             List
             {
                 Section
                 {
-                    Text(
-                        """
-                        Choose existing Cards and Notes. Their locations and contents stay \
-                        unchanged
-                        """
-                    ).font(
-                        .subheadline
-                    ).foregroundStyle(.secondary)
+                    Text("Choose existing Cards and Notes. Their locations and contents stay unchanged")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
 
-                if matches.isEmpty
+                if choices.routines.isEmpty && choices.other.isEmpty
                 {
                     Text("No active Cards or Notes match").foregroundStyle(.secondary)
                 }
-
-                ForEach(matches)
+                if !choices.routines.isEmpty
                 {
-                    source in
-
-                    let priority = DailyPlanPriority(source)    /* Selected planning priority */
-                    let selected = priorities.contains          /* Current selection          */
+                    Section
                     {
-                        $0.id == priority.id
-                    }
-
-                    Button
-                    {
-                        if selected
+                        DisclosureGroup("Your routine", isExpanded: query.isEmpty ? $showsRoutine : .constant(true))
                         {
-                            priorities.removeAll
-                            {
-                                $0.id == priority.id
+                            ForEach(choices.routines)
+                            { group in
+                                routine(group)
+                                if expanded[group.id] != nil
+                                {
+                                    ForEach(group.others)
+                                    { item in
+                                        choice(item.source, day: item.day).padding(.leading, 16)
+                                    }
+                                }
                             }
                         }
-                        else
-                        {
-                            priorities.append(priority)
-                        }
                     }
-                    label:
-                    {
-                        HStack(spacing: 12)
-                        {
-                            Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(
-                                selected ? Color.accentColor : .secondary)
-                            VStack(alignment: .leading, spacing: 4)
-                            {
-                                Text(source.card.word).completedItemTitle(source.card.isTitleChecked, font: .headline, color: .primary)
-                                Text(priority.location).font(.caption).foregroundStyle(.secondary)
-                            }
-
-                            Spacer()
-                            Image(systemName: source.card.presentation == .note ? "note.text" :
-                                "rectangle"
-                            )
-                            .foregroundStyle(.secondary)
-                        } .frame(minHeight: 44)
-                    } .accessibilityAddTraits(selected ? [.isSelected] : [])
+                }
+                Section
+                {
+                    ForEach(choices.other) { source in choice(source) }
+                }
+                header:
+                {
+                    if !choices.routines.isEmpty && !choices.other.isEmpty { Text("Other Cards & Notes") }
                 }
             }
             .navigationTitle("Choose priorities")
             .navigationBarTitleDisplayMode(.inline)
             .searchHelp(query)
+            .onChange(of: query) { expanded.removeAll() }
             .searchable(text: $query, prompt: "Find a Card, Note, List, or Board")
             .toolbar
             {

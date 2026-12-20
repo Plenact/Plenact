@@ -925,7 +925,7 @@ struct PeriodicReviewView: View
                         }, set:
                         {
                             draft?.priorities = $0
-                        }))
+                        }), target: .after(draft?.endKey ?? PlanningDate.key(end, calendar: calendar)))
             }
             .alert("Review not updated", isPresented: Binding(get:
                     {

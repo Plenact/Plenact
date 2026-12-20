@@ -1874,6 +1874,60 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(target(.today, 100, -100, keyboard: true))
     }
 
+    /// Both sides of Today must scroll the final status row above the overlaid workspace toolbar.
+    @MainActor
+    func testTodaySpacesScrollLastRowAboveToolbar() async throws
+    {
+        let domain = "Plenact.Tests.TodayBottom.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        _ = try DailyPlanStore.save(DailyPlan(date: .now), replacing: nil, to: defaults)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let model = TodaySpacesProbeModel()
+        let toolbar = BottomToolbarLayout.phoneRegular.reservedHeight(bottomInset: 34)
+        let host = UIHostingController(rootView: TodaySpacesProbe(model: model, defaults: defaults)
+            .environment(\.workspaceBottomBarHeight, toolbar)
+            .environment(\.dynamicTypeSize, .accessibility1)
+            .frame(width: 360, height: 560)
+            .overlay(alignment: .bottom) { Color.gray.frame(height: toolbar) })
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+
+        func visibleForm(_ view: UIView) -> UICollectionView? {
+            if let form = view as? UICollectionView, form.numberOfSections > 1,
+               form.convert(form.bounds, to: window).contains(CGPoint(x: window.bounds.midX, y: window.bounds.midY)) { return form }
+            for child in view.subviews {
+                if let form = visibleForm(child) { return form }
+            }
+            return nil
+        }
+        for page in [TodaySpace.pre, .post] {
+            model.selection = page
+            try await Task.sleep(for: .milliseconds(600))
+            let form = try XCTUnwrap(visibleForm(host.view))
+            let section = form.numberOfSections - 1
+            let last = IndexPath(item: form.numberOfItems(inSection: section) - 1, section: section)
+            for _ in 0..<2 {
+                let end = form.contentSize.height + form.adjustedContentInset.bottom - form.bounds.height
+                form.setContentOffset(CGPoint(x: 0, y: end), animated: false)
+                try await Task.sleep(for: .milliseconds(150))
+            }
+            let cell = try XCTUnwrap(form.cellForItem(at: last))
+            let bottom = cell.convert(cell.bounds, to: window).maxY
+            let toolbarTop = form.convert(form.bounds, to: window).maxY - toolbar
+            XCTAssertLessThanOrEqual(bottom + 10, toolbarTop, "\(page) status row is behind the toolbar")
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image
+            { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) }
+            let shot = XCTAttachment(image: image)
+            shot.name = "\(page) bottom"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
+
     /// @brief Page browsing retains the saved plan without automatically writing or duplicating it
     @MainActor
     func testTodaySpacesRenderWithoutChangingSavedPlan() async throws

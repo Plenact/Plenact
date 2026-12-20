@@ -14,6 +14,11 @@
     "AttachmentTests",
     "AttachmentTests2"
   ],
+  "BugFixes": [
+    "Fix01DeletedStepTests",
+    "Fix02RoutineCopyTests",
+    "Fix03FocusTitleTests"
+  ],
   "Capture": [
     "CaptureTests",
     "InlineCapturePasteTests"

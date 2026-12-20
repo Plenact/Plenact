@@ -26,10 +26,22 @@ These optional fields are iOS test-adapter extensions. The shared desktop schema
 
 | Data | Mapping and limits |
 | --- | --- |
+| Today’s Focus title | The optional Card field `today_focus_title` stores the exact native `todayFocusTitle` string, including whitespace and Unicode. Keep the regular title separate. Omit the key when unset or cleared. Older records without it use the regular title. Reject null and other non-string values. |
 | Card details | Preserve start_intent, finish_intent, routine_origin and location_options when present. Date and time precision still use the existing schedule values. |
 | Appearance | Carry banner_style, shows_checklist_completed_count, inactive_style and header_photo. The header references the converted attachment ID. |
 | Checklist | Preserve style, subtitle and shows_completed_count. An absent override stays absent on load. |
 | Description | Map the owning collection and item through portable UUIDs and the image filename through the asset table. Keep dimensions, alignment, run order and web links. Reject unresolved or ambiguous imports. |
 | Recovery | The edited test package pairs current editable contents with EditedNativeBackup. Keep them together. Day recovery records and template version snapshots are native-only. A fresh migration containing unsupported history may still require review. |
+
+### Focus title regression checks
+
+Run these tests on an isolated iOS Simulator using the synthetic cases in [Fix03FocusTitleTests.swift](../Test/BugFixes/Fix03FocusTitleTests.swift).
+
+- `MigrationContentTests/testPortableRichDescriptionAndTimingSurviveReconstruction` checks the exported key, exact reconstructed value, display fallback and malformed values.
+- `MigrationStudioTests/testFocusTitleSurvivesEditedExportAndClearingRestoresFallback` checks that adding or clearing a title survives export and reopening, and an unrelated edit preserves the existing title.
+
+A package produced before this fix may have already omitted a custom title. If the original native data is available, regenerate the test package from it. Reopening an older package cannot recover a missing value.
+
+### Additional verification notes
 
 The hosted calendar test drives the sheet’s own selection and button handlers in a Debug host. It does not tap physical touch targets. The Quick Capture template test exercises layout changes because presentation is now chosen before opening the composer. The checklist editor starts with an insertion point after existing text, including emoji. The Focus dismissal test requires an intermediate partially visible frame.

@@ -773,33 +773,6 @@ extension PlanSettingsTests
     }
 }
 
-extension PlanSettingsTests {
-    func testRoutineCopyMoveAndClockPreserveDaysAndDuration() throws {
-        var week = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.id == PlanningRoutineLibrary.jmrID })
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let source = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.weekdays[2] })
-        let target = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.weekdays[3] })
-        let item = try XCTUnwrap(week.collection.lists[source].cards.first { $0.word == "Wake" })
-        var later = item.startSchedule
-        later.date = try XCTUnwrap(item.startDate).addingTimeInterval(1800)
-        let updated = week.rescheduled(item, start: later)
-        XCTAssertEqual(updated.dueDate, item.dueDate?.addingTimeInterval(1800))
-        XCTAssertEqual(week.routineMatches(item, on: target).count, 1)
-        try week.transferRoutineItems([item], from: source, to: target, copy: true, root: root)
-        let copy = try XCTUnwrap(week.collection.lists[target].cards.last)
-        XCTAssertNotEqual(copy.id, item.id)
-        XCTAssertEqual(week.routineMatches(item, on: target).count, 2)
-        XCTAssertEqual(week.calendar.component(.weekday, from: try XCTUnwrap(copy.startDate)), 3)
-        XCTAssertEqual(week.routineMatches(item, on: source), [item])
-        try week.transferRoutineItems([copy], from: target, to: source, copy: false, root: root)
-        XCTAssertEqual(week.collection.lists[source].cards.last?.id, copy.id)
-        XCTAssertEqual(week.collection.lists[source].cards.last?.startDate, item.startDate)
-        XCTAssertEqual(week.routineMatches(item, on: target).count, 1)
-        XCTAssertTrue(GuidedRoutineDraft.canPublish(week))
-    }
-}
 
 extension PlanSettingsTests {
     private func continuityFixture() throws -> (PlanningRoutineLibrary, PlanningCalendarDocument) {

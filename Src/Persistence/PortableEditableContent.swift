@@ -391,6 +391,10 @@ struct PortableEditableContent
                 "edit_history":
                 "editHistory"]
 
+        if let title = payload["today_focus_title"] {
+            guard title is String else { throw Failure.invalid }
+            fields["today_focus_title"] = "todayFocusTitle"
+        }
         if payload["location_options"] != nil { fields["location_options"] = "locationOptions" }
         for (wire, native) in ["start_intent": "startIntent", "finish_intent": "finishIntent",
                                "routine_origin": "routineOrigin"] where payload[wire] != nil {

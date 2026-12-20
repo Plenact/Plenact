@@ -529,6 +529,7 @@ enum MigrationContentConverter
             }
             return "plenact-item://card/" + targetOwner + "/" + (try context.cardReference(id, owner: scope))
         }) { payload["description_override"] = body }
+        payload["today_focus_title"] = card.todayFocusTitle
         payload["location_options"] = raw["locationOptions"]
         payload["start_intent"] = raw["startIntent"]
         payload["finish_intent"] = raw["finishIntent"]

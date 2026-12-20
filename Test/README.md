@@ -2,6 +2,25 @@
 
 Start with the [test operations and Support playbook](../Doc/Testing/README.md): prerequisites, selection, numbered output, release acceptance, and failure triage. See [verification and blockers](../Doc/Testing/Release-Confidence-Status.md) before treating the gate as release-ready.
 
+## Focused stability check for Fixes 01–03
+
+Run `./Test/run_stability_01_03.sh` from the project root on macOS with Xcode.
+Use `Test\run_stability_01_03.bat --plan` on Windows to inspect selection only.
+The runner uses a fresh QA Simulator and writes results to the next `Test/out_nnnn/`.
+Check `report.html` for PASSED and 13 passing tests. See `selected-tests.json` for
+the exact methods and `native.xcresult` for individual failures. A missing selector,
+failure or skip blocks a pass.
+
+| Fix | Automated checks |
+| --- | --- |
+| 01 | Five tests cover deleted Step targets after reload, archived references, owner identity, movement and Description links. |
+| 02 | Four tests cover batch and nested links, copy order, independent edits, duplicate, move, timing and reopening without saving. |
+| 03 | Four tests cover portable Focus titles, fallback, clearing, unrelated edits, malformed data, rich links and schedules. |
+
+These are model and persistence checks. Use the [iPhone walkthrough](BugFixes/Routine-Copy-Manual-Verification.md)
+for touch targets and the actual discard dialog when the UI changes. Desktop interoperability
+and release acceptance still require separate checks.
+
 ## Run a profile
 
 On macOS with Xcode:
@@ -22,6 +41,7 @@ Production fails on failed/skipped/missing tests, missing coverage, or missing r
 | Directory | Responsibility |
 | --- | --- |
 | Boards | Cards, Notes, attachments, sections, movement, interactions, archive and activity |
+| [BugFixes](BugFixes/README.md) | Regression tests and device checks organized by fix number |
 | Capture | New-item creation and multiline/paste behavior |
 | Planning | Calendar, app return, reminders, settings, review, templates and history |
 | Profile | Local profile, personal direction/reflections, saved places |
@@ -32,6 +52,10 @@ Production fails on failed/skipped/missing tests, missing coverage, or missing r
 | Runner | Profile orchestration, inventory, reporting, and runner self-tests |
 
 Existing XCTest class/method identities and Xcode membership are retained. Register new Swift files in the test target. Production includes every inventoried method; other profiles overlap and use documented domain/risk naming rules.
+
+## Manual verification
+
+- [Fix 02 · Routine copies on a physical iPhone](BugFixes/Routine-Copy-Manual-Verification.md)
 
 ## Evidence
 

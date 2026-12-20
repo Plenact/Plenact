@@ -4,54 +4,12 @@ import XCTest
 
 final class PlanningTemplateHistoryTests: XCTestCase
 {
-    private func isolated(_ body: (UserDefaults) throws -> Void) throws
+    func isolated(_ body: (UserDefaults) throws -> Void) throws
     {
         let name = "Plenact.TemplateHistory.Tests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         try body(defaults)
-    }
-
-    @MainActor func testWeekCopyRemapsLocalDescriptionAndReservesDeletedTargets() throws {
-        var cal = Calendar(identifier: .gregorian)
-        cal.firstWeekday = 2
-        let date = try XCTUnwrap(PlanningDate.date("2026-01-05", calendar: cal))
-        var week = DatedPlanningWeek.make(for: date, calendar: cal)
-        let day = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.dayListIDs["2026-01-05"] })
-        let body = NSAttributedString(string: "See second")
-        let link = try XCTUnwrap(DescriptionLink(body: body, range: NSRange(location: 4, length: 6)))
-        let external = UUID()
-        let encoded = try XCTUnwrap(link.replacing(in: body.string, with: DescriptionLink.item(week.collection.id, 42)))
-        var runs = try XCTUnwrap(PlanRichText.runs(encoded))
-        runs.append(.init(text: "External", italic: true, destination: DescriptionLink.item(external, 42)))
-        runs.append(.init(text: "Photo", imageFileName: "photo.png", imageWidth: 0.5))
-        let bodyWithExtras = PlanRichText.prefix + (try JSONEncoder().encode(runs)).base64EncodedString()
-        week.collection.lists[day].cards = [
-            KanbanCard(id: 41, word: "First", listTitle:"Monday", checklists:[], descriptionOverride:bodyWithExtras),
-            KanbanCard(id: 42, word: "Second", listTitle:"Monday", checklists:[])]
-        week.collection.savedCardIDs = [42]
-        var template = try PlanningRoutineTemplate.capture(name:"Review", week:week, calendar:cal)
-        let later = date.addingTimeInterval(7*86400)
-        let result = try PlanningTemplateApplication.apply(template,to:.make(for:later,calendar:cal),date:later,calendar:cal,mode:.add)
-        let cards = result.collection.lists.flatMap(\.cards)
-        let first = try XCTUnwrap(cards.first { $0.word == "First" })
-        let second = try XCTUnwrap(cards.first { $0.word == "Second" })
-        let value = PlanRichText.runs(first.descriptionText)?.compactMap(\.destination).first
-        XCTAssertEqual(value, DescriptionLink.item(result.collection.id, second.id))
-        var expected = runs
-        let localIndex = try XCTUnwrap(expected.firstIndex { $0.destination != nil })
-        expected[localIndex].destination = DescriptionLink.item(result.collection.id, second.id)
-        XCTAssertEqual(PlanRichText.runs(first.descriptionText), expected)
-        XCTAssertEqual(template.collection.lists[day].cards.first?.descriptionOverride, bodyWithExtras)
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let d = try XCTUnwrap(template.collection.lists.firstIndex { $0.cards.count == 2 })
-        template.collection.lists[d].cards.removeLast()
-        let remaining = template.collection.lists[d].cards
-        try template.transferRoutineItems(remaining,from:d,to:d,copy:true,root:root)
-        let reused = try XCTUnwrap(template.collection.lists[d].cards.last)
-        XCTAssertGreaterThan(reused.id, 42)
-        XCTAssertFalse(template.collection.savedCardIDs.contains(reused.id))
-        XCTAssertEqual(KanbanList.reservedCardMaximum([KanbanList(id: 8, title: "Live", cards: remaining)]), 42)
     }
 
     func testFirstEditPreservesLegacyBaselineAndNoOpDoesNotCreateHistory() throws
@@ -361,107 +319,5 @@ final class WorkspacePayloadTests: XCTestCase {
         XCTAssertEqual(try PersonalCollectionStore.loadChecked(from: reader), [week.collection])
         let board = await KanbanBoardPersistence.loadListsInBackground(suiteName: name)
         XCTAssertEqual(board, week.collection.lists)
-    }
-}
-
-extension PlanningTemplateHistoryTests {
-    @MainActor
-    func testRoutineCopyRelinksStepsInEitherOrderAndKeepsCopiesIndependent() throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.firstWeekday = 2
-        let date = try XCTUnwrap(PlanningDate.date("2026-01-05", calendar: calendar))
-        var week = DatedPlanningWeek.make(for: date, calendar: calendar)
-        let day = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.dayListIDs["2026-01-05"] })
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let steps = KanbanChecklist(title: "Steps", subtitle: "Setup", style: .steps, showsCompletedCount: false)
-        week.collection.lists[day].cards = [
-            KanbanCard(id: 7, word: "Parent", listTitle: "Monday", checklists: [steps])]
-        _ = try StepCardCreation.append("Child", to: &week.collection, list: day, parent: 0,
-                                        checklist: 0, replacing: nil, root: root)
-        var routine = try PlanningRoutineTemplate.capture(name: "Review", week: week, calendar: calendar)
-        let original = routine.collection.lists[day].cards
-        var identities = Set([original[0].checklists[0].items[0].id])
-        for offset in 1...2 {
-            let target = (day + offset) % 7
-            let batch = offset == 1 ? original : Array(original.reversed())
-            try routine.transferRoutineItems(batch, from: day, to: target, copy: true, root: root)
-            let cards = routine.collection.lists[target].cards
-            let parent = try XCTUnwrap(cards.first { $0.word == "Parent" })
-            let child = try XCTUnwrap(cards.first { $0.word == "Child" })
-            let group = try XCTUnwrap(parent.checklists.first)
-            let step = try XCTUnwrap(group.items.first)
-            XCTAssertNotEqual(group.id, steps.id)
-            XCTAssertTrue(identities.insert(step.id).inserted)
-            XCTAssertEqual(step.content, .linkedCard(cardID: child.id))
-            XCTAssertEqual(step.retainedCardID, child.id)
-            XCTAssertEqual(step.linkedCollectionID, routine.collection.id)
-            XCTAssertEqual(group.subtitle, "Setup")
-            XCTAssertEqual(group.showsCompletedCount, false)
-            XCTAssertEqual(group.style, .steps)
-        }
-        let finishedDay = (day + 1) % 7
-        let finishedList = routine.collection.lists[finishedDay].id
-        let position = try XCTUnwrap(routine.collection.lists[finishedDay].cards.firstIndex { $0.word == "Child" })
-        routine.collection.lists[finishedDay].cards[position].isTitleChecked = true
-        XCTAssertEqual(routine.collection.lists[day].cards, original)
-        routine.collection.lists[day].cards.removeAll()
-        let reopened = try JSONDecoder().decode(PlanningRoutineTemplate.self, from: JSONEncoder().encode(routine))
-        let sources = reopened.collection.lists.flatMap { list in
-            list.cards.map { PlanningSearchResult(weekKey: nil, collectionID: reopened.collection.id,
-                collectionTitle: "Review", listID: list.id, listTitle: list.title, card: $0) }
-        }
-        for parent in sources where parent.card.word == "Parent" {
-            let graph = StepWorkspace(owner: reopened.collection.id, cardID: parent.card.id, sources: sources)
-            let group = try XCTUnwrap(parent.card.checklists.first)
-            let step = try XCTUnwrap(group.items.first)
-            XCTAssertEqual(graph.target(step)?.listID, parent.listID)
-            XCTAssertEqual(graph.displaying(group).items.first?.isCompleted, parent.listID == finishedList)
-        }
-    }
-
-    @MainActor
-    func testRoutineCopyPreservesOutsideLinksAndRemapsNestedAndRetainedSteps() throws {
-        var routine = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.kind == .week })
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let day = 0
-        let title = routine.collection.lists[day].title
-        let child = try XCTUnwrap(routine.collection.lists[day].cards.first)
-        let external = UUID()
-        var outside = KanbanChecklistItem(title: "External", content: .linkedCard(cardID: child.id))
-        outside.linkedCollectionID = external
-        let local = KanbanChecklistItem(title: "Local", content: .linkedCard(cardID: child.id))
-        let nested = KanbanChecklist(title: "Inside", style: .steps, items: [local])
-        let detail = KanbanChecklistActionDetail(description: "Instructions", checklists: [nested])
-        var retained = KanbanChecklistItem(title: "Alternate", isCompleted: true, content: .actionDetail(detail))
-        retained.retainedCardID = child.id
-        retained.content = .standard
-        let active = KanbanChecklistItem(title: "Detail", content: .actionDetail(detail))
-        let group = KanbanChecklist(title: "Links", items: [outside, retained, active])
-        let parent = KanbanCard(id: KanbanList.reservedCardMaximum(routine.collection.lists) + 1,
-                                word: "Parent", listTitle: title, checklists: [group])
-        routine.collection.lists[day].cards.append(parent)
-        try routine.transferRoutineItems([parent, child], from: day, to: 1, copy: true, root: root)
-        let copies = routine.collection.lists[1].cards.suffix(2)
-        let newID = try XCTUnwrap(copies.last?.id)
-        let items = try XCTUnwrap(copies.first?.checklists.first?.items)
-        XCTAssertEqual(items[0].linkedCollectionID, external)
-        XCTAssertEqual(items[0].content, outside.content)
-        XCTAssertEqual(items[1].content, .standard)
-        XCTAssertTrue(items[1].isCompleted)
-        XCTAssertEqual(items[1].retainedCardID, newID)
-        for item in items.dropFirst() {
-            let copiedDetail = try XCTUnwrap(item.retainedDetail)
-            XCTAssertNotEqual(copiedDetail.id, detail.id)
-            let step = try XCTUnwrap(copiedDetail.checklists.first?.items.first)
-            XCTAssertNotEqual(step.id, local.id)
-            XCTAssertEqual(step.content, .linkedCard(cardID: newID))
-        }
-        XCTAssertEqual(items[2].content, .actionDetail(try XCTUnwrap(items[2].retainedDetail)))
-
-        try routine.transferRoutineItems([parent], from: day, to: day, copy: true, root: root)
-        let duplicate = try XCTUnwrap(routine.collection.lists[day].cards.last)
-        XCTAssertEqual(duplicate.checklists[0].items[1].retainedCardID, child.id)
-        try routine.transferRoutineItems([duplicate], from: day, to: 2, copy: false, root: root)
-        XCTAssertEqual(routine.collection.lists[2].cards.last?.checklists, duplicate.checklists)
     }
 }

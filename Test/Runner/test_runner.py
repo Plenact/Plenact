@@ -13,6 +13,20 @@ class RunnerTests(unittest.TestCase):
         for profile in qa.PROFILES:
             selected=qa.select(profile,tests);self.assertTrue(selected);self.assertTrue(set(t['id'] for t in selected)<=set(t['id'] for t in tests))
         self.assertEqual(qa.select('production_test',tests),tests)
+    def test_stability_includes_inline_actor_and_rejects_missing_tests(self):
+        inventory = qa.inventory()
+        chosen = qa.select('stability_01_03', inventory)
+        ids = {t['id'] for t in chosen}
+        self.assertEqual(len(ids), 13)
+        self.assertTrue(all(Path(t['file']).parent == Path('Test/BugFixes') for t in chosen))
+        developer = {t['id'] for t in qa.select('developer_test_support', inventory)}
+        self.assertTrue({key for key in ids if '/PlanningTemplateHistoryTests/' in key} <= developer)
+        self.assertEqual(len(ids), len(chosen))
+        self.assertIn('PlenactTests/PlanningTemplateHistoryTests/testWeekCopyRemapsLocalDescriptionAndReservesDeletedTargets', ids)
+        for removed in ids:
+            with self.assertRaisesRegex(RuntimeError, 'Missing stability tests'):
+                qa.select('stability_01_03', [t for t in inventory if t['id'] != removed])
+
     def test_zero_missing_failed_and_skipped_results_fail_closed(self):
         for s in [{},{'result':'Passed','passedTests':0},{'result':'Passed','passedTests':1,'skippedTests':1},{'result':'Failed','passedTests':1,'failedTests':1}]:
             with self.assertRaises(RuntimeError):qa.verify_summary(s,2)

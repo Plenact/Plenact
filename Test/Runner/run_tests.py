@@ -5,7 +5,26 @@ import subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TEST = ROOT / 'Test'
-PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing')
+PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing', 'stability_01_03')
+# Exact selectors keep a rename or deletion from silently shrinking this check.
+STABILITY = (
+    # 01 · Deleted Step targets and neighboring identity rules
+    'ChecklistMigrationTests/testDeletedStepTargetStaysMissingAfterReopenAndNewChild',
+    'ChecklistMigrationTests/testDescriptionCreationAndNoteMoveRespectMissingStepInArchivedCard',
+    'ChecklistMigrationTests/testStepMoveRespectsCollectionAndRenumberedTarget',
+    'ChecklistMigrationTests/testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening',
+    'PlanningTemplateHistoryTests/testWeekCopyRemapsLocalDescriptionAndReservesDeletedTargets',
+    # 02 · Routine copies, moves and unsaved edits
+    'PlanningTemplateHistoryTests/testRoutineCopyRelinksStepsInEitherOrderAndKeepsCopiesIndependent',
+    'PlanningTemplateHistoryTests/testRoutineCopyPreservesOutsideLinksAndRemapsNestedAndRetainedSteps',
+    'PlanningTemplateHistoryTests/testRoutineDayCopyEditDuplicateAndMoveLeaveSavedRoutineUnchanged',
+    'PlanSettingsTests/testRoutineCopyMoveAndClockPreserveDaysAndDuration',
+    # 03 · Focus titles in the portable adapter
+    'MigrationContentTests/testPortableRichDescriptionAndTimingSurviveReconstruction',
+    'MigrationContentTests/testPortableContentRejectsUnknownFieldsAndMissingFiles',
+    'MigrationStudioTests/testFocusTitleSurvivesEditedExportAndClearingRestoresFallback',
+    'MigrationStudioTests/testEditedTemplateRichLinkAndScheduleReopen',
+)
 DEFENSE = re.compile(r'reject|rollback|recover|corrupt|tamper|invalid|fail|unsafe|preserv|atomic|stale|conflict|isolation|immutable|unchanged|symlink|unauthor', re.I)
 EDGE = re.compile(r'empty|missing|nil|unknown|duplicate|ambiguous|boundary|midnight|rollover|timezone|time_zone|leap|fold|spring|precision|fraction|overflow|limit|cancel|interrupt|repeated|legacy|unicode|multiline|paste|long|accessibility|reduceMotion', re.I)
 DEVELOPER = {'Capture','Profile','Library'}
@@ -24,7 +43,7 @@ def inventory():
         for line in path.read_text().splitlines():
             m=re.match(r'^(?:final\s+)?(?:class|extension)\s+(\w+Tests)\b',line)
             if m: owner=m[1]
-            m=re.match(r'\s+func\s+(test\w+)\s*\(',line)
+            m=re.match(r'\s+(?:@MainActor\s+)?func\s+(test\w+)\s*\(',line)
             if m:
                 if not owner: raise RuntimeError(f'Unclassified test: {path}:{m[1]}')
                 result.append({'id':f'PlenactTests/{owner}/{m[1]}','file':str(path.relative_to(ROOT)),'name':m[1]})
@@ -34,8 +53,17 @@ def inventory():
 
 def select(profile, tests):
     if profile=='production_test': return tests
+    if profile=='stability_01_03':
+        by_id = {t['id']: t for t in tests}
+        required = ['PlenactTests/' + selector for selector in STABILITY]
+        missing = set(required) - by_id.keys()
+        if missing:
+            raise RuntimeError('Missing stability tests: ' + ', '.join(sorted(missing)))
+        return [by_id[key] for key in required]
     if profile=='developer_test_support':
-        return [t for t in tests if Path(t['file']).parts[1] in DEVELOPER or Path(t['file']).stem in {'PersistenceWriteTests','PlanReminderTests','PlanningTemplateHistoryTests'}]
+        return [t for t in tests if Path(t['file']).parts[1] in DEVELOPER or
+                Path(t['file']).stem in {'PersistenceWriteTests','PlanReminderTests','PlanningTemplateHistoryTests'} or
+                t['id'].startswith('PlenactTests/PlanningTemplateHistoryTests/')]
     pattern=DEFENSE if profile=='defense_testing' else EDGE
     return [t for t in tests if pattern.search(t['name']) or (profile=='defense_testing' and Path(t['file']).stem in {'PersistenceWriteTests','ReviewRecoveryTests','LocalBackupRestoreTests'})]
 

@@ -183,6 +183,7 @@ extension LibrarySavedFilterState
             if let resolve = access.resolveWeek { return resolve(id)?.collection }
             return access.document.weeks.first(where: { $0.id == id })?.collection
         }
+        if let resolve = access.resolveStepLibrary { return resolve(id) }
         return access.library.first { $0.id == id && $0.isActive }
     }
     private func saveOwner(_ owner: PersonalCollection, access: PlanningCalendarAccess) -> Bool
@@ -208,7 +209,8 @@ extension LibrarySavedFilterState
                   $0.id == result.card.id && $0.createdAt == result.card.createdAt
               }), !before.isEditingLocked, before.presentation != .note, !before.isSectionDivider else { return }
         let desired = !result.card.isTitleChecked
-        guard before.isTitleChecked != desired else { return }
+        guard before.isTitleChecked != desired, before.isInactive == result.card.isInactive,
+              desired || before.currentCompletion?.id == result.card.currentCompletion?.id else { return }
         if !confirmsPastDay, PastDayCompletion.needsConfirmation(day: representedDay(result, access: access),
             completed: before.isTitleChecked, now: .now, calendar: access.document.calendar)
         { pastCompletion = result; return }
@@ -219,6 +221,16 @@ extension LibrarySavedFilterState
         completionSource = result
         completionSuggestion = CompletionReflectionRequest(before: before, after: after, listID: result.listID)
     }
+    /// The shelf hides completed Cards, so offer the reverse action on its live invitation.
+    func undoShelfCompletion(_ request: CompletionReflectionRequest, access: PlanningCalendarAccess?)
+    {
+        guard let source = completionSource, completionSuggestion == request,
+              let card = reflectionCard(request, access: access), card.currentCompletion?.id == request.id else { return }
+        let completed = PlanningSearchResult(weekKey: source.weekKey, collectionID: source.collectionID,
+            collectionTitle: source.collectionTitle, listID: source.listID, listTitle: source.listTitle, card: card)
+        toggleCompletion(completed, access: access)
+    }
+
     func reflectionCard(_ request: CompletionReflectionRequest, access: PlanningCalendarAccess?) -> KanbanCard?
     {
         guard let access, let source = completionSource, source.listID == request.listID,

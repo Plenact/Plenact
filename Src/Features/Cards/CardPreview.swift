@@ -1123,7 +1123,7 @@ func holdCompletionRow<ID: Hashable & Sendable>(_ id: ID, in pending: Binding<Se
 }
 
 extension EnvironmentValues {
-    @Entry var inactiveCardSelection: Binding<String> = .constant(InactiveCardStyle.original.rawValue)
+    @Entry var inactiveCardSelection: Binding<String> = .constant(InactiveCardStyle.quietPaper.rawValue)
     @Entry var quietPaperFold: Binding<PaperFold> = .constant(.natural)
 }
 
@@ -1132,9 +1132,9 @@ struct InactiveAppearanceScope: ViewModifier {
     @AppStorage private var selected: String
     @AppStorage private var fold: PaperFold
 
-    init(profile: UUID?) {
+    init(profile: UUID?, defaults: UserDefaults = .standard) {
         let key = InactiveCardStyle.preferenceKey
-        let fallback = UserDefaults.standard.string(forKey: key) ?? InactiveCardStyle.original.rawValue
+        let fallback = defaults.string(forKey: key) ?? InactiveCardStyle.quietPaper.rawValue
         _selected = AppStorage(wrappedValue: fallback, key + "." + (profile?.uuidString ?? "guest"))
         _fold = AppStorage(wrappedValue: .natural, PaperFold.key(for: profile))
     }

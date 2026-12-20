@@ -2484,6 +2484,7 @@ extension PlenactBoardDocumentTests
                 KanbanCardView(card: card, height: 180, displaySettings: BoardDisplaySettings(),
                     labelLibrary: .starter, onUpdateCard: { _ in XCTFail("Display must not edit") },
                     onDeleteCard: { XCTFail("Display must not delete") }, onArchiveCard: {}, onToggle: {})
+                    .environment(\.inactiveCardSelection, .constant(style.rawValue))
             }.padding().frame(maxHeight: .infinity, alignment: .top))
             window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
             window.rootViewController = controller
@@ -2492,7 +2493,8 @@ extension PlenactBoardDocumentTests
             try await Task.sleep(for: .milliseconds(100))
             let preview = UIHostingController(rootView: KanbanCardView(card: card, height: 180,
                 displaySettings: BoardDisplaySettings(), labelLibrary: .starter,
-                onUpdateCard: { _ in }, onDeleteCard: {}, onArchiveCard: {}, onToggle: {}))
+                onUpdateCard: { _ in }, onDeleteCard: {}, onArchiveCard: {}, onToggle: {})
+                    .environment(\.inactiveCardSelection, .constant(style.rawValue)))
             heights[style] = preview.sizeThatFits(in: CGSize(width: 350, height: 1000)).height
             let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
@@ -2556,6 +2558,7 @@ extension PlenactBoardDocumentTests
                 KanbanCardView(card: card, height: 180, displaySettings: BoardDisplaySettings(),
                     labelLibrary: .starter, onUpdateCard: { _ in XCTFail("Render only") },
                     onDeleteCard: {}, onArchiveCard: {}, onToggle: {})
+                    .environment(\.inactiveCardSelection, .constant(style.rawValue))
                     .environment(\.colorScheme, .dark)
                     .environment(\.dynamicTypeSize, .accessibility3))
             let size = controller.sizeThatFits(in: CGSize(width: 320, height: 2000))
@@ -2896,10 +2899,11 @@ private struct PaperPreferenceProbe: View {
         Color.clear
             .onAppear {
                 XCTAssertEqual(fold.wrappedValue, .natural)
-                selection.wrappedValue = InactiveCardStyle.quietPaper.rawValue
+                XCTAssertEqual(selection.wrappedValue, InactiveCardStyle.quietPaper.rawValue)
+                selection.wrappedValue = InactiveCardStyle.original.rawValue
                 fold.wrappedValue = .warm
             }
-            .onChange(of: selection.wrappedValue == "quietPaper" && fold.wrappedValue == .warm) { _, applied in
+            .onChange(of: selection.wrappedValue == "original" && fold.wrappedValue == .warm) { _, applied in
                 if applied { observed() }
             }
     }
@@ -2918,12 +2922,12 @@ extension PlenactBoardDocumentTests {
         defer { window.isHidden = true; window.rootViewController = nil }
         window.rootViewController = UIHostingController(rootView:
             PaperPreferenceProbe { changed.fulfill() }
-                .modifier(InactiveAppearanceScope(profile: profile))
+                .modifier(InactiveAppearanceScope(profile: profile, defaults: defaults))
                 .defaultAppStorage(defaults))
         window.isHidden = false
         await fulfillment(of: [changed], timeout: 3)
         XCTAssertEqual(defaults.string(forKey: PaperFold.key(for: profile)), "warm")
-        XCTAssertEqual(defaults.string(forKey: InactiveCardStyle.preferenceKey + "." + profile.uuidString), "quietPaper")
+        XCTAssertEqual(defaults.string(forKey: InactiveCardStyle.preferenceKey + "." + profile.uuidString), "original")
         XCTAssertNil(defaults.string(forKey: PaperFold.key(for: nil)))
     }
 }

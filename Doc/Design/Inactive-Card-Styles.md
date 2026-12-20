@@ -4,7 +4,7 @@
 
 Open **Account → Settings → Appearance & Studio → Inactive & Completed Cards**
 
-The choice saves immediately for this profile on this device. Missing or unknown defaults resolve to **Original marker**, matching concept 6
+The choice saves immediately for this profile on this device. Profiles without a saved or inherited preference start with **Quiet paper** and **Natural fold (B)**, including My Week. Existing selections are preserved.
 
 | Style | Treatment |
 | --- | --- |

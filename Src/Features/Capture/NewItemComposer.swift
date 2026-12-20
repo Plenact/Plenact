@@ -285,7 +285,7 @@ struct QuickNoteComposer: View
     ///
     private var trimmedTitle: String                            /* Trimmed title                             */
     {                                                           /* Card title without surrounding whitespace */
-        title.trimmingCharacters(in: .whitespacesAndNewlines)
+        CardCreationText.submissionTitle(title, description: description, presentation: presentation)
     }
 
 
@@ -447,7 +447,7 @@ struct QuickNoteComposer: View
     ///
     /// @fcn        QuickNoteComposer.body
     /// @brief      Present card text entry and destination selection
-    /// @details    Disables Add until a nonempty trimmed title and an existing list resolve;
+    /// @details    Accepts an explicit title or a numbered list and requires a valid List;
     ///             Add trims the title/Card description but preserves Note body whitespace
     ///             before submitting to the callback and dismissing the composer
     ///

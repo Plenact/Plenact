@@ -635,6 +635,30 @@ struct CardCreationText
     let body: String
     let actions: [String]
     let style: KanbanChecklist.Style
+    let checklistTitle: String?
+    static let defaultTitle = "Checklist"
+
+    /// A heading belongs to the first numbered run only. Never consume another action as a heading.
+    private static func heading(in lines: [String], numbered: [Int: String]) -> (index: Int, name: String)?
+    {
+        guard let first = numbered.keys.min(), first > 0 else { return nil }
+        let line = lines[first - 1]
+        guard line.hasSuffix(":"), actionTitle(line) == nil else { return nil }
+        let name = line.dropLast().trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, !KanbanCard.isDividerTitle(name) else { return nil }
+        return (first - 1, name)
+    }
+
+    /// Resolve the Add button and submitted title identically without modifying the draft.
+    static func submissionTitle(_ title: String, description: String, presentation: ItemPresentation) -> String
+    {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.isEmpty, presentation == .card, !description.isEmpty else { return trimmed }
+        let lines = MultilineEntry.titles(PlanRichText.plain(description))
+        let numbered = OrderedActionText.numbered(lines)
+        guard !numbered.isEmpty else { return "" }
+        return heading(in: lines, numbered: numbered)?.name ?? defaultTitle
+    }
 
     /// Extract body checklist lines without treating the first body line as a Card title
     static func fromDescription(_ text: String) -> Self?
@@ -659,21 +683,23 @@ struct CardCreationText
         let listedItems = lines.indices.compactMap { numbered[$0] ?? actionTitle(lines[$0]) }
         if !lines.isEmpty && listedItems.count == lines.count
         {
-            return Self(title: "Checklist", body: existingBody, actions: listedItems, style: style)
+            return Self(title: defaultTitle, body: existingBody, actions: listedItems, style: style, checklistTitle: nil)
         }
+        let heading = heading(in: lines, numbered: numbered)
         let attributed: NSAttributedString
         let title: String
         var position: Int
         if numbered[0] != nil
         {
-            title = "Checklist"
+            title = defaultTitle
             attributed = PlanRichText.attributed(text)
             position = 0
         }
         else
         {
             guard let writing = NoteCreationText.split(text) else { return nil }
-            title = writing.title
+            if let heading, heading.index == 0 { title = heading.name }
+            else { title = writing.title }
             attributed = PlanRichText.attributed(writing.body)
             position = 1
         }
@@ -687,6 +713,8 @@ struct CardCreationText
             let line = source.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
             cursor = NSMaxRange(range)
             defer { if !line.isEmpty { position += 1 } }
+            if !line.isEmpty, position == heading?.index { continue }
+            if line.isEmpty && body.length == 0 && !numbered.isEmpty { continue }
             if !line.isEmpty, let action = numbered[position] ?? actionTitle(line) { actions.append(action) }
             else { body.append(attributed.attributedSubstring(from: range)) }
         }
@@ -701,7 +729,7 @@ struct CardCreationText
             if body.length > 0 { body.append(NSAttributedString(string: "\n\n")) }
             body.append(PlanRichText.attributed(existingBody))
         }
-        return Self(title: title, body: PlanRichText.encode(body), actions: actions, style: style)
+        return Self(title: title, body: PlanRichText.encode(body), actions: actions, style: style, checklistTitle: heading?.name)
     }
 }
 

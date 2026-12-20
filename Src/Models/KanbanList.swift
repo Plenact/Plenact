@@ -298,6 +298,9 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         let itemActions: [String]? = cardText != nil || descriptionText != nil
             ? (cardText?.actions ?? []) + (descriptionText?.actions ?? []) + (actions ?? [])
             : actions
+        let numbered = cardText?.style == .numbered || descriptionText?.style == .numbered
+        let checklistTitle = cardText?.checklistTitle ?? descriptionText?.checklistTitle
+            ?? (numbered ? CardCreationText.defaultTitle : "Actions")
         let checklists: [KanbanChecklist]? =                    /* Owned checklist groups                */
         presentation == .note
         ? []
@@ -305,7 +308,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         {
             titles in
             titles.isEmpty
-            ? [] : [KanbanChecklist(title: "Actions", style: cardText?.style == .numbered || descriptionText?.style == .numbered ? .numbered : .standard, items: titles.map
+            ? [] : [KanbanChecklist(title: checklistTitle, style: numbered ? .numbered : .standard, items: titles.map
                     {
                         KanbanChecklistItem(title: $0)
                     })]

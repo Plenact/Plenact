@@ -867,6 +867,75 @@ extension ChecklistMigrationTests
 extension ChecklistMigrationTests
 {
     @MainActor
+    func testNamedPrioritiesFromTitleOrDescription() throws
+    {
+        let list = KanbanList(id: 1, title: "Sunday", cards: [])
+        let priorities = [
+            "Get Database online",
+            "Begin parallel use of Plenact, gaining confidence in data reliability and security, including demonstrated backup and recovery",
+            "Synchronize the Desktop application against that foundation",
+            "Transition your daily workflows into Plenact once that confidence is earned",
+            "Integrate Intelligence"
+        ]
+        let footer = "Keep flushing open TODOs as a parallel workstream, prioritizing anything that threatens data integrity or blocks those milestones"
+        for separator in ["\n", "\r\n\r\n"]
+        {
+            let items = priorities.enumerated().map { "\($0.offset + 1). \($0.element)" }
+            let input = (["Priorities:"] + items + [footer]).joined(separator: separator)
+            for (title, body, expected) in [(input, "", "Priorities"), ("", input, "Priorities"),
+                                            ("Release", input, "Release"), ("Release\n" + input, "", "Release")]
+            {
+                let submitted = CardCreationText.submissionTitle(title, description: body, presentation: .card)
+                let cards = list.makeItems(startingAt: 1, titles: submitted, description: body, presentation: .card)
+                XCTAssertEqual(cards.count, 1)
+                let card = try XCTUnwrap(cards.first)
+                XCTAssertEqual(card.word, expected)
+                XCTAssertEqual(card.checklists.count, 1)
+                let checklist = try XCTUnwrap(card.checklists.first)
+                XCTAssertEqual(checklist.title, "Priorities")
+                XCTAssertEqual(checklist.style, .numbered)
+                XCTAssertEqual(checklist.items.map(\.title), priorities)
+                XCTAssertEqual(PlanRichText.plain(card.descriptionOverride ?? ""), footer)
+            }
+        }
+    }
+
+    @MainActor
+    func testUnnamedNumberedListUsesChecklistInEitherField() throws
+    {
+        let list = KanbanList(id: 1, title: "Sunday", cards: [])
+        let input = "1. First\n\n2. Last\nKeep this."
+        for (title, body, expected) in [(input, "", "Checklist"), (" ", input, "Checklist"), ("My plan", input, "My plan")]
+        {
+            let submitted = CardCreationText.submissionTitle(title, description: body, presentation: .card)
+            let cards = list.makeItems(startingAt: 1, titles: submitted, description: body, presentation: .card)
+            XCTAssertEqual(cards.count, 1)
+            let card = try XCTUnwrap(cards.first)
+            XCTAssertEqual(card.word, expected)
+            let checklist = try XCTUnwrap(card.checklists.first)
+            XCTAssertEqual(checklist.title, "Checklist")
+            XCTAssertEqual(checklist.style, .numbered)
+            XCTAssertEqual(checklist.items.map(\.title), ["First", "Last"])
+            XCTAssertEqual(PlanRichText.plain(card.descriptionOverride ?? ""), "Keep this.")
+        }
+    }
+
+    @MainActor
+    func testChecklistHeadingRequiresNumberedActionsAndRespectsNotes() throws
+    {
+        for text in ["Context:\nJust prose", "Context:\n1. Only", "Costs:\n1.50\n2.50"]
+        {
+            XCTAssertEqual(CardCreationText.submissionTitle("", description: text, presentation: .card), "")
+        }
+        let input = "Intro\nPriorities:\n1) Write\n2) Read\nAfter"
+        XCTAssertEqual(CardCreationText.submissionTitle("", description: input, presentation: .note), "")
+        let result = try XCTUnwrap(CardCreationText.fromDescription(input))
+        XCTAssertEqual(result.checklistTitle, "Priorities")
+        XCTAssertEqual(PlanRichText.plain(result.body), "Intro\nAfter")
+        XCTAssertEqual(result.actions, ["Write", "Read"])
+    }
+
+    @MainActor
     func testNumberedCardCaptureAndStylePersistence() throws
     {
         let list = KanbanList(id: 1, title: "Ideas", cards: [])

@@ -158,3 +158,51 @@ extension PlanningTemplateHistoryTests {
         XCTAssertEqual(KanbanList.reservedCardMaximum([KanbanList(id: 8, title: "Live", cards: remaining)]), 42)
     }
 }
+
+extension ChecklistMigrationTests {
+    @MainActor
+    func testCrossCollectionStepSurvivesTargetDeletionAndReload() throws {
+        var owner = PersonalCollection(title: "Other", kind: .list)
+        let external = UUID()
+        var steps = KanbanChecklist(title: "Steps", style: .steps)
+        let child = KanbanCard(id: 8, word: "Original", listTitle: "Other")
+        XCTAssertTrue(steps.linkStep(child, owner: owner.id, replacing: nil))
+        let link = try XCTUnwrap(steps.items.first)
+        let parent = KanbanCard(id: 2, word: "Parent", listTitle: "A", checklists: [steps])
+        let maker = KanbanCard(id: 7, word: "Maker", listTitle: "Other",
+                               checklists: [KanbanChecklist(title: "Steps", style: .steps)])
+        owner.lists = [KanbanList(id: 4, title: "Other", cards: [maker, child])]
+        @MainActor func target() -> String? {
+            var sources = owner.lists[0].cards.map {
+                PlanningSearchResult(weekKey: nil, collectionID: owner.id, collectionTitle: owner.title,
+                                     listID: 4, listTitle: "Other", card: $0)
+            }
+            sources.append(PlanningSearchResult(weekKey: nil, collectionID: external, collectionTitle: "A",
+                                                listID: 1, listTitle: "A", card: parent))
+            return StepWorkspace(owner: external, cardID: 2, sources: sources).target(link)?.card.word
+        }
+        XCTAssertEqual(target(), "Original")
+        var saved = Set<Int>()
+        BoardContentDeletion.card(8, in: &owner.lists, savedCardIDs: &saved)
+        XCTAssertNil(target())
+        owner = try JSONDecoder().decode(PersonalCollection.self, from: JSONEncoder().encode(owner))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        _ = try StepCardCreation.append("Replacement", to: &owner, list: 0, parent: 0,
+                                        checklist: 0, replacing: nil, root: root)
+        XCTAssertNil(target())
+        XCTAssertEqual(owner.lists[0].cards.last?.id, 9)
+        owner.lists.append(KanbanList(id: 5, title: "Remaining", cards: []))
+        BoardContentDeletion.list(4, in: &owner.lists, savedCardIDs: &saved)
+        XCTAssertTrue(KanbanList.reservedCardIDs(owner.lists).isSuperset(of: [7, 8, 9]))
+        owner.applyListDeletion([])
+        owner = try JSONDecoder().decode(PersonalCollection.self, from: JSONEncoder().encode(owner))
+        let retired = try XCTUnwrap(owner.emptyBoardRetiredIDs)
+        let copy = ListCopying.copy(KanbanList(id: 1, title: "Source", cards: [child]),
+                                    into: owner.lists, crossBoard: true, emptyBoardRetiredIDs: retired)
+        XCTAssertEqual(copy.cards.first?.id, 10)
+        owner.lists.append(copy)
+        XCTAssertNil(owner.emptyBoardRetiredIDs)
+        XCTAssertNil(target())
+        XCTAssertTrue(KanbanList.reservedCardIDs(owner.lists).isSuperset(of: [7, 8, 9, 10]))
+    }
+}

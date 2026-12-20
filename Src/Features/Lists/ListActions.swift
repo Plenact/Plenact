@@ -551,7 +551,8 @@ struct CopyListDestinationSheet: View
                             {
                                 var updated = board     /* Edited value to publish */
 
-                                updated.lists.append(ListCopying.copy(source, into: updated.lists, crossBoard: true))
+                                updated.lists.append(ListCopying.copy(source, into: updated.lists, crossBoard: true,
+                                    emptyBoardRetiredIDs: board.emptyBoardRetiredIDs ?? []))
                                 if access.saveLibrary(updated)
                                 {
                                     ActivityRecentStore.rememberCreated(in: updated, replacing: board)

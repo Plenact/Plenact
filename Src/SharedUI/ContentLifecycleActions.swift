@@ -194,6 +194,7 @@ struct ListSwipeUndo
             let index = next ?? previous.map { $0 + 1 } ?? min(self.index, cards.count)
             var card = self.card
             card.listTitle = snapshot[listIndex].title
+            snapshot[listIndex].retiredCardIDs.remove(card.id)
             snapshot[listIndex].cards.insert(card, at: index)
 
             var bookmarks = saved

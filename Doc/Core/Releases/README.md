@@ -6,7 +6,7 @@
 > iOS/web/Windows; runtime synchronization remains unimplemented. Dated feature/design evidence
 > below retains its original scope.
 
-[CHANGELOG.md](../../CHANGELOG.md) is the source of curated release notes. Each repository version
+[CHANGELOG.md](../../../CHANGELOG.md) is the source of curated release notes. Each repository version
 tag has one dated section. [GitHub Releases](https://github.com/Plenact/Plenact/releases) publishes
 the same entry for readers outside the source tree.
 

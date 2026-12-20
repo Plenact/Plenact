@@ -1092,9 +1092,9 @@ final class MigrationStudioTests: XCTestCase
             let deletedNumber   =                                                               /* Deleted number   */
                 try XCTUnwrap(deletedCalendar.weeks[0].collection.lists[0].cards.first?.id)
 
-            deletedCalendar.weeks[0].collection.lists[0].cards = []
-
-            deletedCalendar.weeks[0].collection.savedCardIDs.remove(deletedNumber)
+            var deletedOwner = deletedCalendar.weeks[0].collection
+            deletedOwner.permanentlyDeleteCard(deletedNumber)
+            deletedCalendar.weeks[0].collection = deletedOwner
             defaults.set(try JSONEncoder().encode(deletedCalendar), forKey:
                 "Plenact.CalendarWeeks.v1"
             )
@@ -1118,6 +1118,7 @@ final class MigrationStudioTests: XCTestCase
                 from: XCTUnwrap(deletedCandidate.values["Plenact.Board.v1"] as? Data))
 
             XCTAssertTrue(deletedLists.allSatisfy { $0.cards.isEmpty && $0.archivedCards.isEmpty })
+            XCTAssertTrue(KanbanList.reservedCardIDs(deletedLists).contains(deletedNumber))
             XCTAssertEqual(deletedCandidate.numericIDs, candidate.numericIDs)
             XCTAssertEqual(deletedCandidate.media.files, candidate.media.files)
             XCTAssertEqual(deletedCandidate.values["Plenact.SavedCardIDs.v1"] as? [Int], [])

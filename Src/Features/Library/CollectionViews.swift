@@ -304,7 +304,7 @@ struct PersonalCollectionBoardView: View
 
                 var updated = collection        /* Collection snapshot receiving Board removals */
 
-                updated.lists = lists
+                updated.applyListDeletion(lists)
                 updated.savedCardIDs = bookmarks
 
                 try onCommitDeletion(updated)

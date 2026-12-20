@@ -17,7 +17,7 @@ class RunnerTests(unittest.TestCase):
         inventory = qa.inventory()
         chosen = qa.select('stability_01_03', inventory)
         ids = {t['id'] for t in chosen}
-        self.assertEqual(len(ids), 13)
+        self.assertEqual(len(ids), 14)
         self.assertTrue(all(Path(t['file']).parent == Path('Test/BugFixes') for t in chosen))
         developer = {t['id'] for t in qa.select('developer_test_support', inventory)}
         self.assertTrue({key for key in ids if '/PlanningTemplateHistoryTests/' in key} <= developer)

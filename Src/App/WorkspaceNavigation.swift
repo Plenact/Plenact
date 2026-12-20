@@ -611,7 +611,7 @@ struct PinnedListDayContent: View
 
                 var updated = collection        /* Edited value to publish */
 
-                BoardContentDeletion.card(cardID, in: &updated.lists, savedCardIDs: &updated.savedCardIDs)
+                updated.permanentlyDeleteCard(cardID)
                 guard save(updated) else
                 {
                     return false

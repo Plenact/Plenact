@@ -691,7 +691,7 @@ enum LibraryPlateLifecycle
                 { $0.id == item.card.id && $0.createdAt == item.card.createdAt }),
               !card.isEditingLocked, !card.isSectionDivider else { return nil }
         var next = owner
-        BoardContentDeletion.card(card.id, in: &next.lists, savedCardIDs: &next.savedCardIDs)
+        next.permanentlyDeleteCard(card.id)
         return next
     }
 }

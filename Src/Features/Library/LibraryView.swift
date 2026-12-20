@@ -934,6 +934,7 @@ struct BoardListsView: View
         }
 
 
+        updated.lists[listIndex].retiredCardIDs.insert(note.id)
         updated.lists[listIndex].cards.removeAll
         {
             $0.id == note.id

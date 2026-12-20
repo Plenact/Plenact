@@ -16,6 +16,9 @@ extension MigrationContentTests {
             var card = calendar.weeks[0].collection.lists[0].cards[0]
             card.descriptionOverride = PlanRichText.prefix + (try JSONEncoder().encode(runs)).base64EncodedString()
             card.todayFocusTitle = "  Café 🌱 — 午後  "
+            card.dueDate = nil
+            card.dueDateKind = .date
+            card.finishSchedule.intent.when = .resolve(.soon, on: Date(), calendar: .current)
             card.routineOrigin = origin
             card.locationOptions = ["Oshkosh", "Madison"]
             card.checklists = [KanbanChecklist(title: "Steps", subtitle: "Before leaving",
@@ -86,6 +89,7 @@ extension MigrationContentTests {
             XCTAssertEqual(card.word, "  Exact Card 🪴  ")
             XCTAssertNil(note.todayFocusTitle)
             XCTAssertEqual(note.resolvedTodayFocusTitle, note.word)
+            XCTAssertEqual(card.finishSchedule.intent.when?.expression, .soon)
             XCTAssertEqual(card.routineOrigin, origin)
             XCTAssertEqual(card.locationOptions, ["Oshkosh", "Madison"])
             XCTAssertEqual(card.checklists.first?.style, .numbered)

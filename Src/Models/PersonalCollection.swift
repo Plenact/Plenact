@@ -188,7 +188,42 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     let kind:                  PersonalCollectionKind           /* List or multi-column board                  */
     var icon:                  PersonalCollectionIcon           /* Symbol shown for the collection             */
     var color:                 ProfileColor                     /* Collection accent color                     */
-    var lists:                 [KanbanList]                     /* Lists and cards owned by the collection     */
+    // When the final List leaves, its reservations must outlive the empty Board.
+    private(set) var emptyBoardRetiredIDs: Set<Int>?
+    var lists: [KanbanList] {
+        didSet {
+            if !lists.isEmpty, let ids = emptyBoardRetiredIDs {
+                lists[0].retiredCardIDs.formUnion(ids)
+                emptyBoardRetiredIDs = nil
+            }
+        }
+    }
+
+    mutating func permanentlyDeleteCard(_ id: Int) {
+        var bookmarks = savedCardIDs
+        BoardContentDeletion.card(id, in: &lists, savedCardIDs: &bookmarks)
+        savedCardIDs = bookmarks
+    }
+
+    mutating func applyListDeletion(_ remaining: [KanbanList]) {
+        if remaining.isEmpty {
+            let ids = lists.reduce(into: Set<Int>()) { result, list in
+                result.formUnion(list.retiredCardIDs)
+                result.formUnion(list.allCards.map(\.id))
+            }
+            lists = []
+            retainIfEmpty(ids)
+        } else {
+            lists = remaining
+        }
+    }
+
+    mutating func retainIfEmpty(_ ids: Set<Int>) {
+        if lists.isEmpty && !ids.isEmpty {
+            emptyBoardRetiredIDs = (emptyBoardRetiredIDs ?? []).union(ids)
+        }
+    }
+
     var savedCardIDs:          Set<Int>                         /* Bookmarked cards retained by the collection */
     var isArchived:            Bool?            = nil           /* Optional archive state for older saved data */
     var boardAppearance:       BoardAppearance? = nil           /* Independent persisted List color defaults   */

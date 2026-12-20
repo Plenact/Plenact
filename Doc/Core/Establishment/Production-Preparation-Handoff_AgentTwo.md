@@ -331,7 +331,7 @@ Production preparation is not permission to:
 | Item | Verified value / state |
 |---|---|
 | Repository | `Plenact/Plenact` |
-| Application project | [Plenact.xcodeproj](../../Plenact.xcodeproj) |
+| Application project | [Plenact.xcodeproj](../../../Plenact.xcodeproj) |
 | Shared scheme | `Plenact` |
 | Application target | `Plenact` |
 | Unit-test target | `PlenactTests` |
@@ -344,7 +344,7 @@ Production preparation is not permission to:
 | Marketing version | `1.0` |
 | Build number | `1` |
 | Signing style | Automatic |
-| Info file | [Src/Info.plist](../../Src/Info.plist) |
+| Info file | [Src/Info.plist](../../../Src/Info.plist) |
 | API base build setting | `https://plenact.com/api/` |
 | Toolchain observed for this handoff | Xcode 27.0, build `27A266a` |
 | Fresh-test runtime | iOS Simulator 27.0 |
@@ -394,9 +394,9 @@ The three heavily documented active files currently have approximately:
 
 | File | Physical lines observed during this handoff |
 |---|---:|
-| [App.swift](../../Src/App.swift) | 3,412 |
-| [Board ContentView.swift](../../Src/Features/Boards/BoardView.swift) | 3,054 |
-| [Board CardDetailView.swift](../../Src/Features/Cards/CardDetailView.swift) | 3,060 |
+| [App.swift](../../../Src/App.swift) | 3,412 |
+| [Board ContentView.swift](../../../Src/Features/Boards/BoardView.swift) | 3,054 |
+| [Board CardDetailView.swift](../../../Src/Features/Cards/CardDetailView.swift) | 3,060 |
 
 Their size includes substantial documentation. Do not use line count alone to justify a risky rewrite.
 
@@ -408,27 +408,27 @@ Their size includes substantial documentation. Do not use line count alone to ju
 
 | File | Primary responsibility |
 |---|---|
-| [Src/App.swift](../../Src/App.swift) | Entry point; Today/Week/Lists/Saved shell; root state; Today capture/search/labels/calendar; personal collection directory and archive restore |
-| [Boards/ContentView.swift](../../Src/Features/Boards/BoardView.swift) | Shared Board; list/card rows; Board/member settings; archives; drag ordering; focused Today list |
-| [Boards/CardDetailView.swift](../../Src/Features/Cards/CardDetailView.swift) | Full card editor; checklists; reduced action editor; members; dates; attachments; activity and reusable rows |
-| [Boards/Models.swift](../../Src/Models) | Codable model tree; migration; local Board/collection/undo stores; sample data; reorder helpers |
-| [Attachments/PhotoAttachments.swift](../../Src/Features/Attachments/AttachmentStore.swift) | Attachment metadata, local file storage, source chooser, links, thumbnails, previews |
-| [Labels/LabelModels.swift](../../Src/Features/Labels/LabelModels.swift) | Reusable labels/categories/colors, local library store, label chip |
-| [Labels/CardLabelsSheet.swift](../../Src/Features/Labels/CardLabelsSheet.swift) | Card label/catalog editing sheet |
-| [Profile/ProfileModels.swift](../../Src/Features/Profile/ProfileModels.swift) | Local profile, preferences, avatar tokens/colors, compatibility decoding |
-| [Profile/LocalProfileStore.swift](../../Src/Features/Profile/LocalProfileStore.swift) | Profile preferences storage and avatar photo file store |
-| [Profile/AccountSettingsView.swift](../../Src/Features/Profile/AccountSettingsView.swift) | Profile/settings UI, avatar editing/cropping, Load Example/Undo |
-| [Sync/DatabaseActivity.swift](../../Src/Features/Sync/DatabaseActivity.swift) | Shared busy tracking and persistent dismissible error banner |
-| [Sync/PlenactBoardDocument.swift](../../Src/Features/Sync/PlenactBoardDocument.swift) | Versioned remote document, validation, response provenance |
-| [Sync/PlenactAPIClient.swift](../../Src/Features/Sync/PlenactAPIClient.swift) | HTTPS transport, remote identity/session, Keychain, body limits, demo seed/write/assignments |
-| [Sync/PlenactDemoAccountSection.swift](../../Src/Features/Sync/PlenactDemoAccountSection.swift) | Shared-demo account/read/assignment UI source; currently not mounted in normal settings |
+| [Src/App.swift](../../../Src/App.swift) | Entry point; Today/Week/Lists/Saved shell; root state; Today capture/search/labels/calendar; personal collection directory and archive restore |
+| [Boards/ContentView.swift](../../../Src/Features/Boards/BoardView.swift) | Shared Board; list/card rows; Board/member settings; archives; drag ordering; focused Today list |
+| [Boards/CardDetailView.swift](../../../Src/Features/Cards/CardDetailView.swift) | Full card editor; checklists; reduced action editor; members; dates; attachments; activity and reusable rows |
+| [Boards/Models.swift](../../../Src/Models) | Codable model tree; migration; local Board/collection/undo stores; sample data; reorder helpers |
+| [Attachments/PhotoAttachments.swift](../../../Src/Features/Attachments/AttachmentStore.swift) | Attachment metadata, local file storage, source chooser, links, thumbnails, previews |
+| [Labels/LabelModels.swift](../../../Src/Features/Labels/LabelModels.swift) | Reusable labels/categories/colors, local library store, label chip |
+| [Labels/CardLabelsSheet.swift](../../../Src/Features/Labels/CardLabelsSheet.swift) | Card label/catalog editing sheet |
+| [Profile/ProfileModels.swift](../../../Src/Features/Profile/ProfileModels.swift) | Local profile, preferences, avatar tokens/colors, compatibility decoding |
+| [Profile/LocalProfileStore.swift](../../../Src/Features/Profile/LocalProfileStore.swift) | Profile preferences storage and avatar photo file store |
+| [Profile/AccountSettingsView.swift](../../../Src/Features/Profile/AccountSettingsView.swift) | Profile/settings UI, avatar editing/cropping, Load Example/Undo |
+| [Sync/DatabaseActivity.swift](../../../Src/Features/Sync/DatabaseActivity.swift) | Shared busy tracking and persistent dismissible error banner |
+| [Sync/PlenactBoardDocument.swift](../../../Src/Features/Sync/PlenactBoardDocument.swift) | Versioned remote document, validation, response provenance |
+| [Sync/PlenactAPIClient.swift](../../../Src/Features/Sync/PlenactAPIClient.swift) | HTTPS transport, remote identity/session, Keychain, body limits, demo seed/write/assignments |
+| [Sync/PlenactDemoAccountSection.swift](../../../Src/Features/Sync/PlenactDemoAccountSection.swift) | Shared-demo account/read/assignment UI source; currently not mounted in normal settings |
 
 ### 6.2 Noncompiled Swift files
 
 The repository also contains:
 
-- [Src/CardDetailView.swift](../../Src/Features/Cards/CardDetailView.swift).
-- [Src/Models.swift](../../Src/Models).
+- [Src/CardDetailView.swift](../../../Src/Features/Cards/CardDetailView.swift).
+- [Src/Models.swift](../../../Src/Models).
 - [Doc/Style/style.swift](../Style/style.swift).
 
 The first two are legacy/root duplicates. The active application uses the **Features/Boards** versions.
@@ -439,20 +439,20 @@ Do not delete legacy sources casually. Removing them is a separate cleanup decis
 
 ### 6.3 Active tests
 
-- [ChecklistMigrationTests.swift](../../Test/Persistence/ChecklistMigrationTests.swift).
-- [LocalProfileStoreTests.swift](../../Test/Profile/LocalProfileStoreTests.swift).
-- [PlenactBoardDocumentTests.swift](../../Test/Support/BoardDocumentTests.swift).
+- [ChecklistMigrationTests.swift](../../../Test/Persistence/ChecklistMigrationTests.swift).
+- [LocalProfileStoreTests.swift](../../../Test/Profile/LocalProfileStoreTests.swift).
+- [PlenactBoardDocumentTests.swift](../../../Test/Support/BoardDocumentTests.swift).
 
 ### 6.4 Server source
 
-- [Server/api/common.php](../../Server/api/common.php): shared transport/configuration/validation/database helpers.
-- [Server/api/auth.php](../../Server/api/auth.php): login/logout.
-- [Server/api/users.php](../../Server/api/users.php): registered-user directory and editor-created members.
-- [Server/api/board.php](../../Server/api/board.php): shared Board read/write.
-- [Server/api/assignments.php](../../Server/api/assignments.php): assignment-only mutations.
-- [Server/cli/provision_board_editor.php](../../Server/cli/provision_board_editor.php): private operator provisioning.
-- [Server/SQL/001_plenact_demo_core.sql](../../Server/SQL/001_plenact_demo_core.sql): initial shared-demo migration.
-- [Server/tests/board_contract_test.php](../../Server/tests/board_contract_test.php): local pure contract checks.
+- [Server/api/common.php](../../../Server/api/common.php): shared transport/configuration/validation/database helpers.
+- [Server/api/auth.php](../../../Server/api/auth.php): login/logout.
+- [Server/api/users.php](../../../Server/api/users.php): registered-user directory and editor-created members.
+- [Server/api/board.php](../../../Server/api/board.php): shared Board read/write.
+- [Server/api/assignments.php](../../../Server/api/assignments.php): assignment-only mutations.
+- [Server/cli/provision_board_editor.php](../../../Server/cli/provision_board_editor.php): private operator provisioning.
+- [Server/SQL/001_plenact_demo_core.sql](../../../Server/SQL/001_plenact_demo_core.sql): initial shared-demo migration.
+- [Server/tests/board_contract_test.php](../../../Server/tests/board_contract_test.php): local pure contract checks.
 
 Server source is part of the repository. It is not part of the iOS compilation target.
 
@@ -651,7 +651,7 @@ That ordering deliberately favors retaining a recovery copy, but it is not a tra
 
 ### 9.1 Model tree
 
-The active [Models.swift](../../Src/Models) owns the principal Board model tree:
+The active [Models.swift](../../../Src/Models) owns the principal Board model tree:
 
 - `KanbanList`.
 - `KanbanCard`.
@@ -1662,7 +1662,7 @@ The known starter manual assignment is mapped to the editor's verified user ID t
 
 ### 20.6 Repository-reported deployment
 
-The newer [Server README](../../Server/README.md), [SQL README](../../Server/SQL/README.md), and [initial import record](../Database/Initial-Demo-Import-Plan.md) report:
+The newer [Server README](../../../Server/README.md), [SQL README](../../../Server/SQL/README.md), and [initial import record](../Database/Initial-Demo-Import-Plan.md) report:
 
 - Initial migration applied on October 3, 2026 after a disposable-database compatibility test.
 - Seven expected InnoDB tables.
@@ -2682,26 +2682,26 @@ A useful first outcome is a trustworthy scope and a validated recovery improveme
 - [Board and Scheduled views](../Design/Board-and-Scheduled-Views.md).
 - [Checklist actions architecture](../Design/Checklist-Actions-Architecture.md).
 - [Local profile architecture](../Design/Local-Profile-Architecture.md).
-- [Historical product opens](../../Work/OPENS.md).
+- [Historical product opens](../../../Work/OPENS.md).
 
 Read status caveats in this handoff when older proposals conflict with current source.
 
 ### Feature documentation
 
 - [Source guide](../Src/README.md).
-- [Feature guide](../../Src/Features/README.md).
-- [Boards](../../Src/Features/Boards/README.md).
-- [Attachments](../../Src/Features/Attachments/README.md).
-- [Labels](../../Src/Features/Labels/README.md).
-- [Profiles](../../Src/Features/Profile/README.md).
-- [Sync and activity](../../Src/Features/Sync/README.md).
-- [Tests](../../Test/README.md).
+- [Feature guide](../../../Src/Features/README.md).
+- [Boards](../../../Src/Features/Boards/README.md).
+- [Attachments](../../../Src/Features/Attachments/README.md).
+- [Labels](../../../Src/Features/Labels/README.md).
+- [Profiles](../../../Src/Features/Profile/README.md).
+- [Sync and activity](../../../Src/Features/Sync/README.md).
+- [Tests](../../../Test/README.md).
 
 ### Server and data contract
 
-- [Server overview](../../Server/README.md).
-- [API route contract](../../Server/api/README.md).
-- [SQL migration status](../../Server/SQL/README.md).
+- [Server overview](../../../Server/README.md).
+- [API route contract](../../../Server/api/README.md).
+- [SQL migration status](../../../Server/SQL/README.md).
 - [Database overview](../Database/README.md).
 - [Board data contract](../Database/Plenact-Data-Contract.md).
 - [Initial seed execution record](../Database/Initial-Demo-Import-Plan.md).
@@ -2711,15 +2711,15 @@ The newer deployment records report applied/deployed demo state; several older s
 
 ### Implementation and conventions
 
-- [Application shell](../../Src/App.swift).
-- [Active Board view](../../Src/Features/Boards/BoardView.swift).
-- [Active card detail](../../Src/Features/Cards/CardDetailView.swift).
-- [Active Board models](../../Src/Models).
-- [Database activity](../../Src/Features/Sync/DatabaseActivity.swift).
+- [Application shell](../../../Src/App.swift).
+- [Active Board view](../../../Src/Features/Boards/BoardView.swift).
+- [Active card detail](../../../Src/Features/Cards/CardDetailView.swift).
+- [Active Board models](../../../Src/Models).
+- [Database activity](../../../Src/Features/Sync/DatabaseActivity.swift).
 - [Swift style template](../Style/style.swift).
 - [Style guide](../Style/README.md).
-- [Xcode project](../../Plenact.xcodeproj).
-- [Shared scheme](../../Plenact.xcodeproj/xcshareddata/xcschemes/Plenact.xcscheme).
+- [Xcode project](../../../Plenact.xcodeproj).
+- [Shared scheme](../../../Plenact.xcodeproj/xcshareddata/xcschemes/Plenact.xcscheme).
 
 ---
 

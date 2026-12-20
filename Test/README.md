@@ -7,13 +7,13 @@ Start with the [test operations and Support playbook](../Doc/Testing/README.md):
 Run `./Test/run_stability_01_03.sh` from the project root on macOS with Xcode.
 Use `Test\run_stability_01_03.bat --plan` on Windows to inspect selection only.
 The runner uses a fresh QA Simulator and writes results to the next `Test/out_nnnn/`.
-Check `report.html` for PASSED and 13 passing tests. See `selected-tests.json` for
+Check `report.html` for PASSED and 14 passing tests. See `selected-tests.json` for
 the exact methods and `native.xcresult` for individual failures. A missing selector,
 failure or skip blocks a pass.
 
 | Fix | Automated checks |
 | --- | --- |
-| 01 | Five tests cover deleted Step targets after reload, archived references, owner identity, movement and Description links. |
+| 01 | Six tests cover deleted Step targets across collections and after reload, archived references, owner identity, movement and Description links. |
 | 02 | Four tests cover batch and nested links, copy order, independent edits, duplicate, move, timing and reopening without saving. |
 | 03 | Four tests cover portable Focus titles, fallback, clearing, unrelated edits, malformed data, rich links and schedules. |
 

@@ -32,8 +32,8 @@ work. The older shared Board demo is **Version 0**, not the current private-work
 
 [Archived contract](Version-0/Plenact-Data-Contract.md),
 [synthetic import/deployment record](Initial-Demo-Import-Plan.md),
-[migration 001](../../Server/SQL/001_plenact_demo_core.sql) and
-[recorded server status](../../Server/SQL/README.md) describe the initial shared demo. Repository
+[migration 001](../../../Server/SQL/001_plenact_demo_core.sql) and
+[recorded server status](../../../Server/SQL/README.md) describe the initial shared demo. Repository
 records report deployment on October 3, 2026; this update did not inspect the live host. Keep that
 database/routes separate from the private Model 1.0 namespace. Do not replay migration 001 as a
 Model 1.0 upgrade.

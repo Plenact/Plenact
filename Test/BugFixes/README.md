@@ -1,10 +1,10 @@
 # Bug fix verification
 
-Run the [focused stability profile](../README.md#focused-stability-check-for-fixes-0103) with `./Test/run_stability_01_03.sh` from the project root. A passing run includes all 13 checks below.
+Run the [focused stability profile](../README.md#focused-stability-check-for-fixes-0103) with `./Test/run_stability_01_03.sh` from the project root. A passing run includes all 14 checks below.
 
 | Fix | Regression suite | What must stay true |
 | --- | --- | --- |
-| 01 | [Deleted Steps](Fix01DeletedStepTests.swift) · 5 tests | A new Card never takes over a deleted target still referenced within the scanned collection. |
+| 01 | [Deleted Steps](Fix01DeletedStepTests.swift) · 6 tests | A deleted target stays missing after reopening, including when a Step in a different collection references it. |
 | 02 | [Routine copies](Fix02RoutineCopyTests.swift) · 4 tests | Copies follow their own children. Moves preserve identity. Unpublished edits leave saved plans intact. |
 | 03 | [Focus titles](Fix03FocusTitleTests.swift) · 4 tests | The iOS portable adapter preserves custom titles, unrelated edits and intentional clearing. |
 
@@ -23,9 +23,19 @@ Run `./Test/run_stability_04_09.sh` from the project root. Inspect the next numb
 | 08 | [Step rendering](Fix08StepIndexTests.swift) | Ten repeated reads for one parent build the graph once at 80, 500 and 2,000 items. Fix 06 changes both calendar and library snapshots to exercise invalidation. |
 | 09 | [Navigation](Fix09NavigationTests.swift) and [swipe behavior](../Planning/AppReturnTests.swift) | Latest tap wins within one surface. Independent routes survive. Dismissal cancels pending work. Native viewport position survives cleanup. |
 
+### FIX 01B — Deleted Step targets across collections
+
+A Step in one collection may still reference a deleted Card in another. Permanent deletion reserves the number in the owning List. Creation and incoming moves consult the same reserved IDs. Undo releases the reservation as it restores the original Card. A surviving List keeps the reservations when a List is removed. Older saves have no deletion history to recover.
+
+### FIX 10 and FIX 11 — Transfer and documentation checks
+
+Run `python3 -m unittest discover -s Tools/UserDataModel -p 'test_*.py'` with the tooling dependencies installed from `Tools/UserDataModel/requirements.txt` in the shared Plenact workspace. The contract check compares Swift Card coding keys and the structural writer with the published 1.0 fields and seven local extensions. The documentation check resolves relative links from each Markdown file, including the parent workspace’s PlenactSchedule definition.
+
 ### Transfer and recovery boundaries
 
-The local iOS 1.0 test adapter adds two optional Card payload keys. Native `inactive` maps to Boolean `inactive`. Native `planReminder` maps to `plan_reminder` using the native Codable field names and seconds from the Foundation reference date for `timeOnlyDay` (2001-01-01 UTC). Clearing either removes its key. Omission means active or no override. Older readers can reject these extensions. This change makes no Desktop or server compatibility claim and requests no notification permissions during conversion.
+The seven iOS Card extensions are `start_intent`, `finish_intent`, `location_options`, `routine_origin`, `today_focus_title`, `inactive` and `plan_reminder`. Edited portable packages can also carry optional `retired_card_ids` on a List. These are retained deletion UUIDs. Import checks their membership against that List and maps them to local IDs. The published 1.0 contract remains unchanged.
+
+Native `inactive` maps to Boolean `inactive`. Native `planReminder` maps to `plan_reminder` using the native Codable field names and seconds from the Foundation reference date for `timeOnlyDay` (2001-01-01 UTC). Clearing either removes its key. Omission means active or no override. Older readers can reject these extensions. This change makes no Desktop or server compatibility claim and requests no notification permissions during conversion.
 
 Profile saves verify staged photo bytes and read back preference values before the calendar operation. Reported failures restore the previous values in process. An abrupt power loss between separate stores remains outside this guarantee.
 

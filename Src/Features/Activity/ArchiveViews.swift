@@ -45,7 +45,7 @@ struct ArchivedCollectionContentsView: View
     {
         var updated = collection        /* Archived Board snapshot receiving the requested change */
 
-        BoardContentDeletion.card(id, in: &updated.lists, savedCardIDs: &updated.savedCardIDs)
+        updated.permanentlyDeleteCard(id)
 
         collection = updated
 
@@ -166,8 +166,10 @@ struct ArchivedCollectionContentsView: View
                     {                                                   /* Archived list awaiting permanent deletion */
                         var updated = collection        /* Archived Board snapshot excluding the removed list */
 
+                        var remaining = updated.lists
                         BoardContentDeletion.list(
-                            deletingList.id, in: &updated.lists, savedCardIDs: &updated.savedCardIDs)
+                            deletingList.id, in: &remaining, savedCardIDs: &updated.savedCardIDs)
+                        updated.applyListDeletion(remaining)
 
                         collection = updated
                     }

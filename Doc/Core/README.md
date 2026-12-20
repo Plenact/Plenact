@@ -67,7 +67,7 @@ direction are identified explicitly
 - [Users](Users/README.md) — separate shared-demo user/account direction
 - [Database](Database/README.md) — current Model 1.0 storage plan with preserved Version 0
   references
-- [Server](../Server/README.md) — separate API and SQL work
+- [Server](../../Server/README.md) — separate API and SQL work
 - [Organization profile source](Strategy/Organization/GitHub-Organization-Profile/README.md) —
   repository-maintained public-facing copy; editing it does not publish remotely
 - [Demo recordings](Demo/README.md), [coding style](Style/README.md), and

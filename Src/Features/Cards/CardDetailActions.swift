@@ -1255,7 +1255,7 @@ extension CardDetailView
             deleted = saveRelocatedChange
             {
                 owner, _, _ in
-                BoardContentDeletion.card(recordID, in: &owner.lists, savedCardIDs: &owner.savedCardIDs)
+                owner.permanentlyDeleteCard(recordID)
             }
         }
         else if let currentPersonalCollectionID,                /* Current owner used to route relocated Note deletion       */

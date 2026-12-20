@@ -66,5 +66,5 @@ from this bundle. Nested values and transport messages are not independently per
 
 Python checks structural and semantic rules; Swift/C#/JavaScript probes verify their stated
 boundaries. See [Conformance](../../Conformance.md) and
-[tool instructions](../../../../../../Tools/UserDataModel/README.md). No live data, app conversion
+[tool instructions](../../../../../../../Tools/UserDataModel/README.md). No live data, app conversion
 or production API is included.

@@ -9,6 +9,7 @@ PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edg
 # Exact selectors keep a rename or deletion from silently shrinking this check.
 STABILITY = (
     # 01 · Deleted Step targets and neighboring identity rules
+    'ChecklistMigrationTests/testCrossCollectionStepSurvivesTargetDeletionAndReload',
     'ChecklistMigrationTests/testDeletedStepTargetStaysMissingAfterReopenAndNewChild',
     'ChecklistMigrationTests/testDescriptionCreationAndNoteMoveRespectMissingStepInArchivedCard',
     'ChecklistMigrationTests/testStepMoveRespectsCollectionAndRenumberedTarget',

@@ -90,4 +90,4 @@ Ordinary examples create independent editable collection drafts; canceling adds 
 - [Today interaction design](Today-View-UI.md)
 - [Application architecture](Today-View-Architecture.md)
 - [Board and scheduled planning](Board-and-Scheduled-Views.md)
-- [Board feature guide](../../Src/Features/Boards/README.md)
+- [Board feature guide](../../../Src/Features/Boards/README.md)

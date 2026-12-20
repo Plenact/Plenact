@@ -1719,6 +1719,17 @@ enum PortableStructuralEdits
                 payload["card_ids"] = list.cards.map { reverse[$0.id]! }
                 payload["archived_card_ids"] = list.archivedCards.map { reverse[$0.id]! }
 
+                // A local reservation travels with its retained deletion UUID, never a native number.
+                if !list.retiredCardIDs.isEmpty {
+                    payload["retired_card_ids"] = try list.retiredCardIDs.map { number -> String in
+                        guard let target = reverse[number], existingCards[target] != nil,
+                              !seenCards.contains(target) else { throw PortableEditedExport.Failure.inconsistent }
+                        return target
+                    }.sorted()
+                } else {
+                    payload.removeValue(forKey: "retired_card_ids")
+                }
+
                 // Preserve deleted last-import membership so 1.0 references remain valid under the 1.1 overlay
                 if let old = existingLists[id]?["payload"] as? [String: Any]
                 {

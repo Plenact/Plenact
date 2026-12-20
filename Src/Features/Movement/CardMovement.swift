@@ -563,6 +563,8 @@ enum BoardContentDeletion
     {
         for index in lists.indices
         {
+            guard lists[index].allCards.contains(where: { $0.id == id }) else { continue }
+            lists[index].retiredCardIDs.insert(id)
             lists[index].cards.removeAll
             {
                 $0.id == id
@@ -598,10 +600,10 @@ enum BoardContentDeletion
                 $0.id == id
             } .flatMap(\.allCards).map(\.id))           /* Card bookmarks to prune with the deleted list */
 
-        lists.removeAll
-        {
-            $0.id == id
-        }
+        var retired = removedIDs
+        for list in lists where list.id == id { retired.formUnion(list.retiredCardIDs) }
+        lists.removeAll { $0.id == id }
+        if !lists.isEmpty { lists[0].retiredCardIDs.formUnion(retired) }
 
         savedCardIDs.subtract(removedIDs)
     }

@@ -522,8 +522,7 @@ struct PlanningCalendarWeekView: View
 
                         var next = week         /* Candidate next state */
 
-                        BoardContentDeletion.card(
-                            cardID, in: &next.collection.lists, savedCardIDs: &next.collection.savedCardIDs)
+                        next.collection.permanentlyDeleteCard(cardID)
                         guard access?.saveWeek(next) == true else
                         {
                             return false
@@ -1021,8 +1020,7 @@ struct PlanningSelectedDayView: View
 
                 var next = week         /* Candidate next state */
 
-                BoardContentDeletion.card(
-                    cardID, in: &next.collection.lists, savedCardIDs: &next.collection.savedCardIDs)
+                next.collection.permanentlyDeleteCard(cardID)
                 guard access?.saveWeek(next) == true else
                 {
                     return false

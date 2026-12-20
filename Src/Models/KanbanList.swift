@@ -23,6 +23,10 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     private(set) var title: String              /* Title updated with retained card context            */
     var subtitleOverride:   String? = nil       /* nil preserves legacy generated copy; empty hides it */
 
+    // Retire IDs with the owner snapshot even when only another collection links here.
+    // Store numbers only. Legacy lists start with no reservations.
+    var retiredCardIDs: Set<Int> = []
+
     /// Records accepted content edits at the shared owner boundary, including nested value edits
     var cards: [KanbanCard]     /* Card records under consideration */
     {
@@ -378,7 +382,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     ///
     private enum CodingKeys: String, CodingKey
     {
-        case id, title, cards, archivedCards, isArchived, defaultItemPresentation, subtitleOverride, appearance
+        case id, title, cards, archivedCards, retiredCardIDs, isArchived, defaultItemPresentation, subtitleOverride, appearance
     }
 
 
@@ -407,6 +411,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
             appearance = nil
         }
 
+        retiredCardIDs = try container.decodeIfPresent(Set<Int>.self, forKey: .retiredCardIDs) ?? []
         cards = try container.decode([KanbanCard].self, forKey: .cards)
         archivedCards = try container.decodeIfPresent([KanbanCard].self, forKey: .archivedCards) ?? []
         isArchived = try container.decodeIfPresent(Bool.self, forKey: .isArchived) ?? false
@@ -439,6 +444,9 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         try container.encodeIfPresent(subtitleOverride, forKey: .subtitleOverride)
         try container.encodeIfPresent(appearance, forKey: .appearance)
         try container.encode(cards, forKey: .cards)
+        if !retiredCardIDs.isEmpty {
+            try container.encode(retiredCardIDs.sorted(), forKey: .retiredCardIDs)
+        }
         try container.encodeIfPresent(defaultItemPresentation, forKey: .defaultItemPresentation)
 
         if !archivedCards.isEmpty
@@ -704,6 +712,7 @@ extension KanbanList {
             }
         }
         for list in lists {
+            for id in list.retiredCardIDs { include(id) }
             for card in list.allCards {
                 visit(card.id)
                 scan(card.checklists)

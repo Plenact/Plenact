@@ -33,7 +33,23 @@ class ContractTests(unittest.TestCase):
             "dismissedActivityIDs": "dismissed_activity_ids", "listDisplayFormat": "display_format",
             "itemPresentation": "presentation"
         }
-        self.assertEqual(keys, set(mapping))
+        # Local iOS package extensions are outside the published 1.0 schema.
+        # Check both the complete native inventory and the Swift structural writer.
+        extensions = {
+            "startIntent": "start_intent", "finishIntent": "finish_intent",
+            "locationOptions": "location_options", "routineOrigin": "routine_origin",
+            "inactive": "inactive", "planReminder": "plan_reminder",
+            "todayFocusTitle": "today_focus_title",
+        }
+        self.assertEqual(keys, set(mapping) | set(extensions))
+        writer = (ROOT / "Src/Persistence/PortableStructuralEdits.swift").read_text()
+        table = writer.split("static let cardFields:", 1)[1].split("=", 1)[1].split("]", 1)[0]
+        pairs = dict(re.findall(r'"(\w+)"\s*:\s*"(\w+)"', table))
+        # Creation timestamps are immutable and converted separately on initial export.
+        converter = (ROOT / "Src/Persistence/MigrationContentConverter.swift").read_text()
+        self.assertIn('"source_created_at_utc": try raw["createdAt"]', converter)
+        editable = {k: v for k, v in mapping.items() if v and k != "createdAt"}
+        self.assertEqual(pairs, {**editable, **extensions})
         payload = load_json(CONTRACTS / "card.schema.json")["properties"]["payload"]["properties"]
         self.assertEqual(set(payload), {value for value in mapping.values() if value} | {"list_id", "archived"})
 

@@ -574,7 +574,10 @@ extension PlenactBoardDocumentTests
 
         BoardContentDeletion.list(1, in: &snapshot, savedCardIDs: &bookmarks)
 
-        XCTAssertEqual(snapshot, [second])
+        // Retain only the deleted identities. All surviving List content must still match.
+        var expected = second
+        expected.retiredCardIDs = [10, 11]
+        XCTAssertEqual(snapshot, [expected])
         XCTAssertEqual(bookmarks, [12])
 
         BoardContentDeletion.list(2, in: &snapshot, savedCardIDs: &bookmarks)

@@ -36,8 +36,8 @@ Stage 2 is complete when the four synthetic items round-trip between iOS and pri
 
 ## References
 
-- [Plenact for Windows beta](../PlenactWin/README.md)
-- [Plenact iOS server and shared demo status](../PlenactiOS/Server/README.md)
-- [Model 1.0 MySQL implementation plan](../PlenactiOS/Doc/Database/Model-1.0-MySQL-Plan.md)
-- [Model 1.0 OpenAPI contract](../PlenactiOS/Doc/Strategy/Architecture/User-Data-Model/Contracts/1.0/openapi.json)
-- [Model 1.0 integration acceptance plan](../PlenactiOS/Doc/Strategy/Architecture/User-Data-Model/Integration-Plan.md)
+- [Plenact for Windows beta](Strategy/Architecture/Windows-Demo-Handoff.md) (see also `PlenactWin/README.md` in the shared workspace)
+- [Plenact iOS server and shared demo status](../../Server/README.md)
+- [Model 1.0 MySQL implementation plan](../../Doc/Database/Model-1.0-MySQL-Plan.md)
+- [Model 1.0 OpenAPI contract](../../Doc/Strategy/Architecture/User-Data-Model/Contracts/1.0/openapi.json)
+- [Model 1.0 integration acceptance plan](../../Doc/Strategy/Architecture/User-Data-Model/Integration-Plan.md)

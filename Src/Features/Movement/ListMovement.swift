@@ -29,10 +29,12 @@ enum ListCopying
     ///
     /// @return     (KanbanList) copied list with new destination-safe list and card identities
     ///
-    static func copy(_ source: KanbanList, into destination: [KanbanList], crossBoard: Bool) -> KanbanList
+    static func copy(_ source: KanbanList, into destination: [KanbanList], crossBoard: Bool,
+                     emptyBoardRetiredIDs: Set<Int> = []) -> KanbanList
     {
         let listID      = (destination.map(\.id).max() ?? -1) + 1       /* Owner-local List identifier        */
-        let firstCardID = KanbanList.reservedCardMaximum(destination) + 1
+        let firstCardID = max(KanbanList.reservedCardMaximum(destination),
+                              emptyBoardRetiredIDs.filter { $0 < Int.max - 10000 }.max() ?? -1) + 1
         let ids = Dictionary(                                           /* Record identifiers                 */
             uniqueKeysWithValues: source.allCards.enumerated().map
             {
@@ -229,6 +231,7 @@ enum CrossBoardListMovement
             snapshot[sourceIndex].lists[listIndex]
         let destinationLists = snapshot[destinationIndex].lists                         /* Destination lists               */
         let targetIDs        = KanbanList.reservedCardIDs(destinationLists)
+            .union(collections[destinationIndex].emptyBoardRetiredIDs ?? [])
         let sourceIDs        = Set(source.allCards.map(\.id))                           /* Source i ds                     */
 
         guard sourceIDs.count == source.allCards.count else
@@ -338,6 +341,14 @@ enum CrossBoardListMovement
         moved.archivedCards = source.archivedCards.map(relocate)
 
         snapshot[sourceIndex].lists.remove(at: listIndex)
+        // Reservations stay with their original board when a list moves away.
+        if !snapshot[sourceIndex].lists.isEmpty {
+            snapshot[sourceIndex].lists[0].retiredCardIDs.formUnion(moved.retiredCardIDs)
+        }
+        else {
+            snapshot[sourceIndex].retainIfEmpty(moved.retiredCardIDs)
+        }
+        moved.retiredCardIDs.removeAll()
         snapshot[destinationIndex].lists.append(moved)
         for id in sourceIDs where snapshot[sourceIndex].savedCardIDs.remove(id) != nil
         {

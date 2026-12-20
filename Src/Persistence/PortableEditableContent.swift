@@ -495,14 +495,21 @@ struct PortableEditableContent
             throw Failure.invalid
         }
 
-        var raw =       /* Unprocessed source value */
-            try mapped(value, fields: ["collection_id": "_collection", "title": "title",
+        var listFields = ["collection_id": "_collection", "title": "title",
                 "subtitle_override":
                 "subtitleOverride",
             "archived": "isArchived", "default_item_presentation": "defaultItemPresentation",
                 "appearance":
                 "appearance",
-            "card_ids": "cards", "archived_card_ids": "archivedCards"])
+            "card_ids": "cards", "archived_card_ids": "archivedCards"]
+        var reserved = Set<String>()
+        if let field = value["retired_card_ids"] {
+            guard let ids = field as? [String], Set(ids).count == ids.count,
+                  Set(ids).isSubset(of: deletedCardIDs) else { throw Failure.invalid }
+            reserved = Set(ids)
+            listFields["retired_card_ids"] = "retiredCardIDs"
+        }
+        var raw = try mapped(value, fields: listFields)
 
         raw.removeValue(forKey: "_collection")
 
@@ -511,6 +518,8 @@ struct PortableEditableContent
 
         var used = Set<String>()        /* Identifiers already reserved */
 
+        // Aliases are local to this import. Reserve the reconstructed number for pending deletions.
+        var retired = [Int]()
         for (field, archived) in [("cards", false), ("archivedCards", true)]
         {
             guard let ids = raw[field] as? [String] else
@@ -532,11 +541,14 @@ struct PortableEditableContent
 
                 if deletedCardIDs.contains(id)
                 {
+                    if reserved.remove(id) != nil { retired.append(native.id) }
                     return nil
                 }
                 return try JSONSerialization.jsonObject(with: JSONEncoder().encode(native))
             }
         }
+        guard reserved.isEmpty else { throw Failure.invalid }
+        raw["retiredCardIDs"] = retired
         return try JSONDecoder().decode(KanbanList.self, from: JSONSerialization.data(withJSONObject: raw))
     }
 

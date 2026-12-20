@@ -46,7 +46,7 @@ Focused native tests cover all 15 bundled images, unique sequence and wraparound
 
 ## Paper & Patterns
 
-A separate collection adds 19 original paper, pattern, watercolor and quiet-scene backgrounds. The finished source JPEGs live in `Media/Wallpaper/Sample`; [usage instructions](../../Media/Wallpaper/Sample/info/README.md), [the labeled preview](../../Media/Wallpaper/Sample/info/Preview.jpg) and [the collection catalog](../../Media/Wallpaper/Sample/info/Catalog.json) are alongside them. These JPEGs match the bundled asset images
+A separate collection adds 19 original paper, pattern, watercolor and quiet-scene backgrounds. The finished source JPEGs live in `Media/Wallpaper/Sample`; [the collection notes](../../Media/Wallpaper/Sample/info/README.txt) and [the labeled preview](../../Media/Wallpaper/Sample/info/Preview.jpg) are alongside them. These JPEGs match the bundled asset images
 
 These assets use `PaperBackground01` through `PaperBackground19`, and the same local-photo storage helper as the existing photographs. They appear in the artwork editor for Cards and Notes and are selected explicitly. The original 15-photo Note rotation, existing saved appearances and persisted schema remain unchanged
 

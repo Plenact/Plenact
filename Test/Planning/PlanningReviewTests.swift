@@ -2515,3 +2515,58 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(saves, 0)
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testPriorityPickerGroupsRoutineByLiveDayAndPreservesSelections() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        let date = try XCTUnwrap(PlanningDate.date("2026-12-14", calendar: calendar))
+        let week = DatedPlanningWeek.make(for: date, calendar: calendar)
+        let template = UUID()
+        func item(_ id: Int, _ day: String, routine: UUID?, title: String = "Wake",
+                  completed: Bool = false, inactive: Bool = false) throws -> PlanningSearchResult
+        {
+            var card = KanbanCard(id: id, word: title, listTitle: day, isTitleChecked: completed, isInactive: inactive)
+            if let routine
+            {
+                card.routineOrigin = RoutineOrigin(templateID: routine, activityID: id, revisionID: nil,
+                    routineName: "Morning", activityName: "Wake", day: "2026-12-14",
+                    start: card.startSchedule, finish: card.finishSchedule)
+            }
+            return PlanningSearchResult(weekKey: week.startKey, collectionID: week.id,
+                collectionTitle: week.rangeTitle, listID: try XCTUnwrap(week.dayListIDs[day]), listTitle: day, card: card)
+        }
+        let monday = try item(1, "2026-12-14", routine: template)
+        let tuesday = try item(2, "2026-12-15", routine: template)
+        let friday = try item(3, "2026-12-18", routine: template)
+        let independent = try item(4, "2026-12-15", routine: nil)
+        let second = try item(5, "2026-12-15", routine: UUID())
+        let renamed = try item(6, "2026-12-15", routine: template, title: "Wake early")
+        let done = try item(7, "2026-12-16", routine: template, completed: true)
+        let inactive = try item(8, "2026-12-17", routine: template, inactive: true)
+        let sources = [monday, friday, independent, second, renamed, done, inactive, tuesday]
+        let day = PriorityChoices.Target.day("2026-12-15")
+        func choices(_ target: PriorityChoices.Target, selected: [DailyPlanPriority] = [], query: String = "") -> PriorityChoices
+        {
+            PriorityChoices(sources: sources, weeks: [week], target: target, priorities: selected, query: query)
+        }
+        let result = choices(day)
+        XCTAssertEqual(result.routines.count, 3)
+        XCTAssertEqual(result.other, [independent])
+        let wake = try XCTUnwrap(result.routines.first)
+        XCTAssertEqual(wake.primary.source, tuesday)
+        XCTAssertEqual(Set(wake.others.map(\.id)), Set([monday.id, friday.id, done.id, inactive.id]))
+        XCTAssertEqual(choices(.after("2026-12-15")).routines.first?.primary.source, friday)
+        XCTAssertEqual(choices(day, query: "2026-12-14").routines.first?.primary.source, monday)
+        let open = PriorityChoices(sources: sources, weeks: [week], target: day,
+            priorities: [DailyPlanPriority(friday)], query: "", expanded: [wake.id: tuesday.id])
+        XCTAssertEqual(open.routines.first?.primary.source, tuesday)
+        XCTAssertEqual(open.routines.first?.others.map(\.id), wake.others.map(\.id))
+        let saved = choices(day, selected: [DailyPlanPriority(friday), DailyPlanPriority(monday)])
+        XCTAssertEqual(saved.routines.first?.primary.source, friday)
+        XCTAssertEqual(saved.routines.first?.selectedCount, 2)
+        XCTAssertEqual(choices(day, query: "unrelated").routines.count, 0)
+    }
+}

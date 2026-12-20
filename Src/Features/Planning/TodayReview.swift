@@ -1927,7 +1927,8 @@ struct WeeklyReviewView: View
             }
             .sheet(isPresented: $showsPicker)
             {
-                DailyPriorityPicker(sources: sources, priorities: $draft.priorities)
+                DailyPriorityPicker(sources: sources, priorities: $draft.priorities,
+                                    target: .after(draft.dayKeys.max() ?? draft.startKey))
             }
             .alert("Review not updated", isPresented: Binding(get:
                     {

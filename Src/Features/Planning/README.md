@@ -24,6 +24,14 @@ The existing offline example workspace snapshot covers the new preference key; r
 
 Automatic review scheduling remains proposed. See [vision](../../../Doc/Design/Planning-Rhythm.md) and [delivery plan](../../../Doc/Design/Planning-Rhythm-Delivery.md)
 
+## Choose priorities
+
+**Your routine** groups dated routine Cards and Notes by template, original activity name, current title and item type. Each weekday can have its own template activity ID. The picker uses the current Day list for the date, including after a move. Independent items, legacy items without routine metadata and items outside dated Day lists stay separate.
+
+Tap the row to toggle the displayed occurrence. Expand its chevron to see other dates and select any number of them. Existing selections take precedence. Otherwise the picker favors open activities on the plan day, then the next available day. Weekly and periodic reviews look ahead from the end of the reviewed period. Earlier occurrences remain available. Search filters individual items before grouping and reveals matching routines even if you normally keep the section collapsed.
+
+Grouping changes only the picker. Each saved priority keeps its existing owner, Card ID and creation timestamp.
+
 ## Add priority
 
 Add priority sits beneath Choose priorities. Its shared Card/Note draft saves into On the Table by default when that standalone List exists; otherwise choose an available List. Destinations include dated-week and personal Lists. Add saves the canonical item and selects a link in the open plan; Save on Today's Plan persists that link. Canceling the plan later removes its unsaved link but keeps the explicitly added item. Failed source saves retain the composer draft and add no priority link

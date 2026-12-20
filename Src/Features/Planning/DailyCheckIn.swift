@@ -525,7 +525,7 @@ struct TodayVisionView: View
             }
             .sheet(isPresented: $showsPicker)
             {
-                DailyPriorityPicker(sources: sources, priorities: $plan.priorities)
+                DailyPriorityPicker(sources: sources, priorities: $plan.priorities, target: .day(plan.id))
             }
             .sheet(isPresented: $showsNew)
             {
@@ -1663,7 +1663,7 @@ struct TodayCheckInView: View
             }
             .sheet(isPresented: $showsPicker)
             {
-                DailyPriorityPicker(sources: sources, priorities: $plan.priorities)
+                DailyPriorityPicker(sources: sources, priorities: $plan.priorities, target: .day(plan.id))
             }
             .sheet(isPresented: $showsNew)
             {

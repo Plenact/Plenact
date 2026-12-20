@@ -2418,6 +2418,23 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    func testQuietPaperFolds()
+    {
+        XCTAssertEqual(PaperFold.allCases.map(\.size), [12, 16, 14])
+        let profile = UUID()
+        XCTAssertNotEqual(PaperFold.key(for: profile), PaperFold.key(for: UUID()))
+        XCTAssertNotEqual(PaperFold.key(for: profile), PaperFold.key(for: nil))
+        var card = KanbanCard(id: 1, word: "Gym", listTitle: "Today")
+        let choice = InactiveCardStyle.quietPaper.rawValue
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: choice), .original)
+        card.isInactive = true
+        var appearance = ItemAppearance()
+        appearance.inactiveStyle = .compactPaperItalics
+        card.appearance = appearance
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: choice), .quietPaper)
+        XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "original"), .compactPaperItalics)
+    }
+
     func testInactiveStyleResolutionAndJmrTemplateOverride() throws
     {
         var card = KanbanCard(id: 1, word: "Gym", listTitle: "Today")
@@ -2488,6 +2505,7 @@ extension PlenactBoardDocumentTests
                 try image.pngData()?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("plenact-inactive-style.png"))
             }
         }
+        XCTAssertLessThan(try XCTUnwrap(heights[.quietPaper]), try XCTUnwrap(heights[.compactPaperItalics]))
         XCTAssertLessThan(try XCTUnwrap(heights[.compactPaperItalics]), try XCTUnwrap(heights[.original]))
     }
 }
@@ -2866,5 +2884,73 @@ extension PlenactBoardDocumentTests
         let withoutJustin = try PlanningRoutineStore.load(from: defaults)
         XCTAssertEqual(withoutJustin.templates, legacy.templates + [alan])
         XCTAssertNil(withoutJustin.defaultWeekID)
+    }
+}
+
+private struct PaperPreferenceProbe: View {
+    @Environment(\.inactiveCardSelection) var selection
+    @Environment(\.quietPaperFold) var fold
+    let observed: () -> Void
+
+    var body: some View {
+        Color.clear
+            .onAppear {
+                XCTAssertEqual(fold.wrappedValue, .natural)
+                selection.wrappedValue = InactiveCardStyle.quietPaper.rawValue
+                fold.wrappedValue = .warm
+            }
+            .onChange(of: selection.wrappedValue == "quietPaper" && fold.wrappedValue == .warm) { _, applied in
+                if applied { observed() }
+            }
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testPaperSelectionUpdatesProfile() async throws {
+        let profile = UUID()
+        let suite = "Paper-\(profile)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let changed = expectation(description: "Profile preference propagated to previews")
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        window.rootViewController = UIHostingController(rootView:
+            PaperPreferenceProbe { changed.fulfill() }
+                .modifier(InactiveAppearanceScope(profile: profile))
+                .defaultAppStorage(defaults))
+        window.isHidden = false
+        await fulfillment(of: [changed], timeout: 3)
+        XCTAssertEqual(defaults.string(forKey: PaperFold.key(for: profile)), "warm")
+        XCTAssertEqual(defaults.string(forKey: InactiveCardStyle.preferenceKey + "." + profile.uuidString), "quietPaper")
+        XCTAssertNil(defaults.string(forKey: PaperFold.key(for: nil)))
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testQuietPaperFoldPreviews() throws {
+        var card = KanbanCard(id: 1, word: "Gym", listTitle: "Today", checklists: [])
+        card.isInactive = true
+        card.startDate = Date(timeIntervalSince1970: 1800000000)
+        card.dueDate = card.startDate?.addingTimeInterval(3600)
+        let before = card
+        let renderer = ImageRenderer(content: VStack(alignment: .leading, spacing: 12) {
+            ForEach(PaperFold.allCases) { option in
+                Text(option.title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                KanbanCardView(card: card, height: 180, displaySettings: BoardDisplaySettings(),
+                    labelLibrary: .starter, onUpdateCard: { _ in XCTFail("Display must not edit") },
+                    onDeleteCard: {}, onArchiveCard: {}, onToggle: {})
+                    .environment(\.inactiveCardSelection, .constant("quietPaper"))
+                    .environment(\.quietPaperFold, .constant(option))
+            }
+        }.padding(20).frame(width: 375).background(Color(.systemGroupedBackground)).environment(\.colorScheme, .light))
+        renderer.scale = 2
+        let attachment = XCTAttachment(image: try XCTUnwrap(renderer.uiImage))
+        attachment.name = "Fold comparison"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertEqual(card, before)
     }
 }

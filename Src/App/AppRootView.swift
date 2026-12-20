@@ -236,6 +236,7 @@ struct AppRootView: View
             }
         }
 
+        .modifier(InactiveAppearanceScope(profile: profile?.id))
         .background(AppReturnWindowProbe(reference: appReturnWindow))
         .modifier(PlanReminderRootPresentation(openedItem: $reminderOpenedItem,
             generation: workspaceGeneration, access: { planningCalendarAccess },

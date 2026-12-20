@@ -105,11 +105,12 @@ struct KanbanCardView: View
     let onToggle:      () -> Void       /* Callback invoked when the card's title checkbox is toggled */
 
     private var completion = CompletionAppearance()
-    @AppStorage(InactiveCardStyle.preferenceKey) private var inactiveDefault = InactiveCardStyle.original.rawValue
+    @Environment(\.inactiveCardSelection) private var selection
+    @Environment(\.quietPaperFold) private var fold
     @Environment(\.colorScheme) private var inactiveColorScheme
     @Environment(\.accessibilityReduceMotion) private var inactiveReduceMotion
     @State private var expandsInactivePreview = false
-    private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: inactiveDefault) }
+    private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: selection.wrappedValue) }
     private var restingCompact: Bool { inactiveStyle.compact && !expandsInactivePreview }
     private var effectiveCompact: Bool { compactCards || restingCompact }
     private var quietInactive: Bool { inactiveStyle.paper || inactiveStyle.italic }
@@ -240,7 +241,7 @@ struct KanbanCardView: View
     ///
     private var showsHeaderTimes: Bool          /* Header Times visibility */
     {
-        displaySettings.showDueDateBadges && card.showsDueDateInList && card.usesTimeOnlySchedule(on: listedOnDate)
+        inactiveStyle != .quietPaper && displaySettings.showDueDateBadges && card.showsDueDateInList && card.usesTimeOnlySchedule(on: listedOnDate)
     }
 
 
@@ -270,7 +271,7 @@ struct KanbanCardView: View
     {                                                                   /* Compact card summary and card actions */
         VStack(alignment: .leading, spacing: effectiveCompact ? 2 : (labelsInFooter ? 5 : 9))
         {
-            if card.isInactive && !card.isTitleChecked
+            if card.isInactive && !card.isTitleChecked && inactiveStyle != .quietPaper
             {
                 Label("Inactive", systemImage: "pause.circle")
                     .font(inactiveStyle.italic ? .caption2.italic() : .caption2).foregroundStyle(.secondary)
@@ -315,7 +316,7 @@ struct KanbanCardView: View
                 {
                     VStack(alignment: .leading, spacing: 8)
                     {
-                        HStack(alignment: labelsInFooter || (restingCompact && card.isTitleChecked) ? .center : .top, spacing: 8)
+                        HStack(alignment: labelsInFooter || (restingCompact && (card.isTitleChecked || inactiveStyle == .quietPaper)) ? .center : .top, spacing: 8)
                         {
                             if card.displayFormat == .picture
                             {
@@ -360,6 +361,7 @@ struct KanbanCardView: View
 
 
                             ItemAppearanceMark(appearance: card.appearance, isCompleted: card.isTitleChecked)
+                                .saturation(inactiveStyle == .quietPaper ? 0.55 : 1)
                             Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .headline.italic() : .headline, color: quietInactive ? inactiveText : (card.appearance?.bannerTitleColor ?? (card.appearance?.cardTitleColor ?? titleColor)?.color ?? .primary))
                             .lineLimit(
                                 dynamicTypeSize.isAccessibilitySize
@@ -368,6 +370,7 @@ struct KanbanCardView: View
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .itemTitleBanner(card.appearance)
+                            .accessibilityLabel(inactiveStyle == .quietPaper && !card.isTitleChecked ? "Inactive, \(card.word)" : card.word)
                             .layoutPriority(1)
                         }
 
@@ -495,6 +498,7 @@ struct KanbanCardView: View
             }
 
             }
+            if inactiveStyle == .quietPaper { QuietCompletionTime(card: card) }
             if !restingCompact { ItemReactionPreview(card: card) }
             if inactiveStyle.compact && expandsInactivePreview { inactiveExpansionControl }
 
@@ -559,6 +563,7 @@ struct KanbanCardView: View
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .modifier(PaperCorner(fold: inactiveStyle == .quietPaper ? fold.wrappedValue : nil))
         .shadow(
             color: .black.opacity(card.displayFormat == .title || card.displayFormat == .text ? 0 : (inactiveStyle.paper ? 0.05 : 0.10)), radius: 3,
             y: 2
@@ -794,7 +799,7 @@ struct KanbanCardView: View
         }
 
 
-        if displaySettings.showDueDateBadges && !showsHeaderTimes
+        if inactiveStyle != .quietPaper && displaySettings.showDueDateBadges && !showsHeaderTimes
         {
             ForEach(Array(card.scheduleBadges(on: listedOnDate).enumerated()), id: \.offset)
             {
@@ -835,10 +840,11 @@ struct SingleListNoteRow: View
     @State private var confirmsDelete = false           /* Confirms delete           */
 
     private var completion = CompletionAppearance()
-    @AppStorage(InactiveCardStyle.preferenceKey) private var inactiveDefault = InactiveCardStyle.original.rawValue
+    @Environment(\.inactiveCardSelection) private var selection
+    @Environment(\.quietPaperFold) private var fold
     @Environment(\.colorScheme) private var inactiveScheme
     @State private var expandsInactive = false
-    private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: inactiveDefault) }
+    private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: selection.wrappedValue) }
     private var compactInactive: Bool { inactiveStyle.compact && !expandsInactive }
 
     private var preview: String         /* Prepared content preview */
@@ -905,7 +911,7 @@ struct SingleListNoteRow: View
 
                 VStack(alignment: .leading, spacing: 5)
                 {
-                    if card.isInactive && !card.isTitleChecked
+                    if card.isInactive && !card.isTitleChecked && inactiveStyle != .quietPaper
                     {
                         Label("Inactive", systemImage: "pause.circle")
                             .font(.caption2).foregroundStyle(.secondary)
@@ -913,6 +919,7 @@ struct SingleListNoteRow: View
                     Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .body.weight(.medium).italic() : .body.weight(.medium), color: inactiveStyle.paper ? Color(.label).opacity(0.78) : (card.appearance?.bannerTitleColor ?? .primary))
                     .lineLimit(2)
                     .itemTitleBanner(card.appearance)
+                    .accessibilityLabel(inactiveStyle == .quietPaper && !card.isTitleChecked ? "Inactive, \(card.word)" : card.word)
                     if !compactInactive && !preview.isEmpty
                     {
                         Text(preview)
@@ -922,8 +929,9 @@ struct SingleListNoteRow: View
                             .foregroundStyle(.secondary).lineLimit(2)
                     }
 
+                    if inactiveStyle == .quietPaper { QuietCompletionTime(card: card) }
                     if !compactInactive { ItemReactionPreview(card: card) }
-                    if card.showsDueDateInList
+                    if inactiveStyle != .quietPaper && card.showsDueDateInList
                     {
                         if card.startSchedule.isSet
                         {
@@ -976,6 +984,7 @@ struct SingleListNoteRow: View
             completion.rail(for: card)
             if inactiveStyle == .sideRail { Capsule().fill(.gray.opacity(0.4)).frame(width: 3).padding(.vertical, 8) }
         }
+        .modifier(PaperCorner(fold: inactiveStyle == .quietPaper ? fold.wrappedValue : nil))
         .modifier(CompletionMotion(checked: card.isTitleChecked))
         .onChange(of: card.isTitleChecked) { expandsInactive = false }
         .contentShape(Rectangle())
@@ -1110,5 +1119,99 @@ func holdCompletionRow<ID: Hashable & Sendable>(_ id: ID, in pending: Binding<Se
     Task { @MainActor in
         try? await Task.sleep(for: .milliseconds(230))
         withAnimation(.easeInOut(duration: 0.26)) { _ = pending.wrappedValue.remove(id) }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var inactiveCardSelection: Binding<String> = .constant(InactiveCardStyle.original.rawValue)
+    @Entry var quietPaperFold: Binding<PaperFold> = .constant(.natural)
+}
+
+/// Read preferences once for the workspace instead of loading a profile in every row.
+struct InactiveAppearanceScope: ViewModifier {
+    @AppStorage private var selected: String
+    @AppStorage private var fold: PaperFold
+
+    init(profile: UUID?) {
+        let key = InactiveCardStyle.preferenceKey
+        let fallback = UserDefaults.standard.string(forKey: key) ?? InactiveCardStyle.original.rawValue
+        _selected = AppStorage(wrappedValue: fallback, key + "." + (profile?.uuidString ?? "guest"))
+        _fold = AppStorage(wrappedValue: .natural, PaperFold.key(for: profile))
+    }
+
+    func body(content: Content) -> some View {
+        content.environment(\.inactiveCardSelection, $selected)
+            .environment(\.quietPaperFold, $fold)
+    }
+}
+
+private struct PaperCut: Shape {
+    var size: CGFloat
+    var animatableData: CGFloat {
+        get { size }
+        set { size = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: rect.origin)
+            path.addLine(to: CGPoint(x: rect.maxX - size, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + size))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
+        }
+    }
+}
+
+private struct PaperFlap: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: rect.origin)
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + 3, y: rect.maxY))
+            path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - 3),
+                              control: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
+        }
+    }
+}
+
+struct PaperCorner: ViewModifier {
+    let fold: PaperFold?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if let fold {
+            let size = fold.size
+            let dark = scheme == .dark
+            let base = dark ? Color(red: 0.31, green: 0.29, blue: 0.25) : Color(red: 0.90, green: 0.86, blue: 0.79)
+            let gold = dark ? Color(red: 0.52, green: 0.40, blue: 0.24) : Color(red: 0.91, green: 0.77, blue: 0.54)
+            let tint = fold == .warm ? gold : base
+            let highlight = fold == .whisper ? tint : (dark ? Color(white: 0.44) : Color(red: 1, green: 0.98, blue: 0.92))
+            content.overlay(alignment: .topTrailing) {
+                PaperFlap()
+                    .fill(LinearGradient(colors: [highlight, tint], startPoint: .bottomLeading, endPoint: .topTrailing))
+                    .frame(width: size, height: size)
+                    .shadow(color: .black.opacity(fold == .whisper ? 0 : 0.15), radius: 1.3, x: -0.7, y: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .clipShape(PaperCut(size: size))
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: fold)
+        } else {
+            content
+        }
+    }
+}
+
+private struct QuietCompletionTime: View {
+    let card: KanbanCard
+    var body: some View {
+        if let date = card.currentCompletion?.completedAt {
+            Text("Completed \(date.formatted(date: .abbreviated, time: .shortened))")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 }

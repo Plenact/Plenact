@@ -1,12 +1,10 @@
 # Inactive and completed Card styles
 
-Current implementation reference — December 19, 2026
-
 ## Choosing a default
 
 Open **Account → Settings → Appearance & Studio → Inactive & Completed Cards**
 
-The choice saves immediately on this device. Missing or unknown defaults resolve to **Original marker**, matching concept 6
+The choice saves immediately for this profile on this device. Missing or unknown defaults resolve to **Original marker**, matching concept 6
 
 | Style | Treatment |
 | --- | --- |
@@ -16,20 +14,29 @@ The choice saves immediately on this device. Missing or unknown defaults resolve
 | Compact resting state | Condensed content with a disclosure control |
 | Softened paper + italics | Paper surface with dark grey italic titles and supporting text |
 | Compact paper + italics | Compact content with the paper and italic treatment |
+| Quiet paper | Compact italic text on warm paper with a folded corner |
+
+## Quiet paper
+
+Select **Quiet paper** in the inactive styles, then choose a **Paper fold** from the three previews. **Whisper fold** is small and flat, **Natural fold** is the default with a light shadow, and **Warm fold** adds a golden tint. Changing the fold leaves the schedule and template intact.
+
+The fold replaces the pause icon and Inactive line. VoiceOver still identifies inactive titles. Planned dates remain in the editor. For completed Cards choose **Completed style → Use inactive style** to show the actual completion date and time when recorded. An unfinished Card never displays a planned finish as a completion.
+
+## Other compact styles
 
 Compact previews keep the title, completion control, available schedule and disclosure visible. Disclosure expands the preview without activating the Card; tapping the row continues to open its editor. Titles still follow accessibility text sizing. Active Cards keep their existing appearance, and activation restores that appearance without rewriting colors or artwork
 
 These styles apply to shared Board/Day previews and dense List rows. Detail editors keep their existing artwork and inactive status controls
 
-## Jmr template preference
+## My Week template preference
 
-Jmr activity Cards retain `appearance.inactiveStyle = compactPaperItalics`. This item preference takes priority over the device default and copies into newly applied routines. It is dormant while a Card is active
+My Week (formerly Jmr) activity Cards retain `appearance.inactiveStyle = compactPaperItalics`. This item preference takes priority over every profile style except Quiet paper and copies into newly applied routines. It is dormant while a Card is active
 
 Bundled routine revision 11 fills absent style preferences in the recognized Jmr template while preserving explicit preferences, locked Cards and other templates. Existing scheduled Cards are not retroactively changed
 
 ## Storage and compatibility
 
-The device default uses `Plenact.InactiveCards.style.v1` in UserDefaults. It is a local display setting, not a new cloud synchronization guarantee
+UserDefaults stores the style and fold locally under `Plenact.InactiveCards.style.v1.<profile>` and `Plenact.InactiveCards.fold.v1.<profile>`. The suffix is the profile UUID or `guest`. The previous unsuffixed style remains a fallback until the profile chooses a style.
 
 The optional native `ItemAppearance.inactiveStyle` field survives Codable/native backups and template copying; an absent override inherits the default. Model 1.0 portable conversion explicitly rejects this field until a reviewed portable schema supports it, preventing silent loss of the preference
 

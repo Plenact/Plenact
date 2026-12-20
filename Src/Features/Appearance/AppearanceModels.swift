@@ -757,7 +757,7 @@ extension KanbanCard
 /// Display-only inactive preview choices; nil item overrides inherit the device default
 enum InactiveCardStyle: String, Codable, CaseIterable, Identifiable, Sendable
 {
-    case softenedPaper, sideRail, compact, paperItalics, compactPaperItalics, original
+    case softenedPaper, sideRail, compact, paperItalics, compactPaperItalics, original, quietPaper
     static let preferenceKey = "Plenact.InactiveCards.style.v1"
     var id: String { rawValue }
     var title: String
@@ -770,18 +770,43 @@ enum InactiveCardStyle: String, Codable, CaseIterable, Identifiable, Sendable
         case .paperItalics: "Softened paper + italics"
         case .compactPaperItalics: "Compact paper + italics"
         case .original: "Original marker"
+        case .quietPaper: "Quiet paper"
         }
     }
-    var paper: Bool { [.softenedPaper, .paperItalics, .compactPaperItalics].contains(self) }
-    var italic: Bool { self == .paperItalics || self == .compactPaperItalics }
-    var compact: Bool { self == .compact || self == .compactPaperItalics }
+    var paper: Bool { [.softenedPaper, .paperItalics, .compactPaperItalics, .quietPaper].contains(self) }
+    var italic: Bool { self == .paperItalics || self == .compactPaperItalics || self == .quietPaper }
+    var compact: Bool { self == .compact || self == .compactPaperItalics || self == .quietPaper }
     static func resolve(card: KanbanCard, defaultValue: String, applyToCompleted: Bool = true) -> Self
     {
         guard card.isInactive || (applyToCompleted && card.isTitleChecked && card.presentation == .card && !card.isSectionDivider) else { return .original }
+        // Opting into Quiet paper also covers My Week without editing its template.
+        if defaultValue == Self.quietPaper.rawValue { return .quietPaper }
         return card.appearance?.inactiveStyle ?? Self(rawValue: defaultValue) ?? .original
     }
 }
 
+
+enum PaperFold: String, CaseIterable, Identifiable {
+    case whisper, natural, warm
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .whisper: "Whisper fold"
+        case .natural: "Natural fold"
+        case .warm: "Warm fold"
+        }
+    }
+    var size: CGFloat {
+        switch self {
+        case .whisper: 12
+        case .natural: 16
+        case .warm: 14
+        }
+    }
+    static func key(for profile: UUID?) -> String {
+        "Plenact.InactiveCards.fold.v1." + (profile?.uuidString ?? "guest")
+    }
+}
 
 /// Non-destructive display rules shared by Lists, Focus and Week boards
 enum CompletedCardDisplay

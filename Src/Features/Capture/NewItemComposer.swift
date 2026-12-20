@@ -95,6 +95,7 @@ struct QuickNoteComposer: View
     @State private var contextFocused = false
     @State private var bodyFocused = false
     @FocusState private var titleFocused: Bool
+    @State private var cardTitleFocused = false
     @State private var isFullscreen = false
     @State private var keyboardContextID     = UUID()                                           /* Keyboard context ID        */
     @StateObject private var attachmentDraft = CreationAttachmentDraft()                        /* Attachment draft           */
@@ -1030,10 +1031,10 @@ struct QuickNoteComposer: View
             Section
             {
                 CreationNextTextField(text: $title,
-                    focused: Binding(get: { titleFocused }, set: { titleFocused = $0 }),
+                    focused: $cardTitleFocused,
                     placeholder: "Name your plan", isTitle: true, identifier: "capture.card.title")
                 {
-                    titleFocused = false
+                    cardTitleFocused = false
                     contextFocused = true
                 }
                 CreationNextTextField(text: $subtitle, focused: $contextFocused,
@@ -1269,7 +1270,7 @@ struct QuickNoteComposer: View
                     {
                         Button
                         {
-                            titleFocused = false
+                            cardTitleFocused = false
                             showsQuickDates = true
                         }
                         label:
@@ -1323,7 +1324,7 @@ struct QuickNoteComposer: View
         .modifier(CreationAttachmentPresentation(draft: attachmentDraft))
         .modifier(CreationTitleAutofocus(
             focused: $titleFocused,
-            enabled: (captureAction != .drawing || offeredDrawing)
+            enabled: presentation == .note && (captureAction != .drawing || offeredDrawing)
                 && (captureAction != .photo || offeredPhotoSources)
                 && drawingToEdit == nil && !showsPhotoSources && !showsPhotoLibrary && !showsCamera
                 && !importingPhotos))
@@ -1361,9 +1362,14 @@ struct QuickNoteComposer: View
                 showsPhotoSources = true
             }
         }
-        .onChange(of: titleFocused) { _, value in if value { contextFocused = false; bodyFocused = false } }
-        .onChange(of: contextFocused) { _, value in if value { titleFocused = false; bodyFocused = false } }
-        .onChange(of: bodyFocused) { _, value in if value { titleFocused = false; contextFocused = false } }
+        .task(id: presentation) {
+            guard presentation == .card, captureAction == nil else { return }
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            if !contextFocused && !bodyFocused { cardTitleFocused = true }
+        }
+        .onChange(of: cardTitleFocused) { _, value in if value { contextFocused = false; bodyFocused = false } }
+        .onChange(of: contextFocused) { _, value in if value { titleFocused = false; cardTitleFocused = false; bodyFocused = false } }
+        .onChange(of: bodyFocused) { _, value in if value { titleFocused = false; cardTitleFocused = false; contextFocused = false } }
         .onChange(of: startIntent.when) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
         .onChange(of: startDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
         .onChange(of: hasStartDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }

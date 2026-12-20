@@ -1076,20 +1076,19 @@ extension PlenactBoardDocumentTests
 
         try collection.addNote(title: "  Beach idea  ", body: "First line\n\nSecond line  ", createdAt: createdAt)
 
-        XCTAssertEqual(
-            collection.lists[0].cards,
-            [
-                existing,
-                KanbanCard(
-                    id: 13, word: "Beach idea", listTitle: collection.title,
-                    checklists: [],
-                    descriptionOverride: "First line\n\nSecond line  ",
-                    subtitleOverride: "",
-                    presentation: .note,
-                    createdAt: createdAt
-                )
-            ])
-
+        let cards = collection.lists[0].cards
+        XCTAssertEqual(cards.count, 2)
+        XCTAssertEqual(cards.first, existing)
+        let note = try XCTUnwrap(cards.last)
+        XCTAssertEqual(note.id, 13)
+        XCTAssertEqual(note.word, "Beach idea")
+        XCTAssertEqual(note.listTitle, collection.title)
+        XCTAssertEqual(note.presentation, .note)
+        XCTAssertEqual(note.descriptionOverride, "First line\n\nSecond line  ")
+        XCTAssertEqual(note.subtitleOverride, "")
+        XCTAssertEqual(note.createdAt, createdAt)
+        XCTAssertTrue(note.checklists.isEmpty)
+        XCTAssertEqual(note.appearance?.showsChecklistCompletedCount, true)
         XCTAssertEqual(collection.lists[0].archivedCards, [archived])
 
         var board       = PersonalCollection(title: "Not a list", kind: .board)         /* Board state under verification          */

@@ -639,6 +639,69 @@ extension PlenactBoardDocumentTests
         try await verifyWeekRowSelection(in: [KanbanList(id: 4, title: "Friday", cards: [note])])
     }
 
+    #if DEBUG
+    /// Catch deep SwiftUI construction even when the simulator has enough stack to survive it.
+    @MainActor
+    func testCardHeadingStackFromWeekAndStandaloneList() async throws
+    {
+        let week = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.id == PlanningRoutineLibrary.jmrID })
+        var card = try XCTUnwrap(week.collection.lists.flatMap(\.cards).first { $0.headerAttachment != nil })
+        card.labelIDs = ["day-work"]
+        card.word = String(repeating: "Review my plans ", count: 8)
+        let original = [KanbanList(id: 4, title: card.listTitle, cards: [card])]
+        var lists = original
+        let cardID = card.id
+        var samples: [Int] = []
+        CardDetailView.headingProbe = { id in
+            guard id == cardID else { return }
+            var marker = 0
+            let address = withUnsafePointer(to: &marker) { Int(bitPattern: $0) }
+            samples.append(Int(bitPattern: pthread_get_stackaddr_np(pthread_self())) - address)
+        }
+        defer { CardDetailView.headingProbe = nil }
+
+        func checkDepth(_ route: String) throws
+        {
+            let peak = try XCTUnwrap(samples.max(), "No Card heading rendered from " + route)
+            print("CARD_HEADING_DEPTH", route, peak)
+            XCTAssertGreaterThan(peak, 0)
+            // The affected build exceeded 1 MiB on arm64. Leave room for framework variation.
+            #if arch(arm64)
+            XCTAssertLessThan(peak, 512 * 1024, route)
+            #endif
+            samples.removeAll()
+        }
+
+        try await verifyWeekRowSelection(in: original)
+        try checkDepth("Week")
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for attempt in 1...2
+        {
+            var list = TodayListDetailView(
+                lists: Binding(get: { lists }, set: { lists = $0 }), reservedLists: [],
+                labelLibrary: .constant(.starter), savedCardIDs: .constant([cardID]),
+                listID: 4, currentUserName: "Synthetic", onClose: {}, onOpenWeek: {},
+                onPermanentDelete: { _ in XCTFail("Opening must not delete"); return false })
+            list.seedDetailForTesting(card)
+            let controller = UIHostingController(rootView: list)
+            window.rootViewController = controller
+            window.makeKeyAndVisible()
+            controller.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(600))
+            try checkDepth("List " + String(attempt))
+            XCTAssertEqual(lists, original)
+            window.rootViewController = nil
+        }
+    }
+    #endif
+
     @MainActor
     func testWeekRowOpensCardWithArtworkAndLabels() async throws
     {

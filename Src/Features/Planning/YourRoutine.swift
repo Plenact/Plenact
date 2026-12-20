@@ -44,12 +44,15 @@ extension PlanningRoutineTemplate {
     mutating func transferRoutineItems(_ items: [KanbanCard], from source: Int, to target: Int,
                                        copy: Bool, root: URL = URL(fileURLWithPath: NSHomeDirectory())) throws {
         var destination = collection.lists[target]
+        let firstCopy = destination.cards.count
+        var copies: [Int: Int] = [:]
         for item in items {
             var card = item
             if copy {
                 try PlanningTemplateItemCreation.append(item.presentation, to: &destination,
                                                         allLists: collection.lists, root: root)
                 let reserved = destination.cards.removeLast()
+                copies[item.id] = reserved.id
                 card = item.replacingLocation(id: reserved.id, listTitle: destination.title, creationDate: .now)
             }
             card.listTitle = destination.title
@@ -57,7 +60,16 @@ extension PlanningRoutineTemplate {
             card.finishSchedule = shiftedRoutineSchedule(item.finishSchedule, from: source, to: target)
             destination.cards.append(card)
         }
-        if !copy {
+        if copy {
+            // Remap before insertion so a fresh copy does not acquire an artificial edit.
+            var inserted = Array(destination.cards.dropFirst(firstCopy))
+            destination.cards.removeLast(inserted.count)
+            for index in inserted.indices {
+                inserted[index].descriptionOverride = DescriptionLink.remap(
+                    inserted[index].descriptionOverride, from: collection.id, to: collection.id, ids: copies)
+            }
+            destination.cards.append(contentsOf: inserted)
+        } else {
             guard source != target else { return }
             let ids = Set(items.map(\.id))
             collection.lists[source].cards.removeAll { ids.contains($0.id) }

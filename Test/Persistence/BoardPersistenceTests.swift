@@ -1181,7 +1181,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(
             document.validationMessage,
-                "Archived lists are stored locally and cannot be published to the shared Board."
+                "Archived lists are stored locally and cannot be published to the shared Board"
         )
     }
 
@@ -1241,7 +1241,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(
             document.validationMessage,
-                "Archived cards are stored locally and cannot be published to the shared Board."
+                "Archived cards are stored locally and cannot be published to the shared Board"
         )
     }
 
@@ -1390,7 +1390,7 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(
             document.validationMessage,
-            "Each Board card needs a unique nonnegative ID, title, and matching list title."
+            "Each Board card needs a unique nonnegative ID, title, and matching list title"
         )
     }
 }

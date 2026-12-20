@@ -772,10 +772,13 @@ extension PlenactBoardDocumentTests
                 XCTAssertEqual(reopened, card)
                 NewCardAppearanceDefaults.apply(to: &reopened, preferences: preferences)
                 XCTAssertEqual(reopened, card, "A saved color must never reroll")
-                XCTAssertNil(
-                    list.makeItem(id: 2, title: "Note", presentationOverride: .note, creationPreferences: preferences)
-                    .appearance)
-                XCTAssertNil(list.makeItem(id: 3, title: "--- Section", creationPreferences: preferences).appearance)
+                let countOnly = ItemAppearance(showsChecklistCompletedCount: true)
+                let note = list.makeItem(id: 2, title: "Note", presentationOverride: .note,
+                                         creationPreferences: preferences)
+                XCTAssertNil(note.appearance?.background)
+                XCTAssertNil(note.appearance?.cardBackground)
+                XCTAssertEqual(note.appearance?.showsChecklistCompletedCount, true)
+                XCTAssertEqual(list.makeItem(id: 3, title: "--- Section", creationPreferences: preferences).appearance, countOnly)
             }
         }
 
@@ -796,7 +799,9 @@ extension PlenactBoardDocumentTests
         try owner.addNote(title: "Choose Card", body: "Writing", presentation: .card, creationPreferences: enabled)
         try owner.addNote(title: "Choose Note", body: "Writing", presentation: .note, creationPreferences: enabled)
         XCTAssertNotNil(owner.lists[0].cards[0].appearance?.cardBackground)
-        XCTAssertNil(owner.lists[0].cards[1].appearance)
+        XCTAssertNil(owner.lists[0].cards[1].appearance?.background)
+        XCTAssertNil(owner.lists[0].cards[1].appearance?.cardBackground)
+        XCTAssertEqual(owner.lists[0].cards[1].appearance?.showsChecklistCompletedCount, true)
 
         var custom = batch[0]           /* User-defined configuration */
 

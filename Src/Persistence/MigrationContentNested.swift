@@ -162,7 +162,11 @@ extension MigrationContentValues
                     "linked_collection_id": linkedCollection]
             }
 
-            return ["id": identifier, "title": list["title"]!, "items": items]
+            var payload: [String: Any] = ["id": identifier, "title": list["title"]!, "items": items]
+            payload["style"] = list["style"]
+            payload["subtitle"] = list["subtitle"]
+            payload["shows_completed_count"] = list["showsCompletedCount"]
+            return payload
         }
     }
 

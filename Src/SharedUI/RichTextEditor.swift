@@ -1297,6 +1297,27 @@ struct DescriptionLink: Identifiable
         "plenact-item://card/\(owner.uuidString)/\(id)"
     }
 
+    /// Only rewrite links whose owner and target are both part of this copy.
+    static func remap(_ body: String?, from source: UUID, to destination: UUID, ids: [Int: Int]) -> String? {
+        guard let body, body.hasPrefix(PlanRichText.prefix),
+              let data = Data(base64Encoded: String(body.dropFirst(PlanRichText.prefix.count))),
+              var runs = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return body }
+        var changed = false
+        for index in runs.indices {
+            guard let link = runs[index]["destination"] as? String,
+                  let id = targetNumber(link), link == item(source, id), let replacement = ids[id] else { continue }
+            runs[index]["destination"] = item(destination, replacement)
+            changed = true
+        }
+        guard changed, let bytes = try? JSONSerialization.data(withJSONObject: runs, options: [.sortedKeys]) else { return body }
+        return PlanRichText.prefix + bytes.base64EncodedString()
+    }
+
+    static func targetNumber(_ value: String) -> Int? {
+        guard itemID(value) != nil, let number = value.split(separator: "/").last else { return nil }
+        return Int(number)
+    }
+
     static func itemID(_ value: String) -> String? {
         let parts = value.split(separator: "/")
         guard parts.count == 4, let owner = UUID(uuidString: String(parts[2])),

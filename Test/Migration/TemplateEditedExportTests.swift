@@ -487,8 +487,11 @@ extension MigrationStudioTests
             let targetID   =                                                                    /* Target ID                    */
                 (template.collection.lists.flatMap(\.allCards).map(\.id).max() ?? 0) + 1
 
+            // A rotating Note photo is installed in the app sandbox, outside this isolated
+            // package root. Use an explicit surface for this identity-only rollover test.
             template.collection.lists[0].cards.append(KanbanCard(id: targetID,
-                word: "Rollover linked target", listTitle: "Monday", presentation: .note))
+                word: "Rollover linked target", listTitle: "Monday", checklists: [], presentation: .note,
+                appearance: ItemAppearance(studioSurface: StudioSurface(material: .color))))
 
             let linked =        /* Value linked to another owner */
                 KanbanChecklistItem(title: "Follow copied target", content: .linkedCard(cardID: targetID))

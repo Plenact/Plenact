@@ -1673,8 +1673,8 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testQuickCreationSwitchKeepsTitleAndTemplateWriting
-    /// @brief      Verify that quick Creation Switch Keeps Title And Template Writing
+    /// @fcn        PlenactBoardDocumentTests.testQuickCreationKeepsTitleAndTemplateWritingAcrossLayout
+    /// @brief      Verify the chosen template survives a compact-width layout change
     /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
     ///             `previous?.makeKey`. Checks `XCTAssertTrue(textValues().contains("Keep this idea"))`;
     ///             `XCTAssertTrue(textValues().contains(QuickCaptureTemplate.smallPlan.body))`
@@ -1683,7 +1683,7 @@ extension PlenactBoardDocumentTests
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
-    func testQuickCreationSwitchKeepsTitleAndTemplateWriting() async throws
+    func testQuickCreationKeepsTitleAndTemplateWritingAcrossLayout() async throws
     {
         let scene =                                                             /* Owning window scene    */
             try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap
@@ -1708,7 +1708,7 @@ extension PlenactBoardDocumentTests
             )
             {
                 _, _, _, _, _, _ in
-                XCTFail("Switching type must not create content")
+                XCTFail("Layout changes must not create content")
             })
 
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -1718,7 +1718,7 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testQuickCreationSwitchKeepsTitleAndTemplateWriting.descendants
+        /// @fcn        PlenactBoardDocumentTests.testQuickCreationKeepsTitleAndTemplateWritingAcrossLayout.descendants
         /// @brief      Find descendants in the hosted view hierarchy
         /// @details    Recursively inspects native subviews. Returns all collected matches in hierarchy order
         ///
@@ -1736,7 +1736,7 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testQuickCreationSwitchKeepsTitleAndTemplateWriting.textValues
+        /// @fcn        PlenactBoardDocumentTests.testQuickCreationKeepsTitleAndTemplateWritingAcrossLayout.textValues
         /// @brief      Prepare text values for the enclosing regression test
         /// @details    Supplies the local fixture for quick Creation Switch Keeps Title And Template Writing. Uses
         ///             `descendants(host.view).compactMap`
@@ -1762,20 +1762,10 @@ extension PlenactBoardDocumentTests
             }
         }
 
-        for index in [1, 0]
+        for width in [CGFloat(393), 350, 393]
         {
-            try await Task.sleep(for: .milliseconds(180))
-            host.view.layoutIfNeeded()
-
-            let control = try XCTUnwrap(descendants(host.view).compactMap       /* Native input control */
-                {
-                    $0 as? UISegmentedControl
-                } .first)
-
-            control.selectedSegmentIndex = index
-
-            control.sendActions(for: .valueChanged)
-            try await Task.sleep(for: .milliseconds(180))
+            window.frame.size.width = width
+            try await Task.sleep(for: .milliseconds(250))
             host.view.layoutIfNeeded()
             XCTAssertTrue(textValues().contains("Keep this idea"))
             XCTAssertTrue(textValues().contains(QuickCaptureTemplate.smallPlan.body))

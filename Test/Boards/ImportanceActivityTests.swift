@@ -397,7 +397,8 @@ extension PlenactBoardDocumentTests
         ]
         target.collection.savedCardIDs = [50, 60, 70]
 
-        let day    = PlanningRoutineLibrary.seeded.templates[1]                 /* Day under consideration */
+        var day = PlanningRoutineLibrary.seeded.templates[1]
+        day.exampleFocus = nil                 /* Day under consideration */
         let result = try PlanningTemplateApplication.apply(                     /* Result being assembled  */
             day, to: target, date: date, calendar: calendar, mode: .replace)
 
@@ -1898,8 +1899,15 @@ extension PlenactBoardDocumentTests
 }
 
 
+#if DEBUG
+@MainActor
+private final class HostedCalendar {
+    var editor: CardDateEditorSheet?
+}
+
 private struct CardDateDismissProbe: View
 {
+    let controls: HostedCalendar
     let date: Date
     let kind: CardDateKind
     let opposite: Date?
@@ -1911,9 +1919,15 @@ private struct CardDateDismissProbe: View
         Text("Parent")
             .sheet(isPresented: $presented)
             {
-                CardDateEditorSheet(title: "Start date", date: date, kind: kind,
-                    oppositeDate: opposite, oppositeKind: .date, onSave: onSave)
+                configuredEditor
             }
+    }
+
+    private var configuredEditor: CardDateEditorSheet {
+        var sheet = CardDateEditorSheet(title: "Start date", date: date, kind: kind,
+            oppositeDate: opposite, oppositeKind: .date, onSave: onSave)
+        sheet.onCalendarReady = { [weak controls] editor in controls?.editor = editor }
+        return sheet
     }
 }
 
@@ -1922,10 +1936,6 @@ extension PlenactBoardDocumentTests
     @MainActor
     func testCardDateSelectionSavesAndDismissesOnlyAfterAcceptance() async throws
     {
-        func pickers(_ view: UIView) -> [UIDatePicker]
-        {
-            (view as? UIDatePicker).map { [$0] } ?? view.subviews.flatMap(pickers)
-        }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         let initial = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 9)))
@@ -1944,7 +1954,8 @@ extension PlenactBoardDocumentTests
                                         (.date, false, false), (.date, true, true)]
         {
             var saves: [(Date?, CardDateKind)] = []
-            let host = UIHostingController(rootView: CardDateDismissProbe(date: initial, kind: kind,
+            let controls = HostedCalendar()
+            let host = UIHostingController(rootView: CardDateDismissProbe(controls: controls, date: initial, kind: kind,
                 opposite: invalid ? initial : nil, onSave: { date, kind in
                     saves.append((date, kind))
                     return accepts
@@ -1952,15 +1963,13 @@ extension PlenactBoardDocumentTests
             window.rootViewController = host
             window.makeKeyAndVisible()
             try await Task.sleep(for: .milliseconds(400))
-            let sheet = try XCTUnwrap(host.presentedViewController)
-            let picker = try XCTUnwrap(pickers(sheet.view).first { $0.datePickerMode == .date })
-            XCTAssertTrue(saves.isEmpty)
-            picker.setDate(initial, animated: false)
-            picker.sendActions(for: .valueChanged)
+            let editor = try XCTUnwrap(controls.editor)
+            editor.selectCalendarDay(initial)
+            editor.selectCalendarDay(selected)
             try await Task.sleep(for: .milliseconds(100))
-            XCTAssertTrue(saves.isEmpty, "Reselecting the same day must keep the editor open")
-            picker.setDate(selected, animated: false)
-            picker.sendActions(for: .valueChanged)
+            XCTAssertTrue(saves.isEmpty, "Calendar selection only edits the draft")
+            XCTAssertNotNil(host.presentedViewController)
+            editor.confirmSelection()
             try await Task.sleep(for: .milliseconds(400))
             XCTAssertEqual(saves.count, invalid ? 0 : 1)
             if !invalid
@@ -1977,11 +1986,22 @@ extension PlenactBoardDocumentTests
                 }
             }
             XCTAssertEqual(host.presentedViewController == nil, accepts && !invalid)
+            if invalid {
+                editor.cancelSelection()
+                for _ in 0..<20 {
+                    if host.presentedViewController == nil { break }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                XCTAssertNil(host.presentedViewController)
+                XCTAssertTrue(saves.isEmpty)
+            }
+            controls.editor = nil
             host.dismiss(animated: false)
             window.rootViewController = nil
         }
     }
 }
+#endif
 
 extension PlenactBoardDocumentTests
 {

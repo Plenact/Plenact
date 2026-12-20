@@ -544,10 +544,7 @@ extension ContentView
             return false
         }
 
-        let proposedCardID = ((lists + archivedLists).flatMap           /* Proposed card ID */
-            {
-                $0.allCards.map(\.id)
-            } .max() ?? -1) + 1
+        let proposedCardID = KanbanList.reservedCardMaximum(lists + archivedLists) + 1
         let nextCardID: Int                                             /* Next card ID     */
 
         do

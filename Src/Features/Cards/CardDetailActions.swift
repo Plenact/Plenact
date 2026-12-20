@@ -1514,6 +1514,10 @@ extension CardDetailView
         if field == .start { startIntent = intent } else { finishIntent = intent }
         let previousReminder = planReminder
         if let reminderOverride { planReminder = reminderOverride }
+        if field == .start && value == nil && !intent.isFlexible {
+            planReminder?.clearStartTiming()
+            if planReminder == PlanItemReminder() { planReminder = nil }
+        }
         let previousStart = startDate, previousDue = dueDate    /* Schedule before editing     */
         let previousStartKind =                                 /* Prior schedule date kinds   */
             startDateKind, previousDueKind = dueDateKind

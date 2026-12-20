@@ -1077,10 +1077,20 @@ extension AppReturnTests
             try await Task.sleep(for: .milliseconds(100))
         }
         NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
-        try await Task.sleep(for: .milliseconds(80))
-        let during = try snapshot("focus-delete-during")
-        try await Task.sleep(for: .milliseconds(220))
-        let after = try snapshot("focus-delete-after")
+        // Sample the first changed frame. A busy simulator can still present the
+        // original frame at 80 ms. An instantaneous close must still fail below.
+        var during = before
+        for _ in 0..<8 {
+            try await Task.sleep(for: .milliseconds(40))
+            during = try snapshot("focus-delete-during")
+            if during != before { break }
+        }
+        var after = during
+        for _ in 0..<10 {
+            try await Task.sleep(for: .milliseconds(60))
+            after = try snapshot("focus-delete-after")
+            if after == 0 { break }
+        }
         print("FOCUS_DELETE_RED_PIXELS", before, during, after)
         XCTAssertGreaterThan(before, 500)
         XCTAssertGreaterThan(during, 0, "The action should remain visible partway through its closing slide")

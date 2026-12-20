@@ -758,14 +758,20 @@ final class MigrationPlanningTests: XCTestCase
             [view] + view.subviews.flatMap(descendants)
         }
 
-        let fields =                                                    /* Rendered text-editing controls */
-            descendants(host.view).compactMap { $0 as? UITextView }
-
-        XCTAssertEqual(fields.count, 3)
-        for (index, field) in fields.enumerated()
+        func fields() -> [UITextView] {
+            descendants(host.view).compactMap { $0 as? UITextView }.sorted {
+                $0.convert($0.bounds, to: window).minY < $1.convert($1.bounds, to: window).minY
+            }
+        }
+        XCTAssertEqual(fields().count, 3)
+        for index in 0..<3
         {
             window.endEditing(true)
             try await Task.sleep(for: .milliseconds(300))
+            let field = try XCTUnwrap(fields().dropFirst(index).first)
+            for case let scroll as UIScrollView in sequence(first: field.superview, next: { $0?.superview }).prefix(while: { $0 != nil }).compactMap({ $0 }) {
+                scroll.scrollRectToVisible(field.convert(field.bounds, to: scroll), animated: false)
+            }
             field.superview?.layoutIfNeeded()
             XCTAssertTrue(field.isEditable)
             XCTAssertTrue(field.isUserInteractionEnabled)

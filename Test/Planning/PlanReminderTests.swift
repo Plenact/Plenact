@@ -17,6 +17,25 @@ final class PlanReminderTests: XCTestCase
         PlanReminderItem(source: PlanningSearchResult(weekKey: nil, collectionID: owner ?? self.owner,
             collectionTitle: "My Plan", listID: 1, listTitle: "Friday", card: card), day: day)
     }
+    func testRemovingStartKeepsFinishAndUnrelatedReminderChoices() {
+        var card = timedCard()
+        card.startDate = nil
+        card.startDateKind = .date
+        let expected = PlanItemReminder(mode: .alarm, leadMinutes: 5, followUpMinutes: 15)
+        var legacy = expected
+        legacy.startReminderMinutes = [0, 15]
+        legacy.dateOnlyTimeMinutes = 600
+        legacy.timeOnlyDay = now
+        card.planReminder = legacy
+        let events = PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now)
+        legacy.clearStartTiming()
+        XCTAssertEqual(legacy, expected)
+        card.planReminder = legacy
+        XCTAssertEqual(events, PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now))
+        XCTAssertEqual(events.first { $0.phase == .scheduled }?.date, card.dueDate)
+        XCTAssertEqual(events.first { $0.phase == .scheduled }?.usesAlarm, true)
+    }
+
     private func timedCard() -> KanbanCard
     {
         KanbanCard(id: 7, word: "Take a little walk", listTitle: "Friday", startDate: now.addingTimeInterval(3600),

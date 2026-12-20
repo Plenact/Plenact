@@ -250,10 +250,7 @@ extension AppRootView
         }
 
 
-        let nextCardID = (lists.flatMap         /* Next card ID                  */
-            {
-                $0.allCards.map(\.id)
-            } .max() ?? -1) + 1                 /* Board-wide next card ID       */
+        let nextCardID = KanbanList.reservedCardMaximum(lists) + 1                 /* Board-wide next card ID       */
         var updatedList = lists[listIndex]      /* Mutable destination-list copy */
 
         var created = updatedList.makeItems(    /* Newly created value */

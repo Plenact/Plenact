@@ -276,7 +276,7 @@ extension PlenactBoardDocumentTests
             if let canvasPixels
             {
                 XCTAssertEqual(try pixels(in: host.view, rect: headerSample), canvasPixels,
-                    "The toolbar must show the matching part of the full Note photo")
+                    "The initial Note header must show the matching part of the full photo")
             }
 
             let baseline = try topPixels()      /* Header before scrolling */
@@ -292,11 +292,9 @@ extension PlenactBoardDocumentTests
                     \(offset)
                     """
                     )
-                if let canvasPixels
-                {
-                    XCTAssertEqual(try pixels(in: host.view, rect: headerSample), canvasPixels,
-                        "Scrolling content must stay below the transparent photo header")
-                }
+                // Editable Notes place their toolbar at the bottom. The inline title
+                // scrolls with the body, while the status strip above stays fixed.
+                XCTAssertGreaterThan(scroll.contentOffset.y, 0)
             }
 
             let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: host.view.bounds).image
@@ -2164,17 +2162,16 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testChecklistEditingSelectsWholeExistingItem
-    /// @brief      Verify that checklist Editing Selects Whole Existing Item
+    /// @fcn        PlenactBoardDocumentTests.testChecklistEditingStartsAfterExistingEmoji
+    /// @brief      Typing should append without replacing existing text, including emoji
     /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertTrue(field.becomeFirstResponder())`;
-    ///             `XCTAssertEqual(field.offset(from: field.beginningOfDocument, to: selection.start), 0)`
+    ///             `previous?.makeKeyAndVisible`. Checks the focused insertion point.
     ///
     /// @return     (Void) no return value
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
-    func testChecklistEditingSelectsWholeExistingItem() async throws
+    func testChecklistEditingStartsAfterExistingEmoji() async throws
     {
         let scene =                                                             /* Owning window scene     */
             try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap
@@ -2219,7 +2216,7 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testChecklistEditingSelectsWholeExistingItem.find
+        /// @fcn        PlenactBoardDocumentTests.testChecklistEditingStartsAfterExistingEmoji.find
         /// @brief      Find find in the hosted view hierarchy
         /// @details    Recursively inspects native subviews for UITextField. Returns the first qualifying match, or
         ///             nil when none is present
@@ -2248,8 +2245,8 @@ extension PlenactBoardDocumentTests
 
         let selection = try XCTUnwrap(field.selectedTextRange)          /* Current selection state */
 
-        XCTAssertEqual(field.offset(from: field.beginningOfDocument, to: selection.start), 0)
-        XCTAssertEqual(field.offset(from: selection.start, to: selection.end), (text as NSString).length)
+        XCTAssertTrue(selection.isEmpty)
+        XCTAssertEqual(field.offset(from: field.beginningOfDocument, to: selection.start), (text as NSString).length)
         XCTAssertEqual(field.text, text)
     }
 
@@ -3196,12 +3193,14 @@ extension PlenactBoardDocumentTests
         let entry = try XCTUnwrap(card.completionActivity.first)
         var accepted: KanbanCard?
         let editor = CardDetailView(card: card, onSaveChecked: { accepted = $0; return true })
+        editor.completedEditApproved = true
         XCTAssertTrue(editor.hideCompletionActivity(entry.id))
         let saved = try XCTUnwrap(accepted)
         XCTAssertTrue(saved.visibleCompletionActivity.isEmpty)
         XCTAssertEqual(saved.completionEvents, card.completionEvents)
         XCTAssertTrue(saved.isTitleChecked)
         let failed = CardDetailView(card: card, onSaveChecked: { _ in false })
+        failed.completedEditApproved = true
         XCTAssertFalse(failed.hideCompletionActivity(entry.id))
         XCTAssertEqual(failed.lastSavedHistoryCard, card)
         XCTAssertEqual(failed.dismissedActivityIDs, card.dismissedActivityIDs)
@@ -3222,6 +3221,7 @@ extension PlenactBoardDocumentTests
         card.dismissedActivityIDs.insert("addedCard")
         var accepted: KanbanCard?
         let editor = CardDetailView(card: card, onSaveChecked: { accepted = $0; return true })
+        editor.completedEditApproved = true
         editor.restoreCompletionActivity()
         let restored = try XCTUnwrap(accepted)
         XCTAssertEqual(restored.dismissedActivityIDs, ["addedCard"])

@@ -95,7 +95,9 @@ enum ExampleCardLocations
             {
             original in
                 var card = original
-                if !card.isSectionDivider, !card.isEditingLocked,
+                if card.presentation == .card, !card.isSectionDivider, !card.isEditingLocked,
+                   CardLocation.normalized(card.location) == nil, card.locationOptions?.isEmpty != false,
+                   card.appearance?.icon == nil,
                    card.appearance?.customIcon == nil,
                    let icon = PlanningRoutineLibrary.routineAppearance(for: card.word)?.customIcon
                 {
@@ -106,17 +108,18 @@ enum ExampleCardLocations
                 }
                 if card.word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ==
                     "morning starbucks pow-wow",
-                   !card.isSectionDivider, !card.isEditingLocked
+                   card.presentation == .card, !card.isSectionDivider, !card.isEditingLocked,
+                   CardLocation.normalized(card.location) == nil, card.locationOptions?.isEmpty != false
                 {
                     var updated = card
-                    updated.todayFocusTitle = morningFocusTitle
+                    if updated.todayFocusTitle == nil { updated.todayFocusTitle = morningFocusTitle }
                     updated.location = starbucks
                     updated.locationOptions = morningLocationOptions
                     return updated
                 }
 
                 guard card.presentation == .card, !card.isSectionDivider, !card.isEditingLocked,
-                CardLocation.normalized(card.location) == nil,
+                CardLocation.normalized(card.location) == nil, card.locationOptions?.isEmpty != false,
                 let location = location(for: card.word) else
                 {
                     return card

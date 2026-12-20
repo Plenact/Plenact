@@ -42,10 +42,18 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
             for index in cards.indices
             {
-                cards[index] = ChecklistCountCreationDefaults.card(
-                    cards[index], parent: appearance?.showsChecklistCompletedCount ?? true)
+                // Moves and restores carry existing records. Capture defaults only for newly authored checklists.
                 if let old = previous[cards[index].id]
                 {
+                    if old.checklists != cards[index].checklists {
+                        let existing = Set(old.checklists.map(\.id))
+                        let choice = cards[index].appearance?.showsChecklistCompletedCount
+                            ?? appearance?.showsChecklistCompletedCount ?? true
+                        cards[index].checklists = cards[index].checklists.map { checklist in
+                            existing.contains(checklist.id) ? checklist :
+                                ChecklistCountCreationDefaults.checklists([checklist], parent: choice)[0]
+                        }
+                    }
                     cards[index] = cards[index].recordingEdits(from: old)
                 }
             }
@@ -359,8 +367,6 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         var initialAppearance = ItemAppearance()
         initialAppearance.showsChecklistCompletedCount = creationPreferences.showsChecklistCompletedCount ?? true
         self.appearance = initialAppearance
-        self.cards = cards.map { ChecklistCountCreationDefaults.card($0, parent: initialAppearance.showsChecklistCompletedCount ?? true) }
-        self.archivedCards = archivedCards.map { ChecklistCountCreationDefaults.card($0, parent: initialAppearance.showsChecklistCompletedCount ?? true) }
     }
 
 
@@ -664,5 +670,38 @@ extension KanbanList
                 id: id + offset, title: title, description: description, subtitle: subtitle,
                 presentationOverride: presentation, actions: actions, creationPreferences: creationPreferences, origin: origin)
         }
+    }
+}
+
+
+extension KanbanList {
+    /// Keep dangling Description and checklist links from being silently reassigned
+    /// when the highest numbered target is permanently deleted.
+    static func reservedCardMaximum(_ lists: [KanbanList]) -> Int {
+        var maximum = -1
+        func include(_ id: Int) {
+            if id < Int.max - 10000 { maximum = max(maximum, id) }
+        }
+        func scan(_ checklists: [KanbanChecklist]) {
+            for checklist in checklists {
+                for item in checklist.items {
+                    if let id = item.retainedCardID { include(id) }
+                    if case .linkedCard(let id) = item.content { include(id) }
+                    if let detail = item.retainedDetail { scan(detail.checklists) }
+                }
+            }
+        }
+        for list in lists {
+            for card in list.allCards {
+                maximum = max(maximum, card.id)
+                scan(card.checklists)
+                if let body = card.descriptionOverride, let runs = PlanRichText.runs(body) {
+                    for run in runs {
+                        if let link = run.destination, let id = DescriptionLink.targetNumber(link) { include(id) }
+                    }
+                }
+            }
+        }
+        return maximum
     }
 }

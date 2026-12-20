@@ -803,7 +803,7 @@ enum PlanningTemplateItemCreation
         start:          Date? = nil) throws
     {
         let maximum =                                                                   /* Upper supported bound */
-            ((allLists.flatMap(\.allCards) + list.allCards).map(\.id).max() ?? -1)
+            KanbanList.reservedCardMaximum(allLists + [list])
 
         guard maximum < Int.max, createdAt.timeIntervalSince1970.isFinite else
         {

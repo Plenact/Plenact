@@ -654,17 +654,13 @@ extension ChecklistMigrationTests
         XCTAssertEqual(copied.completed, 0)
     }
 
-    /// @fcn        testPortableExportRefusesUnsupportedChecklistSubtitleRatherThanDroppingIt
-    /// @brief      Verify portable conversion rejects unsupported checklist subtitles rather than
-    ///             losing them
-    ///
-    /// @return     (Void) No return value
-    /// @throws     Fixture setup, decoding, or checked operations fail
     @MainActor
-    func testPortableExportRefusesUnsupportedChecklistSubtitleRatherThanDroppingIt() throws
+    func testPortableChecklistAcceptsSubtitleAndRejectsUnknownMetadata() throws
     {
         let checklist = KanbanChecklist(title: "Steps", subtitle: "Important context", items: ["One"])
-        let raw = try JSONSerialization.jsonObject(with: JSONEncoder().encode(checklist))
+        var raw = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(checklist)) as? [String: Any])
+        XCTAssertNoThrow(try MigrationContentGuard.check(raw, type: "KanbanChecklist"))
+        raw["unknownAttribute"] = true
         XCTAssertThrowsError(try MigrationContentGuard.check(raw, type: "KanbanChecklist"))
     }
 }

@@ -689,7 +689,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
             var template = try! PlanningRoutineTemplate.capture(name: definition.0, week: week, calendar: calendar)
             template.id = UUID(uuidString: definition.1)!
             template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
-            return BuiltInTemplateHeaders.applying(to: template)
+            return BuiltInTemplateHeaders.applying(to: template.demonstratingFocus())
         }
     }()
 
@@ -1273,7 +1273,7 @@ enum PlanningTemplateApplication
     static func exampleImportantIDs(_ template: PlanningRoutineTemplate, in original: DatedPlanningWeek) -> Set<Int>
     {
         let start =                                                                     /* Range start */
-            (original.collection.lists.flatMap(\.allCards).map(\.id).max() ?? -1) + 1
+            KanbanList.reservedCardMaximum(original.collection.lists) + 1
 
         return Set(
             template.collection.lists.flatMap(\.cards).enumerated().compactMap
@@ -1324,7 +1324,7 @@ enum PlanningTemplateApplication
             PlanningDate.date(template.anchorKey, calendar: template.calendar)!
         let sourceStart         = template.calendar.startOfDay(for: anchor)             /* Source start                     */
         var nextCard            =                                                       /* Next card                        */
-            (original.collection.lists.flatMap(\.allCards).map(\.id).max() ?? -1) + 1
+            KanbanList.reservedCardMaximum(original.collection.lists) + 1
         let cards               =                                                       /* Card records under consideration */
             template.collection.lists.flatMap(\.cards)
         var mapping: [Int: Int] = [:]                                                   /* Source-to-target identity map    */
@@ -1486,7 +1486,8 @@ enum PlanningTemplateApplication
                 dueDate: shifted(card.dueDate, kind: card.dueDateKind),
                 checklists: card.checklists.map(freshChecklist), members: card.members, labelIDs: card.labelIDs,
                 attachments: attachments, coverAttachmentID: cover,
-                descriptionOverride: card.descriptionOverride,
+                descriptionOverride: DescriptionLink.remap(card.descriptionOverride, from: template.collection.id,
+                                                          to: original.collection.id, ids: mapping),
                 subtitleOverride: card.subtitle, todayFocusTitle: card.todayFocusTitle,
                 presentation: card.presentation, createdAt: now,
                 appearance: copiedAppearance,

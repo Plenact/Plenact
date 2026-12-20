@@ -21,6 +21,12 @@ struct PlanItemReminder: Codable, Hashable, Sendable
             }
         }
     }
+    mutating func clearStartTiming() {
+        startReminderMinutes = nil
+        dateOnlyTimeMinutes = nil
+        timeOnlyDay = nil
+    }
+
     var mode: Mode = .automatic
     var leadMinutes: Int? = nil
     var followUpMinutes: Int? = nil
@@ -200,7 +206,7 @@ enum PlanReminderPlanner
             { start = StartReminderRules.anchor(date: card.startSchedule.intent.isFlexible ? override.timeOnlyDay : card.startDate, kind: card.startDateKind,
                 reminder: override, owningDay: item.day, calendar: calendar) }
             else { start = timedDate(card.startDate, kind: card.startDateKind, day: item.day, calendar: calendar) }
-            if override.startReminderMinutes != nil && start == nil { continue }
+            // Older saved items can retain Start offsets after removal. Finish has its own timing.
             let finish = timedDate(card.dueDate, kind: card.dueDateKind, day: item.day, calendar: calendar)
             guard let anchor = start ?? finish, anchor > .distantPast, anchor < .distantFuture else { continue }
             let target = PlanReminderTarget(ownerID: item.source.collectionID, cardID: card.id, createdAt: card.createdAt)
@@ -215,7 +221,7 @@ enum PlanReminderPlanner
                 events.append(PlanReminderEvent(target: target, date: date, anchor: anchor, phase: phase,
                     title: name, body: body, usesAlarm: alarm, finishDate: finish, reminderOffsetMinutes: offset))
             }
-            if let offsets = override.startReminderMinutes
+            if start != nil, let offsets = override.startReminderMinutes
             {
                 for offset in Set(offsets).sorted(by: >) where offset >= 0
                 {

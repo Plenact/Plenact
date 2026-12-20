@@ -286,6 +286,15 @@ struct PortableEditableContent
         {
             throw Failure.invalid
         }
+        if kind == "item_appearance" {
+            if let header = source["header_photo"], !(header is NSNull) {
+                try MigrationContentGuard.check(header, type: "CardHeaderPhoto")
+            }
+            // Older packages predate these optional overrides.
+            for name in ["banner_style", "shows_checklist_completed_count", "header_photo", "inactive_style"] where source[name] == nil {
+                source[name] = NSNull()
+            }
+        }
         if kind == "remote_photo"
         {
             guard source.removeValue(forKey: "provider") as? String == "unsplash" else
@@ -356,7 +365,7 @@ struct PortableEditableContent
             throw Failure.invalid
         }
 
-        let fields =    /* Record fields under review */
+        var fields =
             ["list_id": "_list", "archived": "_archived", "title": "word", "is_divider": "isDivider",
             "completed": "isTitleChecked", "editing_locked": "editingLocked", "presentation":
                 "itemPresentation",
@@ -382,6 +391,12 @@ struct PortableEditableContent
                 "edit_history":
                 "editHistory"]
 
+        if payload["location_options"] != nil { fields["location_options"] = "locationOptions" }
+        for (wire, native) in ["start_intent": "startIntent", "finish_intent": "finishIntent",
+                               "routine_origin": "routineOrigin"] where payload[wire] != nil {
+            fields[wire] = native
+            try MigrationContentGuard.check(payload[wire] as Any, type: native == "routineOrigin" ? "RoutineOrigin" : "Intent")
+        }
         guard Set(payload.keys) == Set(fields.keys) else
         {
             throw Failure.unsupported
@@ -406,6 +421,21 @@ struct PortableEditableContent
 
         raw["createdAt"] = try timestamp(raw["createdAt"])
         raw["appearance"] = try appearance(raw["appearance"], kind: "item_appearance")
+        if let body = try MigrationContentGuard.description(raw["descriptionOverride"] as? String, exporting: false,
+            image: { id in
+                guard let name = try file(id) as? String else { throw Failure.invalid }
+                return name
+            }, link: { owner, target in
+                let targetCard = try self.record(target, kind: "card")
+                guard let payload = targetCard["payload"] as? [String: Any],
+                      let parent = payload["list_id"] as? String,
+                      let list = try self.record(parent, kind: "list")["payload"] as? [String: Any],
+                      list["collection_id"] as? String == owner,
+                      let collection = UUID(uuidString: owner), let id = try alias(target) as? Int else {
+                    throw Failure.invalid
+                }
+                return DescriptionLink.item(collection, id)
+            }) { raw["descriptionOverride"] = body }
         raw["checklists"] = try checklists(array(payload["checklists"]))
         raw["comments"] = try comments(array(payload["comments"]))
         raw["attachments"] = try attachments(payload["attachments"])
@@ -427,7 +457,11 @@ struct PortableEditableContent
 
             raw["sectionLayout"] = layout
         }
-        return try JSONDecoder().decode(KanbanCard.self, from: JSONSerialization.data(withJSONObject: raw))
+        let card = try JSONDecoder().decode(KanbanCard.self, from: JSONSerialization.data(withJSONObject: raw))
+        if let header = card.appearance?.headerPhoto, !header.isValid || card.headerAttachment == nil {
+            throw Failure.invalid
+        }
+        return card
     }
 
 

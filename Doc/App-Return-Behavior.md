@@ -87,6 +87,14 @@ The original root view body also measured 8,888 bytes, above the existing 8,192-
 
 For device verification, run `testWeekRowOpensCardWithArtworkAndLabels` and `testCustomCardDetailReopensAfterRepeatedCompletionCycles` on the affected iPhone. Open the original Card from a List and Week, go back and reopen it. Check title and subtitle focus, labels, header photo and linked destinations. If the crash recurs, retain the symbolicated crash report and inspect the fault address against the thread stack region.
 
-### Separate open issue with Note artwork
+### Card opening regression guard and outstanding device check
 
-`testDetailHeaderCoversStatusAreaWhileScrolling` reports changes in the transparent toolbar sample for a Note with a Studio photo background at scroll offsets 130, 310 and 570. The same three comparisons failed on the unmodified source. The status strip checks passed. Verify how the Note toolbar should scroll with a long description before changing the layout or its test.
+`PlenactBoardDocumentTests.testCardHeadingStackFromWeekAndStandaloneList` samples stack depth at the editable heading in Debug builds. The Week fixture enters through a direct target and then selects a visible row. The standalone fixture seeds the List navigation path twice in separate hosts. This exercises the real destination without a physical tap. Both fixtures check that opening preserves the original records.
+
+On the arm64 Debug simulator the long-title Card with artwork and labels measured 113,336 bytes at Week heading entry and 113,816 and 113,832 bytes in the List hosts. The 512 KiB arm64 threshold leaves room for framework variation while catching a return to the previously measured depth above 1 MiB. This sample covers one point in construction. It cannot establish maximum stack use or rule out other causes of the iPhone fault.
+
+**Device verification remains open.** On the affected iPhone, record the build and iOS version. Run the Debug guard above. In the app, tap the original Card in Week, return and reopen it three times. Repeat in a standalone Day or personal List. Verify one detail opens per tap, the artwork and labels render, the title and subtitle can receive focus, and backing out preserves the Card. Repeat on the distribution build before release. Record each route separately and retain a symbolicated crash report on any failure.
+
+### Editable Note artwork and scrolling
+
+An unlocked, editable Note has its toolbar at the bottom. The title scrolls inline with the body. The status strip must remain visually stable. The hosted test compares the initial artwork with the full photo, then checks scrolling, the status strip at three offsets and the absence of edits. Its former sample below the status strip crossed the scrolling content. Check the actual bottom controls and title by hand on the phone.

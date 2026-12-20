@@ -232,6 +232,7 @@ struct PersonalCollectionBoardView: View
     (UUID, Int, Bool)         -> Bool                           /* Persists the Note's collection-local saved state         */
     let registerNewNote: ((() -> Void)?) -> Void                /* Registers or clears the presented List's Note action     */
     @Environment(\.dismiss) private var dismiss                 /* Close the collection board                               */
+    var viewportDefaults: UserDefaults = .standard
     @State private var showsNewNoteComposer = false             /* Presentation state of the List-scoped Note draft         */
 
     ///
@@ -344,7 +345,8 @@ struct PersonalCollectionBoardView: View
             onArchiveMovedNote: onArchiveMovedNote,
             onDeleteMovedNote: onDeleteMovedNote,
             onToggleMovedNoteBookmark: onToggleMovedNoteBookmark,
-            boardAppearance: $collection.boardAppearance
+            boardAppearance: $collection.boardAppearance,
+            viewportDefaults: viewportDefaults
         )
         .databaseActivityOverlay()
         .onAppear

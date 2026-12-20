@@ -421,7 +421,8 @@ struct LocalDataExportView: View
                     captured/duplicated templates and unreferenced template deletion, retained \
                     names and library order/defaults, existing List and Collection metadata, \
                     appearance and new-item defaults, plus existing Card content, checklists, \
-                    comments, photos, completion, scheduling, deletion and history. Other changes \
+                    comments, photos, completion, scheduling, deletion and history. Template versions \
+                    and Day recovery history stay in the accompanying native backup only. Other changes \
                     stop export; local backups preserve all changes
                     """
                 )

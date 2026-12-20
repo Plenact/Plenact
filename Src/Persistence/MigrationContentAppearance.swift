@@ -13,7 +13,8 @@ import Foundation
 extension MigrationContentValues
 {
     static let appearanceFields: [String: [String: String]] = [         /* Appearance fields */
-        "item_appearance": ["accent": "accent", "icon": "icon", "background": "background",
+        "item_appearance": ["showsChecklistCompletedCount": "shows_checklist_completed_count",
+            "bannerStyle": "banner_style", "headerPhoto": "header_photo", "inactiveStyle": "inactive_style", "accent": "accent", "icon": "icon", "background": "background",
             "listBackground":
             "list_background",
             "cardBackground":
@@ -95,7 +96,7 @@ extension MigrationContentValues
     /// @param[in] kind Explicit portable value kind
     /// @return Complete portable object or explicit null
     /// @throws Unsupported tokens, unsafe files or invalid bounds
-    func appearance(_ value: Any?, kind: String) throws -> Any
+    func appearance(_ value: Any?, kind: String, cardScope: String? = nil) throws -> Any
     {
         guard let value, !(value is NSNull) else
         {
@@ -115,21 +116,23 @@ extension MigrationContentValues
             throw Failure.invalid("appearance")
         }
 
-        // Model 1.0 has no header placement field. Never silently discard native header metadata
-        if source["headerPhoto"] != nil && !(source["headerPhoto"] is NSNull)
-        { throw Failure.invalid("header_photo_requires_newer_portable_model") }
-
-        if source["inactiveStyle"] != nil && !(source["inactiveStyle"] is NSNull)
-        { throw Failure.invalid("inactive_style_requires_newer_portable_model") }
-
         var output: [String: Any] = [:]         /* Operation output */
 
         for (key, wire) in mapping
         {
             var item: Any = source[key] ?? NSNull()     /* Item under consideration */
 
+            if ["bannerStyle", "showsChecklistCompletedCount", "headerPhoto", "inactiveStyle"].contains(key),
+               item is NSNull { continue }
             switch key
             {
+            case "headerPhoto":
+                guard let scope = cardScope, var photo = item as? [String: Any],
+                      let id = attachmentTargets[scope + ":" + (try Self.lowerUUID(photo["attachmentID"]))] else {
+                    throw Failure.invalid("missing_header_attachment")
+                }
+                photo["attachmentID"] = id
+                item = photo
             case "collectionBackground":
 
                 item = try appearance(source[key], kind: "collection_background")

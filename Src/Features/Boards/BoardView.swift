@@ -515,10 +515,12 @@ struct ContentView: View
                 }) ? id : nil
         }
 
-        _visibleListID = State(initialValue: savedList)
+        _visibleListID = State(initialValue: boardTargetListID.wrappedValue.flatMap { id in
+            lists.wrappedValue.contains { $0.id == id } ? id : nil
+        } ?? savedList)
         _presentation = State(
             initialValue: BoardPresentation(
-                rawValue: memory.state.presentation ?? UserDefaults.standard.string(
+                rawValue: memory.state.presentation ?? viewportDefaults.string(
                     forKey: BoardPresentation.storageKey) ?? "") ?? .standard)
         _lists = lists
         _archivedLists = archivedLists
@@ -1169,7 +1171,7 @@ struct ContentView: View
                                         }
                                     }
 
-                                    .onChange(of: visibleListID)
+                                    .onChange(of: visibleListID, initial: true)
                                     {
                                         _, listID in
                                         guard draggedListID == nil,
@@ -1315,12 +1317,15 @@ struct ContentView: View
 
                                     .onAppear
                                     {
-                                        if !presentedLists.contains(where: { $0.id == visibleListID })
+                                        if boardTargetListID == nil && !presentedLists.contains(where: { $0.id == visibleListID })
                                         {
                                             visibleListID = presentedLists.first?.id
                                         }
-
-
+                                    }
+                                    .task {
+                                        // The first layout can reset the scroll binding before the target exists.
+                                        await Task.yield()
+                                        guard !Task.isCancelled, boardTargetListID != nil else { return }
                                         openPendingBoardTarget(using: listProxy)
                                     }
 
@@ -1648,6 +1653,8 @@ struct ContentView: View
                     explicit ?? AppReturnSession.firstListID(in: week, lists: lists)
 
                 visibleListID = firstID
+                viewportMemory.state.visibleListID = firstID
+                viewportMemory.flush()
                 boardTargetCardID = nil
                 boardTargetListID = firstID
             }

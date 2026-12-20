@@ -112,7 +112,7 @@ extension PlenactBoardDocumentTests
         cards[3].startDateKind = .dateAndTime
 
         let preferences =                                                                       /* Planning and display choices */
-            LocalProfilePreferences(todayFocusItemCount: 0, todayFocusOrder: .chronological)
+            LocalProfilePreferences(todayFocusItemCount: 0, todayFocusOrder: .chronological, keepsDayListsInTimeOrder: false)
         let entries     =                                                                       /* Entries being processed      */
             preferences.todayFocusEntries(in: cards, on: day, calendar: calendar)
 

@@ -195,6 +195,16 @@ enum PortableEditedExport
                 {
                     result[entry.key] = values.sorted { String(describing: $0) < String(describing: $1) }
                 }
+                else if entry.key == "descriptionOverride", let text = entry.value as? String,
+                        text.hasPrefix(PlanRichText.prefix),
+                        let data = Data(base64Encoded: String(text.dropFirst(PlanRichText.prefix.count))),
+                        let runs = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+                        let stable = try? JSONSerialization.data(withJSONObject: runs, options: .sortedKeys)
+                {
+                    // Reference remapping re-encodes rich runs. Compare every property and
+                    // preserve run order without depending on JSON dictionary key order.
+                    result[entry.key] = PlanRichText.prefix + stable.base64EncodedString()
+                }
                 else if ["createdAt", "addedAt"].contains(entry.key),
                         let number = entry.value as? NSNumber
                 {
@@ -1099,9 +1109,17 @@ enum PortableEditedExport
             }
         }
 
+        // The portable test schema includes current templates only. Keep version snapshots
+        // and Day recovery events in the exact EditedNativeBackup packaged below.
+        if let data = current[PlanningRoutineStore.key] as? Data,
+           var object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+           object.removeValue(forKey: "revisions") != nil {
+            try PlanningRoutineStore.validate(JSONDecoder().decode(PlanningRoutineLibrary.self, from: data))
+            current[PlanningRoutineStore.key] = try JSONSerialization.data(withJSONObject: object)
+        }
         // Device navigation and recovery values have no portable meaning. Every user-data key must match
         let retainedRecoveryKeys: Set<String> =                                                         /* Retained recovery keys */
-            ["Plenact.ExampleCardLocations.Applied.v1", "Plenact.ExampleCardLocations.Backup.v1"]
+            ["Plenact.DayListHistory.v1", "Plenact.ExampleCardLocations.Applied.v1", "Plenact.ExampleCardLocations.Backup.v1"]
         let deviceKeys                        =                                                         /* Device keys            */
             Set(current.keys.filter { retainedRecoveryKeys.contains($0) || $0.hasPrefix(
                 "Plenact.BoardViewport."

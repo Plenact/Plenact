@@ -1944,9 +1944,17 @@ struct CardDetailView: View
         }
     }
 
+    #if DEBUG
+    /// Sample the construction stack before SwiftUI evaluates the heading children.
+    @MainActor static var headingProbe: (@MainActor (Int) -> Void)?
+    #endif
+
     private var editableCardHeading: some View
     {
-        HStack(alignment: .center, spacing: 12)
+        #if DEBUG
+        Self.headingProbe?(card.id)
+        #endif
+        return HStack(alignment: .center, spacing: 12)
         {
             Button(action: toggleCardTitle)
             {

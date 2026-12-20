@@ -12,6 +12,48 @@ final class PlanningTemplateHistoryTests: XCTestCase
         try body(defaults)
     }
 
+    @MainActor func testWeekCopyRemapsLocalDescriptionAndReservesDeletedTargets() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2
+        let date = try XCTUnwrap(PlanningDate.date("2026-01-05", calendar: cal))
+        var week = DatedPlanningWeek.make(for: date, calendar: cal)
+        let day = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == week.dayListIDs["2026-01-05"] })
+        let body = NSAttributedString(string: "See second")
+        let link = try XCTUnwrap(DescriptionLink(body: body, range: NSRange(location: 4, length: 6)))
+        let external = UUID()
+        let encoded = try XCTUnwrap(link.replacing(in: body.string, with: DescriptionLink.item(week.collection.id, 42)))
+        var runs = try XCTUnwrap(PlanRichText.runs(encoded))
+        runs.append(.init(text: "External", italic: true, destination: DescriptionLink.item(external, 42)))
+        runs.append(.init(text: "Photo", imageFileName: "photo.png", imageWidth: 0.5))
+        let bodyWithExtras = PlanRichText.prefix + (try JSONEncoder().encode(runs)).base64EncodedString()
+        week.collection.lists[day].cards = [
+            KanbanCard(id: 41, word: "First", listTitle:"Monday", checklists:[], descriptionOverride:bodyWithExtras),
+            KanbanCard(id: 42, word: "Second", listTitle:"Monday", checklists:[])]
+        week.collection.savedCardIDs = [42]
+        var template = try PlanningRoutineTemplate.capture(name:"Review", week:week, calendar:cal)
+        let later = date.addingTimeInterval(7*86400)
+        let result = try PlanningTemplateApplication.apply(template,to:.make(for:later,calendar:cal),date:later,calendar:cal,mode:.add)
+        let cards = result.collection.lists.flatMap(\.cards)
+        let first = try XCTUnwrap(cards.first { $0.word == "First" })
+        let second = try XCTUnwrap(cards.first { $0.word == "Second" })
+        let value = PlanRichText.runs(first.descriptionText)?.compactMap(\.destination).first
+        XCTAssertEqual(value, DescriptionLink.item(result.collection.id, second.id))
+        var expected = runs
+        let localIndex = try XCTUnwrap(expected.firstIndex { $0.destination != nil })
+        expected[localIndex].destination = DescriptionLink.item(result.collection.id, second.id)
+        XCTAssertEqual(PlanRichText.runs(first.descriptionText), expected)
+        XCTAssertEqual(template.collection.lists[day].cards.first?.descriptionOverride, bodyWithExtras)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let d = try XCTUnwrap(template.collection.lists.firstIndex { $0.cards.count == 2 })
+        template.collection.lists[d].cards.removeLast()
+        let remaining = template.collection.lists[d].cards
+        try template.transferRoutineItems(remaining,from:d,to:d,copy:true,root:root)
+        let reused = try XCTUnwrap(template.collection.lists[d].cards.last)
+        XCTAssertGreaterThan(reused.id, 42)
+        XCTAssertFalse(template.collection.savedCardIDs.contains(reused.id))
+        XCTAssertEqual(KanbanList.reservedCardMaximum([KanbanList(id: 8, title: "Live", cards: remaining)]), 42)
+    }
+
     func testFirstEditPreservesLegacyBaselineAndNoOpDoesNotCreateHistory() throws
     {
         try isolated { defaults in

@@ -404,15 +404,6 @@ enum MigrationContentConverter
         owner:    String,
         context:  MigrationContentValues) throws -> [String: Any]
     {
-        if card.hasScheduleDetails {
-            throw MigrationContentValues.Failure.unsupportedField("card.PlenactSchedule")
-        }
-        // Model 1.0 has only an active location. Reject a lossy conversion; native backups
-        // retain the complete source until the portable contract gains location alternatives
-        if card.locationOptions?.isEmpty == false
-        {
-            throw MigrationContentValues.Failure.unsupportedField("card.locationOptions")
-        }
         var raw = try MigrationContentValues.object(card)       /* Unprocessed source value */
 
         if let source = context.originalCards[owner + ":" + String(card.id)]
@@ -498,7 +489,7 @@ enum MigrationContentConverter
             card.startDateKind == .dateAndTime ? "date_and_time" : card.startDateKind.rawValue
         let dueKind                =                                                            /* Due kind                 */
             card.dueDateKind == .dateAndTime ? "date_and_time" : card.dueDateKind.rawValue
-        let payload: [String: Any] =                                                            /* Canonical record payload */
+        var payload: [String: Any] =
             ["list_id": list, "archived": archived, "title": card.word,
             "is_divider": card.isDivider, "completed": card.isTitleChecked, "editing_locked": card.isEditingLocked,
             "presentation": raw["itemPresentation"] ?? card.presentation.rawValue, "display_format": raw[
@@ -520,10 +511,28 @@ enum MigrationContentConverter
             "members": members, "label_ids": labels, "comments": try context.comments(raw["comments"] as! [[String: Any]], scope: target),
             "reactions": reactions, "shows_reactions_in_previews": raw["showsReactionsInPreviews"] ?? NSNull(),
             "attachments": attachments, "cover_attachment_id": cover, "dismissed_activity_ids": card.dismissedActivityIDs.sorted(),
-            "appearance": try context.appearance(raw["appearance"], kind: "item_appearance"),
+            "appearance": try context.appearance(raw["appearance"], kind: "item_appearance", cardScope: target),
                 "section_layout": layout,
             "edit_history": try context.history(raw["editHistory"] as? [[String: Any]], scope: target)]
 
+        if let body = try MigrationContentGuard.description(card.descriptionOverride, exporting: true, image: { name in
+            guard let asset = try context.asset(name, area: "Documents/CardAttachments") as? String else {
+                throw MigrationContentValues.Failure.invalid("rich_asset")
+            }
+            return asset
+        }, link: { collection, number in
+            let candidates = context.originalCollectionIDs[owner] == collection ? [owner] :
+                context.ownerScopesByCollection[collection] ?? []
+            guard candidates.count == 1, let scope = candidates.first,
+                  let targetOwner = context.collectionTargets[scope], let id = Int(number) else {
+                throw MigrationContentValues.Failure.invalid("ambiguous_rich_link")
+            }
+            return "plenact-item://card/" + targetOwner + "/" + (try context.cardReference(id, owner: scope))
+        }) { payload["description_override"] = body }
+        payload["location_options"] = raw["locationOptions"]
+        payload["start_intent"] = raw["startIntent"]
+        payload["finish_intent"] = raw["finishIntent"]
+        payload["routine_origin"] = raw["routineOrigin"]
         return context.document("card", id: target, payload: payload)
     }
 }

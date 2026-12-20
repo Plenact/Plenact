@@ -83,7 +83,9 @@ extension PortableEditableContent
         try values.map { list in
 
             var raw =                                                                           /* Unprocessed source value */
-                try mapped(list, fields: ["id": "id", "title": "title", "items": "items"])
+                try mapped(list, fields: ["id": "id", "title": "title", "items": "items"].merging(
+                    ["style": "style", "subtitle": "subtitle", "shows_completed_count": "showsCompletedCount"]
+                        .filter { list[$0.key] != nil }) { base, _ in base })
 
             raw["items"] = try array(list["items"]).map { item -> [String: Any] in
 

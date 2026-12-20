@@ -90,6 +90,7 @@ enum PortableStructuralEdits
         "members": "members", "labelIDs": "label_ids", "startDate": "start", "dueDate": "due",
             "location":
             "location",
+        "locationOptions": "location_options", "startIntent": "start_intent", "finishIntent": "finish_intent", "routineOrigin": "routine_origin",
         "descriptionOverride": "description_override", "startDateKind": "start_kind", "dueDateKind":
             "due_kind",
         "showsDueDateInList": "shows_due_date_in_list", "sectionLayout": "section_layout",

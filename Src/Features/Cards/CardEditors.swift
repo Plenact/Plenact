@@ -505,9 +505,7 @@ struct CardDateEditorSheet: View
     {
         var draft = reminderDraft
         if value == nil && isStart {
-            draft.startReminderMinutes = nil
-            draft.timeOnlyDay = nil
-            draft.dateOnlyTimeMinutes = nil
+            draft.clearStartTiming()
         }
         let reminder = draft == PlanItemReminder() ? nil : draft
         var schedule = PlenactSchedule()
@@ -535,6 +533,22 @@ struct CardDateEditorSheet: View
         }
         return saved
     }
+
+    func selectCalendarDay(_ selected: Date) {
+        date = CardScheduleDaySelection.replacingDay(of: date, with: selected, calendar: calendar)
+    }
+
+    func cancelSelection() { dismiss() }
+
+    func confirmSelection() {
+        guard validSchedule else { return }
+        if saveValue(kind.normalized(date, calendar: calendar), kind) { dismiss() }
+        else { saveFailed = true }
+    }
+
+    #if DEBUG
+    var onCalendarReady: ((CardDateEditorSheet) -> Void)?
+    #endif
 
     var body: some View         /* Card Date Editor layout */
     {
@@ -565,9 +579,10 @@ struct CardDateEditorSheet: View
                     if !flexible && kind.includesDate
                     {
                         PlenactCalendarMonthView(selectedDate: date, calendar: calendar,
-                            selectionHint: "Choose this date; Save applies your changes") { selected in
-                            date = CardScheduleDaySelection.replacingDay(of: date, with: selected, calendar: calendar)
-                        }
+                            selectionHint: "Choose this date; Save applies your changes", onSelect: selectCalendarDay)
+                        #if DEBUG
+                        .onAppear { onCalendarReady?(self) }
+                        #endif
                     }
 
                     if !flexible && kind.includesTime
@@ -636,22 +651,12 @@ struct CardDateEditorSheet: View
             {
                 ToolbarItem(placement: .cancellationAction)
                 {
-                    Button("Cancel")
-                    {
-                        dismiss()
-                    }
+                    Button("Cancel", action: cancelSelection)
                 }
 
                 ToolbarItem(placement: .confirmationAction)
                 {
-                    Button("Save")
-                    {
-                        if validSchedule && saveValue(kind.normalized(date, calendar: calendar), kind)
-                        {
-                            dismiss()
-                        }
-                        else { saveFailed = true }
-                    }
+                    Button("Save", action: confirmSelection)
                     .disabled(!validSchedule)
                 }
             }

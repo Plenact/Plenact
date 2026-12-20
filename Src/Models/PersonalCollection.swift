@@ -506,12 +506,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         }
 
 
-        let nextCardID =        /* Next card ID */
-        (lists.flatMap
-            {
-                $0.allCards.map(\.id)
-            } .max() ?? -1)
-        + 1                                                                                     /* Next identity beyond all retained collection records */
+        let nextCardID = KanbanList.reservedCardMaximum(lists) + 1                                                                                     /* Next identity beyond all retained collection records */
         var destination = lists[listIndex]                                                      /* Column snapshot receiving the new Note               */
         var note        = destination.makeItem(                                                 /* Note content record                                  */
             id: nextCardID, title: presentation == .note && title.contains(where: \.isNewline) ? title : trimmedTitle,

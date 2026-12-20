@@ -38,7 +38,11 @@ enum MigrationContentGuard
             "appearance",
             "dismissedActivityIDs",
             "listDisplayFormat",
-            "itemPresentation"],
+            "itemPresentation", "startIntent", "finishIntent", "routineOrigin"],
+        "RoutineOrigin": ["templateID", "activityID", "revisionID", "routineName", "activityName", "day", "start", "finish"],
+        "Schedule": ["date", "kind", "intent"],
+        "Intent": ["version", "when", "period", "importance", "commitment", "flexibility", "context"],
+        "Timing": ["kind", "expression", "anchor", "start", "end"],
         "KanbanList": ["id", "title", "subtitleOverride", "cards", "archivedCards", "isArchived",
             "appearance",
             "defaultItemPresentation"],
@@ -55,7 +59,7 @@ enum MigrationContentGuard
             "weekdays",
             "exampleFocus"],
         "PlanningExampleFocus": ["important", "bookmarked", "allDay"],
-        "KanbanChecklist": ["id", "title", "items", "completedItemIndices"],
+        "KanbanChecklist": ["style", "subtitle", "showsCompletedCount", "id", "title", "items", "completedItemIndices"],
         "KanbanChecklistItem": ["id", "title", "isCompleted", "content", "retainedDetail",
             "retainedCardID",
             "retainedURL",
@@ -72,7 +76,7 @@ enum MigrationContentGuard
         "CardEditChange": ["field", "previousValue", "newValue"],
         "CustomItemIcon": ["id", "title", "imageData"],
         "CardHeaderPhoto": ["attachmentID", "horizontalPosition", "verticalPosition", "zoom"],
-        "ItemAppearance": ["inactiveStyle", "headerPhoto", "customIcon", "accent", "icon", "background", "listBackground",
+        "ItemAppearance": ["showsChecklistCompletedCount", "bannerStyle", "inactiveStyle", "headerPhoto", "customIcon", "accent", "icon", "background", "listBackground",
             "cardBackground",
             "cardTitleColor",
             "cardTextColor",
@@ -107,13 +111,47 @@ enum MigrationContentGuard
     ]
 
 
+    /// Resolve references on both sides of the portable boundary. Plain text and
+    /// rich writing without local references remain byte-for-byte unchanged.
+    @MainActor
+    static func description(_ value: String?, exporting: Bool,
+                            image: (String) throws -> String,
+                            link: (String, String) throws -> String) throws -> String? {
+        guard let value, value.hasPrefix(PlanRichText.prefix) else { return value }
+        try richText(value, portable: !exporting)
+        guard var runs = PlanRichText.runs(value) else {
+            try richText(value)
+            return value
+        }
+        var changed = false
+        for i in runs.indices {
+            if let name = runs[i].imageFileName {
+                runs[i].imageFileName = try image(name)
+                changed = true
+            }
+            if let target = runs[i].destination, target.hasPrefix("plenact-item://") {
+                let parts = target.split(separator: "/")
+                guard parts.count == 4, parts[1] == "card", let owner = UUID(uuidString: String(parts[2])) else {
+                    throw MigrationContentValues.Failure.invalid("rich_target")
+                }
+                runs[i].destination = try link(owner.uuidString.lowercased(), String(parts[3]))
+                changed = true
+            }
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let result = changed ? PlanRichText.prefix + (try encoder.encode(runs)).base64EncodedString() : value
+        if !exporting { try richText(result) }
+        return result
+    }
+
     /// @fcn MigrationContentGuard.richText
     /// @brief Retain supported rich text, treating malformed prefixes literally and blocking unknown runs
     /// @param[in] value Original source string
     /// @return Void without changing the string
     /// @throws Unsupported decoded run structure/attributes
     @MainActor
-    static func richText(_ value: String) throws
+    static func richText(_ value: String, portable: Bool = false) throws
     {
         let prefix = "plenact-rich-v1:"         /* Leading lookup or display text */
 
@@ -129,10 +167,39 @@ enum MigrationContentGuard
         for run in runs
         {
             guard Set(run.keys).isSubset(of: ["text", "bold", "italic", "color", "fontName",
-                "fontSize"]),
+                "fontSize", "destination", "imageFileName", "imageWidth", "imageAlignment"]),
                   run["text"] is String else
             {
                 throw MigrationContentValues.Failure.invalid("unsupported_rich_text")
+            }
+            if let link = run["destination"] {
+                guard let text = link as? String,
+                      run["imageFileName"] == nil else { throw MigrationContentValues.Failure.invalid("rich_link") }
+                if portable && text.hasPrefix("plenact-item://") {
+                    let tokens = text.components(separatedBy: "/")
+                    guard tokens.count == 5, tokens[2] == "card",
+                          tokens.suffix(2).allSatisfy({ UUID(uuidString: $0)?.uuidString.lowercased() == $0 }) else {
+                        throw MigrationContentValues.Failure.invalid("rich_target")
+                    }
+                } else if DescriptionLink.valid(text) != text {
+                    throw MigrationContentValues.Failure.invalid("rich_link")
+                }
+            }
+            if let file = run["imageFileName"] {
+                guard let name = file as? String, !name.isEmpty, name != ".", name != "..",
+                      !name.contains("/"), !name.contains("\\") else {
+                    throw MigrationContentValues.Failure.invalid("rich_image")
+                }
+            }
+            if let width = run["imageWidth"] {
+                guard run["imageFileName"] != nil, let number = width as? NSNumber,
+                      CFGetTypeID(number) != CFBooleanGetTypeID(), (0.1...1).contains(number.doubleValue)
+                else { throw MigrationContentValues.Failure.invalid("rich_image_width") }
+            }
+            if let alignment = run["imageAlignment"] {
+                guard run["imageFileName"] != nil, let side = alignment as? String,
+                      ["left", "center", "right"].contains(side)
+                else { throw MigrationContentValues.Failure.invalid("rich_image_alignment") }
             }
             for key in ["bold", "italic"]
             {
@@ -260,6 +327,13 @@ enum MigrationContentGuard
             if let text = object[key] as? String
             {
                 try richText(text)
+                // Only Card descriptions have an owner and an asset mapping in the adapter.
+                if !(type == "KanbanCard" && key == "descriptionOverride"),
+                   PlanRichText.runs(text)?.contains(where: {
+                       $0.imageFileName != nil || $0.destination?.hasPrefix("plenact-item://") == true
+                   }) == true {
+                    throw MigrationContentValues.Failure.invalid("unmapped_rich_reference")
+                }
             }
         }
 
@@ -302,7 +376,11 @@ enum MigrationContentGuard
 
         for (key, child) in object where !(child is NSNull)
         {
-            var childType = children[key]       /* Child type */
+            var childType = children[key]
+            if type == "KanbanCard" && key == "routineOrigin" { childType = "RoutineOrigin" }
+            if type == "RoutineOrigin" && ["start", "finish"].contains(key) { childType = "Schedule" }
+            if ["startIntent", "finishIntent", "intent"].contains(key) { childType = "Intent" }
+            if type == "Intent" && key == "when" { childType = "Timing" }       /* Child type */
 
             if key == "appearance"
             {

@@ -39,6 +39,15 @@ struct TodayListDetailView: View
     var autoDismissesDaySummary = false
 
     @State private var keyboardDetailPath: [KanbanCard] = []            /* Keyboard detail path     */
+
+    #if DEBUG
+    /// Seed the real List destination before hosting, without synthesizing a touch.
+    mutating func seedDetailForTesting(_ card: KanbanCard)
+    {
+        _keyboardDetailPath = State(initialValue: [card])
+    }
+    #endif
+
     @State private var confirmsCheckmarkReset           = false         /* Confirms checkmark reset */
 
     @State private var checkmarkReset:     ListCheckmarkReset?                          /* Checkmark reset          */
@@ -2365,10 +2374,7 @@ struct TodayListDetailView: View
             return false
         }
 
-        let nextCardID = ((lists + reservedLists).flatMap       /* Next card ID */
-            {
-                $0.allCards.map(\.id)
-            } .max() ?? -1) + 1
+        let nextCardID = KanbanList.reservedCardMaximum(lists + reservedLists) + 1
 
         guard
         let created = ListItemCreation.items(

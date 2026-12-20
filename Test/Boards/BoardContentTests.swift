@@ -152,7 +152,7 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testDefaultWeekUsesValidDayAreaTagsWithoutRewritingCustomTags
     /// @brief      Verify that default Week Uses Valid Day Area Tags Without Rewriting Custom Tags
-    /// @details    Exercises `template.collection.lists.flatMap(\.cards).allSatisfy`,
+    /// @details    Exercises `template.collection.lists.flatMap(\.cards).filter { !$0.isSectionDivider }.allSatisfy`,
     ///             `template.collection.lists.flatMap`, `card.labelIDs.allSatisfy`. Checks
     ///             `XCTAssertEqual(upgraded.templates[index].collection.lists[0].cards[0].labelIDs, ["custom-tag"])`;
     ///             `XCTAssertFalse(upgraded.templates[index].collection.lists[0].cards[1].labelIDs.isEmpty)`
@@ -166,7 +166,7 @@ extension PlenactBoardDocumentTests
         let template = PlanningRoutineLibrary.jmr                       /* Synthetic template fixture  */
 
         XCTAssertTrue(
-            template.collection.lists.flatMap(\.cards).allSatisfy
+            template.collection.lists.flatMap(\.cards).filter { !$0.isSectionDivider }.allSatisfy
             {
                 card in
                 !card.labelIDs.isEmpty && card.labelIDs.allSatisfy

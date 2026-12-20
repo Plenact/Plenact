@@ -708,7 +708,8 @@ final class MigrationContentTests: XCTestCase
                 )
 
             XCTAssertNil(preview.blockedContentReason)
-            XCTAssertEqual(preview.metadataRecordCount, 9)
+            let seedCount = PlanningRoutineLibrary.seeded.templates.count
+            XCTAssertEqual(preview.metadataRecordCount, seedCount + 3)
 
             let records     = try documents(preview)                                                    /* Records being processed */
             let week        =                                                                           /* Synthetic week fixture  */
@@ -726,18 +727,16 @@ final class MigrationContentTests: XCTestCase
             let ids     =                                                                               /* Record identifiers        */
                 try XCTUnwrap(payload["template_ids"] as? [String])
 
-            XCTAssertEqual(ids.count, 6)
+            XCTAssertEqual(ids.count, seedCount)
 
             let templates =                                                             /* Reusable planning templates */
                 records.filter { $0["record_type"] as? String == "planning_template" }
 
             XCTAssertEqual(Set(templates.compactMap { ($0["payload"] as? [String: Any])?[
-                "collection_id"] as? String }).count, 6)
+                "collection_id"] as? String }).count, seedCount)
 
-            let selected =      /* Current selection */
-                try XCTUnwrap(templates.first { $0["id"] as? String == payload["default_week_id"] as? String })
-
-            XCTAssertEqual((selected["payload"] as? [String: Any])?["name"] as? String, "My Week")
+            XCTAssertTrue(payload["default_week_id"] is NSNull)
+            XCTAssertTrue(templates.contains { ($0["payload"] as? [String: Any])?["name"] as? String == "My Week" })
 
             let second =        /* Second comparison value */
                 try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
@@ -962,6 +961,86 @@ final class MigrationContentTests: XCTestCase
         }
     }
 
+
+    func testPortableRichDescriptionAndTimingSurviveReconstruction() throws {
+        let origin = RoutineOrigin(templateID: UUID(), activityID: 42, revisionID: UUID(),
+            routineName: "Sample", activityName: "Write", day: "2026-10-19", start: .init(), finish: .init())
+        try fixture(edit: { values in
+            var calendar = try JSONDecoder().decode(PlanningCalendarDocument.self,
+                from: XCTUnwrap(values[PlanningCalendarStore.key] as? Data))
+            let owner = calendar.weeks[0].collection.id
+            let runs = [PlanRichText.Run(text: "See note", bold: true, destination: DescriptionLink.item(owner, 2)),
+                        PlanRichText.Run(text: "\u{FFFC}", imageFileName: "original.bin", imageWidth: 0.4,
+                                         imageAlignment: "right")]
+            var card = calendar.weeks[0].collection.lists[0].cards[0]
+            card.descriptionOverride = PlanRichText.prefix + (try JSONEncoder().encode(runs)).base64EncodedString()
+            card.routineOrigin = origin
+            card.locationOptions = ["Oshkosh", "Madison"]
+            card.checklists = [KanbanChecklist(title: "Steps", subtitle: "Before leaving",
+                style: .numbered, showsCompletedCount: false, items: ["One", "Two"])]
+            card.startDate = nil
+            card.startDateKind = .date
+            card.startSchedule.intent.when = .resolve(.soon, on: Date(), calendar: .current)
+            card.appearance?.headerPhoto = CardHeaderPhoto(attachmentID: try XCTUnwrap(card.coverAttachmentID), zoom: 1.5)
+            card.appearance?.showsChecklistCompletedCount = false
+            card.appearance?.bannerStyle = .softGradient
+            calendar.weeks[0].collection.lists[0].cards[0] = card
+            values[PlanningCalendarStore.key] = try JSONEncoder().encode(calendar)
+            values["Plenact.Board.v1"] = try JSONEncoder().encode(calendar.weeks[0].collection.lists)
+        }) { backup, url in
+            let preview       =                                                 /* Converted migration preview  */
+                try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID:
+                    "America/Chicago"
+                )
+            let records       = try documents(preview)                          /* Records being processed      */
+            let assetDocument =                                                 /* Asset document               */
+                try XCTUnwrap(JSONSerialization.jsonObject(with:
+                MigrationBackupReader.file("MigrationPreview/AssetPreview.json", in: preview.files)) as? [String: Any])
+            let entries =                                                       /* Entries being processed      */
+                try XCTUnwrap(assetDocument["entries"] as? [[String: Any]])
+            let files   =                                                       /* Files used by this operation */
+                Dictionary(uniqueKeysWithValues: try entries.map { entry in
+                (try XCTUnwrap(entry["asset_id"] as? String), try XCTUnwrap(entry["original_name"] as? String))
+            })
+            let adapter  =                                                                              /* Store conversion adapter    */
+                try PortableEditableContent(records: records, assetFiles: files)
+            let exactCard    =                                                                  /* Exact card                 */
+                try XCTUnwrap(records.first { ($0["payload"] as? [String: Any])?["title"] as? String ==
+                    "  Exact Card 🪴  "
+                 })
+            let owningListID =                                                                  /* Owning list ID             */
+                try XCTUnwrap((exactCard["payload"] as? [String: Any])?["list_id"] as? String)
+            let owningList   =                                                                  /* Owning list                */
+                try XCTUnwrap(records.first { $0["id"] as? String == owningListID })
+            let ownerID      =                                                                  /* Record owner identifier    */
+                try XCTUnwrap((owningList["payload"] as? [String: Any])?["collection_id"] as? String)
+            let owner        =                                                                  /* Owning collection or Week  */
+                try XCTUnwrap(records.first { $0["id"] as? String == ownerID })
+            let accountID    =                                                                  /* Package account identifier */
+                "f0000000-0000-4000-8000-000000000001"
+            let nativeOwner  =                                                                  /* Native owner               */
+                try adapter.collection(owner, selections: [], accountID: accountID,
+                    timeZoneID: "America/Chicago", listDates: [:])
+
+            let card = try XCTUnwrap(nativeOwner.lists.first?.cards.first)
+            let note = try XCTUnwrap(nativeOwner.lists.first?.cards.last)
+            let runs = try XCTUnwrap(PlanRichText.runs(card.descriptionText))
+            XCTAssertEqual(runs.first?.destination, DescriptionLink.item(nativeOwner.id, note.id))
+            XCTAssertEqual(runs.last?.imageFileName, "original.bin")
+            XCTAssertEqual(runs.last?.imageWidth, 0.4)
+            XCTAssertEqual(runs.last?.imageAlignment, "right")
+            XCTAssertEqual(card.startSchedule.intent.when?.expression, .soon)
+            XCTAssertEqual(card.routineOrigin, origin)
+            XCTAssertEqual(card.locationOptions, ["Oshkosh", "Madison"])
+            XCTAssertEqual(card.checklists.first?.style, .numbered)
+            XCTAssertEqual(card.checklists.first?.subtitle, "Before leaving")
+            XCTAssertEqual(card.checklists.first?.showsCompletedCount, false)
+            XCTAssertEqual(card.appearance?.headerPhoto?.zoom, 1.5)
+            XCTAssertEqual(card.headerAttachment?.id, card.coverAttachmentID)
+            XCTAssertEqual(card.appearance?.showsChecklistCompletedCount, false)
+            XCTAssertEqual(card.appearance?.bannerStyle, .softGradient)
+        }
+    }
 
     /// @fcn MigrationContentTests.testPortableContentReconstructsEditableModels
     /// @brief Reconstruct actual editor models directly from exported portable content with retained identities
@@ -1421,7 +1500,7 @@ extension MigrationStudioTests
             values["Plenact.CalendarWeeks.v1"] = try JSONEncoder().encode(
                 PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week]))
             values["Plenact.PlanningTemplates.v1"] = try JSONEncoder().encode(
-                PlanningRoutineLibrary(templates: [first, second, day], defaultWeekID: first.id, bundledRoutineRevision: 5))
+                PlanningRoutineLibrary(templates: [first, second, day], defaultWeekID: first.id, bundledRoutineRevision: PlanningRoutineLibrary.currentBundledRevision))
 
             try edit?(&values)
         }, body)
@@ -1860,6 +1939,47 @@ extension MigrationStudioTests
         }
     }
 
+
+    func testEditedTemplateRichLinkAndScheduleReopen() throws {
+        try retainedTemplateFixture { backup, url in
+            let preview = try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
+            let package = try MigrationTestPackage.prepare(preview)
+            @MainActor func read(_ folder: FileWrapper) throws -> PortableWorkspaceCandidate {
+                let files = try XCTUnwrap(folder.fileWrappers?["PortableTestPackage"])
+                return try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: files))
+            }
+            let original = try read(package)
+            let root = url.deletingLastPathComponent().appendingPathComponent("RichContainer")
+            let stage = url.deletingLastPathComponent().appendingPathComponent("RichStage")
+            let domain = "Plenact.RichExport." + UUID().uuidString
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+            defer { defaults.removePersistentDomain(forName: domain) }
+            try original.stage(at: stage)
+            try original.install(from: stage, root: root, defaults: defaults, domain: domain)
+            let previous = try PlanningRoutineStore.load(from: defaults)
+            var library = previous
+            let other = previous.templates[1].collection
+            let link = DescriptionLink.item(other.id, other.lists[0].cards[0].id)
+            let runs = [PlanRichText.Run(text: "See activity", italic: true, destination: link)]
+            var card = library.templates[0].collection.lists[0].cards[0]
+            card.descriptionOverride = PlanRichText.prefix + (try JSONEncoder().encode(runs)).base64EncodedString()
+            card.startSchedule.intent.when = .resolve(.soon, on: Date(), calendar: .current)
+            library.templates[0].collection.lists[0].cards[0] = card
+            try PlanningRoutineStore.save(library, baseline: previous, to: defaults)
+            let frozen = try LegacyWorkspaceExport.capture(defaults: defaults, domain: domain, root: root)
+            let output = try PortableEditedExport.prepare(frozen)
+            XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: frozen.files),
+                           try MigrationBackupReader.file("EditedNativeBackup/Preferences.plist", in: output))
+            let fresh = try read(output)
+            let data = try XCTUnwrap(fresh.values[PlanningRoutineStore.key] as? Data)
+            let restored = try JSONDecoder().decode(PlanningRoutineLibrary.self, from: data)
+            let result = restored.templates[0].collection.lists[0].cards[0]
+            let target = restored.templates[1].collection
+            XCTAssertEqual(PlanRichText.runs(result.descriptionText)?.first?.destination,
+                           DescriptionLink.item(target.id, target.lists[0].cards[0].id))
+            XCTAssertEqual(result.startSchedule.intent.when?.expression, .soon)
+        }
+    }
 
     /// @fcn MigrationStudioTests.testRetainedTemplateContentEditedExport
     /// @brief Edit retained template content independently of its source Week and sibling copies

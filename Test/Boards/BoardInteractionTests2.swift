@@ -1550,7 +1550,8 @@ extension PlenactBoardDocumentTests
                             registerNewNote:
                             {
                                 _ in
-                            }
+                            },
+                            viewportDefaults: defaults
                         ).defaultAppStorage(defaults))
 
                     window.frame = CGRect(x: 0, y: 0, width: width, height: 852)
@@ -1573,7 +1574,7 @@ extension PlenactBoardDocumentTests
                 let listWidth          = try XCTUnwrap(measured[.list])         /* Proposed List width       */
                 let boardWidth         = try XCTUnwrap(measured[.board])        /* Proposed Board width      */
                 let expectedDifference =                                        /* Expected difference       */
-                preset == .standard ? max(0, width - 28 - 360) : 0              /* Expected width difference */
+                preset == .standard ? max(0, width - 28 - min(360, width - 64)) : 0              /* Expected width difference */
 
                 XCTAssertEqual(listWidth - boardWidth, expectedDifference, accuracy: 1)
             }

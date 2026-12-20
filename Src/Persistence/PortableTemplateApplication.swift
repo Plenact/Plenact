@@ -128,6 +128,10 @@ enum PortableTemplateApplication
                     {
                         items[item] = references(items[item]) as! [String: Any]
                         items[item]["id"] = target
+                        if let body = items[item]["descriptionOverride"] as? String {
+                            items[item]["descriptionOverride"] = DescriptionLink.remap(
+                                body, from: preview.collection.id, to: preview.collection.id, ids: cardMap)
+                        }
                     }
                 }
 

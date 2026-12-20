@@ -115,7 +115,16 @@ final class LegacyWorkspaceExportTests: XCTestCase
     func testAbsentStoresDoNotBecomeExamples() throws
     {
         try fixture { defaults, domain, root in
-            defaults.register(defaults: ["Plenact.Board.v1": Data("[]".utf8)])
+            // A volatile domain is local to this reader. register(defaults:) leaks into other suites.
+            let fallback = UserDefaults.argumentDomain
+            let previous = defaults.volatileDomain(forName: fallback)
+            defaults.removeVolatileDomain(forName: fallback)
+            defaults.setVolatileDomain(["Plenact.Board.v1": Data("[]".utf8)], forName: fallback)
+            defer {
+                defaults.removeVolatileDomain(forName: fallback)
+                defaults.setVolatileDomain(previous, forName: fallback)
+            }
+            XCTAssertNotNil(defaults.data(forKey: "Plenact.Board.v1"))
             defaults.set("private", forKey: "unrelated-secret")
 
             let backup =                                                                                /* Recoverable native snapshot */

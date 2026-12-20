@@ -366,9 +366,9 @@ struct CardLocationSearchView: View
                     {
                         VStack(alignment: .leading, spacing: 3)
                         {
-                            Text(place.name)
+                            Text(CardLocation.display(place.name))
                             .font(.body.weight(.medium))
-                            Text(place.address)
+                            Text(CardLocation.display(place.address))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
@@ -384,7 +384,7 @@ struct CardLocationSearchView: View
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(place.savedLocation)
+                .accessibilityLabel(CardLocation.display(place.savedLocation))
                 .accessibilityAddTraits(model.selectedID == place.id ? .isSelected : [])
             }
             .listStyle(.plain)
@@ -439,7 +439,7 @@ struct CardLocationSearchView: View
                     ForEach(model.results)
                     {
                     place in
-                        Marker(place.name, coordinate: place.coordinate)
+                        Marker(CardLocation.display(place.name), coordinate: place.coordinate)
                         .tag(place.id)
                     }
                 }
@@ -502,7 +502,7 @@ struct CardLocationSearchView: View
             {
                 if let selected = model.selectedResult
                 {
-                    Text(selected.savedLocation)
+                    Text(CardLocation.display(selected.savedLocation))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)

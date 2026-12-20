@@ -31,7 +31,7 @@ struct SavedPlacesView: View
                             VStack(alignment: .leading, spacing: 5)
                             {
                                 Text(place.name).font(.headline).foregroundStyle(Color.primary)
-                                Text(place.address).font(.subheadline).foregroundStyle(Color.secondary)
+                                Text(CardLocation.display(place.address)).font(.subheadline).foregroundStyle(Color.secondary)
                                     .multilineTextAlignment(.leading)
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

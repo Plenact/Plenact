@@ -1622,10 +1622,30 @@ extension CardDetailView
         }
 
 
+        let restore = editorBeforeMove()
         movedNoteIsSaved = movedNoteIsSaved ?? savedCardIDs.contains(recordID)
         recordID = moved.id
         currentListTitle = moved.listTitle
         self.currentPersonalCollectionID = collectionID
+        bindMoveUndo(ownerID: collectionID, card: moved, restore: restore)
+    }
+
+    private func editorBeforeMove() -> () -> Void
+    {
+        let original = (relocatedCard, recordID, currentListTitle, currentPersonalCollectionID,
+                        movedNoteIsSaved, lastSavedHistoryCard, lockedSnapshot)
+        return {
+            textSaves.cancel()
+            (relocatedCard, recordID, currentListTitle, currentPersonalCollectionID,
+             movedNoteIsSaved, lastSavedHistoryCard, lockedSnapshot) = original
+        }
+    }
+
+    private func bindMoveUndo(ownerID: UUID, card: KanbanCard, restore: @escaping () -> Void)
+    {
+        let expected = workingCardSnapshot
+        TransferConfirmationPresenter.shared.bindEditor(ownerID: ownerID, card: card,
+            canRestore: { workingCardSnapshot == expected }, didRestore: restore)
     }
 
 
@@ -1676,6 +1696,7 @@ extension CardDetailView
     ///
     func followMovedCard(_ result: CardMoveResult)
     {
+        let restore = editorBeforeMove()
         textSaves.cancel()
         relocatedCard = result
         recordID = result.card.id
@@ -1689,6 +1710,7 @@ extension CardDetailView
             lockedSnapshot = result.card
         }
 
+        bindMoveUndo(ownerID: result.ownerID, card: result.card, restore: restore)
         ActivityRecentStore.remember(LibraryRecentItem(collectionID: result.ownerID, cardID: result.card.id))
     }
 

@@ -34,6 +34,7 @@ struct PlanningCalendarAccess
     nil
     var applyDailyReview: ((PlanningSearchResult, DailyReviewAction, DailyPlan, DailyPlan?) -> DailyPlan?)? =           /* Apply daily review callback       */
         nil
+    var prepareMoveUndo: (() -> () -> MoveUndo)? = nil
     var moveForDailyPlan: ((PlanningSearchResult, WorkspaceListReference) -> PlanningSearchResult?)?        =           /* Move for daily plan callback      */
         nil
     var setFirstWeekday:  (Int) -> Bool                                                                     =           /* Change the calendar week boundary */

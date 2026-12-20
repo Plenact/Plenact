@@ -697,6 +697,7 @@ struct BoardListsView: View
     ///
     private func moveNote(_ noteID: Int, from sourceID: UUID, to destinationID: UUID) throws -> KanbanCard
     {
+        let finishUndo = planningAccess?.prepareMoveUndo?()
         var snapshot = collections                                              /* Collection snapshot carrying both sides of the Note move */
         let moved    =                                                          /* Item after transfer                                      */
         try PersonalCollectionNoteMovement.move(                                /* Note returned with its destination-local identity        */
@@ -713,7 +714,10 @@ struct BoardListsView: View
             })
         {
             TransferConfirmationPresenter.shared.show(
-                TransferConfirmation(title: moved.word, destination: destination.title))
+                TransferConfirmation(title: moved.word, destination: destination.title),
+                target: destination.lists.first { !$0.isArchived && $0.cards.contains(moved) }.map {
+                    MovedItemTarget(ownerID: destinationID, listID: $0.id, card: moved)
+                }, undo: finishUndo?().perform)
         }
 
 

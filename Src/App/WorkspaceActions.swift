@@ -842,6 +842,7 @@ extension AppRootView
     ///
     func movePlanningList(_ listID: Int, sourceID: UUID, destinationID: UUID?) -> Bool
     {
+        let finishUndo = prepareMoveUndo()
         do
         {
             guard var document = calendarDocument else
@@ -994,7 +995,7 @@ extension AppRootView
                     })?.title ?? "another board")
 
             TransferConfirmationPresenter.shared.show(
-                TransferConfirmation(title: moved.title, destination: destination))
+                TransferConfirmation(title: moved.title, destination: destination), undo: finishUndo().perform)
             return true
         }
         catch
@@ -1454,7 +1455,7 @@ extension AppRootView
     ///
     func movePriorityForVision(_ source: PlanningSearchResult, destination: WorkspaceListReference) -> PlanningSearchResult?
     {
-        movePriorityForVision(source, destination: destination, showsConfirmation: true)
+        movePriorityForVision(source, destination: destination, showsConfirmation: false)
     }
 
     func movePriorityForVision(_ source: PlanningSearchResult, destination: WorkspaceListReference, showsConfirmation: Bool)
@@ -1553,6 +1554,7 @@ extension AppRootView
     {
         do
         {
+            let finishUndo = showsConfirmation ? prepareMoveUndo() : nil
             var document  = documentOverride ?? calendarDocument        /* Source document snapshot */
             let currentID = document?.weeks.first                       /* Current ID               */
             {
@@ -1695,7 +1697,9 @@ extension AppRootView
             if showsConfirmation && normalizedSource != normalizedDestination.collectionID
             {
                 TransferConfirmationPresenter.shared.show(
-                    TransferConfirmation(title: card.word, destination: destination.title))
+                    TransferConfirmation(title: card.word, destination: destination.title),
+                    target: MovedItemTarget(ownerID: ownerID, listID: destination.listID, card: moved),
+                    undo: finishUndo?().perform)
             }
 
             let saved = normalizedDestination.collectionID == nil
@@ -2746,6 +2750,112 @@ extension AppRootView
                 "Could not delete the card: \(error.localizedDescription) It has been retained")
 
             return false
+        }
+    }
+}
+
+
+/// Only retained while a move notice is active. A move can re-key a Card and
+/// rewrite references in other owners, so reversing the drag alone is insufficient.
+struct MoveWorkspaceState: Equatable
+{
+    let generation: UUID
+    var document: PlanningCalendarDocument?
+    let lists: [KanbanList]
+    let bookmarks: Set<Int>
+    let library: [PersonalCollection]
+
+    /// The root can sort a timed drop on the next SwiftUI update. Allow exactly
+    /// that ordering while still rejecting edits, deletions and arbitrary reorders.
+    func afterDayOrdering() -> Self
+    {
+        guard var calendar = document,
+              let i = calendar.weeks.firstIndex(where: { $0.startKey == calendar.currentWeekKey })
+        else { return self }
+        let ordered = DayListTimeOrder.lists(lists, dayListIDs: Set(calendar.weeks[i].dayListIDs.values),
+                                             calendar: calendar.calendar)
+        calendar.weeks[i].collection.lists = ordered
+        return Self(generation: generation, document: calendar, lists: ordered, bookmarks: bookmarks, library: library)
+    }
+
+    @MainActor
+    func restore(ifCurrent current: MoveWorkspaceState, matches expected: MoveWorkspaceState,
+                 suiteName: String? = nil, allowsDayOrdering: Bool = false, additionalWrite: () throws -> Void) throws
+    {
+        let defaults: UserDefaults
+        if let suiteName
+        {
+            guard let store = UserDefaults(suiteName: suiteName) else { throw DailyPlanStore.Failure.write }
+            defaults = store
+        }
+        else { defaults = .standard }
+        guard generation == expected.generation,
+              current == expected || (allowsDayOrdering && current == expected.afterDayOrdering())
+        else { throw DailyPlanStore.Failure.conflict }
+        try DailyReviewTransaction.perform(in: defaults)
+        {
+            try additionalWrite()
+            if document != current.document, let document { try PlanningCalendarStore.save(document, to: defaults) }
+            if lists != current.lists { try KanbanBoardPersistence.saveListsChecked(lists, suiteName: suiteName) }
+            if library != expected.library { try PersonalCollectionStore.saveChecked(library, to: defaults) }
+            if bookmarks != expected.bookmarks
+            {
+                let key = "Plenact.SavedCardIDs.v1"
+                defaults.set(bookmarks.sorted(), forKey: key)
+                guard defaults.array(forKey: key) as? [Int] == bookmarks.sorted() else { throw DailyPlanStore.Failure.write }
+            }
+        }
+    }
+}
+
+struct MoveUndo
+{
+    let restore: (() throws -> Void) -> Bool
+    func perform() -> Bool { restore {} }
+}
+
+extension AppRootView
+{
+    private var moveState: MoveWorkspaceState
+    {
+        var state = MoveWorkspaceState(generation: workspaceGeneration, document: calendarDocument,
+            lists: lists, bookmarks: savedCardIDs, library: collections)
+        if let document = calendarDocument,
+           let index = document.weeks.firstIndex(where: { $0.startKey == document.currentWeekKey })
+        {
+            state.document?.weeks[index].collection.lists = lists
+            state.document?.weeks[index].collection.savedCardIDs = savedCardIDs
+        }
+        return state
+    }
+
+    /// Capture before the mutation and seal immediately after the checked save.
+    func prepareMoveUndo() -> () -> MoveUndo
+    {
+        let before = moveState
+        return {
+            let expected = moveState
+            return MoveUndo { additionalWrite in
+                guard !isSwitchingWorkspace, workspaceRecoveryError == nil else { return false }
+                do
+                {
+                    try before.restore(ifCurrent: moveState, matches: expected,
+                        allowsDayOrdering: PlanPreferencesStore.load().keepsDayListsInTimeOrder,
+                        additionalWrite: additionalWrite)
+                    calendarDocument = before.document
+                    lists = before.lists
+                    savedCardIDs = before.bookmarks
+                    collections = before.library
+                    Task { await PlanReminderNotifications.shared.refresh() }
+                    return true
+                }
+                catch
+                {
+                    if UserDefaults.standard.object(forKey: DailyReviewTransaction.key) != nil
+                    { workspaceRecoveryError = error.localizedDescription }
+                    return false
+                }
+            }
         }
     }
 }

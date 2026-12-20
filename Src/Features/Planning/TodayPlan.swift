@@ -1079,7 +1079,7 @@ struct TodayPlanView: View
         }
         .sheet(isPresented: $showsVision)
         {
-            TodayVisionView(plan: $draft, date: date, onSave: saveVisionProgress)
+            TodayVisionView(plan: $draft, date: date, onRestored: { baseline = $0 }, onSave: saveVisionProgress)
         }
         .sheet(isPresented: $showsNext)
         {

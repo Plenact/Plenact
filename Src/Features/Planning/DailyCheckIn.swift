@@ -104,6 +104,7 @@ struct TodayVisionView: View
 
     @Binding var plan: DailyPlan                                        /* Daily planning record          */
     let date:          Date                                             /* Date used by this operation    */
+    var onRestored: ((DailyPlan) -> Void)? = nil
     let onSave:        () -> Bool                                       /* Persist the edited value       */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
@@ -551,6 +552,8 @@ struct TodayVisionView: View
             {
                 Button("Move original item")
                 {
+                    let previous = plan
+                    let finishUndo = access?.prepareMoveUndo?()
                     guard let source = transfer, let table,
                     let moved = access?.moveForDailyPlan?(source, table.reference)
                     else
@@ -578,10 +581,24 @@ struct TodayVisionView: View
                     transfer = nil
 
                     // The move is already committed; retain the link and report any plan-save failure
-                    if !onSave()
-                    {
-                        planSaveFailed = true
-                    }
+                    let persisted = onSave()
+                    planSaveFailed = !persisted
+                    let saved = plan
+                    let undo = finishUndo?()
+                    TransferConfirmationPresenter.shared.show(
+                        TransferConfirmation(title: moved.card.word, destination: table.owner.title),
+                        target: MovedItemTarget(ownerID: table.owner.id, listID: table.reference.listID, card: moved.card),
+                        undo: undo.map { receipt in
+                            {
+                                var restored = previous
+                                guard plan == saved, receipt.restore({
+                                    if persisted { restored = try DailyPlanStore.save(previous, replacing: saved) }
+                                }) else { return false }
+                                plan = restored
+                                if persisted { onRestored?(restored) }
+                                return true
+                            }
+                        })
                 }
 
                 Button("Cancel", role: .cancel)

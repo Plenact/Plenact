@@ -2,7 +2,7 @@
 // @file       TransferNotices.swift
 // @brief      Transient content-transfer confirmations and guarded Undo
 // @details    Hosts visible notices across presentations while limiting touch interception to the
-//             interactive Undo panel
+//             interactive notice panel
 //
 // --------------------------------------------------------------------------------------------------
 import SwiftUI
@@ -44,13 +44,30 @@ struct TransferConfirmation: Equatable
 /// Presents transfer confirmations above active editors
 ///
 /// @section    Purpose
-///     Uses a noninteractive notice window and a narrowly interactive Undo overlay so unrelated
+///     Restricts hit testing to actionable banners and the Undo panel so unrelated
 ///     workspace touches continue to reach their views
 ///
 @MainActor
 final class TransferConfirmationPresenter
 {
     static let shared = TransferConfirmationPresenter()         /* Shared operation value     */
+    weak var listPresenter: MovedItemListPresenter.Anchor?
+    private var activeTarget: MovedItemTarget?
+    private var undoAction: (() -> Bool)?
+
+    /// A still-open editor must follow the restored identity, including on a second move.
+    func bindEditor(ownerID: UUID, card: KanbanCard, canRestore: @escaping () -> Bool,
+                    didRestore: @escaping () -> Void)
+    {
+        guard let activeTarget, activeTarget.ownerID == ownerID, activeTarget.matches(card),
+              let restore = undoAction else { return }
+        undoAction = {
+            guard canRestore(), restore() else { return false }
+            didRestore()
+            return true
+        }
+    }
+
     private var window:      UIWindow?                          /* Scene window for rendering */
     private var dismissTask: Task<Void, Never>?                 /* Dismiss task               */
     private var undoOverlay: TransferUndoOverlay?               /* Undo overlay               */
@@ -68,6 +85,8 @@ final class TransferConfirmationPresenter
     func dismiss()
     {
         dismissTask?.cancel()
+        activeTarget = nil
+        undoAction = nil
 
         window?.isHidden = true
         window = nil
@@ -194,20 +213,21 @@ final class TransferConfirmationPresenter
     ///
     /// @fcn        TransferConfirmationPresenter.show
     /// @brief      Show a short-lived transfer confirmation
-    /// @details    Replaces previous feedback with a noninteractive presentation that dismisses after its display
+    /// @details    Replaces previous feedback with a temporary presentation that dismisses after its display
     ///             interval
     ///
     /// @param[in]  confirmation  Transfer message and action metadata to present
     ///
     /// @return     (Void) no return value
     ///
-    func show(_ confirmation: TransferConfirmation)
+    func show(_ confirmation: TransferConfirmation, target: MovedItemTarget? = nil, undo: (() -> Bool)? = nil)
     {
-        show(message: confirmation.message)
+        show(message: confirmation.message, target: confirmation.action == .moved ? target : nil,
+             undo: confirmation.action == .moved ? undo : nil)
     }
 
     /// Show the same accessible success notice for other checked workspace actions.
-    func show(message: String)
+    func show(message: String, target: MovedItemTarget? = nil, undo: (() -> Bool)? = nil)
     {
         guard
         let scene = UIApplication.shared.connectedScenes.compactMap(
@@ -230,8 +250,25 @@ final class TransferConfirmationPresenter
         window.frame = scene.coordinateSpace.bounds
         window.windowLevel = .alert + 1
         window.backgroundColor = .clear
+        activeTarget = target
+        undoAction = undo
+        let reverse: (() -> Void)? = undo == nil ? nil : { [weak self, weak window] in
+            guard let self, let window, self.window === window, let action = self.undoAction else { return }
+            self.dismiss()
+            if action() { self.show(message: "Move undone") }
+            else { self.show(message: "Couldn’t undo the move. Check the latest changes.") }
+        }
+        let open: (() -> Void)? = target.map
+        { target in
+            { [weak self, weak window, weak listPresenter] in
+                guard let self, let window, self.window === window else { return }
+                self.dismiss()
+                listPresenter?.open(target)
+            }
+        }
         window.rootViewController = UIHostingController(
-            rootView: TransferConfirmationToast(message: message))
+            rootView: TransferConfirmationToast(message: message, open: open, undo: reverse,
+                onFrame: { [weak window] frame in window?.touchRegion = frame }))
         window.rootViewController?.view.backgroundColor = .clear
         self.window = window
         window.isHidden = false
@@ -243,7 +280,7 @@ final class TransferConfirmationPresenter
             [weak self, weak window] in
             do
             {
-                try await Task.sleep(for: .milliseconds(3400))
+                try await Task.sleep(for: TransferConfirmationToast.duration(hasUndo: reverse != nil) + .milliseconds(400))
             }
             catch
             {
@@ -255,8 +292,7 @@ final class TransferConfirmationPresenter
                 return
             }
 
-            window.isHidden = true
-            self.window = nil
+            self.dismiss()
         }
     }
 }
@@ -301,7 +337,7 @@ final class TransferUndoOverlay: UIView
 /// Hosts a non-key transfer confirmation window
 ///
 /// @section    Purpose
-///     Returns no touch hit so notices remain visible across presentations without intercepting
+///     Restricts touches to the actionable notice without intercepting
 ///     underlying interactions
 ///
 final class TransferConfirmationWindow: UIWindow
@@ -316,13 +352,13 @@ final class TransferConfirmationWindow: UIWindow
 
     ///
     /// @fcn        TransferConfirmationWindow.hitTest
-    /// @brief      Keep transient confirmation windows noninteractive
+    /// @brief      Allow taps only inside an actionable confirmation
     /// @details    Returns nil so underlying application content continues receiving touches
     ///
     /// @param[in]  point  Touch or drop location in the operation's coordinate space
     /// @param[in]  event  Optional UIKit event accompanying hit testing
     ///
-    /// @return     (UIView?) nil so the transient feedback window never consumes application touches
+    /// @return     (UIView?) nil outside the actionable notice
     ///
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView?
     {
@@ -346,6 +382,12 @@ final class TransferConfirmationWindow: UIWindow
 struct TransferConfirmationToast: View
 {
     let message: String                                                         /* User-facing status message */
+    static func duration(hasUndo: Bool) -> Duration { .seconds(hasUndo ? 6 : 3) }
+
+    var open: (() -> Void)? = nil
+    var undo: (() -> Void)? = nil
+    var onFrame: (CGRect) -> Void = { _ in }
+
     @State private var visible = false                                          /* Current visibility state   */
     @Environment(\.accessibilityReduceMotion) private var reduceMotion          /* Reduced-motion preference  */
 
@@ -354,22 +396,43 @@ struct TransferConfirmationToast: View
         VStack
         {
             Spacer()
-            HStack(alignment: .top, spacing: 12)
+            HStack(spacing: 0)
             {
-                Image(systemName: "checkmark.circle.fill").font(.title3)
-                Text(message).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                if let open
+                {
+                    Button(action: open) { panel.contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(message)
+                        .accessibilityHint("Show the moved item in its destination list")
+                        .accessibilityIdentifier("transfer.showMovedItem")
+                }
+                else { panel }
+                if let undo
+                {
+                    Rectangle().fill(.white.opacity(0.4)).frame(width: 1, height: 26)
+                    Button(action: undo) {
+                        Text("Undo").font(.subheadline.bold()).fixedSize()
+                            .padding(.horizontal, 16).frame(minWidth: 44, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Undo move")
+                    .accessibilityIdentifier("transfer.undoMove")
+                }
             }
             .foregroundStyle(.white)
-            .padding(16)
             .frame(maxWidth: 520, alignment: .leading)
             .background(Color(red: 0.18, green: 0.39, blue: 0.29), in: RoundedRectangle(cornerRadius: 16))
             .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                if open != nil || undo != nil { onFrame($0) }
+            }
             .opacity(visible ? 1 : 0)
             .offset(y: reduceMotion || visible ? 0 : 8)
             .padding(.horizontal, 20)
             .padding(.bottom, 100)
         }
-        .allowsHitTesting(false)
+        .allowsHitTesting((open != nil || undo != nil) && visible)
         .task
         {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2))
@@ -379,7 +442,7 @@ struct TransferConfirmationToast: View
 
             do
             {
-                try await Task.sleep(for: .seconds(3))
+                try await Task.sleep(for: Self.duration(hasUndo: undo != nil))
             }
             catch
             {
@@ -389,8 +452,25 @@ struct TransferConfirmationToast: View
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3))
             {
                 visible = false
+                onFrame(.zero)
             }
         }
+    }
+
+    private var panel: some View
+    {
+        HStack(alignment: .top, spacing: 12)
+        {
+            Image(systemName: "checkmark.circle.fill").font(.title3)
+            Text(message).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+            if open != nil
+            {
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").accessibilityHidden(true)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -451,6 +531,141 @@ struct SectionUndoToast: View
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 100)
+        }
+    }
+}
+
+/// Only the saved identity travels with a notice. Review decisions store the owner and item
+/// identity but not the list ID, so resolve their current list when the banner is tapped.
+struct MovedItemTarget: Equatable
+{
+    let ownerID: UUID
+    let listID: Int?
+    let cardID: Int
+    let createdAt: Date?
+
+    init(ownerID: UUID, listID: Int, card: KanbanCard)
+    {
+        self.ownerID = ownerID
+        self.listID = listID
+        cardID = card.id
+        createdAt = card.createdAt
+    }
+
+    init?(_ decision: DailyReviewDecision?)
+    {
+        guard let decision else { return nil }
+        switch decision.action
+        {
+        case .table, .queue, .brew, .tomorrow, .date: break
+        case .keep, .keepTomorrow, .complete, .archive: return nil
+        }
+        ownerID = decision.result.ownerID
+        listID = nil
+        cardID = decision.result.cardID
+        createdAt = decision.result.sourceCreatedAt
+    }
+
+    func matches(_ card: KanbanCard) -> Bool
+    {
+        card.id == cardID && card.createdAt == createdAt && !card.isSectionDivider
+    }
+
+    func resolve(in access: PlanningCalendarAccess) -> WorkspaceListReference?
+    {
+        let weeks = access.document.weeks.filter { $0.id == ownerID }.map(\.collection)
+        let owners = weeks + access.library.filter { $0.id == ownerID && $0.isActive }
+        guard owners.count == 1 else { return nil }
+        let lists = owners[0].lists.filter { !$0.isArchived && $0.cards.contains(where: matches) }
+        guard lists.count == 1, let list = lists.first, listID == nil || listID == list.id else { return nil }
+        return WorkspaceListReference(ownerID: ownerID, listID: list.id)
+    }
+}
+
+extension EnvironmentValues
+{
+    @Entry var movedItemReveal: MovedItemTarget? = nil
+}
+
+/// A move can originate inside a sheet or a full-screen editor. Present the normal List
+/// above that screen without dismissing drafts, and keep its workspace environment live.
+struct MovedItemListPresenter: UIViewRepresentable
+{
+    @Environment(\.planningCalendarAccess) private var access
+    @Environment(\.cardMovementAccess) private var movement
+
+    struct Destination: View
+    {
+        let reference: WorkspaceListReference
+        let target: MovedItemTarget
+        var access: PlanningCalendarAccess
+        var movement: CardMovementAccess
+
+        var body: some View
+        {
+            WorkspacePinnedListView(reference: reference, returnDestinationTitle: "previous view")
+                .environment(\.movedItemReveal, target)
+                .environment(\.planningCalendarAccess, access)
+                .environment(\.cardMovementAccess, movement)
+        }
+    }
+
+    final class Anchor: UIView
+    {
+        // UIKit can temporarily detach the root view while a full-screen editor is open.
+        weak var workspaceWindow: UIWindow?
+        var access: PlanningCalendarAccess?
+        var movement = CardMovementAccess()
+
+        override func didMoveToWindow()
+        {
+            super.didMoveToWindow()
+            if let window
+            {
+                workspaceWindow = window
+                TransferConfirmationPresenter.shared.listPresenter = self
+            }
+        }
+
+        func open(_ target: MovedItemTarget)
+        {
+            guard var parent = workspaceWindow?.rootViewController else { return }
+            while let next = parent.presentedViewController { parent = next }
+            if let transition = parent.transitionCoordinator, parent.isBeingDismissed || parent.isBeingPresented
+            {
+                if transition.animate(alongsideTransition: nil, completion: { [weak self] _ in
+                    Task { @MainActor in self?.open(target) }
+                }) { return }
+            }
+            guard let access, let reference = target.resolve(in: access) else
+            {
+                DatabaseActivity.shared.report("This item is no longer available in its destination list")
+                return
+            }
+            let destination = Destination(reference: reference, target: target, access: access, movement: movement)
+            let controller = UIHostingController(rootView: destination)
+            controller.modalPresentationStyle = .fullScreen
+            parent.present(controller, animated: true)
+        }
+    }
+
+    func makeUIView(context: Context) -> Anchor { Anchor() }
+    func updateUIView(_ view: Anchor, context: Context)
+    {
+        view.access = access
+        view.movement = movement
+        guard let access else { return }
+        var presented = view.workspaceWindow?.rootViewController?.presentedViewController
+        while let controller = presented
+        {
+            if let host = controller as? UIHostingController<Destination>
+            {
+                var destination = host.rootView
+                destination.access = access
+                destination.movement = movement
+                host.rootView = destination
+            }
+            presented = controller.presentedViewController
         }
     }
 }

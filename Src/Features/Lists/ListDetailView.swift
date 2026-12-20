@@ -409,6 +409,30 @@ struct TodayListDetailView: View
     }
 
 
+    @Environment(\.movedItemReveal) private var movedItem
+    @State private var highlightedMove: Int?
+
+    private func movedRow(in list: KanbanList) -> Int?
+    {
+        guard let movedItem, movedItem.ownerID == dayMovementSource,
+              movedItem.listID == nil || movedItem.listID == list.id,
+              list.cards.contains(where: movedItem.matches) else { return nil }
+        return movedItem.cardID
+    }
+
+    private func displayRows(_ cards: [KanbanCard], hidingCompleted: Bool, reveal: Int?) -> [KanbanCard]
+    {
+        var visible = cards
+        var retained = completing
+        if let reveal
+        {
+            // Reveal locally without changing saved section or completion preferences.
+            DaySections.reveal(reveal, in: &visible)
+            retained.insert(reveal)
+        }
+        return DaySections.visible(visible, hidingCompleted: hidingCompleted, retaining: retained)
+    }
+
     ///
     /// @fcn        TodayListDetailView.focusedList
     /// @brief      Resolve the focused Today list in the shared active snapshot
@@ -953,7 +977,8 @@ struct TodayListDetailView: View
                         let filterName = brewFilterName
                         let matches = filterName == nil ? focusedList.cards : labelLibrary.brewMatches(
                             focusedList.cards, categoryID: brewCategoryID, saved: brewFilters.selected)
-                        let rows = DaySections.visible(matches, hidingCompleted: hidesCompletedCards, retaining: completing)
+                        let reveal = movedRow(in: focusedList)
+                        let rows = displayRows(matches, hidingCompleted: hidesCompletedCards, reveal: reveal)
                         let cards = List        /* Scrollable rows beneath the guidance */
                         {
                             if let day = representedDate
@@ -1094,6 +1119,12 @@ struct TodayListDetailView: View
                                     label:
                                     {
                                         cardPreview(card, hidingCompleted: hidesCompletedCards)
+                                            .overlay {
+                                                if highlightedMove == card.id {
+                                                    RoundedRectangle(cornerRadius: 12).stroke(.green, lineWidth: 2)
+                                                        .allowsHitTesting(false)
+                                                }
+                                            }
                                         .modifier(DaySectionRail(cardID: card.id, cards: focusedList.cards))
                                     }
 
@@ -1256,6 +1287,19 @@ struct TodayListDetailView: View
                                 onScrollMotion: { moving in if moving { guidanceInteractionRequest += 1 } }
                             )
                         )
+                        .task(id: reveal)
+                        {
+                            guard let reveal else { return }
+                            do
+                            {
+                                try await Task.sleep(for: .milliseconds(350))
+                                scrollProxy.scrollTo(reveal, anchor: .center)
+                                highlightedMove = reveal
+                                try await Task.sleep(for: .milliseconds(1600))
+                            }
+                            catch { }
+                            withAnimation(reduceSummaryMotion ? nil : .easeOut(duration: 0.3)) { highlightedMove = nil }
+                        }
                         .modifier(RevealCreatedContent(lists: [focusedList], existingProxy: scrollProxy))
                         .onAppear
                         {
@@ -2464,7 +2508,6 @@ struct DayDropPresentation: ViewModifier
     var displayedListID: Int? = nil
     @Environment(\.planningCalendarAccess) private var planningCalendarAccess
     @State private var dayRescheduleFailure: String?
-    @State private var receipt: String?
 
     func body(content: Content) -> some View
     {
@@ -2474,14 +2517,6 @@ struct DayDropPresentation: ViewModifier
                 draft.removingTimes = start == nil && finish == nil
                 return saveDayReschedule(draft, start: start, finish: finish)
             }
-        }
-        .overlay {
-            if let receipt { TransferConfirmationToast(message: receipt).id(receipt) }
-        }
-        .task(id: receipt) {
-            guard receipt != nil else { return }
-            do { try await Task.sleep(for: .seconds(4)) } catch { return }
-            receipt = nil
         }
     }
 
@@ -2509,6 +2544,8 @@ struct DayDropPresentation: ViewModifier
             dayRescheduleFailure = failure.localizedDescription
             return false
         }
+        let previous = lists
+        let finishUndo = access.prepareMoveUndo?()
         guard let saved = request.saving(
                 in: week, start: start, finish: finish, save: access.saveWeek),
               let updated = saved.collection.lists.first(where: { $0.id == listID }) else
@@ -2523,7 +2560,9 @@ struct DayDropPresentation: ViewModifier
             { result[index] = replacement }
         }
         if result != lists { lists = result }
-        let title = updated.cards.first(where: { $0.id == request.original.id })?.word ?? request.original.word
+        let moved = updated.cards.first { $0.id == request.original.id }
+        let title = moved?.word ?? request.original.word
+        let receipt: String
         if let time = start ?? finish
         {
             var style = Date.FormatStyle(date: .omitted, time: .shortened)
@@ -2531,7 +2570,17 @@ struct DayDropPresentation: ViewModifier
             receipt = "‘\(title)’ moved to \(time.formatted(style))"
         }
         else { receipt = "‘\(title)’ moved without a scheduled time" }
-        UIAccessibility.post(notification: .announcement, argument: receipt)
+        let expected = result
+        let undo = finishUndo?()
+        TransferConfirmationPresenter.shared.show(message: receipt, target: moved.map {
+            MovedItemTarget(ownerID: saved.id, listID: listID, card: $0)
+        }, undo: undo.map { receipt in
+            {
+                guard lists == expected, receipt.perform() else { return false }
+                if lists != previous { lists = previous }
+                return true
+            }
+        })
         Task { await PlanReminderNotifications.shared.refresh() }
         return true
     }

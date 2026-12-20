@@ -879,6 +879,7 @@ struct AppRootView: View
         }
         .environment(\.workspaceBottomBarHeight, showsWorkspaceToolbar ? bottomNavigationHeight : 0)
         .environment(\.workspaceBottomBarTopInset, bottomToolbarLayout.backgroundTopInset)
+        .background(MovedItemListPresenter().allowsHitTesting(false))
         .environment(\.cardMovementAccess, cardMovementAccess)
         .environment(\.planningCalendarAccess, planningCalendarAccess)
         .environment(\.openFirstRunSetup, {
@@ -1105,7 +1106,7 @@ struct AppRootView: View
             }, resolveStepLibrary: { id in collections.first { $0.id == id && $0.isActive } }, resolveWeek: { id in
                 calendarDocument?.weeks.first { $0.id == id }
             }, applyWeeklyReview: applyWeeklyReview, applyDailyReview: applyDailyReview,
-            moveForDailyPlan: movePriorityForVision, setFirstWeekday: setPlanningFirstWeekday,
+            prepareMoveUndo: prepareMoveUndo, moveForDailyPlan: movePriorityForVision, setFirstWeekday: setPlanningFirstWeekday,
             openWeek:
             {
                 requestedWeek in

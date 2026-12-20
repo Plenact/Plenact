@@ -560,6 +560,8 @@ struct TodayReviewView: View
     ///
     private func perform()
     {
+        let previous = plan
+        let finishUndo = access?.prepareMoveUndo?()
         guard let source = pendingSource, let action = pendingAction,
         let saved = access?.applyDailyReview?(source, action, plan, baseline)
         else
@@ -572,7 +574,19 @@ struct TodayReviewView: View
         }
 
         onCommitted(saved)
-        TransferConfirmationPresenter.shared.show(message: action.successMessage(item: source.card.word))
+        let target = MovedItemTarget(saved.eveningReview?.decisions.last)
+        let undo = target == nil ? nil : finishUndo?()
+        TransferConfirmationPresenter.shared.show(message: action.successMessage(item: source.card.word),
+            target: target, undo: undo.map { receipt in
+                {
+                    var restored = previous
+                    guard plan == saved, receipt.restore({
+                        restored = try DailyPlanStore.save(previous, replacing: saved)
+                    }) else { return false }
+                    onCommitted(restored)
+                    return true
+                }
+            })
 
         pendingAction = nil;
         pendingSource = nil
@@ -1435,6 +1449,8 @@ struct WeeklyReviewView: View
     ///
     private func apply()
     {
+        let previous = draft
+        let finishUndo = access?.prepareMoveUndo?()
         guard let pending, let action, let saved = access?.applyWeeklyReview?(pending, action, draft, baseline) else
         {
             error = "The item or review changed, or saving failed. Your draft remains open";
@@ -1444,7 +1460,20 @@ struct WeeklyReviewView: View
 
         baseline = saved;
         draft = saved
-        TransferConfirmationPresenter.shared.show(message: action.successMessage(item: pending.card.word))
+        let target = MovedItemTarget(saved.decisions.last)
+        let undo = target == nil ? nil : finishUndo?()
+        TransferConfirmationPresenter.shared.show(message: action.successMessage(item: pending.card.word),
+            target: target, undo: undo.map { receipt in
+                {
+                    var restored = previous
+                    guard draft == saved, receipt.restore({
+                        restored = try WeeklyReviewStore.save(previous, replacing: saved)
+                    }) else { return false }
+                    baseline = restored
+                    draft = restored
+                    return true
+                }
+            })
     }
 
     var body: some View         /* Weekly Review layout */

@@ -366,7 +366,7 @@
 		6FB20A0CD80AD56ED592347F /* TodayFocus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayFocus.swift; sourceTree = "<group>"; };
 		709754AE34AF0927D2764920 /* Fix02RoutineCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fix02RoutineCopyTests.swift; sourceTree = "<group>"; };
 		7099BF5ADBC275F38C65A0A7 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
-		709B19D7E7BA3A87271F308F /* DevelopmentPlaces.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = DevelopmentPlaces.xcconfig; path = Work/Development/DevelopmentPlaces.xcconfig; sourceTree = SOURCE_ROOT; };
+		709B19D7E7BA3A87271F308F /* DevelopmentPlaces.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = DevelopmentPlaces.xcconfig; sourceTree = "<group>"; };
 		733EEEC8141EB72BC1AE4540 /* SavedPlacesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedPlacesView.swift; sourceTree = "<group>"; };
 		7387DA23932ED557B6DF033F /* PlanningTemplateHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningTemplateHistory.swift; sourceTree = "<group>"; };
 		739E28F7DE0E2AAA97FDA795 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
@@ -982,6 +982,15 @@
 			path = SharedUI;
 			sourceTree = "<group>";
 		};
+		C3BFB674C75646E4A27F91B2 /* Development */ = {
+			isa = PBXGroup;
+			children = (
+				709B19D7E7BA3A87271F308F /* DevelopmentPlaces.xcconfig */,
+			);
+			name = Development;
+			path = Work/Development;
+			sourceTree = "<group>";
+		};
 		C9B3B43E64FD4401B21E2988 = {
 			isa = PBXGroup;
 			children = (
@@ -989,7 +998,7 @@
 				C10000000000000000000004 /* Test */,
 				E0A9013D029341D8BBC2D0B2 /* Design */,
 				33BBC2910B683F1294B2560B /* Doc */,
-				709B19D7E7BA3A87271F308F /* DevelopmentPlaces.xcconfig */,
+				C3BFB674C75646E4A27F91B2 /* Development */,
 				FD658D436FD64042A9D9CA81 /* Products */,
 			);
 			sourceTree = "<group>";

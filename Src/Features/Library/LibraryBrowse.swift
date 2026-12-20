@@ -194,6 +194,15 @@ struct LibraryPlateItem: Identifiable
 
     var scheduleStatus: LibraryPlateScheduleStatus = .upcoming
 
+    var canToggleCompletion: Bool {
+        card.presentation == .card && !card.isEditingLocked && !card.isInactive && !card.isSectionDivider
+    }
+
+    func target(weekKey: String?) -> PlanningSearchResult {
+        PlanningSearchResult(weekKey: weekKey, collectionID: collection.id, collectionTitle: collection.title,
+                             listID: list.id, listTitle: list.title, card: card)
+    }
+
     var id:         String      /* Record or view identity */
     {
             "\(collection.id.uuidString).\(card.id)"
@@ -609,11 +618,12 @@ enum LibraryPlateSwipe
 }
 
 /// @section Purpose
-///     Separate Coming Soon tap navigation from upward deletion using mutually exclusive gestures
+///     Keep tap, hold and upward deletion mutually exclusive while allowing horizontal scrolling
 struct LibraryPlateSwipeButton: View
 {
     let item: LibraryPlateItem
     let onOpen: () -> Void
+    let onToggleCompletion: () -> Void
     let onDelete: () -> Void
     @GestureState private var gestureActive = false
     @State private var upwardIntent: Bool?
@@ -627,11 +637,14 @@ struct LibraryPlateSwipeButton: View
         .contentShape(Rectangle())
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onOpen() }
-        .accessibilityHint(item.card.isEditingLocked
-            ? "Opens this item directly" : "Opens this item. Swipe up to delete, with Undo available")
-        .accessibilityAction(named: "Delete")
-        {
-            if !item.card.isEditingLocked { onDelete() }
+        .accessibilityHint(item.card.isEditingLocked ? "Opens this item directly"
+            : item.canToggleCompletion ? "Tap to open, hold to complete, or swipe up to delete"
+            : "Opens this item. Swipe up to delete, with Undo available")
+        .accessibilityActions {
+            if item.canToggleCompletion {
+                Button(item.card.isTitleChecked ? "Mark incomplete" : "Mark complete", action: onToggleCompletion)
+            }
+            if !item.card.isEditingLocked { Button("Delete", action: onDelete) }
         }
         .onChange(of: gestureActive)
         {
@@ -642,7 +655,8 @@ struct LibraryPlateSwipeButton: View
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { lift = 0 }
             }
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 20)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5, maximumDistance: 12)
+            .exclusively(before: DragGesture(minimumDistance: 20)
             .updating($gestureActive) { _, active, _ in active = true }
             .onChanged
             {
@@ -652,18 +666,20 @@ struct LibraryPlateSwipeButton: View
                 if upwardIntent == true { lift = max(-80, min(0, value.translation.height)) }
             }
             // Tap cannot succeed after the drag has recognized, even if deletion removes the tile
-            .exclusively(before: TapGesture())
+            .exclusively(before: TapGesture()))
             .onEnded
             {
                 result in
                 switch result
                 {
-                case .first(let value):
+                case .first(let held):
+                    if held && item.canToggleCompletion { onToggleCompletion() }
+                case .second(.first(let value)):
                     let commit = upwardIntent == true && LibraryPlateSwipe.commits(value.translation)
                     upwardIntent = nil
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { lift = 0 }
                     if commit && !item.card.isEditingLocked { onDelete() }
-                case .second:
+                case .second(.second):
                     onOpen()
                 }
             })

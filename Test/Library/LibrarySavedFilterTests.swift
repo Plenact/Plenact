@@ -401,3 +401,56 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(catalog.groupedLabels.map(\.id), ["p", bug.id, "i"])
     }
 }
+
+extension LibrarySavedFilterTests
+{
+    func testComingSoonHoldCompletesLiveCardAndUndoReturnsItToShelf() throws
+    {
+        let now = Date()
+        var scheduled = card()
+        scheduled.startDate = now
+        scheduled.startDateKind = .dateAndTime
+        var live = owner([scheduled])
+        let week = DatedPlanningWeek.make(for: now, calendar: .current)
+        var saves = 0
+        let access = PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+            library: [live], saveWeek: { _ in XCTFail("Wrong owner"); return false },
+            openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
+            saveLibrary: { live = $0; saves += 1; return true },
+            resolveStepLibrary: { $0 == live.id ? live : nil })
+        func shelf() -> [LibraryPlateItem] { LibraryPlateSelection.items(in: [live], important: [], now: now) }
+        let tile = try XCTUnwrap(shelf().first)
+        XCTAssertTrue(tile.canToggleCompletion)
+        let state = LibrarySavedFilterState()
+        let target = tile.target(weekKey: nil)
+        live.lists[0].cards[0].word = "Later edit"
+        state.toggleCompletion(target, access: access)
+        state.toggleCompletion(target, access: access)
+        XCTAssertEqual(saves, 1)
+        XCTAssertTrue(shelf().isEmpty)
+        let request = try XCTUnwrap(state.completionSuggestion)
+        XCTAssertEqual(live.lists[0].cards[0].currentCompletion?.id, request.id)
+        state.undoShelfCompletion(request, access: access)
+        XCTAssertEqual(saves, 2)
+        XCTAssertEqual(shelf().first?.card.word, "Later edit")
+        XCTAssertNil(state.completionSuggestion)
+        state.toggleCompletion(target, access: access)
+        state.undoShelfCompletion(request, access: access)
+        XCTAssertEqual(saves, 3, "A previous Undo must never reopen a later completion")
+        XCTAssertTrue(shelf().isEmpty)
+    }
+
+    func testComingSoonHoldExcludesNotesLockedAndInactiveCards()
+    {
+        var locked = card(2)
+        locked.isEditingLocked = true
+        var inactive = card(3)
+        inactive.isInactive = true
+        for item in [card(note: true), locked, inactive] {
+            let source = owner([item])
+            let tile = LibraryPlateItem(collection: source, list: source.lists[0], card: item,
+                                        reason: "", rank: 0, date: .now)
+            XCTAssertFalse(tile.canToggleCompletion)
+        }
+    }
+}

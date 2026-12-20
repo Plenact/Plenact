@@ -1471,15 +1471,12 @@ struct BoardListsView: View
                     ForEach(items)
                     {
                         item in
+                        let weekKey = planningAccess?.document.weeks.first { $0.id == item.collection.id }?.startKey
                         LibraryPlateSwipeButton(item: item, onOpen:
                         {
-                            if let week = planningAccess?.document.weeks.first(where:
-                                { $0.id == item.collection.id })
+                            if let weekKey
                             {
-                                openedPlateWeekCard = PlanningSearchResult(
-                                    weekKey: week.startKey, collectionID: week.id,
-                                    collectionTitle: week.collection.title, listID: item.list.id,
-                                    listTitle: item.list.title, card: item.card)
+                                openedPlateWeekCard = item.target(weekKey: weekKey)
                             }
                             else
                             {
@@ -1487,6 +1484,8 @@ struct BoardListsView: View
                                 boardTargetCardID = item.card.id
                                 openedCollection = item.collection
                             }
+                        }, onToggleCompletion: {
+                            savedFilters.toggleCompletion(item.target(weekKey: weekKey), access: planningAccess)
                         }, onDelete: { deletePlateItem(item) })
                         .frame(height: plateTileHeight)
                     }

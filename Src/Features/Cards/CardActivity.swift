@@ -790,6 +790,7 @@ struct CompletionReflectionSuggestion: ViewModifier
     let onSave: (CompletionReflectionRequest, UUID?, Int?, String) -> Bool
     var onDelete: ((CompletionReflectionRequest, ItemCompletionEvent) -> Bool)? = nil
     var additionalBottomInset: CGFloat = 0
+    var onUndo: ((CompletionReflectionRequest) -> Void)? = nil
     @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
     @State private var editorRequest: CompletionReflectionRequest?
 
@@ -826,6 +827,11 @@ struct CompletionReflectionSuggestion: ViewModifier
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("completion.reflectionSuggestion")
+                        if let onUndo {
+                            Button("Undo") { onUndo(request) }
+                                .frame(minWidth: 44, minHeight: 44)
+                                .accessibilityLabel("Undo completion")
+                        }
                         Button
                         {
                             self.request = nil
@@ -854,7 +860,7 @@ struct CompletionReflectionSuggestion: ViewModifier
             .task(id: request?.id)
             {
                 guard let id = request?.id, !UIAccessibility.isVoiceOverRunning else { return }
-                do { try await Task.sleep(for: CompletionReflectionRequest.displayDuration) }
+                do { try await Task.sleep(for: onUndo == nil ? CompletionReflectionRequest.displayDuration : .seconds(5)) }
                 catch { return }
                 if request?.id == id && !UIAccessibility.isVoiceOverRunning { request = nil }
             }

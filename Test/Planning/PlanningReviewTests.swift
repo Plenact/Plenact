@@ -2470,3 +2470,48 @@ extension PlenactBoardDocumentTests
         print("Large review QA scenario: \(destination.path)")
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testVisionReturnAdvancesThenDismissesWithoutSaving() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var plan = DailyPlan(date: .now)
+        plan.visionStep = 2
+        var saves = 0
+        let binding = Binding(get: { plan }, set: { plan = $0 })
+        let host = UIHostingController(rootView: TodayVisionView(plan: binding, date: .now,
+            onSave: { saves += 1; return true }))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(500))
+
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        func field(_ name: String) throws -> UITextView
+        {
+            try XCTUnwrap(descendants(host.view).compactMap { $0 as? UITextView }
+                .first { $0.accessibilityIdentifier == "vision." + name })
+        }
+        let first = try field("intention")
+        XCTAssertTrue(first.becomeFirstResponder())
+        try await Task.sleep(for: .milliseconds(400))
+        first.insertText("Walk\nRead")
+        for name in ["intention", "constraints", "concerns"]
+        {
+            let view = try field(name)
+            XCTAssertTrue(view.isFirstResponder, name)
+            XCTAssertEqual(view.returnKeyType, name == "concerns" ? .done : .next)
+            view.insertText("\n")
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertFalse(view.isFirstResponder, name)
+        }
+        XCTAssertEqual(plan.intention, "Walk\nRead")
+        XCTAssertEqual(plan.constraints, "")
+        XCTAssertEqual(plan.concerns, "")
+        XCTAssertEqual(saves, 0)
+    }
+}

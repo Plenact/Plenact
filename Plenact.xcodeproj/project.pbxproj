@@ -966,6 +966,15 @@
 			path = Test;
 			sourceTree = "<group>";
 		};
+		C3BFB674C75646E4A27F91B2 /* Development */ = {
+			isa = PBXGroup;
+			children = (
+				709B19D7E7BA3A87271F308F /* DevelopmentPlaces.xcconfig */,
+			);
+			name = Development;
+			path = Work/Development;
+			sourceTree = "<group>";
+		};
 		C500EA85F71631355638FB1C /* SharedUI */ = {
 			isa = PBXGroup;
 			children = (
@@ -980,15 +989,6 @@
 				2AD260F7D7FBAF21F82BAB04 /* WorkspaceHeaders.swift */,
 			);
 			path = SharedUI;
-			sourceTree = "<group>";
-		};
-		C3BFB674C75646E4A27F91B2 /* Development */ = {
-			isa = PBXGroup;
-			children = (
-				709B19D7E7BA3A87271F308F /* DevelopmentPlaces.xcconfig */,
-			);
-			name = Development;
-			path = Work/Development;
 			sourceTree = "<group>";
 		};
 		C9B3B43E64FD4401B21E2988 = {

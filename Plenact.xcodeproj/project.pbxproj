@@ -835,6 +835,7 @@
 		87A540F33B653B3953A96917 /* CoverLibrary */ = {
 			isa = PBXGroup;
 			children = (
+				F30000000000000000000002 /* CardCoverImages */,
 				9B23332463DBC19844994DAD /* GenerateCovers.swift */,
 			);
 			path = CoverLibrary;
@@ -858,7 +859,6 @@
 		A00E5FAE2EE84AA5AD362AB7 /* Src */ = {
 			isa = PBXGroup;
 			children = (
-				F30000000000000000000002 /* CardCoverImages */,
 				737E6C4A70B1D8A1F42CA6FA /* App */,
 				F4857A3D5CA6561FEB213F41 /* Features */,
 				754838A67BC3459136D59651 /* Models */,

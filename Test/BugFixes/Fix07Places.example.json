@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "profileName": "Example Planner",
+  "places": [
+    { "name": "Home", "address": "12 Example Street, Exampleville" }
+  ],
+  "templatePlaces": { "Wake": "Home" }
+}

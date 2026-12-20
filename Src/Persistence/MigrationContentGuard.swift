@@ -27,7 +27,7 @@ enum MigrationContentGuard
             "dueDateKind",
             "showsDueDateInList",
             "sectionLayout",
-            "todayFocusTitle",
+            "todayFocusTitle", "inactive", "planReminder",
             "subtitleOverride",
             "checklists",
             "showsReactionsInPreviews",
@@ -39,6 +39,8 @@ enum MigrationContentGuard
             "dismissedActivityIDs",
             "listDisplayFormat",
             "itemPresentation", "startIntent", "finishIntent", "routineOrigin"],
+        "PlanItemReminder": ["mode", "leadMinutes", "followUpMinutes", "startReminderMinutes",
+                             "dateOnlyTimeMinutes", "timeOnlyDay"],
         "RoutineOrigin": ["templateID", "activityID", "revisionID", "routineName", "activityName", "day", "start", "finish"],
         "Schedule": ["date", "kind", "intent"],
         "Intent": ["version", "when", "period", "importance", "commitment", "flexibility", "context"],
@@ -377,6 +379,7 @@ enum MigrationContentGuard
         for (key, child) in object where !(child is NSNull)
         {
             var childType = children[key]
+            if type == "KanbanCard" && key == "planReminder" { childType = "PlanItemReminder" }
             if type == "KanbanCard" && key == "routineOrigin" { childType = "RoutineOrigin" }
             if type == "RoutineOrigin" && ["start", "finish"].contains(key) { childType = "Schedule" }
             if ["startIntent", "finishIntent", "intent"].contains(key) { childType = "Intent" }

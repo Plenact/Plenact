@@ -17,7 +17,12 @@
   "BugFixes": [
     "Fix01DeletedStepTests",
     "Fix02RoutineCopyTests",
-    "Fix03FocusTitleTests"
+    "Fix03FocusTitleTests",
+    "Fix04PortableReminderTests",
+    "Fix05ProfileSaveTests",
+    "Fix06StepResolutionTests",
+    "Fix08StepIndexTests",
+    "Fix09NavigationTests"
   ],
   "Capture": [
     "CaptureTests",

@@ -5,7 +5,7 @@ import subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TEST = ROOT / 'Test'
-PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing', 'stability_01_03')
+PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing', 'stability_01_03', 'stability_04_09')
 # Exact selectors keep a rename or deletion from silently shrinking this check.
 STABILITY = (
     # 01 · Deleted Step targets and neighboring identity rules
@@ -24,6 +24,34 @@ STABILITY = (
     'MigrationContentTests/testPortableContentRejectsUnknownFieldsAndMissingFiles',
     'MigrationStudioTests/testFocusTitleSurvivesEditedExportAndClearingRestoresFallback',
     'MigrationStudioTests/testEditedTemplateRichLinkAndScheduleReopen',
+)
+STABILITY_04_09 = (
+    'Fix05ProfileSaveTests/testProfilePhotoAndWeekStartSurviveReloadAndAbandonedDraft',
+    'LocalProfileStoreTests/testAvatarPhotoFileRoundTripAndRemoval',
+    'PlenactBoardDocumentTests/testMondayWeekStartAcrossYearBoundaryAndStoredReload',
+    'Fix06StepResolutionTests/testWeekStepFollowsRenumberedChildThroughCompletionAndReopen',
+    'PlenactBoardDocumentTests/testWeekRowOpensNoteWithStepsAfterReturningToBoard',
+    'PlenactBoardDocumentTests/testCardHeadingStackFromWeekAndStandaloneList',
+    'PlenactBoardDocumentTests/testBoardCardSwipeRoutingUsesTheInitialPhysicalRightQuarter',
+    'PlenactBoardDocumentTests/testDayViewDragReordersCardsInLiveList',
+    'PlanReminderTests/testScheduleEditsReplaceIdentifiersAndCompletionRemovesDesiredAlerts',
+    'PlanReminderTests/testNotificationPayloadKeepsExactOwnerAndUTCTrigger',
+    'PlanReminderTests/testMultipleStartRemindersHaveDistinctIdentitiesAndReplaceDefaultLead',
+    'MigrationStudioTests/testReminderAndInactiveEditedRoundTrip',
+    'MigrationStudioTests/testUnknownReminderMetadataRejected',
+    'MigrationContentTests/testPortableReminderShapeAndLegacyOmissions',
+    'Fix05ProfileSaveTests/testUnencodableProfileDoesNotStartCalendarChange',
+    'Fix05ProfileSaveTests/testRejectedWritesAndWeekChangePreservePriorProfile',
+    'Fix06StepResolutionTests/testLegacyAndOverriddenLinksAgreeAndDuplicatesStayUnavailable',
+    'Fix06StepResolutionTests/testMovingParentKeepsNestedLegacyChildOwner',
+    'ChecklistMigrationTests/testStepMoveRespectsCollectionAndRenumberedTarget',
+    'SavedPlacesTests/testOptionalBundledDevelopmentConfigurationAppliesWithoutSaving',
+    'Fix08StepIndexTests/testRepeatedStepRendering',
+    'Fix09NavigationTests/testIndependentRequestsSurviveAndDismissalCancelsOnlyItsOwnRequest',
+    'AppReturnTests/testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition',
+    'AppReturnTests/testSwipeCleanupIsRequestedBeforeOnlyLatestNavigationRuns',
+    'AppReturnTests/testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList',
+    'AppReturnTests/testFocusSwipeReleaseCannotActivateCardCompletionOrDateTap',
 )
 DEFENSE = re.compile(r'reject|rollback|recover|corrupt|tamper|invalid|fail|unsafe|preserv|atomic|stale|conflict|isolation|immutable|unchanged|symlink|unauthor', re.I)
 EDGE = re.compile(r'empty|missing|nil|unknown|duplicate|ambiguous|boundary|midnight|rollover|timezone|time_zone|leap|fold|spring|precision|fraction|overflow|limit|cancel|interrupt|repeated|legacy|unicode|multiline|paste|long|accessibility|reduceMotion', re.I)
@@ -53,9 +81,10 @@ def inventory():
 
 def select(profile, tests):
     if profile=='production_test': return tests
-    if profile=='stability_01_03':
+    if profile in ('stability_01_03', 'stability_04_09'):
+        selectors = STABILITY if profile=='stability_01_03' else STABILITY_04_09
         by_id = {t['id']: t for t in tests}
-        required = ['PlenactTests/' + selector for selector in STABILITY]
+        required = ['PlenactTests/' + selector for selector in selectors]
         missing = set(required) - by_id.keys()
         if missing:
             raise RuntimeError('Missing stability tests: ' + ', '.join(sorted(missing)))
@@ -160,6 +189,8 @@ def main():
         if args.min_line_coverage is not None and not 0<args.min_line_coverage<=1:raise RuntimeError('Coverage floor must be a positive fraction greater than 0 and at most 1')
         report['xcode']=run.command('environment',['xcodebuild','-version']);report['os']=platform.platform()
         run.command('runner-self-tests',[sys.executable,'-m','unittest','discover','-s',str(TEST/'Runner'),'-p','test_runner.py'])
+        if args.profile in ('stability_04_09', 'production_test'):
+            run.command('private-inputs',['sh',TEST/'BugFixes'/'Fix07PrivateInputs.sh'])
         if args.profile=='production_test':
             run.command('tool-dependencies',[args.python,'-c','import jsonschema, openapi_spec_validator, jcs'])
             run.command('model-publication',[args.python,'Tools/UserDataModel/publication_gate.py'])
@@ -171,7 +202,8 @@ def main():
         if runtime not in [r['identifier'] for r in available]:raise RuntimeError('Requested iOS runtime unavailable')
         device=run.command('create-qa-simulator',['xcrun','simctl','create','Plenact QA '+out.name,args.device_type,runtime]).strip();report['simulator']={'id':device,'runtime':runtime,'deviceType':args.device_type}
         run.command('boot-qa-simulator',['xcrun','simctl','boot',device]);run.command('wait-qa-simulator',['xcrun','simctl','bootstatus',device,'-b'])
-        base=['xcodebuild','-project','Plenact.xcodeproj','-scheme','Plenact','-destination','platform=iOS Simulator,id='+device,'-derivedDataPath',out/'DerivedData','CODE_SIGNING_ALLOWED=NO']
+        base=['xcodebuild','-project','Plenact.xcodeproj','-scheme','Plenact','-destination','platform=iOS Simulator,id='+device,'-derivedDataPath',out/'DerivedData','CODE_SIGNING_ALLOWED=NO',
+              'PLENACT_DEVELOPMENT_PLACES_INPUT=' + str(TEST/'BugFixes'/'Fix07Places.example.json')]
         result=out/'native.xcresult'
         command=base+['test','-enableCodeCoverage','YES','-parallel-testing-enabled','NO','-test-timeouts-enabled','YES','-default-test-execution-time-allowance','120','-maximum-test-execution-time-allowance','120','-resultBundlePath',result]
         if args.profile!='production_test':command += ['-only-testing:'+t['id'] for t in chosen]
@@ -186,7 +218,9 @@ def main():
         if args.min_line_coverage is not None and target['lineCoverage']<args.min_line_coverage:raise RuntimeError('Application line coverage is below the reviewed floor')
         blockers=[]
         if args.profile=='production_test':
+            release_app = out/'DerivedData/Build/Products/Release-iphonesimulator/Plenact.app'
             run.command('release-build',base+['-configuration','Release','build'])
+            run.command('release-private-inputs',['sh',TEST/'BugFixes'/'Fix07PrivateInputs.sh',release_app])
             run.command('static-analysis',base+['analyze'])
             import plistlib
             info=plistlib.loads((out/'DerivedData/Build/Products/Release-iphonesimulator/Plenact.app/Info.plist').read_bytes());report['build']=f"{info['CFBundleShortVersionString']} ({info['CFBundleVersion']})"

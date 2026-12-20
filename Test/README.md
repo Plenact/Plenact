@@ -21,6 +21,12 @@ These are model and persistence checks. Use the [iPhone walkthrough](BugFixes/Ro
 for touch targets and the actual discard dialog when the UI changes. Desktop interoperability
 and release acceptance still require separate checks.
 
+## Focused stability check for Fixes 04–09
+
+Run `./Test/run_stability_04_09.sh` on macOS or `Test\run_stability_04_09.bat --plan` for a Windows inventory.
+Expect 26 passing XCTest methods and a successful private-input check. The QA runner uses a synthetic Debug profile on every checkout.
+See [verification details and iPhone checks](BugFixes/README.md#fixes-0409).
+
 ## Run a profile
 
 On macOS with Xcode:

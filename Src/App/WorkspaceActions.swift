@@ -1576,7 +1576,7 @@ extension AppRootView
 
             var combined = collections + dated.map(\.collection)        /* Mapped combined values */
 
-            let moved = try CrossBoardCardMovement.move(
+            var moved = try CrossBoardCardMovement.move(
                 card, from: normalizedSource, to: normalizedDestination,
                 week: &updatedWeek, collections: &combined, saved: &updatedSaved)
 
@@ -1595,6 +1595,10 @@ extension AppRootView
                                             destination: ownerID, newID: moved.id, overrides: &overrides)
                 }
                 document?.checklistLinkWeeks = overrides.isEmpty ? nil : overrides
+                let destinationLists = ownerID == currentID ? updatedWeek : combined.first { $0.id == ownerID }?.lists
+                guard let refreshed = destinationLists?.first(where: { $0.id == destination.listID })?
+                    .cards.first(where: { $0.id == moved.id }) else { throw CocoaError(.fileReadCorruptFile) }
+                moved = refreshed
             }
 
             let libraryIDs     = Set(collections.map(\.id))     /* Library i ds    */
@@ -2050,7 +2054,7 @@ extension AppRootView
     ///
     func openToolbarItem(_ presentation: ItemPresentation)
     {
-        ListSwipeNavigation.perform { presentToolbarItem(presentation) }
+        swipeNavigation.perform { presentToolbarItem(presentation) }
     }
 
     private func presentToolbarItem(_ presentation: ItemPresentation)
@@ -2192,7 +2196,7 @@ extension AppRootView
 
         return Button
         {
-            ListSwipeNavigation.perform { selectToolbarDestination(destination) }
+            swipeNavigation.perform { selectToolbarDestination(destination) }
         }
         label:
         {
@@ -2250,7 +2254,7 @@ extension AppRootView
                     }
 
                 case .second:
-                    ListSwipeNavigation.perform { selectToolbarDestination(destination) }
+                    swipeNavigation.perform { selectToolbarDestination(destination) }
                 }
             }
         )

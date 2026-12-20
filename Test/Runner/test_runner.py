@@ -27,6 +27,14 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Missing stability tests'):
                 qa.select('stability_01_03', [t for t in inventory if t['id'] != removed])
 
+    def test_stability_04_09_fails_closed(self):
+        tests = qa.inventory()
+        selected = qa.select('stability_04_09', tests)
+        self.assertEqual(len(selected), 26)
+        for removed in selected:
+            with self.assertRaisesRegex(RuntimeError, 'Missing stability tests'):
+                qa.select('stability_04_09', [t for t in tests if t != removed])
+
     def test_zero_missing_failed_and_skipped_results_fail_closed(self):
         for s in [{},{'result':'Passed','passedTests':0},{'result':'Passed','passedTests':1,'skippedTests':1},{'result':'Failed','passedTests':1,'failedTests':1}]:
             with self.assertRaises(RuntimeError):qa.verify_summary(s,2)

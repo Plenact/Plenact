@@ -2882,8 +2882,11 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(copy.isInactive)
         XCTAssertTrue(copy.replacingLocation(id: 2, listTitle: "Moved").isInactive)
         let native = try JSONSerialization.jsonObject(with: JSONEncoder().encode(inactive))
-        // Unsupported portable fields must be rejected rather than silently reactivating an item.
-        XCTAssertThrowsError(try MigrationContentGuard.check(native, type: "KanbanCard"))
+        // Inactive now round-trips. Future flags must still fail closed.
+        XCTAssertNoThrow(try MigrationContentGuard.check(native, type: "KanbanCard"))
+        var future = try XCTUnwrap(native as? [String: Any])
+        future["futureInactivePolicy"] = true
+        XCTAssertThrowsError(try MigrationContentGuard.check(future, type: "KanbanCard"))
         var activated = inactive
         activated.isInactive = false
         XCTAssertEqual(activated, active)

@@ -143,7 +143,7 @@ struct AccountSettingsView: View
     @State private var profileSheetDetent: PresentationDetent =                 /* Profile sheet detent                        */
     .large                                                                      /* Current profile-sheet height                */
     @State private var avatarPhotoData: Data?                                   /* Draft avatar photo bytes                    */
-    @State private var photoSaveError:  String?                                 /* Avatar photo persistence error text         */
+    @State private var profileSaveError:  String?                                 /* Profile persistence error text         */
 
 
     ///
@@ -169,7 +169,7 @@ struct AccountSettingsView: View
     ///
     /// @param[in]  profile   Existing local profile when editing, or nil when creating
     /// @param[in]  lists     Current Board lists available as a default
-    /// @param[in]  onSave    Callback receiving a complete profile snapshot
+    /// @param[in]  onSave    Publish the profile only after storage verification
     /// @param[in]  onRemove  Callback removing only local profile data
     ///
     /// @return     (AccountSettingsView) configured local profile form
@@ -238,18 +238,8 @@ struct AccountSettingsView: View
         }
         catch
         {
-            photoSaveError = error.localizedDescription
+            profileSaveError = error.localizedDescription
 
-            return
-        }
-
-
-        guard
-        planningAccess?.setFirstWeekday(
-            didLoadWeekStart ? firstWeekday : (planningAccess?.document.firstWeekday ?? 1)) != false
-        else
-        {
-            ProfileAvatarPhotoStore.remove(photoFileName)
             return
         }
 
@@ -271,11 +261,22 @@ struct AccountSettingsView: View
 
         let updatedProfile = DevelopmentSavedPlaces.applying(to: draftedProfile, isNew: profile == nil)
 
-        UserDefaults.standard.set(hidesEmptyCompletedSections, forKey: CompletedCardSectionPolicy.key)
-        UserDefaults.standard.set(confirmsListMoves, forKey: ListMoveConfirmation.key)
-        UserDefaults.standard.set(expandsSectionsOnAdd, forKey: CardContentExpansionPolicy.key)
+        let flags = [CompletedCardSectionPolicy.key: hidesEmptyCompletedSections,
+                     ListMoveConfirmation.key: confirmsListMoves,
+                     CardContentExpansionPolicy.key: expandsSectionsOnAdd]
+        guard LocalProfileStore.commit(updatedProfile, preferences: updatedProfile.preferences, flags: flags, finish: {
+            !didLoadWeekStart || planningAccess?.setFirstWeekday(firstWeekday) != false
+        }) else {
+            if LocalProfileStore.load()?.avatarPhotoFileName != updatedProfile.avatarPhotoFileName {
+                ProfileAvatarPhotoStore.remove(updatedProfile.avatarPhotoFileName)
+            }
+            profileSaveError = "Your changes couldn’t be saved. Please try again."
+            return
+        }
         onSave(updatedProfile)
-        ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
+        if profile?.avatarPhotoFileName != updatedProfile.avatarPhotoFileName {
+            ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
+        }
         dismiss()
     }
 
@@ -669,17 +670,17 @@ struct AccountSettingsView: View
         .presentationDetents([.height(620), .large], selection: $profileSheetDetent)
         .presentationDragIndicator(.visible)
         .alert(
-            "Could not save avatar",
+            "Could not save profile",
             isPresented: Binding(
                 get:
                 {
-                    photoSaveError != nil
+                    profileSaveError != nil
                 },
                 set:
                 {
                     if !$0
                     {
-                        photoSaveError = nil
+                        profileSaveError = nil
                     }
                 }
             )
@@ -687,12 +688,12 @@ struct AccountSettingsView: View
         {
             Button("OK", role: .cancel)
             {
-                photoSaveError = nil
+                profileSaveError = nil
             }
         }
         message:
         {
-            Text(photoSaveError ?? "")
+            Text(profileSaveError ?? "")
         }
     }
 }

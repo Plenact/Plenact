@@ -96,6 +96,7 @@ struct TodayFocusFilterColor
 ///
 struct TodayFocusSection: View
 {
+    @State var swipeNavigation = ListSwipeNavigation()
     @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompletedCards = false
 
     let list:              KanbanList?          /* Canonical Week list matching the current local weekday */
@@ -746,12 +747,13 @@ struct TodayFocusSection: View
                 return
             }
 
-            ListSwipeNavigation.perform { onOpenCard(current) }
+            swipeNavigation.perform { onOpenCard(current) }
 
             selectedFocusCard = nil
         }
         .onDisappear
         {
+            swipeNavigation.cancel()
             selectedFocusCard = nil
         }
     }
@@ -1560,7 +1562,10 @@ struct SlidingFocusDeleteAction: ViewModifier
         .clipped()
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: isOpen)
         .accessibilityAction(named: "Delete", onDelete)
-        .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset)) { _ in close() }
+        .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset)) { event in
+            if isOpen && !reduceMotion { (event.object as? SwipeResetRequest)?.needsRender = true }
+            close()
+        }
         .onChange(of: scenePhase) { _, phase in if phase != .active { close() } }
         .onDisappear { if isOpen { exposedID = nil } }
     }

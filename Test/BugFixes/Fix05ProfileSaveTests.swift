@@ -1,0 +1,97 @@
+import XCTest
+@testable import Plenact
+
+private final class RejectProfileWrites: UserDefaults {
+    override func synchronize() -> Bool { false }
+}
+
+final class Fix05ProfileSaveTests: XCTestCase {
+    @MainActor
+    func testProfilePhotoAndWeekStartSurviveReloadAndAbandonedDraft() throws {
+        let domain = UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { store.removePersistentDomain(forName: domain) }
+        let bytes = Data([0xff, 0xd8, 0xff, 0xd9])
+        let photo = try ProfileAvatarPhotoStore.save(bytes)
+        defer { ProfileAvatarPhotoStore.remove(photo) }
+        var profile = LocalProfile(displayName: "Example")
+        profile.avatarPhotoFileName = photo
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 1
+        let day = try XCTUnwrap(PlanningDate.date("2027-01-03", calendar: calendar))
+        let week = DatedPlanningWeek.make(for: day, calendar: calendar)
+        var document = PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 1, weeks: [week])
+        try PlanningCalendarStore.save(document, to: store)
+        let saved = LocalProfileStore.commit(profile, preferences: profile.preferences, to: store) {
+            do {
+                try document.changeFirstWeekday(to: 2, now: day)
+                try PlanningCalendarStore.save(document, to: store)
+                return true
+            } catch { XCTFail(String(describing: error)); return false }
+        }
+        XCTAssertTrue(saved)
+        var draft = try XCTUnwrap(LocalProfileStore.load(from: store))
+        draft.avatarPhotoFileName = nil
+        XCTAssertNotEqual(draft, profile)
+        let reopened = try XCTUnwrap(UserDefaults(suiteName: domain))
+        let loaded = try XCTUnwrap(LocalProfileStore.load(from: reopened))
+        XCTAssertEqual(loaded, profile)
+        XCTAssertEqual(ProfileAvatarPhotoStore.load(loaded.avatarPhotoFileName), bytes)
+        XCTAssertEqual(try PlanningCalendarStore.load(from: reopened), document)
+        XCTAssertEqual(document.firstWeekday, 2)
+    }
+
+    func testUnencodableProfileDoesNotStartCalendarChange() throws {
+        let domain = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        var profile = LocalProfile(displayName: "Example")
+        profile.avatarColor = ProfileColor(red: .nan, green: 0, blue: 1)
+        XCTAssertFalse(LocalProfileStore.commit(profile, preferences: profile.preferences, to: defaults) {
+            XCTFail("Calendar should be untouched")
+            return true
+        })
+        XCTAssertNil(defaults.object(forKey: PlanPreferencesStore.key))
+        XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey))
+    }
+
+    func testRejectedWritesAndWeekChangePreservePriorProfile() throws {
+        let profile = LocalProfile(                                             /* Complete profile fixture */
+            id: UUID(uuidString: "EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE")!,
+            createdAt: Date(timeIntervalSince1970: 1_790_467_200),
+            displayName: "Jamie Rivera",
+            email: "jamie@example.com",
+            context: "Personal planning",
+            avatarColor: ProfileColor(hue: 0.37, saturation: 0.72, brightness: 0.88),
+            avatarIcon: .sparkles,
+            avatarForegroundColor: ProfileColor(hue: 0.94, saturation: 0.58, brightness: 0.91),
+            avatarPhotoFileName: "profile-photo.jpg",
+            preferences: LocalProfilePreferences(
+                defaultListID: 3,
+                usesReducedContent: true,
+                usesLargeControls: true,
+                showsNavigationLabels: false
+            )
+        )
+
+        let domain = UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { store.removePersistentDomain(forName: domain) }
+        XCTAssertTrue(LocalProfileStore.save(profile, to: store))
+        var changed = profile
+        changed.avatarPhotoFileName = "replacement.jpg"
+        changed.preferences.usesLargeControls.toggle()
+        let rejected = try XCTUnwrap(RejectProfileWrites(suiteName: domain))
+        XCTAssertFalse(LocalProfileStore.commit(changed, preferences: changed.preferences, to: rejected) {
+            XCTFail("Calendar must not change on rejected write")
+            return true
+        })
+        XCTAssertEqual(LocalProfileStore.load(from: rejected), profile)
+        XCTAssertFalse(LocalProfileStore.commit(changed, preferences: changed.preferences,
+            flags: ["testFlag": true], to: store) { false })
+        let reopened = try XCTUnwrap(UserDefaults(suiteName: domain))
+        XCTAssertNil(reopened.object(forKey: "testFlag"))
+        XCTAssertEqual(LocalProfileStore.load(from: reopened), profile)
+        XCTAssertEqual(PlanPreferencesStore.load(from: reopened), profile.preferences)
+    }
+}

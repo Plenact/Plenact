@@ -391,6 +391,17 @@ struct PortableEditableContent
                 "edit_history":
                 "editHistory"]
 
+        if let inactive = payload["inactive"] {
+            guard let number = inactive as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID()
+            else { throw Failure.invalid }
+            fields["inactive"] = "inactive"
+        }
+        if let reminder = payload["plan_reminder"] {
+            try MigrationContentGuard.check(reminder, type: "PlanItemReminder")
+            let data = try JSONSerialization.data(withJSONObject: reminder)
+            _ = try JSONDecoder().decode(PlanItemReminder.self, from: data)
+            fields["plan_reminder"] = "planReminder"
+        }
         if let title = payload["today_focus_title"] {
             guard title is String else { throw Failure.invalid }
             fields["today_focus_title"] = "todayFocusTitle"

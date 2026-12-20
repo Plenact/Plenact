@@ -869,31 +869,44 @@ enum StepRelocation
     static func redirect(in lists: inout [KanbanList], owner: UUID, source: UUID, oldID: Int,
                          destination: UUID, newID: Int, overrides: inout [UUID: UUID])
     {
-        func redirected(_ cards: [KanbanCard]) -> [KanbanCard]
-        {
+        func redirectGroups(_ groups: inout [KanbanChecklist], originalOwner: UUID) {
+            for group in groups.indices {
+                for position in groups[group].items.indices {
+                    var link = groups[group].items[position]
+                    if let id = link.retainedCardID,
+                       let resolved = link.stepOwner(originalOwner, overrides: overrides) {
+                        if resolved == source && id == oldID {
+                            link.linkedCollectionID = destination
+                            link.retainedCardID = newID
+                            if case .linkedCard = link.content { link.content = .linkedCard(cardID: newID) }
+                            overrides.removeValue(forKey: link.id)
+                        } else if originalOwner != owner && link.linkedCollectionID == nil {
+                            // An ownerless child of a moving parent stays in its original collection.
+                            link.linkedCollectionID = resolved
+                        }
+                    }
+                    if var detail = link.retainedDetail {
+                        redirectGroups(&detail.checklists, originalOwner: originalOwner)
+                        link.retainedDetail = detail
+                        if case .actionDetail = link.content { link.content = .actionDetail(detail) }
+                    }
+                    groups[group].items[position] = link
+                }
+            }
+        }
+        func redirected(_ cards: [KanbanCard], active: Bool) -> [KanbanCard] {
             cards.map { original in
                 var card = original
-                for (index, group) in original.checklists.enumerated() where group.style == .steps
-                {
-                    for (position, item) in group.items.enumerated()
-                    {
-                        guard case .linkedCard(let id) = item.content, id == oldID,
-                              (overrides[item.id] ?? item.linkedCollectionID ?? owner) == source else { continue }
-                        var link = item
-                        link.linkedCollectionID = destination
-                        link.content = .linkedCard(cardID: newID)
-                        overrides.removeValue(forKey: item.id)
-                        card.checklists[index].items[position] = link
-                    }
-                }
+                let moved = active && owner == destination && card.id == newID
+                redirectGroups(&card.checklists, originalOwner: moved ? source : owner)
                 return card
             }
         }
         for index in lists.indices
         {
-            let active = redirected(lists[index].cards)
+            let active = redirected(lists[index].cards, active: true)
             if active != lists[index].cards { lists[index].cards = active }
-            let archived = redirected(lists[index].archivedCards)
+            let archived = redirected(lists[index].archivedCards, active: false)
             if archived != lists[index].archivedCards { lists[index].archivedCards = archived }
         }
     }

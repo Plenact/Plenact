@@ -44,21 +44,15 @@ struct PlanSettingsView: View
     /// @return True after preferences can be saved; false when the calendar rejects its boundary change
     private func savePreferences() -> Bool
     {
-        guard access?.setFirstWeekday(firstWeekday) != false else
-        {
-            return false
-        }
-        UserDefaults.standard.set(confirmsListMoves, forKey: ListMoveConfirmation.key)
-        UserDefaults.standard.set(expandsSectionsOnAdd, forKey: CardContentExpansionPolicy.key)
-        PlanPreferencesStore.save(preferences)
-        UserDefaults.standard.set(hidesEmptyCompletedSections,
-                                  forKey: CompletedCardSectionPolicy.key)
-        if var profile = LocalProfileStore.load()
-        {
-            profile.preferences = preferences
-
-            onSaveProfile(profile)
-        }
+        var updated = LocalProfileStore.load()
+        updated?.preferences = preferences
+        let flags = [CompletedCardSectionPolicy.key: hidesEmptyCompletedSections,
+                     ListMoveConfirmation.key: confirmsListMoves,
+                     CardContentExpansionPolicy.key: expandsSectionsOnAdd]
+        guard LocalProfileStore.commit(updated, preferences: preferences, flags: flags, finish: {
+            access?.setFirstWeekday(firstWeekday) != false
+        }) else { return false }
+        if let updated { onSaveProfile(updated) }
         return true
     }
 

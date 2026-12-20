@@ -1167,7 +1167,7 @@ struct ChecklistItemRow: View
                                     .strikethrough(isCompleted)
                                 let count = stepTarget.card.checklistItems.count
                                 if count > 0 {
-                                    Text("\(stepTarget.card.stepCompletionCount(using: planningAccess)) of \(count) complete")
+                                    Text("\(stepTarget.card.stepCompletionCount(using: planningAccess, owner: stepTarget.collectionID)) of \(count) complete")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -1637,6 +1637,33 @@ struct ChecklistEntryTextView: UIViewRepresentable
 }
 
 
+extension KanbanChecklistItem {
+    func stepOwner(_ fallback: UUID?, overrides: [UUID: UUID]) -> UUID? {
+        overrides[id] ?? linkedCollectionID ?? fallback
+    }
+
+    func stepKey(_ owner: UUID, overrides: [UUID: UUID]) -> String? {
+        guard case .linkedCard(let number) = content,
+              let resolved = stepOwner(owner, overrides: overrides) else { return nil }
+        return "\(resolved):\(number)"
+    }
+}
+
+/// Bound retention to one open parent per calendar snapshot. The autoclosure
+/// avoids rebuilding searchable items (including formatted Week titles) on a hit.
+final class StepWorkspaceCache {
+    @MainActor private var last: StepWorkspace?
+
+    @MainActor
+    func graph(owner: UUID, cardID: Int, sources: @autoclosure () -> [PlanningSearchResult],
+               overrides: [UUID: UUID]) -> StepWorkspace {
+        if let last, last.parentID == "\(owner):\(cardID)" { return last }
+        let graph = StepWorkspace(owner: owner, cardID: cardID, sources: sources(), overrides: overrides)
+        last = graph
+        return graph
+    }
+}
+
 /// Resolve owner-local IDs against live items, including older Week link overrides.
 struct StepWorkspace
 {
@@ -1652,19 +1679,26 @@ struct StepWorkspace
     {
         self.owner = owner
         self.parentID = "\(owner):\(cardID)"
-        self.sources = sources
         self.overrides = overrides
-        self.targets = Dictionary(sources.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var unique: [String: PlanningSearchResult] = [:]
+        var duplicates: Set<String> = []
+        for source in sources {
+            if unique.updateValue(source, forKey: source.id) != nil { duplicates.insert(source.id) }
+        }
+        for id in duplicates { unique.removeValue(forKey: id) }
+        self.targets = unique
+        self.sources = duplicates.isEmpty ? sources : sources.filter { !duplicates.contains($0.id) }
         var incoming: [String: Set<String>] = [:]
         var direct: Set<String> = []
-        for source in sources
+        for source in self.sources
         {
-            for checklist in source.card.checklists
-            {
-                for item in checklist.items
-                {
-                    guard case .linkedCard(let id) = item.content else { continue }
-                    let key = "\(overrides[item.id] ?? item.linkedCollectionID ?? source.collectionID):\(id)"
+            var groups = source.card.checklists
+            while let checklist = groups.popLast() {
+                for item in checklist.items {
+                    if case .actionDetail(let detail) = item.content {
+                        groups.append(contentsOf: detail.checklists)
+                    }
+                    guard let key = item.stepKey(source.collectionID, overrides: overrides) else { continue }
                     incoming[key, default: []].insert(source.id)
                     if checklist.style == .steps, key == parentID, direct.insert(source.id).inserted
                     { parents.append(source) }
@@ -1682,8 +1716,7 @@ struct StepWorkspace
 
     func target(_ item: KanbanChecklistItem) -> PlanningSearchResult?
     {
-        guard case .linkedCard(let id) = item.content else { return nil }
-        return targets["\(overrides[item.id] ?? item.linkedCollectionID ?? owner):\(id)"]
+        item.stepKey(owner, overrides: overrides).flatMap { targets[$0] }
     }
 
     func displaying(_ checklist: KanbanChecklist) -> KanbanChecklist
@@ -1814,7 +1847,7 @@ private struct StepPicker: View
 extension KanbanCard
 {
     /// Resolve only linked Steps for preview badges without building a workspace-wide graph per tile.
-    func stepCompletionCount(using access: PlanningCalendarAccess?) -> Int
+    func stepCompletionCount(using access: PlanningCalendarAccess?, owner: UUID? = nil) -> Int
     {
         guard let access, let first = checklists.first, first.style == .steps else { return completedChecklistItems }
         var result = 0
@@ -1822,13 +1855,15 @@ extension KanbanCard
         {
             var checked = item.isCompleted
             if case .linkedCard(let id) = item.content,
-               let owner = access.document.checklistLinkWeeks?[item.id] ?? item.linkedCollectionID
+               let resolved = item.stepOwner(owner, overrides: access.document.checklistLinkWeeks ?? [:])
             {
-                let collection = access.document.weeks.first { $0.id == owner }?.collection
-                    ?? access.library.first { $0.id == owner && $0.isActive }
-                if let target = collection?.lists.lazy.filter({ !$0.isArchived })
-                    .compactMap({ $0.cards.first(where: { $0.id == id }) }).first
-                { checked = target.isTitleChecked }
+                let candidates = access.document.weeks.filter { $0.id == resolved }.map(\.collection)
+                    + access.library.filter { $0.id == resolved && $0.isActive }
+                if candidates.count == 1 {
+                    let matches = candidates[0].lists.lazy.filter { !$0.isArchived }
+                        .flatMap(\.cards).filter { $0.id == id && !$0.isSectionDivider }.prefix(2)
+                    if matches.count == 1, let target = matches.first { checked = target.isTitleChecked }
+                }
             }
             if checked { result += 1 }
         }

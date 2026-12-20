@@ -20,6 +20,7 @@ import SwiftUI
 ///
 struct BoardListsView: View
 {
+    @State var swipeNavigation = ListSwipeNavigation()
     @StateObject private var savedFilters = LibrarySavedFilterState()
     @State private var openedHelpArticle: PlenactHelpArticle?                   /* Opened help article  */
     @Environment(\.planningCalendarAccess) private var planningAccess           /* Planning access      */
@@ -318,7 +319,7 @@ struct BoardListsView: View
 
         return Button
         {
-            ListSwipeNavigation.perform { openLibrarySearchResult(result) }
+            swipeNavigation.perform { openLibrarySearchResult(result) }
         }
         label:
         {
@@ -370,7 +371,7 @@ struct BoardListsView: View
                     mostRecentlyOpenedListID = collection.id
                 }
 
-                ListSwipeNavigation.perform { openedCollection = collection }
+                swipeNavigation.perform { openedCollection = collection }
             }
             label:
             {
@@ -2492,7 +2493,7 @@ struct BoardListsView: View
                     LibrarySavedFilterRows(filter: selected, collections: collections, query: searchText,
                         onOpen: {
                             let target = $0
-                            ListSwipeNavigation.perform { savedFilters.openedItem = target }
+                            swipeNavigation.perform { savedFilters.openedItem = target }
                         },
                         onToggle: { savedFilters.toggleCompletion($0, access: planningAccess) },
                         onDelete: deleteSavedFilterItem)
@@ -2724,6 +2725,7 @@ struct BoardListsView: View
                 browseLabelLibrary = LabelLibraryStore.load()
                 savedFilters.reload()
             }
+            .onDisappear { swipeNavigation.cancel() }
             .onChange(of: savedFilters.selectedID)
             { _, _ in NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil) }
             .onChange(of: browseFilter)

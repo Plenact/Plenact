@@ -242,7 +242,6 @@ struct SavedPlacesManager: View
         .sheet(isPresented: $showsProfile)
         {
             AccountSettingsView(profile: nil, lists: [], onSave: { profile in
-                LocalProfileStore.save(profile)
                 baseline = profile
                 places = profile.savedPlaces ?? []
                 NotificationCenter.default.post(name: .localProfilePlacesChanged, object: nil)

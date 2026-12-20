@@ -69,6 +69,7 @@ struct FocusCompletionUndoHistory
 ///
 struct TodayHomeView: View
 {
+    @State var swipeNavigation = ListSwipeNavigation()
     @ScaledMetric(relativeTo: .subheadline) private var browseIconSize: CGFloat =       /* Browse icon size         */
         30
     @ScaledMetric(relativeTo: .subheadline) private var browseTextSize: CGFloat =       /* Browse text size         */
@@ -227,7 +228,7 @@ struct TodayHomeView: View
     {                                           /* Today's heading and account controls */
         HStack(alignment: .center, spacing: 0)
         {
-            Button { ListSwipeNavigation.perform { showsHeaderCalendar = true } } label:
+            Button { swipeNavigation.perform { showsHeaderCalendar = true } } label:
             {
                 VStack(alignment: .leading, spacing: 4)
                 {
@@ -269,9 +270,9 @@ struct TodayHomeView: View
             {
                 if profile == nil, let openFirstRunSetup
                 {
-                    ListSwipeNavigation.perform { openFirstRunSetup() }
+                    swipeNavigation.perform { openFirstRunSetup() }
                 }
-                else { ListSwipeNavigation.perform { showsAccountSettings = true } }
+                else { swipeNavigation.perform { showsAccountSettings = true } }
             }
             label:
             {
@@ -591,7 +592,7 @@ struct TodayHomeView: View
             {
                 reference in
                 guard openedShortcut == nil else { return }
-                ListSwipeNavigation.perform
+                swipeNavigation.perform
                 {
                     shortcutSourceImage = reduceWelcomeMotion ? nil : TodayShortcutTransition.capture()
                     var transaction = Transaction(animation: nil)
@@ -992,13 +993,10 @@ struct TodayHomeView: View
                                 updated.todayFocusIncludesBookmarked = bookmarked
                                 updated.todayFocusIncludesUpNext = upNext
 
-                                PlanPreferencesStore.save(updated)
-                                if var profile
-                                {
-                                    profile.preferences = updated;
-
-                                    onSaveProfile(profile)
-                                }
+                                var candidate = profile
+                                candidate?.preferences = updated
+                                guard LocalProfileStore.commit(candidate, preferences: updated) else { return }
+                                if let candidate { onSaveProfile(candidate) }
 
                                 focusFiltersChangedAt = .now
                             },
@@ -1065,7 +1063,7 @@ struct TodayHomeView: View
                             onSwipeDeleteCard: swipeDeleteFocusCard,
                             onOpenTodayList:
                             {
-                                ListSwipeNavigation.perform
+                                swipeNavigation.perform
                                 {
                                     focusedListID = focus?.id
                                     showsTodayList = focus != nil
@@ -1075,7 +1073,7 @@ struct TodayHomeView: View
                             {
                                 if let focus
                                 {
-                                    ListSwipeNavigation.perform { onOpenBoardList(focus.id) }
+                                    swipeNavigation.perform { onOpenBoardList(focus.id) }
                                 }
                             }
                         )
@@ -1291,6 +1289,7 @@ struct TodayHomeView: View
             }
             .onDisappear
             {
+                swipeNavigation.cancel()
                 removedFocusBookmark = nil
                 bookmarkNoticeRevision = UUID()
                 focusCompletionUndo.expire()

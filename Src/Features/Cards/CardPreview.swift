@@ -1029,9 +1029,15 @@ private struct LinkedStepsBadge: View
     let card: KanbanCard
     @Environment(\.planningCalendarAccess) private var access
 
+    @Environment(\.cardMovementSource) private var source
+    @Environment(\.planningDisplayedWeekKey) private var weekKey
+
     var body: some View
     {
-        Label("\(card.stepCompletionCount(using: access))/\(card.checklistItems.count)", systemImage: "checklist")
+        let owner = source ?? access?.document.weeks.first {
+            $0.startKey == (weekKey ?? access?.document.currentWeekKey)
+        }?.id
+        Label("\(card.stepCompletionCount(using: access, owner: owner))/\(card.checklistItems.count)", systemImage: "checklist")
     }
 }
 

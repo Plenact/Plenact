@@ -51,28 +51,44 @@ enum LocalProfileStore
 
 
     ///
-    /// @fcn        LocalProfileStore.save(_:to:)
-    /// @brief      Save the complete local profile snapshot
-    /// @details    Replaces only the profile preference value after successful encoding
-    ///
-    /// @param[in]  profile   Local identity and personalization to store
-    /// @param[in]  defaults  Preference store receiving encoded profile data
-    ///
-    /// @return     (Void) persists the profile when encoding succeeds
-    ///
-    /// @pre        profile contains valid local-only values
-    /// @post       Existing Board and feature persistence remains unchanged
-    ///
-    static func save(_ profile: LocalProfile, to defaults: UserDefaults = .standard)
-    {
-        guard let data = try? JSONEncoder().encode(profile) else
-        {                                                               /* Encoded profile snapshot */
-            return
+    /// Verify related preferences before the checked calendar operation. If either
+    /// fails, restore the original property-list values before returning to the editor.
+    @discardableResult
+    static func save(_ profile: LocalProfile, to defaults: UserDefaults = .standard) -> Bool {
+        commit(profile, preferences: profile.preferences, to: defaults)
+    }
+
+    static func commit(_ profile: LocalProfile?, preferences: LocalProfilePreferences,
+                       flags: [String: Bool] = [:], to defaults: UserDefaults = .standard,
+                       finish: () -> Bool = { true }) -> Bool {
+        var writes: [String: Data] = [:]
+        do {
+            writes[PlanPreferencesStore.key] = try JSONEncoder().encode(preferences)
+            if let profile {
+                guard profile.preferences == preferences else { return false }
+                writes[storageKey] = try JSONEncoder().encode(profile)
+            }
+        } catch { return false }
+
+        let originals = (Array(writes.keys) + flags.keys).map { ($0, defaults.object(forKey: $0)) }
+        var accepted = false
+        defer {
+            if !accepted {
+                for (key, value) in originals {
+                    if let value { defaults.set(value, forKey: key) }
+                    else { defaults.removeObject(forKey: key) }
+                }
+                defaults.synchronize()
+            }
         }
-
-
-        defaults.set(data, forKey: storageKey)
-        PlanPreferencesStore.save(profile.preferences, to: defaults)
+        for (key, value) in writes { defaults.set(value, forKey: key) }
+        for (key, value) in flags { defaults.set(value, forKey: key) }
+        guard defaults.synchronize(),
+              writes.allSatisfy({ defaults.data(forKey: $0.key) == $0.value }),
+              flags.allSatisfy({ defaults.object(forKey: $0.key) as? Bool == $0.value })
+        else { return false }
+        accepted = finish()
+        return accepted
     }
 
 
@@ -140,7 +156,12 @@ enum ProfileAvatarPhotoStore
     {
         let fileName = "\(UUID().uuidString).jpg"       /* Unique JPEG filename for the saved avatar */
 
-        try data.write(to: directory().appendingPathComponent(fileName), options: .atomic)
+        let url = try directory().appendingPathComponent(fileName)
+        try data.write(to: url, options: .atomic)
+        guard load(fileName) == data else {
+            try? FileManager.default.removeItem(at: url)
+            throw CocoaError(.fileWriteUnknown)
+        }
 
         return fileName
     }

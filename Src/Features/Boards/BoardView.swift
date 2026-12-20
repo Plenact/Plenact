@@ -1570,7 +1570,12 @@ struct ContentView: View
                 viewportMemory.scheduleSave()
             }
             .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset))
-            { _ in swipeDismissal.resetAll() }
+            { event in
+                if !swipeDismissal.potentiallyExposed.isEmpty || !swipeDismissal.pending.isEmpty {
+                    (event.object as? SwipeResetRequest)?.needsRender = true
+                }
+                swipeDismissal.resetAll()
+            }
             .onChange(of: scenePhase)
             {
                 _, value in

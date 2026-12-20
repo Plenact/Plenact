@@ -20,6 +20,7 @@ import SwiftUI
 ///
 struct AppRootView: View
 {
+    @State var swipeNavigation = ListSwipeNavigation()
     // Determine setup eligibility before startup creates any workspace stores
     @State private var firstRunProgress = FirstRunSetup.pending()
     @AppStorage(PlanPreferencesStore.key) var planPreferencesData =     /* Plan preferences data */
@@ -191,7 +192,6 @@ struct AppRootView: View
                     FirstRunSetupView(progress: progress, profile: profile, lists: lists,
                         onProgress: saveFirstRunProgress,
                         onSaveProfile: { updated in
-                            LocalProfileStore.save(updated)
                             profile = updated
                         }, onPreferences: saveFirstRunPreferences, onFinish: finishFirstRunSetup,
                         onSkip: skipFirstRunSetup, presentationReady: !launchOverlayVisible,
@@ -268,6 +268,7 @@ struct AppRootView: View
         }
         .onDisappear
         {
+            swipeNavigation.cancel()
             _ = TextEditSaveScheduler.flushAll()
             dailyOverview.cancel()
             dailyOverviewFade.cancel()
@@ -632,8 +633,6 @@ struct AppRootView: View
                         updatedProfile in
 
                         profile = updatedProfile
-
-                        LocalProfileStore.save(updatedProfile)
                     },
                     onRemoveProfile:
                     {
@@ -1508,16 +1507,14 @@ private extension AppRootView
     /// @return True after the existing checked Week-boundary operation accepts the change
     func saveFirstRunPreferences(_ weekday: Int, _ keepsTimeOrder: Bool) -> Bool
     {
-        guard setPlanningFirstWeekday(weekday) else { return false }
         var preferences = PlanPreferencesStore.load()
         preferences.keepsDayListsInTimeOrder = keepsTimeOrder
-        if var updated = profile
-        {
-            updated.preferences = preferences
-            LocalProfileStore.save(updated)
-            profile = updated
-        }
-        else { PlanPreferencesStore.save(preferences) }
+        var updated = profile
+        updated?.preferences = preferences
+        guard LocalProfileStore.commit(updated, preferences: preferences, finish: {
+            setPlanningFirstWeekday(weekday)
+        }) else { return false }
+        profile = updated
         return true
     }
 

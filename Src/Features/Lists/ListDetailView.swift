@@ -18,6 +18,7 @@ import UniformTypeIdentifiers
 ///
 struct TodayListDetailView: View
 {
+    @State var swipeNavigation = ListSwipeNavigation()
     @AppStorage(DayAddButtonStyle.key) private var addButtonStyle = DayAddButtonStyle.raised.rawValue
 
     @State private var completing = Set<Int>()
@@ -100,7 +101,7 @@ struct TodayListDetailView: View
     /// @brief Navigate within a shared session, or begin one from a standalone Day/List
     private func openQuickDestination(_ reference: WorkspaceListReference)
     {
-        ListSwipeNavigation.perform { presentQuickDestination(reference) }
+        swipeNavigation.perform { presentQuickDestination(reference) }
     }
 
     private func presentQuickDestination(_ reference: WorkspaceListReference)
@@ -1088,7 +1089,7 @@ struct TodayListDetailView: View
                                     Button
                                     {
                                         guard rowSwipeTapGuard.allowsTap(), draggedCardID == nil, slidingOutCardID == nil else { return }
-                                        ListSwipeNavigation.perform { keyboardDetailPath.append(card) }
+                                        swipeNavigation.perform { keyboardDetailPath.append(card) }
                                     }
                                     label:
                                     {
@@ -1422,6 +1423,7 @@ struct TodayListDetailView: View
             }
             .onDisappear
             {
+                swipeNavigation.cancel()
                 slidingOutCardID = nil
                 timeOrderNoticeID = nil
                 checkmarkReset = nil

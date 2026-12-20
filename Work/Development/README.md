@@ -18,6 +18,8 @@ Enable it locally with `SavedPlaces.local.xcconfig` containing:
 PLENACT_DEVELOPMENT_PLACES_INPUT = $(SRCROOT)/Work/Development/SavedPlaces.local.json
 ```
 
+The automated QA runner substitutes [a synthetic fixture](../../Test/BugFixes/Fix07Places.example.json) for local inputs. Keep the original profile photo at `Media/User/Profile Shot.jpg` outside version control. Ignoring the files does not remove previously committed copies from history.
+
 The tracked Debug configuration optionally includes that override. Without it, a harmless README input keeps other checkouts buildable. Xcode’s script sandbox stays enabled and reads only the declared input. Release always uses the README input, so private configuration is not read
 
 The build phase copies JSON into Debug builds only. Release builds remove the resource, and the Release profile-save path never reads or applies it. A missing file is fine

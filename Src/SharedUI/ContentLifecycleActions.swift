@@ -503,7 +503,12 @@ struct ResetListSwipeActions: ViewModifier
         }
             .onDisappear(perform: reset)
             .onChange(of: scenePhase) { _, phase in if phase != .active { reset() } }
-            .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset)) { _ in reset() }
+            .onReceive(NotificationCenter.default.publisher(for: .listSwipeActionsShouldReset)) { event in
+                if viewport.scroll?.window != nil {
+                    (event.object as? SwipeResetRequest)?.needsRender = true
+                }
+                reset()
+            }
     }
 
     private func reset()
@@ -597,21 +602,40 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
 }
 
 
-/// Let native row cleanup render before starting a user-requested navigation transition.
+/// Synchronous notification receivers flag only cleanup that needs a render interval.
 @MainActor
-enum ListSwipeNavigation
-{
-    private static var pending: Task<Void, Never>?
+final class SwipeResetRequest {
+    var needsRender = false
+}
 
-    static func perform(_ navigate: @escaping @MainActor () -> Void)
-    {
+/// One coordinator per navigation surface. Repeated taps replace only this surface's
+/// pending request. Ordinary taps yield once to coalesce without an animation delay.
+@MainActor
+final class ListSwipeNavigation {
+    private var pending: Task<Void, Never>?
+    private var deadline: ContinuousClock.Instant?
+
+    func cancel() {
         pending?.cancel()
-        NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
-        pending = Task
-        {
-            do { try await Task.sleep(for: .milliseconds(260)) }
-            catch { return }
-            pending = nil
+        pending = nil
+        deadline = nil
+    }
+
+    func perform(_ navigate: @escaping @MainActor () -> Void) {
+        pending?.cancel()
+        let request = SwipeResetRequest()
+        NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: request)
+        if request.needsRender {
+            deadline = .now.advanced(by: .milliseconds(UIAccessibility.isReduceMotionEnabled ? 50 : 260))
+        }
+        pending = Task { [weak self, deadline] in
+            if let deadline {
+                do { try await Task.sleep(until: deadline, clock: .continuous) }
+                catch { return }
+            }
+            guard !Task.isCancelled, let self else { return }
+            self.pending = nil
+            self.deadline = nil
             navigate()
         }
     }

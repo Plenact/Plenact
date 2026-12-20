@@ -76,11 +76,11 @@ extension EnvironmentValues
 ///
 struct CardDetailView: View
 {
-    @Environment(\.inheritedSubtitleItalic) private var inheritedSubtitleItalic         /* Inherited subtitle styling */
+    @Environment(\.inheritedSubtitleItalic) private var inheritedSubtitleItalic     /* Inherited subtitle styling     */
 
 
-    @Environment(\.cardKeyboardNavigation) var keyboardNavigation               /* Keyboard navigation            */
-    @State var keyboardContextID = UUID()                                       /* Keyboard context ID            */
+    @Environment(\.cardKeyboardNavigation) var keyboardNavigation                   /* Keyboard navigation            */
+    @State var keyboardContextID = UUID()                                           /* Keyboard context ID            */
     @Environment(\.workspaceItemToolbarVisibility) private var workspaceItemToolbarVisibility
     @Environment(\.accessibilityReduceMotion) private var reduceToolbarMotion
     @State private var itemToolbar = ItemToolbarVisibility()
@@ -90,19 +90,23 @@ struct CardDetailView: View
         displayFormat == .divider ? nil : presentation
     }
 
-    @Environment(\.planningCalendarAccess) var checklistTypePlanningAccess      /* Checklist type planning access */
-    @Environment(\.checklistLinkCandidates) var checklistLinkCandidates         /* Checklist link candidates      */
-    @Environment(\.cardMovementSource) var checklistCollectionID                /* Checklist collection ID        */
-    @Environment(\.libraryItemOpened) var libraryItemOpened                     /* Library item opened            */
-    @Environment(\.libraryImportance) var libraryImportance                     /* Library importance             */
+    @Environment(\.planningCalendarAccess)  var checklistTypePlanningAccess         /* Checklist type planning access */
+    @Environment(\.checklistLinkCandidates) var checklistLinkCandidates             /* Checklist link candidates      */
+    @Environment(\.cardMovementSource)      var checklistCollectionID               /* Checklist collection ID        */
+    @Environment(\.libraryItemOpened)       var libraryItemOpened                   /* Library item opened            */
+    @Environment(\.libraryImportance)       var libraryImportance                   /* Library importance             */
+
     @State var completedEditingSession = CompletedItemEditingSession()
+
     var completedEditApproved: Bool
     {
         get { completedEditingSession.approved }
         nonmutating set { completedEditingSession.approved = newValue }
     }
+
     @State var showsCompletedEditConfirmation = false
     @State var pendingCompletedEdit: (() -> Void)?
+
     var requiresCompletedEditConfirmation: Bool
     {
         CompletedItemEditingPolicy.requiresConfirmation(completed: titleChecked,
@@ -120,9 +124,9 @@ struct CardDetailView: View
     }
 
     @State var showsActivitySaveFailure = false
-    @State var isActivityCollapsed = false                                      /* Activity Collapsed state       */
-    @State var startIntent: PlenactSchedule.Intent
-    @State var finishIntent: PlenactSchedule.Intent
+    @State var isActivityCollapsed      = false                                 /* Activity Collapsed state       */
+    @State var startIntent:        PlenactSchedule.Intent
+    @State var finishIntent:       PlenactSchedule.Intent
     @State var startDateKind:      CardDateKind                                 /* Start date kind                */
     @State var dueDateKind:        CardDateKind                                 /* Due date kind                  */
     @State var showsDueDateInList: Bool                                         /* Due Date In List visibility    */
@@ -134,8 +138,8 @@ struct CardDetailView: View
     @Environment(\.workspaceBottomBarHeight) var workspaceBottomBarHeight       /* Workspace bottom bar height    */
     @Environment(\.workspaceBottomBarTopInset) private var workspaceBottomBarTopInset
 
-    // ----------------------------------- MARK: - Date Field Enum ------------------------------ //
 
+    // ----------------------------------- MARK: - Date Field Enum ------------------------------ //
 
     /// Identifies the date field currently edited by the date picker
     ///
@@ -155,10 +159,10 @@ struct CardDetailView: View
         /// @return     (String) start or due field identity
         /// @post       Date state remains unchanged
         ///
-        var id: String          /* Record or view identity */
+        var id: String      /* Record or view identity    */
         {
             rawValue
-        }               /* Stable date-field identity */
+        }                   /* Stable date-field identity */
 
 
         ///
@@ -173,10 +177,10 @@ struct CardDetailView: View
         {                       /* User-facing date-field label */
             switch self
             {
-            case .start:
-                return "Start date"
-            case .due:
-                return "Due date"
+                case .start:
+                    return "Start date"
+                case .due:
+                    return "Due date"
             }
         }
     }
@@ -195,15 +199,15 @@ struct CardDetailView: View
     ///
     enum ActiveSheet: Identifiable
     {
-        case date(DateField)    /* Date picker sheet for editing a specific date field */
+        case date(DateField)                 /* Date picker sheet for editing a specific date field */
         case location
         case editHistory
         case completionReflection
         case planReminder
         case reactions
-        case members                    /* Card member management sheet             */
-        case labels                     /* Card label library and assignment picker */
-        case attachmentSources          /* Attachment source chooser                */
+        case members                                    /* Card member management sheet             */
+        case labels                                     /* Card label library and assignment picker */
+        case attachmentSources                          /* Attachment source chooser                */
         case noteAttachments
         case appearance
         case cover
@@ -211,6 +215,7 @@ struct CardDetailView: View
         case addLink                                    /* Manual web-link entry sheet               */
         case attachmentPreview(KanbanAttachment)        /* Preview of an attached photo              */
         case actionDetail(UUID, UUID)                   /* Checklist and item IDs for reduced detail */
+
 
         ///
         /// @fcn        CardDetailView.ActiveSheet.id
@@ -221,12 +226,12 @@ struct CardDetailView: View
         /// @return     (String) stable sheet-destination identity
         /// @post       No sheet is presented or dismissed by this lookup
         ///
-        var id: String          /* Record or view identity              */
-        {                       /* Stable identity for the active sheet */
+        var id: String                  /* Record or view identity              */
+        {                               /* Stable identity for the active sheet */
             switch self
             {
             case .date(let field):
-                            "date-\(field.id)"          /* Selected date field */
+                            "date-\(field.id)"          /* Selected date field  */
             case .location:
                             "location"
             case .planReminder:
@@ -282,10 +287,10 @@ struct CardDetailView: View
         /// @return     (String) generated-entry identity
         /// @post       No activity dismissal is recorded
         ///
-        var id: String          /* Record or view identity */
+        var id: String      /* Record or view identity            */
         {
             rawValue
-        }               /* Stable generated-activity identity */
+        }                   /* Stable generated-activity identity */
 
 
         ///
@@ -306,12 +311,12 @@ struct CardDetailView: View
         {
             switch self
             {
-            case .addedCard:
-                return "\(actorName) added \(card.word) to this card"
-            case .createdCard:
-                return "\(actorName) created this card in \(card.listTitle)"
-            case .initialComment:
-                return "\(actorName): \"This is going to be surprisingly useful.\""
+                case .addedCard:
+                    return "\(actorName) added \(card.word) to this card"
+                case .createdCard:
+                    return "\(actorName) created this card in \(card.listTitle)"
+                case .initialComment:
+                    return "\(actorName): \"This is going to be surprisingly useful.\""
             }
         }
     }
@@ -338,10 +343,10 @@ struct CardDetailView: View
         /// @return     (String) stable filter identity
         /// @post       The selected filter remains unchanged
         ///
-        var id: String          /* Record or view identity */
+        var id: String      /* Record or view identity         */
         {
             rawValue
-        }               /* Stable activity-filter identity */
+        }                   /* Stable activity-filter identity */
 
 
         ///
@@ -382,22 +387,31 @@ struct CardDetailView: View
 
 
     @State var lastSavedHistoryCard: KanbanCard                                 /* Accepted local snapshot for history and save grouping    */
+
     let card:                  KanbanCard                                       /* The kanban card being displayed in detail                */
     let listedOnDate:          Date?                                            /* Listed on date                                           */
+
     @Binding var labelLibrary: LabelLibrary                                     /* Shared label catalog available to every card             */
+
     let availableLists:        [KanbanList]                                     /* Other lists that can receive this card                   */
     let memberColors:          [String: Color]                                  /* Shared icon colors keyed by normalized member name       */
     let currentUserName:       String                                           /* Current actor name shown in card activity                */
+
     @Binding var savedCardIDs: Set<Int>                                         /* Local identities saved for quick access                  */
-    let onSaveChecked: ((KanbanCard) -> Bool)?
-    let onReturnChecked: ((KanbanCard, UUID?, Bool) -> Bool)?
+
+    let onSaveChecked:       ((KanbanCard) -> Bool)?
+    let onReturnChecked:     ((KanbanCard, UUID?, Bool) -> Bool)?
     let focusesNewNoteTitle: Bool
+
     @State private var didFocusNewNoteTitle = false
+
     let onTitleToggle:         ((KanbanCard) -> Void)?                          /* Callback invoked when the card title checkbox is toggled */
     let onMoveToList:          ((Int)        -> Void)?                          /* Callback invoked to move the card to a selected list     */
     let personalCollectionID:  UUID?                                            /* Original personal collection owning this detail session  */
+
     @Environment(\.studioCardSurface) private var inheritedStudioSurface        /* List or Board artwork                                    */
     @Environment(\.cardMovementAccess) var cardMovementAccess                   /* Card movement access                                     */
+
     let availablePersonalLists: [PersonalCollection]                            /* Personal Lists offered as Note movement destinations     */
     let onMoveNoteToPersonalList:                                               /* Move note to personal list callback                      */
     ((KanbanCard, UUID, UUID)                  -> KanbanCard?)?                 /* Moves the Note and returns its destination-local record  */
@@ -415,7 +429,7 @@ struct CardDetailView: View
     @Environment(\.dismiss) var dismiss                 /* Dismiss action for the card detail view                    */
     @State var richTextFocusedField: EditableField?     // UIKit editors retain focus independently of SwiftUI text fields
     @State var completionSuggestion: CompletionReflectionRequest?
-    @State var pastDayCompletion: PastDayCompletionRequest?
+    @State var pastDayCompletion:    PastDayCompletionRequest?
     @State var editingHeaderField:   EditableField?     /* Editing header field                                       */
     @FocusState var focusedField:    EditableField?     /* current focused editable field within the card detail view */
 
@@ -424,10 +438,10 @@ struct CardDetailView: View
     @State var titleChecked:             Bool                                           /* Whether the card title itself is checked                     */
     @State var showsReactionsInPreviews: Bool?                                          /* Reactions In Previews visibility                             */
     @State var reactions:                [ItemEmojiReaction]?                           /* Stored item reactions                                        */
-    @State var reactionAuthorID = LocalReactionIdentity.current()                       /* Reaction author ID                                           */
+    @State var reactionAuthorID              = LocalReactionIdentity.current()          /* Reaction author ID                                           */
     @State private var showsFocusTitleEditor = false
-    @State private var focusTitleDraft = ""
-    @StateObject var textSaves = TextEditSaveScheduler()
+    @State private var focusTitleDraft       = ""
+    @StateObject var textSaves               = TextEditSaveScheduler()
     @State var titleText:  String                                                       /* Editable card title displayed in the detail header           */
     @State var appearance: ItemAppearance?                                              /* Resolved appearance choices                                  */
     @State var showsAppearanceCover = false                                             /* Appearance Cover visibility                                  */
@@ -435,11 +449,11 @@ struct CardDetailView: View
     @State var proposedStartDestination: Date?
     @State var showsStartDestinationChoice = false
     @State var startDate:          Date?                                                /* Optional start date for the selected card                    */
-    @State var locationOptions: [String]
+    @State var locationOptions:    [String]
     @State var location:           String?                                              /* Editable optional place name or address                      */
     @State var dueDate:            Date?                                                /* Optional due date for the selected card                      */
-    @State var editingLink: DescriptionLink?
-    @State var linkedDestination: DescriptionLinkDestination?
+    @State var editingLink:        DescriptionLink?
+    @State var linkedDestination:  DescriptionLinkDestination?
     @State var missingLink = false
     @State var descriptionText:    String                                               /* Editable description shown on this card                      */
     @State var activeSheet:        ActiveSheet?                                         /* The date picker or member editor currently presented         */
@@ -449,11 +463,11 @@ struct CardDetailView: View
     @State var attachments:        [KanbanAttachment]                                   /* Photo attachments currently assigned to the card             */
     @State var isEditingLocked:    Bool                                                 /* Editing Locked state                                         */
     @State var lockedSnapshot:     KanbanCard?                                          /* Locked snapshot                                              */
-    @State var planReminder: PlanItemReminder?
+    @State var planReminder:       PlanItemReminder?
     @State var coverAttachmentID:  UUID?                                                /* Explicit cover selection; nil means disabled                 */
     @State var headerPhotoPreview: KanbanAttachment?
     @State var showsHeaderLibrary = false
-    @State var showsHeaderCrop = false
+    @State var showsHeaderCrop    = false
 
     @State var selectedCoverPhoto: PhotosPickerItem?                                    /* One photo explicitly selected for a cover                    */
     @State var coverImportID:      UUID?                                                /* Superseded requests cannot enable an old cover               */
@@ -541,15 +555,15 @@ struct CardDetailView: View
     ///
     init(
         card:                      KanbanCard,
-        labelLibrary:              Binding<LabelLibrary> = .constant(.starter),
-        availableLists:            [KanbanList]          = [],          /* Other lists available as move destinations */
-        memberColors:              [String: Color]       = [:],         /* Shared member icon colors                  */
-        currentUserName:           String                = "Justin Reina",
-        savedCardIDs:              Binding<Set<Int>>     = .constant([]),
+        labelLibrary:              Binding<LabelLibrary>   = .constant(.starter),
+        availableLists:            [KanbanList]            = [],            /* Other lists available as move destinations               */
+        memberColors:              [String: Color]         = [:],           /* Shared member icon colors                                */
+        currentUserName:           String                  = "Justin Reina",
+        savedCardIDs:              Binding<Set<Int>>       = .constant([]),
         onTitleToggle:             ((KanbanCard) -> Void)? = nil,           /* Callback invoked when the card title checkbox is toggled */
         onMoveToList:              ((Int)        -> Void)? = nil,           /* Callback invoked when the card is moved                  */
-        personalCollectionID:      UUID?                = nil,
-        availablePersonalLists:    [PersonalCollection] = [],
+        personalCollectionID:      UUID?                   = nil,
+        availablePersonalLists:    [PersonalCollection]    = [],
         onMoveNoteToPersonalList:  ((KanbanCard, UUID, UUID) -> KanbanCard?)? = nil,
         onUpdateMovedNote:         ((UUID, KanbanCard)       -> Bool)?        = nil,
         onArchiveMovedNote:        ((UUID, KanbanCard)       -> Bool)?        = nil,
@@ -563,69 +577,64 @@ struct CardDetailView: View
         focusesNewNoteTitle: Bool = false
     )
     {
-        self.onSaveChecked = onSaveChecked
-        self.onReturnChecked = onReturnChecked
-        self.focusesNewNoteTitle = focusesNewNoteTitle
-        self.card = card                        /* The kanban card being displayed in detail                            */
-        self.listedOnDate = listedOnDate
-        self._labelLibrary = labelLibrary                       /* Shared catalog used by all card label assignments        */
-        self.availableLists = availableLists                    /* Other lists available as move destinations               */
-        self.memberColors = memberColors                        /* Shared member icon colors                                */
-        self.currentUserName = currentUserName                  /* Current actor name shown in card activity                */
-        self._savedCardIDs = savedCardIDs                       /* Local saved-card identities                              */
-        self.onTitleToggle = onTitleToggle                      /* Callback invoked when the card title checkbox is toggled */
-        self.onMoveToList = onMoveToList                        /* Callback invoked when the card is moved                  */
-        self.personalCollectionID = personalCollectionID
-        self.availablePersonalLists = availablePersonalLists
-        self.onMoveNoteToPersonalList = onMoveNoteToPersonalList
-        self.onUpdateMovedNote = onUpdateMovedNote
-        self.onArchiveMovedNote = onArchiveMovedNote
-        self.onDeleteMovedNote = onDeleteMovedNote
+        self.onSaveChecked             = onSaveChecked
+        self.onReturnChecked           = onReturnChecked
+        self.focusesNewNoteTitle       = focusesNewNoteTitle
+        self.card                      = card                       /* The kanban card being displayed in detail                           */
+        self.listedOnDate              = listedOnDate
+        self._labelLibrary             = labelLibrary               /* Shared catalog used by all card label assignments                   */
+        self.availableLists            = availableLists             /* Other lists available as move destinations                          */
+        self.memberColors              = memberColors               /* Shared member icon colors                                           */
+        self.currentUserName           = currentUserName            /* Current actor name shown in card activity                           */
+        self._savedCardIDs             = savedCardIDs               /* Local saved-card identities                                         */
+        self.onTitleToggle             = onTitleToggle              /* Callback invoked when the card title checkbox is toggled            */
+        self.onMoveToList              = onMoveToList               /* Callback invoked when the card is moved                             */
+        self.personalCollectionID      = personalCollectionID
+        self.availablePersonalLists    = availablePersonalLists
+        self.onMoveNoteToPersonalList  = onMoveNoteToPersonalList
+        self.onUpdateMovedNote         = onUpdateMovedNote
+        self.onArchiveMovedNote        = onArchiveMovedNote
+        self.onDeleteMovedNote         = onDeleteMovedNote
         self.onToggleMovedNoteBookmark = onToggleMovedNoteBookmark
-        self.onArchive = onArchive
-        self.onDelete = onDelete
+        self.onArchive                 = onArchive
+        self.onDelete                  = onDelete
 
-        _titleChecked = State(
-            initialValue: card.isTitleChecked)                  /* Initialize the title checked state based on the card's current value */
-        _lastSavedHistoryCard = State(initialValue: card)
-        _showsReactionsInPreviews = State(initialValue: card.showsReactionsInPreviews)
-        _reactions = State(initialValue: card.reactions)
-        _titleText = State(
-            initialValue: card.isSectionDivider ? (card.sectionHeading ?? "") : card.word)      /* Initialize the editable title from the card                          */
-        _appearance = State(initialValue: card.appearance)
-        _subtitleText = State(initialValue: card.subtitle)      /* Initialize the editable subtitle from the card */
-        _startDate = State(initialValue: card.startDate)        /* Initialize the start date from the card state  */
-        _location = State(initialValue: card.location)
-        _locationOptions = State(initialValue: card.locationOptions ?? [])
-        _dueDate = State(initialValue: card.dueDate)                                    /* Initialize the due date from the card state    */
-        _sectionLayout = State(initialValue: card.sectionLayout ?? CardSectionLayout())
-        _showsDueDateInList = State(initialValue: card.showsDueDateInList)
-        _startIntent = State(initialValue: card.startSchedule.intent)
-        _finishIntent = State(initialValue: card.finishSchedule.intent)
-        _startDateKind = State(initialValue: card.startDateKind)
-        _dueDateKind = State(initialValue: card.dueDateKind)
-        _descriptionText = State(
-            initialValue: card.descriptionText)
-        _presentation = State(initialValue: [.note, .title, .text].contains(card.displayFormat) ? .note : .card)
-        _displayFormat = State(initialValue: card.displayFormat)
-        _recordID = State(initialValue: card.id)
-        _currentListTitle = State(initialValue: card.listTitle)
+        _titleChecked                = State(initialValue: card.isTitleChecked)                                                /* Initialize the title checked state based on the card's current value */
+        _lastSavedHistoryCard        = State(initialValue: card)
+        _showsReactionsInPreviews    = State(initialValue: card.showsReactionsInPreviews)
+        _reactions                   = State(initialValue: card.reactions)
+        _titleText                   = State(initialValue: card.isSectionDivider ? (card.sectionHeading ?? "") : card.word)     /* Initialize the editable title from the card    */
+        _appearance                  = State(initialValue: card.appearance)
+        _subtitleText                = State(initialValue: card.subtitle)                                                       /* Initialize the editable subtitle from the card */
+        _startDate                   = State(initialValue: card.startDate)                                                      /* Initialize the start date from the card state  */
+        _location                    = State(initialValue: card.location)
+        _locationOptions             = State(initialValue: card.locationOptions ?? [])
+        _dueDate                     = State(initialValue: card.dueDate)                                                        /* Initialize the due date from the card state    */
+        _sectionLayout               = State(initialValue: card.sectionLayout ?? CardSectionLayout())
+        _showsDueDateInList          = State(initialValue: card.showsDueDateInList)
+        _startIntent                 = State(initialValue: card.startSchedule.intent)
+        _finishIntent                = State(initialValue: card.finishSchedule.intent)
+        _startDateKind               = State(initialValue: card.startDateKind)
+        _dueDateKind                 = State(initialValue: card.dueDateKind)
+        _descriptionText             = State(initialValue: card.descriptionText)
+        _presentation                = State(initialValue: [.note, .title, .text].contains(card.displayFormat) ? .note : .card)
+        _displayFormat               = State(initialValue: card.displayFormat)
+        _recordID                    = State(initialValue: card.id)
+        _currentListTitle            = State(initialValue: card.listTitle)
         _currentPersonalCollectionID = State(initialValue: personalCollectionID)
-        _comments = State(initialValue: card.comments)                                  /* Initialize comments from the selected card         */
-        _members = State(initialValue: card.members)                                    /* Initialize assigned members from the selected card */
-        _selectedLabelIDs = State(initialValue: card.labelIDs)                          /* Initialize selected labels from the card           */
-        _attachments = State(
-            initialValue: card.attachments ?? [])                                       /* Initialize photo attachments from the card         */
-        _lockedSnapshot = State(initialValue: card.isEditingLocked ? card : nil)
-        _isEditingLocked = State(initialValue: card.isEditingLocked)
-        _completedEditingSession = State(initialValue: CompletedItemEditingSession(approved: !card.isTitleChecked))
-        _coverAttachmentID = State(initialValue: card.coverAttachmentID)
-        _planReminder = State(initialValue: card.planReminder)
-        _dismissedActivityIDs = State(
-            initialValue: card.dismissedActivityIDs)    /* Initialize dismissed activity IDs from the card state                */
+        _comments                    = State(initialValue: card.comments)                                                       /* Initialize comments from the selected card         */
+        _members                     = State(initialValue: card.members)                                                        /* Initialize assigned members from the selected card */
+        _selectedLabelIDs            = State(initialValue: card.labelIDs)                                                       /* Initialize selected labels from the card           */
+        _attachments                 = State(
+            initialValue: card.attachments ?? [])                                                                               /* Initialize photo attachments from the card         */
+        _lockedSnapshot              = State(initialValue: card.isEditingLocked ? card : nil)
+        _isEditingLocked             = State(initialValue: card.isEditingLocked)
+        _completedEditingSession     = State(initialValue: CompletedItemEditingSession(approved: !card.isTitleChecked))
+        _coverAttachmentID           = State(initialValue: card.coverAttachmentID)
+        _planReminder                = State(initialValue: card.planReminder)
+        _dismissedActivityIDs        = State(initialValue: card.dismissedActivityIDs)                                           /* Initialize dismissed activity IDs from the card state    */
 
-        _checklists = State(
-            initialValue: card.checklists)      /* Initialize checklist state from the card's stored values             */
+        _checklists                  = State(initialValue: card.checklists)                                                     /* Initialize checklist state from the card's stored values */
     }
 
 

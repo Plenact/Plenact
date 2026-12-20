@@ -16,6 +16,7 @@ enum PortableEditedExport
     static let fields =                                                         /* Record fields under review */
         ["word": "title", "descriptionOverride": "description_override",
         "todayFocusTitle": "today_focus_title",
+        "inactive": "inactive", "planReminder": "plan_reminder",
         "subtitleOverride": "subtitle_override", "isTitleChecked": "completed", "editingLocked":
             "editing_locked",
         "showsDueDateInList": "shows_due_date_in_list", "showsReactionsInPreviews":
@@ -1261,7 +1262,7 @@ enum PortableEditedExport
             {
                 // Clearing an optional extension restores the legacy payload shape.
                 let value = patch[native]
-                payload[canonical] = native == "todayFocusTitle" && value is NSNull ? nil : value
+                payload[canonical] = ["todayFocusTitle", "inactive", "planReminder"].contains(native) && value is NSNull ? nil : value
             }
             for (native, canonical) in [("startDate", "start"), ("dueDate", "due")]
             {

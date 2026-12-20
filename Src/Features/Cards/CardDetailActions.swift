@@ -2900,8 +2900,7 @@ extension CardDetailView
               let owner = currentPersonalCollectionID ?? checklistCollectionID
                 ?? access.document.weeks.first(where: { $0.startKey == access.document.currentWeekKey })?.id
         else { return nil }
-        let graph = StepWorkspace(owner: owner, cardID: recordID, sources: access.searchableItems,
-                                  overrides: access.document.checklistLinkWeeks ?? [:])
+        let graph = access.stepGraph(owner: owner, cardID: recordID)
         return graph.targets[graph.parentID] == nil ? nil : graph
     }
 

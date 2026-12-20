@@ -91,6 +91,7 @@ enum PortableStructuralEdits
             "location":
             "location",
         "todayFocusTitle": "today_focus_title",
+        "inactive": "inactive", "planReminder": "plan_reminder",
         "locationOptions": "location_options", "startIntent": "start_intent", "finishIntent": "finish_intent", "routineOrigin": "routine_origin",
         "descriptionOverride": "description_override", "startDateKind": "start_kind", "dueDateKind":
             "due_kind",

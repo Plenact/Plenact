@@ -971,7 +971,8 @@ extension AppReturnTests
         let first = try XCTUnwrap(nativeList(in: host.view))
         first.setContentOffset(CGPoint(x: 0, y: 350), animated: false)
         let navigated = expectation(description: "List cleanup renders before navigation")
-        ListSwipeNavigation.perform
+        let navigation = ListSwipeNavigation()
+        navigation.perform
         {
             XCTAssertFalse(nativeList(in: host.view) === first)
             navigated.fulfill()
@@ -1001,8 +1002,9 @@ extension AppReturnTests
         let observer = NotificationCenter.default.addObserver(forName: .listSwipeActionsShouldReset,
             object: nil, queue: .main) { _ in resets += 1 }
         defer { NotificationCenter.default.removeObserver(observer) }
-        ListSwipeNavigation.perform { visited.append("First") }
-        ListSwipeNavigation.perform { visited.append("Latest") }
+        let navigation = ListSwipeNavigation()
+        navigation.perform { visited.append("First") }
+        navigation.perform { visited.append("Latest") }
         XCTAssertEqual(resets, 2)
         XCTAssertTrue(visited.isEmpty)
         try await Task.sleep(for: .milliseconds(350))

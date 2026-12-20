@@ -18,8 +18,8 @@ import SwiftUI
 ///
 struct PlanningCalendarAccess
 {
-    var document:        PlanningCalendarDocument               /* Working calendar document    */
-    var library:         [PersonalCollection]                   /* Retained library contents    */
+    var document:        PlanningCalendarDocument { didSet { stepCache = StepWorkspaceCache() } }               /* Working calendar document    */
+    var library:         [PersonalCollection] { didSet { stepCache = StepWorkspaceCache() } }                   /* Retained library contents    */
     var saveWeek:        (DatedPlanningWeek)       -> Bool      /* Save week callback           */
     var openCurrentWeek: ()                        -> Void      /* Open current week callback   */
     var openToday:       ()                        -> Void      /* Open today callback          */
@@ -77,6 +77,15 @@ struct PlanningCalendarAccess
             $0.collection.lists
         }
         + library.flatMap(\.lists)
+    }
+
+    // Copies share only immutable input. A write to either snapshot detaches its cache.
+    private(set) var stepCache = StepWorkspaceCache()
+
+    @MainActor
+    func stepGraph(owner: UUID, cardID: Int) -> StepWorkspace {
+        stepCache.graph(owner: owner, cardID: cardID, sources: searchableItems,
+                        overrides: document.checklistLinkWeeks ?? [:])
     }
 
     var searchableItems: [PlanningSearchResult]         /* Searchable items */

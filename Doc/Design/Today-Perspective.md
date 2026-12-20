@@ -64,3 +64,20 @@ keep the action visible because native scroll-phase reporting is unavailable.
 ## Artwork visibility recovery — December 16, 2026
 
 The landscape is drawn in its reserved slot independently of scroll visibility callbacks. A missing viewport measurement or interrupted appearance must not leave it transparent or displaced offscreen. Visibility changes now gate only the optional sunrise; leaving cancels that animation and restores the settled sun position. The five-minute visit cooldown and Reduce Motion behavior remain. Regression coverage renders the section without a scroll viewport and checks that the hills remain visible, alongside existing cooldown and presentation tests.
+
+## Moving the sun
+
+Touch the sun and drag it across the sky. A light pickup haptic and a warmer
+glow acknowledge the touch. A flick adds a short glide. After about five seconds
+the sun returns to its original position. Catch it again to interrupt the return.
+The sun remains decorative and never changes plans, dates, or saved preferences.
+
+Only the sun receives drags. The surrounding artwork remains available for
+scrolling. Reduce Motion keeps direct placement and glow, removes enlargement
+and momentum, and resets the position without animation. Leaving the scene
+clears the temporary placement. The original sunrise cooldown still applies.
+
+For device verification, drag vertically from the sun and then from open sky.
+Only the second gesture should scroll Today. Flick toward each edge, catch the
+returning sun, and repeat with Reduce Motion enabled. Check the light pickup
+haptic on a supported iPhone.

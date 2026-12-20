@@ -457,7 +457,9 @@ struct PlanSettingsModulePage: View
 /// Independent display preference, saved immediately like other appearance editors
 struct InactiveCardStyleSettings: View
 {
-    @AppStorage(InactiveCardStyle.preferenceKey) private var selected = InactiveCardStyle.original.rawValue
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.inactiveCardSelection) private var selection
+    @Environment(\.quietPaperFold) private var fold
     @AppStorage(CompletedCardStyle.key) private var completionAppearance = ""
     @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
     @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompleted = false
@@ -469,22 +471,51 @@ struct InactiveCardStyleSettings: View
             Section
             {
                 ForEach(InactiveCardStyle.allCases) { style in
-                    Button { selected = style.rawValue }
+                    Button { selection.wrappedValue = style.rawValue }
                     label:
                     {
                         HStack
                         {
                             Text(style.title).foregroundStyle(.primary)
                             Spacer()
-                            if selected == style.rawValue { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                            if selection.wrappedValue == style.rawValue { Image(systemName: "checkmark").foregroundStyle(.tint) }
                         }
                     }
-                    .accessibilityValue(selected == style.rawValue ? "Selected" : "")
+                    .accessibilityValue(selection.wrappedValue == style.rawValue ? "Selected" : "")
                 }
             }
             footer:
             {
-                Text("Saved immediately on this device. Original marker is the default; template-specific styles take priority. My Week uses Compact paper + italics")
+                Text("Saved immediately for this profile on this device. Quiet paper also applies to My Week. Other styles respect template preferences.")
+            }
+            if selection.wrappedValue == InactiveCardStyle.quietPaper.rawValue {
+                Section {
+                    ForEach(PaperFold.allCases) { option in
+                        Button {
+                            fold.wrappedValue = option
+                        } label: {
+                            HStack(spacing: 14) {
+                                RoundedRectangle(cornerRadius: 7)
+                                    .fill(scheme == .dark ? Color(red: 0.19, green: 0.18, blue: 0.16)
+                                                          : Color(red: 0.98, green: 0.96, blue: 0.92))
+                                    .frame(width: 67, height: 44)
+                                    .modifier(PaperCorner(fold: option))
+                                    .shadow(color: .black.opacity(0.09), radius: 2, y: 1)
+                                    .accessibilityHidden(true)
+                                Text(option.title).foregroundStyle(.primary)
+                                Spacer()
+                                if fold.wrappedValue == option {
+                                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityAddTraits(fold.wrappedValue == option ? .isSelected : [])
+                    }
+                } header: { Text("Paper fold") }
+                footer: {
+                    Text("Quiet paper hides the pause marker and planned dates in previews. Open the Card to see its schedule.")
+                }
             }
             Section
             {

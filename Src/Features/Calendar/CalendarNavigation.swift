@@ -55,6 +55,7 @@ struct PlanningCalendarAccess
 
     var cleanDeletedMedia: (Set<String>) -> Void = { _ in }
 
+    var restoreRemoval: ((ListSwipeUndo.Deletion) -> Bool)? = nil
     var completeManualWeek: ((ManualWeekOpening) -> Void)? = nil        /* Complete manual week callback */
 
     /// @fcn PlanningCalendarAccess.navigateToWeek(on:)

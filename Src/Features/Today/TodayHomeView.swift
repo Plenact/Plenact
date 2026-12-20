@@ -319,6 +319,7 @@ struct TodayHomeView: View
     /// @return     (Bool) True only when the owner callback accepts the restoration
     private func restoreFocusDeletion(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
+        if deletion.ownerID != nil { return planningCalendarAccess?.restoreRemoval?(deletion) == true }
         guard let restore = onRestoreDeletedCard,
               let (snapshot, bookmarks) = deletion.restoring(in: lists + archivedLists, bookmarks: savedCardIDs)
         else { return false }
@@ -1425,6 +1426,7 @@ struct TodayHomeView: View
                         "You",
                     onArchive: onArchiveCard, onDelete: onDeleteCard
                 )
+                .environment(\.detailUndoContext, DetailUndoContext(history: $focusDeletionUndo, lists: $lists))
                 .environment(\.workspaceBottomBarHeight, 0)
             }
             .fullScreenCover(isPresented: $showsTodayList)

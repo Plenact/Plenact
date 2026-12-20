@@ -4,7 +4,28 @@ User-facing changes for each tagged repository version. Version dates below are 
 
 Published versions: [GitHub Releases](https://github.com/Plenact/Plenact/releases). Maintainer instructions: [Release process](Doc/Releases/README.md).
 
-## Unreleased
+## v2.2.1 — 2026-12-20
+
+### Fixed
+
+- Fix an iPhone crash when tapping Add in New Card with the keyboard open. Today’s Focus now sorts timed Cards with less stack space while keeping untimed Cards and section dividers in place.
+
+[Changes since v2.2](https://github.com/Plenact/Plenact/compare/v2.2...v2.2.1)
+
+## v2.2 — 2026-12-20
+
+### Added
+
+- Paste a numbered list into a new Card’s title or description to create a checklist. A heading names the checklist, and surrounding text stays in the description.
+- Tap a move notification to find the Card or Note in its new List, or tap Undo to bring it back.
+- Swipe to delete in Activity and recover recent deletions. Undo an archive or deletion from a Card or Note menu.
+- Press and hold a Coming Soon Card to toggle completion. Tap a Card or Note header image to expand it in place.
+- Drag the sun in A little perspective on Today.
+
+### Changed
+
+- Choose priorities groups repeated routine activities. Open Your routine from Pre or Post, and use Return to advance through Today’s Vision.
+- Give inactive Cards a quieter appearance with a subtle folded corner. Shorten US addresses by omitting the country name.
 
 ### Fixed
 
@@ -12,7 +33,7 @@ Published versions: [GitHub Releases](https://github.com/Plenact/Plenact/release
 - Preserve custom Today’s Focus titles, inactive status and reminders in supported iOS portable transfers. Verify profile writes before reporting success.
 - Keep independent navigation requests from cancelling each other and reuse Step lookup results during repeated rendering.
 
-[Changes since v2.1](https://github.com/Plenact/Plenact/compare/v2.1...main)
+[Changes since v2.1](https://github.com/Plenact/Plenact/compare/v2.1...v2.2)
 
 ## v2.1 — 2026-12-19
 

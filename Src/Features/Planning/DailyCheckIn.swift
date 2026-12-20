@@ -116,6 +116,27 @@ struct TodayVisionView: View
 
     @State private var transfer: PlanningSearchResult?          /* Prepared owner-qualified move  */
 
+    private enum VisionField: String { case intention, constraints, concerns }
+    @State private var focusedField: VisionField?
+
+    private func visionField(_ field: VisionField, _ text: Binding<String>, _ prompt: String,
+                             next: VisionField? = nil) -> some View
+    {
+        let focus = Binding<Bool>(
+            get: { focusedField == field },
+            set: { active in
+                if active { focusedField = field }
+                else if focusedField == field { focusedField = nil }
+            })
+        return AdvancingTextField(text: text, focused: focus, placeholder: prompt, isTitle: false,
+            identifier: "vision." + field.rawValue, fieldLabel: prompt,
+            returnKey: next == nil ? .done : .next, lines: 2...5)
+        {
+            focusedField = next
+        }
+        .id(field)
+    }
+
     private var calendar: Calendar      /* Date calculation calendar */
     {
         var result = access?.document.calendar ?? .current      /* Accumulated output value */
@@ -301,8 +322,13 @@ struct TodayVisionView: View
 
     var body: some View
     {
-        NavigationStack
-        {
+        NavigationStack { visionForm }
+    }
+
+    private var visionForm: some View
+    {
+        ScrollViewReader
+        { proxy in
             Form
             {
                 Section
@@ -438,23 +464,19 @@ struct TodayVisionView: View
                 {
                     Section("Your intention")
                     {
-                        TextField("What would make today meaningful?", text: $plan.intention, axis: .vertical)
-                        .textInputAutocapitalization(.sentences).lineLimit(2 ... 5)
+                        visionField(.intention, $plan.intention, "What would make today meaningful?", next: .constraints)
                     }
                     .listRowBackground(panel)
 
                     Section("Make room for")
                     {
-                        TextField(
-                            "Available time, energy, or other constraints", text: $plan.constraints, axis: .vertical
-                        ).textInputAutocapitalization(.sentences).lineLimit(2 ... 5)
+                        visionField(.constraints, $plan.constraints, "Available time, energy, or other constraints", next: .concerns)
                     }
                     .listRowBackground(panel)
 
                     Section("Risks or concerns")
                     {
-                        TextField("Anything that might get in the way?", text: $plan.concerns, axis: .vertical)
-                        .textInputAutocapitalization(.sentences).lineLimit(2 ... 5)
+                        visionField(.concerns, $plan.concerns, "Anything that might get in the way?")
                     }
                     .listRowBackground(panel)
                 }
@@ -466,6 +488,12 @@ struct TodayVisionView: View
                         .listRowBackground(Color.clear)
                 }
             }
+            .onChange(of: focusedField)
+            { _, field in
+                guard let field else { return }
+                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(field, anchor: .center) }
+            }
+            .onChange(of: step) { focusedField = nil }
             .contentMargins(.top, 8, for: .scrollContent)
             .listSectionSpacing(18)
             .scrollContentBackground(.hidden)

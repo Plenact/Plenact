@@ -24,6 +24,8 @@
 	<string>Set alarms you choose for scheduled Plan activities, so Plenact can draw your attention to your next step</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos to attach to the Cards and Notes you capture in Plenact.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Plenact uses your location when you tap Find my location to center the map and help you find nearby places for a Card or Note</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record spoken thoughts to save as audio, text, or both in your Cards and Notes.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
@@ -43,18 +45,15 @@
 	<true/>
 	<key>UILaunchStoryboardName</key>
 	<string>PlenactLaunch</string>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~iphone</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
@@ -69,7 +68,5 @@
 			<string>com.plenact.local-board-card</string>
 		</dict>
 	</array>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Plenact uses your location when you tap Find my location to center the map and help you find nearby places for a Card or Note</string>
 </dict>
 </plist>

@@ -1030,14 +1030,14 @@ struct QuickNoteComposer: View
 
             Section
             {
-                CreationNextTextField(text: $title,
+                AdvancingTextField(text: $title,
                     focused: $cardTitleFocused,
                     placeholder: "Name your plan", isTitle: true, identifier: "capture.card.title")
                 {
                     cardTitleFocused = false
                     contextFocused = true
                 }
-                CreationNextTextField(text: $subtitle, focused: $contextFocused,
+                AdvancingTextField(text: $subtitle, focused: $contextFocused,
                     placeholder: "A little context (optional)", isTitle: false, identifier: "capture.card.subtitle")
                 {
                     contextFocused = false
@@ -1897,23 +1897,34 @@ struct PlenactCreationScheduleField: View
 }
 
 /// Plain-text draft fields distinguish a keyboard Return from a multiline paste.
-struct CreationNextTextField: UIViewRepresentable
+struct AdvancingTextField: UIViewRepresentable
 {
     @Binding var text: String
     @Binding var focused: Bool
     let placeholder: String
     let isTitle: Bool
     let identifier: String
-    let onNext: () -> Void
+    var fieldLabel: String? = nil
+    var returnKey: UIReturnKeyType = .next
+    var lines: ClosedRange<Int>? = nil
+    let onSubmit: () -> Void
 
     final class TextView: UITextView
     {
         let placeholderLabel = UILabel()
+        // Direct text input can bypass the delegate's replacement check.
+        override func insertText(_ text: String)
+        {
+            if let coordinator = delegate as? Coordinator, coordinator.submitIfReturn(text, in: self) { return }
+            super.insertText(text)
+        }
+
         override func layoutSubviews()
         {
             super.layoutSubviews()
             placeholderLabel.frame = CGRect(x: 0, y: textContainerInset.top,
-                width: bounds.width, height: font?.lineHeight ?? 24)
+                width: bounds.width, height: placeholderLabel.sizeThatFits(
+                    CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height)
         }
     }
 
@@ -1931,12 +1942,14 @@ struct CreationNextTextField: UIViewRepresentable
         view.textContainerInset = UIEdgeInsets(top: 6, left: 0, bottom: 6, right: 0)
         view.textContainer.lineFragmentPadding = 0
         view.isScrollEnabled = false
-        view.returnKeyType = .next
+        view.returnKeyType = returnKey
         view.autocapitalizationType = .sentences
-        view.accessibilityLabel = isTitle ? "Card title" : "Card subtitle"
+        view.accessibilityLabel = fieldLabel ?? (isTitle ? "Card title" : "Card subtitle")
         view.accessibilityIdentifier = identifier
         view.placeholderLabel.text = placeholder
         view.placeholderLabel.font = view.font
+        view.placeholderLabel.numberOfLines = lines?.upperBound ?? 1
+        view.placeholderLabel.adjustsFontForContentSizeCategory = true
         view.placeholderLabel.textColor = .placeholderText
         view.placeholderLabel.isAccessibilityElement = false
         view.placeholderLabel.isUserInteractionEnabled = false
@@ -1960,13 +1973,20 @@ struct CreationNextTextField: UIViewRepresentable
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: TextView, context: Context) -> CGSize?
     {
         let width = proposal.width ?? 320
-        return CGSize(width: width, height: max((uiView.font?.lineHeight ?? 22) + 12,
-            uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height))
+        let line = uiView.font?.lineHeight ?? 22
+        let insets = uiView.textContainerInset.top + uiView.textContainerInset.bottom
+        let size = CGSize(width: width, height: .greatestFiniteMagnitude)
+        let minimum = line * CGFloat(lines?.lowerBound ?? 1) + insets
+        let maximum = lines.map { ceil(line * CGFloat($0.upperBound) + insets) } ?? .greatestFiniteMagnitude
+        let height = uiView.sizeThatFits(size).height
+        let hint = text.isEmpty ? uiView.placeholderLabel.sizeThatFits(size).height + insets : 0
+        if uiView.isScrollEnabled != (height > maximum) { uiView.isScrollEnabled = height > maximum }
+        return CGSize(width: width, height: min(max(minimum, height, hint), maximum))
     }
     final class Coordinator: NSObject, UITextViewDelegate
     {
-        var parent: CreationNextTextField
-        init(_ parent: CreationNextTextField) { self.parent = parent }
+        var parent: AdvancingTextField
+        init(_ parent: AdvancingTextField) { self.parent = parent }
         func textViewDidChange(_ view: UITextView)
         {
             parent.text = view.text
@@ -1977,7 +1997,12 @@ struct CreationNextTextField: UIViewRepresentable
         func textViewDidEndEditing(_ view: UITextView) { parent.focused = false }
         func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool
         {
-            if text == "\n" && view.markedTextRange == nil { parent.onNext(); return false }
+            !submitIfReturn(text, in: view)
+        }
+        func submitIfReturn(_ text: String, in view: UITextView) -> Bool
+        {
+            guard text == "\n", view.markedTextRange == nil else { return false }
+            parent.onSubmit()
             return true
         }
     }

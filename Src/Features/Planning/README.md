@@ -30,6 +30,8 @@ Add priority sits beneath Choose priorities. Its shared Card/Note draft saves in
 
 ## Today's Vision
 
+On the final step, Return advances from Your intention to Make room for, then to Risks or concerns. Done dismisses the keyboard. Pasting multiple lines keeps them in the same field. Only Save today’s vision finishes the step.
+
 Today's Plan provides Start/Resume/Revisit today's vision. The three steps review real dated work, choose/order priorities, and record optional intention/constraints/concerns. Save and continue saves the daily plan plus `visionStep`; finishing clears the step and records `visionCompletedAt`. Existing version-1 daily plans decode with those optional values absent
 
 Candidates exclude completed, divider, and Reference-labelled content. Scheduling suggestions use date mappings and explicit dates, including spanning ranges. The optional Scheduled → On the Table transfer uses the root move callback and updates the current priority reference from the actual destination result. Root checked writes restore previous preference values on a reported store-write failure. This is not a crash-safe multi-store operation journal: termination between a committed move and plan save can leave an unavailable old link requiring manual repair, while the item remains at its saved destination

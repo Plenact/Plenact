@@ -2094,4 +2094,63 @@ extension PlenactBoardDocumentTests
             XCTAssertEqual(entries.map(\.card.word), ["Existing", "From Add"])
         }
     }
+
+    @MainActor
+    func testNewCaptureSundayToNextWednesdayUsesDestinationWeek() throws
+    {
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        let sunday = try XCTUnwrap(PlanningDate.date("2026-12-20", calendar: calendar))
+        let wednesday = try XCTUnwrap(PlanningDate.date("2026-12-23", calendar: calendar))
+        var source = DatedPlanningWeek.make(for: sunday, lists: [], calendar: calendar)
+        let listID = source.prepareDay(sunday)
+        let document = PlanningCalendarDocument(currentWeekKey: source.startKey, firstWeekday: 2, weeks: [source])
+        for presentation in [ItemPresentation.card, .note]
+        {
+            let start = try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 30, second: 0, of: wednesday))
+            let schedule = QuickCaptureSchedule(start: start, stop: nil, includesTime: true)
+            let day = try XCTUnwrap(WeekToolbarDateContext.proposedDay(schedule: schedule, sourceDay: sunday, calendar: calendar))
+            XCTAssertEqual(day, wednesday)
+            XCTAssertFalse(StartDatePlacement.Destination.followStart.needsConfirmation(for: day, calendar: calendar))
+            let submission = QuickCaptureSubmission(listID: listID, title: "Lunch", body: "Meet at noon",
+                subtitle: "", presentation: presentation, actions: [], attachments: [], schedule: schedule)
+            let result = try WeekToolbarCaptureCreation.make(submission, source: source,
+                selectedDay: day, document: document)
+            XCTAssertNotEqual(result.week.startKey, source.startKey)
+            let card = try XCTUnwrap(result.week.list(on: wednesday)?.cards.last)
+            XCTAssertEqual(card.word, "Lunch")
+            XCTAssertEqual(card.presentation, presentation)
+            XCTAssertEqual(card.startDate, start)
+            XCTAssertEqual(document.weeks, [source])
+            XCTAssertTrue(source.list(on: sunday)?.cards.isEmpty == true)
+            let kept = try WeekToolbarCaptureCreation.make(submission, source: source,
+                selectedDay: nil, document: document)
+            XCTAssertEqual(kept.week.list(on: sunday)?.cards.last?.startDate, start)
+        }
+    }
+
+    func testExplicitCaptureListOnlyAsksForANewConflictingDay() throws
+    {
+        let calendar = Calendar.current
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-23", calendar: calendar))
+        let later = day.addingTimeInterval(2 * 3600)
+        let manual = StartDatePlacement.Destination.manual(keeping: nil)
+        XCTAssertTrue(manual.needsConfirmation(for: day, calendar: calendar))
+        let kept = StartDatePlacement.Destination.manual(keeping: day)
+        XCTAssertFalse(kept.needsConfirmation(for: later, calendar: calendar))
+        XCTAssertTrue(kept.needsConfirmation(for: day.addingTimeInterval(86400), calendar: calendar))
+        let matching = QuickCaptureSchedule(start: later, stop: nil)
+        XCTAssertNil(WeekToolbarDateContext.proposedDay(schedule: matching, sourceDay: day, calendar: calendar))
+        XCTAssertEqual(WeekToolbarDateContext.proposedDay(schedule: matching, sourceDay: nil, calendar: calendar), day)
+        var flexible = QuickCaptureSchedule(start: nil, stop: later)
+        XCTAssertNil(WeekToolbarDateContext.proposedDay(schedule: flexible, sourceDay: nil, calendar: calendar))
+        for expression in [PlenactSchedule.Expression.soon, .nextWeek, .someday]
+        {
+            flexible.startIntent.when = .resolve(expression, on: day, calendar: calendar)
+            XCTAssertNil(WeekToolbarDateContext.proposedDay(schedule: flexible, sourceDay: nil, calendar: calendar))
+        }
+        flexible.startIntent.when = .resolve(.tomorrow, on: day, calendar: calendar)
+        XCTAssertEqual(WeekToolbarDateContext.proposedDay(schedule: flexible, sourceDay: day, calendar: calendar),
+                       calendar.date(byAdding: .day, value: 1, to: day))
+    }
 }

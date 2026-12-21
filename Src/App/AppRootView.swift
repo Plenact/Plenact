@@ -113,7 +113,6 @@ struct AppRootView: View
     @State var weekToolbarViewedOwnerID: UUID?
     @State var weekToolbarViewedListID: Int?
     @State var centerNewWeekID: UUID?
-    @State var centerNewScheduleDay: Date?
     @State var centerNewListID:          Int?                                   /* Center new list ID                                  */
     @State var toolbarCollectionRequest: PersonalCollectionKind?                /* Toolbar collection request                          */
     @State var todayPreparationRequest = 0  /* Toolbar preparation navigation request */
@@ -988,8 +987,8 @@ struct AppRootView: View
             initialScheduleDate: request.scheduleDate,
             creationCalendar: request.calendar,
             scheduleDayForList: centerNewWeekID == nil ? nil : centerNewDay,
-            onChooseScheduleDay: { centerNewScheduleDay = $0 },
-            onSaveCapture: saveToolbarCapture
+            onSaveDayCapture: { saveToolbarCapture($0, destinationDay: $1) },
+            onSaveCapture: { saveToolbarCapture($0, destinationDay: nil) }
         )
         {
             listID, title, description, subtitle, presentation, actions in
@@ -998,6 +997,7 @@ struct AppRootView: View
                 actions: actions)
         }
 
+        .environment(\.cardMovementAccess, cardMovementAccess)
         .environment(\.planningCalendarAccess, planningCalendarAccess)
         .databaseActivityOverlay()
     }

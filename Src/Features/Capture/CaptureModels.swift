@@ -861,12 +861,15 @@ enum WeekToolbarDateContext
     /// @param[in] calendar Calendar and timezone used for date interpretation
     ///
     /// @return     (Date?) Different scheduled day, or nil when no destination choice is needed
-    static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date,
+    static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date?,
                             calendar: Calendar = .current) -> Date?
     {
-        guard let day = schedule.start ?? schedule.startIntent.when?.placementDay(calendar: calendar),
-              !calendar.isDate(day, inSameDayAs: sourceDay) else { return nil }
-        return day
+        let day = schedule.startIntent.isFlexible
+            ? schedule.startIntent.when?.placementDay(calendar: calendar) : schedule.start
+        return StartDatePlacement.proposed(value: day, kind: .date, previous: nil, previousKind: .date,
+            sourceDay: sourceDay, calendar: calendar).flatMap {
+                PlanningDate.date(PlanningDate.key($0, calendar: calendar), calendar: calendar)
+            }
     }
 }
 
@@ -881,6 +884,7 @@ enum SchedulingCaptureDestination
     {
         case list(Int)
         case personal(UUID)
+        case day(Date)
     }
 
     static let titles = ["On the Table", "In the Queue", BrewSpace.title, "Scheduled"]
@@ -985,6 +989,7 @@ final class NewNoteSession: ObservableObject
 {
     let ownerID: UUID
     let initialCard: KanbanCard
+    let initialDay: Date?
     let savedIDs: Binding<Set<Int>>
     let persist: (KanbanCard, UUID, Bool) -> Bool
     private(set) var latest: KanbanCard
@@ -992,11 +997,12 @@ final class NewNoteSession: ObservableObject
 
     /// @fcn NewNoteSession.init
     /// @brief Retain the confirmed new identity and checked owner operations
-    init(ownerID: UUID, card: KanbanCard, savedIDs: Binding<Set<Int>>,
+    init(ownerID: UUID, card: KanbanCard, savedIDs: Binding<Set<Int>>, initialDay: Date? = nil,
          persist: @escaping (KanbanCard, UUID, Bool) -> Bool)
     {
         self.ownerID = ownerID
         initialCard = card
+        self.initialDay = initialDay
         latest = card
         self.savedIDs = savedIDs
         self.persist = persist
@@ -1081,6 +1087,22 @@ extension EnvironmentValues
 /// Suggest placement only for a changed date-bearing Start value, never a due date or time-only edit.
 enum StartDatePlacement
 {
+    /// A picker choice overrides the current date. A later, different day needs consent.
+    enum Destination: Equatable
+    {
+        case followStart
+        case manual(keeping: Date?)
+
+        func needsConfirmation(for day: Date, calendar: Calendar) -> Bool
+        {
+            switch self
+            {
+            case .followStart: return false
+            case .manual(let kept): return kept.map { !calendar.isDate($0, inSameDayAs: day) } ?? true
+            }
+        }
+    }
+
     static func proposed(value: Date?, kind: CardDateKind, previous: Date?, previousKind: CardDateKind,
                          sourceDay: Date?, calendar: Calendar) -> Date?
     {

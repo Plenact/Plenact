@@ -2070,7 +2070,6 @@ extension AppRootView
         }
 
         centerNewWeekID = nil
-        centerNewScheduleDay = nil
         if selectedDestination == .board, let document = calendarDocument
         {
             let week = displayedPlanningWeek

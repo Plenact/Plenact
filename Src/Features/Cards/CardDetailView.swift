@@ -448,6 +448,7 @@ struct CardDetailView: View
     @State var showsAppearanceCover = false                                             /* Appearance Cover visibility                                  */
     @State var subtitleText:       String                                               /* Editable card subtitle displayed in the detail header        */
     @State var proposedStartDestination: Date?
+    @State private var manuallyMovedNewNote = false
     @State var showsStartDestinationChoice = false
     @State var startDate:          Date?                                                /* Optional start date for the selected card                    */
     @State var locationOptions:    [String]
@@ -1016,7 +1017,7 @@ struct CardDetailView: View
                     hasMovedCard = true;
 
                     closeDetail()
-                }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
+                }, onCardMoved: followManualMove, sourceOverride: relocatedCard?.ownerID,
                 sourceListID: relocatedCard?.listID, beforeMove: flushTextEdits,
                 locationTitle: currentListTitle, usesPrimaryLocationColor: presentation == .note))
         }
@@ -1563,7 +1564,7 @@ struct CardDetailView: View
                             hasMovedCard = true;
 
                             closeDetail()
-                        }, onCardMoved: followMovedCard, sourceOverride: relocatedCard?.ownerID,
+                        }, onCardMoved: followManualMove, sourceOverride: relocatedCard?.ownerID,
                         sourceListID: relocatedCard?.listID, beforeMove: flushTextEdits, menuTitle: recordMoveTitle)
                 }
                 else
@@ -2054,6 +2055,26 @@ struct CardDetailView: View
                    value: showsCardHeadingSubtitle)
     }
 
+    private func followManualMove(_ result: CardMoveResult)
+    {
+        manuallyMovedNewNote = true
+        followMovedCard(result)
+    }
+
+    private func moveToStartDay(_ day: Date)
+    {
+        proposedStartDestination = nil
+        guard flushTextEdits(), let moved = cardMovementAccess.moveToDate?(
+            workingCardSnapshot, relocatedCard?.ownerID ?? checklistCollectionID ?? personalCollectionID, day)
+        else
+        {
+            DatabaseActivity.shared.report("The date was saved, but this item could not be moved. It remains in its current list")
+            return
+        }
+        followMovedCard(moved)
+    }
+
+
 
     var body: some View         /* Card editing interface        */
     {                           /* Full card-detail presentation */
@@ -2497,16 +2518,7 @@ struct CardDetailView: View
                 {
                     Button("Move to " + day.formatted(date: .abbreviated, time: .omitted))
                     {
-                        guard flushTextEdits(), let moved = cardMovementAccess.moveToDate?(
-                            workingCardSnapshot, relocatedCard?.ownerID ?? checklistCollectionID ?? personalCollectionID, day)
-                        else
-                        {
-                            DatabaseActivity.shared.report("The date was saved, but this item could not be moved. It remains in its current list")
-                            proposedStartDestination = nil
-                            return
-                        }
-                        followMovedCard(moved)
-                        proposedStartDestination = nil
+                        moveToStartDay(day)
                     }
                 }
                 Button("Keep in current list", role: .cancel) { proposedStartDestination = nil }
@@ -2518,7 +2530,11 @@ struct CardDetailView: View
             }
             .sheet(item: $activeSheet, onDismiss:
             {
-                if proposedStartDestination != nil { showsStartDestinationChoice = true }
+                if let day = proposedStartDestination
+                {
+                    if focusesNewNoteTitle && !manuallyMovedNewNote { moveToStartDay(day) }
+                    else { showsStartDestinationChoice = true }
+                }
             })
             {
                 sheet in

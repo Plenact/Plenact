@@ -373,11 +373,10 @@ extension AppRootView
     /// @param[in] capture Complete unsaved Card or Note submission
     ///
     /// @return     (Bool) True only after creation is saved and its destination revealed
-    func saveToolbarCapture(_ capture: QuickCaptureSubmission) -> Bool
+    func saveToolbarCapture(_ capture: QuickCaptureSubmission, destinationDay: Date?) -> Bool
     {
-        guard let source = centerNewWeek else
+        if destinationDay == nil && centerNewWeekID == nil
         {
-            guard centerNewWeekID == nil else { return false }
             return addCard(to: capture.listID, title: capture.title, description: capture.body,
                 subtitle: capture.subtitle, presentation: capture.presentation, actions: capture.actions,
                 attachments: capture.attachments, schedule: capture.schedule,
@@ -385,11 +384,14 @@ extension AppRootView
                 location: capture.location, locationOptions: capture.locationOptions,
                 iconAppearance: capture.iconAppearance)
         }
-        guard let document = calendarDocument else { return false }
+        guard let document = calendarDocument,
+              let source = centerNewWeek ?? (centerNewWeekID == nil
+                ? document.weeks.first { $0.startKey == document.currentWeekKey } : nil)
+        else { return false }
         do
         {
             let result = try WeekToolbarCaptureCreation.make(capture, source: source,
-                selectedDay: centerNewScheduleDay, document: document)
+                selectedDay: destinationDay, document: document)
             guard savePlanningWeek(result.week) else { return false }
             ActivityRecentStore.rememberCreated(result.createdCards, ownerID: result.week.id)
             displayedPlanningWeek = result.week.startKey == document.currentWeekKey ? nil : result.week
@@ -490,7 +492,10 @@ extension AppRootView
                 _ = saveNewNoteOwner(owner)
             }
         })
-        return NewNoteSession(ownerID: identity, card: card, savedIDs: bookmarks)
+        let initialDay = week?.dayListIDs.first { $0.value == destinationID }.flatMap {
+            PlanningDate.date($0.key, calendar: calendarDocument?.calendar ?? .current)
+        }
+        return NewNoteSession(ownerID: identity, card: card, savedIDs: bookmarks, initialDay: initialDay)
         {
             edited, destination, deleting in
             saveNewNote(edited, ownerID: destination, deleting: deleting)

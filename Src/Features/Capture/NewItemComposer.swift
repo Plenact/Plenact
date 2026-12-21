@@ -36,6 +36,7 @@ struct QuickNoteComposer: View
 
     private var destinationIsAvailable: Bool
     {
+        if chosenStartDestination != nil { return true }
         if let selectedPersonalID
         {
             return personalDestinations.contains { $0.id == selectedPersonalID }
@@ -46,14 +47,17 @@ struct QuickNoteComposer: View
     private var destinationSelection: Binding<SchedulingCaptureDestination.Selection?>
     {
         Binding(get: {
-            selectedPersonalID.map { .personal($0) } ?? selectedListID.map { .list($0) }
+            if let day = chosenStartDestination { return .day(day) }
+            return selectedPersonalID.map { .personal($0) } ?? selectedListID.map { .list($0) }
         }, set: { selection in
             switch selection
             {
+            case .day: destinationMode = .followStart; return
             case .personal(let id): selectedPersonalID = id; selectedListID = nil
             case .list(let id): selectedListID = id; selectedPersonalID = nil
             case nil: selectedListID = nil; selectedPersonalID = nil
             }
+            destinationMode = .manual(keeping: startDay)
         })
     }
 
@@ -64,10 +68,12 @@ struct QuickNoteComposer: View
     /// @param[in] capture Complete unsaved Card or Note submission
     ///
     /// @return     (Bool) True only when the selected destination accepts the full submission
-    private func saveCapture(_ capture: QuickCaptureSubmission) -> Bool
+    private func saveCapture(_ capture: QuickCaptureSubmission, destinationDay: Date?) -> Bool
     {
-        if let day = chosenStartDestination, let access = planningAccess
+        if let day = destinationDay
         {
+            if let onSaveDayCapture { return onSaveDayCapture(capture, day) }
+            guard let access = planningAccess else { return false }
             do
             {
                 guard let source = access.document.week(for: day) ?? access.document.weeks.first else { return false }
@@ -104,10 +110,9 @@ struct QuickNoteComposer: View
     let template:       QuickCaptureTemplate?                                                   /* Reusable planning template */
     let captureAction:  TodayCaptureAction?                                                     /* Capture action             */
     let scheduleDayForList: ((Int) -> Date?)?
-    let onChooseScheduleDay: ((Date?) -> Void)?
+    let onSaveDayCapture: ((QuickCaptureSubmission, Date) -> Bool)?
     @State private var showsScheduleDestinationChoice = false
-    @State private var chosenStartDestination: Date?
-    @State private var declinedStartDestination: Date?
+    @State private var destinationMode = StartDatePlacement.Destination.followStart
     @State private var placementCompletesCreation = false
     @State private var proposedScheduleDay: Date?
     let creationCalendar: Calendar
@@ -223,7 +228,7 @@ struct QuickNoteComposer: View
         initialScheduleDate: Date? = nil,
         creationCalendar: Calendar = .current,
         scheduleDayForList: ((Int) -> Date?)? = nil,
-        onChooseScheduleDay: ((Date?) -> Void)? = nil,
+        onSaveDayCapture: ((QuickCaptureSubmission, Date) -> Bool)? = nil,
         onCreated: @escaping () -> Void = {},
         onSaveCapture:       ((QuickCaptureSubmission)                                             -> Bool)? = nil,
         onSave:              @escaping (Int, String, String, String, ItemPresentation?, [String]?) -> Void
@@ -236,7 +241,7 @@ struct QuickNoteComposer: View
         self.draftKey = draftKey
         self.creationCalendar = creationCalendar
         self.scheduleDayForList = scheduleDayForList
-        self.onChooseScheduleDay = onChooseScheduleDay
+        self.onSaveDayCapture = onSaveDayCapture
         if let day = initialScheduleDate
         {
             let seed = WeekToolbarDateContext.seed(on: day, calendar: creationCalendar)
@@ -300,15 +305,22 @@ struct QuickNoteComposer: View
     private func requestCreation()
     {
         if offerStartPlacement(completesCreation: true) { return }
-        onChooseScheduleDay?(nil)
-        commitCreation()
+        commitCreation(destinationDay: chosenStartDestination)
     }
 
-    @discardableResult
-    private func offerStartPlacement(completesCreation: Bool = false) -> Bool
+    private var startDay: Date?
     {
+        guard hasStartDate else { return nil }
+        return WeekToolbarDateContext.proposedDay(schedule: schedule, sourceDay: nil, calendar: creationCalendar)
+    }
+
+    private var alternateDay: Date?
+    {
+        guard hasStartDate, planningAccess != nil, onSaveCapture != nil || selectedPersonalID != nil
+        else { return nil }
         var source = selectedListID.flatMap { scheduleDayForList?($0) }
-        if source == nil, selectedPersonalID == nil, let listID = selectedListID, let document = planningAccess?.document
+        if source == nil, selectedPersonalID == nil, let listID = selectedListID,
+           automaticNotePersonalOwners[listID] == nil, let document = planningAccess?.document
         {
             let ownerID = automaticNoteOwnerID ?? automaticNoteSource
             let week = ownerID.flatMap { id in document.weeks.first { $0.id == id } }
@@ -316,12 +328,19 @@ struct QuickNoteComposer: View
             if let key = week?.dayListIDs.first(where: { $0.value == listID })?.key
             { source = PlanningDate.date(key, calendar: creationCalendar) }
         }
-        let placement = startIntent.isFlexible ? startIntent.when?.placementDay(calendar: creationCalendar) : startDate
-        if hasStartDate, schedule.isValid(calendar: creationCalendar), planningAccess != nil,
-           let proposed = StartDatePlacement.proposed(value: placement, kind: includesDateTime ? .dateAndTime : .date,
-                previous: nil, previousKind: .date, sourceDay: source, calendar: creationCalendar),
-           chosenStartDestination.map({ creationCalendar.isDate($0, inSameDayAs: proposed) }) != true,
-           declinedStartDestination.map({ creationCalendar.isDate($0, inSameDayAs: proposed) }) != true
+        return WeekToolbarDateContext.proposedDay(schedule: schedule, sourceDay: source, calendar: creationCalendar)
+    }
+
+    private var chosenStartDestination: Date?
+    {
+        destinationMode == .followStart ? alternateDay : nil
+    }
+
+    @discardableResult
+    private func offerStartPlacement(completesCreation: Bool = false) -> Bool
+    {
+        if let proposed = alternateDay, schedule.isValid(calendar: creationCalendar),
+           destinationMode.needsConfirmation(for: proposed, calendar: creationCalendar)
         {
             proposedScheduleDay = proposed
             placementCompletesCreation = completesCreation
@@ -337,7 +356,7 @@ struct QuickNoteComposer: View
     ///             persistence is rejected
     ///
     /// @return     (Void) No return value
-    private func commitCreation()
+    private func commitCreation(destinationDay: Date?)
     {
         guard destinationIsAvailable
         else
@@ -394,7 +413,7 @@ struct QuickNoteComposer: View
                                         schedule: hasStartDate || hasStopDate ? schedule : nil,
                                         origin: template.map { .template($0.title) } ?? .createdHere,
                                         location: location, locationOptions: locationOptions,
-                                        iconAppearance: iconAppearance))
+                                        iconAppearance: iconAppearance), destinationDay: destinationDay)
                             })
                     })
                 else
@@ -459,27 +478,6 @@ struct QuickNoteComposer: View
     /// @post       Cancel discards the draft; creating/persisting a submitted card belongs to onSave
     ///
     @ViewBuilder
-    private var destinationPicker: some View
-    {
-        if let day = chosenStartDestination
-        {
-            HStack
-            {
-                Text("List")
-                Spacer()
-                Button(day.formatted(date: .abbreviated, time: .omitted))
-                { chosenStartDestination = nil; declinedStartDestination = nil }
-                    .accessibilityLabel("Destination day: " + day.formatted(date: .complete, time: .omitted))
-                    .accessibilityHint("Choose another destination list")
-            }
-        }
-        else
-        {
-            originalDestinationPicker
-        }
-    }
-
-    @ViewBuilder
     private var destinationShortcuts: some View
     {
         let shortcuts = SchedulingCaptureDestination.shortcuts(
@@ -487,9 +485,8 @@ struct QuickNoteComposer: View
         if !shortcuts.isEmpty
         {
             CaptureListShortcuts(choices: shortcuts,
-                selected: chosenStartDestination == nil ? destinationSelection.wrappedValue : nil)
+                selected: destinationSelection.wrappedValue)
             { selection in
-                chosenStartDestination = nil
                 destinationSelection.wrappedValue = selection
             }
             .listRowInsets(EdgeInsets(top: 3, leading: 12, bottom: 3, trailing: 12))
@@ -513,10 +510,23 @@ struct QuickNoteComposer: View
         }
     }
 
-    private var originalDestinationPicker: some View
+    private func destinationTitle(_ day: Date) -> String
+    {
+        var format: Date.FormatStyle = .dateTime.weekday(.wide).month(.abbreviated).day().year()
+        format.timeZone = creationCalendar.timeZone
+        format.calendar = creationCalendar
+        return day.formatted(format)
+    }
+
+    private var destinationPicker: some View
     {
         Picker("List", selection: destinationSelection)
         {
+            if let day = alternateDay
+            {
+                Text(destinationTitle(day)).tag(Optional(SchedulingCaptureDestination.Selection.day(day)))
+                Divider()
+            }
             Text("Choose a list").tag(nil as SchedulingCaptureDestination.Selection?)
             if !personalDestinations.isEmpty
             {
@@ -1303,24 +1313,20 @@ struct QuickNoteComposer: View
             }
         }
 
-        .confirmationDialog("Where should this item go?",
+        .confirmationDialog("Use the start day instead of your chosen list?",
             isPresented: $showsScheduleDestinationChoice, titleVisibility: .visible)
         {
             Button("Keep in current list")
             {
-                chosenStartDestination = nil
-                declinedStartDestination = proposedScheduleDay
-                onChooseScheduleDay?(nil)
-                if placementCompletesCreation { commitCreation() }
+                destinationMode = .manual(keeping: proposedScheduleDay)
+                if placementCompletesCreation { commitCreation(destinationDay: nil) }
             }
             if let proposed = proposedScheduleDay
             {
-                Button("Use " + proposed.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + " Day list")
+                Button("Use " + destinationTitle(proposed))
                 {
-                    chosenStartDestination = proposed
-                    declinedStartDestination = nil
-                    onChooseScheduleDay?(nil)
-                    if placementCompletesCreation { commitCreation() }
+                    destinationMode = .followStart
+                    if placementCompletesCreation { commitCreation(destinationDay: proposed) }
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -1377,11 +1383,9 @@ struct QuickNoteComposer: View
         .onChange(of: cardTitleFocused) { _, value in if value { contextFocused = false; bodyFocused = false } }
         .onChange(of: contextFocused) { _, value in if value { titleFocused = false; cardTitleFocused = false; bodyFocused = false } }
         .onChange(of: bodyFocused) { _, value in if value { titleFocused = false; cardTitleFocused = false; contextFocused = false } }
-        .onChange(of: startIntent.when) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
-        .onChange(of: startDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
-        .onChange(of: hasStartDate) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
-        .onChange(of: selectedListID) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
-        .onChange(of: selectedPersonalID) { _, _ in chosenStartDestination = nil; declinedStartDestination = nil }
+        .onChange(of: startDay) { _, day in
+            if case .manual = destinationMode, day == nil { destinationMode = .manual(keeping: nil) }
+        }
         .sheet(isPresented: $showsQuickDates, onDismiss: { offerStartPlacement() })
         {
             NavigationStack
@@ -1815,7 +1819,7 @@ private struct AutomaticNewNoteEditor: View
                     currentUserName: LocalProfileStore.load()?.displayName ?? "",
                     savedCardIDs: session.savedIDs, onTitleToggle: { _ in },
                     onDelete: session.delete,
-                    onSaveChecked: session.save, onReturnChecked: { card, movedOwner, isSaved in
+                    listedOnDate: session.initialDay, onSaveChecked: session.save, onReturnChecked: { card, movedOwner, isSaved in
                         session.finish(card, movedOwnerID: movedOwner, isSaved: isSaved)
                     },
                     focusesNewNoteTitle: true)

@@ -244,6 +244,11 @@ extension CardDetailView
 
                 if !isEditingLocked && !requiresCompletedEditConfirmation
                 {
+                    if !startIntent.isFlexible && !finishIntent.isFlexible {
+                        ExpectedWindowButton(start: startDate ?? listedOnDate ?? .now, finish: dueDate,
+                                             expected: startIntent.expected == true, save: saveExpectedWindow)
+                        Divider()
+                    }
                     Button { activeSheet = .planReminder }
                     label: { Label("Reminder & Alarm", systemImage: "bell.badge") }
                     .frame(minHeight: 44)

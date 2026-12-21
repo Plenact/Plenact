@@ -300,6 +300,8 @@ struct QuickCaptureSchedule: Equatable
     ///
     func isValid(calendar: Calendar = .current) -> Bool
     {
+        if startIntent.expected == true && (!includesTime || startIntent.isFlexible || stopIntent.isFlexible
+            || ExpectedWindow(start: start, finish: stop) == nil) { return false }
         if startIntent.isFlexible && !StartReminderRules.isValid(planReminder, kind: .date, owningDay: nil, flexible: true) { return false }
         if start != nil && !StartReminderRules.isValid(planReminder, kind: includesTime ? .dateAndTime : .date, owningDay: nil)
         { return false }

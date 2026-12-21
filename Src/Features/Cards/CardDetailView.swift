@@ -200,6 +200,7 @@ struct CardDetailView: View
     ///
     enum ActiveSheet: Identifiable
     {
+        case expectedWindow
         case date(DateField)                 /* Date picker sheet for editing a specific date field */
         case location
         case editHistory
@@ -231,6 +232,8 @@ struct CardDetailView: View
         {                               /* Stable identity for the active sheet */
             switch self
             {
+            case .expectedWindow:
+                            "expected-window"
             case .date(let field):
                             "date-\(field.id)"          /* Selected date field  */
             case .location:
@@ -2570,6 +2573,11 @@ struct CardDetailView: View
                     CardEditHistorySheet(card: $lastSavedHistoryCard,
                         canUndo: !isEditingLocked && !requiresCompletedEditConfirmation && (onTitleToggle != nil || relocatedCard != nil),
                         onUndo: undoRevision, onClear: clearRevisionHistory)
+
+                case .expectedWindow:
+                    ExpectedWindowEditor(start: startDate ?? listedOnDate ?? .now, finish: dueDate,
+                                         expected: startIntent.expected == true, save: saveExpectedWindow)
+                        .databaseActivityOverlay()
 
                 case .date(let field):          /* Date field selected for editing */
                     CardDateEditorSheet(

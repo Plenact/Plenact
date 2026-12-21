@@ -1531,6 +1531,9 @@ extension CardDetailView
             dueDateKind = value == nil ? .date : kind
         }
 
+        if startDateKind != .dateAndTime || dueDateKind != .dateAndTime || startDate == nil || dueDate == nil {
+            startIntent.expected = nil
+        }
         guard CardScheduleRules.isValid(
             start: startDate, startKind: startDateKind, finish: dueDate, finishKind: dueDateKind),
         syncCardState(clearStartDate: field == .start && value == nil, clearDueDate: field == .due && value == nil)
@@ -2707,6 +2710,15 @@ extension CardDetailView
                 )
             }
 
+            if displayFormat != .divider && !isEditingLocked && !startIntent.isFlexible && !finishIntent.isFlexible
+            {
+                Button("Expected Window", systemImage: "clock.badge.questionmark")
+                {
+                    dismissEditing()
+                    activeSheet = .expectedWindow
+                }
+            }
+
             Button
             {
                 showsNoteDetails = true
@@ -3066,5 +3078,21 @@ enum DescriptionLinkCreation
         owner.lists[list].cards[parent] = updated
         owner.lists[list].cards.append(child)
         return updated
+    }
+}
+
+extension CardDetailView {
+    func saveExpectedWindow(_ window: ExpectedWindow, enabled: Bool) -> Bool {
+        guard !isEditingLocked, !requiresCompletedEditConfirmation else { return false }
+        let previous = (dueDate, dueDateKind, finishIntent)
+        dueDate = window.finish
+        dueDateKind = .dateAndTime
+        finishIntent.period = nil
+        var intent = startIntent
+        intent.period = nil
+        intent.expected = enabled ? true : nil
+        if saveDate(window.start, kind: .dateAndTime, for: .start, intent: intent) { return true }
+        (dueDate, dueDateKind, finishIntent) = previous
+        return false
     }
 }

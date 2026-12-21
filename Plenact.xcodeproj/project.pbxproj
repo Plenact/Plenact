@@ -1582,7 +1582,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.2.2;
 				PLENACT_API_BASE_URL = "https://plenact.com/api/";
 				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1617,7 +1617,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.2.2;
 				PLENACT_API_BASE_URL = "https://plenact.com/api/";
 				PLENACT_DEVELOPMENT_PLACES_INPUT = "$(SRCROOT)/Work/Development/README.md";
 				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app;

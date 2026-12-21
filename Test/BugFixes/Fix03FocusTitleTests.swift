@@ -3,6 +3,30 @@ import XCTest
 @testable import Plenact
 
 extension MigrationContentTests {
+    func testExpectedNoteSurvivesPortableReconstruction() throws {
+        let start = Date(timeIntervalSince1970: 1792843200)
+        let finish = start.addingTimeInterval(7200)
+        try fixture(edit: { values in
+            var calendar = try JSONDecoder().decode(PlanningCalendarDocument.self,
+                from: XCTUnwrap(values[PlanningCalendarStore.key] as? Data))
+            var draft = QuickCaptureSchedule(start: start, stop: finish, includesTime: true)
+            draft.startIntent.expected = true
+            draft.apply(to: &calendar.weeks[0].collection.lists[0].cards[1])
+            values[PlanningCalendarStore.key] = try JSONEncoder().encode(calendar)
+            values["Plenact.Board.v1"] = try JSONEncoder().encode(calendar.weeks[0].collection.lists)
+        }) { backup, url in
+            let zone = "America/Chicago"
+            let preview = try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: zone)
+            let records = try documents(preview)
+            let adapter = try PortableEditableContent(records: records, assetFiles: [:])
+            let note = try XCTUnwrap(records.first {
+                ($0["payload"] as? [String: Any])?["title"] as? String == "Linked Note"
+            })
+            let restored = try adapter.card(note, listTitle: "Monday", timeZoneID: zone, civilDate: nil)
+            XCTAssertEqual(restored.expectedWindow, ExpectedWindow(start: start, finish: finish))
+        }
+    }
+
     func testPortableRichDescriptionAndTimingSurviveReconstruction() throws {
         let origin = RoutineOrigin(templateID: UUID(), activityID: 42, revisionID: UUID(),
             routineName: "Sample", activityName: "Write", day: "2026-10-19", start: .init(), finish: .init())

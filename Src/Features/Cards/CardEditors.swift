@@ -1043,6 +1043,7 @@ struct CardPreviewDateEditor: ViewModifier
                         updated.startSchedule = schedule
                         updated.planReminder = reminder
                     } else { updated.finishSchedule = schedule }
+                    if updated.expectedWindow == nil { updated.startSchedule.intent.expected = nil }
                     guard CardScheduleRules.isValid(updated) else { return false }
                     onUpdate(updated)
                     return true
@@ -1574,5 +1575,87 @@ private struct TimingDetails: View {
                 }
             }
         }.padding().background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))
+    }
+}
+
+/// Edit both endpoints in a draft so moving a window past its original finish is one save.
+struct ExpectedWindowButton: View {
+    let start: Date
+    let finish: Date?
+    let expected: Bool
+    var onSaved: () -> Void = {}
+    let save: (ExpectedWindow, Bool) -> Bool
+    @State private var presenting = false
+    @State private var saved = false
+
+    var body: some View {
+        Button {
+            saved = false
+            presenting = true
+        } label: {
+            Label(expected ? "Edit expected window" : "Expected window", systemImage: "clock.badge.questionmark")
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .sheet(isPresented: $presenting, onDismiss: { if saved { onSaved() } }) {
+            ExpectedWindowEditor(start: start, finish: finish, expected: expected) { window, enabled in
+                saved = save(window, enabled)
+                return saved
+            }
+        }
+    }
+}
+
+struct ExpectedWindowEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var start: Date
+    @State private var finish: Date
+    @State private var enabled = true
+    @State private var rejected = false
+    let expected: Bool
+    let save: (ExpectedWindow, Bool) -> Bool
+
+    init(start: Date, finish: Date?, expected: Bool, save: @escaping (ExpectedWindow, Bool) -> Bool) {
+        let first = Calendar.current.dateInterval(of: .minute, for: start)?.start ?? start
+        _start = State(initialValue: first)
+        _finish = State(initialValue: finish.flatMap { Calendar.current.dateInterval(of: .minute, for: $0)?.start }
+            ?? first.addingTimeInterval(7200))
+        self.expected = expected
+        self.save = save
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("From", selection: $start)
+                        .onChange(of: start) { old, new in
+                            if new >= finish || !Calendar.current.isDate(old, inSameDayAs: new) {
+                                finish = new.addingTimeInterval(max(60, finish.timeIntervalSince(old)))
+                            }
+                        }
+                    DatePicker("Until", selection: $finish)
+                    if finish <= start { Text("Choose an end after the start.").foregroundStyle(.red) }
+                } footer: {
+                    Text("Expect something anytime in this window, like a delivery or a call. Start reminders count back from the opening time.")
+                }
+                if expected {
+                    Toggle("Expected window", isOn: $enabled)
+                    if !enabled { Text("Keep these times as a regular start and finish.").font(.footnote) }
+                }
+                if rejected { Text("Couldn’t save these times. Check the dates and try again.").foregroundStyle(.red) }
+            }
+            .navigationTitle("Expected window")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        guard let window = ExpectedWindow(start: start, finish: finish) else { return }
+                        if save(window, enabled) { dismiss() } else { rejected = true }
+                    }.disabled(finish <= start)
+                }
+            }
+        }
     }
 }

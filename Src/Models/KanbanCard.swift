@@ -1163,6 +1163,10 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             return []
         }
 
+        if let window = expectedWindow {
+            return [.init(title: "Expected", value: window.label(on: listDate, calendar: calendar),
+                          systemImage: "clock.badge.questionmark")]
+        }
         if hasScheduleDetails {
             var badges: [CardScheduleBadge] = []
             if startSchedule.isSet { badges.append(.init(title: "Start", value: startDateLabel, systemImage: "calendar")) }

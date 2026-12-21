@@ -617,7 +617,10 @@ struct TodayFocusSection: View
                                 }
 
                                 Spacer(minLength: 8)
-                                if showsSchedule, card.hasScheduleDetails, let summary = entry.scheduleLabel {
+                                if showsSchedule, card.expectedWindow != nil {
+                                    EmptyView() // The window has its own action beside the title.
+                                }
+                                else if showsSchedule, card.hasScheduleDetails, let summary = entry.scheduleLabel {
                                     focusDateControl(summary, card: card, isStart: card.startSchedule.isSet)
                                         .font(.caption).foregroundStyle(.secondary)
                                         .multilineTextAlignment(.trailing)
@@ -691,6 +694,12 @@ struct TodayFocusSection: View
                             {
                                 $0
                             } .joined(separator: ", "))
+                        if showsSchedule, let window = card.expectedWindow {
+                            ExpectedFocusControl(window: window, card: card,
+                                receive: { if focusSwipeTapGuard.allowsTap() { toggleCompletion(entry) } },
+                                open: { if focusSwipeTapGuard.allowsTap() { selectedFocusCard = card } })
+                                .id(window.finish)
+                        }
                     }
                 }
                 .modifier(CompletionMotion(checked: card.isTitleChecked))
@@ -1597,5 +1606,43 @@ struct FocusSwipeTapGuard
     func allowsTap(at instant: ContinuousClock.Instant = .now) -> Bool
     {
         blockedUntil.map { instant >= $0 } ?? true
+    }
+}
+
+private struct ExpectedFocusControl: View {
+    let window: ExpectedWindow
+    let card: KanbanCard
+    let receive: () -> Void
+    let open: () -> Void
+    @State private var leftOpen = false
+
+    var body: some View {
+        TimelineView(.explicit([Date.now, window.start, window.finish].sorted())) { context in
+            let phase = window.phase(at: context.date)
+            if phase == .ended && !card.isTitleChecked && !leftOpen && !card.isEditingLocked {
+                Menu {
+                    Button("Mark received", systemImage: "checkmark.circle", action: receive)
+                    Button("Open to reschedule", systemImage: "calendar", action: open)
+                    Button("Leave open") { leftOpen = true }
+                } label: {
+                    Label("Did it arrive?", systemImage: "questionmark.circle")
+                        .font(.caption).frame(minHeight: 44)
+                }
+                .accessibilityLabel("Did \(card.resolvedTodayFocusTitle) arrive?")
+            } else {
+                Button(action: open) {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(phase == .open && !card.isTitleChecked ? "Window open" : "Expected")
+                            .fontWeight(.medium)
+                        Text(window.label(on: context.date)).monospacedDigit()
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(.orange.opacity(phase == .open && !card.isTitleChecked ? 0.18 : 0.06),
+                                in: RoundedRectangle(cornerRadius: 7))
+                }.buttonStyle(.plain)
+            }
+        }
     }
 }

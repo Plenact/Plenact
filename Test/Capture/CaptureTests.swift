@@ -2154,3 +2154,47 @@ extension PlenactBoardDocumentTests
                        calendar.date(byAdding: .day, value: 1, to: day))
     }
 }
+
+extension PlenactBoardDocumentTests {
+    func testExpectedDeliveryWindowCaptureRoundTripAndFocus() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 16)))
+        let end = start.addingTimeInterval(7200)
+        var draft = QuickCaptureSchedule(start: start, stop: end, includesTime: true)
+        var card = KanbanCard(id: 100, word: "Walmart delivery", listTitle: "Sunday", showsDueDateInList: true)
+        draft.apply(to: &card)
+        XCTAssertNil(card.expectedWindow)
+        draft.startIntent.expected = true
+        XCTAssertTrue(draft.isValid(calendar: calendar))
+        draft.apply(to: &card)
+        let restored = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        let window = try XCTUnwrap(restored.expectedWindow)
+        XCTAssertEqual(window.phase(at: start.addingTimeInterval(-1)), .upcoming)
+        XCTAssertEqual(window.phase(at: start), .open)
+        XCTAssertEqual(window.phase(at: end.addingTimeInterval(-1)), .open)
+        XCTAssertEqual(window.phase(at: end), .ended)
+        XCTAssertEqual(restored.scheduleBadges(on: start, calendar: calendar).map { $0.title }, ["Expected"])
+        let entry = TodayFocusEntry(card: restored, sectionID: nil, heading: nil)
+        XCTAssertFalse(entry.isUpNext(at: start.addingTimeInterval(-86400), calendar: calendar))
+        XCTAssertTrue(entry.isUpNext(at: end, calendar: calendar))
+        XCTAssertEqual(restored.replacingLocation(id: 101, listTitle: "Other").expectedWindow, window)
+        XCTAssertFalse(entry.isUpNext(at: end.addingTimeInterval(86400), calendar: calendar))
+        card.isTitleChecked = true
+        XCTAssertFalse(TodayFocusEntry(card: card, sectionID: nil, heading: nil).isUpNext(at: end, calendar: calendar))
+    }
+
+    func testExpectedRequiresTwoOrderedDatedTimes() {
+        let now = Date.now
+        var draft = QuickCaptureSchedule(start: now, stop: nil, includesTime: true)
+        draft.startIntent.expected = true
+        XCTAssertFalse(draft.isValid())
+        draft.stop = now
+        XCTAssertFalse(draft.isValid())
+        draft.stop = now.addingTimeInterval(60)
+        draft.includesTime = false
+        XCTAssertFalse(draft.isValid())
+        draft.startIntent.expected = nil
+        XCTAssertTrue(draft.isValid())
+    }
+}

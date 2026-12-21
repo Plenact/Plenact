@@ -439,6 +439,7 @@ struct TodayFocusEntry: Identifiable
 
     var scheduleLabel: String?          /* Schedule label */
     {
+        if let window = card.expectedWindow { return "Expected · " + window.label(on: nil) }
         if card.startSchedule.isSet
         {
             return "Start · " + card.startDateLabel
@@ -468,6 +469,11 @@ struct TodayFocusEntry: Identifiable
     ///
     func isUpNext(at now: Date, calendar: Calendar) -> Bool
     {
+        if let window = card.expectedWindow {
+            return !card.isTitleChecked
+                && calendar.compare(window.start, to: now, toGranularity: .day) != .orderedDescending
+                && (now < window.finish || calendar.isDate(now, inSameDayAs: window.finish))
+        }
         if card.hasWindow(on: now, calendar: calendar) { return true }
         ///
         /// @fcn        TodayFocusEntry.isUpNext.resolved
@@ -1359,6 +1365,8 @@ struct DayDropReschedule: Identifiable
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: midnight) else { return nil }
         let prior = before.compactMap { card -> Date? in
             guard let start = DayListTimeOrder.time(for: card, on: day, calendar: calendar) else { return nil }
+            // An expected arrival is a sorting anchor, not a reservation of the full interval.
+            if card.expectedWindow != nil { return start }
             return start.addingTimeInterval(max(300, duration(of: card, day: day, calendar: calendar) ?? 0))
         }.max()
         let next = after.compactMap { DayListTimeOrder.time(for: $0, on: day, calendar: calendar) }.min()
@@ -1372,7 +1380,7 @@ struct DayDropReschedule: Identifiable
         if slot < lower { slot = slot.addingTimeInterval(300) }
         // A separate section can still occupy the same clock interval.
         let occupied = proposed.compactMap { card -> DateInterval? in
-            guard card.id != movedCardID, !card.isSectionDivider,
+            guard card.id != movedCardID, !card.isSectionDivider, card.expectedWindow == nil,
                   let clock = DayListTimeOrder.time(for: card, on: day, calendar: calendar) else { return nil }
             return DateInterval(start: clock, duration: max(300, duration(of: card, day: day, calendar: calendar) ?? 0))
         }
@@ -1412,6 +1420,7 @@ struct DayDropReschedule: Identifiable
                     ? day : calendar.startOfDay(for: value)
                 card.dueDateKind = .date
             }
+            card.startSchedule.intent.expected = nil
             // Retain offsets for later reuse without reviving a former date-only clock.
             card.planReminder?.dateOnlyTimeMinutes = nil
             return CardScheduleRules.isValid(card, calendar: calendar) ? card : nil
@@ -1421,6 +1430,7 @@ struct DayDropReschedule: Identifiable
         else if card.startDateKind.includesTime { card.startDate = nil }
         if let finish { card.dueDate = finish; card.dueDateKind = .dateAndTime }
         else if card.dueDateKind.includesTime { card.dueDate = nil }
+        if card.expectedWindow == nil { card.startSchedule.intent.expected = nil }
         guard CardScheduleRules.isValid(card, calendar: calendar) else { return nil }
         return card
     }

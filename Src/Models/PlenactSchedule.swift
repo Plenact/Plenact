@@ -128,6 +128,8 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
         var commitment: Commitment?
         var flexibility: Flexibility?
         var context: String?
+        // Set only on the start endpoint. Older schedules omit this key.
+        var expected: Bool?
 
         var stored: Self? { self == Self() ? nil : self }
         var isFlexible: Bool { when != nil }
@@ -149,7 +151,44 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
     }
 }
 
+/// An arrival can occur anywhere in [start, finish). No extra timestamps are persisted.
+struct ExpectedWindow: Equatable {
+    let start: Date
+    let finish: Date
+
+    init?(start: Date?, finish: Date?) {
+        guard let start, let finish, start < finish else { return nil }
+        self.start = start
+        self.finish = finish
+    }
+
+    enum Phase { case upcoming, open, ended }
+
+    func phase(at now: Date) -> Phase {
+        if now < start { return .upcoming }
+        return now < finish ? .open : .ended
+    }
+
+    func label(on day: Date?, calendar: Calendar = .current) -> String {
+        var style = Date.FormatStyle(date: .abbreviated, time: .shortened)
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        var clock = Date.FormatStyle(date: .omitted, time: .shortened)
+        clock.calendar = calendar
+        clock.timeZone = calendar.timeZone
+        let local = day.map { calendar.isDate(start, inSameDayAs: $0) } == true
+        let sameDay = calendar.isDate(start, inSameDayAs: finish)
+        return start.formatted(local ? clock : style) + "–" + finish.formatted(sameDay ? clock : style)
+    }
+}
+
 extension KanbanCard {
+    var expectedWindow: ExpectedWindow? {
+        guard startSchedule.intent.expected == true,
+              startDateKind == .dateAndTime, dueDateKind == .dateAndTime else { return nil }
+        return ExpectedWindow(start: startDate, finish: dueDate)
+    }
+
     var flexibleTimings: [PlenactSchedule.Timing] {
         [startSchedule.intent.when, finishSchedule.intent.when].compactMap { $0 }
     }

@@ -593,6 +593,24 @@ struct QuickNoteComposer: View
     {
         VStack(alignment: .leading, spacing: 12)
         {
+            if !(hasStartDate && startIntent.isFlexible || hasStopDate && stopIntent.isFlexible) {
+                ExpectedWindowButton(start: startDate, finish: hasStopDate ? stopDate : nil,
+                    expected: startIntent.expected == true,
+                    onSaved: { if !showsQuickDates { offerStartPlacement() } }) { window, enabled in
+                        startDate = window.start
+                        stopDate = window.finish
+                        includesDateTime = true
+                        hasStartDate = true
+                        hasStopDate = true
+                        startIntent.when = nil
+                        stopIntent.when = nil
+                        startIntent.period = nil
+                        stopIntent.period = nil
+                        startIntent.expected = enabled ? true : nil
+                        return true
+                    }
+                    .environment(\.calendar, creationCalendar)
+            }
             Toggle("Start date", isOn: $hasStartDate)
             if hasStartDate
             {
@@ -626,6 +644,10 @@ struct QuickNoteComposer: View
             {
                 Text(includesDateTime ? "Stop must be after Start" : "Stop must be on or after Start").foregroundStyle(.red)
             }
+        }
+        .onChange(of: hasStartDate && hasStopDate && includesDateTime && !startIntent.isFlexible && !stopIntent.isFlexible) {
+            _, compatible in
+            if !compatible { startIntent.expected = nil }
         }
     }
 

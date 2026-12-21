@@ -43,7 +43,7 @@ enum MigrationContentGuard
                              "dateOnlyTimeMinutes", "timeOnlyDay"],
         "RoutineOrigin": ["templateID", "activityID", "revisionID", "routineName", "activityName", "day", "start", "finish"],
         "Schedule": ["date", "kind", "intent"],
-        "Intent": ["version", "when", "period", "importance", "commitment", "flexibility", "context"],
+        "Intent": ["version", "when", "period", "importance", "commitment", "flexibility", "context", "expected"],
         "Timing": ["kind", "expression", "anchor", "start", "end"],
         "KanbanList": ["id", "retiredCardIDs", "title", "subtitleOverride", "cards", "archivedCards", "isArchived",
             "appearance",

@@ -193,6 +193,18 @@ final class PlanReminderTests: XCTestCase
 
 extension PlanReminderTests
 {
+    func testExpectedWindowReminderCountsBackFromOpening() throws {
+        var card = timedCard()
+        card.startSchedule.intent.expected = true
+        var reminder = PlanItemReminder(mode: .notification)
+        reminder.startReminderMinutes = [15]
+        card.planReminder = reminder
+        let events = PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now)
+        XCTAssertEqual(events.first?.date, now.addingTimeInterval(2700))
+        card.isTitleChecked = true
+        XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
+    }
+
     func testMultipleStartRemindersHaveDistinctIdentitiesAndReplaceDefaultLead() throws
     {
         var card = timedCard()

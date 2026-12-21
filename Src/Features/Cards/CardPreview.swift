@@ -804,16 +804,25 @@ struct KanbanCardView: View
             ForEach(Array(card.scheduleBadges(on: listedOnDate).enumerated()), id: \.offset)
             {
                 _, badge in
-                Label(badge.label, systemImage: badge.systemImage)
-                .foregroundStyle(
-                    badge.systemImage == "calendar" ? Color.secondary : Color(red: 0.25, green: 0.60, blue: 0.90)
-                )
-                .padding(.horizontal, badge.systemImage == "calendar" ? 0 : 6)
-                .padding(.vertical, badge.systemImage == "calendar" ? 0 : 3)
-                .background(
-                    badge.systemImage == "calendar" ? Color.clear : Color(red: 0.90, green: 0.96, blue: 1.0),
-                    in: RoundedRectangle(cornerRadius: 5))
-                .modifier(CardPreviewDateEditor(card: card, isStart: badge.title.hasPrefix("Start"), onUpdate: onUpdateCard))
+                if badge.title == "Expected" {
+                    Label(badge.label, systemImage: badge.systemImage)
+                        .foregroundStyle(Color.orange)
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .overlay(RoundedRectangle(cornerRadius: 6)
+                            .stroke(.orange.opacity(0.65), style: StrokeStyle(lineWidth: 1, dash: [2, 3])))
+                        .modifier(CardPreviewDateEditor(card: card, isStart: true, onUpdate: onUpdateCard))
+                } else {
+                    Label(badge.label, systemImage: badge.systemImage)
+                    .foregroundStyle(
+                        badge.systemImage == "calendar" ? Color.secondary : Color(red: 0.25, green: 0.60, blue: 0.90)
+                    )
+                    .padding(.horizontal, badge.systemImage == "calendar" ? 0 : 6)
+                    .padding(.vertical, badge.systemImage == "calendar" ? 0 : 3)
+                    .background(
+                        badge.systemImage == "calendar" ? Color.clear : Color(red: 0.90, green: 0.96, blue: 1.0),
+                        in: RoundedRectangle(cornerRadius: 5))
+                    .modifier(CardPreviewDateEditor(card: card, isStart: badge.title.hasPrefix("Start"), onUpdate: onUpdateCard))
+                }
             }
         }
     }

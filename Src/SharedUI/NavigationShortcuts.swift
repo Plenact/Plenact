@@ -209,6 +209,21 @@ enum QuickListNavigation
 {
     static let names = ["On the Table", "In the Queue", "Scheduled"]
 
+    /// Only the highlighted Week column offers these links. Follow Library's empty Brew rule.
+    static func weekShortcuts(isWeek: Bool, isToday: Bool, in library: [PersonalCollection])
+        -> [WorkspaceListDestination]
+    {
+        guard isWeek && isToday else { return [] }
+        let brew = BrewSpace.available(in: library)
+        let third = brew?.appearsInLibrary == true ? BrewSpace.title : "Scheduled"
+        return ["On the Table", "In the Queue", third].compactMap { title in
+            let matches = library.filter { $0.kind == .list && $0.isActive && $0.title == title }
+            guard matches.count == 1, let owner = matches.first,
+                  let list = owner.lists.first(where: { !$0.isArchived }) else { return nil }
+            return WorkspaceListDestination(owner: owner, list: list)
+        }
+    }
+
     /// @brief Match only an active personal List's actual owner and destination
     static func index(of reference: WorkspaceListReference?,
         in library: [PersonalCollection]) -> Int?

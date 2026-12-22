@@ -811,6 +811,9 @@ struct ContentView: View
                                             {
                                                 listIndex, list in
 
+                                                let isToday = WeekDayHighlight.isToday(
+                                                    dayDate(for: list.id), now: todayHighlightDate,
+                                                    calendar: planningCalendarAccess?.document.calendar ?? .current)
                                                 ZStack
                                                 {
                                                     KanbanListView(
@@ -1003,10 +1006,11 @@ struct ContentView: View
                                                             && CompletedCardDisplay.isPastDay(dayDate(for: list.id),
                                                                 now: todayHighlightDate,
                                                                 calendar: planningCalendarAccess?.document.calendar ?? .current),
-                                                        isCurrentDay: WeekDayHighlight.isToday(
-                                                            dayDate(for: list.id), now: todayHighlightDate,
-                                                            calendar: planningCalendarAccess?.document.calendar
-                                                            ?? .current),
+                                                        isCurrentDay: isToday,
+                                                        weekShortcuts: QuickListNavigation.weekShortcuts(
+                                                            isWeek: !isStandaloneListView && Self.isWeekBoard(
+                                                                collectionID: personalCollectionID, displayedWeekKey: displayedWeekKey),
+                                                            isToday: isToday, in: planningCalendarAccess?.library ?? []),
                                                         assignedDate: dayDate(for: list.id),
                                                         datedTitle: dayDate(for: list.id).map
                                                         {

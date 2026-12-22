@@ -22,6 +22,28 @@ import XCTest
 ///
 extension PlenactBoardDocumentTests
 {
+    func testWeekShortcutsFollowTodayAndBrewContents() throws
+    {
+        var library = BrewSpace.includingDestination(QuickListNavigation.names.reversed().map {
+            DefaultListTutorial.makeStarter(title: $0)
+        })
+        func links(_ week: Bool = true, _ today: Bool = true) -> [WorkspaceListDestination] {
+            QuickListNavigation.weekShortcuts(isWeek: week, isToday: today, in: library)
+        }
+        XCTAssertTrue(links(false, true).isEmpty)
+        XCTAssertTrue(links(true, false).isEmpty)
+        XCTAssertEqual(links().map(\.owner.title), ["On the Table", "In the Queue", "Scheduled"])
+        let i = try XCTUnwrap(library.firstIndex(where: \.isBrew))
+        library[i].lists[0].cards = [KanbanCard(id: 1, word: "", listTitle: BrewSpace.title, isDivider: true)]
+        XCTAssertEqual(links().last?.owner.title, "Scheduled")
+        library[i].lists[0].cards.append(KanbanCard(id: 2, word: "Later", listTitle: BrewSpace.title))
+        XCTAssertEqual(links().map(\.owner.title), ["On the Table", "In the Queue", "Up for Brew"])
+        XCTAssertEqual(links().last?.reference,
+            WorkspaceListReference(ownerID: library[i].id, listID: library[i].lists[0].id))
+        library[i].lists[0].cards.removeLast()
+        XCTAssertEqual(links().last?.owner.title, "Scheduled")
+    }
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayShortcutGridRendersTwoRowsWithoutOpeningOrEditing
     /// @brief      Verify that today Shortcut Grid Renders Two Rows Without Opening Or Editing
@@ -2065,14 +2087,17 @@ extension PlenactBoardDocumentTests
         }
 
 
-        for (preset, textSize, width) in [
-            (BoardPresentation.standard, DynamicTypeSize.large, 360.0),
-            (.overview, .large, 240.0),
-            (.standard, .accessibility5, 320.0)
+        for (preset, textSize, width, today) in [
+            (BoardPresentation.standard, DynamicTypeSize.large, 360.0, false),
+            (.overview, .large, 240.0, false),
+            (.standard, .accessibility5, 320.0, false),
+            (.standard, .large, 300.0, true)
         ]
         {
+            let links = QuickListNavigation.weekShortcuts(isWeek: true, isToday: today,
+                in: QuickListNavigation.names.map { DefaultListTutorial.makeStarter(title: $0) })
             let view = KanbanListView(                                                          /* Hosted view under test */
-                list: list, availableListHeight: 700, displaySettings: BoardDisplaySettings(),
+                list: list, availableListHeight: today ? 320 : 700, displaySettings: BoardDisplaySettings(),
                 presentation: preset, labelLibrary: .starter, toggleCardTitle:
                 {
                     _ in
@@ -2138,7 +2163,8 @@ extension PlenactBoardDocumentTests
                 onCardDragEnded:
                 {
                     _, _, _ in
-                }
+                },
+                isCurrentDay: today, weekShortcuts: links
             ).environment(\.dynamicTypeSize, textSize)
             .environment(
                 \.libraryImportance,
@@ -2171,8 +2197,8 @@ extension PlenactBoardDocumentTests
             }
 
 
-            XCTAssertEqual(itemCount, 5,
-                "Three content rows, the collapsed guidance placeholder, and Add card"
+            XCTAssertEqual(itemCount, today ? 6 : 5,
+                "Only Today adds a shortcut row after Add card"
             )
 
             let guidanceFrame = try XCTUnwrap(collection.layoutAttributesForItem(
@@ -2255,6 +2281,15 @@ extension PlenactBoardDocumentTests
                 "The native List collection must forward its drop callbacks to canonical movement")
             XCTAssertGreaterThan(collection.bounds.height, 0)
             XCTAssertLessThanOrEqual(collection.bounds.width, width)
+            if today {
+                let footer = IndexPath(item: 5, section: 0)
+                XCTAssertGreaterThan(collection.contentSize.height, collection.bounds.height)
+                collection.scrollToItem(at: footer, at: .bottom, animated: false)
+                collection.layoutIfNeeded()
+                let cell = try XCTUnwrap(collection.cellForItem(at: footer))
+                XCTAssertGreaterThanOrEqual(cell.bounds.height, 44)
+                XCTAssertLessThanOrEqual(cell.frame.maxY, collection.bounds.maxY + 1)
+            }
         }
     }
 }

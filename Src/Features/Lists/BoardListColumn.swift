@@ -159,6 +159,8 @@ struct KanbanListView: View
     var isPastDay = false
     @Environment(\.colorScheme) private var dayColorScheme
     var isCurrentDay                                  = false                   /* Current Day state             */
+    var weekShortcuts: [WorkspaceListDestination] = []
+    @State private var openedWeekShortcut: WorkspaceListReference?
     var assignedDate: Date?                           = nil                     /* Assigned date                 */
     var datedTitle:   String?                         = nil                     /* Dated title                   */
     var allowsBottomBoundary = true
@@ -366,7 +368,8 @@ struct KanbanListView: View
         }
 
 
-        return max(88, rowHeight + 64 + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
+        let content = max(88, rowHeight + 64 + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
+        return content + (weekShortcuts.isEmpty ? 0 : 100)
     }
 
 
@@ -919,6 +922,14 @@ struct KanbanListView: View
             .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+
+            if !weekShortcuts.isEmpty
+            {
+                WeekTodayShortcuts(destinations: weekShortcuts) { openedWeekShortcut = $0 }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
         }
 
         // A Week column has no tutorial. Keep the List's native row selection
@@ -1024,6 +1035,10 @@ struct KanbanListView: View
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(usesNoteList ? 0 : 0.18), radius: 10, y: 5)
+        .fullScreenCover(item: $openedWeekShortcut) { reference in
+            WorkspacePinnedListView(reference: reference, returnDestinationTitle: "Week")
+                .environment(\.workspaceBottomBarHeight, 0)
+        }
         .confirmationDialog(
             "Delete \(deletingCard?.word ?? "card")?",
             isPresented: Binding(
@@ -1194,5 +1209,51 @@ private struct PastDayDateHeader: ViewModifier
     {
         if isPast { content.foregroundStyle(.secondary) }
         else { content }
+    }
+}
+
+/// Keep the links in the native scroll area, outside the movable Card rows.
+private struct WeekTodayShortcuts: View
+{
+    let destinations: [WorkspaceListDestination]
+    let open: (WorkspaceListReference) -> Void
+
+    var body: some View
+    {
+        VStack(spacing: 8)
+        {
+            Divider()
+            HStack(alignment: .top, spacing: 4)
+            {
+                ForEach(destinations) { destination in
+                    let owner = destination.owner
+                    Button { open(destination.reference) } label: {
+                        VStack(spacing: 4)
+                        {
+                            Group {
+                                if owner.isBrew {
+                                    PlenactTeapot(steaming: false).frame(width: 32, height: 32)
+                                } else {
+                                    Image(systemName: destination.list.appearance?.icon?.rawValue ?? owner.icon.rawValue)
+                                        .font(.system(size: 24, weight: .medium))
+                                }
+                            }
+                            .frame(height: 34)
+                            .foregroundStyle(destination.list.resolvedIconColor(collectionColor: owner.color)?.color
+                                ?? owner.libraryIdentityColor)
+                            Text(owner.title).font(.caption.weight(.semibold))
+                                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                            Text("\(owner.cardCount)").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(owner.title)
+                    .accessibilityValue("\(owner.cardCount) items")
+                    .accessibilityIdentifier("week.today." + owner.title)
+                }
+            }
+        }
     }
 }

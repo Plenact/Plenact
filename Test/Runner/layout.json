@@ -1,4 +1,5 @@
 {
+  "Performance": ["Stack/PerformanceStack", "Fixtures/PerformanceFixture", "Benchmarks/PerformanceBenchmarks", "Stress/PerformanceIntegrity", "Endurance/PerformanceEndurance"],
   "Boards": [
     "BoardContentTests",
     "BoardContentTests2",

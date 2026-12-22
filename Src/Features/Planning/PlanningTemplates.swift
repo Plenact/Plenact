@@ -1311,6 +1311,9 @@ enum PlanningTemplateApplication
         now:         Date = .now
     ) throws -> DatedPlanningWeek
     {
+        #if DEBUG
+        PerformanceStack.sample("routine")
+        #endif
         try PlanningRoutineStore.validate(PlanningRoutineLibrary(templates: [template], defaultWeekID: nil))
         guard PlanningDate.weekKey(date, calendar: calendar) == original.startKey else
         {

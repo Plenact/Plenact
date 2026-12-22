@@ -2,6 +2,12 @@
 
 Start with the [test operations and Support playbook](../Doc/Testing/README.md): prerequisites, selection, numbered output, release acceptance, and failure triage. See [verification and blockers](../Doc/Testing/Release-Confidence-Status.md) before treating the gate as release-ready.
 
+## Performance and integrity
+
+Run \`python3 Test/Performance/run.py quick\` from the project root. See the
+[performance guide](Performance/README.md) for stack budgets, the scaling ladder,
+nightly workloads, elapsed time and memory reports, and integrity checks.
+
 ## Focused stability check for Fixes 01–03
 
 Run `./Test/run_stability_01_03.sh` from the project root on macOS with Xcode.

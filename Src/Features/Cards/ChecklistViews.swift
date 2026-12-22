@@ -1657,6 +1657,9 @@ final class StepWorkspaceCache {
     @MainActor
     func graph(owner: UUID, cardID: Int, sources: @autoclosure () -> [PlanningSearchResult],
                overrides: [UUID: UUID]) -> StepWorkspace {
+        #if DEBUG
+        PerformanceStack.sample("steps")
+        #endif
         if let last, last.parentID == "\(owner):\(cardID)" { return last }
         let graph = StepWorkspace(owner: owner, cardID: cardID, sources: sources(), overrides: overrides)
         last = graph

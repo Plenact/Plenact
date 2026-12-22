@@ -5,6 +5,8 @@ import subprocess, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TEST = ROOT / 'Test'
+sys.path.insert(0, str(TEST / 'Runner'))
+import performance
 PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing', 'stability_01_03', 'stability_04_09')
 # Exact selectors keep a rename or deletion from silently shrinking this check.
 STABILITY = (
@@ -91,7 +93,8 @@ def select(profile, tests):
             raise RuntimeError('Missing stability tests: ' + ', '.join(sorted(missing)))
         return [by_id[key] for key in required]
     if profile=='developer_test_support':
-        return [t for t in tests if Path(t['file']).parts[1] in DEVELOPER or
+        smoke = {t['id'] for t in performance.selection(tests, stress=False)}
+        return [t for t in tests if t['id'] in smoke or Path(t['file']).parts[1] in DEVELOPER or
                 Path(t['file']).stem in {'PersistenceWriteTests','PlanReminderTests','PlanningTemplateHistoryTests'} or
                 t['id'].startswith('PlenactTests/PlanningTemplateHistoryTests/')]
     pattern=DEFENSE if profile=='defense_testing' else EDGE
@@ -157,6 +160,7 @@ def finish(out,report,steps):
     report['notRun']=[x for x in expected if x not in {step['name'] for step in steps}]
     report['finishedAtUTC']=dt.datetime.now(dt.timezone.utc).isoformat();dump(out/'summary.json',report)
     lines=['# Plenact test report','',f"Profile: **{report['profile']}**",f"Status: **{report['status']}**",f"Commit: `{report.get('commit','unknown')}`",'',f"Selected native tests: {report.get('selectedTests',0)}",'']
+    if report.get('performance'): lines.append('Performance evidence — performance.md and performance.json')
     for msg in report.get('blockers',[]): lines.append('- '+msg)
     lines += ['', 'Native results: '+str(report.get('native','Not established')), 'Application line coverage: '+(f"{report['applicationLineCoverage']:.2%}" if 'applicationLineCoverage' in report else 'Not established'), '', 'Not run: '+', '.join(report['notRun']),'','## Steps','']+[f"- {s['name']}: exit {s.get('exitCode','interrupted')}; {s['log']}" for s in steps]
     lines += ['','Results describe automated checks only. See the release checklist for physical-device and distribution acceptance.','Logs/results may include synthetic content and local machine paths. Review before sharing.']
@@ -210,7 +214,16 @@ def main():
         command=base+['test','-enableCodeCoverage','YES','-parallel-testing-enabled','NO','-test-timeouts-enabled','YES','-default-test-execution-time-allowance','120','-maximum-test-execution-time-allowance','120','-resultBundlePath',result]
         if args.profile!='production_test':command += ['-only-testing:'+t['id'] for t in chosen]
         # No retries and no skip-testing: a failure remains a failure.
-        run.command('native-tests',command)
+        try:
+            run.command('native-tests',command)
+        finally:
+            if args.profile in ('production_test', 'developer_test_support') and (out/'native-tests.log').exists():
+                observations = performance.summarize((out/'native-tests.log').read_text(errors='replace'), 'quick')
+                observations['status'] = 'FAILED' if observations['errors'] or run.steps[-1].get('exitCode') != 0 else 'PASSED'
+                performance.save(out, observations)
+                report['performance'] = 'performance.md'
+        if report.get('performance') and observations['errors']:
+            raise RuntimeError('; '.join(observations['errors']))
         summary=json.loads(run.command('native-summary',['xcrun','xcresulttool','get','test-results','summary','--path',result,'--compact']))
         dump(out/'native-summary.json',summary);report['native']=verify_summary(summary,len(chosen))
         coverage=json.loads(run.command('coverage',['xcrun','xccov','view','--report','--json',result]));dump(out/'coverage.json',coverage)

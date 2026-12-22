@@ -3,6 +3,28 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('qa_runner',Path(__file__).with_name('run_tests.py'));qa=importlib.util.module_from_spec(spec);spec.loader.exec_module(qa)
 class RunnerTests(unittest.TestCase):
+    def test_performance_thresholds_and_missing_samples(self):
+        perf = qa.performance
+        self.assertEqual([perf.assess(n, 100) for n in (39,40,60,75,76)],
+                         ['healthy','monitor','investigate','investigate','fail'])
+        sample = perf.summarize('PLSTACK week main 900000 8372224\nPLBEGIN scale 1000', 'nightly')
+        self.assertEqual(sample['stack']['week.main']['budget'], 1008*1024)
+        self.assertEqual(sample['lastStarted'], 'scale 1000')
+        self.assertIn('Stack budget exceeded: week.main', sample['errors'])
+        self.assertIn('Incomplete scale 1000', sample['errors'])
+        self.assertTrue(perf.summarize('', 'quick')['errors'])
+
+    def test_performance_selection_and_delta(self):
+        perf = qa.performance
+        inventory = qa.inventory()
+        chosen = perf.selection(inventory)
+        with self.assertRaisesRegex(RuntimeError, 'Missing performance coverage'):
+            perf.selection([t for t in inventory if t != chosen[0]])
+        baseline = perf.summarize('PLPERF quick search 100 5 4 100 200', 'quick')
+        current = perf.summarize('PLPERF quick search 100 7 4 100 210', 'quick', baseline)
+        self.assertEqual(current['metrics']['search/100']['delta'], 2)
+        self.assertIn('Unexpected workload quick', perf.summarize('PLPERF quick search 100 7 4 100 210', 'weekly')['errors'])
+
     def test_capture_save_does_not_force_keyboard_layout(self):
         # On device, a synchronous responder action nested Today rendering inside Add.
         # Simulator stacks can mask this even when the offending call is present.

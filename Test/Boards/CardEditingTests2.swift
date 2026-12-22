@@ -640,6 +640,29 @@ extension PlenactBoardDocumentTests
     }
 
     #if DEBUG
+    /// Exercise real Week mounting, including the action menu that overflowed on iPhone.
+    @MainActor
+    func testWeekCardActionMenuStack() async throws
+    {
+        var peak = 0
+        KanbanCardView.actionMenuProbe = { id in
+            guard id == 10 else { return }
+            var marker = 0
+            let address = withUnsafePointer(to: &marker) { Int(bitPattern: $0) }
+            peak = max(peak, Int(bitPattern: pthread_get_stackaddr_np(pthread_self())) - address)
+        }
+        defer { KanbanCardView.actionMenuProbe = nil }
+        let card = KanbanCard(id: 10, word: "Morning", listTitle: "Friday")
+        for _ in 0..<PerformanceFixture.level.cycles {
+            try await verifyWeekRowSelection(in: [KanbanList(id: 4, title: "Friday", cards: [card])])
+        }
+        print("WEEK_MENU_DEPTH", peak)
+        StackBudget.verify(peak)
+        #if arch(arm64)
+        XCTAssertLessThan(peak, 512 * 1024)
+        #endif
+    }
+
     /// Catch deep SwiftUI construction even when the simulator has enough stack to survive it.
     @MainActor
     func testCardHeadingStackFromWeekAndStandaloneList() async throws
@@ -664,7 +687,7 @@ extension PlenactBoardDocumentTests
         {
             let peak = try XCTUnwrap(samples.max(), "No Card heading rendered from " + route)
             print("CARD_HEADING_DEPTH", route, peak)
-            XCTAssertGreaterThan(peak, 0)
+            StackBudget.verify(peak)
             // The affected build exceeded 1 MiB on arm64. Leave room for framework variation.
             #if arch(arm64)
             XCTAssertLessThan(peak, 512 * 1024, route)

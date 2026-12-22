@@ -1,0 +1,76 @@
+import SwiftUI
+import XCTest
+@testable import Plenact
+
+@MainActor
+final class PerformanceEnduranceTests: XCTestCase {
+    func testRepeatedTodayWeekRendering() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        let fixture = PerformanceFixture()
+        let calendar = Calendar.current
+        let title = calendar.weekdaySymbols[calendar.component(.weekday, from: .now) - 1]
+        let lists = [KanbanList(id: 1, title: title, cards: fixture.cards(12).map {
+            $0.replacingLocation(id: $0.id, listTitle: title)
+        })]
+        let welcome = TodayWelcomeCue()
+        let monitor = FrameMonitor()
+        let link = CADisplayLink(target: monitor, selector: #selector(FrameMonitor.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        let total = PerformanceFixture.level.transitions
+        for index in 0..<total {
+            try Task.checkCancellation()
+            autoreleasepool {
+                let today = index.isMultiple(of: 2)
+                PerformanceFixture.measure(today ? "todayLayout" : "weekLayout", lists[0].cards.count) {
+                    if today {
+                        let view = TodayHomeView(lists: .constant(lists), archivedLists: .constant([]),
+                            savedCardIDs: .constant([]), profile: nil, onSaveProfile: { _ in }, onRemoveProfile: {},
+                            onAddCard: { _, _, _, _, _, _ in }, onAddCapture: { _ in false },
+                            onToggleCardCompletion: { _, _ in }, onOpenBoardList: { _ in },
+                            onOpenBoardCard: { _, _ in }, onArchiveCard: { _ in false },
+                            onDeleteCard: { _ in false }, onArchiveList: { _ in false },
+                            onDeleteList: { _ in false }, quickCreateRequest: 0)
+                        window.rootViewController = UIHostingController(rootView: view.environmentObject(welcome))
+                    } else {
+                        let view = ContentView(lists: .constant(lists), boardTargetListID: .constant(nil),
+                            boardTargetCardID: .constant(nil), boardRootRequest: index,
+                            savedCardIDs: .constant([]), onListsChanged: { _ in XCTFail("Unexpected write") },
+                            retainedAttachmentLists: { [] })
+                        window.rootViewController = UIHostingController(rootView: view)
+                    }
+                    window.makeKeyAndVisible()
+                    window.rootViewController?.view.layoutIfNeeded()
+                    XCTAssertFalse(window.rootViewController?.view.bounds.isEmpty ?? true)
+                }
+            }
+            if index % 10 == 1 {
+                window.rootViewController?.didReceiveMemoryWarning()
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        print("PLFRAMES \(monitor.samples) \(monitor.longest * 1000)")
+        print("PLDONE transitions \(total)")
+    }
+}
+
+@MainActor
+private final class FrameMonitor: NSObject {
+    var previous: CFTimeInterval?
+    var samples = 0
+    var longest: CFTimeInterval = 0
+    @objc func tick(_ link: CADisplayLink) {
+        if let previous {
+            longest = max(longest, link.timestamp - previous)
+            samples += 1
+        }
+        previous = link.timestamp
+    }
+}

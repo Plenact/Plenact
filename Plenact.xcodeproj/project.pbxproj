@@ -251,6 +251,11 @@
 		FAFCEE60879C1838C922E962 /* PlanningReviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34FD8E64E196B4E066E837B1 /* PlanningReviewTests.swift */; };
 		FBE2DF1C87E02977B40E83FF /* LocalDataExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB7917C449CCDA30ACA00EC /* LocalDataExportView.swift */; };
 		FE1F52279F74D8E3C853F6A5 /* CaptureModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 454C6F1A39BBEB9DC2DA935C /* CaptureModels.swift */; };
+		CE2200000000000000000200 /* PerformanceStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2200000000000000000100 /* PerformanceStack.swift */; };
+		CE2200000000000000000201 /* PerformanceFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2200000000000000000101 /* PerformanceFixture.swift */; };
+		CE2200000000000000000202 /* PerformanceBenchmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2200000000000000000102 /* PerformanceBenchmarks.swift */; };
+		CE2200000000000000000203 /* PerformanceIntegrity.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2200000000000000000103 /* PerformanceIntegrity.swift */; };
+		CE2200000000000000000204 /* PerformanceEndurance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2200000000000000000104 /* PerformanceEndurance.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -513,6 +518,11 @@
 		FC15405D865C4534ACD974D9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FCFFEB3FE1A2E9DBFDDAFA87 /* PresentationFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresentationFixtures.swift; sourceTree = "<group>"; };
 		FF5FB6D12863B35A46B39A3A /* ReviewTransactions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewTransactions.swift; sourceTree = "<group>"; };
+		CE2200000000000000000100 /* PerformanceStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stack/PerformanceStack.swift"; sourceTree = "<group>"; };
+		CE2200000000000000000101 /* PerformanceFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Fixtures/PerformanceFixture.swift"; sourceTree = "<group>"; };
+		CE2200000000000000000102 /* PerformanceBenchmarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Benchmarks/PerformanceBenchmarks.swift"; sourceTree = "<group>"; };
+		CE2200000000000000000103 /* PerformanceIntegrity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stress/PerformanceIntegrity.swift"; sourceTree = "<group>"; };
+		CE2200000000000000000104 /* PerformanceEndurance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Endurance/PerformanceEndurance.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -961,6 +971,7 @@
 				3C36B151559B9C353A3F2162 /* Library */,
 				4D4F9F18206FD0740AECE25D /* Persistence */,
 				B54B376CE49A825CA7178D3F /* Migration */,
+				CE2200000000000000000001 /* Performance */,
 				7F8C33E4C32A1BB4B316EAE9 /* Support */,
 			);
 			path = Test;
@@ -1115,6 +1126,18 @@
 				C10000000000000000000003 /* PlenactTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		CE2200000000000000000001 /* Performance */ = {
+			isa = PBXGroup;
+			children = (
+				CE2200000000000000000100 /* PerformanceStack.swift */,
+				CE2200000000000000000101 /* PerformanceFixture.swift */,
+				CE2200000000000000000102 /* PerformanceBenchmarks.swift */,
+				CE2200000000000000000103 /* PerformanceIntegrity.swift */,
+				CE2200000000000000000104 /* PerformanceEndurance.swift */,
+			);
+			path = Performance;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1463,6 +1486,11 @@
 				6FCBA9CBFD6CAA4B3081C6AB /* CalendarTests.swift in Sources */,
 				48CA4A289D5733F7E4FCB2F1 /* CaptureTests.swift in Sources */,
 				B753D03CA7353C7CDA4C0748 /* CardEditingTests.swift in Sources */,
+				CE2200000000000000000200 /* PerformanceStack.swift in Sources */,
+				CE2200000000000000000201 /* PerformanceFixture.swift in Sources */,
+				CE2200000000000000000202 /* PerformanceBenchmarks.swift in Sources */,
+				CE2200000000000000000203 /* PerformanceIntegrity.swift in Sources */,
+				CE2200000000000000000204 /* PerformanceEndurance.swift in Sources */,
 				7B5743E9CD5E31950975A2F8 /* CardEditingTests2.swift in Sources */,
 				90DC8A2B391C4169ABC1609D /* ChecklistMigrationTests.swift in Sources */,
 				F06E7A50E7C7116205F8A3C9 /* ContentMovementTests.swift in Sources */,

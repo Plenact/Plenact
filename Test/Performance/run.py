@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Run the performance suite in a new simulator, then delete only that device."""
+import argparse, json, platform, plistlib, shutil, sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'Runner'))
+import run_tests as qa
+import performance as perf
+
+def configure(products, level):
+    files = list(products.glob('Plenact*.xctestrun'))
+    if len(files) != 1:
+        raise RuntimeError('Expected exactly one Plenact test manifest')
+    path = files[0]
+    data = plistlib.loads(path.read_bytes())
+    targets = [t for c in data.get('TestConfigurations', []) for t in c['TestTargets']]
+    if not targets:
+        targets = [data['PlenactTests']]
+    for target in targets:
+        target.setdefault('EnvironmentVariables', {})['PLENACT_PERF_LEVEL'] = level
+    path.write_bytes(plistlib.dumps(data))
+    return path
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('level', choices=perf.LEVELS, nargs='?', default='quick')
+    parser.add_argument('--plan', action='store_true')
+    parser.add_argument('--baseline', type=Path)
+    parser.add_argument('--device-type', default='com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max')
+    parser.add_argument('--runtime')
+    args = parser.parse_args()
+    selected = perf.selection(qa.inventory())
+    if args.plan:
+        print(args.level, perf.LEVELS[args.level], *[t['id'] for t in selected], sep='\n')
+        return 0
+    out = qa.allocate(qa.TEST)
+    print(out, flush=True)
+    run = qa.Run(out, 3600)
+    device = None
+    errors = []
+    metadata = {}
+    previous = None
+    derived = out/'DerivedData'
+    try:
+        if shutil.disk_usage(out).free < 8 * 1024**3:
+            raise RuntimeError('Less than 8 GiB available for build and disposable simulator')
+        metadata['xcode'] = run.command('xcode', ['xcodebuild', '-version']).strip()
+        metadata['host'] = platform.machine()
+        qa.dump(out/'selected-tests.json', selected)
+        metadata['commit'] = run.command('commit', ['git', 'rev-parse', 'HEAD']).strip()
+        metadata['dirty'] = bool(run.command('changes', ['git', 'status', '--porcelain']).strip())
+        run.command('runner-tests', [sys.executable, '-m', 'unittest', 'discover', '-s', 'Test/Runner', '-p', 'test_runner.py'])
+        runtimes = json.loads(run.command('runtimes', ['xcrun','simctl','list','runtimes','--json']))['runtimes']
+        available = [r for r in runtimes if r['isAvailable'] and '.iOS-' in r['identifier']]
+        runtime = args.runtime or max(available,key=lambda r:tuple(map(int,r['version'].split('.'))))['identifier']
+        metadata.update(runtime=runtime, deviceType=args.device_type)
+        candidates = [args.baseline] if args.baseline else sorted(qa.TEST.glob('out_*/performance.json'),
+                                                                  key=lambda p: p.stat().st_mtime, reverse=True)
+        for path in candidates:
+            baseline = json.loads(path.read_text())
+            if (baseline['status'] != 'PASSED' or baseline['level'] != args.level
+                or any(metadata[k] != baseline['environment'][k] for k in ('xcode','host','runtime','deviceType'))):
+                if args.baseline:
+                    raise RuntimeError('Choose a passing baseline with matching workload and environment')
+                continue
+            previous = baseline
+            metadata['baseline'] = str(path)
+            break
+        device = run.command('create', ['xcrun','simctl','create','Plenact Performance '+out.name,args.device_type,runtime]).strip()
+        run.command('boot',['xcrun','simctl','boot',device])
+        run.command('ready',['xcrun','simctl','bootstatus',device,'-b'])
+        destination = ['-destination','platform=iOS Simulator,id='+device]
+        run.command('build',['xcodebuild','build-for-testing','-project','Plenact.xcodeproj','-scheme','Plenact',
+            *destination,'-derivedDataPath',derived,'CODE_SIGNING_ALLOWED=YES','CODE_SIGN_IDENTITY=-',
+            'PLENACT_DEVELOPMENT_PLACES_INPUT='+str(qa.TEST/'BugFixes/Fix07Places.example.json')])
+        products = derived/'Build/Products'
+        manifest = configure(products, args.level)
+        info = plistlib.loads((products/'Debug-iphonesimulator/Plenact.app/Info.plist').read_bytes())
+        metadata['build'] = info['CFBundleShortVersionString']+' ('+info['CFBundleVersion']+')'
+        result = out/'native.xcresult'
+        timeout = '120' if args.level == 'quick' else '1500'
+        run.command('native-tests',['xcodebuild','test-without-building','-xctestrun',manifest,*destination,
+            '-resultBundlePath',result,'-parallel-testing-enabled','NO','-test-timeouts-enabled','YES',
+            '-default-test-execution-time-allowance',timeout,'-maximum-test-execution-time-allowance',timeout,
+            *['-only-testing:'+t['id'] for t in selected]])
+        summary = json.loads(run.command('summary',['xcrun','xcresulttool','get','test-results','summary','--path',result,'--compact']))
+        metadata['native'] = qa.verify_summary(summary,len(selected))
+    except (Exception, KeyboardInterrupt) as exc:
+        errors.append(str(exc) or 'Interrupted')
+    finally:
+        if device:
+            try:
+                run.command('delete',['xcrun','simctl','delete',device],timeout=90)
+            except Exception as exc:
+                errors.append(str(exc))
+        log = out/'native-tests.log'
+        report = perf.summarize(log.read_text(errors='replace') if log.exists() else '', args.level, previous)
+        report['errors'].extend(errors)
+        report.update(environment=metadata, status='FAILED' if report['errors'] else 'PASSED')
+        perf.save(out, report)
+        qa.dump(out/'steps.json',run.steps)
+        print(report['status'],out/'performance.md', *report['errors'], sep='\n')
+        if derived.exists():
+            shutil.rmtree(derived)
+    return int(report['status'] != 'PASSED')
+
+if __name__ == '__main__':
+    sys.exit(main())

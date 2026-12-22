@@ -882,6 +882,9 @@ struct TodayHomeView: View
     ///
     var body: some View
     {
+        #if DEBUG
+        let _ = PerformanceStack.sample("today")
+        #endif
         TodayPlanView(
             date: focusDate, calendar: planningCalendarAccess?.document.calendar ?? .current,
             workspaceSelection: $todaySpace, centerContent: AnyView(centerContent))

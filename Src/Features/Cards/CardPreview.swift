@@ -73,6 +73,15 @@ struct CardVisualCompletion: ViewModifier
 }
 
 
+/// Keep large preview branches out of the stack frame that builds the Week row.
+/// SwiftUI evaluates the closure when it renders this child, after the parent returns.
+private struct CardPreviewSection<Content: View>: View
+{
+    let content: () -> Content
+    var body: some View { content() }
+}
+
+
 ///
 /// Displays a compact summary of a kanban card
 ///
@@ -453,50 +462,8 @@ struct KanbanCardView: View
 
                 if !restingCompact
                 {
-                    HStack(alignment: .center, spacing: 4)
-                {
-                    if labelsInFooter && !effectiveCompact && presentation == .standard
-                    {
-                        HStack(spacing: 5)
-                        {
-                            ForEach(cardLabels)
-                            {
-                                label in
-                                KanbanLabelChip(label: label)
-                            }
-                        }
-                        .padding(.trailing, cardLabels.isEmpty ? 0 : 2)
-                    }
-
-                    ViewThatFits(in: .horizontal)
-                    {
-                        if !dynamicTypeSize.isAccessibilitySize
-                        {
-                            HStack(spacing: 10)
-                            {
-                                cardBadges
-                            }
-                            .fixedSize(horizontal: true, vertical: false)
-                        }
-
-
-                        VStack(alignment: .leading, spacing: 4)
-                        {
-                            cardBadges
-                        }
-                    }
-
-                    .labelStyle(.titleAndIcon)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if !effectiveCompact
-                    {
-                        cardActions
-                    }
+                    CardPreviewSection { previewFooter }
                 }
-            }
-
             }
             if inactiveStyle == .quietPaper { QuietCompletionTime(card: card) }
             if !restingCompact { ItemReactionPreview(card: card) }
@@ -616,14 +583,52 @@ struct KanbanCardView: View
     }
 
 
-    ///
-    /// @fcn        KanbanCardView.cardActions
-    /// @brief      Provide the card's archive, delete, rename, and edit actions
-    /// @details    Builds the ellipsis menu and delegates each operation to the card callbacks
-    ///
-    /// @return     (some View) accessible card-action menu
-    /// @post       Card state changes only after a selected action is invoked
-    ///
+    private var previewFooter: some View
+    {
+        HStack(alignment: .center, spacing: 4)
+        {
+            if labelsInFooter && !effectiveCompact && presentation == .standard
+            {
+                HStack(spacing: 5)
+                {
+                    ForEach(cardLabels)
+                    {
+                        label in
+                        KanbanLabelChip(label: label)
+                    }
+                }
+                .padding(.trailing, cardLabels.isEmpty ? 0 : 2)
+            }
+
+            ViewThatFits(in: .horizontal)
+            {
+                if !dynamicTypeSize.isAccessibilitySize
+                {
+                    HStack(spacing: 10)
+                    {
+                        cardBadges
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+
+
+                VStack(alignment: .leading, spacing: 4)
+                {
+                    cardBadges
+                }
+            }
+
+            .labelStyle(.titleAndIcon)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !effectiveCompact
+            {
+                cardActions
+            }
+        }
+    }
+
     private var inactiveExpansionControl: some View
     {
         Button
@@ -640,10 +645,31 @@ struct KanbanCardView: View
         .accessibilityLabel(expandsInactivePreview ? "Collapse Card preview" : "Expand Card preview")
     }
 
-    private var cardActions: some View          /* Card actions                                          */
-    {                                           /* Item-kind, cover, archive, deletion, and editing menu */
+    #if DEBUG
+    @MainActor static var actionMenuProbe: (@MainActor (Int) -> Void)?
+    #endif
+
+    private var cardActions: some View
+    {
+        CardPreviewSection { actionMenu }
+    }
+
+    ///
+    /// @fcn        KanbanCardView.actionMenu
+    /// @brief      Provide the card's archive, delete, rename, and edit actions
+    /// @details    Builds the ellipsis menu and delegates each operation to the card callbacks
+    ///
+    /// @return     (some View) accessible card-action menu
+    /// @post       Card state changes only after a selected action is invoked
+    ///
+    private var actionMenu: some View
+    {
         Menu
         {
+            #if DEBUG
+            let _ = PerformanceStack.sample("week")
+            let _ = Self.actionMenuProbe?(card.id)
+            #endif
             if card.isTitleChecked && !completedPreviewEditingApproved
             {
                 Button("Edit completed item", systemImage: "pencil") { confirmsCompletedPreviewEdit = true }

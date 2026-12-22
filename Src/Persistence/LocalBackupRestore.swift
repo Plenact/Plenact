@@ -278,6 +278,9 @@ enum LocalBackupRestore
     /// @throws Unsupported environment, filesystem or persistence failure
     static func install(_ backup: ReviewedLocalBackup, root: URL, defaults: UserDefaults, domain: String) throws
     {
+        #if DEBUG
+        PerformanceStack.sample("restore")
+        #endif
         #if targetEnvironment(simulator)
 
         let manager = FileManager.default       /* Filesystem or media manager */

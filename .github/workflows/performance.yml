@@ -1,0 +1,39 @@
+name: Plenact performance
+on:
+  workflow_dispatch:
+    inputs:
+      workload:
+        type: choice
+        required: true
+        default: quick
+        options: [quick, nightly, weekly, endurance, limits]
+  schedule:
+    - cron: '25 6 * * 1-6'
+    - cron: '25 6 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plenact-performance
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: github.event_name == 'workflow_dispatch' || vars.PLENACT_PERFORMANCE_SCHEDULE == 'enabled'
+    runs-on: macos-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Exercise a disposable simulator
+        env:
+          WORKLOAD: ${{ inputs.workload || (github.event.schedule == '25 6 * * 0' && 'weekly' || 'nightly') }}
+        run: python3 Test/Performance/run.py "$WORKLOAD"
+      - name: Show aggregate measurements
+        if: always()
+        run: |
+          for report in Test/out_*/performance.md; do
+            if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+          done

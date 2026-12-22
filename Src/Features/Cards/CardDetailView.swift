@@ -1083,6 +1083,9 @@ struct CardDetailView: View
     {                                                   /* Inline Note title and body editor */
         VStack(alignment: .leading, spacing: 18)
         {
+            #if DEBUG
+            let _ = PerformanceStack.sample("note")
+            #endif
             CardDetailComponent { noteEditorHeader }
 
             if reactions?.isEmpty == false
@@ -2012,6 +2015,7 @@ struct CardDetailView: View
     private var editableCardHeading: some View
     {
         #if DEBUG
+        PerformanceStack.sample("card")
         Self.headingProbe?(card.id)
         #endif
         return HStack(alignment: .center, spacing: 12)

@@ -358,6 +358,9 @@ struct QuickNoteComposer: View
     /// @return     (Void) No return value
     private func commitCreation(destinationDay: Date?)
     {
+        #if DEBUG
+        PerformanceStack.sample("capture")
+        #endif
         guard destinationIsAvailable
         else
         {

@@ -40,6 +40,11 @@ struct Plenact: App
     ///
     init()
     {
+        #if DEBUG
+        let started = ProcessInfo.processInfo.systemUptime
+        PerformanceStack.sample("launch")
+        defer { PerformanceStack.finishInitialization(started) }
+        #endif
         ReviewRhythmNotifications.shared.install()
         do
         {
@@ -146,3 +151,36 @@ extension PersonalCollectionIcon
         }
     }
 }
+
+#if DEBUG
+/// XCTest-only checkpoints. Measure at the caller before allocating formatting buffers.
+/// A simulator can have a much larger stack than the affected iPhone's 1008 KiB.
+enum PerformanceStack {
+    private static let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        || NSClassFromString("XCTestCase") != nil
+
+    static func finishInitialization(_ started: Double) {
+        if testing { print("PLINIT \((ProcessInfo.processInfo.systemUptime - started) * 1000)") }
+    }
+
+    @inline(__always)
+    static func sample(_ operation: StaticString) {
+        guard testing else { return }
+        var marker: UInt8 = 0
+        let thread = pthread_self()
+        let used = Int(bitPattern: pthread_get_stackaddr_np(thread))
+            - withUnsafePointer(to: &marker) { Int(bitPattern: $0) }
+        record(operation, used: used, size: pthread_get_stacksize_np(thread))
+    }
+
+    @inline(never)
+    private static func record(_ operation: StaticString, used: Int, size: Int) {
+        let lane = Thread.isMainThread ? "main" : "worker"
+        let key = "PLSTACK \(operation) \(lane)"
+        let cache = Thread.current.threadDictionary
+        if let maximum = cache[key] as? Int, maximum >= used { return }
+        cache[key] = used
+        print("\(key) \(used) \(size)")
+    }
+}
+#endif

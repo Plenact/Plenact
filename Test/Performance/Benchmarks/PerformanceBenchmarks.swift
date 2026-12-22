@@ -1,0 +1,60 @@
+import XCTest
+@testable import Plenact
+
+@MainActor
+final class PerformanceBenchmarksTests: XCTestCase {
+    func testWorkspaceScaling() throws {
+        for count in PerformanceFixture.level.sizes {
+            try autoreleasepool {
+                print("PLBEGIN scale \(count)")
+                let fixture = PerformanceFixture()
+                let rows = PerformanceFixture.measure("generate", count) { fixture.cards(count) }
+                let document = fixture.document(rows)
+                let lists = document.weeks[0].collection.lists
+                let matches = PerformanceFixture.measure("search", count) {
+                    TodaySearchIndex.results(query: "FindMe", scope: .all, lists: lists, library: .starter)
+                }
+                XCTAssertEqual(matches.compactMap(\.cardID), [count])
+                let ordered = PerformanceFixture.measure("sort", count) {
+                    DayListTimeOrder.cards(rows, calendar: fixture.calendar)
+                }
+                XCTAssertEqual(Set(ordered.map(\.id)), Set(1...count))
+                var preferences = PlanReminderPreferences()
+                preferences.enabled = true
+                preferences.includesNotes = true
+                let events = PerformanceFixture.measure("reminders", count) {
+                    PlanReminderPlanner.events(items: PlanReminderPlanner.items(document: document, library: []),
+                        preferences: preferences, now: fixture.day, calendar: fixture.calendar)
+                }
+                XCTAssertEqual(events.count, count / 5)
+                XCTAssertEqual(Set(events.map(\.id)).count, events.count)
+                var shifted = rows
+                PerformanceFixture.measure("reschedule", count) {
+                    for i in stride(from: 9, to: count, by: 10) {
+                        shifted[i].startDate = shifted[i].startDate?.addingTimeInterval(300)
+                        shifted[i].dueDate = shifted[i].dueDate?.addingTimeInterval(300)
+                    }
+                }
+                let rescheduled = PlanReminderPlanner.events(
+                    items: PlanReminderPlanner.items(document: fixture.document(shifted), library: []),
+                    preferences: preferences, now: fixture.day, calendar: fixture.calendar)
+                XCTAssertEqual(rescheduled.count, events.count)
+                XCTAssertTrue(zip(events, rescheduled).allSatisfy { $1.date.timeIntervalSince($0.date) == 300 })
+                let data = try PerformanceFixture.measure("encode", count) { try JSONEncoder().encode(document) }
+                print("PLBYTES calendar \(count) \(data.count)")
+                let restored = try PerformanceFixture.measure("decode", count) {
+                    try JSONDecoder().decode(PlanningCalendarDocument.self, from: data)
+                }
+                XCTAssertTrue(restored == document, "Workspace changed at \(count) rows")
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                defer { try? FileManager.default.removeItem(at: folder) }
+                let file = folder.appendingPathComponent("calendar.json")
+                try PerformanceFixture.measure("atomicWrite", count) { try data.write(to: file, options: .atomic) }
+                let read = try PerformanceFixture.measure("read", count) { try Data(contentsOf: file) }
+                XCTAssertTrue(read == data)
+                print("PLDONE scale \(count)")
+            }
+        }
+    }
+}

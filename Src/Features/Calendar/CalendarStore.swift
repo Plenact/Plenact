@@ -74,6 +74,9 @@ enum PlanningCalendarStore
     static func save(_ document: PlanningCalendarDocument, to defaults: UserDefaults = .standard) throws
     {
         // Retained corrupt or unsupported data must not be silently overwritten
+        #if DEBUG
+        PerformanceStack.sample("save")
+        #endif
         let previous = try load(from: defaults)
         if previous == document { return }
         let data = try JSONEncoder().encode(document)

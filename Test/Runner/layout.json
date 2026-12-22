@@ -1,5 +1,16 @@
 {
   "Performance": ["Stack/PerformanceStack", "Fixtures/PerformanceFixture", "Benchmarks/PerformanceBenchmarks", "Stress/PerformanceIntegrity", "Endurance/PerformanceEndurance"],
+  "Scheduling": [
+    "ScheduleRelocationTests",
+    "ExpectedWindowRelocationTests",
+    "FlexibleRelocationTests",
+    "ReminderRelocationTests",
+    "ScheduleIntegrityTests",
+    "ScheduleRelocationStressTests",
+    "RandomizedRelocationTests",
+    "RelocationRecoveryTests",
+    "ReminderChurnTests"
+  ],
   "Boards": [
     "BoardContentTests",
     "BoardContentTests2",

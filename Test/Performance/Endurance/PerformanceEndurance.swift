@@ -55,6 +55,16 @@ final class PerformanceEnduranceTests: XCTestCase {
                 window.rootViewController?.didReceiveMemoryWarning()
             }
             try await Task.sleep(for: .milliseconds(50))
+            // A busy simulator can coalesce both quick mounts before the first display tick.
+            // Wait for a real timestamp on Today and a subsequent one on Week.
+            if index < 2 {
+                for _ in 0..<100 {
+                    if index == 0 ? monitor.previous != nil : monitor.samples > 0 { break }
+                    try await Task.sleep(for: .milliseconds(20))
+                }
+                if index == 0 { XCTAssertNotNil(monitor.previous, "No Today display tick") }
+                else { XCTAssertGreaterThan(monitor.samples, 0, "Missing Today to Week display interval") }
+            }
         }
         print("PLFRAMES \(monitor.samples) \(monitor.longest * 1000)")
         print("PLDONE transitions \(total)")

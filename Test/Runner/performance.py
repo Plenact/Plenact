@@ -15,6 +15,10 @@ PlenactBoardDocumentTests/testNewCardAddWithFocusedTitleSubmitsOnceAndDismisses
 PlenactBoardDocumentTests/testNewCardRepeatedLaunchPreservesTodayFocusAfterCheckedSave
 """.split()
 PRESSURE = """
+ScheduleRelocationTests/testSeededScheduleRelocations
+ScheduleRelocationTests/testInterruptedScheduleMovesRecoverAndRetry
+ScheduleRelocationTests/testReminderChurnAcrossMoves
+ScheduleRelocationTests/testReminderCapacityProtectsUnrelatedRequests
 PlenactBoardDocumentTests/testCardMovementPersistsInWeekAndPersonalBoardWithoutChangingOtherBoards
 ChecklistMigrationTests/testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening
 PlanSettingsTests/testRoutineCopyMoveAndClockPreserveDaysAndDuration
@@ -32,6 +36,7 @@ REQUIRED = """
 PerformanceBenchmarksTests/testWorkspaceScaling
 PerformanceEnduranceTests/testRepeatedTodayWeekRendering
 PerformanceStackTests/testRoutineAndLinkedSteps
+ScheduleRelocationTests/testRepeatedScheduleRelocationAcrossWeeksAndLibrary
 PerformanceIntegrityTests/testMutationAndPersistence
 PerformanceIntegrityTests/testBackupAndMediaRecovery
 """.split()
@@ -124,6 +129,8 @@ def summarize(log, level, baseline=None):
         if metrics.get(op + '/12', {}).get('samples') != transitions // 2:
             errors.append('Incomplete ' + op)
     cycles = dict(quick=1, nightly=3, weekly=5, endurance=10, limits=5)[level]
+    if metrics.get('relocate/1000', {}).get('samples') != 1:
+        errors.append('Incomplete schedule relocation')
     for op in 'mutate save reopen backup restore'.split():
         expected = 1 if op == 'mutate' else cycles
         if sum(v['samples'] for k,v in metrics.items() if k.startswith(op + '/')) != expected:

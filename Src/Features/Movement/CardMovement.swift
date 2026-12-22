@@ -1003,10 +1003,10 @@ struct BoardListMove: Identifiable
             guard offersSchedule, schedule.id == original.id,
                   CardScheduleRules.isValid(schedule, calendar: calendar) else { return nil }
             var moved = result[destination].cards[index]
-            moved.startDate = schedule.startDate
-            moved.startDateKind = schedule.startDateKind
-            moved.dueDate = schedule.dueDate
-            moved.dueDateKind = schedule.dueDateKind
+            // Commit both endpoints together, including changes to the timing intention.
+            moved.startSchedule = schedule.startSchedule
+            moved.finishSchedule = schedule.finishSchedule
+            if moved.expectedWindow == nil { moved.startSchedule.intent.expected = nil }
             if original.startDateKind.includesTime && !moved.startDateKind.includesTime {
                 moved.planReminder?.dateOnlyTimeMinutes = nil
             }

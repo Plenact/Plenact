@@ -2,6 +2,11 @@
 
 Start with the [test operations and Support playbook](../Doc/Testing/README.md): prerequisites, selection, numbered output, release acceptance, and failure triage. See [verification and blockers](../Doc/Testing/Release-Confidence-Status.md) before treating the gate as release-ready.
 
+## Scheduling relocation
+
+Run `python3 Test/Runner/run_tests.py schedule_relocation` for the focused simulator checks.
+See [Scheduling](Scheduling/README.md) for the scenario matrix, stress workload and evidence.
+
 ## Performance and integrity
 
 Run \`python3 Test/Performance/run.py quick\` from the project root. See the
@@ -55,6 +60,7 @@ Production fails on failed/skipped/missing tests, missing coverage, or missing r
 | Boards | Cards, Notes, attachments, sections, movement, interactions, archive and activity |
 | [BugFixes](BugFixes/README.md) | Regression tests and device checks organized by fix number |
 | Capture | New-item creation and multiline/paste behavior |
+| [Scheduling](Scheduling/README.md) | Moving schedules, reminder planning, Undo and repeated transfers |
 | Planning | Calendar, app return, reminders, settings, review, templates and history |
 | Profile | Local profile, personal direction/reflections, saved places |
 | Library | Saved label filters |

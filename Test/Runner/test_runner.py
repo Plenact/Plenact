@@ -25,6 +25,21 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(current['metrics']['search/100']['delta'], 2)
         self.assertIn('Unexpected workload quick', perf.summarize('PLPERF quick search 100 7 4 100 210', 'weekly')['errors'])
 
+    def test_schedule_suite_includes_each_file_and_requires_stress_evidence(self):
+        tests = qa.inventory()
+        dedicated = [t for t in tests if Path(t['file']).parts[1] == 'Scheduling']
+        expected = json.loads((qa.TEST/'Runner'/'layout.json').read_text())['Scheduling']
+        self.assertEqual({Path(t['file']).stem for t in dedicated}, set(expected))
+        for profile in ('schedule_relocation', 'developer_test_support', 'production_test'):
+            selected = qa.select(profile, tests)
+            self.assertTrue(all(t in selected for t in dedicated))
+        self.assertIn('ScheduleRelocationTests/testRepeatedScheduleRelocationAcrossWeeksAndLibrary',
+                      qa.performance.REQUIRED)
+        sample = 'PLPERF quick relocate 1000 7 4 100 210'
+        self.assertNotIn('Incomplete schedule relocation', qa.performance.summarize(sample, 'quick')['errors'])
+        self.assertIn('Incomplete schedule relocation',
+                      qa.performance.summarize(sample.replace('1000', '999'), 'quick')['errors'])
+
     def test_capture_save_does_not_force_keyboard_layout(self):
         # On device, a synchronous responder action nested Today rendering inside Add.
         # Simulator stacks can mask this even when the offending call is present.

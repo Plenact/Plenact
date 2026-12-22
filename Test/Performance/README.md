@@ -46,6 +46,8 @@ App initialization measures the app initializer, excluding process startup and f
 
 ## PERF-03 · Stress and data integrity
 
+Every workload also runs the [scheduling transfer test](../Scheduling/README.md). The report requires a single `relocate/1000` sample for 1,000 transfers across Weeks and Library destinations. Each transfer checks the moved item after encoding and decoding. Earlier baselines have no comparison for this measurement.
+
 Fixed dates, data patterns and deterministic item IDs make runs repeatable. Isolation identifiers, generated edit records and timestamps can vary. Tests check exact membership and fields, preserved edit history, retired IDs, bookmarks, links, completion history, reminders and saved calendar equality. A 100-item calendar uses actual save and reopen paths. Each backup round uses a separate 20-item workspace with an inline image and attachment. Recovery verifies the original bytes, restored image dimensions and the decoded calendar. A simulated disk-full error tests rollback, protection of the retained recovery point, explicit undo and successful retry.
 
 Additional selectors cover rejected writes, interrupted saves, daylight saving time, pinned zones, lifecycle policy, routine changes and navigation. The longer workloads exercise a 1,000-item Step chain, repeated routine application and repeated opening and closing of a Week Card. Notification requests are planned in memory. The suite never delivers them.
@@ -53,3 +55,5 @@ Additional selectors cover rejected writes, interrupted saves, daylight saving t
 ## Before release
 
 Use an isolated physical test device for a short confirmation after changes to rendering, launch, persistence or notification delivery. Use a synthetic profile, record the build, OS and device, then cold-launch, visit Week from the toolbar, Today’s Focus and Day, open a complex Card and Note, add with the keyboard visible, background and resume, and verify after relaunch. Use Instruments for actual launch time, frame hitches, allocations and leaks. Device limits, true low-memory termination, real power loss and live notification delivery require separate evidence. Keep raw device diagnostics out of source control.
+
+Pressure runs also include the [seeded moves, transaction recovery and reminder checks](../Scheduling/README.md#repeatable-stress-and-recovery-checks). These are correctness checks without timing thresholds.

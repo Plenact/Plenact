@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TEST = ROOT / 'Test'
 sys.path.insert(0, str(TEST / 'Runner'))
 import performance
-PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing', 'stability_01_03', 'stability_04_09')
+PROFILES = ('developer_test_support', 'production_test', 'defense_testing', 'edge_case_testing', 'stability_01_03', 'stability_04_09', 'schedule_relocation')
 # Exact selectors keep a rename or deletion from silently shrinking this check.
 STABILITY = (
     # 01 · Deleted Step targets and neighboring identity rules
@@ -58,7 +58,7 @@ STABILITY_04_09 = (
 )
 DEFENSE = re.compile(r'reject|rollback|recover|corrupt|tamper|invalid|fail|unsafe|preserv|atomic|stale|conflict|isolation|immutable|unchanged|symlink|unauthor', re.I)
 EDGE = re.compile(r'empty|missing|nil|unknown|duplicate|ambiguous|boundary|midnight|rollover|timezone|time_zone|leap|fold|spring|precision|fraction|overflow|limit|cancel|interrupt|repeated|legacy|unicode|multiline|paste|long|accessibility|reduceMotion', re.I)
-DEVELOPER = {'Capture','Profile','Library'}
+DEVELOPER = {'Capture','Profile','Library','Scheduling'}
 MANUAL = ['upgrade_preserves_data','backup_restore_recovery','cold_launch_resume_offline','notifications_alarms_permissions','core_card_note_navigation','accessibility_large_text_voiceover','supported_device_os_matrix','distribution_install_symbols_support']
 def dump(path, value): path.write_text(json.dumps(value, indent=2, ensure_ascii=False)+'\n')
 def allocate(parent):
@@ -84,6 +84,15 @@ def inventory():
 
 def select(profile, tests):
     if profile=='production_test': return tests
+    if profile == 'schedule_relocation':
+        prefixes = ('PlenactTests/PlanReminderTests/', 'PlenactTests/PlenactScheduleTests/',
+                    'PlenactTests/ScheduleRelocationTests/')
+        movement = ('testTimedDrop', 'testListMove', 'testMoveUndo', 'testBrewMove', 'testStartDay',
+                    'testNewCaptureSunday', 'testExplicitCapture', 'testExpectedDelivery', 'testExpectedRequires',
+                    'testPlanningCardsMove', 'testUntimedDay', 'testScheduleDaySelection',
+                    'testComingSoonResolvesTimeOnly', 'testCardMovement', 'testCrossBoardMove')
+        return [t for t in tests if t['id'].startswith(prefixes) or
+                (t['id'].startswith('PlenactTests/PlenactBoardDocumentTests/') and t['name'].startswith(movement))]
     if profile in ('stability_01_03', 'stability_04_09'):
         selectors = STABILITY if profile=='stability_01_03' else STABILITY_04_09
         by_id = {t['id']: t for t in tests}

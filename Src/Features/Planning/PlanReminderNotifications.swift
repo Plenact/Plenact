@@ -100,6 +100,18 @@ final class PlanReminderNotifications: ObservableObject
         while dirty
     }
 
+    /// Compute the pending changes separately from notification center I/O.
+    static func pendingChanges(events: [PlanReminderEvent], identifiers: [String], authorized: Bool)
+        -> (selected: [PlanReminderEvent], stale: [String])
+    {
+        let unrelated = identifiers.filter { !$0.hasPrefix("plan.item.") }
+        // Reserve room for review reminders and other app notifications.
+        let capacity = max(0, 60 - unrelated.count)
+        let selected = authorized ? Array(events.prefix(capacity)) : []
+        let desired = Set(selected.map(\.id))
+        return (selected, identifiers.filter { $0.hasPrefix("plan.item.") && !desired.contains($0) })
+    }
+
     private func reconcile() async throws
     {
         let center = UNUserNotificationCenter.current()
@@ -155,13 +167,9 @@ final class PlanReminderNotifications: ObservableObject
         catch { alarmError = error.localizedDescription }
         let notificationEvents = events.filter { !$0.usesAlarm || !alarmAccess }
         let pending = await center.pendingNotificationRequests()
-        let unrelated = pending.filter { !$0.identifier.hasPrefix("plan.item.") }
-        // Reserve room for review reminders and other app notifications within iOS's pending limit
-        let capacity = max(0, 60 - unrelated.count)
-        let selected = notificationAccess ? Array(notificationEvents.prefix(capacity)) : []
-        let desired = Dictionary(selected.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let stale = pending.filter { $0.identifier.hasPrefix("plan.item.") && desired[$0.identifier] == nil }
-        center.removePendingNotificationRequests(withIdentifiers: stale.map(\.identifier))
+        let (selected, stale) = Self.pendingChanges(events: notificationEvents,
+            identifiers: pending.map(\.identifier), authorized: notificationAccess)
+        center.removePendingNotificationRequests(withIdentifiers: stale)
         for event in selected
         {
             let request = try Self.request(for: event)

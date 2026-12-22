@@ -4,6 +4,7 @@ Product, UX, architecture, demonstrations, and engineering references. Current b
 
 ## Start here
 
+- [How Plenact schedules a day](Design/Scheduling-System.md) — 13 timing choices, examples, reminders, list placement and future ideas
 - [Strategy](Strategy/README.md) — architecture, product delivery planning, and organizational references
 - [Connected multiplatform roadmap](Strategy/Architecture/Connected-Multiplatform-Roadmap.md) — current four-step plan, bounded migration closeout, Bluehost staging, offline synchronization, platform targets, and acceptance gates
 - [Current application and data plan](Strategy/Architecture/Application-Data-Plan.md) — secured decisions, native backup milestone, cloud/client implementation boundaries and next steps

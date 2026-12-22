@@ -7,6 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AE7300000000000000000015 /* ScheduleRelocationStressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7300000000000000000005 /* ScheduleRelocationStressTests.swift */; };
+		AE7400000000000000000012 /* ReminderChurnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7400000000000000000002 /* ReminderChurnTests.swift */; };
+		AE7400000000000000000011 /* RelocationRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7400000000000000000001 /* RelocationRecoveryTests.swift */; };
+		AE7400000000000000000010 /* RandomizedRelocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7400000000000000000000 /* RandomizedRelocationTests.swift */; };
+		AE7300000000000000000014 /* ScheduleIntegrityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7300000000000000000004 /* ScheduleIntegrityTests.swift */; };
+		AE7300000000000000000013 /* ReminderRelocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7300000000000000000003 /* ReminderRelocationTests.swift */; };
+		AE7300000000000000000012 /* FlexibleRelocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7300000000000000000002 /* FlexibleRelocationTests.swift */; };
+		AE7300000000000000000011 /* ExpectedWindowRelocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7300000000000000000001 /* ExpectedWindowRelocationTests.swift */; };
+		AE7300000000000000000010 /* ScheduleRelocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7300000000000000000000 /* ScheduleRelocationTests.swift */; };
 		21E30FB9A63241079CB1C661 = {isa = PBXBuildFile; fileRef = 9BA880AB4848482BA2CE6764; };
 		2E2D88CA6FA84DF580FE3B04 = {isa = PBXBuildFile; fileRef = 88203E27366746CCB7E8CA03; };
 		6F3834AE34AE4D0C8A0D42E7 = {isa = PBXBuildFile; fileRef = 981C77FF95A54B15966E9EFC; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -283,6 +292,15 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AE7300000000000000000005 /* ScheduleRelocationStressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleRelocationStressTests.swift; sourceTree = "<group>"; };
+		AE7400000000000000000002 /* ReminderChurnTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderChurnTests.swift; sourceTree = "<group>"; };
+		AE7400000000000000000001 /* RelocationRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelocationRecoveryTests.swift; sourceTree = "<group>"; };
+		AE7400000000000000000000 /* RandomizedRelocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RandomizedRelocationTests.swift; sourceTree = "<group>"; };
+		AE7300000000000000000004 /* ScheduleIntegrityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleIntegrityTests.swift; sourceTree = "<group>"; };
+		AE7300000000000000000003 /* ReminderRelocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderRelocationTests.swift; sourceTree = "<group>"; };
+		AE7300000000000000000002 /* FlexibleRelocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlexibleRelocationTests.swift; sourceTree = "<group>"; };
+		AE7300000000000000000001 /* ExpectedWindowRelocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpectedWindowRelocationTests.swift; sourceTree = "<group>"; };
+		AE7300000000000000000000 /* ScheduleRelocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleRelocationTests.swift; sourceTree = "<group>"; };
 		9BA880AB4848482BA2CE6764 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Src/Sharing/SharedCapture.swift; sourceTree = SOURCE_ROOT; };
 		F5E5E8B773954FDA81BEAD2F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Src/Sharing/CaptureActionController.swift; sourceTree = SOURCE_ROOT; };
 		CD3AFC33AD0B4027AE153BDE = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Src/Sharing/Capture.entitlements; sourceTree = SOURCE_ROOT; };
@@ -564,6 +582,22 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		AE7300000000000000000020 /* Scheduling */ = {
+			isa = PBXGroup;
+			children = (
+				AE7300000000000000000000 /* ScheduleRelocationTests.swift */,
+				AE7300000000000000000001 /* ExpectedWindowRelocationTests.swift */,
+				AE7300000000000000000002 /* FlexibleRelocationTests.swift */,
+				AE7300000000000000000003 /* ReminderRelocationTests.swift */,
+				AE7300000000000000000004 /* ScheduleIntegrityTests.swift */,
+				AE7300000000000000000005 /* ScheduleRelocationStressTests.swift */,
+				AE7400000000000000000002 /* ReminderChurnTests.swift */,
+				AE7400000000000000000001 /* RelocationRecoveryTests.swift */,
+				AE7400000000000000000000 /* RandomizedRelocationTests.swift */,
+			);
+			path = Scheduling;
+			sourceTree = "<group>";
+		};
 		12CE7F29A57F4EE18EDFFFA0 = {isa = PBXGroup; children = (9BA880AB4848482BA2CE6764, F5E5E8B773954FDA81BEAD2F, CD3AFC33AD0B4027AE153BDE, C57959B3C23C41AAA06F6FA5, ); name = Sharing; sourceTree = "<group>"; };
 		0500A5EFBC26184C1FC4C1E6 /* Profile */ = {
 			isa = PBXGroup;
@@ -987,6 +1021,7 @@
 		C10000000000000000000004 /* Test */ = {
 			isa = PBXGroup;
 			children = (
+				AE7300000000000000000020 /* Scheduling */,
 				6BE0BE1F93B0F4A7843BE3DA /* Boards */,
 				A6608129FB3B9FA072D6928F /* BugFixes */,
 				7F1B5393216959183D893973 /* Capture */,
@@ -1495,6 +1530,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AE7300000000000000000015 /* ScheduleRelocationStressTests.swift in Sources */,
+				AE7400000000000000000012 /* ReminderChurnTests.swift in Sources */,
+				AE7400000000000000000011 /* RelocationRecoveryTests.swift in Sources */,
+				AE7400000000000000000010 /* RandomizedRelocationTests.swift in Sources */,
+				AE7300000000000000000014 /* ScheduleIntegrityTests.swift in Sources */,
+				AE7300000000000000000013 /* ReminderRelocationTests.swift in Sources */,
+				AE7300000000000000000012 /* FlexibleRelocationTests.swift in Sources */,
+				AE7300000000000000000011 /* ExpectedWindowRelocationTests.swift in Sources */,
+				AE7300000000000000000010 /* ScheduleRelocationTests.swift in Sources */,
 				2E2D88CA6FA84DF580FE3B04,
 				51D3DE8AFA8A5B9ADD043601 /* InlineCapturePasteTests.swift in Sources */,
 				ED7955853301C18816446474 /* ArchiveActionTests.swift in Sources */,

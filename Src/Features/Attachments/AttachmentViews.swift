@@ -528,13 +528,16 @@ struct CardPhotoGallery: View
     {
         HStack(spacing: 12)
         {
-            Button("Arrange", systemImage: "arrow.left.arrow.right")
+            if !photos.isEmpty
             {
-                showsArrangement = true
+                Button("Arrange", systemImage: "arrow.left.arrow.right")
+                {
+                    showsArrangement = true
+                }
+                .disabled(photos.count < 2)
+                .accessibilityLabel("Arrange gallery photos")
+                .accessibilityIdentifier("photoGallery.arrange")
             }
-            .disabled(photos.count < 2)
-            .accessibilityLabel("Arrange gallery photos")
-            .accessibilityIdentifier("photoGallery.arrange")
             PhotosPicker(selection: $photoSelection, maxSelectionCount: 12, matching: .images)
             {
                 Label("Add photos", systemImage: "photo.badge.plus")

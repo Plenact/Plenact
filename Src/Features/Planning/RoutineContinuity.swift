@@ -143,7 +143,7 @@ struct RoutineLookBack {
             guard saved.dayListIDs.keys.contains(where: { $0 >= lower && $0 < upper }) else { continue }
             for list in saved.collection.lists where !list.isArchived {
                 guard let day = saved.dayListIDs.first(where: { $0.value == list.id })?.key else { continue }
-                for card in list.cards where !card.isInactive && !card.isSectionDivider {
+                for card in list.cards where !card.isOutsideActivePlan && !card.isSectionDivider {
                     guard let origin = card.routineOrigin, origin.templateID == template.id,
                           origin.day >= lower, origin.day < upper, origin.day <= today else { continue }
                     if origin.day >= week {

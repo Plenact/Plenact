@@ -202,6 +202,16 @@ extension LibrarySavedFilterState
               let key = week.dayListIDs.first(where: { $0.value == result.listID })?.key else { return nil }
         return PlanningDate.date(key, calendar: access.document.calendar)
     }
+    func setOutcome(_ outcome: CardOutcome, note: String?, for result: PlanningSearchResult,
+                    access: PlanningCalendarAccess?)
+    {
+        guard let access, var owner = liveOwner(result.collectionID, access: access),
+              let list = owner.lists.firstIndex(where: { $0.id == result.listID && !$0.isArchived }),
+              let index = owner.lists[list].cards.firstIndex(of: result.card) else { return }
+        owner.lists[list].cards[index].setOutcome(outcome, note: note)
+        if !saveOwner(owner, access: access) { DatabaseActivity.shared.report("Could not save the outcome") }
+    }
+
     func toggleCompletion(_ result: PlanningSearchResult, access: PlanningCalendarAccess?, confirmsPastDay: Bool = false)
     {
         guard let access, let owner = liveOwner(result.collectionID, access: access),
@@ -210,6 +220,7 @@ extension LibrarySavedFilterState
               }), !before.isEditingLocked, before.presentation != .note, !before.isSectionDivider else { return }
         let desired = !result.card.isTitleChecked
         guard before.isTitleChecked != desired, before.isInactive == result.card.isInactive,
+              before.missedNote == result.card.missedNote, before.outcome == result.card.outcome,
               desired || before.currentCompletion?.id == result.card.currentCompletion?.id else { return }
         if !confirmsPastDay, PastDayCompletion.needsConfirmation(day: representedDay(result, access: access),
             completed: before.isTitleChecked, now: .now, calendar: access.document.calendar)

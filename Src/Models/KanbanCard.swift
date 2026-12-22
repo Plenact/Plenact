@@ -8,6 +8,31 @@
 import Foundation
 
 
+enum CardOutcome: String, CaseIterable, Codable, Sendable
+{
+    case completed, missed, skipped, canceled, open
+
+    var title: String {
+        switch self {
+        case .completed: "Completed"
+        case .missed: "Missed"
+        case .skipped: "Skipped"
+        case .canceled: "Canceled"
+        case .open: "Still open"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .completed: "checkmark.circle"
+        case .missed: "clock"
+        case .skipped: "arrowshape.turn.up.right"
+        case .canceled: "nosign"
+        case .open: "circle"
+        }
+    }
+}
+
 ///
 /// Represents a retained Card, Note, or section divider
 ///
@@ -21,6 +46,45 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     let id:                    Int              /* Stable numeric identifier for the card             */
     var editHistory: [CardEditRecord]? = nil    /* Saved content changes; absent on legacy records    */
     var completionEvents: [ItemCompletionEvent]? = nil /* Experiences; absent on legacy data */
+    // nil means unmarked. An empty note records a miss without a reason.
+    private(set) var missedNote: String? = nil
+    var isMissed: Bool { missedNote != nil }
+    // Existing completion and Missed records remain authoritative. Only the two
+    // additional decisions need a new field on disk.
+    private(set) var decision: CardOutcome?
+    var outcome: CardOutcome {
+        if isTitleChecked { return .completed }
+        if isMissed { return .missed }
+        return decision ?? .open
+    }
+    var closedWithoutCompletion: Bool { isMissed || decision != nil }
+    var isOutsideActivePlan: Bool { isInactive || closedWithoutCompletion }
+
+    mutating func setOutcome(_ value: CardOutcome, note: String? = nil)
+    {
+        guard !isEditingLocked, !isSectionDivider else { return }
+        guard value != outcome || (value == .open && isInactive) else { return }
+        isTitleChecked = value == .completed
+        missedNote = value == .missed ? (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : nil
+        decision = value == .skipped || value == .canceled ? value : nil
+        if value == .open { isInactive = false }
+    }
+
+    mutating func copyResolution(from source: KanbanCard)
+    {
+        missedNote = source.missedNote
+        decision = source.decision
+    }
+
+    mutating func setMissedNote(_ note: String?)
+    {
+        guard !isTitleChecked, !isSectionDivider, !isEditingLocked else { return }
+        if note != nil { decision = nil }
+        missedNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    mutating func clearResolution() { missedNote = nil; decision = nil }
+
     private var inactive: Bool? = nil
     var isInactive: Bool
     {
@@ -45,6 +109,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         {
             if isTitleChecked && !oldValue && !isSectionDivider
             {
+                clearResolution()
                 completionEvents = (completionEvents ?? []) + [
                     ItemCompletionEvent(completedAt: .now)
                 ]
@@ -193,6 +258,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
                 presentation = newValue == .card ? .card : .note
             }
 
+            if newValue == .divider { clearResolution() }
             listDisplayFormat = newValue
         }
     }
@@ -241,6 +307,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder,
             isInactive: isInactive
         )
+        if creationDate == nil { result.copyResolution(from: self) }
         result.routineOrigin = creationDate == nil ? routineOrigin : nil
         result.startSchedule = startSchedule
         result.finishSchedule = finishSchedule
@@ -799,6 +866,16 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         guard finishSchedule.intent.valid(date: dueDate, kind: dueDateKind) else {
             throw DecodingError.dataCorruptedError(forKey: .finishIntent, in: container, debugDescription: "Invalid schedule")
         }
+        missedNote = try container.decodeIfPresent(String.self, forKey: .missedNote)
+        decision = try container.decodeIfPresent(CardOutcome.self, forKey: .decision)
+        if let decision, (decision != .skipped && decision != .canceled) || isMissed || isTitleChecked {
+            throw DecodingError.dataCorruptedError(forKey: .decision, in: container,
+                debugDescription: "Conflicting or invalid Card outcome")
+        }
+        if isMissed && isTitleChecked {
+            throw DecodingError.dataCorruptedError(forKey: .missedNote, in: container,
+                debugDescription: "A completed item cannot also be missed")
+        }
         inactive = try container.decodeIfPresent(Bool.self, forKey: .inactive) == true ? true : nil
         planReminder = try container.decodeIfPresent(PlanItemReminder.self, forKey: .planReminder)
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
@@ -833,6 +910,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     func encode(to encoder: Encoder) throws
     {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(decision, forKey: .decision)
+        try values.encodeIfPresent(missedNote, forKey: .missedNote)
         try values.encodeIfPresent(inactive, forKey: .inactive)
         try values.encodeIfPresent(planReminder, forKey: .planReminder)
         try values.encodeIfPresent(id, forKey: .id)
@@ -874,6 +953,8 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     /// Existing persisted Card fields; completion metadata travels in opaque History
     private enum CodingKeys: String, CodingKey
     {
+        case decision
+        case missedNote
         case inactive
         case planReminder
         case id

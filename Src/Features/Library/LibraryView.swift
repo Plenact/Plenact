@@ -2500,6 +2500,7 @@ struct BoardListsView: View
                             swipeNavigation.perform { savedFilters.openedItem = target }
                         },
                         onToggle: { savedFilters.toggleCompletion($0, access: planningAccess) },
+                        onOutcome: { savedFilters.setOutcome($1, note: $2, for: $0, access: planningAccess) },
                         onDelete: deleteSavedFilterItem)
                 }
                 else if browseFilter == .help

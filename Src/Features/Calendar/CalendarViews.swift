@@ -543,6 +543,7 @@ struct PlanningCalendarResultRow: View
             .foregroundStyle(result.card.isTitleChecked ? Color.green : Color.secondary)
             VStack(alignment: .leading, spacing: 4)
             {
+                if result.card.closedWithoutCompletion { Text(result.card.outcome.title).font(.caption).foregroundStyle(.secondary) }
                 Text(result.card.word).completedItemTitle(result.card.isTitleChecked, font: .body, color: .primary)
                 Text("\(result.collectionTitle) · \(result.listTitle)").font(.caption).foregroundStyle(.secondary)
             }

@@ -622,7 +622,7 @@ struct TodayPlanView: View
                     if let source
                     {
                         Text(
-                            source.card.presentation == .note
+                            source.card.closedWithoutCompletion ? source.card.outcome.title : source.card.presentation == .note
                             ? "Note" : (source.card.isTitleChecked ? "Complete" : "Not complete")
                         )
                         .font(.caption).foregroundStyle(source.card.isTitleChecked ? .green : .secondary)
@@ -1238,7 +1238,7 @@ struct PriorityChoices
         let source: PlanningSearchResult
         let day: String
         var id: String { source.id }
-        var available: Bool { !source.card.isInactive && !source.card.isTitleChecked }
+        var available: Bool { !source.card.isOutsideActivePlan && !source.card.isTitleChecked }
     }
 
     struct Group: Identifiable

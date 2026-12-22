@@ -391,6 +391,14 @@ struct PortableEditableContent
                 "edit_history":
                 "editHistory"]
 
+        if let decision = payload["decision"] {
+            guard let value = decision as? String, ["skipped", "canceled"].contains(value) else { throw Failure.invalid }
+            fields["decision"] = "decision"
+        }
+        if let note = payload["missed_note"] {
+            guard note is String else { throw Failure.invalid }
+            fields["missed_note"] = "missedNote"
+        }
         if let inactive = payload["inactive"] {
             guard let number = inactive as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID()
             else { throw Failure.invalid }

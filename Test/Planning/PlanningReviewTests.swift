@@ -2291,7 +2291,10 @@ extension PlenactBoardDocumentTests
         var queue = PersonalCollection(title: "In the Queue", kind: .list)
         queue.lists[0].cards = [KanbanCard(id: 4, word: "Optional", listTitle: queue.title)]
         var dormant = PersonalCollection(title: "Dormant", kind: .list)
-        dormant.lists[0].cards = [inactive]
+        var missed = KanbanCard(id: 5, word: "Church", listTitle: "Dormant")
+        missed.dueDate = overdue.dueDate
+        missed.setMissedNote("Home chores")
+        dormant.lists[0].cards = [inactive, missed]
         let access = PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
             library: [library, queue, dormant, finished], saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {},
             openLibraryCard: { _ in }, saveLibrary: { _ in false })

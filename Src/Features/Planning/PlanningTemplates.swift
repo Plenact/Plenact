@@ -248,6 +248,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
                 copy.comments = [];
                 copy.dismissedActivityIDs = [];
 
+                copy.clearResolution()
                 copy.isTitleChecked = false
                 copy.completionEvents = nil
                 copy.routineOrigin = nil

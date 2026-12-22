@@ -346,6 +346,7 @@ struct LibrarySavedFilterRows: View
     let query: String
     let onOpen: (PlanningSearchResult) -> Void
     let onToggle: (PlanningSearchResult) -> Void
+    let onOutcome: (PlanningSearchResult, CardOutcome, String?) -> Void
     let onDelete: (PlanningSearchResult) -> Void
     @Environment(\.planningCalendarAccess) private var access
     var body: some View
@@ -371,7 +372,7 @@ struct LibrarySavedFilterRows: View
                                 holdCompletionRow(result.id, in: $completing, reduceMotion: reduceMotion)
                             }
                             onToggle(result)
-                        }) {
+                        }, onOutcome: { onOutcome(result, $0, $1) }) {
                             CompletionMark(checked: result.card.isTitleChecked, openColor: .accentColor)
                                 .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
@@ -385,6 +386,9 @@ struct LibrarySavedFilterRows: View
                         {
                             if result.card.presentation == .note { Image(systemName: "note.text").foregroundStyle(.tint) }
                             VStack(alignment: .leading, spacing: 4) {
+                                if result.card.closedWithoutCompletion {
+                                    Text(result.card.outcome.title).font(.caption).foregroundStyle(.secondary)
+                                }
                                 Text(result.card.word).completedItemTitle(result.card.isTitleChecked, font: .headline, color: .primary)
                                 Text(result.collectionTitle + " · " + result.listTitle).font(.caption).foregroundStyle(.secondary)
                             }

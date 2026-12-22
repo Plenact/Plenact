@@ -187,6 +187,7 @@ struct TodayFocusSection: View
         _, _ in false
     }
 
+    var onOutcome: ((KanbanCard, CardOutcome, String?) -> Void)? = nil
     let onToggleCard:    (Int)        -> Void           /* Toggle local completion state           */
     let onOpenCard:      (KanbanCard) -> Void           /* Open card callback                      */
     let onDeleteCard:    (Int)        -> Bool           /* Delete card callback                    */
@@ -582,7 +583,7 @@ struct TodayFocusSection: View
                         {
                             guard focusSwipeTapGuard.allowsTap() else { return }
                             toggleCompletion(entry)
-                        })
+                        }, onOutcome: { value, note in onOutcome?(card, value, note) })
                         {
                             TodayFocusItemMark(card: card)
                             .frame(width: isPad ? 48 : 44, height: rowHeight)
@@ -824,13 +825,13 @@ struct TodayFocusSection: View
                 {
                     if cards.isEmpty
                     {
-                        if list?.cards.contains(where: { !$0.isSectionDivider && $0.isInactive }) == true
+                        if list?.cards.contains(where: { !$0.isSectionDivider && $0.isOutsideActivePlan }) == true
                         {
                             VStack(alignment: .leading, spacing: 8)
                             {
                                 Text("No active items in today’s list")
                                     .font(.subheadline).foregroundStyle(.secondary)
-                                Button("Open today’s list to activate an item", action: onOpenTodayList)
+                                Button("Open today’s list to review items", action: onOpenTodayList)
                                     .font(.subheadline).frame(minHeight: 44)
                             }
                         }
@@ -1421,8 +1422,8 @@ enum TodayFocusCelebration
     static func isEligible(before: [KanbanCard], after: [KanbanCard], changedID: Int,
                            date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool
     {
-        let previous = before.filter { !$0.isSectionDivider && !$0.isInactive }
-        let current = after.filter { !$0.isSectionDivider && !$0.isInactive }
+        let previous = before.filter { !$0.isSectionDivider && !$0.isOutsideActivePlan }
+        let current = after.filter { !$0.isSectionDivider && !$0.isOutsideActivePlan }
         return calendar.isDate(date, inSameDayAs: now) && !previous.isEmpty
             && Set(previous.map(\.id)) == Set(current.map(\.id))
             && previous.filter({ !$0.isTitleChecked }).map(\.id) == [changedID]

@@ -231,6 +231,7 @@ struct BoardGalleryTile: View
             HStack(spacing: 8)
             {
                 Label(card.displayFormat.title, systemImage: card.displayFormat.symbol)
+                if card.closedWithoutCompletion { Text(card.outcome.title) }
                 if card.isTitleChecked
                 {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(

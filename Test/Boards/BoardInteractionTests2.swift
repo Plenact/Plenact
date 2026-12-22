@@ -2056,12 +2056,12 @@ extension PlenactBoardDocumentTests
         ///
         /// @return     (ImportanceInteractionRegion.Marker?) first star marker
         ///
-        func importanceMarker(in view: UIView) -> ImportanceInteractionRegion.Marker?
+        func importanceMarker(in view: UIView, outcome: Bool = false) -> ImportanceInteractionRegion.Marker?
         {
-            (view as? ImportanceInteractionRegion.Marker) ?? view.subviews.compactMap
-            {
-                importanceMarker(in: $0)
-            } .first
+            if let marker = view as? ImportanceInteractionRegion.Marker, marker.isOutcomeControl == outcome {
+                return marker
+            }
+            return view.subviews.compactMap { importanceMarker(in: $0, outcome: outcome) }.first
         }
 
 
@@ -2227,8 +2227,12 @@ extension PlenactBoardDocumentTests
                 dragOwner.canBegin(at: starPoint, in: starContainer),
                     "Holding the stars must not lift the Card"
                 )
+            let checkbox = try XCTUnwrap(importanceMarker(in: starContainer, outcome: true))
+            let checkboxPoint = checkbox.convert(CGPoint(x: checkbox.bounds.midX, y: checkbox.bounds.midY), to: starContainer)
+            XCTAssertFalse(dragOwner.canBegin(at: checkboxPoint, in: starContainer),
+                "Holding the outcome menu must not lift the Card")
             XCTAssertTrue(
-                dragOwner.canBegin(at: CGPoint(x: 12, y: starContainer.bounds.midY), in: starContainer),
+                dragOwner.canBegin(at: CGPoint(x: starContainer.bounds.midX, y: starContainer.bounds.midY), in: starContainer),
                 "The Card body must remain draggable")
             XCTAssertFalse(dragOwner.isDragging)
 

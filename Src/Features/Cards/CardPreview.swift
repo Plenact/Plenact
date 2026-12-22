@@ -280,7 +280,11 @@ struct KanbanCardView: View
     {                                                                   /* Compact card summary and card actions */
         VStack(alignment: .leading, spacing: effectiveCompact ? 2 : (labelsInFooter ? 5 : 9))
         {
-            if card.isInactive && !card.isTitleChecked && inactiveStyle != .quietPaper
+            if card.closedWithoutCompletion
+            {
+                Text(card.outcome.title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            }
+            else if card.isInactive && !card.isTitleChecked && inactiveStyle != .quietPaper
             {
                 Label("Inactive", systemImage: "pause.circle")
                     .font(inactiveStyle.italic ? .caption2.italic() : .caption2).foregroundStyle(.secondary)
@@ -355,7 +359,11 @@ struct KanbanCardView: View
                             }
                             else
                             {
-                                CompletedItemMutationButton(card: card, action: onToggle)
+                                CompletedItemMutationButton(card: card, action: onToggle, onOutcome: { value, note in
+                                    var updated = card
+                                    updated.setOutcome(value, note: note)
+                                    onUpdateCard(updated.recordingEdits(from: card))
+                                })
                                 {
                                     CompletionMark(checked: card.isTitleChecked)
                                     .frame(width: 44, height: 44)
@@ -379,7 +387,7 @@ struct KanbanCardView: View
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .itemTitleBanner(card.appearance)
-                            .accessibilityLabel(inactiveStyle == .quietPaper && !card.isTitleChecked ? "Inactive, \(card.word)" : card.word)
+                            .accessibilityLabel(inactiveStyle == .quietPaper && !card.isTitleChecked && !card.closedWithoutCompletion ? "Inactive, \(card.word)" : card.word)
                             .layoutPriority(1)
                         }
 
@@ -932,7 +940,11 @@ struct SingleListNoteRow: View
                 }
                 else
                 {
-                    CompletedItemMutationButton(card: card, action: onToggle)
+                    CompletedItemMutationButton(card: card, action: onToggle, onOutcome: { value, note in
+                        var updated = card
+                        updated.setOutcome(value, note: note)
+                        onUpdateCard(updated.recordingEdits(from: card))
+                    })
                     {
                         CompletionMark(checked: card.isTitleChecked)
                         .frame(width: 36, height: 44).contentShape(Rectangle())
@@ -946,7 +958,11 @@ struct SingleListNoteRow: View
 
                 VStack(alignment: .leading, spacing: 5)
                 {
-                    if card.isInactive && !card.isTitleChecked && inactiveStyle != .quietPaper
+                    if card.closedWithoutCompletion
+                    {
+                        Text(card.outcome.title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    }
+                    else if card.isInactive && !card.isTitleChecked && inactiveStyle != .quietPaper
                     {
                         Label("Inactive", systemImage: "pause.circle")
                             .font(.caption2).foregroundStyle(.secondary)
@@ -954,7 +970,7 @@ struct SingleListNoteRow: View
                     Text(card.word).completedItemTitle(card.isTitleChecked, font: inactiveStyle.italic ? .body.weight(.medium).italic() : .body.weight(.medium), color: inactiveStyle.paper ? Color(.label).opacity(0.78) : (card.appearance?.bannerTitleColor ?? .primary))
                     .lineLimit(2)
                     .itemTitleBanner(card.appearance)
-                    .accessibilityLabel(inactiveStyle == .quietPaper && !card.isTitleChecked ? "Inactive, \(card.word)" : card.word)
+                    .accessibilityLabel(inactiveStyle == .quietPaper && !card.isTitleChecked && !card.closedWithoutCompletion ? "Inactive, \(card.word)" : card.word)
                     if !compactInactive && !preview.isEmpty
                     {
                         Text(preview)

@@ -228,7 +228,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
         return cards.first
         {
-            $0.displayFormat == .card && !$0.isTitleChecked
+            $0.displayFormat == .card && !$0.isTitleChecked && !$0.closedWithoutCompletion
         }?.id
     }
 

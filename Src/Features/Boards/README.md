@@ -280,6 +280,24 @@ Day View reordering uses a short press-and-hold on a Card or Note body, then dra
 
 Applying a Day or Week routine marks only newly created items inactive when their scheduled Finish/Due has already passed. A start-only item uses its Start instead. Date-only items remain active throughout their assigned day, and time-only values resolve against the mapped destination day. Items still underway or scheduled later remain active. No existing items are backfilled or automatically deactivated as time passes, and source templates are unchanged
 
+### Card outcomes
+
+Tap a Card checkbox to toggle completion. Hold it to choose an outcome in the Card editor, Week, Boards, Lists, Today’s Focus, Library filters or Activity → Due Soon.
+
+- **Completed** records that you did it. The existing completion and past-day prompts still apply.
+- **Missed** means you couldn’t get to it. You can add a short explanation.
+- **Skipped** means you decided to pass this time.
+- **Canceled** means the event was called off.
+- **Still open** restores an actionable item, including a previously inactive one.
+
+Missed, Skipped and Canceled keep the original entry and schedule, pause reminders and leave active planning without counting as completed. These choices apply to the occurrence, so a routine starts fresh next time. Inactive remains a separate setting. If a Card disappears from Focus after you choose an outcome, open its original List to review or change it.
+
+### Missed plans
+
+Open an unfinished Card or Note and choose **… → Status & history → Mark missed**. Add an optional note about what came up. The original day, times and content stay visible. The note appears inside the item and can be edited. Changes are recorded in revision history.
+
+A missed item stays out of active planning, Due Soon and reminders. It does not earn a completion. Choose **Undo** beside Missed to restore the previous active or inactive state. Checking the item complete instead clears the missed status. Applying a routine creates fresh occurrences without the missed note.
+
 Inactive Cards and Notes remain in their Lists with a quiet Inactive marker. Open the item and choose Activate from its header or actions menu; the menu also offers Mark inactive for an active item. These are checked content edits with revision history and respect editing locks. Inactive items are excluded from Coming Soon, Today’s Focus and its completion celebration, Plan reminders/alarms, and planned-time distribution/counts. Editing dates alone does not reactivate an item; Activate remains explicit
 
 The optional native `inactive` field is omitted for active and legacy items. Native JSON and backups retain it, and identity-preserving movement and editor snapshots retain activation state. The portable User Data Model 1.0 adapter currently rejects the new field rather than losing it; schema support is tracked in Doc/RISKS.md

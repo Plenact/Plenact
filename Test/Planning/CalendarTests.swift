@@ -2869,6 +2869,103 @@ extension PlenactBoardDocumentTests
 extension PlenactBoardDocumentTests
 {
     @MainActor
+    func testCardOutcomeTransitionsPreserveHistorySchedulesAndPlanning() throws
+    {
+        let original = KanbanCard(id: 5, word: "Church", listTitle: "Sunday", startDate: .now,
+                                  planReminder: .init(mode: .alarm))
+        for from in CardOutcome.allCases {
+            for to in CardOutcome.allCases {
+                var card = original
+                card.setOutcome(from, note: "Home chores")
+                let baseline = card
+                card.setOutcome(to, note: "Home chores")
+                XCTAssertEqual(card.outcome, to)
+                XCTAssertEqual(card.isTitleChecked, to == .completed)
+                XCTAssertEqual(card.missedNote, to == .missed ? "Home chores" : nil)
+                XCTAssertEqual(card.closedWithoutCompletion, ![.completed, .open].contains(to))
+                XCTAssertEqual(card.startSchedule, original.startSchedule)
+                XCTAssertEqual(card.planReminder, original.planReminder)
+                XCTAssertEqual(card.completionEvents?.count ?? 0, from == .completed || to == .completed ? 1 : 0)
+                if from == .completed && to != .completed { XCTAssertNotNil(card.completionEvents?.last?.reopenedAt) }
+                if from == to { XCTAssertEqual(card, baseline) }
+                let saved = card.recordingEdits(from: baseline)
+                XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(saved)), saved)
+                XCTAssertEqual(saved.replacingLocation(id: 9, listTitle: "Another list").outcome, to)
+                if card.closedWithoutCompletion {
+                    XCTAssertTrue(LocalProfilePreferences().todayFocusEntries(in: [card]).isEmpty)
+                    var library = PersonalCollection(title: "Sunday", kind: .list)
+                    library.lists[0].cards = [card]
+                    XCTAssertTrue(PlanReminderPlanner.items(document: nil, library: [library]).isEmpty)
+                    XCTAssertEqual(card.replacingLocation(id: 10, listTitle: "Sunday", creationDate: .now).outcome, .open)
+                }
+                if from != to && from != .completed && to != .completed {
+                    let revision = try XCTUnwrap(saved.revisions.last)
+                    XCTAssertEqual(try revision.undo(on: saved).outcome, from)
+                }
+            }
+        }
+        var locked = original
+        locked.isEditingLocked = true
+        locked.setOutcome(.skipped)
+        XCTAssertEqual(locked.outcome, .open)
+        var inactive = original
+        inactive.isInactive = true
+        inactive.setOutcome(.canceled)
+        inactive.setOutcome(.open)
+        XCTAssertFalse(inactive.isOutsideActivePlan)
+    }
+
+    @MainActor
+    func testMissedOccurrencePreservesPlansAndCanBeUndone() throws
+    {
+        for format in [ItemPresentation.card, .note] {
+            let day = Calendar.current.startOfDay(for: .now)
+            var original = KanbanCard(id: 7, word: "Church", listTitle: "Sunday",
+                startDate: day.addingTimeInterval(36000), dueDate: day.addingTimeInterval(39600),
+                presentation: format, startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
+            original.planReminder = .init(mode: .alarm)
+            var item = original
+            item.setMissedNote("  Home chores  ")
+            XCTAssertTrue(item.isMissed)
+            XCTAssertFalse(item.isInactive)
+            XCTAssertFalse(item.isTitleChecked)
+            XCTAssertNil(item.completionEvents)
+            XCTAssertEqual(item.missedNote, "Home chores")
+            let saved = item.recordingEdits(from: original)
+            XCTAssertEqual(saved.revisions.last?.changes.map(\.field), ["missedNote"])
+            let restored = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(saved))
+            XCTAssertEqual(restored, saved)
+            let revision = try XCTUnwrap(restored.revisions.last)
+            XCTAssertFalse(try revision.undo(on: restored).isMissed)
+            XCTAssertFalse(ActivityFocusSelection.isDueSoon(restored, now: day))
+            XCTAssertTrue(restored.replacingLocation(id: 9, listTitle: "Sunday").isMissed)
+            XCTAssertFalse(restored.replacingLocation(id: 10, listTitle: "Sunday", creationDate: .now).isMissed)
+            var library = PersonalCollection(title: "Sunday", kind: .list)
+            library.lists[0].cards = [restored]
+            XCTAssertTrue(PlanReminderPlanner.items(document: nil, library: [library]).isEmpty)
+            XCTAssertTrue(LocalProfilePreferences().todayFocusEntries(in: [item]).isEmpty)
+            XCTAssertTrue(LibraryPlateSelection.items(in: [library], important: [], now: day).isEmpty)
+            item.setMissedNote(nil)
+            XCTAssertEqual(item, original)
+            item.isInactive = true
+            item.setMissedNote(" ")
+            XCTAssertEqual(item.missedNote, "")
+            item.setMissedNote(nil)
+            XCTAssertTrue(item.isInactive)
+            item.setMissedNote("Later corrected")
+            item.isTitleChecked = true
+            XCTAssertFalse(item.isMissed)
+            item.setMissedNote("Cannot mark completed")
+            XCTAssertFalse(item.isMissed)
+            XCTAssertEqual(item.completionEvents?.count, 1)
+            var locked = original
+            locked.isEditingLocked = true
+            locked.setMissedNote("")
+            XCTAssertFalse(locked.isMissed)
+        }
+    }
+
+    @MainActor
     func testInactiveItemsRoundTripAndRetainStateAcrossMoves() throws
     {
         let active = KanbanCard(id: 1, word: "Legacy", listTitle: "List")
@@ -2910,6 +3007,7 @@ extension PlenactBoardDocumentTests
         source.lists[0].cards = [card(1, "Wake", 5, 5.5), card(2, "Still underway", 14, 17),
             card(3, "Sleep", 21, 22), card(4, "Past start only", 6, nil, note: true),
             card(5, "Undated", nil, nil)]
+        source.lists[0].cards[0].setMissedNote("Previous occurrence")
         let template = PlanningRoutineTemplate(name: "Routine", kind: .day,
             anchorKey: PlanningDate.key(day, calendar: calendar), timeZoneID: calendar.timeZone.identifier,
             firstWeekday: 2, collection: source, weekdays: [calendar.component(.weekday, from: day): source.lists[0].id])
@@ -2918,6 +3016,7 @@ extension PlenactBoardDocumentTests
         let applied = try PlanningTemplateApplication.apply(template, to: original, date: day, calendar: calendar,
             mode: .add, now: now)
         let cards = applied.collection.lists.flatMap(\.cards)
+        XCTAssertFalse(try XCTUnwrap(cards.first { $0.word == "Wake" }).isMissed)
         XCTAssertTrue(try XCTUnwrap(cards.first { $0.word == "Wake" }).isInactive)
         XCTAssertTrue(try XCTUnwrap(cards.first { $0.word == "Past start only" }).isInactive)
         for name in ["Still underway", "Sleep", "Undated", "Existing overdue"]

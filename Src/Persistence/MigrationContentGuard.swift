@@ -27,7 +27,7 @@ enum MigrationContentGuard
             "dueDateKind",
             "showsDueDateInList",
             "sectionLayout",
-            "todayFocusTitle", "inactive", "planReminder",
+            "todayFocusTitle", "inactive", "missedNote", "decision", "planReminder",
             "subtitleOverride",
             "checklists",
             "showsReactionsInPreviews",

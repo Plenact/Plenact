@@ -1075,6 +1075,27 @@ extension CardDetailView
     }
 
 
+    func saveOutcome(_ outcome: CardOutcome, note: String?)
+    {
+        guard !isEditingLocked, !hasDeletedCard, !hasMovedCard else { return }
+        var updated = workingCardSnapshot
+        updated.setOutcome(outcome, note: note)
+        guard updated != lastSavedHistoryCard else { return }
+        if saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard)) {
+            titleChecked = updated.isTitleChecked
+        } else { DatabaseActivity.shared.report("Could not save the outcome. Please try again") }
+    }
+
+    func saveMissedNote(_ note: String?)
+    {
+        guard !isEditingLocked, !hasDeletedCard, !hasMovedCard, !titleChecked else { return }
+        var updated = workingCardSnapshot
+        updated.setMissedNote(note)
+        guard updated != lastSavedHistoryCard else { return }
+        if !saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
+        { DatabaseActivity.shared.report("Could not save the missed status. Please try again") }
+    }
+
     /// Keep activation as an explicit checked content edit, including its history.
     func setInactive(_ inactive: Bool)
     {

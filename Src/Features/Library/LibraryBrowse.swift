@@ -195,7 +195,7 @@ struct LibraryPlateItem: Identifiable
     var scheduleStatus: LibraryPlateScheduleStatus = .upcoming
 
     var canToggleCompletion: Bool {
-        card.presentation == .card && !card.isEditingLocked && !card.isInactive && !card.isSectionDivider
+        card.presentation == .card && !card.isEditingLocked && !card.isOutsideActivePlan && !card.isSectionDivider
     }
 
     func target(weekKey: String?) -> PlanningSearchResult {
@@ -271,7 +271,7 @@ enum LibraryPlateSelection
                     return PlanReminderPlanner.timedDate(date, kind: kind, day: day, calendar: calendar)
                 }
 
-                for card in list.cards where !card.isSectionDivider && !card.isTitleChecked && !card.isInactive
+                for card in list.cards where !card.isSectionDivider && !card.isTitleChecked && !card.isOutsideActivePlan
                 {
                     let marked =                        /* Owner-qualified importance state */
                         important.contains(LibraryRecentItem(collectionID: collection.id, cardID: card.id))

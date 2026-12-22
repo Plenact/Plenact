@@ -190,7 +190,7 @@ enum TodayReviewSelection
         return access.searchableItems.filter
         {
             item in
-            guard !brewing.contains(item.collectionID), !item.card.isDivider, !item.card.isInactive,
+            guard !brewing.contains(item.collectionID), !item.card.isDivider, !item.card.isOutsideActivePlan,
                 Set(item.card.labelIDs).isDisjoint(with: referenceLabelIDs) else
             {
                 return false
@@ -657,6 +657,7 @@ struct TodayReviewView: View
                                 Text(
                                     source == nil
                                     ? "Unavailable · saved context retained"
+                                    : source?.card.closedWithoutCompletion == true ? (source?.card.outcome.title ?? "")
                                     : (source?.card.presentation == .note
                                         ? "Note"
                                         : (source?.card.isTitleChecked == true ? "Complete" :
@@ -1281,7 +1282,7 @@ struct WeeklyReviewView: View
                     listID: list.id, listTitle: list.title, card: card)
             }
         }.filter { item in
-            !item.card.isTitleChecked && !item.card.isInactive && !item.card.isDivider
+            !item.card.isTitleChecked && !item.card.isOutsideActivePlan && !item.card.isDivider
                 && !item.card.labelIDs.contains(reference)
                 && !draft.decisions.contains { $0.result.resolve(in: [item]) != nil }
         }
@@ -1307,7 +1308,7 @@ struct WeeklyReviewView: View
         return sources.filter
         {
             item in
-            owners.contains(item.collectionID) && item.card.presentation == .card && !item.card.isTitleChecked
+            owners.contains(item.collectionID) && item.card.presentation == .card && !item.card.isTitleChecked && !item.card.closedWithoutCompletion
             && Set(item.card.labelIDs).isDisjoint(with: reference)
             && !draft.decisions.contains(where:
                 {

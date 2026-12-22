@@ -211,6 +211,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
                 "Checklists",
             "members": "Members", "labelIDs": "Labels", "attachments": "Attachments",
             "coverAttachmentID": "Cover image", "editingLocked": "Editing lock", "inactive": "Active status",
+            "missedNote": "Missed", "decision": "Outcome",
             "appearance": "Appearance", "reactions": "Reactions",
             "showsDueDateInList": "Date visibility", "showsReactionsInPreviews":
                 "Reaction visibility",
@@ -503,7 +504,7 @@ extension CardEditRecord
     {
         changes.filter
         {
-            ["word", "todayFocusTitle", "subtitleOverride", "descriptionOverride", "startDate",
+            ["word", "todayFocusTitle", "missedNote", "decision", "subtitleOverride", "descriptionOverride", "startDate",
                 "startDateKind", "startIntent", "finishIntent",
              "dueDate", "dueDateKind", "location", "locationOptions", "planReminder"].contains($0.field)
         }
@@ -539,7 +540,7 @@ extension CardEditRecord
         if !replacingConflicts
         {
             var affected = Set(changes.map(\.field))
-            for pair: Set<String> in [["startDate", "startDateKind", "startIntent"], ["dueDate", "dueDateKind", "finishIntent"]]
+            for pair: Set<String> in [["decision", "missedNote", "isTitleChecked"], ["startDate", "startDateKind", "startIntent"], ["dueDate", "dueDateKind", "finishIntent"]]
             {
                 if !affected.isDisjoint(with: pair)
                 {
@@ -587,6 +588,15 @@ extension CardEditRecord
             {
             case "word":
                 restored.word = try restore(change, card.word)
+            case "decision":
+                guard !card.isTitleChecked, !card.isSectionDivider else { throw CardRevisionUndoError.conflict }
+                if let decision = try restore(change, card.decision) {
+                    guard decision == .skipped || decision == .canceled else { throw CardRevisionUndoError.conflict }
+                    restored.setOutcome(decision)
+                } else { restored.clearResolution() }
+            case "missedNote":
+                guard !card.isTitleChecked, !card.isSectionDivider else { throw CardRevisionUndoError.conflict }
+                restored.setMissedNote(try restore(change, card.missedNote))
             case "todayFocusTitle":
                 restored.todayFocusTitle = try restore(change, card.todayFocusTitle)
             case "subtitleOverride":

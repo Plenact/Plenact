@@ -36,6 +36,7 @@ extension MigrationStudioTests {
                 from: XCTUnwrap(defaults.data(forKey: key)))
             calendar.weeks[0].collection.lists[0].cards[0].planReminder = alarm
             calendar.weeks[0].collection.lists[0].cards[0].isInactive = true
+            calendar.weeks[0].collection.lists[0].cards[0].setMissedNote("Home chores")
             defaults.set(try JSONEncoder().encode(calendar), forKey: key)
             defaults.set(try JSONEncoder().encode(calendar.weeks[0].collection.lists), forKey: "Plenact.Board.v1")
             let previous = try PlanningRoutineStore.load(from: defaults)
@@ -44,6 +45,8 @@ extension MigrationStudioTests {
             XCTAssertEqual(before.map(\.isInactive), [true, true, false])
             var library = previous
             library.templates[0].collection.lists[0].cards[0].subtitleOverride = "Unrelated edit"
+            library.templates[0].collection.lists[0].cards[0].setOutcome(.skipped)
+            library.templates[1].collection.lists[0].cards[0].setOutcome(.canceled)
             library.templates[1].collection.lists[0].cards[0].planReminder = nil
             library.templates[1].collection.lists[0].cards[0].isInactive = false
             library.templates[2].collection.lists[0].cards[0].planReminder = .init(mode: .notification)
@@ -55,12 +58,15 @@ extension MigrationStudioTests {
                 from: XCTUnwrap(fresh.values[key] as? Data))
             XCTAssertEqual(live.weeks[0].collection.lists[0].cards[0].planReminder, alarm)
             XCTAssertTrue(live.weeks[0].collection.lists[0].cards[0].isInactive)
+            XCTAssertEqual(live.weeks[0].collection.lists[0].cards[0].missedNote, "Home chores")
             let data = try XCTUnwrap(fresh.values[PlanningRoutineStore.key] as? Data)
             let restored = try JSONDecoder().decode(PlanningRoutineLibrary.self, from: data)
             let cards = restored.templates.map { $0.collection.lists[0].cards[0] }
             XCTAssertEqual(cards.map(\.isInactive), [true, false, false])
             XCTAssertEqual(cards.map(\.planReminder), [alarm, nil, .init(mode: .notification)])
             XCTAssertEqual(cards[0].subtitleOverride, "Unrelated edit")
+            XCTAssertEqual(cards[0].outcome, .skipped)
+            XCTAssertEqual(cards[1].outcome, .canceled)
         }
     }
 

@@ -219,6 +219,7 @@ struct ImportantItemIndicator: View
 ///
 struct ImportanceInteractionRegion: UIViewRepresentable
 {
+    var isOutcomeControl = false
     ///
     /// Marks the native bounds of an importance control
     ///
@@ -228,6 +229,7 @@ struct ImportanceInteractionRegion: UIViewRepresentable
     ///
     final class Marker: UIView
     {
+        var isOutcomeControl = false
     }
 
 
@@ -262,6 +264,7 @@ struct ImportanceInteractionRegion: UIViewRepresentable
     ///
     func updateUIView(_ marker: Marker, context: Context)
     {
+        marker.isOutcomeControl = isOutcomeControl
     }
 
 

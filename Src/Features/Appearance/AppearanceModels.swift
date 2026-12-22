@@ -778,7 +778,7 @@ enum InactiveCardStyle: String, Codable, CaseIterable, Identifiable, Sendable
     var compact: Bool { self == .compact || self == .compactPaperItalics || self == .quietPaper }
     static func resolve(card: KanbanCard, defaultValue: String, applyToCompleted: Bool = true) -> Self
     {
-        guard card.isInactive || (applyToCompleted && card.isTitleChecked && card.presentation == .card && !card.isSectionDivider) else { return .original }
+        guard card.isOutsideActivePlan || (applyToCompleted && card.isTitleChecked && card.presentation == .card && !card.isSectionDivider) else { return .original }
         // Opting into Quiet paper also covers My Week without editing its template.
         if defaultValue == Self.quietPaper.rawValue { return .quietPaper }
         return card.appearance?.inactiveStyle ?? Self(rawValue: defaultValue) ?? .original

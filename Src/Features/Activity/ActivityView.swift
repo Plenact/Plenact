@@ -154,7 +154,7 @@ enum ActivityFocusSelection
     ///
     static func isDueSoon(_ card: KanbanCard, now: Date = .now, calendar: Calendar = .current) -> Bool
     {
-        guard !card.isSectionDivider, !card.isTitleChecked, card.dueDateKind.includesDate, let due = card.dueDate,
+        guard !card.isSectionDivider, !card.isTitleChecked, !card.closedWithoutCompletion, card.dueDateKind.includesDate, let due = card.dueDate,
         let horizon = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: now))
         else
         {
@@ -706,8 +706,7 @@ struct SavedCardsView: View
                 {
                     if focus == .dueSoon && result.card.presentation == .card
                     {
-                        Button
-                        {
+                        CompletedItemMutationButton(card: result.card, action: {
                             guard acceptsRowTap() else { return }
                             if result.card.isTitleChecked
                             {
@@ -720,9 +719,11 @@ struct SavedCardsView: View
                                     pendingCompletions.append(result.item)
                                 }
                             }
-                        }
-                        label:
-                        {
+                        }, onOutcome: { choice, note in
+                            if !saveCompletion(result, checked: false, outcome: choice, note: note) {
+                                DatabaseActivity.shared.report("Could not save the outcome")
+                            }
+                        }) {
                             Image(systemName: result.card.isTitleChecked ? "checkmark.square.fill" :
                                 "square"
                             )
@@ -818,9 +819,20 @@ struct SavedCardsView: View
     /// @param[in]  result   Live Activity item and its owner
     /// @param[in]  checked  Requested completion state
     /// @return     (Bool) whether the canonical owner accepted and persisted the edit
-    private func saveCompletion(_ result: ActivityRecentResult, checked: Bool) -> Bool
+    private func saveCompletion(_ result: ActivityRecentResult, checked: Bool,
+                                outcome: CardOutcome? = nil, note: String? = nil) -> Bool
     {
         guard let access = completionAccess else { return false }
+        func applyingChange(to list: KanbanList) -> KanbanList? {
+            guard let outcome else {
+                return ActivityCardCompletion.updatedList(list, cardID: result.card.id, checked: checked)
+            }
+            guard !list.isArchived, let index = list.cards.firstIndex(of: result.card),
+                  !result.card.isEditingLocked else { return nil }
+            var edited = list
+            edited.cards[index].setOutcome(outcome, note: note)
+            return edited
+        }
         if var week = access.document.weeks.first(where: { $0.id == result.item.collectionID })
         {
             if week.startKey == access.document.currentWeekKey
@@ -839,14 +851,14 @@ struct SavedCardsView: View
                 }
             }
             guard let index = week.collection.lists.firstIndex(where: { $0.id == result.list.id }),
-                  let updated = ActivityCardCompletion.updatedList(week.collection.lists[index], cardID: result.card.id, checked: checked)
+                  let updated = applyingChange(to: week.collection.lists[index])
             else { return false }
             week.collection.lists[index] = updated
             return access.saveWeek(week)
         }
         guard var collection = access.library.first(where: { $0.id == result.item.collectionID && $0.isActive }),
               let index = collection.lists.firstIndex(where: { $0.id == result.list.id }),
-              let updated = ActivityCardCompletion.updatedList(collection.lists[index], cardID: result.card.id, checked: checked)
+              let updated = applyingChange(to: collection.lists[index])
         else { return false }
         collection.lists[index] = updated
         return access.saveLibrary(collection)

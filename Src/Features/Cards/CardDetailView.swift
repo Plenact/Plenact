@@ -444,6 +444,8 @@ struct CardDetailView: View
     @State var reactions:                [ItemEmojiReaction]?                           /* Stored item reactions                                        */
     @State var reactionAuthorID              = LocalReactionIdentity.current()          /* Reaction author ID                                           */
     @State private var showsFocusTitleEditor = false
+    @State private var showsMissedEditor = false
+    @State private var missedDraft = ""
     @State private var focusTitleDraft       = ""
     @StateObject var textSaves               = TextEditSaveScheduler()
     @State var titleText:  String                                                       /* Editable card title displayed in the detail header           */
@@ -880,11 +882,45 @@ struct CardDetailView: View
     }
 
 
+    private func editMissedNote()
+    {
+        dismissEditing()
+        missedDraft = lastSavedHistoryCard.missedNote ?? ""
+        showsMissedEditor = true
+    }
+
     var headerLabels: some View
     {
         AnyView(VStack(alignment: .leading, spacing: 8)
         {
-            if workingCardSnapshot.isInactive
+            if let note = workingCardSnapshot.missedNote
+            {
+                HStack
+                {
+                    Label("Missed", systemImage: "calendar.badge.minus").foregroundStyle(.secondary)
+                    Spacer()
+                    if !isEditingLocked
+                    {
+                        Button("Edit note", action: editMissedNote)
+                        Button("Undo") { saveMissedNote(nil) }
+                            .accessibilityLabel("Undo missed")
+                    }
+                }
+                .font(.subheadline)
+                .buttonStyle(.borderless)
+                if !note.isEmpty { Text(note).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            else if let decision = workingCardSnapshot.decision
+            {
+                HStack
+                {
+                    Label(decision.title, systemImage: decision.symbol).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Still open") { saveOutcome(.open, note: nil) }
+                        .disabled(isEditingLocked)
+                }.font(.subheadline)
+            }
+            else if workingCardSnapshot.isInactive
             {
                 HStack
                 {
@@ -946,6 +982,7 @@ struct CardDetailView: View
             && subtitleText == lastSavedHistoryCard.subtitle ? nil : subtitleText
         updated.isTitleChecked = lastSavedHistoryCard.isTitleChecked
         updated.completionEvents = lastSavedHistoryCard.completionEvents
+        updated.copyResolution(from: lastSavedHistoryCard)
         updated.isTitleChecked = titleChecked
         if titleChecked == lastSavedHistoryCard.isTitleChecked
         {
@@ -1136,7 +1173,7 @@ struct CardDetailView: View
                     .accessibilityIdentifier("note.creationDate")
                     .onTapGesture { hideNoteDetailsForWriting(.subtitle) }
                 }
-                if !selectedLabels.isEmpty || workingCardSnapshot.isInactive
+                if !selectedLabels.isEmpty || workingCardSnapshot.isOutsideActivePlan
                 {
                     CardDetailComponent { AnyView(headerLabels) }
                 }
@@ -1379,10 +1416,26 @@ struct CardDetailView: View
         {
             if displayFormat != .divider && !isEditingLocked
             {
-                Button(lastSavedHistoryCard.isInactive ? "Activate" : "Mark inactive",
-                       systemImage: lastSavedHistoryCard.isInactive ? "play.circle" : "pause.circle")
-                { setInactive(!lastSavedHistoryCard.isInactive) }
-                .accessibilityIdentifier("card.activeStatus")
+                if lastSavedHistoryCard.decision != nil
+                {
+                    Button("Still open", systemImage: "circle") { saveOutcome(.open, note: nil) }
+                }
+                else if lastSavedHistoryCard.isMissed
+                {
+                    Button("Undo missed", systemImage: "arrow.uturn.backward") { saveMissedNote(nil) }
+                }
+                else
+                {
+                    if !titleChecked
+                    {
+                        Button("Mark missed", systemImage: "calendar.badge.minus", action: editMissedNote)
+                            .accessibilityIdentifier("card.markMissed")
+                    }
+                    Button(lastSavedHistoryCard.isInactive ? "Activate" : "Mark inactive",
+                           systemImage: lastSavedHistoryCard.isInactive ? "play.circle" : "pause.circle")
+                    { setInactive(!lastSavedHistoryCard.isInactive) }
+                    .accessibilityIdentifier("card.activeStatus")
+                }
                 Button("Reminder & Alarm", systemImage: "bell.badge")
                 {
                     dismissEditing()
@@ -1873,7 +1926,7 @@ struct CardDetailView: View
                     {
                         // Defer metadata resolution until the scroll content has finished building.
                         CardDetailComponent { AnyView(editableCardHeading) }
-                        if !selectedLabels.isEmpty || workingCardSnapshot.isInactive
+                        if !selectedLabels.isEmpty || workingCardSnapshot.isOutsideActivePlan
                         {
                             CardDetailComponent { AnyView(headerLabels) }
                                 .padding(.horizontal, 16)
@@ -2020,7 +2073,7 @@ struct CardDetailView: View
         #endif
         return HStack(alignment: .center, spacing: 12)
         {
-            Button(action: toggleCardTitle)
+            CompletedItemMutationButton(card: workingCardSnapshot, action: toggleCardTitle, onOutcome: saveOutcome)
             {
                 Image(systemName: titleChecked ? "checkmark.square.fill" : "square")
                 .font(.title2)
@@ -2446,6 +2499,16 @@ struct CardDetailView: View
                 }
             }
 
+            .alert(lastSavedHistoryCard.isMissed ? "Edit missed note" : "Mark missed?", isPresented: $showsMissedEditor)
+            {
+                TextField("What came up? (optional)", text: $missedDraft)
+                Button(lastSavedHistoryCard.isMissed ? "Save" : "Mark missed") { saveMissedNote(missedDraft) }
+                Button("Cancel", role: .cancel) {}
+            }
+            message:
+            {
+                Text("Keep this item in your plan without counting it as complete. Reminders will pause for this item only.")
+            }
             .alert("Today’s Focus title", isPresented: $showsFocusTitleEditor)
             {
                 TextField("Use card or note title", text: $focusTitleDraft)

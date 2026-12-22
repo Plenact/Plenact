@@ -964,7 +964,7 @@ struct TodayHomeView: View
                         let cards =                     /* Card records under consideration */
                         focus?.cards.filter
                         {
-                            !$0.isSectionDivider && !$0.isInactive
+                            !$0.isSectionDivider && !$0.isOutsideActivePlan
                         }
 
                         ?? []           /* Actionable records in the weekday list   */
@@ -1019,6 +1019,11 @@ struct TodayHomeView: View
                             {
                                 edited, isStart in
                                 TodayFocusDateUpdate.apply(edited, isStart: isStart, to: &lists)
+                            },
+                            onOutcome: { card, value, note in
+                                guard let focus, let list = lists.firstIndex(where: { $0.id == focus.id }),
+                                      let index = lists[list].cards.firstIndex(of: card) else { return }
+                                lists[list].cards[index].setOutcome(value, note: note)
                             },
                             onToggleCard:
                             {

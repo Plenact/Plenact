@@ -934,7 +934,7 @@ struct LocalProfilePreferences: Hashable, Codable
                     heading = name
                 }
             }
-            else if !card.isInactive
+            else if !card.isOutsideActivePlan
             && (!card.flexibleTimings.contains { $0.kind == .window } || card.hasWindow(on: day, calendar: calendar)
                 || card.startDate != nil || card.dueDate != nil)
             && (!todayFocusHidesCompleted || !card.isTitleChecked)

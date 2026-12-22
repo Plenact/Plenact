@@ -3378,6 +3378,29 @@ extension PlenactBoardDocumentTests
 extension PlenactBoardDocumentTests
 {
     @MainActor
+    func testMissedCardAndNoteOpenWithoutChangingStatus() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        for presentation in [ItemPresentation.card, .note]
+        {
+            var item = KanbanCard(id: 1, word: "Church", listTitle: "Sunday", presentation: presentation)
+            item.setMissedNote("Home chores")
+            var emitted: [KanbanCard] = []
+            let host = UIHostingController(rootView: NavigationStack {
+                CardDetailView(card: item, onTitleToggle: { emitted.append($0) })
+            })
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(400))
+            host.view.layoutIfNeeded()
+            XCTAssertTrue(emitted.allSatisfy { $0.missedNote == "Home chores" && !$0.isTitleChecked })
+        }
+    }
+
+    @MainActor
     func testInactiveCardAndUnlabeledNoteRenderActivationWithoutLosingState() async throws
     {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)

@@ -530,6 +530,8 @@ enum MigrationContentConverter
             return "plenact-item://card/" + targetOwner + "/" + (try context.cardReference(id, owner: scope))
         }) { payload["description_override"] = body }
         payload["inactive"] = raw["inactive"]
+        payload["decision"] = raw["decision"]
+        payload["missed_note"] = raw["missedNote"]
         // Match native edited patches, including Foundation's reference date for timeOnlyDay.
         if let reminder = card.planReminder {
             payload["plan_reminder"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(reminder))

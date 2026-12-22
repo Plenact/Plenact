@@ -36,7 +36,7 @@ struct TodayPerspectiveSection: View
     {
         tomorrowList?.cards.filter
         {
-            !$0.isSectionDivider && !$0.isTitleChecked
+            !$0.isSectionDivider && !$0.isTitleChecked && !$0.closedWithoutCompletion
         }
         ?? []
     }

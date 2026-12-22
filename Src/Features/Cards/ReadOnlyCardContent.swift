@@ -271,34 +271,82 @@ struct CompletedItemMutationButton<Label: View>: View
 {
     let card: KanbanCard
     let action: () -> Void
+    var onOutcome: ((CardOutcome, String?) -> Void)? = nil
     @ViewBuilder let label: () -> Label
     @State private var confirmsEdit = false
-    @State private var requestedID: Int?
+    @State private var pending: CardOutcome?
+    @State private var asksReason = false
+    @State private var reason = ""
+
+    // A tap keeps the original completion path, including past-day confirmation.
+    private func request(_ choice: CardOutcome?)
+    {
+        guard !card.isEditingLocked else { return }
+        if choice == .missed {
+            reason = ""
+            asksReason = true
+        } else if card.isTitleChecked {
+            pending = choice
+            confirmsEdit = true
+        } else { apply(choice) }
+    }
+
+    private func apply(_ choice: CardOutcome?)
+    {
+        guard !card.isEditingLocked else { return }
+        guard let choice, let onOutcome, choice != .completed else { action(); return }
+        onOutcome(choice, nil)
+    }
 
     var body: some View
     {
-        Button
-        {
-            if card.isTitleChecked
-            {
-                requestedID = card.id
-                confirmsEdit = true
+        Group {
+            if onOutcome != nil && card.presentation == .card {
+                Menu {
+                    ForEach(CardOutcome.allCases, id: \.self) { choice in
+                        Button(choice.title, systemImage: choice.symbol) { request(choice) }
+                            .disabled(choice == card.outcome && !(choice == .open && card.isInactive))
+                    }
+                } label: { label() }
+                primaryAction: { request(nil) }
+                .menuIndicator(.hidden)
+                .menuStyle(.borderlessButton)
+                .accessibilityValue(card.outcome.title)
+                .accessibilityHint("Touch and hold to choose an outcome")
+                .background(ImportanceInteractionRegion(isOutcomeControl: true))
+            } else {
+                Button { request(nil) } label: { label() }
             }
-            else { action() }
         }
-        label: { label() }
         .disabled(card.isEditingLocked)
+        .onChange(of: card) { _, _ in
+            pending = nil
+            confirmsEdit = false
+            asksReason = false
+        }
         .alert("Change completed item?", isPresented: $confirmsEdit)
         {
-            Button("Continue")
-            {
-                guard requestedID == card.id, !card.isEditingLocked, card.isTitleChecked else { return }
-                requestedID = nil
-                action()
+            Button("Continue") {
+                guard card.isTitleChecked else { return }
+                apply(pending)
             }
-            Button("Cancel", role: .cancel) { requestedID = nil }
+            Button("Cancel", role: .cancel) { pending = nil }
         }
         message: { Text("This item is marked complete. Are you sure you want to change it?") }
+        .alert(card.isTitleChecked ? "Change completed item to missed?" : "Mark missed?", isPresented: $asksReason)
+        {
+            TextField("What came up? (optional)", text: $reason)
+            Button("Mark missed") {
+                guard !card.isEditingLocked else { return }
+                onOutcome?(.missed, reason)
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        message: {
+            Text(card.isTitleChecked
+                ? "This will undo completion and keep the item in your plan as missed."
+                : "Keep this item in your plan without counting it as complete.")
+        }
     }
 }
 

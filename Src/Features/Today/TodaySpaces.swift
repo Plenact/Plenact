@@ -99,6 +99,7 @@ struct TodayIdleReturn
 extension EnvironmentValues
 {
     @Entry var todayReturnGlow = false
+    @Entry var perspectiveSunTarget: PerspectiveSunTarget?
 }
 
 /// @section Purpose
@@ -174,6 +175,7 @@ struct TodaySpacesView: View
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AppStorage(TodayReturnDelay.key) private var delay = TodayReturnDelay.initial
     @State private var idle = TodayIdleReturn()
+    @State private var sunTarget = PerspectiveSunTarget()
     @State private var openingShortcut = false
     var planBusy = false
 
@@ -196,12 +198,13 @@ struct TodaySpacesView: View
             .contentShape(Rectangle())
             // Let the original Today header background extend behind the status bar.
             // The window already bounds horizontal pages; vertical clipping cut off its paper
+            .environment(\.perspectiveSunTarget, sunTarget)
             .environment(\.todayReturnGlow, idle.glowing)
             .animation(reduceMotion ? nil : .easeInOut(
                 duration: selection == .today && idle.returnedFrom != nil ? 1.2 : 0.32), value: selection)
             .background(TodaySpaceSwipeBridge(
                 selection: $selection, isActive: workspaceIsActive,
-                keyboardVisible: keyboardVisible, onTouch: cancelReturn))
+                keyboardVisible: keyboardVisible, sunTarget: sunTarget, onTouch: cancelReturn))
         }
         .task(id: idle.visit)
         {
@@ -292,6 +295,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
     @Binding var selection: TodaySpace
     let isActive: Bool
     let keyboardVisible: Bool
+    var sunTarget: PerspectiveSunTarget? = nil
     var onTouch: () -> Void = {}
 
     /// @brief Keep one coordinator and recognizer for this mounted workspace
@@ -400,8 +404,19 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
                 }
                 ancestor = view.superview
             }
-            start = touch.location(in: marker)
-            return marker.bounds.contains(start)
+            return acceptsStart(at: touch.location(in: marker))
+        }
+
+        // Decide once at touch-down. The sun may move away before the pan ends.
+        func acceptsStart(at point: CGPoint) -> Bool
+        {
+            guard let marker, marker.bounds.contains(point) else { return false }
+            if parent.selection == .today, parent.sunTarget?.contains(point, in: marker) == true
+            {
+                return false
+            }
+            start = point
+            return true
         }
 
         /// @brief Decide direction early while retaining the full distance check at release

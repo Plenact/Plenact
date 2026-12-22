@@ -2047,6 +2047,44 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    @MainActor
+    func testTodaySunOwnsDragStartsWithoutBlockingNearbySwipes() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        var selection: TodaySpace = .today
+        let binding = Binding(get: { selection }, set: { selection = $0 })
+        let sky = PerspectiveSky(size: CGSize(width: 320, height: 120))
+        func probe(_ x: CGFloat) -> AnyView
+        {
+            let artwork = PerspectiveSunArtwork(sky: sky, center: CGPoint(x: x, y: 32),
+                lift: 0, changed: { _, _ in }, released: { _ in })
+            return AnyView(TodaySpacesView(selection: binding, pre: AnyView(Color.white),
+                center: AnyView(artwork), post: AnyView(Color.white)))
+        }
+        let host = UIHostingController(rootView: probe(60))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        for x: CGFloat in [60, 260] {
+            host.rootView = probe(x)
+            try await Task.sleep(for: .milliseconds(250))
+            let coordinator = try XCTUnwrap(window.gestureRecognizers?.compactMap {
+                $0.delegate as? TodaySpaceSwipeBridge.Coordinator
+            }.first)
+            let marker = try XCTUnwrap(coordinator.marker)
+            let point = CGPoint(x: marker.bounds.midX + x - 160, y: marker.bounds.midY - 28)
+            XCTAssertFalse(coordinator.acceptsStart(at: point))
+            XCTAssertFalse(coordinator.acceptsStart(at: CGPoint(x: point.x + sky.targetDiameter / 2 - 2, y: point.y)))
+            let nearby = CGPoint(x: point.x, y: point.y + sky.targetDiameter / 2 + 4)
+            XCTAssertTrue(coordinator.acceptsStart(at: nearby))
+            coordinator.complete(at: CGPoint(x: nearby.x + 65, y: nearby.y))
+            XCTAssertEqual(selection, x < 160 ? .pre : .post)
+            selection = .today
+        }
+    }
+
     /// @brief Verify actual native registration, state refresh, and cleanup in a hosted window
     @MainActor
     func testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace() async throws

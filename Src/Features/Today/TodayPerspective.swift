@@ -327,6 +327,34 @@ private struct TodayPerspectiveLandscape: View
     }
 }
 
+/// Share the moving hit area with this workspace without publishing per-frame geometry.
+@MainActor
+final class PerspectiveSunTarget
+{
+    weak var view: UIView?
+
+    func contains(_ point: CGPoint, in workspace: UIView) -> Bool
+    {
+        guard let view, view.window === workspace.window else { return false }
+        let local = view.convert(point, from: workspace)
+        return hypot(local.x - view.bounds.midX, local.y - view.bounds.midY) <= view.bounds.width / 2
+    }
+}
+
+private struct PerspectiveSunMarker: UIViewRepresentable
+{
+    let target: PerspectiveSunTarget
+
+    func makeUIView(context: Context) -> UIView
+    {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { target.view = view }
+}
+
 /// Interpolate the hit area with the drawing so a returning sun can be caught again.
 struct PerspectiveSunArtwork: View, Animatable
 {
@@ -337,6 +365,7 @@ struct PerspectiveSunArtwork: View, Animatable
     let released: (CGSize) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.perspectiveSunTarget) private var sunTarget
     @GestureState private var touching = false
 
     var animatableData: AnimatablePair<CGPoint.AnimatableData, CGFloat>
@@ -348,6 +377,7 @@ struct PerspectiveSunArtwork: View, Animatable
     var body: some View
     {
         let distant = sky.hills
+        let interactive = !distant.contains(center) && center.y < sky.size.height
         Canvas { context, size in
             let dark = colorScheme == .dark
             let gold = Color(red: 0.83, green: 0.65, blue: 0.35)
@@ -410,13 +440,16 @@ struct PerspectiveSunArtwork: View, Animatable
         .overlay(alignment: .topLeading) {
             Color.clear
                 .frame(width: sky.targetDiameter, height: sky.targetDiameter)
+                .background {
+                    if interactive, let sunTarget { PerspectiveSunMarker(target: sunTarget) }
+                }
                 .contentShape(Circle())
                 .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
                     .updating($touching) { _, active, _ in active = true }
                     .onChanged { changed(center, $0.translation) }
                     .onEnded { released($0.velocity) })
                 .position(center)
-                .allowsHitTesting(!distant.contains(center) && center.y < sky.size.height)
+                .allowsHitTesting(interactive)
         }
         .onChange(of: touching) { _, active in
             // A cancelled gesture resets GestureState without sending onEnded.

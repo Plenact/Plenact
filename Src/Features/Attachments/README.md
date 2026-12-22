@@ -85,3 +85,17 @@ Edit drawing exposes PNG (white or transparent) and JPEG (white) export through 
 Existing Cards and Notes also offer **Add Attachment → Drawing**. It opens the same editable canvas and image export options as Quick capture. Done appends a drawing attachment while keeping the item's current content and cover; Cancel adds nothing. A rejected update removes the newly prepared preview and stroke files and keeps the canvas open for retry.
 
 Day/Week templates retain attachment references, including drawing stroke sidecars. Both targeted deletion and general pruning consult the template store before deleting files. If templates cannot be decoded, cleanup retains media rather than guessing. Applied copies use new attachment identities and immutable shared files; editing a drawing writes new files.
+
+## Share a file into Plenact
+
+In Photos, Files or a compatible host, share one item and select **New Plenact Card** or **New Plenact Note** in the Share sheet action list. Check **Edit Actions** if necessary. Open Plenact after the confirmation, review the title and destination in the active workspace, and tap **Add**. Use **Discard** to remove the queued copy. The original stays with the source app.
+
+The two iOS Action extensions share the same controller and activation rule. They accept one photo, video, audio file, PDF or Word document. A provider offering only a file URL is checked after selection. Other formats and multiple selections are unsupported. A host controls its own context menu and the types it offers.
+
+The app and both extensions require the App Group `group.com.plenact.app.capture`. Device and distribution profiles must cover this group for `com.plenact.app`, `com.plenact.app.card` and `com.plenact.app.note`. Build the Plenact scheme to embed both actions.
+
+The group holds pending files outside individual profiles. Copies remain on this device until saved or discarded. The extension has no workspace access. It copies the provider file into a hidden temporary directory and publishes the directory by renaming it. Plenact waits for an active workspace and an available editor. Pending files are offered one at a time. A rejected save cleans up the attempted attachment and leaves the queued copy for retry. If interrupted before Add, only the incoming file and destination type are retained. PDFs and Word files use the document attachment kind and Quick Look.
+
+### Verification
+
+Run `PlenactTests/SharedCaptureTests` for the embedded action rules, provider lifetime, same-name isolation, invalid inputs, byte retention and rejected commits. On a signed test phone, share a photo from Photos to a Card and a DOCX from Files to a Note. Check both appear in the Share sheet, confirm each destination, save, relaunch and open the attachments. Repeat with PDF and video, then discard a shared draft and confirm the source file remains intact.

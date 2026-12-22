@@ -11,6 +11,7 @@ import ImageIO
 import PencilKit
 import PhotosUI
 import SwiftUI
+import QuickLook
 import UIKit
 
 
@@ -922,6 +923,15 @@ struct CardAttachmentThumbnail: View
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(.secondarySystemGroupedBackground))
                 }
+                else if attachment.kind == .document
+                {
+                    VStack {
+                        Image(systemName: "doc.text").font(.title2)
+                        Text(attachment.caption ?? "Document").font(.caption).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(.secondarySystemGroupedBackground))
+                }
                 else if attachment.kind == .audio
                 {
                     Image(systemName: "waveform")
@@ -1164,7 +1174,16 @@ struct CardAttachmentPreview: View
         {
             Group
             {
-                if attachment.kind == .audio, let url = CardAttachmentStore.fileURL(for: currentAttachment)
+                if attachment.kind == .document
+                {
+                    if let url = CardAttachmentStore.fileURL(for: currentAttachment),
+                       FileManager.default.fileExists(atPath: url.path) {
+                        DocumentPreview(url: url)
+                    } else {
+                        ContentUnavailableView("Document unavailable", systemImage: "doc")
+                    }
+                }
+                else if attachment.kind == .audio, let url = CardAttachmentStore.fileURL(for: currentAttachment)
                 {
                     AudioAttachmentPlayer(url: url).padding()
                 }
@@ -1394,5 +1413,29 @@ struct CardPhotoReviewButton: UIViewRepresentable
         context.coordinator.onReview = onReview
         button.accessibilityLabel = label
         button.accessibilityIdentifier = identifier
+    }
+}
+
+private struct DocumentPreview: UIViewControllerRepresentable {
+    let url: URL
+    final class Coordinator: NSObject, QLPreviewControllerDataSource {
+        var url: URL
+        init(_ url: URL) { self.url = url }
+        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+        func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
+            url as NSURL
+        }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator(url) }
+    func makeUIViewController(context: Context) -> QLPreviewController {
+        let controller = QLPreviewController()
+        controller.dataSource = context.coordinator
+        return controller
+    }
+    func updateUIViewController(_ controller: QLPreviewController, context: Context) {
+        if context.coordinator.url != url {
+            context.coordinator.url = url
+            controller.reloadData()
+        }
     }
 }

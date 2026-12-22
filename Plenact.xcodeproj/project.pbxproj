@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		21E30FB9A63241079CB1C661 = {isa = PBXBuildFile; fileRef = 9BA880AB4848482BA2CE6764; };
+		2E2D88CA6FA84DF580FE3B04 = {isa = PBXBuildFile; fileRef = 88203E27366746CCB7E8CA03; };
+		6F3834AE34AE4D0C8A0D42E7 = {isa = PBXBuildFile; fileRef = 981C77FF95A54B15966E9EFC; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1E85F8D4646242CAAD3C7212 = {isa = PBXBuildFile; fileRef = 9BA880AB4848482BA2CE6764; };
+		BC349E57F83F45059053E1DA = {isa = PBXBuildFile; fileRef = F5E5E8B773954FDA81BEAD2F; };
+		3B2E47DBBFD945498C82602B = {isa = PBXBuildFile; fileRef = F87F6F5AFFD54BAF83071205; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E574321FAFB041B4908AAAF0 = {isa = PBXBuildFile; fileRef = 9BA880AB4848482BA2CE6764; };
+		E914C77D7357417CA3378B21 = {isa = PBXBuildFile; fileRef = F5E5E8B773954FDA81BEAD2F; };
 		008EA2C2B3228D1203B51703 /* ProfilePersonalDirection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE6DAEA65FC74A9B5EF8D5C /* ProfilePersonalDirection.swift */; };
 		0145E78072E2CA39936233AE /* BoardGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99622FE1EFD2B9AB5747A11D /* BoardGallery.swift */; };
 		021C50262E9F4070A01F23B7 /* MigrationSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78767D1579344F79BBDF4EF9 /* MigrationSettingsTests.swift */; };
@@ -259,6 +267,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		173E8575543044BF8DB76FF5 = {isa = PBXContainerItemProxy; containerPortal = D3D2114CB00E41E9BD21328C; proxyType = 1; remoteGlobalIDString = E72E05E42F904F15BC650A03; remoteInfo = NewPlenactCard; };
+		E43670DA67E3424BACC51169 = {isa = PBXContainerItemProxy; containerPortal = D3D2114CB00E41E9BD21328C; proxyType = 1; remoteGlobalIDString = D592F96079DF4E46B8999700; remoteInfo = NewPlenactNote; };
 		C1000000000000000000000D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D3D2114CB00E41E9BD21328C /* Project object */;
@@ -268,7 +278,18 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		73BD65BC48014AA2A42D4294 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (6F3834AE34AE4D0C8A0D42E7, 3B2E47DBBFD945498C82602B, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		9BA880AB4848482BA2CE6764 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Src/Sharing/SharedCapture.swift; sourceTree = SOURCE_ROOT; };
+		F5E5E8B773954FDA81BEAD2F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Src/Sharing/CaptureActionController.swift; sourceTree = SOURCE_ROOT; };
+		CD3AFC33AD0B4027AE153BDE = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Src/Sharing/Capture.entitlements; sourceTree = SOURCE_ROOT; };
+		C57959B3C23C41AAA06F6FA5 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Src/Sharing/Action.plist; sourceTree = SOURCE_ROOT; };
+		88203E27366746CCB7E8CA03 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCaptureTests.swift; sourceTree = "<group>"; };
+		981C77FF95A54B15966E9EFC = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NewPlenactCard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F87F6F5AFFD54BAF83071205 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NewPlenactNote.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		011EC3594180133FA98FCADE /* ExampleViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleViews.swift; sourceTree = "<group>"; };
 		0213D4143124CEAC7DA7A726 /* PlanningTemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanningTemplatesView.swift; sourceTree = "<group>"; };
 		0561852F27834A82FD134A08 /* WorkspaceBackupRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceBackupRestore.swift; sourceTree = "<group>"; };
@@ -543,6 +564,7 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		12CE7F29A57F4EE18EDFFFA0 = {isa = PBXGroup; children = (9BA880AB4848482BA2CE6764, F5E5E8B773954FDA81BEAD2F, CD3AFC33AD0B4027AE153BDE, C57959B3C23C41AAA06F6FA5, ); name = Sharing; sourceTree = "<group>"; };
 		0500A5EFBC26184C1FC4C1E6 /* Profile */ = {
 			isa = PBXGroup;
 			children = (
@@ -828,6 +850,7 @@
 			isa = PBXGroup;
 			children = (
 				A363E27C7935B32961CF0D28 /* CaptureTests.swift */,
+				88203E27366746CCB7E8CA03 /* SharedCaptureTests.swift */,
 				8922EB24654FA5186ECA5523 /* InlineCapturePasteTests.swift */,
 			);
 			path = Capture;
@@ -869,6 +892,7 @@
 		A00E5FAE2EE84AA5AD362AB7 /* Src */ = {
 			isa = PBXGroup;
 			children = (
+				12CE7F29A57F4EE18EDFFFA0,
 				737E6C4A70B1D8A1F42CA6FA /* App */,
 				F4857A3D5CA6561FEB213F41 /* Features */,
 				754838A67BC3459136D59651 /* Models */,
@@ -1122,6 +1146,8 @@
 		FD658D436FD64042A9D9CA81 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				F87F6F5AFFD54BAF83071205,
+				981C77FF95A54B15966E9EFC,
 				30C25D35D8C349EDB8B7AFEF /* Plenact.app */,
 				C10000000000000000000003 /* PlenactTests.xctest */,
 			);
@@ -1143,6 +1169,8 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		E72E05E42F904F15BC650A03 = {isa = PBXNativeTarget; buildConfigurationList = D575B1B95C1A4C45AFBAB2B6; buildPhases = (46AC416CF69546F183DA62F6, ); buildRules = (); dependencies = (); name = NewPlenactCard; productName = NewPlenactCard; productReference = 981C77FF95A54B15966E9EFC; productType = "com.apple.product-type.app-extension"; };
+		D592F96079DF4E46B8999700 = {isa = PBXNativeTarget; buildConfigurationList = B0F91D5AECCC4FE9B0BCB7AC; buildPhases = (9356A60D2BB64E47A13D7881, ); buildRules = (); dependencies = (); name = NewPlenactNote; productName = NewPlenactNote; productReference = F87F6F5AFFD54BAF83071205; productType = "com.apple.product-type.app-extension"; };
 		BC46C98454CE4794A96D07A3 /* Plenact */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = FC245A9B5B1F4DC6992A025A /* Build configuration list for PBXNativeTarget "Plenact" */;
@@ -1151,10 +1179,13 @@
 				CF23C21A391E4E4CBF34F9F6 /* Frameworks */,
 				6BE1E72F91E94CDEAF7D2BB7 /* Resources */,
 				322D6EC132EEBFD24B04EF06 /* Local development places */,
+				73BD65BC48014AA2A42D4294,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B1A2631955904062B868AD37,
+				ED796920FD2E4DF5BC59AA7D,
 			);
 			name = Plenact;
 			productName = Plenact_02;
@@ -1211,6 +1242,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				D592F96079DF4E46B8999700,
+				E72E05E42F904F15BC650A03,
 				BC46C98454CE4794A96D07A3 /* Plenact */,
 				C10000000000000000000008 /* PlenactTests */,
 			);
@@ -1260,10 +1293,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		46AC416CF69546F183DA62F6 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (1E85F8D4646242CAAD3C7212, BC349E57F83F45059053E1DA, ); runOnlyForDeploymentPostprocessing = 0; };
+		9356A60D2BB64E47A13D7881 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (E574321FAFB041B4908AAAF0, E914C77D7357417CA3378B21, ); runOnlyForDeploymentPostprocessing = 0; };
 		021E353BDA6940F9A3792BF3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				21E30FB9A63241079CB1C661,
 				4E1FE37B50AC9107F804C83A /* VerifiedPreferenceWrite.swift in Sources */,
 				5C00383B5418CF7CC4FEEBC1 /* TextEditSaveScheduler.swift in Sources */,
 				123225E3499C9B7B6AFDE659 /* CardHistory.swift in Sources */,
@@ -1459,6 +1495,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2E2D88CA6FA84DF580FE3B04,
 				51D3DE8AFA8A5B9ADD043601 /* InlineCapturePasteTests.swift in Sources */,
 				ED7955853301C18816446474 /* ArchiveActionTests.swift in Sources */,
 				C386AB9F3A14E510138AFF22 /* PersistenceWriteTests.swift in Sources */,
@@ -1522,6 +1559,8 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		ED796920FD2E4DF5BC59AA7D = {isa = PBXTargetDependency; target = E72E05E42F904F15BC650A03; targetProxy = 173E8575543044BF8DB76FF5; };
+		B1A2631955904062B868AD37 = {isa = PBXTargetDependency; target = D592F96079DF4E46B8999700; targetProxy = E43670DA67E3424BACC51169; };
 		C1000000000000000000000C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = BC46C98454CE4794A96D07A3 /* Plenact */;
@@ -1530,9 +1569,91 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		55B7D5D11E1C4B99863484D0 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CAPTURE_NAME = "New Plenact Card";
+				CODE_SIGN_ENTITLEMENTS = Src/Sharing/Capture.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = HRCQBX7PVQ;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Src/Sharing/Action.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app.card;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		EC3AFBD6F87B40209A8CC5DE = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CAPTURE_NAME = "New Plenact Card";
+				CODE_SIGN_ENTITLEMENTS = Src/Sharing/Capture.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = HRCQBX7PVQ;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Src/Sharing/Action.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app.card;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7039D5C16F344800A62294F4 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CAPTURE_NAME = "New Plenact Note";
+				CODE_SIGN_ENTITLEMENTS = Src/Sharing/Capture.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = HRCQBX7PVQ;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Src/Sharing/Action.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app.note;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D3DCB75E19F3491F85DE545A = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CAPTURE_NAME = "New Plenact Note";
+				CODE_SIGN_ENTITLEMENTS = Src/Sharing/Capture.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = HRCQBX7PVQ;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Src/Sharing/Action.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app.note;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		1461E59DD5264CD3A1781B83 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 2.2.2;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1595,11 +1716,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = HRCQBX7PVQ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Src/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Src/Sharing/Capture.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Plenact;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1610,7 +1731,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.2;
 				PLENACT_API_BASE_URL = "https://plenact.com/api/";
 				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1630,11 +1750,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = HRCQBX7PVQ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Src/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Src/Sharing/Capture.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = Plenact;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1645,7 +1765,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.2;
 				PLENACT_API_BASE_URL = "https://plenact.com/api/";
 				PLENACT_DEVELOPMENT_PLACES_INPUT = "$(SRCROOT)/Work/Development/README.md";
 				PRODUCT_BUNDLE_IDENTIFIER = com.plenact.app;
@@ -1703,6 +1822,8 @@
 		E5F19FD797D440EBBE696649 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 2.2.2;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1768,6 +1889,8 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		D575B1B95C1A4C45AFBAB2B6 = {isa = XCConfigurationList; buildConfigurations = (55B7D5D11E1C4B99863484D0, EC3AFBD6F87B40209A8CC5DE, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B0F91D5AECCC4FE9B0BCB7AC = {isa = XCConfigurationList; buildConfigurations = (7039D5C16F344800A62294F4, D3DCB75E19F3491F85DE545A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		4C98BA26247148CAA731FB17 /* Build configuration list for PBXProject "Plenact" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

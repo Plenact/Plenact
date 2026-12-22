@@ -27,7 +27,8 @@
   ],
   "Capture": [
     "CaptureTests",
-    "InlineCapturePasteTests"
+    "InlineCapturePasteTests",
+    "SharedCaptureTests"
   ],
   "Planning": [
     "CalendarTests",

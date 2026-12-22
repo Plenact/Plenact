@@ -24,6 +24,10 @@ import UIKit
 @MainActor
 final class CreationAttachmentDraft: ObservableObject
 {
+    init(sharedFile: URL? = nil) {
+        if let sharedFile { entries = [Entry(content: .sharedFile(sharedFile))] }
+    }
+
     ///
     /// Identifies an in-memory creation attachment
     ///
@@ -42,6 +46,7 @@ final class CreationAttachmentDraft: ObservableObject
         ///
         enum Content
         {
+            case sharedFile(URL)
             case media(Data, KanbanAttachmentKind, String)
             case link(URL)
             case drawing(DrawingCaptureDraft)
@@ -54,6 +59,7 @@ final class CreationAttachmentDraft: ObservableObject
         {
             switch content
             {
+            case .sharedFile(let url): url.lastPathComponent
             case .media(_, let kind, _):
                 kind == .video ? "Video" : "Photo"
             case .link(let url):
@@ -67,6 +73,7 @@ final class CreationAttachmentDraft: ObservableObject
         {
             switch content
             {
+            case .sharedFile: "paperclip"
             case .media(_, let kind, _):
                 kind == .video ? "video" : "photo"
             case .link:
@@ -263,6 +270,8 @@ final class CreationAttachmentDraft: ObservableObject
             {
                 switch entry.content
                 {
+                case .sharedFile(let file):
+                    stored.append(try CardAttachmentStore.importSharedFile(file))
                 case .media(let data, let kind, let ext):
                     guard !data.isEmpty, kind != .photo || UIImage(data: data) != nil else
                     {

@@ -957,6 +957,7 @@ enum SchedulingCaptureDestination
 ///     Present toolbar creation with one immutable snapshot instead of separate sheet-state values
 struct ToolbarComposerRequest: Identifiable
 {
+    var sharedCapture: SharedCapture? = nil
     let id = UUID()
     let lists: [KanbanList]
     let initialListID: Int?

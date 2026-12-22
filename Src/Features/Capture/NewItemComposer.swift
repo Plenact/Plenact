@@ -104,7 +104,9 @@ struct QuickNoteComposer: View
     @State private var cardTitleFocused = false
     @State private var isFullscreen = false
     @State private var keyboardContextID     = UUID()                                           /* Keyboard context ID        */
-    @StateObject private var attachmentDraft = CreationAttachmentDraft()                        /* Attachment draft           */
+    @State private var confirmDiscardShare = false
+    let sharedCapture: SharedCapture?
+    @StateObject private var attachmentDraft: CreationAttachmentDraft                        /* Attachment draft           */
     @Binding var lists: [KanbanList]                                                            /* Current destination lists  */
     let onSave:         (Int, String, String, String, ItemPresentation?, [String]?) -> Void     /* Persist the edited value   */
     let template:       QuickCaptureTemplate?                                                   /* Reusable planning template */
@@ -220,6 +222,7 @@ struct QuickNoteComposer: View
         automaticNoteOwnerID: UUID? = nil,
         automaticNotePersonalOwners: [Int: UUID] = [:],
         includesSchedulingLists: Bool = true,
+        sharedCapture: SharedCapture? = nil,
         initialTitle:        String                = "",
         draftKey:            String?               = nil,
         template:            QuickCaptureTemplate? = nil,
@@ -234,6 +237,8 @@ struct QuickNoteComposer: View
         onSave:              @escaping (Int, String, String, String, ItemPresentation?, [String]?) -> Void
     )
     {
+        self.sharedCapture = sharedCapture
+        _attachmentDraft = StateObject(wrappedValue: CreationAttachmentDraft(sharedFile: sharedCapture?.file))
         self.automaticNoteOwnerID = automaticNoteOwnerID
         self.automaticNotePersonalOwners = automaticNotePersonalOwners
         self.includesSchedulingLists = includesSchedulingLists
@@ -465,6 +470,8 @@ struct QuickNoteComposer: View
         }
 
         finishDraft()
+        do { try sharedCapture?.remove() }
+        catch { DatabaseActivity.shared.report("Saved, but the shared copy could not be removed") }
         onCreated()
         dismiss()
     }
@@ -930,7 +937,8 @@ struct QuickNoteComposer: View
             actions: KeyboardCardActions(
                 exit:
                 {
-                    finishDraft();
+                    if sharedCapture != nil { confirmDiscardShare = true; return }
+                    finishDraft()
                     dismiss()
                 },
                 attachment: attachmentDraft.openSources,
@@ -1207,7 +1215,7 @@ struct QuickNoteComposer: View
         Group
         {
             if presentation == .note, template == nil, captureAction == nil,
-               automaticNoteCreation.create != nil
+               sharedCapture == nil, automaticNoteCreation.create != nil
             {
                 AutomaticNewNoteEditor(create: {
                     let personalOwner = selectedListID.flatMap { automaticNotePersonalOwners[$0] }
@@ -1229,6 +1237,7 @@ struct QuickNoteComposer: View
                 Color(.systemGroupedBackground)
             }
         }
+        .interactiveDismissDisabled(sharedCapture != nil)
         .presentationDetents([.large])
         .fullScreenCover(isPresented: $isFullscreen)
         {
@@ -1295,8 +1304,9 @@ struct QuickNoteComposer: View
                 }
                 ToolbarItem(placement: .cancellationAction)
                 {
-                    Button("Cancel")
+                    Button(sharedCapture == nil ? "Cancel" : "Discard")
                     {
+                        if sharedCapture != nil { confirmDiscardShare = true; return }
                         finishDraft()
                         dismiss()
                     }
@@ -1338,6 +1348,15 @@ struct QuickNoteComposer: View
             }
         }
 
+        .confirmationDialog("Discard this shared draft?", isPresented: $confirmDiscardShare, titleVisibility: .visible) {
+            Button("Discard copy", role: .destructive) {
+                do { try sharedCapture?.remove() }
+                catch { mediaError = "Couldn’t discard the shared copy"; return }
+                finishDraft()
+                dismiss()
+            }
+            Button("Keep editing", role: .cancel) {}
+        }
         .confirmationDialog("Use the start day instead of your chosen list?",
             isPresented: $showsScheduleDestinationChoice, titleVisibility: .visible)
         {

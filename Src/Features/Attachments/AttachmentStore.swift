@@ -7,6 +7,7 @@
 // --------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
+import UniformTypeIdentifiers
 import ImageIO
 import PencilKit
 import PhotosUI
@@ -26,6 +27,7 @@ enum KanbanAttachmentKind: String, Codable, Sendable
     case photo
     case video
     case audio
+    case document
     case link
 }
 
@@ -452,6 +454,21 @@ enum CardAttachmentStore
 
 
     ///
+    /// Copy the staged file without loading a large video into the app heap.
+    static func importSharedFile(_ file: URL) throws -> KanbanAttachment {
+        guard let type = UTType(filenameExtension: file.pathExtension), SharedCapture.supported(type)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        let kind: KanbanAttachmentKind = type.conforms(to: .movie) ? .video :
+            type.conforms(to: .audio) ? .audio : type.conforms(to: .image) ? .photo : .document
+        let id = UUID()
+        let name = id.uuidString + "." + file.pathExtension
+        let target = try attachmentsDirectory().appendingPathComponent(name)
+        try FileManager.default.copyItem(at: file, to: target)
+        var attachment = KanbanAttachment(id: id, fileName: name, mediaKind: kind)
+        if kind == .document { attachment.caption = file.lastPathComponent }
+        return attachment
+    }
+
     /// @fcn        CardAttachmentStore.attachmentsDirectory()
     /// @brief      Return the app's photo attachment directory
     /// @details    Resolves Documents/CardAttachments and creates the directory if it does not

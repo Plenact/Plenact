@@ -238,6 +238,30 @@ struct AppRootView: View
 
         .modifier(InactiveAppearanceScope(profile: profile?.id))
         .background(AppReturnWindowProbe(reference: appReturnWindow))
+        .task(id: canReceiveSharedCapture) {
+            guard canReceiveSharedCapture, let inbox = SharedCapture.inbox else { return }
+            do {
+                guard let next = try await Task.detached(priority: .userInitiated, operation: {
+                    try SharedCapture.pending(in: inbox).first
+                }).value else { return }
+                // Leave any active editor alone, including presentations owned by a child view.
+                repeat {
+                    try await Task.sleep(for: .milliseconds(400))
+                    guard canReceiveSharedCapture else { return }
+                } while appReturnWindow.hasPresentation
+                try Task.checkCancellation()
+                guard FileManager.default.fileExists(atPath: next.file.path) else { return }
+                centerNewWeekID = nil
+                centerNewListID = nil
+                var request = ToolbarComposerRequest(lists: lists, selectedListID: nil,
+                    presentation: next.destination == .card ? .card : .note,
+                    scheduleDate: nil, calendar: calendarDocument?.calendar ?? .current)
+                request.sharedCapture = next
+                if next.destination == .card { centerNewComposerRequest = request }
+                else { centerNewNoteRequest = request }
+            } catch is CancellationError { }
+            catch { DatabaseActivity.shared.report("Couldn’t read the shared file. Reopen Plenact to retry.") }
+        }
         .modifier(PlanReminderRootPresentation(openedItem: $reminderOpenedItem,
             generation: workspaceGeneration, access: { planningCalendarAccess },
             onPending: processPendingPlanReminder))
@@ -975,6 +999,12 @@ struct AppRootView: View
     }
 
 
+    private var canReceiveSharedCapture: Bool {
+        scenePhase == .active && hasLoadedBoard && !launchOverlayVisible && firstRunProgress == nil
+            && workspaceRecoveryError == nil && !isSwitchingWorkspace && appReturnProtectionIDs.isEmpty
+            && centerNewComposerRequest == nil && centerNewNoteRequest == nil && !showsToolbarCalendar
+    }
+
     /// @fcn AppRootView.toolbarComposer
     /// @brief Share creation context between the Card sheet and full-screen Note editor
     private func toolbarComposer(for request: ToolbarComposerRequest) -> some View
@@ -983,6 +1013,8 @@ struct AppRootView: View
             lists: .constant(request.lists),
             initialListID: request.initialListID,
             automaticNoteOwnerID: centerNewWeekID,
+            sharedCapture: request.sharedCapture,
+            initialTitle: request.sharedCapture?.file.deletingPathExtension().lastPathComponent ?? "",
             initialPresentation: request.presentation,
             initialScheduleDate: request.scheduleDate,
             creationCalendar: request.calendar,

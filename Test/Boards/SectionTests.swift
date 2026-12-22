@@ -1845,6 +1845,70 @@ private struct TodaySpacesProbe: View
 
 extension PlenactBoardDocumentTests
 {
+    func testTodayIdleReturnOnlyForUntouchedVisits()
+    {
+        XCTAssertEqual(TodayReturnDelay.initial.rawValue, 6)
+        XCTAssertEqual(TodayReturnDelay.allCases.map(\.rawValue), [0, 4, 6, 8, 10])
+        for panel in [TodaySpace.pre, .post] {
+            var idle = TodayIdleReturn()
+            idle.enter(from: .today, to: panel, allowed: false)
+            XCTAssertNil(idle.visit)
+            idle.enter(from: panel == .pre ? .post : .pre, to: panel, allowed: true)
+            XCTAssertNil(idle.visit)
+            idle.enter(from: .today, to: panel, allowed: true)
+            guard let first = idle.visit else { return XCTFail("Missing visit") }
+            idle.cancel()
+            idle.brighten(first)
+            XCTAssertFalse(idle.glowing)
+            idle.enter(from: .today, to: panel, allowed: true)
+            guard let second = idle.visit else { return XCTFail("Missing new visit") }
+            idle.brighten(second)
+            XCTAssertTrue(idle.glowing)
+            XCTAssertFalse(idle.finish(first, from: panel))
+            idle.cancel()
+            XCTAssertFalse(idle.glowing)
+            XCTAssertFalse(idle.finish(second, from: panel))
+            idle.enter(from: .today, to: panel, allowed: true)
+            guard let third = idle.visit else { return XCTFail("Missing return") }
+            idle.brighten(third)
+            XCTAssertTrue(idle.finish(third, from: panel))
+            idle.enter(from: panel, to: .today, allowed: true)
+            idle.enter(from: .today, to: panel, allowed: true)
+            XCTAssertNil(idle.visit)
+            idle.enter(from: .today, to: panel, allowed: true)
+            XCTAssertNotNil(idle.visit)
+        }
+    }
+
+    @MainActor
+    func testTodayIdleReturnSlidesHomeAndRespectsReopening() async throws
+    {
+        try XCTSkipIf(UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning,
+                      "Automatic return is disabled with these accessibility settings.")
+        let domain = "Plenact.Tests.IdleReturn.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let model = TodaySpacesProbeModel()
+        let host = UIHostingController(rootView: TodaySpacesProbe(model: model, defaults: defaults)
+            .defaultAppStorage(defaults)
+            .environment(\.scenePhase, .active))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        try await Task.sleep(for: .milliseconds(400))
+        model.selection = .post
+        try await Task.sleep(for: .seconds(4))
+        XCTAssertEqual(model.selection, .post)
+        try await Task.sleep(for: .seconds(4))
+        XCTAssertEqual(model.selection, .today)
+        model.selection = .post
+        try await Task.sleep(for: .seconds(7))
+        XCTAssertEqual(model.selection, .post)
+    }
+
     /// @brief Route by starting side for both inward and outward swipes, preserving other gestures
     func testTodaySpacesRestrictHorizontalNavigationToDeliberateEdgeSwipes()
     {

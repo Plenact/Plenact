@@ -10,6 +10,13 @@ page buttons. Pre/Post retain navigation controls and inward edge swipes back to
 VoiceOver actions on the Today heading also open either side. Tapping Today’s title or date opens Choose day; one day tap opens its List in Week view. Swipe down to dismiss without navigating. Holding the Today toolbar action
 opens Pre; tapping Today again returns to the center and scrolls it to the top.
 
+**Settings → Appearance & Studio → Gently return to Today** sets the delay on this device.
+Choose Off, 4, 6 (default), 8 or 10 seconds. When you open Pre or Post directly from Today
+and leave it untouched, Today glows during the final second and the panel slides home.
+Touch anywhere to stay, even during the glow. Reopening the same panel after an automatic
+return keeps it open. The toolbar shortcut also keeps Pre open. Editing, leaving Today or
+switching apps cancels the timer for that visit. VoiceOver and Reduce Motion disable it.
+
 A single `TodayPlanView` owns the draft and persistence baseline across both side spaces. Switching
 spaces retains unsaved work. Save keeps the side page open; Discard unsaved plan changes requires
 confirmation. Existing guided flows keep their checked saves. Loading and browsing never write.

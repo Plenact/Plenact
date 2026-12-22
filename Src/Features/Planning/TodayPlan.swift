@@ -1028,7 +1028,11 @@ struct TodayPlanView: View
                 TodaySpacesView(
                     selection: workspaceSelection,
                     pre: AnyView(planPage(space: .pre)), center: centerContent,
-                    post: AnyView(planPage(space: .post)))
+                    post: AnyView(planPage(space: .post)),
+                    planBusy: hasChanges || loadError != nil || saveError != nil || openedItem != nil
+                        || showsPicker || showsNewPriority || showsVision || showsRoutine || showsNext
+                        || showsReview || showsCheckIn || showsDailyReview || showsWeeklyReview
+                        || showsPeriodicReview || confirmsDiscard)
             }
             else
             {

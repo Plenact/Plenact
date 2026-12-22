@@ -184,6 +184,7 @@ struct PlanSettingsModulePage: View
                     """
                 )
             }
+            TodayReturnSettings()
             NewCardColorDefaultsSection(headers: $preferences.randomizesNewCardHeaders,
                 backgrounds: $preferences.randomizesNewCardBackgrounds)
             Section
@@ -453,6 +454,29 @@ struct PlanSettingsModulePage: View
     }
 }
 
+
+private struct TodayReturnSettings: View
+{
+    @AppStorage(TodayReturnDelay.key) private var delay = TodayReturnDelay.initial
+
+    var body: some View
+    {
+        Section
+        {
+            Picker("Gently return to Today", selection: $delay)
+            {
+                ForEach(TodayReturnDelay.allCases, id: \.self)
+                { option in
+                    Text(option == .off ? "Off" : "After \(option.rawValue) seconds").tag(option)
+                }
+            }
+        }
+        footer:
+        {
+            Text("When you open Pre or Post from Today, touch anywhere to stay. Automatic return pauses with VoiceOver or Reduce Motion.")
+        }
+    }
+}
 
 /// Independent display preference, saved immediately like other appearance editors
 struct InactiveCardStyleSettings: View

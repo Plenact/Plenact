@@ -53,12 +53,61 @@ enum TodaySpace: Int, CaseIterable, Identifiable
     }
 }
 
+enum TodayReturnDelay: Int, CaseIterable
+{
+    case off = 0, four = 4, six = 6, eight = 8, ten = 10
+    static let key = "Plenact.Today.ReturnDelay"
+    static let initial = Self.six
+}
+
+/// Only a fresh, untouched visit from Today can return automatically.
+struct TodayIdleReturn
+{
+    private(set) var visit: UUID?
+    private(set) var glowing = false
+    private(set) var returnedFrom: TodaySpace?
+
+    mutating func enter(from old: TodaySpace, to next: TodaySpace, allowed: Bool)
+    {
+        cancel()
+        guard next != .today else { return }
+        let reopened = next == returnedFrom
+        returnedFrom = nil
+        if old == .today && allowed && !reopened { visit = UUID() }
+    }
+
+    mutating func cancel()
+    {
+        visit = nil
+        glowing = false
+    }
+
+    mutating func brighten(_ id: UUID)
+    {
+        if visit == id { glowing = true }
+    }
+
+    mutating func finish(_ id: UUID, from space: TodaySpace) -> Bool
+    {
+        guard visit == id, glowing, space != .today else { return false }
+        cancel()
+        returnedFrom = space
+        return true
+    }
+}
+
+extension EnvironmentValues
+{
+    @Entry var todayReturnGlow = false
+}
+
 /// @section Purpose
 ///     Make preparation and reflection discoverable without requiring a hidden swipe gesture
 struct TodaySpaceNavigation: View
 {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.todayReturnGlow) private var returnGlow
     @Binding var selection: TodaySpace
 
     var body: some View
@@ -67,6 +116,7 @@ struct TodaySpaceNavigation: View
         {
             ForEach(TodaySpace.allCases)
             { space in
+                let glowing = returnGlow && space == .today
                 Button
                 {
                     guard space != selection else { return }
@@ -93,11 +143,12 @@ struct TodaySpaceNavigation: View
                     }
                     .font(.caption.weight(selection == space ? .semibold : .regular))
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(selection == space ? PlanningFormPalette.accent(for: colorScheme).opacity(0.12) : .clear,
+                    .background(glowing ? Color.orange.opacity(0.17) :
+                                selection == space ? PlanningFormPalette.accent(for: colorScheme).opacity(0.12) : .clear,
                                 in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(selection == space ? PlanningFormPalette.accent(for: colorScheme) : Color.secondary)
+                .foregroundStyle(selection == space || glowing ? PlanningFormPalette.accent(for: colorScheme) : Color.secondary)
                 .accessibilityLabel(space.title)
                 .accessibilityAddTraits(selection == space ? .isSelected : [])
                 .accessibilityIdentifier("today.space.\(space.rawValue)")
@@ -119,6 +170,18 @@ struct TodaySpacesView: View
     @Environment(\.todayPreparationRequest) private var preparationRequest
     @Environment(\.todayWorkspaceIsActive) private var workspaceIsActive
     @State private var keyboardVisible = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @AppStorage(TodayReturnDelay.key) private var delay = TodayReturnDelay.initial
+    @State private var idle = TodayIdleReturn()
+    @State private var openingShortcut = false
+    var planBusy = false
+
+    private var mayReturn: Bool
+    {
+        workspaceIsActive && scenePhase == .active && !keyboardVisible && !planBusy
+            && !reduceMotion && !voiceOver && delay != .off
+    }
 
     var body: some View
     {
@@ -133,19 +196,40 @@ struct TodaySpacesView: View
             .contentShape(Rectangle())
             // Let the original Today header background extend behind the status bar.
             // The window already bounds horizontal pages; vertical clipping cut off its paper
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: selection)
+            .environment(\.todayReturnGlow, idle.glowing)
+            .animation(reduceMotion ? nil : .easeInOut(
+                duration: selection == .today && idle.returnedFrom != nil ? 1.2 : 0.32), value: selection)
             .background(TodaySpaceSwipeBridge(
                 selection: $selection, isActive: workspaceIsActive,
-                keyboardVisible: keyboardVisible))
+                keyboardVisible: keyboardVisible, onTouch: cancelReturn))
         }
+        .task(id: idle.visit)
+        {
+            guard let id = idle.visit, mayReturn else { return }
+            do
+            {
+                try await Task.sleep(for: .seconds(delay.rawValue - 1))
+                guard !Task.isCancelled, idle.visit == id, mayReturn else { return }
+                withAnimation(.easeInOut(duration: 0.85)) { idle.brighten(id) }
+                try await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, mayReturn, idle.finish(id, from: selection) else { return }
+                selection = .today
+            }
+            catch { return }
+        }
+        .onDisappear { idle.cancel() }
+        .onChange(of: mayReturn) { _, allowed in if !allowed { idle.cancel() } }
+        .onChange(of: delay) { _, _ in idle.cancel() }
         .onReceive(NotificationCenter.default.publisher(
             for: UIResponder.keyboardWillShowNotification))
-        { _ in keyboardVisible = true }
+        { _ in keyboardVisible = true; idle.cancel() }
         .onReceive(NotificationCenter.default.publisher(
             for: UIResponder.keyboardWillHideNotification))
         { _ in keyboardVisible = false }
         .onChange(of: selection)
-        { _, _ in
+        { old, next in
+            idle.enter(from: old, to: next, allowed: mayReturn && !openingShortcut)
+            openingShortcut = false
             NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil)
             if keyboardVisible
             {
@@ -155,7 +239,18 @@ struct TodaySpacesView: View
         }
         .onChange(of: topRequest) { _, _ in selection = .today }
         .onChange(of: preparationRequest, initial: true)
-        { _, request in if request > 0 { selection = .pre } }
+        { _, request in
+            guard request > 0 else { return }
+            idle.cancel()
+            openingShortcut = selection != .pre
+            selection = .pre
+        }
+    }
+
+    private func cancelReturn()
+    {
+        guard idle.visit != nil else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { idle.cancel() }
     }
 
     /// @brief Keep Today stationary beneath the side panels while retaining each screen's state
@@ -197,6 +292,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
     @Binding var selection: TodaySpace
     let isActive: Bool
     let keyboardVisible: Bool
+    var onTouch: () -> Void = {}
 
     /// @brief Keep one coordinator and recognizer for this mounted workspace
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
@@ -285,6 +381,8 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
                   let marker, let window = marker.window,
                   !hasPresentation(window.rootViewController),
                   marker.bounds.width > 0, marker.bounds.height > 0 else { return false }
+            // Cancel even for controls and vertical scrolls that never start a pan.
+            parent.onTouch()
             // Rows own swipe actions, and input controls own editing. Observe open view space
             var touched = touch.view
             while let view = touched, view !== window

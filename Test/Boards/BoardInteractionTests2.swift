@@ -1903,6 +1903,24 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    @MainActor
+    func testListCountDefaultsAndIndependentPreferences() throws
+    {
+        let suite = "BoardListCounts." + UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        let counts = BoardListCounts(store: store)
+        XCTAssertFalse(counts.visible(isWeek: true))
+        XCTAssertTrue(counts.visible(isWeek: false))
+
+        counts.week = true
+        XCTAssertTrue(counts.boards)
+        counts.boards = false
+        let saved = BoardListCounts(store: store)
+        XCTAssertTrue(saved.visible(isWeek: true))
+        XCTAssertFalse(saved.visible(isWeek: false))
+    }
+
     func testWeekHeaderShortcutsFollowFilterAndActualZoom()
     {
         for panoramic in [false, true]

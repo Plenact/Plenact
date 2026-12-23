@@ -151,6 +151,7 @@ struct KanbanListView: View
     @State private var opensDayAfterDismissal         = false                   /* Opens day after dismissal     */
     var boardAppearance: BoardAppearance              = BoardAppearance()       /* Board appearance              */
     var onAppearance:    ((ItemAppearance?) -> Bool)? = nil                     /* Publish appearance choices    */
+    var showsListCounts = true
     var isPastDay = false
     @Environment(\.colorScheme) private var dayColorScheme
     var isCurrentDay                                  = false                   /* Current Day state             */
@@ -497,10 +498,13 @@ struct KanbanListView: View
                         .accessibilityHidden(true)
                     }
 
-                    Text("\(list.cards.filter { !$0.isSectionDivider } .count)")
-                    .fixedSize()
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    if showsListCounts
+                    {
+                        Text("\(list.cards.filter { !$0.isSectionDivider } .count)")
+                        .fixedSize()
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    }
                 }
                 .contentShape(Rectangle())
                 .gesture(listReorderGesture, including: isNamingNewList ? .none : .all)

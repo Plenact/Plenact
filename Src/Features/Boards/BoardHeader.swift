@@ -28,6 +28,25 @@ struct BoardDisplaySettings
 }
 
 
+/// Device-local list header preferences shared by columns and Gallery.
+struct BoardListCounts: DynamicProperty
+{
+    @AppStorage var week: Bool
+    @AppStorage var boards: Bool
+
+    init(store: UserDefaults? = nil)
+    {
+        _week = AppStorage(wrappedValue: false, "Plenact.ListCounts.week", store: store)
+        _boards = AppStorage(wrappedValue: true, "Plenact.ListCounts.boards", store: store)
+    }
+
+    func visible(isWeek: Bool) -> Bool
+    {
+        isWeek ? week : boards
+    }
+}
+
+
 ///
 /// Selects the density and width behavior of Board columns
 ///
@@ -592,6 +611,7 @@ struct BoardHeader: View
 ///
 struct BoardSettingsView: View
 {
+    private var listCounts = BoardListCounts()
     @AppStorage("Plenact.CardCovers.enabled") private var showsCardCovers =     /* Card Covers visibility                   */
     true                                                                        /* Device-only visibility                   */
     @Binding var settings: BoardDisplaySettings                                 /* Bound to the board's display preferences */
@@ -646,6 +666,12 @@ struct BoardSettingsView: View
         {
             Form
             {
+                Section("Show card counts in list headers")
+                {
+                    Toggle("Week", isOn: listCounts.$week)
+                    Toggle("Other boards", isOn: listCounts.$boards)
+                }
+
                 Section("Card badges")
                 {
                     Toggle("Checklist progress", isOn: $settings.showChecklistProgress)

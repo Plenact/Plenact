@@ -76,6 +76,7 @@ struct BoardGalleryView: View
     }
 
     var showsListHeadings = true                                /* List Headings visibility */
+    var showsListCounts = true
     var boardAppearance   = BoardAppearance()                   /* Board appearance         */
     @Environment(\.dynamicTypeSize) private var typeSize        /* Type size                */
 
@@ -101,8 +102,11 @@ struct BoardGalleryView: View
                             {
                                 Text(listTitle(list)).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
                                 Spacer()
-                                Text("\(list.cards.filter { !$0.isSectionDivider } .count) items").font(.caption)
-                                .foregroundStyle(.secondary)
+                                if showsListCounts
+                                {
+                                    Text("\(list.cards.filter { !$0.isSectionDivider } .count) items").font(.caption)
+                                    .foregroundStyle(.secondary)
+                                }
                             }
                         }
 

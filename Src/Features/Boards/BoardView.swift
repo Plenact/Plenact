@@ -45,6 +45,12 @@ import UniformTypeIdentifiers
 ///
 struct ContentView: View
 {
+    private var listCounts = BoardListCounts()
+    private var showsListCounts: Bool {
+        listCounts.visible(isWeek: Self.isWeekBoard(collectionID: personalCollectionID,
+                                                     displayedWeekKey: displayedWeekKey))
+    }
+
     @AppStorage(CompletedCardDisplay.hideDaysKey) private var hidesCompletedDays = false
     // The root Week tab has no displayedWeekKey. Resolve its dates through the same
     // calendar mapping as the Today highlight and the Week opened from Calendar.
@@ -774,7 +780,8 @@ struct ContentView: View
                                     onListViewed(listID)
                                     navigationPath.append(card)
                                 }, onUpdate: updateCard,
-                                showsListHeadings: !isStandaloneListView, boardAppearance: currentBoardAppearance
+                                showsListHeadings: !isStandaloneListView, showsListCounts: showsListCounts,
+                                boardAppearance: currentBoardAppearance
                             )
                             .environment(\.cardMovementSource, personalCollectionID)
                             .environment(\.boardViewportMemory, viewportMemory)
@@ -1005,6 +1012,7 @@ struct ContentView: View
                                                             setListAppearance(
                                                                 list.id, appearance: appearance, in: &lists)
                                                         },
+                                                        showsListCounts: showsListCounts,
                                                         isPastDay: isPastWeekDay(list.id),
                                                         isCurrentDay: isToday,
                                                         weekShortcuts: QuickListNavigation.weekShortcuts(

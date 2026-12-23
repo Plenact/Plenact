@@ -22,6 +22,39 @@ import XCTest
 ///
 extension PlenactBoardDocumentTests
 {
+    @MainActor
+    func testWeekShortcutPullRequiresDeliberateTravelAndRelease()
+    {
+        let pull = WeekShortcutPull()
+        let up = CGPoint(x: 0, y: -120)
+        pull.begin(overscroll: 0)
+        pull.update(overscroll: -10, translation: up)
+        XCTAssertEqual(pull.progress, 0)
+        pull.update(overscroll: 22, translation: up)
+        XCTAssertEqual(pull.progress, 0.5)
+        pull.finish()
+        XCTAssertFalse(pull.isOpen)
+        pull.begin(overscroll: 20)
+        pull.update(overscroll: 50, translation: up)
+        pull.finish()
+        XCTAssertFalse(pull.isOpen)
+        pull.begin(overscroll: 0)
+        pull.update(overscroll: 60, translation: CGPoint(x: 100, y: -50))
+        XCTAssertEqual(pull.progress, 0)
+        pull.update(overscroll: 44, translation: up)
+        pull.update(overscroll: 12, translation: up)
+        pull.finish()
+        XCTAssertFalse(pull.isOpen)
+        pull.begin(overscroll: 0)
+        pull.update(overscroll: 44, translation: up)
+        XCTAssertFalse(pull.isOpen)
+        pull.finish()
+        XCTAssertTrue(pull.isOpen)
+        pull.begin(overscroll: 0)
+        pull.update(overscroll: -20, translation: CGPoint(x: 0, y: 20))
+        XCTAssertFalse(pull.isOpen)
+    }
+
     func testWeekShortcutsFollowTodayAndBrewContents() throws
     {
         var library = BrewSpace.includingDestination(QuickListNavigation.names.reversed().map {
@@ -2087,17 +2120,19 @@ extension PlenactBoardDocumentTests
         }
 
 
-        for (preset, textSize, width, today) in [
-            (BoardPresentation.standard, DynamicTypeSize.large, 360.0, false),
-            (.overview, .large, 240.0, false),
-            (.standard, .accessibility5, 320.0, false),
-            (.standard, .large, 300.0, true)
+        for (preset, textSize, width, today, height) in [
+            (BoardPresentation.standard, DynamicTypeSize.large, 360.0, false, 700.0),
+            (.overview, .large, 240.0, false, 700.0),
+            (.standard, .accessibility5, 320.0, false, 700.0),
+            (.standard, .large, 300.0, true, 320.0),
+            (.standard, .large, 300.0, true, 700.0)
         ]
         {
+            let pull = WeekShortcutPull()
             let links = QuickListNavigation.weekShortcuts(isWeek: true, isToday: today,
                 in: QuickListNavigation.names.map { DefaultListTutorial.makeStarter(title: $0) })
             let view = KanbanListView(                                                          /* Hosted view under test */
-                list: list, availableListHeight: today ? 320 : 700, displaySettings: BoardDisplaySettings(),
+                list: list, availableListHeight: height, displaySettings: BoardDisplaySettings(),
                 presentation: preset, labelLibrary: .starter, toggleCardTitle:
                 {
                     _ in
@@ -2154,7 +2189,7 @@ extension PlenactBoardDocumentTests
                 }, onListDragEnded:
                 {
                 },
-                draggedCardID: 10, dropBeforeCardID: 12, isCardDropTarget: true,
+                draggedCardID: today ? nil : 10, dropBeforeCardID: today ? nil : 12, isCardDropTarget: !today,
                 onCardDragChanged:
                 {
                     _, _ in
@@ -2164,7 +2199,7 @@ extension PlenactBoardDocumentTests
                 {
                     _, _, _ in
                 },
-                isCurrentDay: today, weekShortcuts: links
+                isCurrentDay: today, weekShortcuts: links, shortcutPull: pull
             ).environment(\.dynamicTypeSize, textSize)
             .environment(
                 \.libraryImportance,
@@ -2198,7 +2233,7 @@ extension PlenactBoardDocumentTests
 
 
             XCTAssertEqual(itemCount, today ? 6 : 5,
-                "Only Today adds a shortcut row after Add card"
+                "Only Today scrolls a shortcut row after Add card"
             )
 
             let guidanceFrame = try XCTUnwrap(collection.layoutAttributesForItem(
@@ -2283,12 +2318,38 @@ extension PlenactBoardDocumentTests
             XCTAssertLessThanOrEqual(collection.bounds.width, width)
             if today {
                 let footer = IndexPath(item: 5, section: 0)
-                XCTAssertGreaterThan(collection.contentSize.height, collection.bounds.height)
-                collection.scrollToItem(at: footer, at: .bottom, animated: false)
-                collection.layoutIfNeeded()
+                if height == 320 {
+                    // No space is held back for shortcuts before the user reaches the bottom.
+                    XCTAssertGreaterThan(collection.bounds.height, height - 64 - 24 - 72)
+                    XCTAssertNil(collection.cellForItem(at: footer))
+                    XCTAssertGreaterThan(collection.contentSize.height, collection.bounds.height)
+                    collection.scrollToItem(at: footer, at: .bottom, animated: false)
+                    collection.layoutIfNeeded()
+                    try await Task.sleep(for: .milliseconds(100))
+                } else {
+                    // The entire short column fits at rest, including the shortcut row.
+                    XCTAssertLessThanOrEqual(collection.contentSize.height, collection.bounds.height + 1)
+                }
                 let cell = try XCTUnwrap(collection.cellForItem(at: footer))
                 XCTAssertGreaterThanOrEqual(cell.bounds.height, 44)
+                XCTAssertGreaterThanOrEqual(cell.frame.minY, collection.bounds.minY - 1)
                 XCTAssertLessThanOrEqual(cell.frame.maxY, collection.bounds.maxY + 1)
+                XCTAssertTrue(collection.alwaysBounceVertical)
+                XCTAssertTrue(pull.scroll === collection, "Pull must observe the vertical List, never the Board")
+                if height == 320 {
+                    pull.begin(overscroll: 0)
+                    pull.update(overscroll: 50, translation: CGPoint(x: 0, y: -100))
+                    pull.finish()
+                } else {
+                    pull.toggle()
+                }
+                try await Task.sleep(for: .milliseconds(550))
+                let buttons = IndexPath(item: 6, section: 0)
+                let revealed = try XCTUnwrap(collection.cellForItem(at: buttons))
+                XCTAssertLessThanOrEqual(revealed.frame.maxY, collection.bounds.maxY + 1)
+                pull.close()
+                try await Task.sleep(for: .milliseconds(150))
+                XCTAssertEqual(collection.numberOfItems(inSection: 0), 6)
             }
         }
     }

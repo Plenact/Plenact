@@ -1011,6 +1011,7 @@ struct ContentView: View
                                                             isWeek: !isStandaloneListView && Self.isWeekBoard(
                                                                 collectionID: personalCollectionID, displayedWeekKey: displayedWeekKey),
                                                             isToday: isToday, in: planningCalendarAccess?.library ?? []),
+                                                        isCenteredColumn: visibleListID == list.id,
                                                         assignedDate: dayDate(for: list.id),
                                                         datedTitle: dayDate(for: list.id).map
                                                         {

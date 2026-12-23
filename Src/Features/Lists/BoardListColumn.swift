@@ -160,6 +160,12 @@ struct KanbanListView: View
     @Environment(\.colorScheme) private var dayColorScheme
     var isCurrentDay                                  = false                   /* Current Day state             */
     var weekShortcuts: [WorkspaceListDestination] = []
+    var isCenteredColumn = true
+    @State var shortcutPull = WeekShortcutPull()
+
+    private var allowsShortcutPull: Bool {
+        !weekShortcuts.isEmpty && draggedCardID == nil && !isCardDropTarget && !isHoldingList && editMode != .active
+    }
     @State private var openedWeekShortcut: WorkspaceListReference?
     var assignedDate: Date?                           = nil                     /* Assigned date                 */
     var datedTitle:   String?                         = nil                     /* Dated title                   */
@@ -368,15 +374,18 @@ struct KanbanListView: View
         }
 
 
-        let content = max(88, rowHeight + 64 + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
-        return content + (weekShortcuts.isEmpty ? 0 : 100)
+        return max(88, rowHeight + 64 + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
     }
 
+
+    private var shortcutHeight: CGFloat {
+        availableListHeight - headerHeight < 260 ? 64 : 110
+    }
 
     ///
     /// @fcn        KanbanListView.cardCollectionHeight
     /// @brief      Fit the card collection within remaining panel space
-    /// @details    Subtracts the measured header and 24-point bottom allowance from available height,
+    /// @details    Subtracts the header and bottom allowance from available height,
     ///             clamps remaining space to at least one point, and caps it by estimated content height
     ///
     /// @return     (CGFloat) visible card-collection height
@@ -387,7 +396,9 @@ struct KanbanListView: View
         let availableHeight = max(                                                      /* Available height */
             1, availableListHeight - (hidesPanelHeader ? 0 : headerHeight) - 24)        /* Vertical space remaining after header and panel padding      */
 
-        return min(cardCollectionContentHeight, availableHeight)
+        // Today scrolls the shortcuts with the Cards. The panel ends at the footer anchor.
+        let footer: CGFloat = weekShortcuts.isEmpty ? 0 : 44 + (shortcutPull.isOpen ? shortcutHeight : 0)
+        return min(cardCollectionContentHeight + footer, availableHeight)
     }
 
 
@@ -618,7 +629,14 @@ struct KanbanListView: View
     /// @details    Preserves row identity, ordering, drag targets, and collection sizing
     /// @return     (some View) the composed List panel content
     ///
-    @ViewBuilder private var cardCollection: some View          /* Card collection */
+    private var cardCollection: some View
+    {
+        ScrollViewReader { proxy in
+            cardRows(proxy)
+        }
+    }
+
+    private func cardRows(_ proxy: ScrollViewProxy) -> some View
     {
         List
         {
@@ -925,10 +943,23 @@ struct KanbanListView: View
 
             if !weekShortcuts.isEmpty
             {
-                WeekTodayShortcuts(destinations: weekShortcuts) { openedWeekShortcut = $0 }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
+                WeekShortcutHandle(pull: shortcutPull)
+                    .disabled(!allowsShortcutPull)
+                    .anchorPreference(key: WeekShortcutTop.self, value: .top) { $0 }
+                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+
+                if shortcutPull.isOpen {
+                    WeekTodayShortcuts(destinations: weekShortcuts) { openedWeekShortcut = $0 }
+                        .padding(.horizontal, 2)
+                        .frame(height: shortcutHeight)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .id("week.shortcuts")
+                        .transition(.opacity)
+                }
             }
         }
 
@@ -941,17 +972,25 @@ struct KanbanListView: View
         .environment(\.defaultMinListRowHeight, 0)
         .environment(\.editMode, $editMode)
         .scrollContentBackground(.hidden)
+        .scrollBounceBehavior(weekShortcuts.isEmpty ? .automatic : .always, axes: .vertical)
         .contentMargins(.vertical, 0, for: .scrollContent)
-        .contentMargins(.bottom, cardCollectionContentHeight > cardCollectionHeight ? 80 : 0, for: .scrollContent)
+        .contentMargins(.bottom, weekShortcuts.isEmpty && cardCollectionContentHeight > cardCollectionHeight ? 80 : 0, for: .scrollContent)
         .background(.clear)
         .frame(height: cardCollectionHeight)
         .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)",
-            showsBottomBoundary: presentation == .standard && allowsBottomBoundary,
-            onScrollMotion: { moving in if moving && guidanceVisible { guidanceInteractionRequest += 1 } }))
+            showsBottomBoundary: weekShortcuts.isEmpty && presentation == .standard && allowsBottomBoundary,
+            onScrollMotion: { moving in if moving && guidanceVisible { guidanceInteractionRequest += 1 } },
+            shortcutPull: allowsShortcutPull ? shortcutPull : nil))
         // Native swipe presentation survives isEditing = false. Only departed Lists receive
         // a reset after Board scrolling settles; the incoming List keeps its native identity
         .id(swipeDismissalGeneration)
-        .modifier(RevealCreatedContent(lists: [list]))
+        .modifier(RevealCreatedContent(lists: [list], existingProxy: proxy))
+        .onChange(of: shortcutPull.isOpen) { _, open in
+            guard open else { return }
+            withAnimation(reduceCompletionMotion ? nil : .spring(duration: 0.32, bounce: 0.12)) {
+                proxy.scrollTo("week.shortcuts", anchor: .bottom)
+            }
+        }
         .onPreferenceChange(BoardCardHeightPreferenceKey.self)
         {
             heights in
@@ -991,7 +1030,7 @@ struct KanbanListView: View
     @Environment(\.boardRowSwipeObserved) private var rowSwipeObserved
     @Environment(\.boardSwipeDismissalGeneration) private var swipeDismissalGeneration
 
-    var body: some View         /* Kanban List layout             */
+    private var listPanel: some View
     {                           /* List panel and card collection */
         VStack(spacing: 0)
         {
@@ -999,7 +1038,30 @@ struct KanbanListView: View
             cardCollection
         }
 
-        .background
+        .backgroundPreferenceValue(WeekShortcutTop.self) { anchor in
+            GeometryReader { proxy in
+                panelBackground.frame(height: WeekShortcutTop.height(anchor, in: proxy))
+            }
+            .allowsHitTesting(false)
+        }
+        .overlayPreferenceValue(WeekShortcutTop.self) { anchor in
+            GeometryReader { proxy in
+                let bottom = WeekShortcutTop.height(anchor, in: proxy)
+                panelBorder.frame(height: bottom)
+                if anchor != nil && !reduceCompletionMotion && !shortcutPull.isOpen {
+                    WeekShortcutPreview(pull: shortcutPull, destinations: weekShortcuts)
+                        .offset(y: bottom + 38)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .black.opacity(usesNoteList ? 0 : 0.18), radius: 10, y: 5)
+    }
+
+    private var panelBackground: some View
+    {
+        ZStack
         {
             (usesNoteList ? Color(.systemBackground) : listTint.color).opacity(
                 effectiveAppearance.resolvedListBackgroundOpacity)
@@ -1016,6 +1078,12 @@ struct KanbanListView: View
                     .allowsHitTesting(false)
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var panelBorder: some View
+    {
+        Color.clear
         .overlay
         {
             RoundedRectangle(cornerRadius: 18)
@@ -1033,8 +1101,18 @@ struct KanbanListView: View
                 .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: .black.opacity(usesNoteList ? 0 : 0.18), radius: 10, y: 5)
+    }
+
+    var body: some View
+    {
+        listPanel
+        .onChange(of: isCenteredColumn) { _, centered in
+            if !centered { shortcutPull.close() }
+        }
+        .onChange(of: allowsShortcutPull) { _, enabled in
+            if !enabled { shortcutPull.close() }
+        }
+        .onDisappear { shortcutPull.close() }
         .fullScreenCover(item: $openedWeekShortcut) { reference in
             WorkspacePinnedListView(reference: reference, returnDestinationTitle: "Week")
                 .environment(\.workspaceBottomBarHeight, 0)
@@ -1212,7 +1290,21 @@ private struct PastDayDateHeader: ViewModifier
     }
 }
 
-/// Keep the links in the native scroll area, outside the movable Card rows.
+/// Track the bottom of the painted panel without resizing the scroll view during a drag.
+private struct WeekShortcutTop: PreferenceKey
+{
+    static var defaultValue: Anchor<CGPoint>? { nil }
+    static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
+        value = nextValue() ?? value
+    }
+
+    static func height(_ anchor: Anchor<CGPoint>?, in proxy: GeometryProxy) -> CGFloat {
+        guard let anchor else { return proxy.size.height }
+        return min(proxy.size.height, max(0, proxy[anchor].y))
+    }
+}
+
+/// Sit on the Week background, clear of the List border and Card drop targets.
 private struct WeekTodayShortcuts: View
 {
     let destinations: [WorkspaceListDestination]
@@ -1220,40 +1312,161 @@ private struct WeekTodayShortcuts: View
 
     var body: some View
     {
-        VStack(spacing: 8)
+        ViewThatFits(in: .vertical)
         {
-            Divider()
-            HStack(alignment: .top, spacing: 4)
-            {
-                ForEach(destinations) { destination in
-                    let owner = destination.owner
-                    Button { open(destination.reference) } label: {
-                        VStack(spacing: 4)
-                        {
-                            Group {
-                                if owner.isBrew {
-                                    PlenactTeapot(steaming: false).frame(width: 32, height: 32)
-                                } else {
-                                    Image(systemName: destination.list.appearance?.icon?.rawValue ?? owner.icon.rawValue)
-                                        .font(.system(size: 24, weight: .medium))
-                                }
+            row(showsLabels: true)
+            row(showsLabels: false)
+        }
+        .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+    }
+
+    private func row(showsLabels: Bool) -> some View
+    {
+        HStack(alignment: .top, spacing: 4)
+        {
+            ForEach(destinations) { destination in
+                let owner = destination.owner
+                Button { open(destination.reference) } label: {
+                    VStack(spacing: 4)
+                    {
+                        Group {
+                            if owner.isBrew {
+                                PlenactTeapot(steaming: false).frame(width: 32, height: 32)
+                            } else {
+                                Image(systemName: destination.list.appearance?.icon?.rawValue ?? owner.icon.rawValue)
+                                    .font(.system(size: 24, weight: .medium))
                             }
-                            .frame(height: 34)
-                            .foregroundStyle(destination.list.resolvedIconColor(collectionColor: owner.color)?.color
-                                ?? owner.libraryIdentityColor)
+                        }
+                        .frame(height: 34)
+                        .foregroundStyle(destination.list.resolvedIconColor(collectionColor: owner.color)?.color
+                            ?? owner.libraryIdentityColor)
+                        .brightness(0.32)
+                        if showsLabels {
                             Text(owner.title).font(.caption.weight(.semibold))
                                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                            Text("\(owner.cardCount)").font(.caption2).foregroundStyle(.secondary)
+                            Text("\(owner.cardCount)").font(.caption2).foregroundStyle(.white.opacity(0.85))
                         }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(owner.title)
-                    .accessibilityValue("\(owner.cardCount) items")
-                    .accessibilityIdentifier("week.today." + owner.title)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(owner.title)
+                .accessibilityValue("\(owner.cardCount) items")
+                .accessibilityIdentifier("week.today." + owner.title)
             }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Observe only direct finger travel beyond the end of the native List. Momentum,
+/// programmatic scrolling and Card drags cannot arm the shortcuts.
+@MainActor @Observable
+final class WeekShortcutPull: NSObject
+{
+    static let threshold: CGFloat = 44
+    private(set) var progress: CGFloat = 0
+    private(set) var isOpen = false
+    @ObservationIgnored private(set) weak var scroll: UIScrollView?
+    @ObservationIgnored private var origin: CGFloat = 0
+    @ObservationIgnored private var didPulse = false
+
+    func attach(to scroll: UIScrollView) {
+        guard self.scroll !== scroll else { return }
+        detach()
+        self.scroll = scroll
+        scroll.panGestureRecognizer.addTarget(self, action: #selector(pan(_:)))
+    }
+
+    func detach() {
+        scroll?.panGestureRecognizer.removeTarget(self, action: #selector(pan(_:)))
+        scroll = nil
+    }
+
+    @objc private func pan(_ gesture: UIPanGestureRecognizer) {
+        guard let scroll else { return }
+        let bottom = max(-scroll.adjustedContentInset.top,
+            scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
+        let translation = gesture.translation(in: scroll)
+        switch gesture.state {
+        case .began:
+            begin(overscroll: scroll.contentOffset.y - bottom)
+        case .changed:
+            update(overscroll: scroll.contentOffset.y - bottom, translation: translation)
+        case .ended:
+            finish()
+        case .cancelled, .failed:
+            progress = 0
+        default: break
+        }
+    }
+
+    func begin(overscroll: CGFloat) {
+        origin = max(0, overscroll)
+        didPulse = false
+        progress = 0
+    }
+
+    func update(overscroll: CGFloat, translation: CGPoint) {
+        guard abs(translation.y) > abs(translation.x) else { progress = 0; return }
+        if isOpen {
+            if translation.y > 16 { close() }
+            return
+        }
+        let distance = min(-translation.y, overscroll - origin)
+        progress = min(1, max(0, distance / Self.threshold))
+        if progress == 1 && !didPulse {
+            didPulse = true
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+
+    func finish() {
+        if progress == 1 { isOpen = true }
+        progress = 0
+    }
+
+    func close() {
+        progress = 0
+        isOpen = false
+    }
+
+    func toggle() {
+        progress = 0
+        isOpen.toggle()
+    }
+}
+
+private struct WeekShortcutHandle: View
+{
+    let pull: WeekShortcutPull
+    var body: some View {
+        Button { pull.toggle() } label: {
+            Image(systemName: pull.isOpen ? "chevron.down" : "chevron.up")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.72 + 0.28 * pull.progress))
+                .shadow(radius: 2)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(pull.isOpen ? "Hide List shortcuts" : "Show List shortcuts")
+        .accessibilityIdentifier("week.today.shortcuts")
+    }
+}
+
+private struct WeekShortcutPreview: View
+{
+    let pull: WeekShortcutPull
+    let destinations: [WorkspaceListDestination]
+    var body: some View {
+        if pull.progress > 0 {
+            WeekTodayShortcuts(destinations: destinations) { _ in }
+                .frame(height: 44)
+                .opacity(pull.progress)
+                .accessibilityHidden(true)
         }
     }
 }

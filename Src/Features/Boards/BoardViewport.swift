@@ -322,6 +322,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
     var returnToTopDistance: CGFloat = 0
     var onReturnToTop: ((Bool) -> Void)? = nil
     var onScrollMotion: ((Bool) -> Void)? = nil
+    var shortcutPull: WeekShortcutPull? = nil
 
     /// @section Purpose
     ///     Retain the initial List target, travel distance, animation duration, and top
@@ -400,6 +401,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         context.coordinator.configure(memory: memory, key: key, horizontal: horizontal, resetRequest: resetRequest, initialScroll: initialScroll, returnToTopDistance: returnToTopDistance,
                                       onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion,
                                       showsBottomBoundary: showsBottomBoundary)
+        context.coordinator.shortcutPull = shortcutPull
 
         view.attached =
         {
@@ -430,6 +432,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         context.coordinator.configure(memory: memory, key: key, horizontal: horizontal, resetRequest: resetRequest, initialScroll: initialScroll, returnToTopDistance: returnToTopDistance,
                                       onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion,
                                       showsBottomBoundary: showsBottomBoundary)
+        context.coordinator.shortcutPull = shortcutPull
         if view.window != nil
         {
             context.coordinator.findScroll(from: view)
@@ -469,6 +472,13 @@ struct BoardViewportScrollProbe: UIViewRepresentable
 
         private var showsBottomBoundary = false
         private let bottomBoundary = CAShapeLayer()
+        var shortcutPull: WeekShortcutPull? {
+            didSet {
+                guard oldValue !== shortcutPull else { return }
+                oldValue?.detach()
+                if let scroll { shortcutPull?.attach(to: scroll) }
+            }
+        }
         private var memory: BoardViewportMemory?        /* Owner-scoped viewport state  */
         private weak var scroll: UIScrollView?          /* Native scroll view           */
         private var restored     = false                /* Recovered state under review */
@@ -618,7 +628,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
                 return
             }
 
-            guard memory != nil || initialScroll != nil || onReturnToTop != nil || showsBottomBoundary, !finding, attempts < 16 else
+            guard memory != nil || initialScroll != nil || onReturnToTop != nil || showsBottomBoundary || shortcutPull != nil, !finding, attempts < 16 else
             {
                 return
             }
@@ -696,6 +706,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         private func attach(_ scroll: UIScrollView)
         {
             self.scroll = scroll
+            shortcutPull?.attach(to: scroll)
             observation = scroll.observe(\.contentOffset, options: [.new])
             {
                 [weak self] _, _ in
@@ -970,6 +981,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
             returnToTopTask?.cancel()
             returnToTopTask = nil
             capture();
+            shortcutPull?.detach()
             bottomBoundary.removeFromSuperlayer()
             observation?.invalidate();
 

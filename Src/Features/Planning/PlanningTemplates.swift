@@ -253,6 +253,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
                 copy.completionEvents = nil
                 copy.routineOrigin = nil
                 copy.editHistory = nil
+                copy.metadata = nil
                 copy.startSchedule.intent.context = nil
                 copy.finishSchedule.intent.context = nil
                 copy.checklists = card.checklists.map(reusableChecklist)
@@ -1501,6 +1502,7 @@ enum PlanningTemplateApplication
                 showsReactionsInPreviews: card.showsReactionsInPreviews, location: card.location,
                 locationOptions: card.locationOptions)
 
+            created.metadata = card.metadata?.copied
             func instantiated(_ original: PlenactSchedule.Intent) -> PlenactSchedule.Intent {
                 var result = original.templateCopy
                 if let timing = original.when, let key = timing.anchor,

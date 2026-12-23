@@ -2828,6 +2828,37 @@ extension AppRootView
         return state
     }
 
+    /// Commit all affected weeks and personal lists together, using the same rollback journal as a move.
+    func changeKeyword(_ word: String, to replacement: String?, count: Int) -> Bool {
+        guard !isSwitchingWorkspace, workspaceRecoveryError == nil else { return false }
+        let before = moveState
+        guard var document = before.document,
+              let current = document.weeks.firstIndex(where: { $0.startKey == document.currentWeekKey }) else { return false }
+        var library = before.library
+        do {
+            var changed = 0
+            for index in document.weeks.indices {
+                changed += try KeywordCatalog.replace(word, with: replacement, in: &document.weeks[index].collection.lists)
+            }
+            for index in library.indices where library[index].isActive {
+                changed += try KeywordCatalog.replace(word, with: replacement, in: &library[index].lists)
+            }
+            guard changed == count, changed > 0 else { return false }
+            let after = MoveWorkspaceState(generation: before.generation, document: document,
+                lists: document.weeks[current].collection.lists, bookmarks: before.bookmarks, library: library)
+            try after.restore(ifCurrent: moveState, matches: before) {}
+            calendarDocument = document
+            lists = after.lists
+            collections = library
+            return true
+        } catch {
+            if UserDefaults.standard.object(forKey: DailyReviewTransaction.key) != nil {
+                workspaceRecoveryError = error.localizedDescription
+            }
+            return false
+        }
+    }
+
     /// Capture before the mutation and seal immediately after the checked save.
     func prepareMoveUndo() -> () -> MoveUndo
     {

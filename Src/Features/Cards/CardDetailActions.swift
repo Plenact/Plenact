@@ -1006,6 +1006,13 @@ extension CardDetailView
         return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
     }
 
+    func saveMetadata(_ value: CardMetadata?) -> Bool {
+        guard !isEditingLocked, !hasDeletedCard, !hasMovedCard, !requiresCompletedEditConfirmation else { return false }
+        var updated = workingCardSnapshot
+        updated.metadata = value
+        return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
+    }
+
     /// @fcn        CardDetailView.saveEditedSnapshot(_:)
     /// @brief      Save a complete edit through the item's current owner
     /// @details    Routes edits through the relocated or original owner before updating local history state

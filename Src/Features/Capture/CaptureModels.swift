@@ -371,6 +371,7 @@ struct QuickCaptureSubmission
     var location: String? = nil
     var locationOptions: [String] = []
     var iconAppearance: ItemAppearance? = nil
+    var metadata: CardMetadata? = nil
 }
 
 
@@ -821,6 +822,7 @@ enum WeekToolbarCaptureCreation
             CardLocationChoices.apply(active: capture.location,
                 alternatives: capture.locationOptions, to: &created[position])
             CreationIconSelection.apply(capture.iconAppearance, to: &created[position])
+            created[position].metadata = capture.metadata?.forCapture()
         }
         if !capture.attachments.isEmpty
         {
@@ -947,7 +949,7 @@ enum SchedulingCaptureDestination
             attachments: capture.attachments, actions: capture.actions, schedule: capture.schedule,
             calendar: calendar, origin: capture.origin,
             location: capture.location, locationOptions: capture.locationOptions,
-            iconAppearance: capture.iconAppearance)
+            iconAppearance: capture.iconAppearance, metadata: capture.metadata)
         return owner
     }
 }
@@ -1022,6 +1024,7 @@ final class NewNoteSession: ObservableObject
             || !(card.attachments ?? []).isEmpty || !card.checklists.isEmpty
             || !card.comments.isEmpty || !card.members.isEmpty || !card.labelIDs.isEmpty
             || !(card.reactions ?? []).isEmpty || card.startSchedule.isSet || card.finishSchedule.isSet
+            || !(card.metadata?.keywords ?? []).isEmpty || !(card.metadata?.fields ?? []).isEmpty
             || card.location != nil || !(card.locationOptions ?? []).isEmpty
             || card.appearance != baselineAppearance || card.isTitleChecked || card.isEditingLocked
             || card.presentation != .note || card.displayFormat != .note

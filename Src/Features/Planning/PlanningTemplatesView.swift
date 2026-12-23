@@ -1433,6 +1433,7 @@ enum LibraryTemplateCapture
             CardLocationChoices.apply(active: capture.location,
                 alternatives: capture.locationOptions, to: &created[index])
             CreationIconSelection.apply(capture.iconAppearance, to: &created[index])
+            created[index].metadata = capture.metadata?.forCapture()
         }
 
         if !capture.attachments.isEmpty

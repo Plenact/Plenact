@@ -1,0 +1,166 @@
+import SwiftUI
+import CoreLocation
+import MapKit
+
+struct MetadataEditor: View {
+    @State private var existing: CardMetadata?
+    let latest: CardMetadata?
+    let editable: Bool
+    let save: (CardMetadata?) -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: CardMetadata
+    @State private var entry = ""
+    @State private var failed = false
+
+    init(existing: CardMetadata?, editable: Bool, save: @escaping (CardMetadata?) -> Bool) {
+        _existing = State(initialValue: existing)
+        latest = existing
+        self.editable = editable
+        self.save = save
+        _draft = State(initialValue: existing ?? CardMetadata())
+    }
+
+    private var result: CardMetadata? {
+        var value = draft
+        value.keywords = CardMetadata.unique(draft.keywords + entry.components(separatedBy: CharacterSet(charactersIn: ",\n")))
+        value.fields = draft.fields.filter { !$0.name.isEmpty || !$0.value.isEmpty }
+        return value.nonempty
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(draft.keywords, id: \.self) { word in
+                    HStack {
+                        Text(word)
+                        Spacer()
+                        if editable {
+                            Button("Remove \(word)", systemImage: "minus.circle") { draft.keywords.removeAll { $0 == word } }
+                                .labelStyle(.iconOnly).buttonStyle(.borderless)
+                        }
+                    }
+                }
+                if editable {
+                    if entry.contains("\"") { Text("Leave out double quotes.").font(.caption).foregroundStyle(.secondary) }
+                    TextField("Starbucks, mentorship, coffee", text: $entry)
+                        .textInputAutocapitalization(.never).submitLabel(.done)
+                        .onSubmit { guard !entry.contains("\"") else { return }; draft.keywords = result?.keywords ?? []; entry = "" }
+                } else if draft.keywords.isEmpty { Text("No keywords").foregroundStyle(.secondary) }
+            } header: { Text("Keywords") } footer: {
+                Text(editable ? "Separate keywords with commas. Search finds them without adding labels to your preview." :
+                    "Editing is unavailable for this item.")
+            }
+            Section {
+                ForEach($draft.fields) { $field in
+                    VStack(alignment: .leading) {
+                        TextField("Name", text: $field.name).font(.subheadline.bold())
+                        TextField("Value", text: $field.value, axis: .vertical)
+                    }.disabled(!editable).deleteDisabled(!editable)
+                }.onDelete { if editable { draft.fields.remove(atOffsets: $0) } }
+                if editable {
+                    Button("Add field", systemImage: "plus") { draft.fields.append(.init()) }
+                }
+            } header: { Text("Custom fields") } footer: {
+                Text("For example, use Project for the name and Plenact for the value. Both are searchable.")
+            }
+            if let place = draft.creationPlace {
+                Section("Creation location") {
+                    Text(place)
+                    if editable { Button("Remove location", role: .destructive) { draft.creationPlace = nil } }
+                }
+            }
+            Section { Text("Keywords and fields are part of this item, its edit history and exported data.").font(.footnote).foregroundStyle(.secondary) }
+        }
+        .navigationTitle("Keywords & Metadata").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if editable {
+                Button("Save") {
+                    var changes = result
+                    if existing?.creationPlace == nil, let place = latest?.creationPlace {
+                        changes = changes ?? latest
+                        changes?.creationPlace = place
+                    }
+                    if save(changes) { dismiss() } else { failed = true }
+                }.disabled(result == existing || result?.valid == false || entry.contains("\""))
+            }
+        }
+        .alert("Couldn’t save changes", isPresented: $failed) { Button("OK") {} }
+    }
+}
+
+enum CreationPrecision: String, CaseIterable {
+    case off = "Off", city = "City only", approximate = "Approximate", precise = "Precise"
+    static let key = "Plenact.Metadata.CreationPrecision"
+    static let editor = "Plenact.Metadata.ShowInNew"
+
+    func coordinates(_ coordinate: CLLocationCoordinate2D) -> String? {
+        guard self == .approximate || self == .precise else { return nil }
+        return String(format: self == .approximate ? "%.2f, %.2f" : "%.5f, %.5f",
+                      locale: Locale(identifier: "en_US_POSIX"), coordinate.latitude, coordinate.longitude)
+    }
+
+    @available(iOS, introduced: 17, obsoleted: 26)
+    private func legacyCity(_ location: CLLocation) async -> String? {
+        try? await CLGeocoder().reverseGeocodeLocation(location).first?.locality
+    }
+
+    func resolve(_ coordinate: CLLocationCoordinate2D) async -> String? {
+        guard self != .off else { return nil }
+        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        let city: String?
+        if #available(iOS 26, *) {
+            city = try? await MKReverseGeocodingRequest(location: location)?.mapItems.first?.addressRepresentations?.cityName
+        } else { city = await legacyCity(location) }
+        return [city, coordinates(coordinate)].compactMap { $0 }.joined(separator: " ").nilIfBlankPlace
+    }
+}
+
+private extension String {
+    var nilIfBlankPlace: String? { isEmpty ? nil : self }
+}
+
+/// Only created when enabled. A single foreground fix, never a prerequisite for saving.
+struct CaptureMetadataControl: View {
+    let value: CardMetadata?
+    let save: (CardMetadata?) -> Bool
+    @AppStorage(CreationPrecision.editor) private var enabled = false
+    @AppStorage(CreationPrecision.key) private var precision = CreationPrecision.off
+    @State private var editing = false
+    var body: some View {
+        if enabled || precision != .off || value != nil {
+            Button { editing = true } label: {
+                Label("Keywords & Metadata", systemImage: "number")
+            }.sheet(isPresented: $editing) {
+                NavigationStack {
+                    MetadataEditor(existing: value, editable: true, save: save)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { editing = false } } }
+                }
+            }
+        }
+    }
+}
+
+struct CapturePlaceReader: View {
+    let receive: (String) -> Void
+    @AppStorage(CreationPrecision.key) private var precision = CreationPrecision.off
+    @State private var requested = false
+    @StateObject private var locator = CardMapLocationLocator()
+    var body: some View {
+        if precision != .off {
+            Color.clear.frame(width: 0, height: 0)
+                .onAppear {
+                    guard !requested else { return }
+                    requested = true
+                    locator.find()
+                }
+                .task(id: locator.coordinate) {
+                    guard let result = locator.coordinate else { return }
+                    let policy = precision
+                    guard let resolved = await policy.resolve(result.coordinate),
+                          !Task.isCancelled, policy == precision else { return }
+                    receive(resolved)
+                }
+                .onDisappear { locator.cancel() }
+        }
+    }
+}

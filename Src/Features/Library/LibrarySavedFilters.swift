@@ -57,6 +57,7 @@ struct LibrarySavedFilter: Codable, Equatable, Identifiable
             destination.list.cards.compactMap { card -> PlanningSearchResult? in
                 guard includes(card, availableLabelIDs: availableLabelIDs, parents: parents),
                       search.isEmpty || card.word.localizedStandardContains(search)
+                        || card.searchContext.contains(where: { $0.localizedStandardContains(search) })
                         || card.subtitle.localizedStandardContains(search)
                         || PlanRichText.plain(card.descriptionOverride ?? "").localizedStandardContains(search)
                         || destination.owner.title.localizedStandardContains(search)

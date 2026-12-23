@@ -188,6 +188,7 @@ struct QuickNoteComposer: View
     @State private var description = ""                         /* Optional card detail       */
     @State private var actions:        [KanbanChecklistItem]    /* Available item operations  */
 
+    @State private var captureMetadata: CardMetadata?
     @State private var iconAppearance: ItemAppearance?
     @State private var location: String?
     @State private var locationOptions: [String] = []
@@ -421,7 +422,7 @@ struct QuickNoteComposer: View
                                         schedule: hasStartDate || hasStopDate ? schedule : nil,
                                         origin: template.map { .template($0.title) } ?? .createdHere,
                                         location: location, locationOptions: locationOptions,
-                                        iconAppearance: iconAppearance), destinationDay: destinationDay)
+                                        iconAppearance: iconAppearance, metadata: captureMetadata), destinationDay: destinationDay)
                             })
                     })
                 else
@@ -1000,6 +1001,7 @@ struct QuickNoteComposer: View
 
                 if onSaveCapture != nil || selectedPersonalID != nil
                 {
+                    CaptureMetadataControl(value: captureMetadata) { captureMetadata = $0; return true }
                     DisclosureGroup("Start and stop dates")
                     {
                         dateControls
@@ -1157,6 +1159,7 @@ struct QuickNoteComposer: View
 
                 if onSaveCapture != nil || selectedPersonalID != nil
                 {
+                    CaptureMetadataControl(value: captureMetadata) { captureMetadata = $0; return true }
                     DisclosureGroup("Start and stop dates")
                     {
                         dateControls
@@ -1204,7 +1207,11 @@ struct QuickNoteComposer: View
     }
 
 
-    ///
+    private var usesAutomaticNote: Bool {
+        presentation == .note && template == nil && captureAction == nil &&
+            sharedCapture == nil && automaticNoteCreation.create != nil
+    }
+
     /// @fcn        QuickNoteComposer.body
     /// @brief      Present the composer as a sheet or a fullscreen editor
     /// @details    Both presentations edit the same draft state; changing size never submits it
@@ -1214,8 +1221,7 @@ struct QuickNoteComposer: View
     {
         Group
         {
-            if presentation == .note, template == nil, captureAction == nil,
-               sharedCapture == nil, automaticNoteCreation.create != nil
+            if usesAutomaticNote
             {
                 AutomaticNewNoteEditor(create: {
                     let personalOwner = selectedListID.flatMap { automaticNotePersonalOwners[$0] }
@@ -1235,6 +1241,15 @@ struct QuickNoteComposer: View
             else
             {
                 Color(.systemGroupedBackground)
+            }
+        }
+        .background {
+            if !usesAutomaticNote, onSaveCapture != nil || selectedPersonalID != nil {
+                CapturePlaceReader { place in
+                    var value = captureMetadata ?? CardMetadata()
+                    value.creationPlace = place
+                    captureMetadata = value
+                }
             }
         }
         .interactiveDismissDisabled(sharedCapture != nil)

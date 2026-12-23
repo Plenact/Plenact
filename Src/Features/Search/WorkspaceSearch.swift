@@ -102,10 +102,12 @@ enum TodaySearchIndex
     static func results(query: String, scope: TodaySearchScope, lists: [KanbanList], library: LabelLibrary)
     -> [TodaySearchResult]
     {
-        let term = query.trimmingCharacters(    /* Normalized search term */
+        let input = query.trimmingCharacters(    /* Normalized search term */
             in: .whitespacesAndNewlines)        /* Nonblank text matched against the chosen scope */
 
-        guard !term.isEmpty else
+        let metadata = MetadataQuery(scope == .all ? input : "")
+        let term = scope == .all ? metadata.text : input
+        guard !input.isEmpty else
         {
             return []
         }
@@ -136,7 +138,7 @@ enum TodaySearchIndex
             list.cards.compactMap
             {
                 card -> TodaySearchResult? in
-                guard !card.isSectionDivider else
+                guard !card.isSectionDivider, metadata.accepts(card) else
                 {
                     return nil
                 }
@@ -195,14 +197,12 @@ enum TodaySearchIndex
                 }
 
 
-                guard
-                searchableText.contains(where:
-                    {
-                        $0.localizedStandardContains(term)
-                    })
-                else
-                {
-                    return nil
+                if !term.isEmpty && !searchableText.contains(where: { $0.localizedStandardContains(term) }) {
+                    guard scope == .all,
+                          let context = card.searchContext.first(where: { $0.localizedStandardContains(term) })
+                    else { return nil }
+                    return TodaySearchResult(listID: list.id, cardID: card.id, cardTitle: card.word,
+                                             listTitle: list.title, detail: context)
                 }
 
 

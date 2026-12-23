@@ -200,6 +200,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
     var summary: String         /* Aggregate operation results */
     {
         let names = [                                                                                   /* Names used by this operation */
+            "metadata": "Keywords & metadata", "creationPlace": "Creation location",
             "word": "Title", "todayFocusTitle": "Today’s Focus title", "subtitleOverride":
                 "Subtitle",
                 "descriptionOverride":
@@ -361,6 +362,23 @@ extension KanbanCard
 
             changes.append(CardEditChange(field: key, previousValue: previousValue, newValue: newValue))
         }
+        // Never duplicate the creation location into recoverable revision data.
+        if previous.metadata != metadata {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            var prior = previous.metadata
+            var next = metadata
+            if prior?.creationPlace != next?.creationPlace {
+                changes.append(.init(field: "creationPlace", previousValue: nil, newValue: nil))
+            }
+            prior?.creationPlace = nil
+            next?.creationPlace = nil
+            if prior?.nonempty != next?.nonempty {
+                changes.append(.init(field: "metadata",
+                    previousValue: try? prior?.nonempty.map { try encoder.encode($0) },
+                    newValue: try? next?.nonempty.map { try encoder.encode($0) }))
+            }
+        }
         if previous.completionEvents != completionEvents,
            previous.isTitleChecked == isTitleChecked
         {
@@ -504,7 +522,7 @@ extension CardEditRecord
     {
         changes.filter
         {
-            ["word", "todayFocusTitle", "missedNote", "decision", "subtitleOverride", "descriptionOverride", "startDate",
+            ["metadata", "word", "todayFocusTitle", "missedNote", "decision", "subtitleOverride", "descriptionOverride", "startDate",
                 "startDateKind", "startIntent", "finishIntent",
              "dueDate", "dueDateKind", "location", "locationOptions", "planReminder"].contains($0.field)
         }
@@ -597,6 +615,15 @@ extension CardEditRecord
             case "missedNote":
                 guard !card.isTitleChecked, !card.isSectionDivider else { throw CardRevisionUndoError.conflict }
                 restored.setMissedNote(try restore(change, card.missedNote))
+            case "metadata":
+                var current = card.metadata
+                current?.creationPlace = nil
+                var value = try restore(change, current?.nonempty)
+                if let place = card.metadata?.creationPlace {
+                    if value == nil { value = CardMetadata(id: card.metadata?.id ?? UUID()) }
+                    value?.creationPlace = place
+                }
+                restored.metadata = value
             case "todayFocusTitle":
                 restored.todayFocusTitle = try restore(change, card.todayFocusTitle)
             case "subtitleOverride":

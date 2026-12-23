@@ -1068,6 +1068,7 @@ struct CardEditHistorySheet: View
     let onUndo: (CardEditRecord, Bool) throws -> Void           /* Confirmed undo callback         */
     let onClear: ()                           -> Bool           /* Save the cleared history        */
     @Environment(\.dismiss) private var dismiss                 /* Close the presentation          */
+    var onMetadata: ((CardMetadata?) -> Bool)? = nil
     @State private var pendingConflict: CardEditRecord?         /* Older revision with newer edits */
     @State private var confirmsClear = false                    /* Confirm revision deletion       */
     @State private var showsClearFailure = false                /* Clear could not be saved        */
@@ -1079,8 +1080,20 @@ struct CardEditHistorySheet: View
         {
             List
             {
+                if onMetadata != nil || card.metadata != nil {
+                    Section {
+                        NavigationLink {
+                            MetadataEditor(existing: card.metadata, editable: canUndo && onMetadata != nil) { value in
+                                onMetadata?(value) == true
+                            }
+                        } label: {
+                            Label("Keywords & Metadata", systemImage: "number")
+                        }
+                    }
+                }
                 Section("Info")
                 {
+                    if let place = card.metadata?.creationPlace { LabeledContent("Created near", value: place) }
                     LabeledContent("Created by", value: card.creationHistory?.context?.author?.label ??
                         "Unknown"
                     )
@@ -1250,7 +1263,7 @@ struct CardEditHistorySheet: View
                 if canUndo
                 {
                     Button(record.undoableChanges.count == record.changes.count
-                        ? "Undo this change" : "Undo text and date changes")
+                        ? "Undo this change" : "Undo the changes shown above")
                     {
                         applyUndo(record)
                     }
@@ -1315,6 +1328,9 @@ struct CardEditHistorySheet: View
     {
         switch field
         {
+        case "metadata": "Keywords & Metadata"
+        case "location": "Location"
+        case "locationOptions": "Location options"
         case "word": "Title"
         case "subtitleOverride": "Subtitle"
         case "descriptionOverride": "Body"
@@ -1343,6 +1359,11 @@ struct CardEditHistorySheet: View
 
         switch field
         {
+        case "metadata":
+            guard let metadata = try? decoder.decode(CardMetadata.self, from: value) else { return "Unavailable" }
+            return (metadata.keywords + metadata.fields.map { "\($0.name) – \($0.value)" }).joined(separator: ", ")
+        case "locationOptions":
+            return (try? decoder.decode([String].self, from: value))?.joined(separator: ", ") ?? "Unavailable"
         case "startDate", "dueDate":
             return timestamp(try? decoder.decode(Date.self, from: value), fallback: "None")
         case "startDateKind", "dueDateKind":

@@ -524,7 +524,8 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         origin:              CardHistoryOrigin       = .createdHere,
         location: String? = nil,
         locationOptions: [String] = [],
-        iconAppearance: ItemAppearance? = nil
+        iconAppearance: ItemAppearance? = nil,
+        metadata: CardMetadata? = nil
     ) throws
     {
         let trimmedTitle = title.trimmingCharacters(    /* Trimmed title */
@@ -560,6 +561,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         schedule?.apply(to: &note, calendar: calendar)
         CardLocationChoices.apply(active: location, alternatives: locationOptions, to: &note)
         CreationIconSelection.apply(iconAppearance, to: &note)
+        note.metadata = metadata?.forCapture()
         if !attachments.isEmpty
         {
             note.attachments = attachments

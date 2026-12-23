@@ -1008,6 +1008,7 @@ struct CardDetailView: View
         updated.comments = comments
         updated.dismissedActivityIDs = dismissedActivityIDs
         updated.descriptionOverride = hasEditedDescription ? descriptionText : lastSavedHistoryCard.descriptionOverride
+        updated.metadata = lastSavedHistoryCard.metadata
         updated.editHistory = lastSavedHistoryCard.editHistory
 
         if displayFormat == .card || displayFormat == .note
@@ -1132,6 +1133,18 @@ struct CardDetailView: View
 
 
             CardDetailComponent { noteEditorBody }
+            if focusesNewNoteTitle && !isEditingLocked && !requiresCompletedEditConfirmation {
+                CardDetailComponent {
+                    AnyView(CaptureMetadataControl(value: lastSavedHistoryCard.metadata, save: saveMetadata)
+                        .background {
+                            CapturePlaceReader { place in
+                                var value = lastSavedHistoryCard.metadata ?? CardMetadata()
+                                value.creationPlace = place
+                                _ = saveMetadata(value)
+                            }
+                        })
+                }
+            }
 
 
             if let cover = workingCardSnapshot.coverAttachment
@@ -2639,7 +2652,7 @@ struct CardDetailView: View
                 case .editHistory:
                     CardEditHistorySheet(card: $lastSavedHistoryCard,
                         canUndo: !isEditingLocked && !requiresCompletedEditConfirmation && (onTitleToggle != nil || relocatedCard != nil),
-                        onUndo: undoRevision, onClear: clearRevisionHistory)
+                        onUndo: undoRevision, onClear: clearRevisionHistory, onMetadata: saveMetadata)
 
                 case .expectedWindow:
                     ExpectedWindowEditor(start: startDate ?? listedOnDate ?? .now, finish: dueDate,

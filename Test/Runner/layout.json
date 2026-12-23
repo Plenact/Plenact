@@ -47,6 +47,7 @@
     "PlanSettingsTests",
     "PlanReminderTests",
     "InspirationTests",
+    "CardMetadataTests",
     "PlanningReviewTests",
     "PlanningReviewTests2",
     "PlanningTemplateHistoryTests",

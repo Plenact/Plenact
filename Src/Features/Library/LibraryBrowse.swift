@@ -496,6 +496,7 @@ struct LibraryLabelMatchesView: View
         {
             !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards)
             && (query.isEmpty || $0.card.word.localizedStandardContains(query)
+            || $0.card.searchContext.contains { $0.localizedStandardContains(query) }
             || $0.listTitle.localizedStandardContains(query) || $0.collectionTitle.localizedStandardContains(query))
         }
     }

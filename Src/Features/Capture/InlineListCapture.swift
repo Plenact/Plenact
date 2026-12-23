@@ -522,6 +522,7 @@ enum ListItemCreation
             CardLocationChoices.apply(active: capture.location,
                 alternatives: capture.locationOptions, to: &cards[index])
             CreationIconSelection.apply(capture.iconAppearance, to: &cards[index])
+            cards[index].metadata = capture.metadata?.forCapture()
         }
 
         cards[0].attachments = capture.attachments.isEmpty ? nil : capture.attachments

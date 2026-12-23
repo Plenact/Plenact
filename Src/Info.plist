@@ -25,7 +25,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos to attach to the Cards and Notes you capture in Plenact.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Plenact uses your location when you tap Find my location to center the map and help you find nearby places for a Card or Note</string>
+	<string>Plenact uses your location to find nearby places when requested and, if you enable creation location, to remember where you started a Card or Note.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record spoken thoughts to save as audio, text, or both in your Cards and Notes.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

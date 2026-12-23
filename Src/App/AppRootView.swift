@@ -692,7 +692,7 @@ struct AppRootView: View
                             presentation: capture.presentation, actions: capture.actions, attachments: capture.attachments,
                             schedule: capture.schedule, checkedSave: true, origin: capture.origin,
                             location: capture.location, locationOptions: capture.locationOptions,
-                            iconAppearance: capture.iconAppearance)
+                            iconAppearance: capture.iconAppearance, metadata: capture.metadata)
                     },
                     onToggleCardCompletion: toggleCardCompletion,
                     onOpenBoardList: openBoardList,
@@ -1141,7 +1141,7 @@ struct AppRootView: View
             }, resolveStepLibrary: { id in collections.first { $0.id == id && $0.isActive } }, resolveWeek: { id in
                 calendarDocument?.weeks.first { $0.id == id }
             }, applyWeeklyReview: applyWeeklyReview, applyDailyReview: applyDailyReview,
-            prepareMoveUndo: prepareMoveUndo, moveForDailyPlan: movePriorityForVision, setFirstWeekday: setPlanningFirstWeekday,
+            changeKeyword: changeKeyword, prepareMoveUndo: prepareMoveUndo, moveForDailyPlan: movePriorityForVision, setFirstWeekday: setPlanningFirstWeekday,
             openWeek:
             {
                 requestedWeek in

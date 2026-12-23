@@ -652,7 +652,7 @@ struct BoardListsView: View
             actions: capture.actions, schedule: capture.schedule,
             calendar: planningAccess?.document.calendar ?? .current, origin: capture.origin,
             location: capture.location, locationOptions: capture.locationOptions,
-            iconAppearance: capture.iconAppearance)
+            iconAppearance: capture.iconAppearance, metadata: capture.metadata)
 
         var snapshot = collections      /* Collection snapshot saved before publishing the new Note */
 

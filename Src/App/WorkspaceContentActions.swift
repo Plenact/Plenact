@@ -236,7 +236,8 @@ extension AppRootView
         origin:       CardHistoryOrigin     = .createdHere,
         location: String? = nil,
         locationOptions: [String] = [],
-        iconAppearance: ItemAppearance? = nil
+        iconAppearance: ItemAppearance? = nil,
+        metadata: CardMetadata? = nil
     ) -> Bool
     {
         guard
@@ -269,6 +270,7 @@ extension AppRootView
             CardLocationChoices.apply(active: location, alternatives: locationOptions,
                 to: &created[index])
             CreationIconSelection.apply(iconAppearance, to: &created[index])
+            created[index].metadata = metadata?.forCapture()
         }
 
         if !attachments.isEmpty
@@ -382,7 +384,7 @@ extension AppRootView
                 attachments: capture.attachments, schedule: capture.schedule,
                 checkedSave: true, origin: capture.origin,
                 location: capture.location, locationOptions: capture.locationOptions,
-                iconAppearance: capture.iconAppearance)
+                iconAppearance: capture.iconAppearance, metadata: capture.metadata)
         }
         guard let document = calendarDocument,
               let source = centerNewWeek ?? (centerNewWeekID == nil

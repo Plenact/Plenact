@@ -564,6 +564,11 @@ struct AccountSettingsView: View
                     {
                         Section("Your Data")
                         {
+                            NavigationLink {
+                                MetadataSettings()
+                            } label: {
+                                Label("Keywords & Metadata", systemImage: "number")
+                            }
                             NavigationLink
                             {
                                 UserDataExportView()

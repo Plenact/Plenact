@@ -36,6 +36,7 @@ struct TodaySearchView: View
 
     @Environment(\.dismiss) private var dismiss                                 /* Close the search sheet             */
     @FocusState private var searchFieldFocused: Bool                            /* Search field focus state           */
+    var initialMetadataQuery = ""
     @State private var query                   = ""                             /* User-entered search text           */
     @State private var scope: TodaySearchScope = .all                           /* Selected local-search scope        */
     @State private var recentSearches          = RecentSearchStore.load()       /* Device-local recent terms          */
@@ -201,8 +202,11 @@ struct TodaySearchView: View
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal).padding(.top, 8).padding(.bottom, 12)
 
-                Text("Search by").font(.caption).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack {
+                    Text("Search by").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    MetadataSearchMenu(query: $query, scope: $scope)
+                }
                 .padding(.horizontal).padding(.bottom, 6)
                 Picker("Search by", selection: $scope)
                 {
@@ -340,6 +344,7 @@ struct TodaySearchView: View
             }
         }
 
+        .task { if query.isEmpty { query = initialMetadataQuery } }
         .presentationDetents([.large])
         .onDisappear
         {
@@ -430,6 +435,7 @@ struct SharedSearchLifecycleActions: ViewModifier
 ///
 struct PlanningSharedSearchPresentation: ViewModifier
 {
+    var initialMetadataQuery = ""
     @Binding var isPresented: Bool              /* Presentation visibility */
     var onLeaveForHome:       () -> Void =      /* Leave for home callback */
     {
@@ -493,7 +499,7 @@ struct PlanningSharedSearchPresentation: ViewModifier
                     result in
 
                     route = PlanningSearchRoute(result: result)
-                }
+                }, initialMetadataQuery: initialMetadataQuery
             )
             // Keep Search alive beneath its result, preserving query, scope, and scroll
             .fullScreenCover(item: $route)

@@ -44,6 +44,7 @@ enum CardOutcome: String, CaseIterable, Codable, Sendable
 struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 {
     let id:                    Int              /* Stable numeric identifier for the card             */
+    var metadata: CardMetadata?
     var editHistory: [CardEditRecord]? = nil    /* Saved content changes; absent on legacy records    */
     var completionEvents: [ItemCompletionEvent]? = nil /* Experiences; absent on legacy data */
     // nil means unmarked. An empty note records a miss without a reason.
@@ -307,6 +308,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder,
             isInactive: isInactive
         )
+        result.metadata = creationDate == nil ? metadata : metadata?.copied
         if creationDate == nil { result.copyResolution(from: self) }
         result.routineOrigin = creationDate == nil ? routineOrigin : nil
         result.startSchedule = startSchedule
@@ -879,6 +881,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         inactive = try container.decodeIfPresent(Bool.self, forKey: .inactive) == true ? true : nil
         planReminder = try container.decodeIfPresent(PlanItemReminder.self, forKey: .planReminder)
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
+        metadata = try CardMetadata.extract(from: &editHistory)
         let markers = (editHistory ?? []).filter
         {
             $0.changes.contains { $0.field == Self.completionField }
@@ -1397,7 +1400,11 @@ extension KanbanCard
     /// @return User revisions plus opaque completion context; the UI never treats it as a revision
     func persistedHistory() throws -> [CardEditRecord]?
     {
-        guard let events = completionEvents, let first = events.first else { return editHistory }
+        var history = editHistory
+        if let metadata {
+            history = (history ?? []) + [try metadata.carrier(hadHistory: editHistory != nil)]
+        }
+        guard let events = completionEvents, let first = events.first else { return history }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let change = CardEditChange(field: Self.completionField, previousValue: nil,
@@ -1405,7 +1412,7 @@ extension KanbanCard
                                         events: events, hadHistory: editHistory != nil)))
         let carrier = CardEditRecord(id: first.id, timestamp: Date(timeIntervalSince1970: 0),
                                      changes: [change])
-        return (editHistory ?? []) + [carrier]
+        return (history ?? []) + [carrier]
     }
 
     /// Saved experiences appear newest first; unreflected check-offs do not clutter Activity

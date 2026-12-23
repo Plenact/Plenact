@@ -34,6 +34,7 @@ struct PlanningCalendarAccess
     nil
     var applyDailyReview: ((PlanningSearchResult, DailyReviewAction, DailyPlan, DailyPlan?) -> DailyPlan?)? =           /* Apply daily review callback       */
         nil
+    var changeKeyword: ((String, String?, Int) -> Bool)? = nil
     var prepareMoveUndo: (() -> () -> MoveUndo)? = nil
     var moveForDailyPlan: ((PlanningSearchResult, WorkspaceListReference) -> PlanningSearchResult?)?        =           /* Move for daily plan callback      */
         nil

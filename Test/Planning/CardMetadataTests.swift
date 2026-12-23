@@ -1,0 +1,177 @@
+import SwiftUI
+import XCTest
+import CoreLocation
+@testable import Plenact
+
+@MainActor
+final class CardMetadataTests: XCTestCase {
+    private let author = CardHistoryAuthor(id: UUID(), name: "Alex Smith")
+    private let now = Date(timeIntervalSince1970: 1797969600)
+
+    private func sample() -> KanbanCard {
+        var card = KanbanCard(id: 2, word: "Coffee", listTitle: "Tuesday", checklists: [], createdAt: now)
+        card.recordCreation(.createdHere, author: author)
+        let original = card
+        card.location = "Madison"
+        card.metadata = CardMetadata(keywords: ["Café", "Old friends"],
+            fields: [.init(name: "Project", value: "Workshop")], creationPlace: "Oshkosh")
+        return card.recordingEdits(from: original, at: now, author: author)
+    }
+
+    func testSearchAndScopeIsolation() {
+        var card = sample()
+        for kind in [ItemPresentation.card, .note] {
+            card.presentation = kind
+            func matches(_ query: String, _ scope: TodaySearchScope = .all) -> Bool {
+                TodaySearchIndex.results(query: query, scope: scope,
+                    lists: [KanbanList(id: 1, title: "Tuesday", cards: [card])], library: .starter).count == 1
+            }
+            for query in ["Old friends", "Workshop", "cafe", "keyword:cafe Coffee",
+                          "keyword:\"Old friends\" author:Alex", "captured:Oshkosh location:Madison",
+                          "editor:Smith field:Workshop", "origin:Here"] {
+                XCTAssertTrue(matches(query), query)
+            }
+            XCTAssertFalse(matches("Café", .labels))
+            XCTAssertFalse(matches("Alex", .users))
+            XCTAssertFalse(matches("keyword:friends"))
+            XCTAssertFalse(matches("location:Oshkosh"))
+            XCTAssertFalse(matches("has:no-keywords"))
+        }
+    }
+
+    func testDatesAndMissingHistory() {
+        let calendar = Calendar(identifier: .gregorian)
+        let day = PlanningDate.key(now, calendar: calendar)
+        let card = sample()
+        XCTAssertTrue(MetadataQuery("created:\(day) updated:this-week", now: now, calendar: calendar).accepts(card))
+        XCTAssertTrue(MetadataQuery("created:yesterday", now: now.addingTimeInterval(86400), calendar: calendar).accepts(card))
+        XCTAssertFalse(MetadataQuery("updated:last-month", now: now, calendar: calendar).accepts(card))
+        let old = KanbanCard(id: 4, word: "Legacy", listTitle: "List", checklists: [], createdAt: nil)
+        XCTAssertFalse(MetadataQuery("created:today").accepts(old))
+        XCTAssertTrue(MetadataQuery("has:no-keywords").accepts(old))
+        XCTAssertEqual(MetadataQuery("https://example.com").text, "https://example.com")
+    }
+
+    func testHistoryUndoClearCopyAndMove() throws {
+        let card = sample()
+        let moved = card.replacingLocation(id: 3, listTitle: "New")
+        XCTAssertEqual(moved.metadata, card.metadata)
+        let copy = card.replacingLocation(id: 4, listTitle: "Copy", creationDate: now)
+        XCTAssertEqual(copy.metadata?.keywords, card.metadata?.keywords)
+        XCTAssertNotEqual(copy.metadata?.id, card.metadata?.id)
+        XCTAssertNil(copy.metadata?.creationPlace)
+        XCTAssertEqual(card.clearingRevisionHistory().metadata, card.metadata)
+        let restored = try XCTUnwrap(card.revisions.last).undo(on: card, author: author)
+        XCTAssertEqual(restored.metadata?.creationPlace, "Oshkosh")
+        XCTAssertEqual(restored.metadata?.keywords, [])
+        for change in card.revisions.flatMap(\.changes) {
+            for payload in [change.newValue, change.previousValue].compactMap({ $0 }) {
+                XCTAssertFalse(String(decoding: payload, as: UTF8.self).contains("Oshkosh"))
+            }
+        }
+    }
+
+    func testCompletionCarrierAndMetadataCoexist() throws {
+        var card = sample()
+        card.isTitleChecked = true
+        for history in [card.editHistory, nil, []] {
+            card.editHistory = history
+            let data = try JSONEncoder().encode(card)
+            try MigrationContentGuard.check(JSONSerialization.jsonObject(with: data), type: "KanbanCard")
+            XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: data), card)
+        }
+    }
+
+    func testMergeRemoveAndLock() throws {
+        XCTAssertEqual(CardMetadata.unique([" café ", "Cafe", "", "test"]), ["café", "test"])
+        let card = sample()
+        var lists = [KanbanList(id: 1, title: "Today", cards: [card])]
+        XCTAssertEqual(try KeywordCatalog.replace("cafe", with: "Old friends", in: &lists), 1)
+        XCTAssertEqual(lists[0].cards[0].metadata?.keywords, ["Old friends"])
+        XCTAssertEqual(try KeywordCatalog.replace("Old friends", with: nil, in: &lists), 1)
+        XCTAssertEqual(lists[0].cards[0].metadata?.fields, card.metadata?.fields)
+        lists[0].cards = [card]
+        lists[0].cards[0].isEditingLocked = true
+        XCTAssertThrowsError(try KeywordCatalog.replace("cafe", with: nil, in: &lists))
+        XCTAssertEqual(lists[0].cards[0].metadata, card.metadata)
+    }
+
+    func testNewNoteRetainsIntentionalMetadataButIgnoresAutomaticPlace() {
+        var note = KanbanCard(id: 1, word: "", listTitle: "Today", checklists: [], presentation: .note)
+        note.metadata = CardMetadata(creationPlace: "Oshkosh")
+        XCTAssertFalse(NewNoteSession.hasContent(note))
+        note.metadata?.keywords = ["Friends"]
+        XCTAssertTrue(NewNoteSession.hasContent(note))
+    }
+
+    func testSecondaryScreensRenderWithoutSaving() async throws {
+        let card = sample()
+        var saved = false
+        let screens = [
+            AnyView(CardEditHistorySheet(card: .constant(card), canUndo: true, onUndo: { _, _ in },
+                onClear: { false }, onMetadata: { _ in saved = true; return false })),
+            AnyView(NavigationStack { MetadataEditor(existing: card.metadata, editable: true) { _ in saved = true; return false } }),
+            AnyView(NavigationStack { MetadataSettings() })
+        ]
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        for (index, screen) in screens.enumerated() {
+            let host = UIHostingController(rootView: screen)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(300))
+            host.view.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image {
+                _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let result = XCTAttachment(image: image)
+            result.name = "Metadata\(index)"
+            result.lifetime = .keepAlways
+            add(result)
+            XCTAssertFalse(saved)
+        }
+    }
+
+    func testCatalogCountsEachItemOnceAndIgnoresUnrelatedEdits() {
+        let first = sample()
+        var later = first
+        later.word = "Updated"
+        later = later.recordingEdits(from: first, at: now.addingTimeInterval(5000), author: author)
+        let second = first.replacingLocation(id: 5, listTitle: "Tuesday")
+        let catalog = KeywordCatalog(lists: [KanbanList(id: 1, title: "Today", cards: [later, second])])
+        XCTAssertEqual(catalog.words["cafe"]?.count, 2)
+        XCTAssertEqual(catalog.words["cafe"]?.latest, now)
+    }
+
+    func testCreationPrivacy() {
+        let coordinate = CLLocationCoordinate2D(latitude: 44.12345, longitude: -88.54321)
+        XCTAssertNil(CreationPrecision.off.coordinates(coordinate))
+        XCTAssertNil(CreationPrecision.city.coordinates(coordinate))
+        XCTAssertEqual(CreationPrecision.approximate.coordinates(coordinate), "44.12, -88.54")
+        XCTAssertEqual(CreationPrecision.precise.coordinates(coordinate), "44.12345, -88.54321")
+    }
+}
+
+extension MigrationContentTests {
+    func testMetadataSurvivesPortableNoteReconstruction() throws {
+        let metadata = CardMetadata(keywords: ["Estuary"], fields: [.init(name: "Trip", value: "Coast")])
+        try fixture(edit: { values in
+            var calendar = try JSONDecoder().decode(PlanningCalendarDocument.self,
+                from: XCTUnwrap(values[PlanningCalendarStore.key] as? Data))
+            calendar.weeks[0].collection.lists[0].cards[1].metadata = metadata
+            values[PlanningCalendarStore.key] = try JSONEncoder().encode(calendar)
+            values["Plenact.Board.v1"] = try JSONEncoder().encode(calendar.weeks[0].collection.lists)
+        }) { backup, url in
+            let zone = "America/Chicago"
+            let records = try documents(MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: zone))
+            let adapter = try PortableEditableContent(records: records, assetFiles: [:])
+            let note = try XCTUnwrap(records.first {
+                ($0["payload"] as? [String: Any])?["title"] as? String == "Linked Note"
+            })
+            let restored = try adapter.card(note, listTitle: "Monday", timeZoneID: zone, civilDate: nil)
+            XCTAssertEqual(restored.metadata, metadata)
+        }
+    }
+}

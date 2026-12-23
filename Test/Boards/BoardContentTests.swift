@@ -212,6 +212,33 @@ extension PlenactBoardDocumentTests
     }
 
 
+    func testLibraryHelpSchedulingExamplesAreSearchable()
+    {
+        let guides = PlenactHelpCatalog.articles.filter { $0.group == PlenactHelpCatalog.scheduling }
+        XCTAssertEqual(guides.map(\.id), PlenactHelpCatalog.schedulingGuides.map(\.id))
+        XCTAssertTrue(PlenactHelpCatalog.groups.contains(PlenactHelpCatalog.scheduling))
+        for guide in guides {
+            XCTAssertEqual(Set(guide.sections.map(\.id)).count, guide.sections.count)
+            XCTAssertFalse(guide.opensPlan)
+        }
+        for (query, id) in [
+            ("walk the dog after work", "schedule-start"),
+            ("time only morning", "schedule-exact"),
+            ("weekend tentative", "schedule-flexible"),
+            ("expected window delivery", "schedule-window"),
+            ("reminder permissions", "schedule-reminders"),
+            ("move keep deadline", "schedule-move")
+        ] {
+            XCTAssertTrue(PlenactHelpCatalog.results(for: query).contains { $0.id == id }, query)
+        }
+        for choice in PlenactSchedule.Expression.allCases {
+            XCTAssertTrue(guides.contains { $0.matches(choice.title) }, choice.title)
+        }
+        for kind in CardDateKind.allCases {
+            XCTAssertTrue(guides.contains { $0.matches(kind.title) }, kind.title)
+        }
+    }
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testLibraryHelpSearchIncludesInstructionsAndExcludesUserCollections
     /// @brief      Verify that library Help Search Includes Instructions And Excludes User Collections

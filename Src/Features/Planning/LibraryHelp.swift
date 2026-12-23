@@ -84,10 +84,12 @@ enum PlenactHelpCatalog
     }
 
 
-    static let groups = [       /* Groups lookup entries */
-            "Plan a life that matters", "Make Plenact your own", "Your Planning Rhythm",
-                "Your first week with v1.0"
-    ]
+    private static let life = "Plan a life that matters"
+    private static let personal = "Make Plenact your own"
+    static let scheduling = "Scheduling in everyday life"
+    private static let rhythm = "Your Planning Rhythm"
+    private static let firstWeek = "Your first week with v1.0"
+    static let groups = [life, scheduling, personal, rhythm, firstWeek]
 
 
     ///
@@ -107,7 +109,7 @@ enum PlenactHelpCatalog
 
     /// @brief Explain the connected List loop and the protected lower-edge gesture space
     static let quickNavigation = PlenactHelpArticle(
-        id: "quick-navigation", group: "Make Plenact your own", title: "Quick navigation",
+        id: "quick-navigation", group: personal, title: "Quick navigation",
         summary: "Move between your Day and the Lists that keep life moving",
         symbol: "arrow.left.arrow.right", sections: [
             section("Up for Brew",
@@ -143,7 +145,7 @@ enum PlenactHelpCatalog
     static let articles: [PlenactHelpArticle] = [
         quickNavigation,
         .init(
-            id: "life", group: groups[0], title: "Use the planning system for your life",
+            id: "life", group: life, title: "Use the planning system for your life",
             summary: "Turn what matters into a realistic next step", symbol: "sun.horizon",
             sections: [
                 section(
@@ -194,7 +196,7 @@ enum PlenactHelpCatalog
                 )
             ]),
         .init(
-            id: "quick-start", group: groups[1], title: "Your first useful plan",
+            id: "quick-start", group: personal, title: "Your first useful plan",
             summary: "Capture something, choose a priority, and take a step", symbol: "sparkles",
             sections: [
                 section(
@@ -253,10 +255,9 @@ enum PlenactHelpCatalog
                     "Give a capture dates",
                     """
                     Open Start and stop dates in the capture editor to choose optional Start and \
-                    Stop dates. You can choose either, both, or neither, and include times. Stop \
-                    sets the item’s due date; it must be on or after Start. These dates use the \
-                    same fields as Calendar and item details. Start and stop dates are also \
-                    available within the other Today capture editors
+                    Stop dates. Stop sets the item’s due date. With dates alone, both can fall \
+                    on the same day. With times, Stop must come after Start. Choose Flexible if \
+                    you only know the general timing. See Scheduling in everyday life for examples.
                     """
                 ),
                 section(
@@ -314,7 +315,7 @@ enum PlenactHelpCatalog
                 )
             ], opensPlan: true),
         .init(
-            id: "spaces", group: groups[1], title: "Cards, Notes, Lists, and Boards",
+            id: "spaces", group: personal, title: "Cards, Notes, Lists, and Boards",
             summary: "Choose a simple home for your work", symbol: "rectangle.split.3x1",
             sections: [
                 section(
@@ -357,7 +358,7 @@ enum PlenactHelpCatalog
                 )
             ]),
         .init(
-            id: "organize", group: groups[1], title: "Find, save, and schedule your work",
+            id: "organize", group: personal, title: "Find, save, and schedule your work",
             summary: "Use dates and labels deliberately", symbol: "magnifyingglass",
             sections: [
                 section(
@@ -379,9 +380,9 @@ enum PlenactHelpCatalog
                 section(
                     "Use dates with intention",
                     """
-                    Set Start date or Due date on a Card when a date matters. Include a time when \
-                    needed. A dated List and the item's explicit date fields are separate: moving \
-                    a Card preserves those fields
+                    A List tells you where to find a Card. Its schedule tells you when it matters. \
+                    When moving a Card, check whether the dates will move with it. For examples, \
+                    open Scheduling in everyday life in Help.
                     """,
                     """
                     Planning rhythm on Today offers daily and weekly reviews. Optional review \
@@ -392,7 +393,7 @@ enum PlenactHelpCatalog
                 )
             ]),
         .init(
-            id: "rhythm", group: groups[2], title: "How the five reviews work together",
+            id: "rhythm", group: rhythm, title: "How the five reviews work together",
             summary: "Plan, adjust, reflect, and choose your direction", symbol:
                 "arrow.triangle.2.circlepath",
             sections: [
@@ -444,7 +445,7 @@ enum PlenactHelpCatalog
                 )
             ], opensPlan: true),
         .init(
-            id: "vision", group: groups[2], title: "Today's Vision · begin the day",
+            id: "vision", group: rhythm, title: "Today's Vision · begin the day",
             summary: "Choose priorities and leave room for real life", symbol: "sunrise",
             sections: [
                 section(
@@ -477,7 +478,7 @@ enum PlenactHelpCatalog
                 )
             ], opensPlan: true),
         .init(
-            id: "check-in", group: groups[2], title: "Today's Check-in · reset your focus",
+            id: "check-in", group: rhythm, title: "Today's Check-in · reset your focus",
             summary: "Notice progress and choose what makes sense next", symbol: "sun.max",
             sections: [
                 section(
@@ -531,7 +532,7 @@ enum PlenactHelpCatalog
                 )
             ], opensPlan: true),
         .init(
-            id: "evening", group: groups[2], title: "Today's Review · close the day",
+            id: "evening", group: rhythm, title: "Today's Review · close the day",
             summary: "Recognize progress and give unfinished work a decision", symbol: "moon.stars",
             sections: [
                 section(
@@ -568,7 +569,7 @@ enum PlenactHelpCatalog
                 )
             ], opensPlan: true),
         .init(
-            id: "weekly", group: groups[2], title: "Weekly Review · find your direction",
+            id: "weekly", group: rhythm, title: "Weekly Review · find your direction",
             summary: "Learn from the week and make room for the next", symbol:
                 "calendar.badge.clock",
             sections: [
@@ -610,7 +611,7 @@ enum PlenactHelpCatalog
                 )
             ], opensPlan: true),
         .init(
-            id: "periodic", group: groups[2], title:
+            id: "periodic", group: rhythm, title:
                 "Periodic Review · connect actions to your life",
             summary: "Review a month, quarter, or meaningful checkpoint", symbol: "flag.checkered",
             sections: [
@@ -657,7 +658,7 @@ enum PlenactHelpCatalog
                 )
             ], opensPlan: true),
         .init(
-            id: "first-week", group: groups[3], title: "Try a gentle first week",
+            id: "first-week", group: firstWeek, title: "Try a gentle first week",
             summary: "Learn what helps through real use", symbol: "leaf",
             sections: [
                 section(
@@ -700,7 +701,7 @@ enum PlenactHelpCatalog
                 )
             ]),
         .init(
-            id: "data", group: groups[3], title: "Your records, saves, and example data",
+            id: "data", group: firstWeek, title: "Your records, saves, and example data",
             summary: "Know what is kept and when changes take effect", symbol: "externaldrive",
             sections: [
                 section(
@@ -739,7 +740,7 @@ enum PlenactHelpCatalog
                     """
                 )
             ])
-    ]
+    ] + schedulingGuides
 
 
     ///
@@ -1021,4 +1022,113 @@ extension View
     {
         modifier(SearchHelpShortcut(query: query, inline: inline, openInLibrary: openInLibrary))
     }
+}
+
+
+/// Practical examples shared by Library Help and the in-app search shortcut.
+extension PlenactHelpCatalog
+{
+    static let schedulingGuides: [PlenactHelpArticle] = [
+        .init(
+            id: "schedule-start", group: scheduling, title: "Walk the dog when I get home",
+            summary: "Try your first flexible plan, from a lunchtime thought to an evening walk.",
+            symbol: "pawprint",
+            sections: [
+                section("Capture it while you’re thinking of it",
+                    "At lunch you know you want to walk the dog after work. You don’t know how late traffic will run.",
+                    "Open New card and name it “Walk the dog.” Tap the calendar near Add. Turn on Start date, then tap Start."),
+                section("Give it a place in your day",
+                    "Turn on Flexible. Under When, choose Later today. Set Time of day to After Work.",
+                    "Open Additional details. In Why this timing matters, write “When I get home, before I settle in.”",
+                    "Tap Save, then Done. Check the List under Make room in and tap Add. You’ve given the walk a place in today’s plans without committing to an exact minute."),
+                section("Want a nudge?",
+                    "“When I get home” is a note to yourself. Adding Home as a location won’t trigger an alert when you arrive.",
+                    "For a reminder, open Start, find Start reminders and choose Add reminder → At the chosen time. Choose today as the reminder day and set a time, say 6 PM. Save. Your walk stays flexible even if you arrive later.")
+            ]),
+        .init(
+            id: "schedule-exact", group: scheduling, title: "Choose a day, a time or a deadline",
+            summary: "Plan an appointment, a morning routine or a report due Friday.",
+            symbol: "calendar.badge.clock",
+            sections: [
+                section("Start with what you know",
+                    "On a saved Card, tap + and choose Add start date or Add due date. Tap an existing date in Details to edit it. With Flexible off, choose the precision that fits.",
+                    "Making a new Card? Tap the calendar. Turn on Start date or Stop date, then use Include times for an exact clock time. Stop becomes the due date."),
+                section("Date only · return a book",
+                    "Choose Friday as the due date if any time that day works. To plan a morning trip, choose Morning under Time of day. You can leave the clock open."),
+                section("Time only · a morning walk",
+                    "On a saved Card in Monday’s Day List, choose Time only and 7 AM. Move it to Tuesday and the walk belongs to Tuesday at 7 AM. This sets one occurrence. Use a routine for repeated walks."),
+                section("Date & time · lunch with Percy",
+                    "Choose next Wednesday at noon for Start. If you have an hour together, add a finish at 1 PM. Check the date before saving, especially across weeks."),
+                section("Start and due · send a proposal",
+                    "Start Wednesday morning to draft it. Set a firm due date of Friday at 3 PM for delivery. You can also use a due date alone if only the deadline matters.")
+            ]),
+        .init(
+            id: "schedule-flexible", group: scheduling, title: "Plan when the timing is uncertain",
+            summary: "Choose between Later today, This weekend, Soon and other flexible dates.",
+            symbol: "clock.arrow.circlepath",
+            sections: [
+                section("Choose how much to pin down",
+                    "Open Start date, turn on Flexible and tap When. Look at the dates below your choice before saving.",
+                    "Later today or Tomorrow gives you one day. For “Call Mom tomorrow,” try Tomorrow and Evening. Morning, Afternoon, After Work and Tonight are also available."),
+                section("Give a task a range",
+                    "Try Sometime this week for sending an invoice, This weekend for a bike ride, Next week for meeting a partner or Sometime this month for sorting photos.",
+                    "The range stays tied to the dates you chose. When you come back another day, you may see those dates in place of the original words."),
+                section("Leave the date open",
+                    "Try Soon for calling a friend, When I have time for organizing a drawer or Someday for learning guitar. These choices have no deadline. Check in on them during your Weekly Review."),
+                section("Separate importance from certainty",
+                    "Under Additional details, use Importance for how much it matters, Commitment for how sure you are and Flexibility for how easily it can move.",
+                    "A community workshop can be Important, Tentative and Very Flexible. In Why this timing matters, write “Waiting for the library to confirm a room.” Leave any fields you don’t need blank."),
+                section("When plans firm up",
+                    "Once the room is booked, turn off Flexible, select the actual date and time and check any reminders. A flexible finish expresses a preference. Use an exact due date for a firm deadline.")
+            ]),
+        .init(
+            id: "schedule-window", group: scheduling, title: "Expect a delivery or a call",
+            summary: "Use an Expected Window when something could happen anytime in a range.",
+            symbol: "clock.badge.questionmark",
+            sections: [
+                section("Groceries arriving between 4 and 6 PM",
+                    "On a saved Card, tap + → Expected Window. For a new Card, tap the calendar and choose Expected window.",
+                    "Set From to today at 4 PM and Until to today at 6 PM. Tap Save. If you’re creating the Card, finish with Done and Add."),
+                section("What the two times mean",
+                    "A delivery might arrive at 4:10 or 5:55. A 4–6 PM class takes the whole two hours, so give the class an ordinary Start and finish instead.",
+                    "Expecting a repair call between 9 and 11 AM? A start reminder 15 minutes before the window gives you a nudge at 8:45 AM."),
+                section("If the option is missing",
+                    "Check both Start and finish. The window needs two exact times. If either end is Flexible, switch it to a specific date and time first.",
+                    "To keep the times as a regular appointment, edit the window, switch off Expected window and save.")
+            ]),
+        .init(
+            id: "schedule-reminders", group: scheduling, title: "Set reminders that give you time",
+            summary: "Choose one alert or several and check why a reminder didn’t arrive.",
+            symbol: "bell",
+            sections: [
+                section("Leave on time for a 2 PM appointment",
+                    "Open Start date and scroll to Start reminders. Tap Add reminder and choose 30 minutes before. Add At the event as well. Save to get a departure nudge at 1:30 PM and a second alert at 2 PM.",
+                    "Need 45 minutes to drive? Enter 45 in Custom minutes before and tap Add. Remove the 30-minute entry with its trash button if you no longer need it."),
+                section("When part of the schedule is open",
+                    "Date only needs a reminder time. For Friday’s book return, turn on Set a reminder time and choose 9 AM.",
+                    "Time only uses the date of its Day List. In an undated List such as On the Table, choose a reminder day.",
+                    "Flexible needs both a reminder day and a clock time. For a weekend bike ride, choose Saturday at 9 AM to check the weather. The ride itself can still happen on Sunday."),
+                section("Check your alerts",
+                    "Open Reminder settings & permissions and check that Plan reminders and the needed permissions are on. Check Reminder & Alarm on the Card too. Past alerts won’t fire.",
+                    "Early alerts use notifications. An at-event alert follows your alert style. A custom list replaces the default early and at-event alerts. Choose Use default reminder times to switch back. Follow-ups are separate.",
+                    "Completing an item cancels future alerts. Up for Brew pauses them. If you bring an item back, check its schedule and reminders.")
+            ]),
+        .init(
+            id: "schedule-move", group: scheduling, title: "When your day changes",
+            summary: "Move a plan, keep a deadline and decide what to carry forward.",
+            symbol: "arrow.left.arrow.right",
+            sections: [
+                section("Put lunch on the right day",
+                    "Creating a Card or Note for next Wednesday? Set Start first. A single start day can select that Day List for you. Check the destination before adding it.",
+                    "If you picked a different List first, you can keep it or use the suggested day. On a saved item, changing the start day can offer a move. Choose Keep in current list to leave it where it is."),
+                section("Move the work or move the date?",
+                    "If lunch shifts to Thursday, drag the Card to Thursday and choose Move and update dates when offered. Check the new times.",
+                    "If you’re drafting the proposal on Thursday and Friday’s deadline still stands, choose Move and keep existing dates. Putting a Card in Scheduled alone won’t give it a date or a reminder."),
+                section("When a Card moves back into time order",
+                    "A timed Card follows its clock. When offered, tap Choose a new time to change its position or Move without a time to let it float. Removing the time pauses timed alerts."),
+                section("End the day honestly",
+                    "If the walk didn’t happen, hold the Card’s checkbox. Choose Missed if you couldn’t get to it, Skipped if you decided against it or Canceled if it was called off.",
+                    "Choose Still open if you’re going out later. If tomorrow works better, review the start day and reminder together. Keep today’s missed occurrence if you want a record of what happened.")
+            ])
+    ]
 }

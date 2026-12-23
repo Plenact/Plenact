@@ -789,7 +789,7 @@ extension PlenactBoardDocumentTests
                     .searchHelp("help", inline: true)
                 Text("Matching item")
             })
-        ]
+        ] + PlenactHelpCatalog.schedulingGuides.map { AnyView(PlenactHelpArticleView(article: $0)) }
 
         for (index, view) in views.enumerated()
         {

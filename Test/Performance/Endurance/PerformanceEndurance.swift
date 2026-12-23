@@ -15,11 +15,29 @@ final class PerformanceEnduranceTests: XCTestCase {
         }
         let fixture = PerformanceFixture()
         let calendar = Calendar.current
-        let title = calendar.weekdaySymbols[calendar.component(.weekday, from: .now) - 1]
-        let lists = [KanbanList(id: 1, title: title, cards: fixture.cards(12).map {
+        let day = Date.now
+        var week = DatedPlanningWeek.make(for: day, calendar: calendar)
+        let dayID = week.prepareDay(day)
+        let title = calendar.weekdaySymbols[calendar.component(.weekday, from: day) - 1]
+        let lists = [KanbanList(id: dayID, title: title, cards: fixture.cards(12).map {
             $0.replacingLocation(id: $0.id, listTitle: title)
         })]
         let welcome = TodayWelcomeCue()
+        let dayIndex = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == dayID })
+        week.collection.lists[dayIndex] = lists[0]
+        let access = PlanningCalendarAccess(
+            document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]), library: [],
+            saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
+            saveLibrary: { _ in false })
+        #if DEBUG
+        var peak = 0
+        TodayHomeView.dayLookupProbe = {
+            var marker = 0
+            let address = withUnsafePointer(to: &marker) { Int(bitPattern: $0) }
+            peak = max(peak, Int(bitPattern: pthread_get_stackaddr_np(pthread_self())) - address)
+        }
+        defer { TodayHomeView.dayLookupProbe = nil }
+        #endif
         let monitor = FrameMonitor()
         let link = CADisplayLink(target: monitor, selector: #selector(FrameMonitor.tick(_:)))
         link.add(to: .main, forMode: .common)
@@ -32,13 +50,15 @@ final class PerformanceEnduranceTests: XCTestCase {
                 PerformanceFixture.measure(today ? "todayLayout" : "weekLayout", lists[0].cards.count) {
                     if today {
                         let view = TodayHomeView(lists: .constant(lists), archivedLists: .constant([]),
-                            savedCardIDs: .constant([]), profile: nil, onSaveProfile: { _ in }, onRemoveProfile: {},
+                            savedCardIDs: .constant([]), profile: LocalProfile(displayName: "Example Tester"),
+                            onSaveProfile: { _ in }, onRemoveProfile: {},
                             onAddCard: { _, _, _, _, _, _ in }, onAddCapture: { _ in false },
                             onToggleCardCompletion: { _, _ in }, onOpenBoardList: { _ in },
                             onOpenBoardCard: { _, _ in }, onArchiveCard: { _ in false },
                             onDeleteCard: { _ in false }, onArchiveList: { _ in false },
                             onDeleteList: { _ in false }, quickCreateRequest: 0)
-                        window.rootViewController = UIHostingController(rootView: view.environmentObject(welcome))
+                        window.rootViewController = UIHostingController(rootView: view.environmentObject(welcome)
+                            .environment(\.planningCalendarAccess, access))
                     } else {
                         let view = ContentView(lists: .constant(lists), boardTargetListID: .constant(nil),
                             boardTargetCardID: .constant(nil), boardRootRequest: index,
@@ -66,6 +86,10 @@ final class PerformanceEnduranceTests: XCTestCase {
                 else { XCTAssertGreaterThan(monitor.samples, 0, "Missing Today to Week display interval") }
             }
         }
+        #if DEBUG
+        print("TODAY_DEPTH", peak)
+        StackBudget.verify(peak)
+        #endif
         print("PLFRAMES \(monitor.samples) \(monitor.longest * 1000)")
         print("PLDONE transitions \(total)")
     }

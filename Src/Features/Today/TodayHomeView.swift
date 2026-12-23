@@ -69,6 +69,9 @@ struct FocusCompletionUndoHistory
 ///
 struct TodayHomeView: View
 {
+    #if DEBUG
+    static var dayLookupProbe: (() -> Void)?
+    #endif
     @State var swipeNavigation = ListSwipeNavigation()
     @ScaledMetric(relativeTo: .subheadline) private var browseIconSize: CGFloat =       /* Browse icon size         */
         30
@@ -94,6 +97,9 @@ struct TodayHomeView: View
     ///
     private func calendarDayList(_ date: Date, in snapshot: [KanbanList]? = nil) -> KanbanList?
     {
+        #if DEBUG
+        Self.dayLookupProbe?()
+        #endif
         let lists = snapshot ?? self.lists      /* Ordered List records */
 
         if let id = planningCalendarAccess?.document.week(for: date)?.dayListIDs[PlanningDate.key(date)],
@@ -887,7 +893,173 @@ struct TodayHomeView: View
         #endif
         TodayPlanView(
             date: focusDate, calendar: planningCalendarAccess?.document.calendar ?? .current,
-            workspaceSelection: $todaySpace, centerContent: AnyView(centerContent))
+            workspaceSelection: $todaySpace, centerContent: AnyView(TodayComponent { AnyView(centerContent) }))
+    }
+
+    // Build the page and Focus in separate SwiftUI passes. Creating both inline
+    // can exhaust the iPhone main-thread stack during a profile change.
+    private struct TodayComponent: View
+    {
+        let content: () -> AnyView
+        var body: some View { content() }
+    }
+
+    @ViewBuilder
+    private var focusContent: some View
+    {
+        // Read live workspace inputs directly; the clock only advances time-based selection
+        let focusLists        = lists                       /* Focus lists          */
+        let focusBookmarks    = savedCardIDs                /* Focus bookmarks      */
+        let importantFocusIDs =                             /* Important focus i ds */
+        planningCalendarAccess?.document.weeks.first(where:
+            {
+                $0.startKey == planningCalendarAccess?.document.currentWeekKey
+            }).map
+        {
+            LibraryImportanceSelection.cardIDs(collectionID: $0.id, data: focusImportantData)
+        }
+
+        ?? []
+        // Keep the Focus identity stable while its contents and preferences change
+        let focusPreferences =      /* Focus preferences */
+        (try? JSONDecoder().decode(LocalProfilePreferences.self, from: planPreferencesData))
+        ?? PlanPreferencesStore.load()
+
+        Group
+        {
+            let focus = calendarDayList(    /* Today Focus selection            */
+                focusDate, in: focusLists)          /* Active list matching the current weekday */
+            let cards =                     /* Card records under consideration */
+            focus?.cards.filter
+            {
+                !$0.isSectionDivider && !$0.isOutsideActivePlan
+            }
+
+            ?? []           /* Actionable records in the weekday list   */
+
+            TodayFocusSection(
+                list: focus,
+                cards: cards,
+                entries: focusPreferences.todayFocusEntries(
+                    in: focus?.cards ?? [], on: focusDate,
+                    calendar: planningCalendarAccess?.document.calendar ?? .current,
+                    importantCardIDs: importantFocusIDs,
+                    bookmarkedCardIDs: focusBookmarks),
+                groupsBySection: focusPreferences.todayFocusGroupsBySection,
+                visibleItemCount: focusPreferences.todayFocusItemCount,
+                chronological: focusPreferences.keepsDayListsInTimeOrder || focusPreferences.todayFocusOrder == .chronological,
+                includesImportant: focusPreferences.todayFocusIncludesImportant,
+                includesBookmarked: focusPreferences.todayFocusIncludesBookmarked,
+                includesUpNext: focusPreferences.todayFocusIncludesUpNext,
+                filtersChangedAt: focusFiltersChangedAt,
+                bookmarkedCardIDs: focusBookmarks,
+                importantCardIDs: importantFocusIDs,
+                onChangeFilters:
+                {
+                    important, bookmarked, upNext in
+
+                    var updated =                   /* Edited value to publish */
+                        PlanPreferencesStore.load()
+
+                    updated.todayFocusIncludesImportant = important
+                    updated.todayFocusIncludesBookmarked = bookmarked
+                    updated.todayFocusIncludesUpNext = upNext
+
+                    var candidate = profile
+                    candidate?.preferences = updated
+                    guard LocalProfileStore.commit(candidate, preferences: updated) else { return }
+                    if let candidate { onSaveProfile(candidate) }
+
+                    focusFiltersChangedAt = .now
+                },
+                onRemoveBookmark:
+                {
+                    cardID in
+                    guard savedCardIDs.remove(cardID) != nil else
+                    {
+                        return
+                    }
+
+                    removedFocusBookmark = cardID
+                    bookmarkNoticeRevision = UUID()
+                },
+                onUpdateDate:
+                {
+                    edited, isStart in
+                    TodayFocusDateUpdate.apply(edited, isStart: isStart, to: &lists)
+                },
+                onOutcome: { card, value, note in
+                    guard let focus, let list = lists.firstIndex(where: { $0.id == focus.id }),
+                          let index = lists[list].cards.firstIndex(of: card) else { return }
+                    lists[list].cards[index].setOutcome(value, note: note)
+                },
+                onToggleCard:
+                {
+                    cardID in
+                    if let focus
+                    {                                               /* Weekday list available for navigation */
+                        let before = lists.first(where: { $0.id == focus.id })?.cards.first(where: { $0.id == cardID })
+                        let previousItems =
+                            lists.first { $0.id == focus.id }?.cards ?? []
+                        onToggleCardCompletion(focus.id, cardID)
+                        if let before, !before.isTitleChecked,
+                           lists.first(where: { $0.id == focus.id })?.cards.first(where: { $0.id == cardID })?.isTitleChecked == true
+                        {
+                            if let after = lists.first(where: { $0.id == focus.id })?
+                                .cards.first(where: { $0.id == cardID })
+                            {
+                                completionSuggestion = CompletionReflectionRequest(
+                                    before: before, after: after, listID: focus.id)
+                            }
+                            withAnimation(.easeInOut(duration: 0.3))
+                            {
+                                focusCompletionUndo.record(before, listID: focus.id)
+                            }
+                            let updatedItems =
+                                lists.first { $0.id == focus.id }?.cards ?? []
+                            let calendar =
+                                planningCalendarAccess?.document.calendar ?? .current
+                            if TodayFocusCelebration.isEligible(before: previousItems,
+                                after: updatedItems, changedID: cardID, date: focusDate,
+                                calendar: calendar)
+                            {
+                                pendingFocusCelebration = DeferredFocusCelebration(
+                                    listID: focus.id, before: previousItems,
+                                    changedID: cardID, date: focusDate)
+                            }
+                        }
+                    }
+                },
+                onOpenCard:
+                {
+                    card in
+
+                    openedFocusCard = card
+                },
+                onDeleteCard: onDeleteCard,
+                onSwipeDeleteCard: swipeDeleteFocusCard,
+                onOpenTodayList:
+                {
+                    swipeNavigation.perform
+                    {
+                        focusedListID = focus?.id
+                        showsTodayList = focus != nil
+                    }
+                },
+                onOpenTodayWeek:
+                {
+                    if let focus
+                    {
+                        swipeNavigation.perform { onOpenBoardList(focus.id) }
+                    }
+                }
+            )
+            .onChange(of: Calendar.current.startOfDay(for: focusDate))
+            {
+                _, _ in
+                ensureCurrentWeekdayList()
+            }
+        }
     }
 
     /// @brief Preserve the existing capture, Focus, shortcuts, and lower perspective screen
@@ -939,159 +1111,7 @@ struct TodayHomeView: View
                     }
 
 
-                    // Read live workspace inputs directly; the clock only advances time-based selection
-                    let focusLists        = lists                       /* Focus lists          */
-                    let focusBookmarks    = savedCardIDs                /* Focus bookmarks      */
-                    let importantFocusIDs =                             /* Important focus i ds */
-                    planningCalendarAccess?.document.weeks.first(where:
-                        {
-                            $0.startKey == planningCalendarAccess?.document.currentWeekKey
-                        }).map
-                    {
-                        LibraryImportanceSelection.cardIDs(collectionID: $0.id, data: focusImportantData)
-                    }
-
-                    ?? []
-                    // Keep the Focus identity stable while its contents and preferences change
-                    let focusPreferences =      /* Focus preferences */
-                    (try? JSONDecoder().decode(LocalProfilePreferences.self, from: planPreferencesData))
-                    ?? PlanPreferencesStore.load()
-
-                    Group
-                    {
-                        let focus = calendarDayList(    /* Today Focus selection            */
-                            focusDate, in: focusLists)          /* Active list matching the current weekday */
-                        let cards =                     /* Card records under consideration */
-                        focus?.cards.filter
-                        {
-                            !$0.isSectionDivider && !$0.isOutsideActivePlan
-                        }
-
-                        ?? []           /* Actionable records in the weekday list   */
-
-                        TodayFocusSection(
-                            list: focus,
-                            cards: cards,
-                            entries: focusPreferences.todayFocusEntries(
-                                in: focus?.cards ?? [], on: focusDate,
-                                calendar: planningCalendarAccess?.document.calendar ?? .current,
-                                importantCardIDs: importantFocusIDs,
-                                bookmarkedCardIDs: focusBookmarks),
-                            groupsBySection: focusPreferences.todayFocusGroupsBySection,
-                            visibleItemCount: focusPreferences.todayFocusItemCount,
-                            chronological: focusPreferences.keepsDayListsInTimeOrder || focusPreferences.todayFocusOrder == .chronological,
-                            includesImportant: focusPreferences.todayFocusIncludesImportant,
-                            includesBookmarked: focusPreferences.todayFocusIncludesBookmarked,
-                            includesUpNext: focusPreferences.todayFocusIncludesUpNext,
-                            filtersChangedAt: focusFiltersChangedAt,
-                            bookmarkedCardIDs: focusBookmarks,
-                            importantCardIDs: importantFocusIDs,
-                            onChangeFilters:
-                            {
-                                important, bookmarked, upNext in
-
-                                var updated =                   /* Edited value to publish */
-                                    PlanPreferencesStore.load()
-
-                                updated.todayFocusIncludesImportant = important
-                                updated.todayFocusIncludesBookmarked = bookmarked
-                                updated.todayFocusIncludesUpNext = upNext
-
-                                var candidate = profile
-                                candidate?.preferences = updated
-                                guard LocalProfileStore.commit(candidate, preferences: updated) else { return }
-                                if let candidate { onSaveProfile(candidate) }
-
-                                focusFiltersChangedAt = .now
-                            },
-                            onRemoveBookmark:
-                            {
-                                cardID in
-                                guard savedCardIDs.remove(cardID) != nil else
-                                {
-                                    return
-                                }
-
-                                removedFocusBookmark = cardID
-                                bookmarkNoticeRevision = UUID()
-                            },
-                            onUpdateDate:
-                            {
-                                edited, isStart in
-                                TodayFocusDateUpdate.apply(edited, isStart: isStart, to: &lists)
-                            },
-                            onOutcome: { card, value, note in
-                                guard let focus, let list = lists.firstIndex(where: { $0.id == focus.id }),
-                                      let index = lists[list].cards.firstIndex(of: card) else { return }
-                                lists[list].cards[index].setOutcome(value, note: note)
-                            },
-                            onToggleCard:
-                            {
-                                cardID in
-                                if let focus
-                                {                                               /* Weekday list available for navigation */
-                                    let before = lists.first(where: { $0.id == focus.id })?.cards.first(where: { $0.id == cardID })
-                                    let previousItems =
-                                        lists.first { $0.id == focus.id }?.cards ?? []
-                                    onToggleCardCompletion(focus.id, cardID)
-                                    if let before, !before.isTitleChecked,
-                                       lists.first(where: { $0.id == focus.id })?.cards.first(where: { $0.id == cardID })?.isTitleChecked == true
-                                    {
-                                        if let after = lists.first(where: { $0.id == focus.id })?
-                                            .cards.first(where: { $0.id == cardID })
-                                        {
-                                            completionSuggestion = CompletionReflectionRequest(
-                                                before: before, after: after, listID: focus.id)
-                                        }
-                                        withAnimation(.easeInOut(duration: 0.3))
-                                        {
-                                            focusCompletionUndo.record(before, listID: focus.id)
-                                        }
-                                        let updatedItems =
-                                            lists.first { $0.id == focus.id }?.cards ?? []
-                                        let calendar =
-                                            planningCalendarAccess?.document.calendar ?? .current
-                                        if TodayFocusCelebration.isEligible(before: previousItems,
-                                            after: updatedItems, changedID: cardID, date: focusDate,
-                                            calendar: calendar)
-                                        {
-                                            pendingFocusCelebration = DeferredFocusCelebration(
-                                                listID: focus.id, before: previousItems,
-                                                changedID: cardID, date: focusDate)
-                                        }
-                                    }
-                                }
-                            },
-                            onOpenCard:
-                            {
-                                card in
-
-                                openedFocusCard = card
-                            },
-                            onDeleteCard: onDeleteCard,
-                            onSwipeDeleteCard: swipeDeleteFocusCard,
-                            onOpenTodayList:
-                            {
-                                swipeNavigation.perform
-                                {
-                                    focusedListID = focus?.id
-                                    showsTodayList = focus != nil
-                                }
-                            },
-                            onOpenTodayWeek:
-                            {
-                                if let focus
-                                {
-                                    swipeNavigation.perform { onOpenBoardList(focus.id) }
-                                }
-                            }
-                        )
-                        .onChange(of: Calendar.current.startOfDay(for: focusDate))
-                        {
-                            _, _ in
-                            ensureCurrentWeekdayList()
-                        }
-                    }
+                    TodayComponent { AnyView(focusContent) }
 
                     yourShortcutsSection
                     .onGeometryChange(for: CGFloat.self)

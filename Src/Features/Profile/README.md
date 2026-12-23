@@ -25,7 +25,7 @@ Week example loading is not a profile setting. Use **Library → + Examples → 
 
 ## Data Boundary
 
-The profile is stored in local `UserDefaults` under `Plenact.LocalProfile.v1`. Removing it does not remove Board cards, labels, Today selections, or attachment files. Email is optional local text and is not verified or transmitted.
+The profile is stored in local `UserDefaults` under `Plenact.LocalProfile.v1`. Removing only the profile does not remove Board cards, labels, Today selections, or attachment files. Email is optional local text and is not verified or transmitted.
 
 No password, token, Sign in with Apple credential, analytics identifier, or remote account is created. Future authentication should replace or wrap the store boundary rather than changing the local profile into a pretend online account.
 
@@ -47,7 +47,7 @@ Settings opens from Account’s gear as a compact directory of focused pages.
 The pages share one preference draft: Back retains changes; Save from the Settings directory
 or Account commits the full edit and closes Account. Cancel in Account discards the draft.
 Studio, review reminders, shortcuts and templates retain independent save controls. Saved
-preferences survive profile removal. See
+preferences survive profile-only removal. See
 [Modular Plan Settings](../../../Doc/Design/Plan-Settings-Navigation.md) for the page map and validation.
 
 
@@ -79,7 +79,7 @@ Account groups Planning context and A little more you into separate disclosure r
 `ProfilePlanningContextFields.swift` provides the multiline “What is shaping your days right now?” prompt and a Personal reflections entry. It opens the same `PersonalReflectionHistory` used by Today, with the same questions, saved responses and independent save controls. Opening or closing reflections does not save or discard the Account draft. Context remains optional profile text, not an automatic scheduling or personalization input
 
 
-Account → gear → Settings → Your Account holds the profile creation date and confirmed local-profile removal. The row follows Your Data and appears only for an existing profile. Those controls no longer occupy the main Account form; removal still keeps Boards, Cards, labels and attachments and uses the existing confirmation flow
+Account → gear → Settings → Your Account holds the profile creation date and confirmed local-profile removal. The row follows Your Data and appears only for an existing profile. The same choice is available in Choose Icon. **Remove profile only** retains the workspace. **Remove profile and local data** requires a second destructive confirmation and resets the entire device workspace, including archives, pending shares, internal backups, preferences, reminders, and media. External exports and separate online accounts are unaffected. Restore any personal workspace held aside by the demo before resetting. Interrupted removal resumes before normal workspace loading.
 
 Optional Email is edited in Settings → Your Account alongside local-profile details, rather than in the main profile form or initial setup. It remains part of the parent Account draft: Back keeps edits, Save in Your Account applies the full profile draft, and Cancel in Account discards unsaved changes. Existing email values remain stored and unchanged until an explicit Save
 

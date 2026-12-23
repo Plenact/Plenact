@@ -435,7 +435,6 @@ struct ProfileAvatarIconPicker: View
         }
 
         .padding(.horizontal)
-        .padding(.top, 12)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background)
@@ -486,27 +485,24 @@ struct ProfileAvatarIconPicker: View
                     {
                         colorControls
                     }
-
-
                 }
-
                 .padding(.top, 12)
+
+                iconGrid
+                    .padding(.top, 50)
             }
-
             .frame(maxHeight: .infinity)
-
-            Rectangle()
-            .fill(Color.secondary.opacity(0.2))
-            .frame(height: 1)
-
-            iconGrid
 
             if let onRemoveProfile
             {
-                Divider().padding(.vertical, 8)
+                Rectangle()
+                    .fill(Color.secondary.opacity(0.3))
+                    .frame(height: 1)
+                    .padding(.vertical, 12)
                 LocalProfileRemovalButton(onRemove: onRemoveProfile)
                     .accessibilityIdentifier("profile.icon.removeLocalProfile")
-                Text("Removing this profile keeps all Board cards, labels, and attachments")
+                    .padding(.bottom, 5)
+                Text("Choose whether to keep your Cards, Notes and other local data.")
                     .font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
@@ -1780,10 +1776,22 @@ struct ProfileColorMapSurface: View
 }
 
 
-/// Shared confirmed local-profile removal entry point; the Account owner performs cleanup.
+private struct RemoveLocalWorkspaceKey: EnvironmentKey {
+    static let defaultValue: (() -> String?)? = nil
+}
+
+extension EnvironmentValues {
+    var removeLocalWorkspace: (() -> String?)? {
+        get { self[RemoveLocalWorkspaceKey.self] }
+        set { self[RemoveLocalWorkspaceKey.self] = newValue }
+    }
+}
 struct LocalProfileRemovalButton: View
 {
     let onRemove: () -> Void
+    @Environment(\.removeLocalWorkspace) private var removeWorkspace
+    @State private var confirmsErase = false
+    @State private var failure: String?
     @State private var confirmsRemoval = false
 
     var body: some View
@@ -1792,12 +1800,25 @@ struct LocalProfileRemovalButton: View
             .confirmationDialog("Remove local profile?", isPresented: $confirmsRemoval,
                 titleVisibility: .visible)
             {
-                Button("Remove profile", role: .destructive, action: onRemove)
+                Button("Remove profile only", role: .destructive, action: onRemove)
+                if removeWorkspace != nil {
+                    Button("Remove profile and local data…", role: .destructive) { confirmsErase = true }
+                }
                 Button("Cancel", role: .cancel) { }
             }
             message:
             {
-                Text("Your Board, labels, and attachments will remain on this device")
+                Text("Removing only the profile keeps all Cards, Notes and other plans on this device.")
             }
+            .alert("Erase all local Plenact data?", isPresented: $confirmsErase) {
+                Button("Cancel", role: .cancel) {}
+                Button("Erase local data", role: .destructive) { failure = removeWorkspace?() }
+            } message: {
+                Text("This permanently removes the profile and the entire workspace on this device, including archived Cards and Notes, attachments, routines, inspirations, reminders, settings and internal backups. Files exported elsewhere stay intact. This can’t be undone.")
+            }
+            .alert("Couldn’t remove local data", isPresented: Binding(
+                get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("OK") {}
+            } message: { Text(failure ?? "") }
     }
 }

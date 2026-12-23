@@ -184,7 +184,7 @@ struct InspirationHome: View {
             Text(entry == .pre ? "Start with a verse, a photo or a few words you’d like to hear again." :
                 "Save something from today. It will be waiting for you in Pre tomorrow.")
             add
-            Text("Saved locally in Plenact on this device. Your collection stays here if you remove your profile.")
+            Text("Saved locally in Plenact on this device. Removing only your profile keeps this collection. Erasing local data removes it.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }

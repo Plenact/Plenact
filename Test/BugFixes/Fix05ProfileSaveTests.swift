@@ -95,3 +95,55 @@ final class Fix05ProfileSaveTests: XCTestCase {
         XCTAssertEqual(PlanPreferencesStore.load(from: reopened), profile.preferences)
     }
 }
+
+extension Fix05ProfileSaveTests {
+    @MainActor
+    func testRemovalRequiresConfirmationAndResumesAfterInterruption() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let domain = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        let store = FullMonthExampleStore(root: base.appendingPathComponent("Backup"),
+            documents: base.appendingPathComponent("Documents"), support: base.appendingPathComponent("Support"),
+            domainName: domain)
+        defer {
+            try? fm.removeItem(at: base)
+            defaults.removePersistentDomain(forName: domain)
+        }
+        let attachment = store.documents.appendingPathComponent("CardAttachments")
+        let inbox = base.appendingPathComponent("Inbox")
+        let payload = store.support.appendingPathComponent("PlenactPayloads-v1")
+        for folder in [attachment, inbox, payload] {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        defaults.set("keep", forKey: "unrelated")
+        defaults.set("profile", forKey: LocalProfileStore.storageKey)
+        defaults.set("cards", forKey: "Plenact.Board.v1")
+        defaults.set("notes", forKey: "Plenact.PersonalCollections.v1")
+        LocalProfileStore.remove(from: defaults)
+        XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey))
+        XCTAssertEqual(defaults.string(forKey: "Plenact.Board.v1"), "cards")
+        XCTAssertThrowsError(try store.finishRemoval(defaults: defaults, inbox: inbox))
+        XCTAssertTrue(fm.fileExists(atPath: attachment.path))
+        let personal = store.root.appendingPathComponent("UserData")
+        try fm.createDirectory(at: personal, withIntermediateDirectories: true)
+        XCTAssertThrowsError(try store.beginRemoval())
+        XCTAssertFalse(store.removalPending)
+        try fm.removeItem(at: personal)
+        defaults.set("profile", forKey: LocalProfileStore.storageKey)
+        defaults.set("draft", forKey: "plenact.creationDraft.currentWeek.1")
+        try store.beginRemoval()
+        try fm.removeItem(at: attachment)
+        XCTAssertTrue(store.removalPending)
+        try store.finishRemoval(defaults: defaults, inbox: inbox)
+        XCTAssertFalse(store.removalPending)
+        XCTAssertEqual(defaults.string(forKey: "unrelated"), "keep")
+        XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey))
+        XCTAssertNil(defaults.object(forKey: "plenact.creationDraft.currentWeek.1"))
+        XCTAssertNil(defaults.object(forKey: "Plenact.Board.v1"))
+        XCTAssertNil(defaults.object(forKey: "Plenact.PersonalCollections.v1"))
+        XCTAssertFalse(fm.fileExists(atPath: payload.path))
+        XCTAssertFalse(fm.fileExists(atPath: inbox.path))
+        XCTAssertTrue(FirstRunSetup.pending(in: defaults)?.freshWorkspace == true)
+    }
+}

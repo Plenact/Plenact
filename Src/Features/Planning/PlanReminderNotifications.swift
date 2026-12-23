@@ -55,6 +55,14 @@ final class PlanReminderNotifications: ObservableObject
         }
     }
 
+    func prepareForRemoval() async throws {
+        queued?.cancel()
+        while running { try await Task.sleep(for: .milliseconds(20)) }
+        queued?.cancel()
+        pending = nil
+        try await PlanAlarmService.synchronize(events: [])
+    }
+
     func requestRefresh()
     {
         if running { dirty = true; return }

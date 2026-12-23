@@ -10,6 +10,7 @@
 //
 // --------------------------------------------------------------------------------------------------
 import AVFoundation
+import UserNotifications
 import PhotosUI
 import Speech
 import SwiftUI
@@ -27,6 +28,9 @@ import SwiftUI
 @main
 struct Plenact: App
 {
+    @State private var removing = false
+    @State private var removalRunning = false
+    @State private var removalFailed = false
     @State private var recoveryError: String?           /* Workspace recovery failure */
 
 
@@ -48,6 +52,10 @@ struct Plenact: App
         ReviewRhythmNotifications.shared.install()
         do
         {
+            if try FullMonthExampleStore.live().removalPending {
+                _removing = State(initialValue: true)
+                return
+            }
             try DailyReviewTransaction.recover()
             try FullMonthExampleStore.live().recoverInterruptedSwitch()
             try ExampleCardLocations.recoverPending(in: .standard)
@@ -76,7 +84,17 @@ struct Plenact: App
     {                           /* Root window scene   */
         WindowGroup
         {
-            if let recoveryError
+            if removing {
+                if removalFailed {
+                    VStack(spacing: 16) {
+                        Text("Local data removal is incomplete. Unlock this device and retry.")
+                        Button("Retry removal") { removalFailed = false }
+                    }.padding()
+                } else {
+                    ProgressView("Removing local data…").task { await finishRemoval() }
+                }
+            }
+            else if let recoveryError
             {
                 VStack(spacing: 20)
                 {
@@ -104,8 +122,44 @@ struct Plenact: App
             else
             {
                 AppRootView()
+                    .environment(\.removeLocalWorkspace, {
+                        guard UIApplication.shared.connectedScenes.count == 1 else {
+                            return "Close other Plenact windows before removing local data."
+                        }
+                        do {
+                            let store = try FullMonthExampleStore.live()
+                            guard !store.hasUserData, !store.needsRecovery else {
+                                return "Restore your personal workspace before removing local data."
+                            }
+                            try store.beginRemoval()
+                            removing = true
+                            return nil
+                        } catch { return "Couldn’t start removal. Your data has not been changed." }
+                    })
             }
         }
+    }
+
+    // Run after the old navigation tree leaves, so its editors cannot save into a fresh workspace.
+    @MainActor
+    private func finishRemoval() async {
+        guard !removalRunning else { return }
+        removalRunning = true
+        defer { removalRunning = false }
+        do {
+            await Task.yield()
+            KanbanBoardPersistence.waitForPendingSaves()
+            try await PlanReminderNotifications.shared.prepareForRemoval()
+            await InspirationStore.shared.prepareForRemoval()
+            try await ReviewRhythmNotifications.shared.prepareForRemoval()
+            TransferConfirmationPresenter.shared.dismiss()
+            let center = UNUserNotificationCenter.current()
+            center.removeAllPendingNotificationRequests()
+            center.removeAllDeliveredNotifications()
+            KanbanBoardPersistence.waitForPendingSaves()
+            try FullMonthExampleStore.live().finishRemoval(defaults: .standard, inbox: SharedCapture.inbox)
+            removing = false
+        } catch { removalFailed = true }
     }
 }
 

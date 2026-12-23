@@ -204,6 +204,14 @@ final class InspirationStore {
         }
     }
 
+    func prepareForRemoval() async {
+        await reminderTask?.value
+        library = InspirationLibrary()
+        loaded = false
+        loadError = nil
+        reminderError = nil
+    }
+
     func reconcile() {
         guard self === Self.shared else { return }
         let prior = reminderTask

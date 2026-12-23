@@ -126,7 +126,16 @@ final class CardMetadataTests: XCTestCase {
                 .environment(\.dynamicTypeSize, size)
                 .frame(width: width, height: height)
         }
+        func iconScreen(_ photo: Data?) -> some View {
+            NavigationStack {
+                ProfileAvatarIconPicker(selection: .constant(.initials), avatarColor: .constant(.teal),
+                    foregroundColor: .constant(.white), photoData: .constant(photo), displayName: "Example Tester",
+                    onRemoveProfile: { saved = true })
+            }
+        }
         let screens = [
+            AnyView(iconScreen(UIImage(systemName: "person.fill")?.pngData())),
+            AnyView(iconScreen(nil)),
             AnyView(CardEditHistorySheet(card: .constant(card), canUndo: true, onUndo: { _, _ in },
                 onClear: { false }, onMetadata: { _ in saved = true; return false })),
             AnyView(NavigationStack { MetadataEditor(existing: card.metadata, editable: true) { _ in saved = true; return false } }),

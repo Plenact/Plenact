@@ -352,6 +352,12 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
     static let shared = ReviewRhythmNotifications()     /* Shared operation value        */
     @Published var opensInspiration = false
     @Published var pending: ReviewRhythmRoute?          /* Operation awaiting completion */
+    func prepareForRemoval() async throws {
+        while isReconciling { try await Task.sleep(for: .milliseconds(20)) }
+        pending = nil
+        opensInspiration = false
+    }
+
     private var isReconciling  = false                  /* Reconciling state             */
     private var needsReconcile = false                  /* Needs reconcile               */
 

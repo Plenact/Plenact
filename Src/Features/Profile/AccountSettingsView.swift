@@ -98,7 +98,7 @@ struct ProfileAvatarView: View
 /// @section    Purpose
 ///     Let the user create or personalize a local Plenact profile without online authentication
 ///
-/// @note   Removing a local profile does not remove Board or attachment data
+/// @note   Profile-only removal keeps the workspace. Erasing local data requires separate confirmation.
 ///
 struct AccountSettingsView: View
 {
@@ -396,7 +396,7 @@ struct AccountSettingsView: View
                         .accessibilityIdentifier("account.removeLocalProfile")
                 }
                 header: { Text("Local Profile") }
-                footer: { Text("Removing this profile keeps all Board cards, labels, and attachments") }
+                footer: { Text("Choose whether to keep your Cards, Notes and other local data.") }
             }
         }
         .navigationTitle("Your Account")

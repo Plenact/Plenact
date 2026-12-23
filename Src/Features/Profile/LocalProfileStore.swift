@@ -354,3 +354,45 @@ enum NewCardLayoutStore
         return true
     }
 }
+
+/// Only the separately confirmed device reset uses this path. The marker is outside
+/// the workspace so interrupted deletion resumes before normal startup recovery.
+extension FullMonthExampleStore {
+    private var removalMarker: URL {
+        root.deletingLastPathComponent().appendingPathComponent("PlenactRemovalPending")
+    }
+
+    var removalPending: Bool { FileManager.default.fileExists(atPath: removalMarker.path) }
+
+    func beginRemoval() throws {
+        guard !hasUserData, !needsRecovery else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        try Data("confirmed".utf8).write(to: removalMarker, options: .atomic)
+    }
+
+    @MainActor
+    func finishRemoval(defaults: UserDefaults, inbox: URL?) throws {
+        guard removalPending, !hasUserData, !needsRecovery else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        let folders = ["CardAttachments", "ProfileAvatars"].map { documents.appendingPathComponent($0) }
+        let files = ["PlenactPayloads-v1", "PlenactCollectionBackgrounds", "PlenactStudioArtwork",
+                     "Inspirations.json", "InspirationMedia", "PlenactPortableTest", "PlenactMigration"]
+            .map { support.appendingPathComponent($0) }
+        for url in folders + files + [root] + [inbox].compactMap({ $0 }) {
+            do { try FileManager.default.removeItem(at: url) }
+            catch let error as CocoaError where error.code == .fileNoSuchFile { continue }
+        }
+        // Preserve platform preferences just as the example workspace switch does.
+        func appOwned(_ key: String) -> Bool {
+            key.hasPrefix("Plenact.") || LegacyStoreValidation.includes(key)
+        }
+        let retained = (defaults.persistentDomain(forName: domainName) ?? [:]).filter { !appOwned($0.key) }
+        defaults.setPersistentDomain(retained, forName: domainName)
+        guard defaults.synchronize(),
+              defaults.persistentDomain(forName: domainName)?.keys.contains(where: appOwned) != true
+        else { throw CocoaError(.fileWriteUnknown) }
+        try FileManager.default.removeItem(at: removalMarker)
+    }
+}

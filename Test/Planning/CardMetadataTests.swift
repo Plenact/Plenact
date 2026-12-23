@@ -120,10 +120,20 @@ final class CardMetadataTests: XCTestCase {
     func testSecondaryScreensRenderWithoutSaving() async throws {
         let card = sample()
         var saved = false
+        func accountScreen(_ size: DynamicTypeSize, width: CGFloat, height: CGFloat = 667) -> some View {
+            AccountSettingsView(profile: nil, lists: [], onSave: { _ in saved = true }, onRemove: { saved = true })
+                .environment(\.openFirstRunSetup, { saved = true })
+                .environment(\.dynamicTypeSize, size)
+                .frame(width: width, height: height)
+        }
         let screens = [
             AnyView(CardEditHistorySheet(card: .constant(card), canUndo: true, onUndo: { _, _ in },
                 onClear: { false }, onMetadata: { _ in saved = true; return false })),
             AnyView(NavigationStack { MetadataEditor(existing: card.metadata, editable: true) { _ in saved = true; return false } }),
+            AnyView(accountScreen(.large, width: 430, height: 860)),
+            AnyView(accountScreen(.large, width: 375)),
+            AnyView(accountScreen(.xLarge, width: 375)),
+            AnyView(accountScreen(.accessibility1, width: 375)),
             AnyView(NavigationStack { KeywordSettings() }),
             AnyView(NavigationStack { MetadataSettings() }),
             AnyView(NavigationStack { MetadataEditor(existing: card.metadata, editable: true, scope: .keywords) { _ in saved = true; return false } }),

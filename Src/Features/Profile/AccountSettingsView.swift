@@ -104,8 +104,13 @@ struct AccountSettingsView: View
 {
     private enum Destination: Hashable { case settings, account }
 
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.dynamicTypeSize) private var accountTextSize
+    private var scrollDataWithProfile: Bool {
+        verticalSize == .compact || accountTextSize.isAccessibilitySize
+    }
+    @State private var dataDestination: AccountDataGrid.Destination?
     let isFirstRunProfile: Bool
-    @Environment(\.openFirstRunSetup) private var openFirstRunSetup
     @FocusState private var profileNameFocused: Bool
     let profile:  LocalProfile?                 /* Existing local profile */
     let lists:    [KanbanList]                  /* Default-list choices   */
@@ -282,11 +287,10 @@ struct AccountSettingsView: View
 
 
     /// Optional local-only fields shared by initial setup and later Account editing
-    private var optionalProfileFields: some View
+    private var contextFields: some View
     {
         Group
         {
-            if !isFirstRunProfile { YourRoutineButton() }
             ProfilePlanningContextFields(context: $context)
             ProfilePersonalDirectionFields(direction: $personalDirection, customValues: $customValues)
         }
@@ -556,51 +560,51 @@ struct AccountSettingsView: View
 
                         if isFirstRunProfile
                         {
-                            DisclosureGroup("More profile options") { optionalProfileFields }
+                            DisclosureGroup("More profile options") { contextFields }
                         }
-                        else { optionalProfileFields }
                     }
                     if !isFirstRunProfile
                     {
+                        Section("Routine") { YourRoutineButton() }
+                        Section("Context") { contextFields }
+                    }
+                    if !isFirstRunProfile && scrollDataWithProfile
+                    {
                         Section("Your Data")
                         {
-                            NavigationLink {
-                                KeywordSettings()
-                            } label: {
-                                Label("Keywords", systemImage: "number")
-                            }
-                            NavigationLink {
-                                MetadataSettings()
-                            } label: {
-                                Label("Metadata", systemImage: "list.bullet.rectangle")
-                            }
-                            NavigationLink
-                            {
-                                UserDataExportView()
-                            }
-                            label:
-                            {
-                                Label("Export User Data", systemImage: "square.and.arrow.up")
-                            }
-                            .accessibilityIdentifier("account.exportUserData")
-                            if let openFirstRunSetup
-                            {
-                                Button("Personalize Plenact", systemImage: "sparkles")
-                                {
-                                    dismiss()
-                                    openFirstRunSetup()
-                                }
-                            }
-
+                            AccountDataGrid(destination: $dataDestination)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                         }
-
-
                     }
-
+                }
+                .listSectionSpacing(12)
+                if !isFirstRunProfile && !scrollDataWithProfile
+                {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Your Data")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.leading, 16)
+                        AccountDataGrid(destination: $dataDestination)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .background(Color(.systemGroupedBackground))
 
+            .navigationDestination(item: $dataDestination) { destination in
+                switch destination
+                {
+                case .meta: MetadataSettings()
+                case .export: UserDataExportView()
+                case .keywords: KeywordSettings()
+                }
+            }
             .navigationDestination(for: Destination.self)
             {
                 destination in
@@ -704,6 +708,63 @@ struct AccountSettingsView: View
         message:
         {
             Text(profileSaveError ?? "")
+        }
+    }
+}
+
+
+struct AccountDataGrid: View
+{
+    enum Destination: Hashable { case meta, export, keywords }
+
+    private var single: Bool { textSize <= .large }
+    @Binding var destination: Destination?
+    @Environment(\.openFirstRunSetup) private var openFirstRunSetup
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private func shortcut(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View
+    {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(color).frame(height: 30)
+                Text(title)
+                    .font(single ? .caption.weight(.semibold) : .subheadline.weight(.medium))
+                    .lineLimit(single ? 1 : nil)
+                    .minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    var body: some View
+    {
+        let stacked = textSize >= .accessibility3
+        let row = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let layout = single ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+        layout {
+            row {
+                shortcut("Meta", "list.bullet.rectangle", Color(red: 0.05, green: 0.52, blue: 0.5)) { destination = .meta }
+                    .accessibilityLabel("Metadata")
+                if let openFirstRunSetup {
+                    shortcut("Personalize", "sparkles", Color(red: 0.83, green: 0.47, blue: 0.07)) {
+                        dismiss()
+                        openFirstRunSetup()
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            row {
+                shortcut("Export", "square.and.arrow.up", Color(red: 0.13, green: 0.46, blue: 0.82)) { destination = .export }
+                    .accessibilityLabel("Export user data")
+                    .accessibilityIdentifier("account.exportUserData")
+                shortcut("Keywords", "number", Color(red: 0.53, green: 0.33, blue: 0.74)) { destination = .keywords }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

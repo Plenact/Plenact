@@ -65,6 +65,101 @@ struct KeywordCatalog {
     }
 }
 
+extension PlanningCalendarAccess {
+    /// Resolve the live owner at Save. Never write the picker's entire snapshot back.
+    func saveItemMetadata(_ value: CardMetadata?, for target: PlanningSearchResult,
+                          approved: Bool = false) -> Bool {
+        func updating(_ owner: PersonalCollection) -> PersonalCollection? {
+            guard owner.id == target.collectionID, owner.isActive,
+                  let list = owner.lists.firstIndex(where: { $0.id == target.listID && !$0.isArchived }),
+                  let index = owner.lists[list].cards.firstIndex(where: { $0.id == target.card.id }),
+                  owner.lists[list].cards[index] == target.card,
+                  !target.card.isEditingLocked, !target.card.isSectionDivider,
+                  !CompletedItemEditingPolicy.requiresConfirmation(completed: target.card.isTitleChecked, approved: approved, locked: false),
+                  value?.valid != false else { return nil }
+            var updated = owner
+            var card = target.card
+            card.metadata = value
+            updated.lists[list].cards[index] = card.recordingEdits(from: target.card)
+            return updated
+        }
+        if let key = target.weekKey {
+            guard var week = resolveWeek?(target.collectionID), week.startKey == key,
+                  let updated = updating(week.collection) else { return false }
+            week.collection = updated
+            return saveWeek(week)
+        }
+        guard let owner = resolveStepLibrary?(target.collectionID), let updated = updating(owner) else { return false }
+        return saveLibrary(updated)
+    }
+}
+
+private struct MetadataItemPicker: View {
+    @Environment(\.planningCalendarAccess) private var access
+    @State private var query = ""
+    @State private var selection: PlanningSearchResult?
+    @State private var pending: PlanningSearchResult?
+
+    private var items: [PlanningSearchResult] {
+        let items = access?.searchableItems ?? []
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return items }
+        return items.filter { item in
+            [item.card.word, item.listTitle, item.collectionTitle, item.card.subtitle,
+             PlanRichText.plain(item.card.descriptionOverride ?? "")].contains { $0.localizedStandardContains(term) }
+                || item.card.searchContext.contains { $0.localizedStandardContains(term) }
+        }
+    }
+
+    var body: some View {
+        List {
+            let matches = items
+            if matches.isEmpty {
+                ContentUnavailableView("No Cards or Notes found", systemImage: "magnifyingglass",
+                    description: Text("Choose an item from an active list in Week or Plans."))
+            }
+            ForEach(matches) { item in
+                Button {
+                    if item.card.isTitleChecked && !item.card.isEditingLocked { pending = item }
+                    else { selection = item }
+                } label: {
+                    HStack {
+                        Image(systemName: item.card.presentation == .note ? "note.text" : "rectangle")
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(item.card.presentation == .note ? "Note" : "Card")
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.card.word.isEmpty ? "Untitled" : item.card.word).lineLimit(2)
+                            Text("\(item.listTitle) · \(item.collectionTitle)").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if item.card.isEditingLocked { Image(systemName: "lock").accessibilityLabel("Locked") }
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+        .navigationTitle("Choose a Card or Note").navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, prompt: "Find a Card, Note or list")
+        .alert("Edit this completed item?", isPresented: Binding(get: { pending != nil },
+            set: { if !$0 { pending = nil } }), presenting: pending) { item in
+            Button("Edit metadata") { selection = item }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sheet(item: $selection) { item in
+            NavigationStack {
+                MetadataEditor(existing: item.card.metadata, editable: !item.card.isEditingLocked,
+                               itemTitle: item.card.word.isEmpty ? "Untitled" : item.card.word) { value in
+                    access?.saveItemMetadata(value, for: item, approved: item.card.isTitleChecked) == true
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(item.card.isEditingLocked ? "Done" : "Cancel") { selection = nil }
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct MetadataSettings: View {
     @Environment(\.planningCalendarAccess) private var access
     @AppStorage(CreationPrecision.key) private var precision = CreationPrecision.off
@@ -105,6 +200,16 @@ struct MetadataSettings: View {
     var body: some View {
         List {
             Section {
+                NavigationLink {
+                    MetadataItemPicker()
+                } label: {
+                    Label("Add or edit keywords and fields", systemImage: "square.and.pencil")
+                }
+                .disabled(access == nil)
+            } footer: {
+                Text("Choose a Card or Note from Week or Plans.")
+            }
+            Section {
                 Toggle("Show metadata in New", isOn: $enabled)
                 Picker("Creation location", selection: $precision) {
                     ForEach(CreationPrecision.allCases, id: \.self) { Text($0.rawValue) }
@@ -119,7 +224,7 @@ struct MetadataSettings: View {
                 }
                 let matches = entries
                 if matches.isEmpty {
-                    Text(term.isEmpty ? "Open a Card or Note, then choose Status & history → Info & History → Keywords & Metadata." : "No matching keywords.")
+                    Text(term.isEmpty ? "Choose a Card or Note above to add your first keyword." : "No matching keywords.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(matches) { item in

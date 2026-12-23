@@ -5,16 +5,21 @@ import MapKit
 struct MetadataEditor: View {
     @State private var existing: CardMetadata?
     let latest: CardMetadata?
+    let itemTitle: String?
     let editable: Bool
     let save: (CardMetadata?) -> Bool
     @Environment(\.dismiss) private var dismiss
     @State private var draft: CardMetadata
     @State private var entry = ""
     @State private var failed = false
+    @State private var renaming = false
+    @State private var original = ""
+    @State private var replacement = ""
 
-    init(existing: CardMetadata?, editable: Bool, save: @escaping (CardMetadata?) -> Bool) {
+    init(existing: CardMetadata?, editable: Bool, itemTitle: String? = nil, save: @escaping (CardMetadata?) -> Bool) {
         _existing = State(initialValue: existing)
         latest = existing
+        self.itemTitle = itemTitle
         self.editable = editable
         self.save = save
         _draft = State(initialValue: existing ?? CardMetadata())
@@ -29,10 +34,22 @@ struct MetadataEditor: View {
 
     var body: some View {
         Form {
+            if let itemTitle {
+                Section { Text(itemTitle).font(.headline) } header: { Text(editable ? "Editing" : "Viewing") }
+            }
             Section {
                 ForEach(draft.keywords, id: \.self) { word in
                     HStack {
-                        Text(word)
+                        if editable {
+                            Button {
+                                original = word
+                                replacement = word
+                                renaming = true
+                            } label: {
+                                Text(word).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }.buttonStyle(.borderless).accessibilityHint("Rename this keyword on this item")
+                        } else { Text(word) }
                         Spacer()
                         if editable {
                             Button("Remove \(word)", systemImage: "minus.circle") { draft.keywords.removeAll { $0 == word } }
@@ -47,7 +64,7 @@ struct MetadataEditor: View {
                         .onSubmit { guard !entry.contains("\"") else { return }; draft.keywords = result?.keywords ?? []; entry = "" }
                 } else if draft.keywords.isEmpty { Text("No keywords").foregroundStyle(.secondary) }
             } header: { Text("Keywords") } footer: {
-                Text(editable ? "Separate keywords with commas. Search finds them without adding labels to your preview." :
+                Text(editable ? "Separate keywords with commas. Tap a keyword to rename it on this item." :
                     "Editing is unavailable for this item.")
             }
             Section {
@@ -84,6 +101,13 @@ struct MetadataEditor: View {
                 }.disabled(result == existing || result?.valid == false || entry.contains("\""))
             }
         }
+        .alert("Rename keyword", isPresented: $renaming) {
+            TextField("Keyword", text: $replacement)
+            Button("Cancel", role: .cancel) {}
+            Button("Rename") {
+                draft.keywords = CardMetadata.unique(draft.keywords.map { $0 == original ? replacement : $0 })
+            }.disabled(CardMetadata.key(replacement).isEmpty || replacement.contains(",") || replacement.contains("\""))
+        } message: { Text("Only this item will change.") }
         .alert("Couldn’t save changes", isPresented: $failed) { Button("OK") {} }
     }
 }

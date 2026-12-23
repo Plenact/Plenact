@@ -145,6 +145,52 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(catalog.words["cafe"]?.latest, now)
     }
 
+    func testAccountMetadataUsesLiveOwnerAndProtectsOtherItems() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        var week = DatedPlanningWeek.make(for: now, calendar: calendar)
+        let list = week.prepareDay(now)
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == list })
+        var card = sample()
+        card.metadata = nil
+        week.collection.lists[index].cards = [card]
+        var personal = PersonalCollection(title: "Journal", kind: .list)
+        var note = card
+        note.presentation = .note
+        personal.lists = [KanbanList(id: list, title: "Journal", cards: [note])]
+        let document = PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week])
+        var access = PlanningCalendarAccess(document: document, library: [personal],
+            saveWeek: { week = $0; return true }, openCurrentWeek: {}, openToday: {},
+            openLibraryCard: { _ in }, saveLibrary: { personal = $0; return true },
+            resolveStepLibrary: { _ in personal }, resolveWeek: { _ in week })
+        let first = try XCTUnwrap(access.searchableItems.first { $0.weekKey != nil })
+        let second = try XCTUnwrap(access.searchableItems.first { $0.weekKey == nil })
+        let value = CardMetadata(keywords: ["Percy"], fields: [.init(name: "Place", value: "Cafe")])
+        personal.lists[0].cards.append(KanbanCard(id: 9, word: "Later", listTitle: "Journal"))
+        XCTAssertTrue(access.saveItemMetadata(value, for: second))
+        XCTAssertEqual(personal.lists[0].cards[0].metadata, value)
+        XCTAssertEqual(personal.lists[0].cards.count, 2)
+        XCTAssertEqual(personal.lists[0].cards[0].revisions.last?.changes.first?.field, "metadata")
+        XCTAssertNil(week.collection.lists[index].cards[0].metadata)
+        XCTAssertFalse(access.saveItemMetadata(nil, for: second))
+        XCTAssertTrue(access.saveItemMetadata(value, for: first))
+        XCTAssertEqual(week.collection.lists[index].cards[0].metadata, value)
+        access.library = [personal]
+        let updated = try XCTUnwrap(access.searchableItems.first { $0.weekKey == nil })
+        XCTAssertTrue(access.saveItemMetadata(nil, for: updated))
+        XCTAssertNil(personal.lists[0].cards[0].metadata)
+        personal.lists[0].cards[0].isEditingLocked = true
+        access.library = [personal]
+        XCTAssertFalse(access.saveItemMetadata(value, for: try XCTUnwrap(access.searchableItems.first { $0.weekKey == nil })))
+        personal.lists[0].cards[0].isEditingLocked = false
+        personal.lists[0].cards[0].isTitleChecked = true
+        access.library = [personal]
+        let completed = try XCTUnwrap(access.searchableItems.first { $0.weekKey == nil })
+        XCTAssertFalse(access.saveItemMetadata(value, for: completed))
+        XCTAssertTrue(access.saveItemMetadata(value, for: completed, approved: true))
+        access.resolveWeek = { _ in nil }
+        XCTAssertFalse(access.saveItemMetadata(value, for: first))
+    }
+
     func testCreationPrivacy() {
         let coordinate = CLLocationCoordinate2D(latitude: 44.12345, longitude: -88.54321)
         XCTAssertNil(CreationPrecision.off.coordinates(coordinate))

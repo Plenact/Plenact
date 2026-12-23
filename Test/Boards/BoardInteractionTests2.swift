@@ -55,6 +55,35 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(pull.isOpen)
     }
 
+    @MainActor
+    func testWeekShortcutIdleFadeAndInterruption() async
+    {
+        let pull = WeekShortcutPull()
+        pull.toggle()
+        var waits: [Duration] = []
+        await pull.dismissIfIdle(paused: false, reduceMotion: false) { delay in
+            waits.append(delay)
+            XCTAssertTrue(pull.isOpen)
+            XCTAssertEqual(pull.isFading, waits.count == 2)
+        }
+        XCTAssertEqual(waits, [.seconds(1.5), .milliseconds(300)])
+        XCTAssertFalse(pull.isOpen)
+        XCTAssertFalse(pull.isFading)
+
+        pull.toggle()
+        await pull.dismissIfIdle(paused: false, reduceMotion: false) { delay in
+            if delay == .milliseconds(300) { throw CancellationError() }
+        }
+        await pull.dismissIfIdle(paused: true, reduceMotion: false) { _ in XCTFail("Paused") }
+        XCTAssertTrue(pull.isOpen)
+        XCTAssertFalse(pull.isFading)
+        await pull.dismissIfIdle(paused: false, reduceMotion: true) { delay in
+            XCTAssertEqual(delay, .seconds(1.5))
+            XCTAssertFalse(pull.isFading)
+        }
+        XCTAssertFalse(pull.isOpen)
+    }
+
     func testWeekShortcutsFollowTodayAndBrewContents() throws
     {
         var library = BrewSpace.includingDestination(QuickListNavigation.names.reversed().map {
@@ -2324,8 +2353,8 @@ extension PlenactBoardDocumentTests
             }
 
 
-            XCTAssertEqual(itemCount, today ? 6 : 5,
-                "Only Today scrolls a shortcut row after Add card"
+            XCTAssertEqual(itemCount, 5,
+                "No shortcut row or handle should appear before a deliberate pull"
             )
 
             let guidanceFrame = try XCTUnwrap(collection.layoutAttributesForItem(
@@ -2419,39 +2448,47 @@ extension PlenactBoardDocumentTests
                 }
             }
             if today {
-                let footer = IndexPath(item: 5, section: 0)
+                let footer = IndexPath(item: 4, section: 0)
                 if height == 320 {
                     // No space is held back for shortcuts before the user reaches the bottom.
                     XCTAssertGreaterThan(collection.bounds.height, height - 64 - 24 - 72)
-                    XCTAssertNil(collection.cellForItem(at: footer))
                     XCTAssertGreaterThan(collection.contentSize.height, collection.bounds.height)
                     collection.scrollToItem(at: footer, at: .bottom, animated: false)
                     collection.layoutIfNeeded()
                     try await Task.sleep(for: .milliseconds(100))
                 } else {
-                    // The entire short column fits at rest, including the shortcut row.
+                    // The entire short column fits at rest, including Add card.
                     XCTAssertLessThanOrEqual(collection.contentSize.height, collection.bounds.height + 1)
                 }
                 let cell = try XCTUnwrap(collection.cellForItem(at: footer))
-                XCTAssertGreaterThanOrEqual(cell.bounds.height, 44)
+                XCTAssertGreaterThanOrEqual(cell.bounds.height, 44 + 8 + 15,
+                    "Today keeps extra space below Add card before the shortcut row")
                 XCTAssertGreaterThanOrEqual(cell.frame.minY, collection.bounds.minY - 1)
                 XCTAssertLessThanOrEqual(cell.frame.maxY, collection.bounds.maxY + 1)
                 XCTAssertTrue(collection.alwaysBounceVertical)
                 XCTAssertTrue(pull.scroll === collection, "Pull must observe the vertical List, never the Board")
-                if height == 320 {
-                    pull.begin(overscroll: 0)
-                    pull.update(overscroll: 50, translation: CGPoint(x: 0, y: -100))
-                    pull.finish()
-                } else {
-                    pull.toggle()
-                }
+                let up = CGPoint(x: 0, y: -100)
+                pull.begin(overscroll: 0)
+                pull.update(overscroll: WeekShortcutPull.threshold - 1, translation: up)
+                pull.finish()
+                XCTAssertFalse(pull.isOpen)
+                pull.begin(overscroll: 0)
+                pull.update(overscroll: WeekShortcutPull.threshold, translation: up)
+                XCTAssertFalse(pull.isOpen, "Wait for release before revealing shortcuts")
+                pull.finish()
                 try await Task.sleep(for: .milliseconds(550))
-                let buttons = IndexPath(item: 6, section: 0)
+                let buttons = IndexPath(item: 5, section: 0)
                 let revealed = try XCTUnwrap(collection.cellForItem(at: buttons))
                 XCTAssertLessThanOrEqual(revealed.frame.maxY, collection.bounds.maxY + 1)
-                pull.close()
+                if height == 700 {
+                    // Exercise the real row task, including removal of the space below Today.
+                    try await Task.sleep(for: .seconds(1.8))
+                    XCTAssertFalse(pull.isOpen)
+                } else {
+                    pull.close()
+                }
                 try await Task.sleep(for: .milliseconds(150))
-                XCTAssertEqual(collection.numberOfItems(inSection: 0), 6)
+                XCTAssertEqual(collection.numberOfItems(inSection: 0), 5)
             }
         }
     }

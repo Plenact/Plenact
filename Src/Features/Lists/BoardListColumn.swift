@@ -376,13 +376,15 @@ struct KanbanListView: View
         }
 
 
-        let footer: CGFloat = isPastDay ? 16 : 64
+        let footer: CGFloat = isPastDay ? 16 : 64 + todayFooterSpacing
         return max(isPastDay ? 44 : 88, rowHeight + footer + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
     }
 
 
     // Past days already end in a 16-point drop target.
     private var panelBottomPadding: CGFloat { isPastDay ? 0 : 24 }
+
+    private var todayFooterSpacing: CGFloat { weekShortcuts.isEmpty ? 0 : 15 }
 
     private var shortcutHeight: CGFloat {
         availableListHeight - headerHeight < 260 ? 64 : 110
@@ -403,7 +405,7 @@ struct KanbanListView: View
             1, availableListHeight - (hidesPanelHeader ? 0 : headerHeight) - panelBottomPadding)        /* Vertical space remaining after header and panel padding      */
 
         // Today scrolls the shortcuts with the Cards. The panel ends at the footer anchor.
-        let footer: CGFloat = weekShortcuts.isEmpty ? 0 : 44 + (shortcutPull.isOpen ? shortcutHeight : 0)
+        let footer: CGFloat = !weekShortcuts.isEmpty && shortcutPull.isOpen ? shortcutHeight : 0
         return min(cardCollectionContentHeight + footer, availableHeight)
     }
 
@@ -541,6 +543,13 @@ struct KanbanListView: View
                         move across the board
                         """
                 )
+                .accessibilityActions {
+                    if allowsShortcutPull {
+                        Button(shortcutPull.isOpen ? "Hide List shortcuts" : "Show List shortcuts") {
+                            shortcutPull.toggle()
+                        }
+                    }
+                }
                 .accessibilityAction(named: "Move earlier")
                 {
                     if canMoveEarlier
@@ -955,29 +964,23 @@ struct KanbanListView: View
             {
                 cardInsertionMarker(before: nil)
             }
-            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
+            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4 + todayFooterSpacing, trailing: 8))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
 
-            if !weekShortcuts.isEmpty
-            {
-                WeekShortcutHandle(pull: shortcutPull)
-                    .disabled(!allowsShortcutPull)
-                    .anchorPreference(key: WeekShortcutTop.self, value: .top) { $0 }
-                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-
-                if shortcutPull.isOpen {
-                    WeekTodayShortcuts(destinations: weekShortcuts) { openedWeekShortcut = $0 }
-                        .padding(.horizontal, 2)
-                        .frame(height: shortcutHeight)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .id("week.shortcuts")
-                        .transition(.opacity)
+            if !weekShortcuts.isEmpty && shortcutPull.isOpen {
+                WeekTodayShortcuts(destinations: weekShortcuts, pull: shortcutPull) {
+                    shortcutPull.close()
+                    openedWeekShortcut = $0
                 }
+                .padding(.horizontal, 2)
+                .frame(height: shortcutHeight)
+                .anchorPreference(key: WeekShortcutTop.self, value: .top) { $0 }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .id("week.shortcuts")
+                .transition(.opacity)
             }
         }
 
@@ -1066,10 +1069,6 @@ struct KanbanListView: View
             GeometryReader { proxy in
                 let bottom = WeekShortcutTop.height(anchor, in: proxy)
                 panelBorder.frame(height: bottom)
-                if anchor != nil && !reduceCompletionMotion && !shortcutPull.isOpen {
-                    WeekShortcutPreview(pull: shortcutPull, destinations: weekShortcuts)
-                        .offset(y: bottom + 38)
-                }
             }
             .allowsHitTesting(false)
         }
@@ -1328,7 +1327,11 @@ private struct WeekShortcutTop: PreferenceKey
 private struct WeekTodayShortcuts: View
 {
     let destinations: [WorkspaceListDestination]
+    let pull: WeekShortcutPull
     let open: (WorkspaceListReference) -> Void
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pressing = false
 
     var body: some View
     {
@@ -1338,6 +1341,11 @@ private struct WeekTodayShortcuts: View
             row(showsLabels: false)
         }
         .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+        .opacity(pull.isFading ? 0 : 1)
+        .task(id: pressing || voiceOver) {
+            await pull.dismissIfIdle(paused: pressing || voiceOver || UIAccessibility.isSwitchControlRunning,
+                                     reduceMotion: reduceMotion)
+        }
     }
 
     private func row(showsLabels: Bool) -> some View
@@ -1371,13 +1379,26 @@ private struct WeekTodayShortcuts: View
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ShortcutPressStyle(pressing: $pressing))
                 .accessibilityLabel(owner.title)
                 .accessibilityValue("\(owner.cardCount) items")
                 .accessibilityIdentifier("week.today." + owner.title)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Observe the native button press without adding a gesture to the scrolling List.
+private struct ShortcutPressStyle: ButtonStyle
+{
+    @Binding var pressing: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.65 : 1)
+            .onChange(of: configuration.isPressed) { _, pressed in pressing = pressed }
+            .onDisappear { if configuration.isPressed { pressing = false } }
     }
 }
 
@@ -1389,6 +1410,27 @@ final class WeekShortcutPull: NSObject
     static let threshold: CGFloat = 44
     private(set) var progress: CGFloat = 0
     private(set) var isOpen = false
+    private(set) var isFading = false
+
+    func dismissIfIdle(paused: Bool, reduceMotion: Bool,
+                       sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) async {
+        guard isOpen, !Task.isCancelled else { return }
+        isFading = false
+        guard !paused else { return }
+        do {
+            try await sleep(.seconds(1.5))
+            guard isOpen, !Task.isCancelled else { return }
+            if !reduceMotion {
+                withAnimation(.easeOut(duration: 0.3)) { isFading = true }
+                try await sleep(.milliseconds(300))
+            }
+            guard isOpen, !Task.isCancelled else { return }
+            close()
+        } catch {
+            // The row disappeared or a new press took ownership of the countdown.
+        }
+    }
+
     @ObservationIgnored private(set) weak var scroll: UIScrollView?
     @ObservationIgnored private var origin: CGFloat = 0
     @ObservationIgnored private var didPulse = false
@@ -1451,42 +1493,12 @@ final class WeekShortcutPull: NSObject
     func close() {
         progress = 0
         isOpen = false
+        isFading = false
     }
 
     func toggle() {
+        if isOpen { close(); return }
         progress = 0
-        isOpen.toggle()
-    }
-}
-
-private struct WeekShortcutHandle: View
-{
-    let pull: WeekShortcutPull
-    var body: some View {
-        Button { pull.toggle() } label: {
-            Image(systemName: pull.isOpen ? "chevron.down" : "chevron.up")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.72 + 0.28 * pull.progress))
-                .shadow(radius: 2)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(pull.isOpen ? "Hide List shortcuts" : "Show List shortcuts")
-        .accessibilityIdentifier("week.today.shortcuts")
-    }
-}
-
-private struct WeekShortcutPreview: View
-{
-    let pull: WeekShortcutPull
-    let destinations: [WorkspaceListDestination]
-    var body: some View {
-        if pull.progress > 0 {
-            WeekTodayShortcuts(destinations: destinations) { _ in }
-                .frame(height: 44)
-                .opacity(pull.progress)
-                .accessibilityHidden(true)
-        }
+        isOpen = true
     }
 }

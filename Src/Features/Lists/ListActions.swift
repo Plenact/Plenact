@@ -48,7 +48,8 @@ struct KanbanListActionsSheet: View
     let canMoveEarlier:          Bool                           /* Indicates if the list can be moved earlier                                 */
     let canMoveLater:            Bool                           /* Indicates if the list can be moved later                                   */
     @Binding var isWatching:     Bool                           /* Indicates if the user is watching the list                                 */
-    let onAddCard:               ()     -> Void                 /* Action to perform when adding a card                                       */
+    let isPastDay: Bool
+    let onAddItem: (ItemPresentation) -> Void
     let onCopyList:              ()     -> Void                 /* Action to perform when copying the list                                    */
     var onMoveToBoard:           (()    -> Void)? = nil         /* Move to board callback                                                     */
     let onMoveList:              (Int)  -> Void                 /* Action to perform when moving the list by a given offset                   */
@@ -110,17 +111,17 @@ struct KanbanListActionsSheet: View
                     }
 
 
-                    Button
+                    if isPastDay
                     {
-                        onAddCard()
+                        Button("Add card", systemImage: "rectangle.badge.plus") { onAddItem(.card) }
+                        Button("Add note", systemImage: "square.and.pencil") { onAddItem(.note) }
                     }
-                    label:
+                    else
                     {
-                        Label("Add \(list.newItemPresentation.title.lowercased())", systemImage:
-                            "plus"
-                        )
+                        Button("Add \(list.newItemPresentation.title.lowercased())", systemImage: "plus") {
+                            onAddItem(list.newItemPresentation)
+                        }
                     }
-
 
                     if onEditList != nil
                     {

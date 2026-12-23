@@ -365,7 +365,13 @@ struct KanbanListView: View
         let rowHeight = visibleCards.reduce(CGFloat.zero)    /* Row height */
         {
         height, card in         /* Accumulated measured or estimated card heights  */
-            height
+            if isPastDay, let measured = measuredCardHeights[card.id], measured > 0
+            {
+                // The past-day panel should fit the rendered rows, including short inactive Cards.
+                let compactDivider = card.isSectionDivider && boardAppearance.cardDetail == .compact
+                return height + measured + (usesNoteList ? 0 : (compactDivider ? 4 : 8))
+            }
+            return height
             + (card.isSectionDivider
                 ? 44
                 : (usesNoteList
@@ -374,9 +380,13 @@ struct KanbanListView: View
         }
 
 
-        return max(88, rowHeight + 64 + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
+        let footer: CGFloat = isPastDay ? 16 : 64
+        return max(isPastDay ? 44 : 88, rowHeight + footer + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
     }
 
+
+    // Past days already end in a 16-point drop target.
+    private var panelBottomPadding: CGFloat { isPastDay ? 0 : 24 }
 
     private var shortcutHeight: CGFloat {
         availableListHeight - headerHeight < 260 ? 64 : 110
@@ -394,7 +404,7 @@ struct KanbanListView: View
     private var cardCollectionHeight: CGFloat           /* Card collection height                                       */
     {                                                   /* Card collection height capped by the remaining list viewport */
         let availableHeight = max(                                                      /* Available height */
-            1, availableListHeight - (hidesPanelHeader ? 0 : headerHeight) - 24)        /* Vertical space remaining after header and panel padding      */
+            1, availableListHeight - (hidesPanelHeader ? 0 : headerHeight) - panelBottomPadding)        /* Vertical space remaining after header and panel padding      */
 
         // Today scrolls the shortcuts with the Cards. The panel ends at the footer anchor.
         let footer: CGFloat = weekShortcuts.isEmpty ? 0 : 44 + (shortcutPull.isOpen ? shortcutHeight : 0)
@@ -636,6 +646,38 @@ struct KanbanListView: View
         }
     }
 
+    @ViewBuilder private var captureFooter: some View
+    {
+        if isPastDay
+        {
+            // Retain the native drop receiver even when a past day has no visible Cards.
+            Color.clear.frame(height: 8).accessibilityHidden(true)
+        }
+        else
+        {
+            InlineListCapture(
+                list: list, draft: $inlineCaptureDraft,
+                textColor: boardAppearance.resolvedAddItemTextColor(list: list.appearance, title: list.title)?.color
+                ?? .primary,
+                isPresented: guidanceFooterVisible
+                ?? (!list.cards.isEmpty || DefaultListTutorial.guidance(for: list.title) == nil),
+                onCreate: onAddCard,
+                onOpenComposer:
+                {
+                    newItemPresentation = nil
+                    activeSheet = .newCard
+                },
+                keepsFocusAfterSubmit: false,
+                onChoosePresentation:
+                {
+                    presentation in
+                    newItemPresentation = presentation
+                    activeSheet = .newCard
+                }
+            )
+        }
+    }
+
     private func cardRows(_ proxy: ScrollViewProxy) -> some View
     {
         List
@@ -711,6 +753,11 @@ struct KanbanListView: View
                         GeometryReader
                         {
                             geometry in
+                            if isPastDay
+                            {
+                                Color.clear.preference(key: BoardCardHeightPreferenceKey.self,
+                                    value: [card.id: geometry.size.height])
+                            }
                             Color.clear.preference(
                                 key: BoardCardFramePreferenceKey.self,
                                 value: [card.id: geometry.frame(in: .global)])
@@ -909,26 +956,7 @@ struct KanbanListView: View
             .moveDisabled(editMode != .active)
 
 
-            InlineListCapture(
-                list: list, draft: $inlineCaptureDraft,
-                textColor: boardAppearance.resolvedAddItemTextColor(list: list.appearance, title: list.title)?.color
-                ?? .primary,
-                isPresented: guidanceFooterVisible
-                ?? (!list.cards.isEmpty || DefaultListTutorial.guidance(for: list.title) == nil),
-                onCreate: onAddCard,
-                onOpenComposer:
-                {
-                    newItemPresentation = nil
-                    activeSheet = .newCard
-                },
-                keepsFocusAfterSubmit: false,
-                onChoosePresentation:
-                {
-                    presentation in
-                    newItemPresentation = presentation
-                    activeSheet = .newCard
-                }
-            )
+            captureFooter
             .background
             {
                 cardDropSurface
@@ -1011,7 +1039,7 @@ struct KanbanListView: View
         }
 
         .padding(.horizontal, 4)
-        .padding(.bottom, 24)
+        .padding(.bottom, panelBottomPadding)
     }
 
 
@@ -1208,7 +1236,6 @@ struct KanbanListView: View
                 }
 
                 opensNewCardAfterDismissal = false
-                newItemPresentation = nil
                 activeSheet = .newCard
             }
         )
@@ -1224,8 +1251,11 @@ struct KanbanListView: View
                     canMoveEarlier: canMoveEarlier,
                     canMoveLater: canMoveLater,
                     isWatching: $isWatching,
-                    onAddCard:
+                    isPastDay: isPastDay,
+                    onAddItem:
                     {
+                        presentation in
+                        newItemPresentation = presentation
                         opensNewCardAfterDismissal = true
                         activeSheet = nil
                     },

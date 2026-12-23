@@ -46,8 +46,17 @@ import UniformTypeIdentifiers
 struct ContentView: View
 {
     @AppStorage(CompletedCardDisplay.hideDaysKey) private var hidesCompletedDays = false
+    // The root Week tab has no displayedWeekKey. Resolve its dates through the same
+    // calendar mapping as the Today highlight and the Week opened from Calendar.
+    private func isPastWeekDay(_ listID: Int) -> Bool {
+        guard !isStandaloneListView, Self.isWeekBoard(collectionID: personalCollectionID,
+                                                      displayedWeekKey: displayedWeekKey) else { return false }
+        return CompletedCardDisplay.isPastDay(dayDate(for: listID), now: todayHighlightDate,
+                                               calendar: planningCalendarAccess?.document.calendar ?? .current)
+    }
+
     private var presentedLists: [KanbanList] {
-        lists.filter { !(hidesCompletedDays && displayedWeekKey != nil && CompletedCardDisplay.isPastDay(dayDate(for: $0.id), now: todayHighlightDate, calendar: planningCalendarAccess?.document.calendar ?? .current)) }
+        hidesCompletedDays ? lists.filter { !isPastWeekDay($0.id) } : lists
     }
 
     @ObservedObject var creationReveal = CreatedContentReveal.shared    /* Creation reveal */
@@ -1002,10 +1011,7 @@ struct ContentView: View
                                                             setListAppearance(
                                                                 list.id, appearance: appearance, in: &lists)
                                                         },
-                                                        isPastDay: displayedWeekKey != nil && !isStandaloneListView
-                                                            && CompletedCardDisplay.isPastDay(dayDate(for: list.id),
-                                                                now: todayHighlightDate,
-                                                                calendar: planningCalendarAccess?.document.calendar ?? .current),
+                                                        isPastDay: isPastWeekDay(list.id),
                                                         isCurrentDay: isToday,
                                                         weekShortcuts: QuickListNavigation.weekShortcuts(
                                                             isWeek: !isStandaloneListView && Self.isWeekBoard(

@@ -1857,6 +1857,53 @@ extension PlenactBoardDocumentTests
 
 
     @MainActor
+    func testCurrentWeekWithoutDisplayedKeyHidesOnlyPastCapture() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        let calendar = Calendar.current
+        let now = Date.now
+        func rows(_ view: UIView) -> UICollectionView? {
+            if let list = view as? UICollectionView, list.numberOfSections > 0,
+               (3...4).contains(list.numberOfItems(inSection: 0)) { return list }
+            return view.subviews.lazy.compactMap { rows($0) }.first
+        }
+        let suite = "WeekCapture." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for (offset, navigated) in [(-1, false), (0, false), (1, false), (-1, true)] {
+            let date = try XCTUnwrap(calendar.date(byAdding: .day, value: offset, to: now))
+            var week = DatedPlanningWeek.make(for: date, calendar: calendar)
+            let id = week.prepareDay(date)
+            var list = try XCTUnwrap(week.collection.lists.first { $0.id == id })
+            list.cards = [KanbanCard(id: 1, word: "Walk", listTitle: list.title, checklists: [])]
+            week.collection.lists = [list]
+            let access = PlanningCalendarAccess(
+                document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+                library: [], saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {},
+                openLibraryCard: { _ in }, saveLibrary: { _ in false })
+            let key = BoardViewportMemory.prefix + week.id.uuidString
+            defer { UserDefaults.standard.removeObject(forKey: key) }
+            // Match the root Week tab. Only calendar navigation supplies planningDisplayedWeekKey.
+            let host = UIHostingController(rootView: ContentView(lists: .constant([list]),
+                onListsChanged: { _ in }, personalCollectionID: navigated ? week.id : nil,
+                viewportOwnerID: week.id)
+                .environment(\.planningCalendarAccess, access)
+                .environment(\.planningDisplayedWeekKey, navigated ? week.startKey : nil)
+                .defaultAppStorage(defaults))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(450))
+            host.view.layoutIfNeeded()
+            let collection = try XCTUnwrap(rows(host.view), "Day offset \(offset)")
+            let footer = try XCTUnwrap(collection.layoutAttributesForItem(at: IndexPath(item: 2, section: 0)))
+            XCTAssertEqual(footer.frame.height <= 16, offset < 0, "Day offset \(offset)")
+        }
+    }
+
+    @MainActor
     func testWeekHeaderRecognizesCurrentAndNavigatedWeeksWithoutIncludingPersonalBoards()
     {
         XCTAssertTrue(ContentView.isWeekBoard(collectionID: nil, displayedWeekKey: nil))
@@ -2120,19 +2167,25 @@ extension PlenactBoardDocumentTests
         }
 
 
-        for (preset, textSize, width, today, height) in [
-            (BoardPresentation.standard, DynamicTypeSize.large, 360.0, false, 700.0),
-            (.overview, .large, 240.0, false, 700.0),
-            (.standard, .accessibility5, 320.0, false, 700.0),
-            (.standard, .large, 300.0, true, 320.0),
-            (.standard, .large, 300.0, true, 700.0)
+        for (preset, textSize, width, today, past, height) in [
+            (BoardPresentation.standard, DynamicTypeSize.large, 360.0, false, false, 700.0),
+            (.overview, .large, 240.0, false, false, 700.0),
+            (.standard, .accessibility5, 320.0, false, false, 700.0),
+            (.standard, .large, 300.0, true, false, 320.0),
+            (.standard, .large, 300.0, true, false, 700.0),
+            (.standard, .large, 360.0, false, true, 700.0)
         ]
         {
+            var fixture = list
+            if past {
+                fixture.cards[0].isInactive = true
+                fixture.cards[2].isInactive = true
+            }
             let pull = WeekShortcutPull()
             let links = QuickListNavigation.weekShortcuts(isWeek: true, isToday: today,
                 in: QuickListNavigation.names.map { DefaultListTutorial.makeStarter(title: $0) })
             let view = KanbanListView(                                                          /* Hosted view under test */
-                list: list, availableListHeight: height, displaySettings: BoardDisplaySettings(),
+                list: fixture, availableListHeight: height, displaySettings: BoardDisplaySettings(),
                 presentation: preset, labelLibrary: .starter, toggleCardTitle:
                 {
                     _ in
@@ -2199,7 +2252,7 @@ extension PlenactBoardDocumentTests
                 {
                     _, _, _ in
                 },
-                isCurrentDay: today, weekShortcuts: links, shortcutPull: pull
+                isPastDay: past, isCurrentDay: today, weekShortcuts: links, shortcutPull: pull
             ).environment(\.dynamicTypeSize, textSize)
             .environment(
                 \.libraryImportance,
@@ -2316,6 +2369,16 @@ extension PlenactBoardDocumentTests
                 "The native List collection must forward its drop callbacks to canonical movement")
             XCTAssertGreaterThan(collection.bounds.height, 0)
             XCTAssertLessThanOrEqual(collection.bounds.width, width)
+            if height == 700 && textSize == .large && preset == .standard {
+                let capture = try XCTUnwrap(collection.layoutAttributesForItem(at: IndexPath(item: 4, section: 0)))
+                if past {
+                    XCTAssertEqual(collection.bounds.height, capture.frame.maxY, accuracy: 2,
+                        "A short past day should end at its drop target")
+                    XCTAssertLessThanOrEqual(capture.frame.height, 16, "Past days retain only the drop target")
+                } else {
+                    XCTAssertGreaterThan(capture.frame.height, 16, "Current and ordinary columns retain inline creation")
+                }
+            }
             if today {
                 let footer = IndexPath(item: 5, section: 0)
                 if height == 320 {

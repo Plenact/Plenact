@@ -120,6 +120,8 @@ struct KanbanCardView: View
     @Environment(\.accessibilityReduceMotion) private var inactiveReduceMotion
     @State private var expandsInactivePreview = false
     private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: selection.wrappedValue) }
+    private var collapsesAtFold: Bool { inactiveStyle == .quietPaper && expandsInactivePreview }
+    private var foldClearance: CGFloat { collapsesAtFold ? 44 : 0 }
     private var restingCompact: Bool { inactiveStyle.compact && !expandsInactivePreview }
     private var effectiveCompact: Bool { compactCards || restingCompact }
     private var quietInactive: Bool { inactiveStyle.paper || inactiveStyle.italic }
@@ -303,6 +305,7 @@ struct KanbanCardView: View
                         cardActions
                         ImportantItemIndicator(cardID: card.id)
                     }
+                    .padding(.trailing, foldClearance)
                 }
             }
             else if card.displayFormat == .picture && !effectiveCompact
@@ -312,7 +315,7 @@ struct KanbanCardView: View
                 .modifier(CardVisualCompletion(card: card, onToggle: onToggle))
                 .overlay(alignment: .topTrailing)
                 {
-                    ImportantItemIndicator(cardID: card.id).padding(10)
+                    ImportantItemIndicator(cardID: card.id).padding(10).padding(.trailing, foldClearance)
                 }
             }
             else
@@ -466,6 +469,7 @@ struct KanbanCardView: View
                             headerTimes
                         }
                     }
+                    .padding(.trailing, foldClearance)
                 }
 
                 if !restingCompact
@@ -475,7 +479,7 @@ struct KanbanCardView: View
             }
             if inactiveStyle == .quietPaper { QuietCompletionTime(card: card) }
             if !restingCompact { ItemReactionPreview(card: card) }
-            if inactiveStyle.compact && expandsInactivePreview { inactiveExpansionControl }
+            if inactiveStyle.compact && expandsInactivePreview && !collapsesAtFold { inactiveExpansionControl }
 
         }
 
@@ -539,6 +543,19 @@ struct KanbanCardView: View
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .modifier(PaperCorner(fold: inactiveStyle == .quietPaper ? fold.wrappedValue : nil))
+        .overlay(alignment: .topTrailing)
+        {
+            if collapsesAtFold
+            {
+                // Keep the full touch target outside the clipped paper shape.
+                Button(action: toggleInactivePreview) {
+                    Color.clear.frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Collapse Card preview")
+                .accessibilityIdentifier("card.collapseAtFold")
+            }
+        }
         .shadow(
             color: .black.opacity(card.displayFormat == .title || card.displayFormat == .text ? 0 : (inactiveStyle.paper ? 0.05 : 0.10)), radius: 3,
             y: 2
@@ -637,14 +654,15 @@ struct KanbanCardView: View
         }
     }
 
+    private func toggleInactivePreview()
+    {
+        withAnimation(inactiveReduceMotion ? nil : .easeInOut(duration: 0.2))
+        { expandsInactivePreview.toggle() }
+    }
+
     private var inactiveExpansionControl: some View
     {
-        Button
-        {
-            withAnimation(inactiveReduceMotion ? nil : .easeInOut(duration: 0.2))
-            { expandsInactivePreview.toggle() }
-        }
-        label:
+        Button(action: toggleInactivePreview)
         {
             Image(systemName: expandsInactivePreview ? "chevron.up" : "chevron.down")
                 .font(.caption).foregroundStyle(.secondary).frame(minWidth: 44, minHeight: 44)

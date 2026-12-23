@@ -61,6 +61,20 @@ final class DayTap: XCTestCase {
         XCTAssertTrue(divider.waitForExistence(timeout: 10))
         sleep(4)
         XCTAssertTrue(divider.isHittable)
+        // My Week has inactive morning Cards above this divider on workdays.
+        if let expand = buttons.matching(NSPredicate(format: "label == %@", "Expand Card preview"))
+            .allElementsBoundByIndex.first(where: { $0.isHittable && $0.frame.maxY < divider.frame.minY }) {
+            let originalY = divider.frame.minY
+            expand.tap()
+            let fold = button("Collapse Card preview")
+            XCTAssertTrue(fold.waitForExistence(timeout: 3))
+            sleep(1)
+            XCTAssertGreaterThan(divider.frame.minY, originalY)
+            fold.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.25)).tap()
+            sleep(1)
+            XCTAssertFalse(fold.exists)
+            XCTAssertEqual(divider.frame.minY, originalY, accuracy: 2)
+        }
         divider.tap()
         XCTAssertTrue(app.switches["divider.sectionHeader"].waitForExistence(timeout: 5))
     }

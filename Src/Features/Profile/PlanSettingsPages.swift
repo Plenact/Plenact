@@ -185,6 +185,7 @@ struct PlanSettingsModulePage: View
                 )
             }
             TodayReturnSettings()
+            ActivityPreviewSettings()
             NewCardColorDefaultsSection(headers: $preferences.randomizesNewCardHeaders,
                 backgrounds: $preferences.randomizesNewCardBackgrounds)
             Section
@@ -454,6 +455,24 @@ struct PlanSettingsModulePage: View
     }
 }
 
+
+private struct ActivityPreviewSettings: View
+{
+    @AppStorage(ActivityPreview.key) private var preview = ActivityPreview.five
+
+    var body: some View
+    {
+        Section("Activity")
+        {
+            Picker("Items to preview", selection: $preview)
+            {
+                ForEach(ActivityPreview.allCases, id: \.self) { option in
+                    Text(option.title).tag(option)
+                }
+            }
+        }
+    }
+}
 
 private struct TodayReturnSettings: View
 {

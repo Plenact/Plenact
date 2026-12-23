@@ -1325,19 +1325,39 @@ extension PlenactBoardDocumentTests
     }
 
 
-    ///
-    /// @fcn        PlenactBoardDocumentTests.testActivityDueSoonIncludesOverdueAndExcludesCompletedUndatedAndLaterItems
-    /// @brief      Verify that activity Due Soon Includes Overdue And Excludes Completed Undated And Later Items
-    /// @details    Exercises `XCTUnwrap(PlanningDate.date("2026-10-12", calendar: calendar)).addingTimeInterval`,
-    ///             `PlanningDate.date`, `ActivityFocusSelection.isDueSoon`. Checks
-    ///             `XCTAssertTrue(ActivityFocusSelection.isDueSoon(card, now: now, calendar: calendar))`;
-    ///             `XCTAssertTrue(ActivityFocusSelection.dueReason(card, now: now, calendar:
-    ///             calendar).hasPrefix("Overdue"))`
-    ///
-    /// @return     (Void) no return value
-    /// @throws     Errors from throwing dependencies propagate unless handled within this operation
-    ///
-    func testActivityDueSoonIncludesOverdueAndExcludesCompletedUndatedAndLaterItems() throws
+    func testActivityPreviewLimits()
+    {
+        XCTAssertEqual(ActivityPreview.allCases.map { $0.visible(32) }, [3, 5, 7, 10, 32])
+        XCTAssertEqual(32 - ActivityPreview.five.visible(32), 27)
+        XCTAssertEqual(ActivityPreview.five.visible(2), 2)
+        XCTAssertEqual(ActivityPreview.all.visible(0), 0)
+    }
+
+    func testActivityMorningSeparatesPassedTimesFromDateOnly() throws
+    {
+        let calendar = planningTestCalendar()
+        let day = try XCTUnwrap(PlanningDate.date("2026-10-12", calendar: calendar))
+        let now = day.addingTimeInterval(6 * 3600 + 36 * 60)
+        var card = KanbanCard(id: 1, word: "Wake", listTitle: "Monday", dueDate: day.addingTimeInterval(4.5 * 3600))
+        card.dueDateKind = .dateAndTime
+        func group() -> ActivityFocus? {
+            ActivityFocusSelection.dueGroup(card, now: now, calendar: calendar)
+        }
+        XCTAssertEqual(group(), .stillOpen)
+        card.isTitleChecked = true
+        XCTAssertNil(group())
+        card.isTitleChecked = false
+        card.dueDateKind = .date
+        XCTAssertEqual(group(), .dueSoon)
+        XCTAssertTrue(ActivityFocusSelection.dueReason(card, now: now, calendar: calendar).hasPrefix("Due today"))
+        card.dueDateKind = .time
+        XCTAssertNil(group())
+        card.dueDateKind = .dateAndTime
+        card.dueDate = now
+        XCTAssertEqual(group(), .dueSoon)
+    }
+
+    func testActivityDueSoonExcludesOverdueCompletedUndatedAndLaterItems() throws
     {
         let calendar  = planningTestCalendar()                                          /* Date calculation calendar    */
         let now       =                                                                 /* Current reference instant    */
@@ -1347,9 +1367,10 @@ extension PlenactBoardDocumentTests
         var card      =                                                                 /* Synthetic card fixture       */
             KanbanCard(id: 1, word: "Garden", listTitle: "Plans", dueDate: yesterday)
 
-        XCTAssertTrue(ActivityFocusSelection.isDueSoon(card, now: now, calendar: calendar))
+        XCTAssertFalse(ActivityFocusSelection.isDueSoon(card, now: now, calendar: calendar))
+        XCTAssertEqual(ActivityFocusSelection.dueGroup(card, now: now, calendar: calendar), .stillOpen)
         XCTAssertTrue(ActivityFocusSelection.dueReason(card, now: now, calendar: calendar).hasPrefix(
-            "Overdue"
+            "Still open"
         ))
 
         card.dueDate = now
@@ -2212,5 +2233,56 @@ extension PlenactBoardDocumentTests {
         XCTAssertNil(removal.restoring(in: [list], bookmarks: []))
         list.archivedCards = [KanbanCard(id: 1, word: "Replacement", listTitle: "Ideas")]
         XCTAssertNil(removal.restoring(in: [list], bookmarks: []))
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testActivityPreviewRespectsDevicePreferenceInOneScrollingList() async throws {
+        let suite = "ActivityPreview." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(Data("[]".utf8), forKey: ActivityRecentStore.key)
+        var owner = PersonalCollection(title: "Plans", kind: .list)
+        let due = Date.now.addingTimeInterval(3600)
+        owner.lists[0].cards = (1...32).map {
+            KanbanCard(id: $0, word: "Item \($0)", listTitle: "Plans", dueDate: due)
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let host = UIHostingController(rootView: SavedCardsView(
+            planningDocument: nil, lists: [], savedCardIDs: [], collections: .constant([owner]),
+            onOpenBoardCard: { _, _ in }, onOpenPersonalCard: { _ in },
+            onRestoreBoard: { _ in }, onDeleteBoard: { _ in false }, onArchiveCard: { _ in false },
+            onDeleteCard: { _ in false }, onRestoreCard: { _ in false }
+        ).defaultAppStorage(defaults))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        func lists(_ view: UIView) -> [UICollectionView] {
+            if let list = view as? UICollectionView { return [list] }
+            return view.subviews.flatMap { lists($0) }
+        }
+        func rows() async throws -> Int {
+            try await Task.sleep(for: .milliseconds(300))
+            host.view.layoutIfNeeded()
+            let browsers = lists(host.view)
+            XCTAssertEqual(browsers.count, 1)
+            let list = try XCTUnwrap(browsers.first)
+            return (0..<list.numberOfSections).reduce(0) { $0 + list.numberOfItems(inSection: $1) }
+        }
+        let initial = try await rows()
+        defaults.set(ActivityPreview.three.rawValue, forKey: ActivityPreview.key)
+        let compact = try await rows()
+        XCTAssertEqual(initial - compact, 2)
+        defaults.set(ActivityPreview.all.rawValue, forKey: ActivityPreview.key)
+        let all = try await rows()
+        // Showing all adds 27 more Cards and removes the View more row.
+        XCTAssertEqual(all - initial, 26)
     }
 }

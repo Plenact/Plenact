@@ -108,7 +108,7 @@ struct SavedCardResult: Identifiable
 ///
 enum ActivityFocus: String, CaseIterable, Identifiable
 {
-    case dueSoon = "Due soon", saved = "Saved", labels = "By label"
+    case dueSoon = "Due soon", stillOpen = "Still open", saved = "Saved", labels = "By label"
     var id: String                                                      /* Record or view identity */
     {
         rawValue
@@ -124,12 +124,27 @@ enum ActivityFocus: String, CaseIterable, Identifiable
         case .dueSoon:
                     "clock";
 
+        case .stillOpen:
+                    "clock.arrow.circlepath";
+
         case .labels:
                     "tag"
         }
     }
 }
 
+
+enum ActivityPreview: Int, CaseIterable
+{
+    case three = 3, five = 5, seven = 7, ten = 10, all = 0
+    static let key = "Plenact.ActivityPreviewCount"
+    var title: String { self == .all ? "All" : String(rawValue) }
+
+    func visible(_ total: Int) -> Int
+    {
+        self == .all ? total : min(total, rawValue)
+    }
+}
 
 ///
 /// Selects Activity content by its focus rules
@@ -140,30 +155,23 @@ enum ActivityFocus: String, CaseIterable, Identifiable
 ///
 enum ActivityFocusSelection
 {
-    ///
-    /// @fcn        ActivityFocusSelection.isDueSoon
-    /// @brief      Find unfinished date-bearing work due before the upcoming horizon
-    /// @details    Excludes dividers and completed cards, requires a date-bearing due value, and includes overdue
-    ///             work before the seven-calendar-day boundary
-    ///
-    /// @param[in]  card      Card or note being inspected or changed
-    /// @param[in]  now       Reference time used instead of an implicit clock read
-    /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
-    ///
-    /// @return     (Bool) true for eligible unfinished work due before the seven-day boundary, including overdue work
-    ///
-    static func isDueSoon(_ card: KanbanCard, now: Date = .now, calendar: Calendar = .current) -> Bool
+    static func dueGroup(_ card: KanbanCard, now: Date, calendar: Calendar,
+                         includingCompleted: Bool = false) -> ActivityFocus?
     {
-        guard !card.isSectionDivider, !card.isTitleChecked, !card.closedWithoutCompletion, card.dueDateKind.includesDate, let due = card.dueDate,
-        let horizon = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: now))
-        else
-        {
-            return false
-        }
-
-        return due < horizon
+        guard !card.isSectionDivider, !card.closedWithoutCompletion,
+              includingCompleted || !card.isTitleChecked,
+              card.dueDateKind.includesDate, let due = card.dueDate else { return nil }
+        let today = calendar.startOfDay(for: now)
+        if due < (card.dueDateKind.includesTime ? now : today) { return .stillOpen }
+        guard let horizon = calendar.date(byAdding: .day, value: 7, to: today),
+              due < horizon else { return nil }
+        return .dueSoon
     }
 
+    static func isDueSoon(_ card: KanbanCard, now: Date = .now, calendar: Calendar = .current) -> Bool
+    {
+        dueGroup(card, now: now, calendar: calendar) == .dueSoon
+    }
 
     ///
     /// @fcn        ActivityFocusSelection.dueReason
@@ -174,7 +182,7 @@ enum ActivityFocusSelection
     /// @param[in]  now       Reference time used instead of an implicit clock read
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (String) overdue, due-today, or due text; an empty string when no due date exists
+    /// @return     (String) still-open, due-today, or due text; an empty string when no due date exists
     ///
     static func dueReason(_ card: KanbanCard, now: Date = .now, calendar: Calendar = .current) -> String
     {
@@ -183,9 +191,9 @@ enum ActivityFocusSelection
             return ""
         }
 
-        if due < calendar.startOfDay(for: now) || (card.dueDateKind.includesTime && due < now)
+        if dueGroup(card, now: now, calendar: calendar, includingCompleted: true) == .stillOpen
         {
-            return "Overdue · " + card.dueDateLabel
+            return "Still open · " + card.dueDateLabel
         }
 
         if calendar.isDate(due, inSameDayAs: now)
@@ -378,7 +386,11 @@ struct SavedCardsView: View
     @State private var showsSearch                     = false                                  /* Search visibility        */
     @State private var confirmsClear                   = false                                  /* Confirms clear           */
     @State private var focus:            ActivityFocus = .dueSoon                                 /* Today Focus selection    */
-    @State private var activityHeaderHeight: CGFloat   = 0                                      /* Activity header height   */
+    @AppStorage(ActivityPreview.key) private var preview = ActivityPreview.five
+    @State private var showingAll = false
+    @State private var now = Date.now
+
+    private var limit: ActivityPreview { showingAll || revisit != nil ? .all : preview }
 
     @State private var historicalTarget: ActivityRecentResult?          /* Historical target   */
     @State private var selectedLabelID:  String?                        /* Selected label ID   */
@@ -459,45 +471,41 @@ struct SavedCardsView: View
         }
     }
 
-    private var focusedItems: [ActivityRecentResult]    /* Focused items */
+    private func focusedItems(_ items: [ActivityRecentResult]) -> [ActivityRecentResult]
     {
-        let items = availableFocusItems.filter          /* Items being processed */
-        {
-            matches($0.card.word, $0.location)
-        }
-
         switch focus
         {
         case .saved:
             return []
-        case .dueSoon:
-            return items.filter
-            {
-                result in
-                ActivityFocusSelection.isDueSoon(result.card, calendar: focusCalendar)
-                    || pendingCompletions.contains(where: { $0.id == result.id })
-            } .sorted
-            {
-                if $0.card.dueDate != $1.card.dueDate
-                {
-                    return ($0.card.dueDate ?? .distantFuture) < ($1.card.dueDate ?? .distantFuture)
-                }
-
-                return $0.id < $1.id
+        case .dueSoon, .stillOpen:
+            let calendar = focusCalendar
+            return items.filter { result in
+                ActivityFocusSelection.dueGroup(result.card, now: now, calendar: calendar,
+                    includingCompleted: pendingCompletions.contains { $0.id == result.id }) == focus
+            }.sorted {
+                let lhs = $0.card.dueDate ?? .distantFuture
+                let rhs = $1.card.dueDate ?? .distantFuture
+                if lhs == rhs { return $0.id < $1.id }
+                return focus == .stillOpen ? lhs > rhs : lhs < rhs
             }
-
         case .labels:
-            guard let selectedLabelID else
-            {
-                return []
-            }
-
+            guard let selectedLabelID else { return [] }
             let membership = LabelMembership(focusLabelLibrary)
-            return items.filter
-            {
-                membership.matches($0.card.labelIDs, labelID: selectedLabelID)
-            }
+            return items.filter { membership.matches($0.card.labelIDs, labelID: selectedLabelID) }
         }
+    }
+
+    private func moreButton(_ remaining: Int, action: @escaping () -> Void) -> some View
+    {
+        Button(action: action) {
+            HStack {
+                Text("View \(remaining) more")
+                Image(systemName: "arrow.right")
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
     }
 
     private var focusHeading: some View         /* Focus heading */
@@ -549,79 +557,23 @@ struct SavedCardsView: View
         .accessibilityIdentifier("activity.browser.collapse")
     }
 
-    /// @fcn        SavedCardsView.browserPanel
-    /// @brief      Clip the mounted browser into a compact three-line expansion handle
-    /// @details    Keeps the List's viewport height and identity stable to retain its offset
-    /// @return     (some View) animated browser surface
-    private var browserPanel: some View
+    @ViewBuilder
+    private var expandBrowser: some View
     {
-        GeometryReader
-        {
-            geometry in
-            ZStack(alignment: .top)
-            {
-                List
-                {
-                    activityBrowserContents
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .buttonStyle(.borderless)
-                .onChange(of: selectedLabelID) { exposedActivityItem = nil }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(width: max(0, geometry.size.width - 32), height: max(0, geometry.size.height - 32), alignment: .top)
-                .padding(16)
-                .opacity(isBrowserCollapsed ? 0 : 1)
-                .allowsHitTesting(!isBrowserCollapsed)
-                .accessibilityHidden(isBrowserCollapsed)
-                .accessibilityIdentifier("activity.browser.contents")
-                .id(focus)
-
-                if isBrowserCollapsed
-                {
-                    Button
-                    {
-                        isBrowserCollapsed = false
-                    }
-                    label:
-                    {
-                        VStack(spacing: 5)
-                        {
-                            ForEach(0..<3, id: \.self)
-                            {
-                                _ in
-                                Capsule().fill(.secondary.opacity(0.6)).frame(height: 2)
-                            }
-                        }
-                        .padding(.horizontal, 24)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Expand " + focus.rawValue)
-                    .accessibilityIdentifier("activity.browser.expand")
-                    .transition(.opacity)
+        Button { isBrowserCollapsed = false } label: {
+            VStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { _ in
+                    Capsule().fill(.secondary.opacity(0.6)).frame(height: 2)
                 }
             }
-            .frame(height: isBrowserCollapsed ? 56 : geometry.size.height, alignment: .top)
-            .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay
-            {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.68), lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
-            .animation(.easeInOut(duration: reduceRecentMotion ? 0.2 : 0.6), value: isBrowserCollapsed)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Expand " + focus.rawValue)
+        .accessibilityIdentifier("activity.browser.expand")
     }
-
 
     private func activitySwipe(_ target: ActivityItemDeletion?) -> some ViewModifier {
         SlidingFocusDeleteAction(cardID: target.map { "\($0.ownerID)/\($0.listID)/\($0.card.id)" } ?? "",
@@ -639,7 +591,7 @@ struct SavedCardsView: View
         return true
     }
 
-    private var focusContent: some View         /* Focus content */
+    private func focusContent(_ focusedItems: [ActivityRecentResult]) -> some View         /* Focus content */
     {
         Group
         {
@@ -683,7 +635,8 @@ struct SavedCardsView: View
             else
             {
                 browserCollapsePrompt(
-                    "Unfinished items that are overdue or due within the next 7 days"
+                    focus == .stillOpen ? "Items whose due date or time has passed" :
+                    "Upcoming items due today or in the next six days"
                 )
             }
 
@@ -694,17 +647,17 @@ struct SavedCardsView: View
                     ? (availableFocusLabels.isEmpty
                         ? "Add labels to a card or note to browse them here"
                         : "No items match this label and search")
-                    : "Nothing due soon matches this view"
+                    : (focus == .stillOpen ? "Nothing still open matches this view" : "Nothing due soon matches this view")
                 )
                 .font(.subheadline).foregroundStyle(.secondary)
             }
 
-            ForEach(focusedItems)
+            ForEach(focusedItems.prefix(limit.visible(focusedItems.count)))
             {
                 result in
                 HStack(alignment: .top, spacing: 12)
                 {
-                    if focus == .dueSoon && result.card.presentation == .card
+                    if focus != .labels && result.card.presentation == .card
                     {
                         CompletedItemMutationButton(card: result.card, action: {
                             guard acceptsRowTap() else { return }
@@ -761,8 +714,8 @@ struct SavedCardsView: View
                                 Text(result.card.word).completedItemTitle(result.card.isTitleChecked, font: .subheadline.weight(.semibold), color: .primary)
 
                                 Text(result.location).font(.caption).foregroundStyle(.secondary)
-                                Text(focus == .dueSoon
-                                     ? ActivityFocusSelection.dueReason(result.card, calendar: focusCalendar)
+                                Text(focus != .labels
+                                     ? ActivityFocusSelection.dueReason(result.card, now: now, calendar: focusCalendar)
                                      : "Label: " + (selectedFocusLabel?.name ?? ""))
                                     .font(.caption).foregroundStyle(focus == .dueSoon ? Color.orange : Color.secondary)
                             }
@@ -1038,6 +991,7 @@ struct SavedCardsView: View
 
     private var recentSection: some View        /* Recent section */
     {
+        let results = recents
         let isCollapsed = revisit == nil && isRecentShelfCollapsed      /* Shelf disclosure on the main Activity view */
 
         return VStack(alignment: .leading, spacing: 0)
@@ -1065,8 +1019,14 @@ struct SavedCardsView: View
                         "Show square recent cards"
                     )
                     .accessibilityIdentifier("activity.recent.toggleSize")
-
+                    Text(results.count.formatted()).font(.caption).foregroundStyle(.secondary)
                     Spacer()
+                    if !isCollapsed && results.count > limit.visible(results.count)
+                    {
+                        moreButton(results.count - limit.visible(results.count)) {
+                            revisitDestination.wrappedValue = .recent
+                        }
+                    }
 
                     Button
                     {
@@ -1088,7 +1048,7 @@ struct SavedCardsView: View
                     .accessibilityIdentifier("activity.recent.toggleDisclosure")
                 }
             }
-            recentShelfContent
+            recentShelfContent(results)
                 .padding(.top, 10)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self)
@@ -1110,7 +1070,7 @@ struct SavedCardsView: View
 
 
     @ViewBuilder
-    private var recentShelfContent: some View           /* Recent cards or empty state */
+    private func recentShelfContent(_ recents: [ActivityRecentResult]) -> some View           /* Recent cards or empty state */
     {
         if recents.isEmpty
         {
@@ -1127,7 +1087,7 @@ struct SavedCardsView: View
             {
                 HStack(spacing: 10)
                 {
-                    ForEach(recents)
+                    ForEach(recents.prefix(limit.visible(recents.count)))
                     {
                         result in
                         Button
@@ -1246,8 +1206,6 @@ struct SavedCardsView: View
     ///
     /// @fcn        SavedCardsView.activityHeader
     /// @brief      Present Activity controls and the independent horizontal Recent carousel
-    /// @details    Measures its natural height so short windows and accessibility text can retain
-    ///             a bounded header viewport while the browser keeps usable scrolling space
     ///
     /// @return     (some View) Activity heading, optional search, revisit controls, and Recent cards
     ///
@@ -1259,7 +1217,14 @@ struct SavedCardsView: View
             {
                 HStack(spacing: 0)
                 {
-                    Text("Activity").font(.largeTitle.weight(.bold))
+                    if showingAll
+                    {
+                        Button("Activity", systemImage: "chevron.left") { showingAll = false }
+                    }
+                    else
+                    {
+                        Text("Activity").font(.largeTitle.weight(.bold))
+                    }
                     Spacer()
                     Button
                     {
@@ -1323,7 +1288,7 @@ struct SavedCardsView: View
                 }
             }
 
-            if revisit == nil || revisit == .recent
+            if !showingAll && (revisit == nil || revisit == .recent)
             {
                 recentSection
             }
@@ -1340,7 +1305,7 @@ struct SavedCardsView: View
     ///
     /// @return     (some View) selected browser content without its own outer scrolling surface
     ///
-    private var activityBrowserContents: some View      /* Activity browser contents */
+    private func activityBrowserContents(_ items: [ActivityRecentResult], saved: [SavedActivityResult]) -> some View      /* Activity browser contents */
     {
         Group
         {
@@ -1351,13 +1316,13 @@ struct SavedCardsView: View
             }
             if revisit == nil && focus != .saved
             {
-                focusContent
+                focusContent(items)
             }
             else if revisit == nil || revisit == .bookmarked
             {
                 Group
                 {
-                    if savedCards.isEmpty && personalSavedCards.isEmpty
+                    if saved.isEmpty
                     {
                         Label(
                             query.isEmpty ? "No saved items yet" : "No saved items match",
@@ -1370,7 +1335,7 @@ struct SavedCardsView: View
                     }
                     else
                     {
-                        ForEach(orderedSavedItems)
+                        ForEach(saved.prefix(limit.visible(saved.count)))
                         { item in
                             switch item
                             {
@@ -1490,7 +1455,16 @@ struct SavedCardsView: View
             }
 
 
-            if (revisit == .archived || (revisit == nil && focus == .saved))
+            if revisit == nil
+            {
+                let total = focus == .saved ? saved.count : items.count
+                if total > limit.visible(total)
+                {
+                    moreButton(total - limit.visible(total)) { showingAll = true }
+                }
+            }
+
+            if (revisit == .archived || (revisit == nil && focus == .saved && !showingAll))
             && collections.contains(where:
                 {
                     $0.isArchived == true
@@ -1572,17 +1546,71 @@ struct SavedCardsView: View
     }
 
 
-    ///
-    /// @fcn        SavedCardsView.body
-    /// @brief      Present Recent items above a bounded, independently scrollable Activity browser
-    /// @details    Keeps the browser selector outside its scroll viewport and allocates the remaining
-    ///             view height to its rows. The header scrolls only when a short window or large
-    ///             text cannot fit naturally above the browser. Existing item routes remain intact
-    ///
-    /// @return     (some View) paper-backed Saved surface
-    /// @post       Restore delegates to the root save-first callback; bookmarked-card selection
-    ///             opens the bookmarked item directly without removing the bookmark
-    ///
+    // One vertical list keeps row gestures available in both preview and full views.
+    private var browserPanel: some View
+    {
+        let candidates = revisit == nil && focus != .saved
+            ? availableFocusItems.filter { matches($0.card.word, $0.location) } : []
+        let items = focusedItems(candidates)
+        let saved = (revisit == .bookmarked || (revisit == nil && focus == .saved)) ? orderedSavedItems : []
+        let total = focus == .saved ? saved.count : items.count
+        return List
+        {
+            Group
+            {
+                activityHeader
+                if revisit == nil
+                {
+                    HStack {
+                        focusHeading
+                        Spacer()
+                        Text(total.formatted()).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                if isBrowserCollapsed
+                {
+                    expandBrowser
+                }
+                else if revisit != .recent
+                {
+                    activityBrowserContents(items, saved: saved)
+                }
+                if revisit == nil && focus == .dueSoon && !showingAll
+                {
+                    let count = candidates.filter {
+                        ActivityFocusSelection.dueGroup($0.card, now: now, calendar: focusCalendar) == .stillOpen
+                    }.count
+                    if count > 0
+                    {
+                        Button {
+                            focus = .stillOpen
+                        } label: {
+                            HStack {
+                                Label("Still open", systemImage: ActivityFocus.stillOpen.symbol)
+                                Spacer()
+                                Text(count.formatted())
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.subheadline)
+                            .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .buttonStyle(.borderless)
+        .scrollBounceBehavior(.basedOnSize)
+        .accessibilityIdentifier("activity.browser.contents")
+        .id(showingAll)
+        .id(focus)
+    }
+
     var body: some View         /* Activity and saved-item browser                  */
     {                           /* Saved-card directory and navigation destinations */
         ZStack
@@ -1590,66 +1618,20 @@ struct SavedCardsView: View
             TodayPaperBackground()
             StudioWorkspaceBackground(destination: .activity).ignoresSafeArea()
 
-            GeometryReader
-            {
-                geometry in
-
-                let hasBrowser                 = revisit != .recent             /* Browser availability */
-                let browserAllowance: CGFloat  = hasBrowser ? 128 : 0           /* Browser allowance    */
-                let selectorAllowance: CGFloat = revisit == nil ? 60 : 0        /* Selector allowance   */
-                // Keep the browser above the toolbar when the tab extends beneath its safe-area inset
-                let bottomClearance = geometry.safeAreaInsets.bottom + 5        /* Bottom clearance */
-                let headerLimit     =                                           /* Header limit     */
-                    max(0, geometry.size.height - bottomClearance - 40 - browserAllowance - selectorAllowance - 16)
-
-                VStack(alignment: .leading, spacing: 16)
-                {
-                    ScrollView(.vertical)
-                    {
-                        activityHeader
-                            .padding(.horizontal, CardShelfEdgeFade.edgeWidth)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .onGeometryChange(for: CGFloat.self)
-                            {
-                                $0.size.height
-                            }
-                            action:
-                            {
-                                height in
-                                withAnimation(reduceRecentMotion || activityHeaderHeight == 0
-                                              ? nil : .easeInOut(duration: 0.875))
-                                {
-                                    activityHeaderHeight = height
-                                }
-                            }
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(height: min(activityHeaderHeight > 0 ? activityHeaderHeight : headerLimit, headerLimit))
-                    // Leave room for the Recent fades inside the vertical scroll view's clip
-                    .padding(.horizontal, -CardShelfEdgeFade.edgeWidth)
-
-                    if revisit == nil
-                    {
-                        focusHeading
-                    }
-
-                    if hasBrowser
-                    {
-                        browserPanel
-                    }
-                    else
-                    {
-                        Spacer(minLength: 0)
-                    }
-                }
-                .padding(20)
-                .padding(.bottom, bottomClearance)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-            .id(revisit)
+            browserPanel
+                .contentMargins(.top, 16, for: .scrollContent)
+                .contentMargins(.bottom, completionToolbarHeight + completionToolbarTopInset + 12, for: .scrollContent)
+                .id(revisit)
         }
-
+        .task {
+            while !Task.isCancelled {
+                now = .now
+                do { try await Task.sleep(for: .seconds(30)) }
+                catch { return }
+            }
+        }
+        .onChange(of: selectedLabelID) { exposedActivityItem = nil }
+        .onChange(of: showingAll) { exposedActivityItem = nil }
         .overlay(alignment: .bottom) { if deletionHistory.deletions.isEmpty { completionNotice } }
         .modifier(ListSwipeUndoBanner(history: $deletionHistory,
             accessibilityID: "activity.delete.undo", clearsWorkspaceToolbar: true,
@@ -1667,6 +1649,8 @@ struct SavedCardsView: View
         {
             _, _ in
 
+            showingAll = false
+            exposedActivityItem = nil
             isBrowserCollapsed = false
             focus = .dueSoon
             query = ""
@@ -1681,17 +1665,21 @@ struct SavedCardsView: View
         .onChange(of: revisit, initial: true)
         {
             _, choice in
+            showingAll = false
+            exposedActivityItem = nil
             isBrowserCollapsed = false
-            if choice != nil
+            if choice != nil && choice != .recent
             {
-                query = "";
-                showsSearch = false;
+                query = ""
+                showsSearch = false
                 focus = .saved
             }
         }
         .onChange(of: focus)
         {
             _, value in
+            showingAll = false
+            exposedActivityItem = nil
             isBrowserCollapsed = false
             if value == .labels && selectedFocusLabel == nil
             {

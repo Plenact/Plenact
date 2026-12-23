@@ -2690,7 +2690,7 @@ struct BoardListsView: View
             .overlay(alignment: .bottom)
             {
                 collectionDeletionNotice
-                    .padding(.bottom, bottomBarHeight > 0 ? 93 : 16)
+                    .modifier(WorkspaceNoticePlacement(fallback: 16))
             }
             .animation(.easeInOut(duration: 0.2), value: collectionDeletions.map(\.id))
             .task(id: collectionDeletions.map(\.id))

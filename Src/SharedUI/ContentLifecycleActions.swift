@@ -353,7 +353,6 @@ struct ListSwipeUndoBanner: ViewModifier
     var clearsWorkspaceToolbar = false
     let restore: (ListSwipeUndo.Deletion) -> Bool
     @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
-    @Environment(\.workspaceBottomBarTopInset) private var toolbarTopInset
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// @fcn        ListSwipeUndoBanner.body(content:)
@@ -371,13 +370,8 @@ struct ListSwipeUndoBanner: ViewModifier
             {
                 if clearsWorkspaceToolbar, toolbarHeight > 0, !history.deletions.isEmpty
                 {
-                    GeometryReader
-                    {
-                        geometry in
-                        swipeDeletionNotice
-                            .padding(.bottom, max(0, toolbarHeight - geometry.safeAreaInsets.bottom) + toolbarTopInset + 12)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                    }
+                    swipeDeletionNotice
+                        .modifier(WorkspaceNoticePlacement(fallback: toolbarHeight))
                 }
                 else
                 {

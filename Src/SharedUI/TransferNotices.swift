@@ -68,6 +68,13 @@ final class TransferConfirmationPresenter
         }
     }
 
+    private func visibleDock(in window: UIWindow?) -> WorkspaceNoticeDock?
+    {
+        guard let window, let anchor = listPresenter, anchor.workspaceWindow === window else { return nil }
+        anchor.dock?.window = window
+        return anchor.dock
+    }
+
     private var window:      UIWindow?                          /* Scene window for rendering */
     private var dismissTask: Task<Void, Never>?                 /* Dismiss task               */
     private var undoOverlay: TransferUndoOverlay?               /* Undo overlay               */
@@ -137,11 +144,12 @@ final class TransferConfirmationPresenter
 
         overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         overlay.backgroundColor = .clear
+        overlay.dock = visibleDock(in: mainWindow)
         overlay.accessibilityIdentifier = "section.move.undo.overlay"
 
         let host = UIHostingController(         /* SwiftUI rendering host */
             rootView: SectionUndoToast(
-                message: confirmation.message,
+                message: confirmation.message, dock: overlay.dock,
                 undo:
                 {
                     [weak self] in
@@ -249,6 +257,7 @@ final class TransferConfirmationPresenter
 
         window.frame = scene.coordinateSpace.bounds
         window.windowLevel = .alert + 1
+        window.dock = visibleDock(in: scene.windows.first(where: \.isKeyWindow))
         window.backgroundColor = .clear
         activeTarget = target
         undoAction = undo
@@ -267,7 +276,7 @@ final class TransferConfirmationPresenter
             }
         }
         window.rootViewController = UIHostingController(
-            rootView: TransferConfirmationToast(message: message, open: open, undo: reverse,
+            rootView: TransferConfirmationToast(message: message, dock: window.dock, open: open, undo: reverse,
                 onFrame: { [weak window] frame in window?.touchRegion = frame }))
         window.rootViewController?.view.backgroundColor = .clear
         self.window = window
@@ -307,6 +316,7 @@ final class TransferConfirmationPresenter
 ///
 final class TransferUndoOverlay: UIView
 {
+    var dock: WorkspaceNoticeDock?
     var touchRegion: CGRect = .zero     /* Touch region */
 
 
@@ -323,7 +333,7 @@ final class TransferUndoOverlay: UIView
     ///
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView?
     {
-        guard touchRegion.contains(point) else
+        guard touchRegion.contains(point), dock?.edge?.coversButton(point) != true else
         {
             return nil
         }
@@ -342,6 +352,7 @@ final class TransferUndoOverlay: UIView
 ///
 final class TransferConfirmationWindow: UIWindow
 {
+    var dock: WorkspaceNoticeDock?
     var touchRegion:           CGRect = .zero           /* Touch region */
 
     override var canBecomeKey: Bool     /* Become Key availability */
@@ -362,7 +373,7 @@ final class TransferConfirmationWindow: UIWindow
     ///
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView?
     {
-        guard touchRegion.contains(point) else
+        guard touchRegion.contains(point), dock?.edge?.coversButton(point) != true else
         {
             return nil
         }
@@ -382,6 +393,7 @@ final class TransferConfirmationWindow: UIWindow
 struct TransferConfirmationToast: View
 {
     let message: String                                                         /* User-facing status message */
+    var dock: WorkspaceNoticeDock? = nil
     static func duration(hasUndo: Bool) -> Duration { .seconds(hasUndo ? 6 : 3) }
 
     var open: (() -> Void)? = nil
@@ -430,8 +442,8 @@ struct TransferConfirmationToast: View
             .opacity(visible ? 1 : 0)
             .offset(y: reduceMotion || visible ? 0 : 8)
             .padding(.horizontal, 20)
-            .padding(.bottom, 100)
         }
+        .modifier(WorkspaceNoticePlacement(overlayDock: dock, fallback: 100))
         .allowsHitTesting((open != nil || undo != nil) && visible)
         .task
         {
@@ -485,6 +497,7 @@ struct TransferConfirmationToast: View
 struct SectionUndoToast: View
 {
     let message: String                         /* User-facing status message */
+    var dock: WorkspaceNoticeDock? = nil
     let undo:    ()       -> Bool               /* Restore the prior edit     */
     let close:   ()       -> Void               /* Close callback             */
     let onFrame: (CGRect) -> Void               /* Frame callback             */
@@ -530,8 +543,8 @@ struct SectionUndoToast: View
                 onFrame($0)
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 100)
         }
+        .modifier(WorkspaceNoticePlacement(overlayDock: dock, fallback: 100))
     }
 }
 
@@ -593,6 +606,7 @@ struct MovedItemListPresenter: UIViewRepresentable
 {
     @Environment(\.planningCalendarAccess) private var access
     @Environment(\.cardMovementAccess) private var movement
+    @Environment(\.workspaceNoticeDock) private var dock
 
     struct Destination: View
     {
@@ -614,6 +628,7 @@ struct MovedItemListPresenter: UIViewRepresentable
     {
         // UIKit can temporarily detach the root view while a full-screen editor is open.
         weak var workspaceWindow: UIWindow?
+        var dock: WorkspaceNoticeDock?
         var access: PlanningCalendarAccess?
         var movement = CardMovementAccess()
 
@@ -654,6 +669,7 @@ struct MovedItemListPresenter: UIViewRepresentable
     {
         view.access = access
         view.movement = movement
+        view.dock = dock
         guard let access else { return }
         var presented = view.workspaceWindow?.rootViewController?.presentedViewController
         while let controller = presented

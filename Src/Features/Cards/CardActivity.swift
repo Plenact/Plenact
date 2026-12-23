@@ -848,7 +848,8 @@ struct CompletionReflectionSuggestion: ViewModifier
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
                     .frame(maxWidth: 480)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, max(0, toolbarHeight) + additionalBottomInset + 12)
+                    .padding(.bottom, additionalBottomInset)
+                    .modifier(WorkspaceNoticePlacement(fallback: toolbarHeight + 12))
                     .transition(.opacity)
                 }
             }

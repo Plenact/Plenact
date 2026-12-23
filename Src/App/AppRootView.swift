@@ -109,6 +109,7 @@ struct AppRootView: View
     @State var quickCreateRequest                         = 0                   /* Center-bar quick-create request                     */
     @State var centerNewComposerRequest: ToolbarComposerRequest?
     @State private var newNoteUndo = ListSwipeUndo()
+    @State private var noticeDock = WorkspaceNoticeDock()
     @State var centerNewNoteRequest: ToolbarComposerRequest?
     @State var weekToolbarViewedOwnerID: UUID?
     @State var weekToolbarViewedListID: Int?
@@ -857,6 +858,8 @@ struct AppRootView: View
             .toolbar(.hidden, for: .tabBar)
         }
 
+        .modifier(ListSwipeUndoBanner(history: $newNoteUndo, accessibilityID: "new.note.delete.undo",
+                                      clearsWorkspaceToolbar: true, restore: restoreActivityItem))
         .safeAreaInset(edge: .bottom, spacing: 0)
         {
             Color.clear
@@ -874,7 +877,12 @@ struct AppRootView: View
                     Spacer(minLength: 0)
                     if showsWorkspaceToolbar
                     {
+                        let layout = bottomToolbarLayout
                         bottomNavigationBar
+                        .onGeometryChange(for: ToolbarNoticeEdge.self) {
+                            ToolbarNoticeEdge(frame: $0.frame(in: .global), layout: layout)
+                        } action: { noticeDock.edge = $0 }
+                        .onDisappear { noticeDock.edge = nil }
                         .keepItemToolbarVisibleOnTouch(itemToolbars.active?.toolbar)
                         .transition(.move(edge: .bottom))
                     }
@@ -906,6 +914,7 @@ struct AppRootView: View
         .environment(\.workspaceBottomBarHeight, showsWorkspaceToolbar ? bottomNavigationHeight : 0)
         .environment(\.workspaceBottomBarTopInset, bottomToolbarLayout.backgroundTopInset)
         .background(MovedItemListPresenter().allowsHitTesting(false))
+        .environment(\.workspaceNoticeDock, noticeDock)
         .environment(\.cardMovementAccess, cardMovementAccess)
         .environment(\.planningCalendarAccess, planningCalendarAccess)
         .environment(\.openFirstRunSetup, {
@@ -993,8 +1002,6 @@ struct AppRootView: View
         { request in
             toolbarComposer(for: request)
         }
-        .modifier(ListSwipeUndoBanner(history: $newNoteUndo, accessibilityID: "new.note.delete.undo",
-                                      restore: restoreActivityItem))
         .environment(\.detailUndoContext, DetailUndoContext(history: $newNoteUndo, lists: nil))
         .onDisappear { newNoteUndo.expire() }
         // Apply outside the sheet modifiers so toolbar presentations receive this capability too

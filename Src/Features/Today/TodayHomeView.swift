@@ -143,7 +143,6 @@ struct TodayHomeView: View
     @State private var listPickerMode:      TodayListPickerMode?                        /* Active list picker presentation mode */
     @AppStorage("Plenact.LibraryImportant.v1") private var focusImportantData =         /* Focus important data                 */
         Data()
-    @Environment(\.workspaceBottomBarHeight) private var focusToolbarHeight             /* Focus toolbar height                 */
     @State private var focusCompletionUndo = FocusCompletionUndoHistory()
     @State private var focusDeletionUndo = ListSwipeUndo()
     @State private var bookmarkNoticeRevision          = UUID()                         /* Bookmark notice revision             */
@@ -1747,28 +1746,20 @@ struct TodayHomeView: View
         }
         .overlay
         {
-            GeometryReader
+            VStack(spacing: 8)
             {
-                geometry in
-                VStack
-                {
-                    Spacer(minLength: 0)
-                    focusCompletionUndoNotice
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, max(0, focusToolbarHeight - geometry.safeAreaInsets.bottom) + 12)
-                    focusBookmarkUndoNotice
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, max(0, focusToolbarHeight - geometry.safeAreaInsets.bottom) + 12)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .animation(
-                    .easeInOut(duration:
-                        reduceWelcomeMotion ? 0.15 : (removedFocusBookmark != nil ? 0.5 : 1.75)),
-                    value: removedFocusBookmark != nil
-                )
-                .animation(.easeOut(duration: CompletionReflectionRequest.fadeDuration),
-                           value: focusCompletionUndo.entries.last?.token)
+                focusCompletionUndoNotice
+                focusBookmarkUndoNotice
             }
+            .padding(.horizontal, 20)
+            .modifier(WorkspaceNoticePlacement(fallback: 12))
+            .animation(
+                .easeInOut(duration:
+                    reduceWelcomeMotion ? 0.15 : (removedFocusBookmark != nil ? 0.5 : 1.75)),
+                value: removedFocusBookmark != nil
+            )
+            .animation(.easeOut(duration: CompletionReflectionRequest.fadeDuration),
+                       value: focusCompletionUndo.entries.last?.token)
         }
     }
 
@@ -1936,7 +1927,8 @@ struct FocusCompletionNotice: View
         }
         .buttonStyle(.plain)
         .font(.subheadline)
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .padding(.horizontal, 16).padding(.top, 8)
+        .padding(.bottom, onReflection == nil ? 8 : 16)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
         .accessibilityElement(children: .contain)

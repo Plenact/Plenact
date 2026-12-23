@@ -837,26 +837,21 @@ struct SavedCardsView: View
     {
         if let pending = pendingCompletions.last
         {
-            GeometryReader
+            HStack(spacing: 16)
             {
-                geometry in
-                HStack(spacing: 16)
-                {
-                    Label("Card checked off", systemImage: "checkmark.circle.fill")
-                        .font(.subheadline).foregroundStyle(.primary)
-                    Spacer(minLength: 8)
-                    Button("Undo", systemImage: "arrow.uturn.backward") { undoCompletion(pending) }
-                        .font(.headline).frame(minHeight: 44)
-                        .accessibilityLabel("Undo checked off")
-                        .accessibilityIdentifier("activity.dueSoon.undo")
-                }
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
-                .padding(.horizontal, 16)
-                .padding(.bottom, max(0, completionToolbarHeight - geometry.safeAreaInsets.bottom) + completionToolbarTopInset + 12)
-                .frame(maxHeight: .infinity, alignment: .bottom)
+                Label("Card checked off", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline).foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Button("Undo", systemImage: "arrow.uturn.backward") { undoCompletion(pending) }
+                    .font(.headline).frame(minHeight: 44)
+                    .accessibilityLabel("Undo checked off")
+                    .accessibilityIdentifier("activity.dueSoon.undo")
             }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+            .padding(.horizontal, 16)
+            .modifier(WorkspaceNoticePlacement(fallback: 12))
             .transition(reduceRecentMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }

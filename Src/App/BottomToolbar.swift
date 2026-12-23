@@ -147,3 +147,85 @@ struct BottomToolbarBackground: View
         .accessibilityHidden(true)
     }
 }
+
+
+/// Window coordinates let the same banner meet the toolbar from a tab or a transfer overlay.
+struct ToolbarNoticeEdge: Equatable
+{
+    let top: CGFloat
+    let button: CGRect
+    let topInset: CGFloat
+
+    init(frame: CGRect, layout: BottomToolbarLayout)
+    {
+        topInset = layout.backgroundTopInset
+        top = frame.minY + layout.backgroundTopInset
+        let size = layout.newButtonSize
+        button = layout.backgroundTopInset > layout.newOffset
+            ? CGRect(x: frame.midX - size / 2, y: frame.minY + layout.newOffset, width: size, height: size)
+            : .zero
+    }
+
+    func coversButton(_ point: CGPoint) -> Bool
+    {
+        !button.isEmpty && hypot(point.x - button.midX, point.y - button.midY) <= button.width / 2
+    }
+}
+
+@Observable final class WorkspaceNoticeDock
+{
+    var edge: ToolbarNoticeEdge?
+    weak var window: UIWindow?
+
+    @MainActor var covered: Bool { window?.rootViewController?.presentedViewController != nil }
+}
+
+extension EnvironmentValues
+{
+    @Entry var workspaceNoticeDock: WorkspaceNoticeDock? = nil
+}
+
+/// Ordinary notices sit behind New. Separate transfer windows also need a circular cutout.
+struct WorkspaceNoticePlacement: ViewModifier
+{
+    @Environment(\.workspaceNoticeDock) private var workspace
+    @Environment(\.workspaceBottomBarHeight) private var height
+    var overlayDock: WorkspaceNoticeDock? = nil
+    var fallback: CGFloat = 0
+    @State private var checkedDismissal = false
+
+    func body(content: Content) -> some View
+    {
+        GeometryReader { proxy in
+            let bounds = proxy.frame(in: .global)
+            let overlayEdge = checkedDismissal || overlayDock?.covered != true ? overlayDock?.edge : nil
+            let edge = overlayEdge ?? (height > 0 ? workspace?.edge : nil)
+            // Keep the notice above a raised keyboard or a shorter presentation.
+            let inset = edge.map { bounds.maxY < $0.top - $0.topInset - 1 ? 0 : bounds.maxY - $0.top } ?? fallback
+            let placed = content
+                .padding(.bottom, inset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            if let button = overlayEdge?.button, !button.isEmpty {
+                placed.overlay {
+                    Circle().frame(width: button.width, height: button.height)
+                        .position(x: button.midX - bounds.minX, y: button.midY - bounds.minY)
+                        .blendMode(.destinationOut)
+                }
+                .compositingGroup()
+            } else {
+                placed
+            }
+        }
+        .task {
+            // A move may be announced before its picker starts dismissing.
+            guard let overlayDock, overlayDock.covered else { return }
+            for _ in 0..<10 {
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                if !overlayDock.covered {
+                    withAnimation(.easeOut(duration: 0.16)) { checkedDismissal = true }
+                    return
+                }
+            }
+        }
+    }
+}

@@ -1288,3 +1288,56 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(restored)
     }
 }
+
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testWorkspaceNoticeMeetsToolbarAndPassesNewButtonTouchesThrough() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let dock = WorkspaceNoticeDock()
+        let presenter = TransferConfirmationPresenter.shared
+        let previousAnchor = presenter.listPresenter
+        defer {
+            presenter.dismiss()
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+            presenter.listPresenter = previousAnchor
+        }
+        let host = UIHostingController(rootView: Color.clear
+            .background(MovedItemListPresenter())
+            .environment(\.workspaceNoticeDock, dock))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(200))
+        let frame = CGRect(x: 0, y: window.bounds.height - 120, width: window.bounds.width, height: 74)
+        dock.edge = ToolbarNoticeEdge(frame: frame, layout: .phoneRegular)
+        host.present(UIViewController(), animated: false)
+        presenter.show(message: "Moved Card", undo: { true })
+        try await Task.sleep(for: .milliseconds(150))
+        host.dismiss(animated: false)
+        try await Task.sleep(for: .milliseconds(450))
+        let banner = try XCTUnwrap(scene.windows.compactMap { $0 as? TransferConfirmationWindow }.first { !$0.isHidden })
+        let top = frame.minY + 28
+        let overlap = CGPoint(x: frame.midX, y: top - 6)
+        XCTAssertEqual(banner.touchRegion.maxY, top, accuracy: 1)
+        XCTAssertNil(banner.hitTest(overlap, with: nil))
+        XCTAssertNotNil(banner.hitTest(CGPoint(x: banner.touchRegion.maxX - 30, y: top - 24), with: nil))
+
+        dock.edge = ToolbarNoticeEdge(frame: frame, layout: .phoneCompact)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(banner.touchRegion.maxY, frame.minY, accuracy: 1)
+        XCTAssertNotNil(banner.hitTest(CGPoint(x: frame.midX, y: frame.minY - 6), with: nil))
+
+        dock.edge = ToolbarNoticeEdge(frame: frame, layout: .padRegular)
+        presenter.showUndo(TransferConfirmation(title: "Morning", destination: "Friday")) { true }
+        try await Task.sleep(for: .milliseconds(250))
+        let section = try XCTUnwrap(window.subviews.compactMap { $0 as? TransferUndoOverlay }.first)
+        XCTAssertEqual(section.touchRegion.maxY, frame.minY + 20, accuracy: 1)
+        XCTAssertNil(section.hitTest(CGPoint(x: frame.midX, y: frame.minY + 18), with: nil))
+    }
+}

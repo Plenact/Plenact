@@ -9,6 +9,30 @@
 import SwiftUI
 
 
+/// Collapsing a parent changes only the visible rows, never the draft assignments.
+struct CardLabelRows
+{
+    var categories: [String: [KanbanLabel]] = [:]
+    var parents: Set<String> = []
+    var hiddenSelections: [String: Int] = [:]
+
+    init(library: LabelLibrary, collapsed: Set<String>, selected: [String])
+    {
+        let selectedIDs = Set(selected)
+        for label in library.groupedLabels {
+            if let parent = label.parentID {
+                parents.insert(parent)
+                if collapsed.contains(parent) {
+                    if selectedIDs.contains(label.id) { hiddenSelections[parent, default: 0] += 1 }
+                    continue
+                }
+            }
+            categories[label.categoryID, default: []].append(label)
+        }
+    }
+}
+
+
 ///
 /// Presents the persistent label library and current card label assignments
 ///
@@ -26,6 +50,8 @@ struct CardLabelsSheet: View
     let onSave: (LabelLibrary, [String]) -> Void        /* Callback returning the edited catalog and assignments */
 
     @Environment(\.dismiss) private var dismiss                         /* Dismiss action for sheet */
+    @State private var collapsedParents: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var addingUnder: KanbanLabel?
     @State private var library:          LabelLibrary                   /* Draft label library      */
     @State private var selectedLabelIDs: [String]                       /* Currently selected IDs   */
@@ -165,6 +191,7 @@ struct CardLabelsSheet: View
 
         if let existing = library.labels.first(where: { $0.name.caseInsensitiveCompare(trimmedLabelName) == .orderedSame })
         {
+            if let parent = existing.parentID { collapsedParents.remove(parent) }
             if !selectedLabelIDs.contains(existing.id) { selectedLabelIDs.append(existing.id) }
             labelNameDraft = ""
             return
@@ -210,7 +237,7 @@ struct CardLabelsSheet: View
     }
 
 
-    private func labelRow(_ label: KanbanLabel) -> some View
+    private func labelRow(_ label: KanbanLabel, rows: CardLabelRows) -> some View
     {
         let selected = selectedLabelIDs.contains(label.id)
         return HStack(spacing: 8) {
@@ -231,6 +258,29 @@ struct CardLabelsSheet: View
             .accessibilityLabel(label.name)
             .accessibilityAddTraits(selected ? .isSelected : [])
             if label.parentID == nil {
+                if rows.parents.contains(label.id) {
+                    let collapsed = collapsedParents.contains(label.id)
+                    let count = rows.hiddenSelections[label.id, default: 0]
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                            if collapsed { collapsedParents.remove(label.id) }
+                            else { collapsedParents.insert(label.id) }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if count > 0 {
+                                Text("\(count)").font(.caption.weight(.semibold)).monospacedDigit()
+                                    .foregroundStyle(.tint)
+                            }
+                            Image(systemName: collapsed ? "chevron.forward" : "chevron.down")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel((collapsed ? "Expand sublabels for " : "Collapse sublabels for ") + label.name)
+                    .accessibilityValue(count > 0 ? "\(count) selected" : "")
+                }
                 Button { addingUnder = label } label: {
                     Image(systemName: "plus.circle").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
@@ -255,7 +305,7 @@ struct CardLabelsSheet: View
     {                           /* Categorized label browser and editor */
         NavigationStack
         {
-            let grouped = Dictionary(grouping: library.groupedLabels, by: \.categoryID)
+            let rows = CardLabelRows(library: library, collapsed: collapsedParents, selected: selectedLabelIDs)
             List
             {
                 ForEach(library.categories)
@@ -264,9 +314,9 @@ struct CardLabelsSheet: View
 
                     Section(category.name)
                     {
-                        let categoryLabels = grouped[category.id] ?? []
+                        let categoryLabels = rows.categories[category.id] ?? []
                         if categoryLabels.isEmpty { Text("No labels yet").foregroundStyle(.secondary) }
-                        ForEach(categoryLabels) { label in labelRow(label) }
+                        ForEach(categoryLabels) { label in labelRow(label, rows: rows) }
                     }
                 }
 
@@ -336,6 +386,7 @@ struct CardLabelsSheet: View
         .sheet(item: $addingUnder) { parent in
             NewSublabelSheet(parent: parent) { name, color in
                 let child = try library.sublabel(named: name, under: parent.id, color: color)
+                collapsedParents.remove(parent.id)
                 if !selectedLabelIDs.contains(child.id) { selectedLabelIDs.append(child.id) }
             }
         }

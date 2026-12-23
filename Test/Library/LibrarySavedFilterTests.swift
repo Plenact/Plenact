@@ -480,3 +480,27 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(restored.labels.first { $0.id == root.id }?.color.rgb.hexString, "#DE410A")
     }
 }
+
+extension LibrarySavedFilterTests
+{
+    func testCardLabelRowsCollapseIndependentlyAndCountHiddenSelections() throws
+    {
+        var catalog = LabelLibrary.starter
+        let first = try LibraryFilterLabelCreation.create(name: "Plenact", color: .blue, categoryID: nil, in: &catalog)
+        let second = try LibraryFilterLabelCreation.create(name: "Finance", color: .green, categoryID: first.categoryID, in: &catalog)
+        let idea = try catalog.sublabel(named: "Idea", under: first.id, color: .blue)
+        let bug = try catalog.sublabel(named: "Bug", under: first.id, color: .red)
+        let other = try catalog.sublabel(named: "Idea", under: second.id, color: .green)
+        let selected = [first.id, idea.id, bug.id, other.id]
+        let rows = CardLabelRows(library: catalog, collapsed: [first.id], selected: selected)
+        XCTAssertTrue(rows.parents.isSuperset(of: [first.id, second.id]))
+        XCTAssertFalse(rows.parents.contains(idea.id))
+        XCTAssertEqual(rows.hiddenSelections, [first.id: 2])
+        let visible = try XCTUnwrap(rows.categories[first.categoryID])
+        XCTAssertEqual(visible, catalog.groupedLabels.filter { $0.categoryID == first.categoryID && $0.parentID != first.id })
+        XCTAssertTrue(visible.contains(other))
+        let expanded = CardLabelRows(library: catalog, collapsed: [], selected: selected)
+        XCTAssertEqual(expanded.categories, Dictionary(grouping: catalog.groupedLabels, by: \.categoryID))
+        XCTAssertTrue(expanded.hiddenSelections.isEmpty)
+    }
+}

@@ -165,6 +165,19 @@ struct BoardCardHeightPreferenceKey: PreferenceKey
 // -------------------------------------- MARK: - Board Header ---------------------------------- //
 
 
+struct BoardHeaderShortcuts
+{
+    let isWeek: Bool
+    let scale: CGFloat
+    let panoramic: Bool
+
+    func showsCompletionFilter(hidden: Bool) -> Bool { !isWeek || hidden }
+    var showsZoom: Bool { !isWeek || scale < 1 }
+    // A pinch changes scale without switching presets. Resetting a panoramic
+    // preset would return to 62%, so switch back to Normal in that case.
+    var resetsCurrentPreset: Bool { isWeek && !panoramic }
+}
+
 ///
 /// Displays the board title and board-level actions
 ///
@@ -225,8 +238,9 @@ struct BoardHeader: View
         false
     var isPanoramic: Bool                                                         =     /* Panoramic state                */
         false
-    var zoomPercentage                                                            =     /* Zoom percentage                */
-        62
+    var zoomScale: CGFloat = 1
+    private var zoomPercentage: Int { Int((zoomScale * 100).rounded()) }
+    @Environment(\.workspaceCompletionFilter) private var completionFilter
     var onResetZoom:                (() -> Void)?                                 =     /* Reset zoom callback            */
         nil
     var onAdjustZoom:               ((AccessibilityAdjustmentDirection) -> Void)? =     /* Adjust zoom callback           */
@@ -273,6 +287,10 @@ struct BoardHeader: View
 
         switch action
         {
+        case .completionFilter:
+            completionFilter?.toggle()
+        case .toggleZoom:
+            onToggleZoom?()
         case .resetZoom:
             onResetZoom?()
         case .gallery:
@@ -395,6 +413,7 @@ struct BoardHeader: View
     ///
     var body: some View                                                                                 /* Board Header layout             */
     {                                                                                                   /* Board header and global actions */
+        let shortcuts = BoardHeaderShortcuts(isWeek: isWeekBoard, scale: zoomScale, panoramic: isPanoramic)
         AdaptiveWorkspaceHeaderLayout(regularSpacing: 8, layoutDirection: headerLayoutDirection)
         {
             if let onClose
@@ -422,7 +441,10 @@ struct BoardHeader: View
                 .accessibilityLabel("Search Plenact")
             }
 
-            CompletionFilterButton()
+            if shortcuts.showsCompletionFilter(hidden: completionFilter?.hidden == true)
+            {
+                CompletionFilterButton()
+            }
 
             if !calendarOnTitle
             {
@@ -434,28 +456,24 @@ struct BoardHeader: View
                 .accessibilityLabel(calendarAccessibilityTitle)
             }
 
-            if let onToggleZoom
+            if let onToggleZoom, shortcuts.showsZoom
             {
-                Button(action: onToggleZoom)
+                Button(action: shortcuts.resetsCurrentPreset ? (onResetZoom ?? onToggleZoom) : onToggleZoom)
                 {
                     WorkspaceHeaderIcon(
-                        systemName: isPanoramic
+                        systemName: isPanoramic && !isWeekBoard
                         ? "arrow.down.right.and.arrow.up.left" :
                             "arrow.up.left.and.arrow.down.right"
                     )
                     .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(isPanoramic ? "Reset to Normal zoom" : "Reset to Panoramic zoom")
+                .accessibilityLabel(isWeekBoard || isPanoramic ? "Reset to Normal zoom" : "Reset to Panoramic zoom")
                 .accessibilityValue(
                     "\(isPanoramic ? "Panoramic" : "Normal"), \(zoomPercentage) percent"
                 )
-                .accessibilityHint(
-                    """
-                    Pinch the board to adjust zoom. Tap to reset to the other zoom preset, or \
-                    adjust this control
-                    """
-                )
+                .accessibilityHint(isWeekBoard ? "Return to 100 percent or adjust zoom" :
+                    "Switch zoom presets or adjust zoom")
                 .accessibilityAdjustableAction
                 {
                     direction in
@@ -483,7 +501,11 @@ struct BoardHeader: View
                     canArchive: onArchiveBoard != nil, canDelete: onDeleteBoard != nil,
                     deleteTitle: deleteBoardTitle, hasGallery: onToggleGallery != nil, isGallery: isGallery,
                     canResetZoom: onResetZoom != nil, hasListActions: onListActions != nil,
-                    hasHistory: onHistory != nil, hasRoutine: isWeekBoard, listViewMode: listViewMode
+                    hasHistory: onHistory != nil, hasRoutine: isWeekBoard,
+                    completedHidden: isWeekBoard ? completionFilter?.hidden : nil,
+                    panoramic: isWeekBoard && onToggleZoom != nil ? isPanoramic : nil,
+                    zoomPercentage: zoomPercentage, adjustZoom: onAdjustZoom,
+                    listViewMode: listViewMode
                 )
                 {
                     action in
@@ -957,6 +979,7 @@ struct MemberColorEditorSheet: View
 ///
 enum BoardOptionsAction
 {
+    case completionFilter, toggleZoom
     case first, last, gallery, resetZoom, appearance, listActions, history, quickNavigation
     case settings, archived, archive, delete, routine
 }
@@ -984,6 +1007,10 @@ struct BoardOptionsPopover: View
     var hasListActions                             = false              /* List Actions availability */
     var hasHistory = false
     var hasRoutine = false
+    var completedHidden: Bool?
+    var panoramic: Bool?
+    var zoomPercentage = 100
+    var adjustZoom: ((AccessibilityAdjustmentDirection) -> Void)?
     var listViewMode: Binding<SingleListViewMode>? = nil                /* List view mode            */
     let onAction:     (BoardOptionsAction) -> Void                      /* Action callback           */
 
@@ -1028,7 +1055,16 @@ struct BoardOptionsPopover: View
     }
 
 
-    var body: some View         /* Board Options layout */
+    var body: some View
+    {
+        ViewThatFits(in: .vertical)
+        {
+            options
+            ScrollView { options }
+        }
+    }
+
+    private var options: some View
     {
         VStack(spacing: 0)
         {
@@ -1055,6 +1091,31 @@ struct BoardOptionsPopover: View
             }
 
             Divider()
+            if let completedHidden
+            {
+                Button { onAction(.completionFilter) } label: {
+                    Label(completedHidden ? "Show completed items" : "Hide completed items",
+                          systemImage: completedHidden ? "eye" : "eye.slash")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .padding(.horizontal, 8)
+                .accessibilityIdentifier("workspace.completed.toggle")
+            }
+
+            if let panoramic
+            {
+                Button { onAction(.toggleZoom) } label: {
+                    Label(panoramic ? "Normal zoom" : "Panoramic zoom",
+                          systemImage: panoramic ? "arrow.up.left.and.arrow.down.right" :
+                            "arrow.down.right.and.arrow.up.left")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .padding(.horizontal, 8)
+                .accessibilityValue("\(zoomPercentage) percent")
+                .accessibilityAdjustableAction { adjustZoom?($0) }
+                .accessibilityIdentifier("board.zoom.preset")
+            }
+
             if canResetZoom
             {
                 Button

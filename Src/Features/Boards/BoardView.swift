@@ -729,7 +729,7 @@ struct ContentView: View
                             },
                             isGallery: isGallery,
                             isPanoramic: isPanoramic,
-                            zoomPercentage: Int((boardZoomScale * 100).rounded()),
+                            zoomScale: boardZoomScale,
                             onResetZoom: !isGallery ? resetBoardZoom : nil,
                             onAdjustZoom: adjustBoardZoom,
                             isWeekBoard: Self.isWeekBoard(collectionID: personalCollectionID, displayedWeekKey: displayedWeekKey),

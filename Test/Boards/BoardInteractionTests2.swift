@@ -546,7 +546,7 @@ extension PlenactBoardDocumentTests
             let menu = BoardOptionsPopover(                                     /* Menu comparison fixture */
                 canJumpFirst: true, canJumpLast: true, hasAppearance: true,
                 canArchive: true, canDelete: true, deleteTitle: "Delete Board", hasGallery: true,
-                canResetZoom: true, hasHistory: true
+                canResetZoom: true, hasHistory: true, hasRoutine: true, completedHidden: false, panoramic: false
             )
             {
                 _ in
@@ -1900,6 +1900,27 @@ extension PlenactBoardDocumentTests
             let collection = try XCTUnwrap(rows(host.view), "Day offset \(offset)")
             let footer = try XCTUnwrap(collection.layoutAttributesForItem(at: IndexPath(item: 2, section: 0)))
             XCTAssertEqual(footer.frame.height <= 16, offset < 0, "Day offset \(offset)")
+        }
+    }
+
+    func testWeekHeaderShortcutsFollowFilterAndActualZoom()
+    {
+        for panoramic in [false, true]
+        {
+            for scale: CGFloat in [0.25, 0.62, 0.999, 1, 1.25]
+            {
+                let week = BoardHeaderShortcuts(isWeek: true, scale: scale, panoramic: panoramic)
+                XCTAssertFalse(week.showsCompletionFilter(hidden: false))
+                XCTAssertTrue(week.showsCompletionFilter(hidden: true))
+                XCTAssertEqual(week.showsZoom, scale < 1)
+                let restored = BoardPanoramicZoom.preset(panoramic: week.resetsCurrentPreset ? panoramic : !panoramic)
+                XCTAssertEqual(restored, 1)
+
+                let board = BoardHeaderShortcuts(isWeek: false, scale: scale, panoramic: panoramic)
+                XCTAssertTrue(board.showsCompletionFilter(hidden: false))
+                XCTAssertTrue(board.showsZoom)
+                XCTAssertFalse(board.resetsCurrentPreset)
+            }
         }
     }
 

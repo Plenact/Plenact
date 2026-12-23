@@ -1130,64 +1130,68 @@ struct CardHeaderBounds: PreferenceKey
     }
 }
 
-/// Keep one image surface mounted as the artwork moves out from behind the title.
+/// The expanded photo and its tap target belong to the same scrolling row.
+struct ExpandedCardHeaderPhoto: View
+{
+    let photo: KanbanAttachment
+    let placement: CardHeaderPhoto
+    @Binding var raised: Bool
+    @Environment(\.verticalSizeClass) private var verticalSize
+
+    var body: some View
+    {
+        CardHeaderPhotoSurface(attachment: photo, placement: placement)
+            .frame(height: verticalSize == .compact ? 96 : 176)
+            .overlay
+            {
+                CardPhotoReviewButton(label: "Collapse header image", identifier: "item.collapseHeaderImage")
+                {
+                    raised = false
+                }
+            }
+            .overlay(alignment: .bottomTrailing)
+            {
+                Image(systemName: "chevron.up")
+                    .font(.caption.bold()).padding(8).background(.regularMaterial, in: Circle())
+                    .padding(10).allowsHitTesting(false).accessibilityHidden(true)
+            }
+    }
+}
+
+/// Only the collapsed artwork extends behind the navigation controls and title.
 struct FullWidthCardHeaderPhoto: ViewModifier
 {
     let card: KanbanCard
     @Binding var raised: Bool
-    @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View
     {
         let photo = card.headerAttachment
-        let expanded = raised && photo != nil
-        let height: CGFloat = verticalSize == .compact ? 96 : 176
         content
-            .padding(.top, expanded ? height : 0)
             .backgroundPreferenceValue(CardHeaderBounds.self)
             { anchor in
                 GeometryReader
                 { geometry in
-                    if let photo, let placement = card.appearance?.headerPhoto
+                    if !raised, let photo, let placement = card.appearance?.headerPhoto, let anchor
                     {
-                        let top = expanded ? 0 : geometry.safeAreaInsets.top
-                        let bottom = anchor.map { max(0, geometry[$0].maxY) } ?? 0
-                        let leading = expanded ? 0 : geometry.safeAreaInsets.leading
-                        let trailing = expanded ? 0 : geometry.safeAreaInsets.trailing
+                        let insets = geometry.safeAreaInsets
+                        let bottom = max(0, geometry[anchor].maxY)
                         CardHeaderPhotoSurface(attachment: photo, placement: placement)
                             .overlay
                             {
                                 LinearGradient(colors: [Color(.systemBackground).opacity(0.6),
                                                         Color(.systemBackground).opacity(0.9)],
                                                startPoint: .top, endPoint: .bottom)
-                                    .opacity(expanded ? 0 : 1)
                             }
-                            .frame(width: geometry.size.width + leading + trailing,
-                                   height: expanded ? height : (anchor == nil ? 0 : bottom + top))
-                            .offset(x: -leading, y: -top)
+                            .frame(width: geometry.size.width + insets.leading + insets.trailing,
+                                   height: bottom + insets.top)
+                            .offset(x: -insets.leading, y: -insets.top)
                             .allowsHitTesting(false)
                     }
                 }
             }
-            .overlay(alignment: .top)
-            {
-                if expanded
-                {
-                    CardPhotoReviewButton(label: "Collapse header image", identifier: "item.collapseHeaderImage")
-                    {
-                        raised = false
-                    }
-                    .frame(height: height)
-                    .overlay(alignment: .bottomTrailing)
-                    {
-                        Image(systemName: "chevron.up")
-                            .font(.caption.bold()).padding(8).background(.regularMaterial, in: Circle())
-                            .padding(10).allowsHitTesting(false).accessibilityHidden(true)
-                    }
-                }
-            }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: expanded)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: raised)
             .onChange(of: photo?.id) { raised = false }
     }
 }

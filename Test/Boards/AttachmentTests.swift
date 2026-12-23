@@ -2639,6 +2639,18 @@ extension PlenactBoardDocumentTests
             snapshot.name = "Raised header " + presentation.rawValue
             snapshot.lifetime = .keepAlways
             add(snapshot)
+            // The expanded image must travel with the title, including its collapse target.
+            let ancestors = sequence(first: collapse.superview, next: { $0?.superview })
+                .prefix { $0 != nil }
+            let scroll = try XCTUnwrap(ancestors.compactMap { $0 as? UIScrollView }.first)
+            XCTAssertTrue(button.isDescendant(of: scroll))
+            let start = scroll.contentOffset
+            scroll.setContentOffset(CGPoint(x: start.x, y: start.y + 64), animated: false)
+            controller.view.layoutIfNeeded()
+            XCTAssertEqual(collapse.convert(collapse.bounds, to: window).minY, frame.minY - 64, accuracy: 2)
+            XCTAssertEqual(button.convert(button.bounds, to: window).minY, originalTop + frame.height - 64, accuracy: 2)
+            scroll.setContentOffset(start, animated: false)
+            controller.view.layoutIfNeeded()
             collapse.sendActions(for: .touchUpInside)
             try await Task.sleep(for: .milliseconds(500))
             XCTAssertNil(buttons(window).first { $0.accessibilityIdentifier == "item.collapseHeaderImage" })

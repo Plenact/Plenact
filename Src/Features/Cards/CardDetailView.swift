@@ -1900,6 +1900,14 @@ struct CardDetailView: View
         {
             VStack(alignment: .leading, spacing: 0)
             {
+                if headerRaised, let photo = workingCardSnapshot.headerAttachment,
+                   let placement = appearance?.headerPhoto
+                {
+                    ExpandedCardHeaderPhoto(photo: photo, placement: placement, raised: $headerRaised)
+                        .id("item.expandedHeader")
+                        .onAppear { scrollProxy.scrollTo("item.expandedHeader", anchor: .top) }
+                }
+
                 if displayFormat == .picture
                 {
                     Button

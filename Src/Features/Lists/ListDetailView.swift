@@ -449,6 +449,12 @@ struct TodayListDetailView: View
         }
     }
 
+    private func openDetail(_ card: KanbanCard)
+    {
+        guard rowSwipeTapGuard.allowsTap(), draggedCardID == nil, slidingOutCardID == nil else { return }
+        swipeNavigation.perform { keyboardDetailPath.append(card) }
+    }
+
 
     ///
     /// @fcn        TodayListDetailView.usesCompactCards
@@ -1027,9 +1033,9 @@ struct TodayListDetailView: View
 
                                 if card.isSectionDivider
                                 {
-                                    DaySectionRow(card: card, cards: focusedList.cards, onUpdate: updateCard)
-                                    .buttonStyle(.plain)
-                                    .modifier(HideNavigationLinkIndicator())
+                                    // Include the vertical gutters in the plain divider's tap target.
+                                    DaySectionRow(card: card, cards: focusedList.cards, onUpdate: updateCard,
+                                                  onOpen: { openDetail(card) }, minimumHeadingHeight: 44)
                                     .id(card.id)
                                     .accessibilityLabel(
                                         card.visibleSectionHeading.map
@@ -1058,7 +1064,6 @@ struct TodayListDetailView: View
                                             showsContextMenu: representedDate == nil
                                         )
                                     )
-                                    .contentShape(Rectangle())
                                     .background
                                     {
                                         if representedDate != nil || !card.isSectionHeader
@@ -1069,7 +1074,8 @@ struct TodayListDetailView: View
                                     .opacity(draggedCardID == card.id ? 0.45 : 1)
                                     .listRowInsets(
                                         focusedList.singleListViewMode == .noteList
-                                        ? EdgeInsets() : EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
+                                        ? EdgeInsets() : EdgeInsets(top: card.isSectionHeader ? 4 : 0, leading: 8,
+                                                                   bottom: card.isSectionHeader ? 4 : 0, trailing: 8)
                                     )
                                     .listRowSeparator(.hidden)
                                     .listRowBackground(Color.clear)
@@ -1096,8 +1102,7 @@ struct TodayListDetailView: View
                                 {
                                     Button
                                     {
-                                        guard rowSwipeTapGuard.allowsTap(), draggedCardID == nil, slidingOutCardID == nil else { return }
-                                        swipeNavigation.perform { keyboardDetailPath.append(card) }
+                                        openDetail(card)
                                     }
                                     label:
                                     {

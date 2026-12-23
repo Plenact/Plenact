@@ -1299,6 +1299,36 @@ extension PlenactBoardDocumentTests
     @MainActor
     func testWeekDividerRowOpensEditorWithoutChangingSection() async throws
     {
+        try await checkDividerRow(inDay: false)
+    }
+
+    @MainActor
+    func testDayDividerRowHitAreas() async throws
+    {
+        try await checkDividerRow(inDay: true)
+    }
+
+    @MainActor
+    func testDayMyWeekDividerAboveWorkHitArea() async throws
+    {
+        let calendar = Calendar.current
+        let day = try XCTUnwrap(PlanningDate.date("2026-12-23", calendar: calendar))
+        let afternoon = try XCTUnwrap(calendar.date(bySettingHour: 16, minute: 32, second: 0, of: day))
+        let week = try PlanningTemplateApplication.apply(
+            PlanningRoutineLibrary.jmr, to: DatedPlanningWeek.make(for: day, calendar: calendar),
+            date: day, calendar: calendar, mode: .replace, now: afternoon)
+        let id = try XCTUnwrap(week.dayListIDs[PlanningDate.key(day, calendar: calendar)])
+        let list = try XCTUnwrap(week.collection.lists.first { $0.id == id })
+        let work = try XCTUnwrap(list.cards.firstIndex { $0.word == "Work" })
+        guard work >= 2 else { return XCTFail("Missing morning routine") }
+        XCTAssertEqual(list.cards[work - 2].word, "Morning Starbucks Pow-wow")
+        XCTAssertTrue(list.cards[work - 1].isSectionDivider)
+        try await checkDividerRow(inDay: true, routine: list, day: day, index: work - 1)
+    }
+
+    @MainActor
+    private func checkDividerRow(inDay: Bool, routine: KanbanList? = nil, day date: Date = .now, index: Int = 0) async throws
+    {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
@@ -1311,27 +1341,47 @@ extension PlenactBoardDocumentTests
             if let match = view as? T { return match }
             return view.subviews.lazy.compactMap { find(type, in: $0) }.first
         }
-        for title in ["---", "--- Morning"]
-        {
+        let examples = routine.map { [$0] } ?? ["---", "--- Morning"].map { title in
             var list = KanbanList(id: 4, title: "Friday", cards: [])
-            let divider = list.makeItem(id: 1, title: title)
-            list.cards = [divider, list.makeItem(id: 2, title: "Breakfast")]
-            let host = UIHostingController(rootView: ContentView(
-                lists: .constant([list]), onListsChanged: { _ in XCTFail("Opening a divider changed the list") },
-                retainedAttachmentLists: { [] }))
+            list.cards = [list.makeItem(id: 1, title: title), list.makeItem(id: 2, title: "Breakfast")]
+            return list
+        }
+        for list in examples
+        {
+            let divider = list.cards[index]
+            let host: UIViewController
+            if inDay {
+                var day = TodayListDetailView(
+                    lists: Binding(get: { [list] }, set: { XCTAssertTrue($0 == [list], "Opening a divider changed the list") }), reservedLists: [],
+                    labelLibrary: .constant(.starter), savedCardIDs: .constant([]),
+                    listID: list.id, currentUserName: "Synthetic", onClose: {}, onOpenWeek: {},
+                    onPermanentDelete: { _ in XCTFail("Opening must not delete"); return false })
+                day.representedDate = date
+                host = UIHostingController(rootView: day)
+            } else {
+                host = UIHostingController(rootView: ContentView(
+                    lists: .constant([list]), onListsChanged: { _ in XCTFail("Opening a divider changed the list") },
+                    retainedAttachmentLists: { [] }))
+            }
             window.rootViewController = host
             window.makeKeyAndVisible()
             try await Task.sleep(for: .milliseconds(500))
             let rows = try XCTUnwrap(find(UICollectionView.self, in: host.view))
-            let dividerRow = IndexPath(item: 1, section: 0)
+            let dividerRow = IndexPath(item: index + 1, section: 0)
             let cell = try XCTUnwrap(rows.cellForItem(at: dividerRow))
-            let point = cell.contentView.convert(CGPoint(x: cell.contentView.bounds.midX, y: cell.contentView.bounds.midY), to: window)
-            let hit = try XCTUnwrap(window.hitTest(point, with: nil))
-            XCTAssertTrue(hit.isDescendant(of: cell.contentView))
+            let bounds = cell.contentView.bounds
+            if inDay { XCTAssertGreaterThanOrEqual(bounds.height, 44) }
+            for y in [bounds.midY - 16, bounds.midY, bounds.midY + 16] {
+                let point = cell.contentView.convert(CGPoint(x: bounds.midX, y: y), to: window)
+                let hit = try XCTUnwrap(window.hitTest(point, with: nil))
+                XCTAssertTrue(hit.isDescendant(of: cell.contentView))
+            }
+            // Day uses a direct button. DayDividerTap.sh exercises the actual touch.
+            if inDay { continue }
             XCTAssertNotEqual(rows.delegate?.collectionView?(rows, shouldSelectItemAt: dividerRow), false)
             rows.delegate?.collectionView?(rows, didSelectItemAt: dividerRow)
             try await Task.sleep(for: .milliseconds(650))
-            let toggle = try XCTUnwrap(find(UISwitch.self, in: host.view), "Week did not open the divider editor for " + title)
+            let toggle = try XCTUnwrap(find(UISwitch.self, in: host.view), "Did not open the divider editor for " + divider.word)
             XCTAssertEqual(toggle.isOn, divider.isSectionHeader)
         }
     }

@@ -2873,7 +2873,10 @@ extension CardDetailView
             textSaves.cancel()
             return true
         }
-        let dirty = titleText != lastSavedHistoryCard.word
+        // Legacy divider markers are hidden in the title field.
+        let savedTitle = lastSavedHistoryCard.isSectionDivider
+            ? (lastSavedHistoryCard.sectionHeading ?? "") : lastSavedHistoryCard.word
+        let dirty = titleText != savedTitle
             || subtitleText != lastSavedHistoryCard.subtitle
             || checklists != lastSavedHistoryCard.checklists
             || (hasEditedDescription

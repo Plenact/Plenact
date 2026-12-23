@@ -55,6 +55,8 @@ struct DaySectionRow: View
     let onUpdate: (KanbanCard) -> Void                          /* Publish item edits               */
     var onOpen:   (()          -> Void)? = nil                  /* Open the selected destination    */
 
+    var minimumHeadingHeight: CGFloat = 36
+
     private var heading: some View
     {
         HStack(spacing: 0)
@@ -73,7 +75,7 @@ struct DaySectionRow: View
             }
         }
         .padding(.trailing, card.isSectionHeader ? 44 : 0)
-        .frame(minHeight: card.isSectionHeader ? 44 : 36)
+        .frame(minHeight: card.isSectionHeader ? 44 : minimumHeadingHeight)
         .contentShape(Rectangle())
     }
 

@@ -126,7 +126,7 @@ struct MigrationPreview
     /// @param[in,out] journal Stable source identity mappings
     /// @return Canonical categories followed by labels in their authored order
     /// @throws Wrong types, unsupported fields, duplicate IDs or missing categories
-    private static func labels(_ value: Any?, sublabelCount: inout Int, journal: inout MigrationIdentityJournal) throws -> [[String: Any]]
+    private static func labels(_ value: Any?, sublabelCount: inout Int, customColorCount: inout Int, journal: inout MigrationIdentityJournal) throws -> [[String: Any]]
     {
         guard let value else
         {
@@ -159,6 +159,7 @@ struct MigrationPreview
         let roots = Set(library.labels.filter { $0.parentID == nil }.map(\.id))
         for label in library.labels
         {
+            if label.color.isCustom { customColorCount += 1 }
             guard let parent = label.parentID else { continue }
             guard roots.contains(parent) else { throw Failure.invalidLabels }
             sublabelCount += 1
@@ -184,7 +185,7 @@ struct MigrationPreview
                 throw Failure.invalidLabels
             }
             documents.append(try document(type: "label", source: label.id,
-                payload: ["name": label.name, "category_id": category, "color": label.color.rawValue], journal: &journal))
+                payload: ["name": label.name, "category_id": category, "color": label.color.previewPreset.rawValue], journal: &journal))
         }
         return documents
     }
@@ -282,9 +283,10 @@ struct MigrationPreview
                 "Plenact.PlanningTemplates.v1"].contains(where: { values[$0] != nil })
         let defaultCatalog =                                                                    /* Default catalog         */
             usesDefaultLabels ? try JSONEncoder().encode(LabelLibrary.starter.includingDayAreas) : nil
+        var customColorCount = 0
         var sublabelCount = 0
         var records        =                                                                    /* Records being processed */
-            try labels(values["Plenact.LabelLibrary.v1"] ?? defaultCatalog, sublabelCount: &sublabelCount, journal: &journal)
+            try labels(values["Plenact.LabelLibrary.v1"] ?? defaultCatalog, sublabelCount: &sublabelCount, customColorCount: &customColorCount, journal: &journal)
 
         records.append(contentsOf: try displays(values, journal: &journal))
 
@@ -466,7 +468,7 @@ struct MigrationPreview
             try records.map { try JSONSerialization.data(withJSONObject: $0, options: encoderOptions) }
         var supported                                        =                  /* Supported fields or operations */
             Set(displayKeys.keys)
-        if sublabelCount == 0 { supported.insert("Plenact.LabelLibrary.v1") }
+        if sublabelCount == 0 && customColorCount == 0 { supported.insert("Plenact.LabelLibrary.v1") }
 
         if content?.boardConverted == true
         {
@@ -502,6 +504,7 @@ struct MigrationPreview
             "source_preferences_sha256": MigrationBackupReader.digest(try MigrationBackupReader.file(
                 "Preferences.plist", in: backup.files)),
             "pending_sublabel_count": sublabelCount,
+            "pending_custom_label_color_count": customColorCount,
             "converted_record_count": records.count, "remaining_source_stores": remaining,
             "content_record_count": (content?.records.count ?? 0) - (content?.metadataRecordCount ?? 0),
             "calendar_template_record_count": content?.metadataRecordCount ?? 0,

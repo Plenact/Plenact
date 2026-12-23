@@ -963,7 +963,10 @@ struct MemberColorEditorSheet: View
             {
                 Section(memberName)
                 {
-                    ColorPicker("Icon color", selection: $selectedColor, supportsOpacity: false)
+                    PlenactColorPicker(title: "Icon color", selection: Binding(
+                        get: { ProfileColor(resolving: selectedColor) },
+                        set: { selectedColor = $0.color }
+                    ))
                 }
             }
 

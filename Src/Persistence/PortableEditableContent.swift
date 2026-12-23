@@ -291,7 +291,7 @@ struct PortableEditableContent
                 try MigrationContentGuard.check(header, type: "CardHeaderPhoto")
             }
             // Older packages predate these optional overrides.
-            for name in ["section_header", "shows_section_title", "banner_style", "shows_checklist_completed_count", "header_photo", "inactive_style"] where source[name] == nil {
+            for name in ["section_color", "section_header", "shows_section_title", "banner_style", "shows_checklist_completed_count", "header_photo", "inactive_style"] where source[name] == nil {
                 source[name] = NSNull()
             }
         }
@@ -308,7 +308,7 @@ struct PortableEditableContent
 
         for (key, nestedKind) in ["collectionBackground": "collection_background", "studioSurface":
             "surface",
-            "studioCardSurface": "surface", "addItemTextColor": "color", "iconColor": "color",
+            "studioCardSurface": "surface", "addItemTextColor": "color", "iconColor": "color", "sectionColor": "color",
                 "remotePhoto":
                 "remote_photo"]
         {

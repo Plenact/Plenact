@@ -454,3 +454,29 @@ extension LibrarySavedFilterTests
         }
     }
 }
+
+extension LibrarySavedFilterTests
+{
+    func testCustomLabelAndSublabelColorsRoundTrip() throws
+    {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        for preset in KanbanLabelColor.allCases {
+            XCTAssertEqual(try encoder.encode(preset), try encoder.encode(preset.rawValue))
+            XCTAssertEqual(try decoder.decode(KanbanLabelColor.self, from: encoder.encode(preset.rawValue)), preset)
+        }
+        XCTAssertNil(KanbanLabelColor(rawValue: "#12345Z"))
+        XCTAssertNil(KanbanLabelColor(rawValue: "unknown"))
+        var catalog = LabelLibrary.starter
+        let custom = try XCTUnwrap(KanbanLabelColor(rawValue: "#de410a"))
+        XCTAssertEqual(custom.rawValue, "#DE410A")
+        XCTAssertEqual(try encoder.encode(custom), try encoder.encode("#DE410A"))
+        let root = try LibraryFilterLabelCreation.create(name: "Custom", color: custom, categoryID: nil, in: &catalog)
+        let child = try catalog.sublabel(named: "Detail", under: root.id,
+            color: KanbanLabelColor(custom: ProfileColor(red: 0, green: 0.5, blue: 1)))
+        let restored = try decoder.decode(LabelLibrary.self, from: encoder.encode(catalog))
+        XCTAssertEqual(restored, catalog)
+        XCTAssertEqual(restored.labels.first { $0.id == child.id }?.color.title, "#0080FF")
+        XCTAssertEqual(restored.labels.first { $0.id == root.id }?.color.rgb.hexString, "#DE410A")
+    }
+}

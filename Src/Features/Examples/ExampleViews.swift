@@ -434,7 +434,7 @@ struct LibraryDaySectionExamples: View
                         {
                         heading in
                             Label(heading.visibleSectionHeading ?? "", systemImage: "circle.fill")
-                            .foregroundStyle(heading.appearance?.accent?.color ?? .secondary)
+                            .foregroundStyle(heading.appearance?.resolvedSectionColor ?? .secondary)
                         }
 
                         Button("Preview sections", systemImage: "eye")

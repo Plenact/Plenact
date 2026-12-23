@@ -28,7 +28,7 @@ Native catalog backups preserve parentID. The portable v1 label schema only carr
 - `KanbanLabel` represents a reusable label with a stable ID, name, category ID, and palette color.
 - `LabelLibrary` owns the category and label definitions shared by all cards.
 - `KanbanCard.labelIDs` stores the ordered IDs of labels assigned to that card. Cards refer to label definitions by ID rather than copying label names or colors.
-- `KanbanLabelColor` is a Codable palette token; the view layer maps each token to its display color.
+- `KanbanLabelColor` stores a preset name or a custom `#RRGGBB` string. Choose **Color → Custom color…** when creating a label or sublabel. The v1 migration preview shows the nearest preset and counts custom colors in `pending_custom_label_color_count`. The original catalog stays pending with exact colors intact.
 
 [`LabelModels.swift`](LabelModels.swift) owns these models and persistence. [`CardLabelsSheet.swift`](CardLabelsSheet.swift) implements label browsing, creation, category selection, and assignment UI.
 

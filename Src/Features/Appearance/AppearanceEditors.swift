@@ -1018,30 +1018,10 @@ struct AddItemTextColorSection: View
     {
         Section("Add Card field")
         {
-            ColorPicker(
-                "Text color",
-                selection: Binding(
-                    get:
-                    {
-                        selection?.color ?? defaultColor
-                    },
-                    set:
-                    {
-                        color in
-
-                        var red: CGFloat   = 0          /* Resolved red channel     */
-                        var green: CGFloat = 0          /* Resolved green channel   */
-                        var blue: CGFloat  = 0          /* Resolved blue channel    */
-                        var alpha: CGFloat = 0          /* Resolved opacity channel */
-
-                        guard UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else
-                        {
-                            return
-                        }
-
-                        selection = ProfileColor(red: Double(red), green: Double(green), blue: Double(blue))
-                    }), supportsOpacity: false
-            )
+            PlenactColorPicker(title: "Text color", selection: Binding(
+                get: { selection ?? ProfileColor(resolving: defaultColor) },
+                set: { selection = $0 }
+            ))
             .accessibilityIdentifier("appearance.addItemTextColor")
             Button("Use default color")
             {
@@ -1206,20 +1186,14 @@ struct ListIconColorPicker: View
         }
         else
         {
-            Picker("Icon color", selection: $selection)
-            {
-                Text("Default").tag(Optional<ProfileColor>.none)
-                ForEach(presets.indices, id: \.self)
-                {
-                    index in
-                    HStack
-                    {
-                        Circle().fill(presets[index].1.color).frame(width: 18, height: 18)
-                        Text(presets[index].0)
-                    } .tag(Optional(presets[index].1))
-                }
-            }
+            PlenactColorPicker(title: "Icon color", selection: Binding(
+                get: { selection ?? .teal },
+                set: { selection = $0 }
+            ), presets: presets.map { ProfileColorPreset(name: $0.0, color: $0.1) }, showsDefault: selection == nil)
             .accessibilityIdentifier("appearance.listIconColor")
+            if selection != nil {
+                Button("Use default icon color") { selection = nil }
+            }
         }
     }
 }

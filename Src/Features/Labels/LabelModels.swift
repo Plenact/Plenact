@@ -13,86 +13,60 @@ import SwiftUI
 // -------------------------------------- MARK: - Label Color ---------------------------------- //
 
 
-///
-/// Defines the fixed palette of colors available to reusable kanban labels
-///
-/// @section    Purpose
-///     Provide stable, serializable color choices for label definitions
-///
-/// @note       Raw values are persisted; color values are resolved into SwiftUI colors for
-///             presentation
-///
-enum KanbanLabelColor: String, CaseIterable, Codable, Identifiable
+/// Keep existing names on disk and store custom sRGB values as canonical #RRGGBB strings.
+struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable, Codable
 {
-    case mint
-    case yellow
-    case orange
-    case coral
-    case pink
-    case purple
-    case blue
-    case green
-    case red
-    case gray
+    let rawValue: String
+    let rgb: ProfileColor
+    var id: String { rawValue }
+    var isCustom: Bool { rawValue.hasPrefix("#") }
+    var title: String { isCustom ? rawValue : rawValue.capitalized }
+    var color: Color { rgb.color }
 
-    ///
-    /// @fcn        KanbanLabelColor.id
-    /// @brief      Expose the palette token as its stable identity
-    /// @details    Uses the enum raw value so the same color remains identifiable after decoding
-    ///
-    /// @return     (String) serialized raw-value identifier
-    ///
-    var id: String      /* Record or view identity */
+    static let mint = Self("mint", 0.17, 0.72, 0.55)
+    static let yellow = Self("yellow", 0.91, 0.79, 0.13)
+    static let orange = Self("orange", 0.96, 0.55, 0.10)
+    static let coral = Self("coral", 0.91, 0.37, 0.32)
+    static let pink = Self("pink", 0.88, 0.38, 0.66)
+    static let purple = Self("purple", 0.57, 0.32, 0.76)
+    static let blue = Self("blue", 0.20, 0.48, 0.88)
+    static let green = Self("green", 0.20, 0.60, 0.37)
+    static let red = Self("red", 0.78, 0.22, 0.21)
+    static let gray = Self("gray", 0.43, 0.46, 0.50)
+    static let allCases: [Self] = [.mint, .yellow, .orange, .coral, .pink, .purple, .blue, .green, .red, .gray]
+
+    private init(_ name: String, _ red: Double, _ green: Double, _ blue: Double)
     {
-        rawValue
-    }                   /* Stable persisted color token */
-
-
-    ///
-    /// @fcn        KanbanLabelColor.title
-    /// @brief      Return a display title for the palette color
-    /// @details    Capitalizes the raw-value token for use in color selection controls
-    ///
-    /// @return     (String) user-facing color name
-    ///
-    var title: String           /* User-facing title                 */
-    {                           /* Display name for the color picker */
-        rawValue.capitalized
+        rawValue = name
+        rgb = ProfileColor(red: red, green: green, blue: blue)
     }
 
+    init(custom: ProfileColor)
+    {
+        rawValue = custom.hexString
+        rgb = ProfileColor(rgbHex: rawValue) ?? custom
+    }
 
-    ///
-    /// @fcn        KanbanLabelColor.color
-    /// @brief      Resolve the palette token to a SwiftUI color
-    /// @details    Maps each persisted palette case to its fixed display color
-    ///
-    /// @return     (Color) presentation color associated with this palette case
-    ///
-    var color: Color    /* Resolved color value                            */
-    {                   /* SwiftUI color resolved from the persisted token */
-        switch self
-        {
-        case .mint:
-            Color(red: 0.17, green: 0.72, blue: 0.55)
-        case .yellow:
-            Color(red: 0.91, green: 0.79, blue: 0.13)
-        case .orange:
-            Color(red: 0.96, green: 0.55, blue: 0.10)
-        case .coral:
-            Color(red: 0.91, green: 0.37, blue: 0.32)
-        case .pink:
-            Color(red: 0.88, green: 0.38, blue: 0.66)
-        case .purple:
-            Color(red: 0.57, green: 0.32, blue: 0.76)
-        case .blue:
-            Color(red: 0.20, green: 0.48, blue: 0.88)
-        case .green:
-            Color(red: 0.20, green: 0.60, blue: 0.37)
-        case .red:
-            Color(red: 0.78, green: 0.22, blue: 0.21)
-        case .gray:
-            Color(red: 0.43, green: 0.46, blue: 0.50)
+    init?(rawValue: String)
+    {
+        if let preset = Self.allCases.first(where: { $0.rawValue == rawValue }) {
+            self = preset
+        } else if rawValue.first == "#", rawValue.count == 7, let value = ProfileColor(rgbHex: rawValue) {
+            self.init(custom: value)
+        } else { return nil }
+    }
+
+    /// The v1 preview accepts only palette names. Keep the native catalog pending for exact recovery.
+    var previewPreset: Self
+    {
+        guard isCustom else { return self }
+        func distance(_ preset: Self) -> Double {
+            let r = preset.rgb.red - rgb.red
+            let g = preset.rgb.green - rgb.green
+            let b = preset.rgb.blue - rgb.blue
+            return r * r + g * g + b * b
         }
+        return Self.allCases.min { distance($0) < distance($1) } ?? .gray
     }
 }
 
@@ -389,10 +363,16 @@ struct KanbanLabelChip: View
     ///
     var body: some View         /* Kanban Label Chip layout    */
     {                           /* Colored reusable-label chip */
-        Text(label.name)
-        .font(.caption2.weight(.semibold))
-        .lineLimit(1)
-        .foregroundStyle(label.color.color)
+        HStack(spacing: 4) {
+            if label.color.isCustom {
+                Circle().fill(label.color.color).frame(width: 8, height: 8)
+                    .overlay(Circle().strokeBorder(.secondary.opacity(0.45)))
+            }
+            Text(label.name)
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+                .foregroundStyle(label.color.isCustom ? Color.primary : label.color.color)
+        }
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
         .background(label.color.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))

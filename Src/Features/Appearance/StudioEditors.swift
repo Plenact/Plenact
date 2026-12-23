@@ -117,32 +117,14 @@ struct StudioSurfaceEditor: View
 
 
 
-    /// @fcn StudioSurfaceEditor.colorBinding(_:)
-    /// @brief Bridge a stored RGB string to the native color picker
-    /// @details Stores opaque six-digit colors independently of display appearance
-    /// @param[in] path Writable color field in the draft
-    /// @return (Binding<Color>) editable RGB color
-    private func colorBinding(_ path: WritableKeyPath<StudioSurface, String>) -> Binding<Color>
+    private func colorBinding(_ path: WritableKeyPath<StudioSurface, String>) -> Binding<ProfileColor>
     {
-        Binding(get:
-            {
-                StudioSurfaceView.color(draft[keyPath: path])
-            }, set:
-            {
-            color in
-
-                var r: CGFloat =                                        /* Resolved RGBA channels */
-                    0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-
-                guard UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a) else
-                {
-                    return
-                }
-
-                draft[keyPath: path] = String(format: "%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
-            })
+        Binding(get: {
+            ProfileColor(rgbHex: draft[keyPath: path]) ?? ProfileColor(resolving: StudioSurfaceView.color(draft[keyPath: path]))
+        }, set: {
+            draft[keyPath: path] = String($0.hexString.dropFirst())
+        })
     }
-
 
 
     /// @fcn StudioSurfaceEditor.importImage(_:)
@@ -355,8 +337,8 @@ struct StudioSurfaceEditor: View
                     }
                 }
 
-                ColorPicker("Primary color", selection: colorBinding(\.color), supportsOpacity: false)
-                ColorPicker("Secondary color", selection: colorBinding(\.secondaryColor), supportsOpacity: false)
+                PlenactColorPicker(title: "Primary color", selection: colorBinding(\.color))
+                PlenactColorPicker(title: "Secondary color", selection: colorBinding(\.secondaryColor))
                 Text("Artwork strength: \(Int(draft.strength * 100))%")
                 Slider(value: $draft.strength, in: 0 ... 1)
                 Text("Readability layer: \(Int(draft.readability * 100))%")

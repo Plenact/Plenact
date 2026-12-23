@@ -473,6 +473,7 @@ struct CardDetailView: View
     @State var planReminder:       PlanItemReminder?
     @State var coverAttachmentID:  UUID?                                                /* Explicit cover selection; nil means disabled                 */
     @State private var headerRaised = false
+    @State private var showsSectionColor = false
     @State private var showsSectionMove = false
     @State var showsHeaderLibrary = false
     @State var showsHeaderCrop    = false
@@ -2153,21 +2154,52 @@ struct CardDetailView: View
         })
     }
 
+    private func applySectionColor(_ custom: ProfileColor?, preset: ItemAccent? = nil)
+    {
+        var updated = appearance ?? ItemAppearance()
+        updated.setSectionColor(custom, preset: preset)
+        appearance = updated.isEmpty ? nil : updated
+        syncCardState()
+    }
+
     private var sectionColorPicker: some View
     {
-        Picker("Section color", selection: Binding<ItemAccent?>(
-            get: { appearance?.accent },
-            set: { value in
-                var updated = appearance ?? ItemAppearance()
-                updated.accent = value
-                appearance = updated.isEmpty ? nil : updated
-                syncCardState()
-            }))
+        Menu
         {
-            Text("Default").tag(ItemAccent?.none)
-            ForEach(ItemAccent.allCases, id: \.self) { color in
-                Text(color.rawValue.capitalized).tag(Optional(color))
+            Button("Custom color…", systemImage: "paintpalette") {
+                dismissEditing()
+                showsSectionColor = true
             }
+            Divider()
+            Button {
+                applySectionColor(nil)
+            } label: {
+                if appearance?.resolvedSectionColor == nil { Label("Default", systemImage: "checkmark") }
+                else { Text("Default") }
+            }
+            ForEach(ItemAccent.allCases, id: \.self) { color in
+                Button {
+                    applySectionColor(nil, preset: color)
+                } label: {
+                    if appearance?.accent == color && appearance?.sectionColor == nil {
+                        Label(color.rawValue.capitalized, systemImage: "checkmark")
+                    } else { Text(color.rawValue.capitalized) }
+                }
+            }
+        }
+        label:
+        {
+            HStack {
+                Text("Section color").foregroundStyle(.primary)
+                Spacer()
+                if let color = appearance?.resolvedSectionColor {
+                    Circle().fill(color).frame(width: 20, height: 20)
+                        .overlay(Circle().strokeBorder(.secondary.opacity(0.4)))
+                }
+                Text(appearance?.sectionColor?.hexString ?? appearance?.accent?.rawValue.capitalized ?? "Default")
+                Image(systemName: "chevron.up.chevron.down").font(.caption)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
     }
 
@@ -2187,7 +2219,7 @@ struct CardDetailView: View
                         showsSectionMove = true
                     }
                 }
-                sectionColorPicker.pickerStyle(.menu)
+                sectionColorPicker
                 if let lists = detailUndoContext?.lists,
                    let position = DaySections.position(of: header, in: lists.wrappedValue)
                 {
@@ -2254,6 +2286,15 @@ struct CardDetailView: View
                 }
             }
             .padding(16)
+        }
+        .sheet(isPresented: $showsSectionColor)
+        {
+            NavigationStack {
+                PlenactColorEditor(title: "Section color", selection: Binding(
+                    get: { appearance?.sectionColor ?? ProfileColor(resolving: appearance?.accent?.color ?? .teal) },
+                    set: { applySectionColor($0) }
+                ))
+            }
         }
         .sheet(isPresented: $showsSectionMove)
         {

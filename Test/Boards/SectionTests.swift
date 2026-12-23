@@ -2415,3 +2415,26 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(DaySections.position(of: first, in: [list]))
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    func testCustomSectionColorRoundTripAndReset() throws
+    {
+        var style = ItemAppearance(accent: .rose, sectionHeader: true, sectionCollapsed: true)
+        XCTAssertEqual(style.resolvedSectionColor, ItemAccent.rose.color)
+        let custom = try XCTUnwrap(ProfileColor(rgbHex: "#21A4DE"))
+        style.setSectionColor(custom)
+        XCTAssertNil(style.accent)
+        XCTAssertFalse(ItemAppearance(sectionColor: custom).isEmpty)
+        var restored = try JSONDecoder().decode(ItemAppearance.self, from: JSONEncoder().encode(style))
+        XCTAssertEqual(restored.sectionColor?.hexString, "#21A4DE")
+        XCTAssertEqual(restored.resolvedSectionColor, custom.color)
+        restored.setSectionColor(nil, preset: .green)
+        XCTAssertNil(restored.sectionColor)
+        XCTAssertEqual(restored.resolvedSectionColor, ItemAccent.green.color)
+        restored.setSectionColor(custom)
+        restored.setSectionColor(nil)
+        XCTAssertNil(restored.resolvedSectionColor)
+        XCTAssertEqual(restored, ItemAppearance(sectionHeader: true, sectionCollapsed: true))
+    }
+}

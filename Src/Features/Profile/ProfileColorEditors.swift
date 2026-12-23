@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------------------
 // @file       ProfileColorEditors.swift
 // @brief      Local avatar and accessible color editing
-// @details    Provides photo cropping, icon choices, color maps, presets, and RGB controls without
+// @details    Provides photo cropping, icon choices, color wheels, presets, and RGB controls without
 //             remote identity or authentication
 //
 // --------------------------------------------------------------------------------------------------
@@ -63,9 +63,9 @@ extension ProfileColor
     {                           /* Six-digit RGB hexadecimal value */
         String(
             format: "#%02X%02X%02X",
-            Int(min(max(red, 0), 1) * 255),
-            Int(min(max(green, 0), 1) * 255),
-            Int(min(max(blue, 0), 1) * 255)
+            Int((min(max(red, 0), 1) * 255).rounded()),
+            Int((min(max(green, 0), 1) * 255).rounded()),
+            Int((min(max(blue, 0), 1) * 255).rounded())
         )
     }
 }
@@ -309,7 +309,7 @@ struct ProfileAvatarIconPicker: View
         {
             NavigationLink
             {
-                ProfileColorMapPicker(
+                PlenactColorEditor(
                     title: "Avatar color",
                     selection: $draftAvatarColor,
                     defaultColor: .teal,
@@ -339,7 +339,7 @@ struct ProfileAvatarIconPicker: View
 
             NavigationLink
             {
-                ProfileColorMapPicker(
+                PlenactColorEditor(
                     title: "Icon and initials",
                     selection: $draftForegroundColor,
                     defaultColor: .white,
@@ -1110,668 +1110,253 @@ struct ProfileColorPreset: Identifiable
 }
 
 
-///
-/// Edits a profile color with a color map, brightness control, and named presets
-///
-/// @section    Purpose
-///     Keep color adjustments in a draft until the user confirms the selection
-///
-struct ProfileColorMapPicker: View
+extension ProfileColor
 {
-    let title:                String                    /* Color role shown in navigation and preview */
-    let defaultColor:         ProfileColor              /* Role-specific default choice               */
-    let presets:              [ProfileColorPreset]      /* Named colors available for quick selection */
-    @Binding var selection:   ProfileColor              /* Parent color value committed on save       */
-    private let initialColor: ProfileColor              /* Value used by Reset                        */
-
-    @Environment(\.dismiss) private var dismiss         /* Picker dismissal action                 */
-    @State private var hue:        Double               /* Draft hue component                     */
-    @State private var saturation: Double               /* Draft saturation component              */
-    @State private var brightness: Double               /* Draft brightness component              */
-    @State private var isEditingRGB = false             /* Whether the nested RGB editor is active */
-
-
-    ///
-    /// @fcn        ProfileColorMapPicker.init(title:selection:defaultColor:presets:)
-    /// @brief      Initialize color-picker state from the current selection
-    /// @details    Converts the initial RGB value to HSB components for interactive editing
-    ///
-    /// @param[in]  title         Color role shown by the picker
-    /// @param[in]  selection     Parent binding updated on Save
-    /// @param[in]  defaultColor  Role-specific default color
-    /// @param[in]  presets       Named quick-selection colors
-    ///
-    /// @return     (ProfileColorMapPicker) initialized color editor
-    ///
-    init(
-        title:        String,
-        selection:    Binding<ProfileColor>,
-        defaultColor: ProfileColor,
-        presets:      [ProfileColorPreset]
-    )
+    init?(rgbHex input: String)
     {
-        self.title = title
-        self.defaultColor = defaultColor
-        self.presets = presets
-        _selection = selection
-        initialColor = selection.wrappedValue
-
-        let components = selection.wrappedValue.hueSaturationBrightness         /* Initial selection's HSB components */
-
-        _hue = State(initialValue: components.hue)
-        _saturation = State(initialValue: components.saturation)
-        _brightness = State(initialValue: components.brightness)
+        var digits = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if digits.first == "#" { digits.removeFirst() }
+        guard digits.utf8.count == 6, digits.allSatisfy({ $0.isHexDigit }),
+              let rgb = UInt32(digits, radix: 16) else { return nil }
+        self.init(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255,
+                  blue: Double(rgb & 255) / 255)
     }
 
+    init(resolving color: Color)
+    {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: nil)
+        self.init(red: r, green: g, blue: b)
+    }
+}
 
-    ///
-    /// @fcn        ProfileColorMapPicker.selectedColor
-    /// @brief      Resolve the current HSB draft to an RGB profile color
-    /// @details    Converts the color-map and brightness state for display and saving
-    ///
-    /// @return     (ProfileColor) color represented by the current draft
-    ///
-    private var selectedColor: ProfileColor                                     /* Selected color                             */
-    {                                                                           /* Profile color represented by the HSB draft */
+/// Retain wheel coordinates at zero brightness. Partial typing never replaces the preview.
+struct ColorWheelDraft
+{
+    var hue: Double
+    var saturation: Double
+    var brightness: Double
+    var input: String?
+
+    init(_ color: ProfileColor)
+    {
+        (hue, saturation, brightness) = color.hueSaturationBrightness
+    }
+
+    var color: ProfileColor
+    {
         ProfileColor(hue: hue, saturation: saturation, brightness: brightness)
     }
 
+    var isValid: Bool { input == nil || ProfileColor(rgbHex: input ?? "") != nil }
 
-    ///
-    /// @fcn        ProfileColorMapPicker.saveSelection()
-    /// @brief      Commit the selected color to its parent binding
-    /// @details    Writes the current HSB-derived color and dismisses the picker
-    ///
-    /// @return     (Void) updates selection and closes the picker
-    ///
-    private func saveSelection()
+    mutating func type(_ text: String)
     {
-        selection = selectedColor
-
-        dismiss()
+        if let rgb = ProfileColor(rgbHex: text) { self = Self(rgb) }
+        input = text
     }
 
-
-    ///
-    /// @fcn        ProfileColorMapPicker.resetColor()
-    /// @brief      Restore the color that was selected when the picker opened
-    /// @details    Reloads the initial RGB value into the editable HSB state
-    ///
-    /// @return     (Void) resets the current color draft
-    ///
-    private func resetColor()
+    func marker(radius: Double) -> CGPoint
     {
-        setColor(initialColor)
+        let angle = hue * 2 * Double.pi
+        return CGPoint(x: radius * (1 + saturation * cos(angle)),
+                       y: radius * (1 + saturation * sin(angle)))
     }
 
-
-    ///
-    /// @fcn        ProfileColorMapPicker.useDefaultColor()
-    /// @brief      Select the role-specific default color
-    /// @details    Loads the configured default into the editable HSB state
-    ///
-    /// @return     (Void) updates the current color draft
-    ///
-    private func useDefaultColor()
+    mutating func pick(_ point: CGPoint, radius: Double)
     {
-        setColor(defaultColor)
+        guard radius > 0 else { return }
+        let x = point.x - radius, y = point.y - radius
+        let turn = atan2(y, x) / (2 * Double.pi)
+        if x != 0 || y != 0 { hue = turn < 0 ? turn + 1 : turn }
+        saturation = min(1, hypot(x, y) / radius)
+        input = nil
     }
+}
 
+/// Form row for arbitrary RGB colors. Only Save writes through to the parent.
+struct PlenactColorPicker: View
+{
+    let title: String
+    @Binding var selection: ProfileColor
+    var presets: [ProfileColorPreset] = []
+    var showsDefault = false
+    @State private var presented = false
 
-    ///
-    /// @fcn        ProfileColorMapPicker.setColor(_:)
-    /// @brief      Load an RGB profile color into the editable HSB state
-    /// @details    Uses the model conversion to update hue, saturation, and brightness together
-    ///
-    /// @param[in]  color  RGB color to display and edit
-    ///
-    /// @return     (Void) updates the three draft components
-    ///
-    private func setColor(_ color: ProfileColor)
+    var body: some View
     {
-        let components = color.hueSaturationBrightness          /* Converted HSB components */
-
-        hue = components.hue
-        saturation = components.saturation
-        brightness = components.brightness
-    }
-
-
-    ///
-    /// @fcn        ProfileColorMapPicker.hexEditorLink
-    /// @brief      Build the link to direct RGB color editing
-    /// @details    Shows the current color and opens ProfileRGBColorEditor for hexadecimal input
-    ///
-    /// @return     (some View) navigation link for entering RGB values
-    ///
-    private var hexEditorLink: some View        /* Hex editor link            */
-    {                                           /* Link to direct RGB editing */
-        NavigationLink
-        {
-            ProfileRGBColorEditor(color: selectedColor)
-            {
-                updatedColor in
-                setColor(updatedColor)
-            }
-            .onAppear
-            {
-                isEditingRGB = true
-            }
-            .onDisappear
-            {
-                isEditingRGB = false
-            }
-        }
-        label:
-        {
-            HStack(spacing: 12)
-            {
-                Circle()
-                .fill(selectedColor.color)
-                .frame(width: 48, height: 48)
-                .overlay
-                {
-                    Circle()
-                    .strokeBorder(Color.secondary.opacity(0.4), lineWidth: 1)
-                }
-
-
-                VStack(alignment: .leading, spacing: 3)
-                {
-                    Text(title)
-                    .font(.headline)
-                    Text(selectedColor.hexString)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.tint)
-                }
-
-
+        Button { presented = true } label: {
+            HStack {
+                Text(title).foregroundStyle(.primary)
                 Spacer()
-                Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                if showsDefault {
+                    Text("Default").foregroundStyle(.secondary)
+                    Image(systemName: "paintpalette").foregroundStyle(.tint)
+                } else {
+                    Text(selection.hexString).font(.callout.monospaced()).foregroundStyle(.secondary)
+                    Circle().fill(selection.color).frame(width: 28, height: 28)
+                        .overlay(Circle().strokeBorder(.secondary.opacity(0.4)))
+                }
             }
-
-            .contentShape(Rectangle())
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
-
         .buttonStyle(.plain)
+        .sheet(isPresented: $presented) {
+            NavigationStack {
+                PlenactColorEditor(title: title, selection: $selection, presets: presets)
+            }
+        }
+    }
+}
+
+struct PlenactColorEditor: View
+{
+    let title: String
+    @Binding var selection: ProfileColor
+    let defaultColor: ProfileColor?
+    let presets: [ProfileColorPreset]
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: ColorWheelDraft
+    @FocusState private var typing: Bool
+
+    init(title: String, selection: Binding<ProfileColor>, defaultColor: ProfileColor? = nil,
+         presets: [ProfileColorPreset] = [])
+    {
+        self.title = title
+        self._selection = selection
+        self.defaultColor = defaultColor
+        self.presets = presets
+        _draft = State(initialValue: ColorWheelDraft(selection.wrappedValue))
     }
 
+    private func choose(_ color: ProfileColor)
+    {
+        typing = false
+        draft = ColorWheelDraft(color)
+    }
 
-    ///
-    /// @fcn        ProfileColorMapPicker.body
-    /// @brief      Build the interactive profile color picker
-    /// @details    Combines RGB editing, the hue/saturation surface, presets, and brightness control
-    ///
-    /// @return     (some View) color picker with Reset, Default, Save, and Cancel actions
-    ///
-    /// @pre        The parent selection and color presets are initialized
-    /// @post       The parent value changes only when Save is selected
-    ///
-    var body: some View                                 /* Profile Color Map Picker layout  */
-    {                                                   /* Interactive profile color picker */
-        VStack(alignment: .leading, spacing: 20)
-        {
-            hexEditorLink
-
-            ProfileColorMapSurface(hue: $hue, saturation: $saturation, brightness: brightness)
-            .frame(height: 240)
-
-            ScrollView(.horizontal)
-            {
-                HStack(spacing: 12)
-                {
-                    ForEach(presets)
-                    {
-                        preset in
-                        Button
-                        {
-                            setColor(preset.color)
-                        }
-                        label:
-                        {
-                            VStack(spacing: 5)
-                            {
-                                Circle()
-                                .fill(preset.color.color)
-                                .frame(width: 26, height: 26)
-                                .overlay
-                                {
-                                    Circle()
-                                    .strokeBorder(Color.secondary.opacity(0.4), lineWidth: 1)
-                                }
-
-
-                                Text(preset.name)
-                                .font(.caption2)
-                                .lineLimit(1)
-                            }
-
-                            .frame(width: 56, height: 48)
-                            .contentShape(Rectangle())
-                        }
-
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(preset.name) preset")
-                    }
+    private var wheel: some View
+    {
+        GeometryReader { geometry in
+            let radius = geometry.size.width / 2
+            let colors = (0...6).map { ProfileColor(hue: Double($0) / 6, saturation: 1, brightness: 1).color }
+            Circle()
+                .fill(AngularGradient(colors: colors, center: .center))
+                .overlay(Circle().fill(RadialGradient(colors: [.white, .white.opacity(0)],
+                    center: .center, startRadius: 0, endRadius: radius)))
+                .overlay(Circle().fill(.black.opacity(1 - draft.brightness)))
+                .overlay {
+                    Circle().fill(draft.color.color)
+                        .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                        .overlay(Circle().strokeBorder(.black.opacity(0.45)))
+                        .frame(width: 26, height: 26).shadow(radius: 2)
+                        .position(draft.marker(radius: radius))
                 }
+                .contentShape(Circle())
+                .highPriorityGesture(DragGesture(minimumDistance: 0).onChanged { value in
+                    typing = false
+                    draft.pick(value.location, radius: radius)
+                })
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 268)
+        .padding(14)
+        .frame(maxWidth: .infinity)
+        .accessibilityRepresentation {
+            Slider(value: Binding(get: { draft.hue }, set: { draft.input = nil; draft.hue = $0 }), in: 0...1) { Text("Hue") }
+            Slider(value: Binding(get: { draft.saturation }, set: { draft.input = nil; draft.saturation = $0 }), in: 0...1) { Text("Saturation") }
+        }
+    }
 
-                .padding(.vertical, 2)
-            }
+    private func channel(_ name: String, _ key: WritableKeyPath<ProfileColor, Double>) -> some View
+    {
+        let value = Binding<Double>(get: { (draft.color[keyPath: key] * 255).rounded() }, set: { byte in
+            var rgb = draft.color
+            rgb[keyPath: key] = byte / 255
+            choose(rgb)
+        })
+        return HStack {
+            Text(name).frame(minWidth: 54, alignment: .leading)
+            Slider(value: value, in: 0...255, step: 1) { Text(name) }
+            Text(String(format: "%02X", Int(value.wrappedValue))).font(.body.monospaced())
+        }
+    }
 
-
-            VStack(alignment: .leading, spacing: 8)
-            {
-                HStack
-                {
+    var body: some View
+    {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Circle().fill(draft.color.color).frame(width: 44, height: 44)
+                        .overlay(Circle().strokeBorder(.secondary.opacity(0.4)))
+                    Text("RGB hex").font(.headline)
+                    Spacer()
+                    TextField("#RRGGBB", text: Binding(
+                        get: { draft.input ?? draft.color.hexString },
+                        set: { draft.type($0) }))
+                        .font(.body.monospaced()).textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 142).focused($typing)
+                        .keyboardType(.asciiCapable).textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled().submitLabel(.done)
+                        .accessibilityLabel("RGB hex")
+                        .onSubmit { if draft.isValid { draft.input = nil } }
+                }
+                if !draft.isValid {
+                    Text("Use six digits from 0–9 or A–F, like #008080.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                wheel
+                HStack {
                     Text("Brightness")
                     Spacer()
-                    Text("\(Int((brightness * 100).rounded()))%")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    Text(draft.brightness, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit().foregroundStyle(.secondary)
                 }
+                Slider(value: Binding(get: { draft.brightness }, set: {
+                    typing = false
+                    draft.input = nil
+                    draft.brightness = $0
+                }), in: 0...1) { Text("Brightness") }
 
-
-                Slider(value: $brightness, in: 0 ... 1)
-                .tint(selectedColor.color)
-            }
-
-
-            HStack
-            {
-                Button("Reset", action: resetColor)
-                Spacer()
-                Button("Default", action: useDefaultColor)
-            }
-
-
-            Spacer(minLength: 0)
+                if !presets.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack {
+                            ForEach(presets) { preset in
+                                Button { choose(preset.color) } label: {
+                                    VStack {
+                                        Circle().fill(ColorWheelDraft(preset.color).color.color).frame(width: 30, height: 30)
+                                            .overlay(Circle().strokeBorder(.secondary.opacity(0.4)))
+                                        Text(preset.name).font(.caption)
+                                    }.frame(minWidth: 52, minHeight: 48)
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                DisclosureGroup("RGB channels") {
+                    channel("Red", \.red)
+                    channel("Green", \.green)
+                    channel("Blue", \.blue)
+                }
+                HStack {
+                    Button("Reset") { choose(selection) }
+                    Spacer()
+                    if let defaultColor { Button("Default") { choose(defaultColor) } }
+                }.frame(minHeight: 44)
+            }.padding()
         }
-
-        .padding()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
-        .toolbar
-        {
-            if !isEditingRGB
-            {
-                ToolbarItem(placement: .topBarLeading)
-                {
-                    Button("Cancel")
-                    {
-                        dismiss()
-                    }
-                }
-
-
-                ToolbarItem(placement: .topBarTrailing)
-                {
-                    Button("Save", action: saveSelection)
-                }
-            }
-        }
-    }
-}
-
-
-///
-/// Edits the red, green, and blue channels of a profile color
-///
-/// @section    Purpose
-///     Offer direct RGB channel controls as an alternative to the color map
-///
-struct ProfileRGBColorEditor: View
-{
-    let onSave: (ProfileColor) -> Void                  /* Callback receiving the edited profile color */
-    @Environment(\.dismiss) private var dismiss         /* Editor dismissal action                     */
-    @State private var red:   Double                    /* Draft red channel in the 0...255 range      */
-    @State private var green: Double                    /* Draft green channel in the 0...255 range    */
-    @State private var blue:  Double                    /* Draft blue channel in the 0...255 range     */
-
-
-    ///
-    /// @fcn        ProfileRGBColorEditor.init(color:onSave:)
-    /// @brief      Initialize RGB controls from an existing profile color
-    /// @details    Converts normalized color components to 8-bit channel values
-    ///
-    /// @param[in]  color   Starting color value
-    /// @param[in]  onSave  Callback receiving the edited color
-    ///
-    /// @return     (ProfileRGBColorEditor) initialized RGB editor
-    ///
-    init(color: ProfileColor, onSave: @escaping (ProfileColor) -> Void)
-    {
-        self.onSave = onSave
-        _red = State(initialValue: color.red * 255)
-        _green = State(initialValue: color.green * 255)
-        _blue = State(initialValue: color.blue * 255)
-    }
-
-
-    ///
-    /// @fcn        ProfileRGBColorEditor.editedColor
-    /// @brief      Convert the channel drafts to a profile color
-    /// @details    Normalizes each 8-bit channel to the model's RGB component range
-    ///
-    /// @return     (ProfileColor) color represented by the current channel values
-    ///
-    private var editedColor: ProfileColor                                       /* Edited color                           */
-    {                                                                           /* RGB draft converted to a profile color */
-        ProfileColor(red: red / 255, green: green / 255, blue: blue / 255)
-    }
-
-
-    ///
-    /// @fcn        ProfileRGBColorEditor.saveColor()
-    /// @brief      Return the edited RGB color to the parent picker
-    /// @details    Invokes the save callback and dismisses the editor
-    ///
-    /// @return     (Void) sends the edited color to onSave
-    ///
-    private func saveColor()
-    {
-        onSave(editedColor)
-        dismiss()
-    }
-
-
-    ///
-    /// @fcn        ProfileRGBColorEditor.body
-    /// @brief      Build the direct RGB editing interface
-    /// @details    Presents one channel control for each component of the profile color
-    ///
-    /// @return     (some View) RGB editor with Cancel and Save actions
-    ///
-    /// @pre        The editor has initial channel values and a save callback
-    /// @post       The parent color is updated only when Save is selected
-    ///
-    var body: some View                                 /* Profile RGB Color Editor layout */
-    {                                                   /* Direct RGB channel editor       */
-        VStack(alignment: .leading, spacing: 20)
-        {
-            HStack(spacing: 12)
-            {
-                Circle()
-                .fill(editedColor.color)
-                .frame(width: 48, height: 48)
-
-                VStack(alignment: .leading, spacing: 3)
-                {
-                    Text("RGB color")
-                    .font(.headline)
-                    Text(editedColor.hexString)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                }
-            }
-
-
-            RGBChannelControl(title: "Red", value: $red)
-            RGBChannelControl(title: "Green", value: $green)
-            RGBChannelControl(title: "Blue", value: $blue)
-
-            Spacer(minLength: 0)
-        }
-
-        .padding()
-        .navigationTitle("RGB Values")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(false)
-        .toolbar
-        {
-            ToolbarItem(placement: .cancellationAction)
-            {
-                Button("Cancel")
-                {
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    selection = draft.color
                     dismiss()
-                }
-            }
-
-
-            ToolbarItem(placement: .confirmationAction)
-            {
-                Button("Save", action: saveColor)
+                }.disabled(!draft.isValid)
             }
         }
-    }
-}
-
-
-///
-/// Edits one 8-bit RGB channel with slider and hexadecimal input
-///
-/// @section    Purpose
-///     Keep slider and two-digit hexadecimal entry synchronized for a single color channel
-///
-struct RGBChannelControl: View
-{
-    let title:          String          /* Channel label                        */
-    @Binding var value: Double          /* Channel intensity from 0 through 255 */
-
-    @State private var hexValue:          String        /* Editable two-character hexadecimal value */
-    @FocusState private var isEditingHex: Bool          /* Whether the text field owns focus        */
-
-
-    ///
-    /// @fcn        RGBChannelControl.init(title:value:)
-    /// @brief      Initialize a channel editor with its label and value binding
-    /// @details    Formats the current numeric channel value as two hexadecimal digits
-    ///
-    /// @param[in]  title  Channel label
-    /// @param[in]  value  Binding to the numeric channel value
-    ///
-    /// @return     (RGBChannelControl) initialized channel editor
-    ///
-    init(title: String, value: Binding<Double>)
-    {
-        self.title = title
-        _value = value
-        _hexValue = State(initialValue: Self.hexString(value.wrappedValue))
-    }
-
-
-    ///
-    /// @fcn        RGBChannelControl.hexString(_:)
-    /// @brief      Format a channel value as two uppercase hexadecimal digits
-    /// @details    Rounds the numeric channel value to the nearest integer before formatting
-    ///
-    /// @param[in]  value  Channel intensity to format
-    ///
-    /// @return     (String) two-digit hexadecimal channel text
-    ///
-    private static func hexString(_ value: Double) -> String
-    {
-        String(format: "%02X", Int(value.rounded()))
-    }
-
-
-    ///
-    /// @fcn        RGBChannelControl.body
-    /// @brief      Build the slider and hexadecimal field for one channel
-    /// @details    Synchronizes typed hexadecimal input with the bound numeric channel value
-    ///
-    /// @return     (some View) labeled RGB channel control
-    ///
-    var body: some View         /* RGB Channel Control layout                       */
-    {                           /* Slider and hexadecimal input for one RGB channel */
-        HStack(spacing: 10)
-        {
-            Text(title)
-            .frame(width: 48, alignment: .leading)
-
-            Slider(value: $value, in: 0 ... 255, step: 1)
-
-            TextField("00", text: $hexValue)
-            .frame(width: 54)
-            .multilineTextAlignment(.center)
-            .textFieldStyle(.roundedBorder)
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .keyboardType(.asciiCapable)
-            .focused($isEditingHex)
-            .onChange(of: value)
-            {
-                _, newValue in
-                if !isEditingHex
-                {
-                    hexValue = Self.hexString(newValue)
-                }
-            }
-
-            .onChange(of: hexValue)
-            {
-                _, newValue in
-
-                let validCharacters = Set("0123456789ABCDEF")           /* Accepted hexadecimal digits */
-                let normalized      = String(                           /* Comparison-normalized value */
-                    newValue.uppercased().filter
-                    {
-                        validCharacters.contains($0)
-                    } .prefix(2))                       /* Uppercase two-digit input   */
-
-                if normalized != newValue
-                {
-                    hexValue = normalized
-                }
-
-
-                value = normalized.isEmpty ? 0 : Double(UInt8(normalized, radix: 16) ?? 0)
-            }
-
-            .onChange(of: isEditingHex)
-            {
-                _, isEditing in
-                if !isEditing
-                {
-                    hexValue = Self.hexString(value)
-                }
-            }
-        }
-    }
-}
-
-
-///
-/// Provides an interactive two-dimensional hue and saturation selector
-///
-/// @section    Purpose
-///     Update bound HSB components by direct manipulation and expose adjustable accessibility
-///     actions
-///
-struct ProfileColorMapSurface: View
-{
-    @Binding var hue:        Double     /* Selected horizontal hue coordinate            */
-    @Binding var saturation: Double     /* Selected vertical saturation coordinate       */
-    let brightness:          Double     /* Fixed brightness used for the surface preview */
-
-
-    ///
-    /// @fcn        ProfileColorMapSurface.spectrum
-    /// @brief      Return the hues used for the color-map gradient
-    /// @details    Defines evenly spaced full-saturation colors around the hue circle
-    ///
-    /// @return     ([Color]) gradient stops spanning red through the hue spectrum
-    ///
-    private var spectrum: [Color]       /* Spectrum display color             */
-    {                                   /* Full-saturation hue-gradient stops */
-        [
-            Color(hue: 0, saturation: 1, brightness: 1, opacity: 1),
-            Color(hue: 1.0 / 6, saturation: 1, brightness: 1, opacity: 1),
-            Color(hue: 2.0 / 6, saturation: 1, brightness: 1, opacity: 1),
-            Color(hue: 3.0 / 6, saturation: 1, brightness: 1, opacity: 1),
-            Color(hue: 4.0 / 6, saturation: 1, brightness: 1, opacity: 1),
-            Color(hue: 5.0 / 6, saturation: 1, brightness: 1, opacity: 1),
-            Color(hue: 1, saturation: 1, brightness: 1, opacity: 1)
-        ]
-    }
-
-
-    ///
-    /// @fcn        ProfileColorMapSurface.body
-    /// @brief      Build the hue and saturation selection surface
-    /// @details    Layers the hue spectrum, saturation and brightness treatments, and a marker
-    ///             for the current color
-    ///
-    /// @return     (some View) accessible color map with direct manipulation
-    ///
-    /// @pre        Hue, saturation, and brightness describe the current draft color
-    /// @post       User input updates only the bound hue and saturation values
-    ///
-    var body: some View         /* Profile Color Map Surface layout       */
-    {                           /* Interactive hue and saturation surface */
-        GeometryReader
-        {
-            geometry in
-
-            let width  = max(geometry.size.width, 1)            /* Safe color-map width  */
-            let height = max(geometry.size.height, 1)           /* Safe color-map height */
-
-            ZStack
-            {
-                LinearGradient(colors: spectrum, startPoint: .leading, endPoint: .trailing)
-                LinearGradient(colors: [.clear, .white], startPoint: .top, endPoint: .bottom)
-                Color.black.opacity(1 - brightness)
-
-                Circle()
-                .fill(Color(hue: hue, saturation: saturation, brightness: brightness, opacity: 1))
-                .frame(width: 30, height: 30)
-                .overlay
-                {
-                    Circle()
-                    .strokeBorder(.white, lineWidth: 3)
-                }
-                .overlay
-                {
-                    Circle()
-                    .strokeBorder(.black.opacity(0.75), lineWidth: 1)
-                }
-
-                .shadow(color: .black.opacity(0.25), radius: 2)
-                .position(
-                    x: min(max(hue * width, 15), width - 15),
-                    y: min(max((1 - saturation) * height, 15), height - 15)
-                )
-            }
-
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .contentShape(RoundedRectangle(cornerRadius: 8))
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                .onChanged
-                {
-                    value in
-
-                    hue = min(max(value.location.x / width, 0), 1)
-                    saturation = 1 - min(max(value.location.y / height, 0), 1)
-                }
-            )
-            .accessibilityElement()
-            .accessibilityLabel("Hue and saturation color map")
-            .accessibilityValue(
-                "Hue \(Int(hue * 360)) degrees, saturation \(Int(saturation * 100)) percent"
-            )
-            .accessibilityAdjustableAction
-            {
-                direction in
-                switch direction
-                {
-                case .increment:
-
-                    hue = min(hue + 0.02, 1)
-
-                case .decrement:
-
-                    hue = max(hue - 0.02, 0)
-
-                @unknown default:
-                    break
-                }
-            }
-        }
-
-        .frame(height: 240)
     }
 }
 

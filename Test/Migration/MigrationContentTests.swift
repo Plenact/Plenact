@@ -71,6 +71,7 @@ final class MigrationContentTests: XCTestCase
 
         appearance.subtitleItalic = false
         appearance.sectionHeader = true
+        appearance.sectionColor = try XCTUnwrap(ProfileColor(rgbHex: "#A53F8D"))
         appearance.showsSectionTitle = false
         appearance.listBackgroundOpacity = 0.4
 
@@ -1055,6 +1056,7 @@ final class MigrationContentTests: XCTestCase
             XCTAssertEqual(try XCTUnwrap(card.startDate).timeIntervalSince1970, 1792843200.123, accuracy: 0.00001)
             XCTAssertEqual(card.appearance?.subtitleItalic, false)
             XCTAssertEqual(card.appearance?.sectionHeader, true)
+            XCTAssertEqual(card.appearance?.sectionColor?.hexString, "#A53F8D")
             XCTAssertEqual(card.appearance?.showsSectionTitle, false)
             XCTAssertFalse(card.isSectionHeader, "Retained divider settings must not group an ordinary Card")
             XCTAssertEqual(card.appearance?.listBackgroundOpacity, 0.4)

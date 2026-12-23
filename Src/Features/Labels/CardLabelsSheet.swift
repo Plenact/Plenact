@@ -220,6 +220,7 @@ struct CardLabelsSheet: View
                         Image(systemName: "arrow.turn.down.right").font(.caption).foregroundStyle(.secondary)
                     }
                     Circle().fill(label.color.color).frame(width: 10, height: 10)
+                        .overlay(Circle().strokeBorder(.secondary.opacity(0.35)))
                     Text(label.name).foregroundStyle(.primary)
                     Spacer()
                     if selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
@@ -295,26 +296,7 @@ struct CardLabelsSheet: View
                     }
 
 
-                    Picker("Color", selection: $selectedColor)
-                    {
-                        ForEach(KanbanLabelColor.allCases)
-                        {
-                            color in
-                            Label
-                            {
-                                Text(color.title)
-                            }
-                            icon:
-                            {
-                                Circle()
-                                .fill(color.color)
-                            }
-
-                            .tag(color)
-                        }
-                    }
-
-                    .pickerStyle(.menu)
+                    LabelColorMenu(selection: $selectedColor)
 
                     Button(action: createLabel)
                     {
@@ -384,11 +366,7 @@ private struct NewSublabelSheet: View
             Form {
                 Section {
                     TextField("Sublabel name", text: $name).textInputAutocapitalization(.words)
-                    Picker("Color", selection: $color) {
-                        ForEach(KanbanLabelColor.allCases) { token in
-                            Label(token.title, systemImage: "tag.fill").foregroundStyle(token.color).tag(token)
-                        }
-                    }
+                    LabelColorMenu(selection: $color)
                     let leaf = name.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !leaf.isEmpty {
                         Label { Text(parent.name + "." + leaf) } icon: { Image(systemName: "tag.fill").foregroundStyle(color.color) }
@@ -408,5 +386,44 @@ private struct NewSublabelSheet: View
                 }
             }
         }.presentationDetents([.medium, .large])
+    }
+}
+
+/// Shared by Card labels, sublabels and Library filter creation.
+struct LabelColorMenu: View
+{
+    @Binding var selection: KanbanLabelColor
+    @State private var showsEditor = false
+
+    var body: some View
+    {
+        Menu {
+            Button("Custom color…", systemImage: "paintpalette") { showsEditor = true }
+            Divider()
+            ForEach(KanbanLabelColor.allCases) { preset in
+                Button { selection = preset } label: {
+                    Label(preset.title, systemImage: selection == preset ? "checkmark" : "tag.fill")
+                        .foregroundStyle(preset.color)
+                }
+            }
+        } label: {
+            HStack {
+                Text("Color").foregroundStyle(Color.primary)
+                Spacer()
+                Circle().fill(selection.color).frame(width: 18, height: 18)
+                    .overlay(Circle().strokeBorder(.secondary.opacity(0.4)))
+                Text(selection.title)
+                Image(systemName: "chevron.up.chevron.down").font(.caption)
+            }
+            .contentShape(Rectangle())
+        }
+        .sheet(isPresented: $showsEditor) {
+            NavigationStack {
+                PlenactColorEditor(title: "Label color", selection: Binding(
+                    get: { selection.rgb },
+                    set: { selection = KanbanLabelColor(custom: $0) }
+                ))
+            }
+        }
     }
 }

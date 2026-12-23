@@ -261,11 +261,7 @@ struct LibrarySavedFilterEditor: View
                     TextField("New label name", text: $newLabelName)
                         .textInputAutocapitalization(.words)
                         .accessibilityIdentifier("library.filter.newLabel.name")
-                    Picker("Color", selection: $newLabelColor)
-                    {
-                        ForEach(KanbanLabelColor.allCases)
-                        { color in Label(color.title, systemImage: "tag.fill").foregroundStyle(color.color).tag(color) }
-                    }
+                    LabelColorMenu(selection: $newLabelColor)
                     Picker("Parent label", selection: $newLabelParentID) {
                         Text("None").tag("")
                         ForEach(catalog.labels.filter { $0.parentID == nil }) { parent in

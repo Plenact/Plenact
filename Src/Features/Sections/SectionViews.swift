@@ -10,6 +10,18 @@ import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
 
 
+extension ItemAppearance
+{
+    var resolvedSectionColor: Color? { sectionColor?.color ?? accent?.color }
+
+    mutating func setSectionColor(_ custom: ProfileColor?, preset: ItemAccent? = nil)
+    {
+        sectionColor = custom
+        accent = custom == nil ? preset : nil
+    }
+}
+
+
 ///
 /// Renders an optional section title and divider line
 ///
@@ -28,11 +40,11 @@ struct NamedSectionDivider: View
             if let heading = card.visibleSectionHeading
             {
                 Text(heading).font(.subheadline.weight(.semibold))
-                .foregroundStyle(card.appearance?.accent?.color ?? .secondary).fixedSize(
+                .foregroundStyle(card.appearance?.resolvedSectionColor ?? .secondary).fixedSize(
                     horizontal: false, vertical: true)
             }
 
-            Rectangle().fill((card.appearance?.accent?.color ?? Color.secondary).opacity(0.35)).frame(height: 1)
+            Rectangle().fill((card.appearance?.resolvedSectionColor ?? Color.secondary).opacity(0.35)).frame(height: 1)
             .frame(maxWidth: .infinity).accessibilityHidden(true)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -155,9 +167,9 @@ struct DaySectionRail: ViewModifier
     {
         content.overlay(alignment: .leading)
         {
-            if let color = DaySections.owner(of: cardID, in: cards)?.appearance?.accent
+            if let color = DaySections.owner(of: cardID, in: cards)?.appearance?.resolvedSectionColor
             {
-                RoundedRectangle(cornerRadius: 2).fill(color.color).frame(width: 3)
+                RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 3)
                 .padding(.vertical, 6).allowsHitTesting(false).accessibilityHidden(true)
             }
         }

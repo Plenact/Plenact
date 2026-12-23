@@ -266,6 +266,22 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
+    func testCustomLabelColorStaysPendingWithOriginalCatalog() throws
+    {
+        var catalog = try JSONDecoder().decode(LabelLibrary.self, from: library())
+        catalog.labels[0].color = try XCTUnwrap(KanbanLabelColor(rawValue: "#0033FF"))
+        try fixture(["Plenact.LabelLibrary.v1": JSONEncoder().encode(catalog)]) { backup, url in
+            let preview = try MigrationPreview.prepare(backup: backup, journalURL: url)
+            XCTAssertTrue(preview.remainingStores.contains("Plenact.LabelLibrary.v1"))
+            let report = try XCTUnwrap(JSONSerialization.jsonObject(with: MigrationBackupReader.file(
+                "MigrationPreview/Report.json", in: preview.files)) as? [String: Any])
+            XCTAssertEqual(report["pending_custom_label_color_count"] as? Int, 1)
+            XCTAssertTrue(try records(preview).contains { ($0["payload"] as? [String: Any])?["color"] as? String == "blue" })
+            XCTAssertEqual(try MigrationBackupReader.file("Preferences.plist", in: preview.files),
+                           try MigrationBackupReader.file("Preferences.plist", in: backup.files))
+        }
+    }
+
     func testSublabelPreviewRetainsNativeHierarchyForLaterConversion() throws
     {
         var catalog = try JSONDecoder().decode(LabelLibrary.self, from: library())

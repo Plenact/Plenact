@@ -8,6 +8,7 @@
 // --------------------------------------------------------------------------------------------------
 @testable import Plenact
 import CoreImage
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -318,5 +319,82 @@ final class LocalProfileStoreTests: XCTestCase
         XCTAssertGreaterThan(pixel[0], 240)
         XCTAssertLessThan(pixel[2], 15)
         XCTAssertNil(AvatarPhotoCrop.image(from: Data([1, 2, 3])))
+    }
+}
+
+extension LocalProfileStoreTests
+{
+    @MainActor
+    func testWheelEditorShowsHexWithoutCommitting() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let initial = try XCTUnwrap(ProfileColor(rgbHex: "008080"))
+        let host = UIHostingController(rootView: NavigationStack {
+            PlenactColorEditor(title: "Avatar color", selection: Binding(
+                get: { initial }, set: { _ in XCTFail("Unexpected save") }
+            ), defaultColor: .teal, presets: [
+                .init(name: "Teal", color: .teal), .init(name: "Blue", color: .blue),
+                .init(name: "Green", color: .green), .init(name: "Orange", color: .orange),
+                .init(name: "Graphite", color: .graphite)
+            ])
+        })
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        host.view.layoutIfNeeded()
+        func hexField(_ view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            for child in view.subviews {
+                if let field = hexField(child) { return field }
+            }
+            return nil
+        }
+        XCTAssertEqual(hexField(host.view)?.text, "#008080")
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("plenact-wheel-preview.png")
+        try XCTUnwrap(image.pngData()).write(to: url)
+        print("Wheel review image: " + url.path)
+    }
+
+    func testWheelHexRoundTripAndInvalidDraft()
+    {
+        var draft = ColorWheelDraft(.white)
+        for hex in ["000000", "FFFFFF", "808080", "017FFA", "F90265", "A67B30", "0033FF"] {
+            draft.type(" #"+hex.lowercased()+" ")
+            XCTAssertTrue(draft.isValid)
+            XCTAssertEqual(draft.color.hexString, "#" + hex)
+            draft.pick(draft.marker(radius: 120), radius: 120)
+            XCTAssertNil(draft.input)
+            XCTAssertEqual(draft.color.hexString, "#" + hex)
+        }
+        for text in ["", "#", "#ABC", "+00001", "GG0000", "##123456", "12345678"] {
+            draft.type(text)
+            XCTAssertFalse(draft.isValid)
+            XCTAssertEqual(draft.color.hexString, "#0033FF")
+        }
+    }
+
+    func testWheelOrientationClampAndBrightness()
+    {
+        var draft = ColorWheelDraft(.white)
+        draft.pick(CGPoint(x: 250, y: 100), radius: 100)
+        XCTAssertEqual(draft.color.hexString, "#FF0000")
+        draft.pick(CGPoint(x: 100, y: 200), radius: 100)
+        XCTAssertEqual(draft.color.hexString, "#80FF00")
+        draft.brightness = 0
+        XCTAssertEqual(draft.color.hexString, "#000000")
+        draft.brightness = 1
+        XCTAssertEqual(draft.color.hexString, "#80FF00")
+        draft.pick(CGPoint(x: 100, y: 100), radius: 100)
+        XCTAssertEqual(draft.color.hexString, "#FFFFFF")
     }
 }

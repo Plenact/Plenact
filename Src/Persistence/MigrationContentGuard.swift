@@ -83,7 +83,7 @@ enum MigrationContentGuard
             "cardTitleColor",
             "cardTextColor",
             "addItemTextColor",
-            "sectionHeader", "showsSectionTitle", "sectionCollapsed",
+            "sectionColor", "sectionHeader", "showsSectionTitle", "sectionCollapsed",
             "hideEmptySubtitle",
             "studioSurface",
             "studioCardSurface",
@@ -373,7 +373,7 @@ enum MigrationContentGuard
             "collectionBackground": "CollectionBackground", "studioSurface": "StudioSurface",
                 "studioCardSurface":
                 "StudioSurface",
-            "remotePhoto": "StudioRemotePhoto", "iconColor": "ProfileColor", "addItemTextColor":
+            "remotePhoto": "StudioRemotePhoto", "sectionColor": "ProfileColor", "iconColor": "ProfileColor", "addItemTextColor":
                 "ProfileColor"]
 
         for (key, child) in object where !(child is NSNull)

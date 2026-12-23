@@ -3,6 +3,29 @@ import CoreLocation
 import MapKit
 
 struct MetadataEditor: View {
+    enum Scope: String {
+        case combined = "Keywords & Metadata"
+        case keywords = "Keywords"
+        case metadata = "Metadata"
+
+        func result(draft: CardMetadata, entry: String, existing: CardMetadata?) -> CardMetadata? {
+            var value = draft
+            if self == .metadata {
+                value.keywords = existing?.keywords ?? []
+            } else {
+                value.keywords = CardMetadata.unique(draft.keywords + entry.components(separatedBy: CharacterSet(charactersIn: ",\n")))
+            }
+            if self == .keywords {
+                value.fields = existing?.fields ?? []
+                value.creationPlace = existing?.creationPlace
+            } else {
+                value.fields = draft.fields.filter { !$0.name.isEmpty || !$0.value.isEmpty }
+            }
+            return value.nonempty
+        }
+    }
+
+    let scope: Scope
     @State private var existing: CardMetadata?
     let latest: CardMetadata?
     let itemTitle: String?
@@ -16,7 +39,9 @@ struct MetadataEditor: View {
     @State private var original = ""
     @State private var replacement = ""
 
-    init(existing: CardMetadata?, editable: Bool, itemTitle: String? = nil, save: @escaping (CardMetadata?) -> Bool) {
+    init(existing: CardMetadata?, editable: Bool, itemTitle: String? = nil, scope: Scope = .combined,
+         save: @escaping (CardMetadata?) -> Bool) {
+        self.scope = scope
         _existing = State(initialValue: existing)
         latest = existing
         self.itemTitle = itemTitle
@@ -26,10 +51,63 @@ struct MetadataEditor: View {
     }
 
     private var result: CardMetadata? {
-        var value = draft
-        value.keywords = CardMetadata.unique(draft.keywords + entry.components(separatedBy: CharacterSet(charactersIn: ",\n")))
-        value.fields = draft.fields.filter { !$0.name.isEmpty || !$0.value.isEmpty }
-        return value.nonempty
+        scope.result(draft: draft, entry: entry, existing: existing)
+    }
+
+    private var keywordsSection: some View {
+        Section {
+            ForEach(draft.keywords, id: \.self) { word in
+                HStack {
+                    if editable {
+                        Button {
+                            original = word
+                            replacement = word
+                            renaming = true
+                        } label: {
+                            Text(word).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }.buttonStyle(.borderless).accessibilityHint("Rename this keyword on this item")
+                    } else { Text(word) }
+                    Spacer()
+                    if editable {
+                        Button("Remove \(word)", systemImage: "minus.circle") { draft.keywords.removeAll { $0 == word } }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                }
+            }
+            if editable {
+                if entry.contains("\"") { Text("Leave out double quotes.").font(.caption).foregroundStyle(.secondary) }
+                TextField("Starbucks, mentorship, coffee", text: $entry)
+                    .textInputAutocapitalization(.never).submitLabel(.done)
+                    .onSubmit { guard !entry.contains("\"") else { return }; draft.keywords = result?.keywords ?? []; entry = "" }
+            } else if draft.keywords.isEmpty { Text("No keywords").foregroundStyle(.secondary) }
+        } header: { Text("Keywords") } footer: {
+            Text(editable ? "Separate keywords with commas. Tap a keyword to rename it on this item." :
+                "Editing is unavailable for this item.")
+        }
+    }
+
+    @ViewBuilder
+    private var metadataSections: some View {
+        Section {
+            ForEach($draft.fields) { $field in
+                VStack(alignment: .leading) {
+                    TextField("Name", text: $field.name).font(.subheadline.bold())
+                    TextField("Value", text: $field.value, axis: .vertical)
+                }.disabled(!editable).deleteDisabled(!editable)
+            }.onDelete { if editable { draft.fields.remove(atOffsets: $0) } }
+            if editable {
+                Button("Add field", systemImage: "plus") { draft.fields.append(.init()) }
+            }
+        } header: { Text("Custom fields") } footer: {
+            Text("For example, use Project for the name and Plenact for the value. Both are searchable.")
+        }
+        if let place = draft.creationPlace {
+            Section("Creation location") {
+                Text(place)
+                if editable { Button("Remove location", role: .destructive) { draft.creationPlace = nil } }
+            }
+        }
     }
 
     var body: some View {
@@ -37,58 +115,11 @@ struct MetadataEditor: View {
             if let itemTitle {
                 Section { Text(itemTitle).font(.headline) } header: { Text(editable ? "Editing" : "Viewing") }
             }
-            Section {
-                ForEach(draft.keywords, id: \.self) { word in
-                    HStack {
-                        if editable {
-                            Button {
-                                original = word
-                                replacement = word
-                                renaming = true
-                            } label: {
-                                Text(word).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
-                            }.buttonStyle(.borderless).accessibilityHint("Rename this keyword on this item")
-                        } else { Text(word) }
-                        Spacer()
-                        if editable {
-                            Button("Remove \(word)", systemImage: "minus.circle") { draft.keywords.removeAll { $0 == word } }
-                                .labelStyle(.iconOnly).buttonStyle(.borderless)
-                        }
-                    }
-                }
-                if editable {
-                    if entry.contains("\"") { Text("Leave out double quotes.").font(.caption).foregroundStyle(.secondary) }
-                    TextField("Starbucks, mentorship, coffee", text: $entry)
-                        .textInputAutocapitalization(.never).submitLabel(.done)
-                        .onSubmit { guard !entry.contains("\"") else { return }; draft.keywords = result?.keywords ?? []; entry = "" }
-                } else if draft.keywords.isEmpty { Text("No keywords").foregroundStyle(.secondary) }
-            } header: { Text("Keywords") } footer: {
-                Text(editable ? "Separate keywords with commas. Tap a keyword to rename it on this item." :
-                    "Editing is unavailable for this item.")
-            }
-            Section {
-                ForEach($draft.fields) { $field in
-                    VStack(alignment: .leading) {
-                        TextField("Name", text: $field.name).font(.subheadline.bold())
-                        TextField("Value", text: $field.value, axis: .vertical)
-                    }.disabled(!editable).deleteDisabled(!editable)
-                }.onDelete { if editable { draft.fields.remove(atOffsets: $0) } }
-                if editable {
-                    Button("Add field", systemImage: "plus") { draft.fields.append(.init()) }
-                }
-            } header: { Text("Custom fields") } footer: {
-                Text("For example, use Project for the name and Plenact for the value. Both are searchable.")
-            }
-            if let place = draft.creationPlace {
-                Section("Creation location") {
-                    Text(place)
-                    if editable { Button("Remove location", role: .destructive) { draft.creationPlace = nil } }
-                }
-            }
-            Section { Text("Keywords and fields are part of this item, its edit history and exported data.").font(.footnote).foregroundStyle(.secondary) }
+            if scope != .metadata { keywordsSection }
+            if scope != .keywords { metadataSections }
+            Section { Text("Changes are included in this item’s edit history and exported data.").font(.footnote).foregroundStyle(.secondary) }
         }
-        .navigationTitle("Keywords & Metadata").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(scope.rawValue).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if editable {
                 Button("Save") {

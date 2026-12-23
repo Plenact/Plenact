@@ -565,9 +565,14 @@ struct AccountSettingsView: View
                         Section("Your Data")
                         {
                             NavigationLink {
+                                KeywordSettings()
+                            } label: {
+                                Label("Keywords", systemImage: "number")
+                            }
+                            NavigationLink {
                                 MetadataSettings()
                             } label: {
-                                Label("Keywords & Metadata", systemImage: "number")
+                                Label("Metadata", systemImage: "list.bullet.rectangle")
                             }
                             NavigationLink
                             {

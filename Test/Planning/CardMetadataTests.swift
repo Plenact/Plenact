@@ -104,6 +104,19 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertTrue(NewNoteSession.hasContent(note))
     }
 
+    func testAccountEditorsPreserveTheOtherSectionWhenClearingValues() throws {
+        let original = try XCTUnwrap(sample().metadata)
+        let cleared = CardMetadata(id: original.id)
+        var withoutKeywords = original
+        withoutKeywords.keywords = []
+        var withoutFields = original
+        withoutFields.fields = []
+        withoutFields.creationPlace = nil
+        XCTAssertEqual(MetadataEditor.Scope.keywords.result(draft: cleared, entry: "", existing: original), withoutKeywords)
+        XCTAssertEqual(MetadataEditor.Scope.metadata.result(draft: cleared, entry: "", existing: original), withoutFields)
+        XCTAssertNil(MetadataEditor.Scope.combined.result(draft: cleared, entry: "", existing: original))
+    }
+
     func testSecondaryScreensRenderWithoutSaving() async throws {
         let card = sample()
         var saved = false
@@ -111,7 +124,10 @@ final class CardMetadataTests: XCTestCase {
             AnyView(CardEditHistorySheet(card: .constant(card), canUndo: true, onUndo: { _, _ in },
                 onClear: { false }, onMetadata: { _ in saved = true; return false })),
             AnyView(NavigationStack { MetadataEditor(existing: card.metadata, editable: true) { _ in saved = true; return false } }),
-            AnyView(NavigationStack { MetadataSettings() })
+            AnyView(NavigationStack { KeywordSettings() }),
+            AnyView(NavigationStack { MetadataSettings() }),
+            AnyView(NavigationStack { MetadataEditor(existing: card.metadata, editable: true, scope: .keywords) { _ in saved = true; return false } }),
+            AnyView(NavigationStack { MetadataEditor(existing: card.metadata, editable: true, scope: .metadata) { _ in saved = true; return false } })
         ]
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)

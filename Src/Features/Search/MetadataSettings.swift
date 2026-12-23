@@ -95,6 +95,7 @@ extension PlanningCalendarAccess {
 }
 
 private struct MetadataItemPicker: View {
+    let scope: MetadataEditor.Scope
     @Environment(\.planningCalendarAccess) private var access
     @State private var query = ""
     @State private var selection: PlanningSearchResult?
@@ -141,13 +142,13 @@ private struct MetadataItemPicker: View {
         .searchable(text: $query, prompt: "Find a Card, Note or list")
         .alert("Edit this completed item?", isPresented: Binding(get: { pending != nil },
             set: { if !$0 { pending = nil } }), presenting: pending) { item in
-            Button("Edit metadata") { selection = item }
+            Button(scope == .keywords ? "Edit keywords" : "Edit metadata") { selection = item }
             Button("Cancel", role: .cancel) {}
         }
         .sheet(item: $selection) { item in
             NavigationStack {
                 MetadataEditor(existing: item.card.metadata, editable: !item.card.isEditingLocked,
-                               itemTitle: item.card.word.isEmpty ? "Untitled" : item.card.word) { value in
+                               itemTitle: item.card.word.isEmpty ? "Untitled" : item.card.word, scope: scope) { value in
                     access?.saveItemMetadata(value, for: item, approved: item.card.isTitleChecked) == true
                 }
                 .toolbar {
@@ -160,10 +161,47 @@ private struct MetadataItemPicker: View {
     }
 }
 
-struct MetadataSettings: View {
+private struct ItemEditingSection: View {
+    let scope: MetadataEditor.Scope
     @Environment(\.planningCalendarAccess) private var access
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                MetadataItemPicker(scope: scope)
+            } label: {
+                Label(scope == .keywords ? "Add or edit keywords" : "Add or edit custom fields",
+                      systemImage: "square.and.pencil")
+            }
+            .disabled(access == nil)
+        } footer: {
+            Text("Choose a Card or Note from Week or Plans.")
+        }
+    }
+}
+
+struct MetadataSettings: View {
     @AppStorage(CreationPrecision.key) private var precision = CreationPrecision.off
     @AppStorage(CreationPrecision.editor) private var enabled = false
+
+    var body: some View {
+        List {
+            ItemEditingSection(scope: .metadata)
+            Section {
+                Toggle("Show Keywords & Metadata in New", isOn: $enabled)
+                Picker("Creation location", selection: $precision) {
+                    ForEach(CreationPrecision.allCases, id: \.self) { Text($0.rawValue) }
+                }
+            } footer: {
+                Text("On this device, New can request your location once when you open the editor. If available before saving, the place is searchable and included in exports. Approximate rounds coordinates to two decimals. Turning this off leaves earlier places intact.")
+            }
+        }
+        .navigationTitle("Metadata").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct KeywordSettings: View {
+    @Environment(\.planningCalendarAccess) private var access
     @State private var term = ""
     @State private var sort = "Most used"
     @State private var query = ""
@@ -199,24 +237,7 @@ struct MetadataSettings: View {
 
     var body: some View {
         List {
-            Section {
-                NavigationLink {
-                    MetadataItemPicker()
-                } label: {
-                    Label("Add or edit keywords and fields", systemImage: "square.and.pencil")
-                }
-                .disabled(access == nil)
-            } footer: {
-                Text("Choose a Card or Note from Week or Plans.")
-            }
-            Section {
-                Toggle("Show metadata in New", isOn: $enabled)
-                Picker("Creation location", selection: $precision) {
-                    ForEach(CreationPrecision.allCases, id: \.self) { Text($0.rawValue) }
-                }
-            } footer: {
-                Text("On this device, New can request your location once when you open the editor. If available before saving, the place is searchable and included in exports. Approximate rounds coordinates to two decimals. Turning this off leaves earlier places intact.")
-            }
+            ItemEditingSection(scope: .keywords)
             Section {
                 TextField("Find a keyword", text: $term)
                 Picker("Order", selection: $sort) {
@@ -258,7 +279,7 @@ struct MetadataSettings: View {
         .onChange(of: showing) { _, open in if !open { reload() } }
         .onChange(of: access?.document) { _, _ in reload() }
         .onChange(of: access?.library) { _, _ in reload() }
-        .navigationTitle("Keywords & Metadata").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Keywords").navigationBarTitleDisplayMode(.inline)
         .modifier(PlanningSharedSearchPresentation(initialMetadataQuery: query, isPresented: $showing))
         .alert("Rename “\(selected?.name ?? "")”?", isPresented: $renaming) {
             TextField("Keyword", text: $replacement)

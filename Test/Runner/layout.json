@@ -46,6 +46,7 @@
     "AppReturnTests",
     "PlanSettingsTests",
     "PlanReminderTests",
+    "InspirationTests",
     "PlanningReviewTests",
     "PlanningReviewTests2",
     "PlanningTemplateHistoryTests",

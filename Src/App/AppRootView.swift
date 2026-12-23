@@ -484,6 +484,9 @@ struct AppRootView: View
                 try? await ReviewRhythmNotifications.shared.synchronize()
             }
         }
+        .sheet(isPresented: $reviewNotifications.opensInspiration) {
+            InspirationHome(entry: .pre, date: .now, calendar: .current, fromReminder: true)
+        }
         .onReceive(reviewNotifications.$pending)
         {
             route in

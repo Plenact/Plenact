@@ -95,7 +95,9 @@ struct TodayPerspectiveSection: View
             }
 
 
+            TodayInspiration()
             PersonalReflectionPanel()
+                .task { InspirationStore.shared.load() }
 
             VStack(alignment: .leading, spacing: 10)
             {

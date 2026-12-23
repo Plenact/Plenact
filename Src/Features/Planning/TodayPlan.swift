@@ -368,6 +368,7 @@ struct TodayPlanView: View
     @State private var showsNewPriority    = false                      /* New Priority visibility        */
     @State private var showsVision         = false                      /* Vision visibility              */
     @State private var showsRoutine = false
+    @State private var inspirationEntry: InspirationEntry?
     @State private var showsNext = false
     @State private var showsReview         = false                      /* Review visibility              */
     @State private var showsCheckIn        = false                      /* Check In visibility            */
@@ -754,6 +755,12 @@ struct TodayPlanView: View
             }
             .listRowBackground(PlanningFormPalette.panel(for: colorScheme))
 
+            if let space {
+                InspirationInvitation(place: space == .post ? .post : .pre, date: date, calendar: planCalendar) {
+                    inspirationEntry = space == .post ? .post : .pre
+                }
+            }
+
             if space != .pre
             {
                 Section
@@ -952,6 +959,11 @@ struct TodayPlanView: View
                             {
                                 Label("Your routine", systemImage: "calendar.badge.clock")
                             }
+                            let entry: InspirationEntry = space == .post ? .post : .pre
+                            Button { inspirationEntry = entry } label: {
+                                Label(entry.rawValue, systemImage: "sparkles")
+                            }
+                            .accessibilityIdentifier(space == .post ? "post.inspirations" : "pre.inspiration")
                             if loadError == nil
                             {
                                 Section
@@ -1030,7 +1042,7 @@ struct TodayPlanView: View
                     pre: AnyView(planPage(space: .pre)), center: centerContent,
                     post: AnyView(planPage(space: .post)),
                     planBusy: hasChanges || loadError != nil || saveError != nil || openedItem != nil
-                        || showsPicker || showsNewPriority || showsVision || showsRoutine || showsNext
+                        || showsPicker || showsNewPriority || showsVision || showsRoutine || inspirationEntry != nil || showsNext
                         || showsReview || showsCheckIn || showsDailyReview || showsWeeklyReview
                         || showsPeriodicReview || confirmsDiscard)
             }
@@ -1055,6 +1067,7 @@ struct TodayPlanView: View
         { _, _ in savedFeedbackID = nil; refreshWorkspaceDay() }
         .task
         {
+            InspirationStore.shared.load()
             if !loaded
             {
                 load()
@@ -1063,6 +1076,9 @@ struct TodayPlanView: View
                     showsReview = true
                 }
             }
+        }
+        .sheet(item: $inspirationEntry) { entry in
+            InspirationHome(entry: entry, date: date, calendar: planCalendar)
         }
         .sheet(isPresented: $showsRoutine) { YourRoutineView(defaults: defaults) }
         .sheet(isPresented: $showsPeriodicReview)

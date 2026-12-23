@@ -350,6 +350,7 @@ enum ReviewRhythmStore
 final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotificationCenterDelegate
 {
     static let shared = ReviewRhythmNotifications()     /* Shared operation value        */
+    @Published var opensInspiration = false
     @Published var pending: ReviewRhythmRoute?          /* Operation awaiting completion */
     private var isReconciling  = false                  /* Reconciling state             */
     private var needsReconcile = false                  /* Needs reconcile               */
@@ -452,6 +453,13 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
         withCompletionHandler completionHandler: @escaping () -> Void
     )
     {
+        if response.notification.request.identifier == InspirationRhythm.identifier {
+            Task { @MainActor in
+                self.opensInspiration = true
+                completionHandler()
+            }
+            return
+        }
         if PlanReminderNotifications.event(from: response.notification.request.content.userInfo) != nil
         {
             Task { @MainActor in

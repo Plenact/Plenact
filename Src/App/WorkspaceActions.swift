@@ -770,7 +770,7 @@ extension AppRootView
             try saveSectionOwners(owners, document: document, importance: afterImportance, dailyPlans: afterPlans)
             CreatedContentReveal.shared.request(listID: destination.listID, card: receipt.heading)
             TransferConfirmationPresenter.shared.showUndo(
-                TransferConfirmation(title: receipt.heading.sectionHeading ?? "Section", destination: destination.title)
+                TransferConfirmation(title: receipt.heading.visibleSectionHeading ?? "Section", destination: destination.title)
             )
             {
                 do

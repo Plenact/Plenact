@@ -25,6 +25,7 @@ extension MigrationContentValues
             "card_text_color",
             "addItemTextColor":
             "add_item_text_color",
+            "sectionHeader": "section_header", "showsSectionTitle": "shows_section_title",
             "sectionCollapsed":
             "section_collapsed",
             "hideEmptySubtitle":
@@ -122,7 +123,7 @@ extension MigrationContentValues
         {
             var item: Any = source[key] ?? NSNull()     /* Item under consideration */
 
-            if ["bannerStyle", "showsChecklistCompletedCount", "headerPhoto", "inactiveStyle"].contains(key),
+            if ["sectionHeader", "showsSectionTitle", "bannerStyle", "showsChecklistCompletedCount", "headerPhoto", "inactiveStyle"].contains(key),
                item is NSNull { continue }
             switch key
             {

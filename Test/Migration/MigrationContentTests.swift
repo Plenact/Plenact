@@ -70,6 +70,8 @@ final class MigrationContentTests: XCTestCase
         var appearance = ItemAppearance()       /* Resolved appearance choices */
 
         appearance.subtitleItalic = false
+        appearance.sectionHeader = true
+        appearance.showsSectionTitle = false
         appearance.listBackgroundOpacity = 0.4
 
         let history = CardEditRecord(id: UUID(), timestamp: instant,                                    /* Retained edit history     */
@@ -1052,6 +1054,9 @@ final class MigrationContentTests: XCTestCase
             XCTAssertEqual(card.startDateKind, .dateAndTime)
             XCTAssertEqual(try XCTUnwrap(card.startDate).timeIntervalSince1970, 1792843200.123, accuracy: 0.00001)
             XCTAssertEqual(card.appearance?.subtitleItalic, false)
+            XCTAssertEqual(card.appearance?.sectionHeader, true)
+            XCTAssertEqual(card.appearance?.showsSectionTitle, false)
+            XCTAssertFalse(card.isSectionHeader, "Retained divider settings must not group an ordinary Card")
             XCTAssertEqual(card.appearance?.listBackgroundOpacity, 0.4)
             XCTAssertEqual(card.members.count, 2)
             XCTAssertEqual(card.comments.first?.body, "Retain discussion")

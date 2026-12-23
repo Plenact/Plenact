@@ -1293,3 +1293,46 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(editor.requiresCompletedEditConfirmation)
     }
 }
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testWeekDividerRowOpensEditorWithoutChangingSection() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+            if let match = view as? T { return match }
+            return view.subviews.lazy.compactMap { find(type, in: $0) }.first
+        }
+        for title in ["---", "--- Morning"]
+        {
+            var list = KanbanList(id: 4, title: "Friday", cards: [])
+            let divider = list.makeItem(id: 1, title: title)
+            list.cards = [divider, list.makeItem(id: 2, title: "Breakfast")]
+            let host = UIHostingController(rootView: ContentView(
+                lists: .constant([list]), onListsChanged: { _ in XCTFail("Opening a divider changed the list") },
+                retainedAttachmentLists: { [] }))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(500))
+            let rows = try XCTUnwrap(find(UICollectionView.self, in: host.view))
+            let dividerRow = IndexPath(item: 1, section: 0)
+            let cell = try XCTUnwrap(rows.cellForItem(at: dividerRow))
+            let point = cell.contentView.convert(CGPoint(x: cell.contentView.bounds.midX, y: cell.contentView.bounds.midY), to: window)
+            let hit = try XCTUnwrap(window.hitTest(point, with: nil))
+            XCTAssertTrue(hit.isDescendant(of: cell.contentView))
+            XCTAssertNotEqual(rows.delegate?.collectionView?(rows, shouldSelectItemAt: dividerRow), false)
+            rows.delegate?.collectionView?(rows, didSelectItemAt: dividerRow)
+            try await Task.sleep(for: .milliseconds(650))
+            let toggle = try XCTUnwrap(find(UISwitch.self, in: host.view), "Week did not open the divider editor for " + title)
+            XCTAssertEqual(toggle.isOn, divider.isSectionHeader)
+        }
+    }
+}

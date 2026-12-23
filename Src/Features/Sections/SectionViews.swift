@@ -1,6 +1,6 @@
 // --------------------------------------------------------------------------------------------------
 // @file       SectionViews.swift
-// @brief      Named divider headings and section presentation
+// @brief      Divider headings and section presentation
 // @details    Renders collapse controls and colored membership rails without changing canonical
 //             List order
 //
@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 
 
 ///
-/// Renders a named section heading and collapse indicator
+/// Renders an optional section title and divider line
 ///
 /// @section    Purpose
 ///     Uses the divider's retained heading and accent while keeping section membership in the
@@ -25,7 +25,7 @@ struct NamedSectionDivider: View
     {
         HStack(spacing: 10)
         {
-            if let heading = card.sectionHeading
+            if let heading = card.visibleSectionHeading
             {
                 Text(heading).font(.subheadline.weight(.semibold))
                 .foregroundStyle(card.appearance?.accent?.color ?? .secondary).fixedSize(
@@ -53,47 +53,50 @@ struct DaySectionRow: View
     let card:     KanbanCard                                    /* Card under consideration         */
     let cards:    [KanbanCard]                                  /* Card records under consideration */
     let onUpdate: (KanbanCard) -> Void                          /* Publish item edits               */
-    let onMove:   (Int)        -> Void                          /* Move the selected item           */
     var onOpen:   (()          -> Void)? = nil                  /* Open the selected destination    */
-    @Environment(\.cardMovementAccess) private var movement     /* Owner-qualified transfer context */
-    var onDelete: (() -> Bool)? = nil
-    @State private var confirmsDelete = false
-    @State private var showsMove = false                        /* Move visibility                  */
 
-    @ViewBuilder private var heading: some View         /* Section heading text */
-    {
-        if let onOpen
-        {
-            Button(action: onOpen)
-            {
-                NamedSectionDivider(card: card)
-            } .buttonStyle(.plain)
-        }
-        else
-        {
-            NavigationLink(value: card)
-            {
-                NamedSectionDivider(card: card)
-            }
-            .buttonStyle(.plain)
-            .modifier(HideNavigationLinkIndicator())
-        }
-    }
-
-    private var headings: [KanbanCard]          /* Ordered section headings */
-    {
-        cards.filter
-        {
-            $0.sectionHeading != nil
-        }
-    }
-
-    var body: some View         /* Day Section layout */
+    private var heading: some View
     {
         HStack(spacing: 0)
         {
-            heading
-            if card.sectionHeading != nil
+            NamedSectionDivider(card: card)
+            if card.isSectionHeader, card.appearance?.sectionCollapsed == true
+            {
+                let progress = DaySections.progress(for: card.id, in: cards)
+                if progress.total > 0
+                {
+                    Text("\(progress.completed)/\(progress.total)")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .fixedSize()
+                        .accessibilityLabel("\(progress.completed) of \(progress.total) Cards complete")
+                }
+            }
+        }
+        .padding(.trailing, card.isSectionHeader ? 44 : 0)
+        .frame(minHeight: card.isSectionHeader ? 44 : 36)
+        .contentShape(Rectangle())
+    }
+
+    var body: some View
+    {
+        // Give the native List one full-row destination. Keep the collapse button
+        // outside its label so it can consume its own tap independently.
+        Group
+        {
+            if let onOpen
+            {
+                Button(action: onOpen) { heading }
+            }
+            else
+            {
+                NavigationLink(value: card) { heading }
+                    .modifier(HideNavigationLinkIndicator())
+            }
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .trailing)
+        {
+            if card.isSectionHeader
             {
                 Button
                 {
@@ -108,7 +111,7 @@ struct DaySectionRow: View
                 }
                 label:
                 {
-                    Image(systemName: card.appearance?.sectionCollapsed == true ? "chevron.up" :
+                    Image(systemName: card.appearance?.sectionCollapsed == true ? "chevron.right" :
                         "chevron.down"
                     )
                     .frame(width: 44, height: 44)
@@ -118,102 +121,7 @@ struct DaySectionRow: View
                         "Collapse section"
                     )
             }
-            if card.sectionHeading != nil || onDelete != nil
-            {
-                Menu
-                {
-                    if card.sectionHeading != nil
-                    {
-                        if movement.moveSection != nil
-                        {
-                            Button("Move section to…", systemImage: "arrowshape.turn.up.right")
-                            {
-                                showsMove = true
-                            }
-                        }
-
-                        Menu("Section color", systemImage: "paintpalette")
-                        {
-                            Button("Default")
-                            {
-                                setColor(nil)
-                            }
-
-                            ForEach(ItemAccent.allCases, id: \.self)
-                            {
-                                color in
-                                Button
-                                {
-                                    setColor(color)
-                                }
-                                label:
-                                {
-                                    Label(color.rawValue.capitalized, systemImage: "circle.fill").foregroundStyle(
-                                        color.color)
-                                }
-                            }
-                        }
-
-                        Button("Move section earlier", systemImage: "arrow.up")
-                        {
-                            onMove(-1)
-                        }
-                        .disabled(headings.first?.id == card.id)
-                        Button("Move section later", systemImage: "arrow.down")
-                        {
-                            onMove(1)
-                        }
-                        .disabled(headings.last?.id == card.id)
-                    }
-                    if onDelete != nil
-                    {
-                        ItemDisplayFormatMenu(card: card, onUpdate: onUpdate)
-                        Button("Delete divider", systemImage: "trash", role: .destructive)
-                        {
-                            confirmsDelete = true
-                        }
-                    }
-                }
-                label:
-                {
-                    Image(systemName: "ellipsis").frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(card.sectionHeading.map { "Section options for " + $0 } ??
-                    "Divider options"
-                )
-            }
         }
-        .confirmationDialog("Delete divider?", isPresented: $confirmsDelete, titleVisibility: .visible)
-        {
-            Button("Delete divider", role: .destructive) { _ = onDelete?() }
-            Button("Cancel", role: .cancel) { }
-        }
-        .sheet(isPresented: $showsMove)
-        {
-            SectionMoveSheet(heading: card)
-        }
-    }
-
-
-    ///
-    /// @fcn        DaySectionRow.setColor
-    /// @brief      Update the named section's accent color
-    /// @details    Preserves other appearance fields and normalizes an empty appearance to nil before invoking the
-    ///             update callback
-    ///
-    /// @param[in]  color  Requested section accent; nil clears the explicit accent
-    ///
-    /// @return     (Void) no return value
-    ///
-    private func setColor(_ color: ItemAccent?)
-    {
-        var updated    = card                                           /* Edited value to publish     */
-        var appearance = updated.appearance ?? ItemAppearance()         /* Resolved appearance choices */
-
-        appearance.accent = color
-        updated.appearance = appearance.isEmpty ? nil : appearance
-
-        onUpdate(updated)
     }
 }
 

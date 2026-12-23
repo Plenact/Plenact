@@ -460,6 +460,9 @@ struct ItemAppearance: Hashable, Codable, Sendable
     var cardTitleColor:                ListPreviewTextColor? = nil      /* Card title color                                     */
     var cardTextColor:                 ListPreviewTextColor? = nil      /* Card text color                                      */
     var addItemTextColor:              ProfileColor?         = nil      /* Add item text color                                  */
+    // Absent overrides preserve the legacy named-divider behavior.
+    var sectionHeader: Bool? = nil
+    var showsSectionTitle: Bool? = nil
     var sectionCollapsed:              Bool?                 = nil      /* Section collapsed                                    */
     var hideEmptySubtitle:             Bool?                 = nil      /* Hide empty subtitle                                  */
     var studioSurface:                StudioSurface?         = nil      /* Studio surface                                       */
@@ -500,7 +503,8 @@ struct ItemAppearance: Hashable, Codable, Sendable
 
     var isEmpty: Bool           /* Empty state */
     {
-        inactiveStyle == nil && headerPhoto == nil && showsChecklistCompletedCount == nil && customIcon == nil && sectionCollapsed != true && cardBackground == nil && listViewMode == nil && iconColor == nil
+        inactiveStyle == nil && headerPhoto == nil && showsChecklistCompletedCount == nil && customIcon == nil
+        && sectionHeader == nil && showsSectionTitle == nil && sectionCollapsed != true && cardBackground == nil && listViewMode == nil && iconColor == nil
         && listBackgroundOpacity == nil && showsIconInHeader == nil && accent == nil && icon == nil
         && background == nil && listBackground == nil && hideEmptySubtitle != true && cardDetail == nil
         && cardTitleColor == nil && cardTextColor == nil && addItemTextColor == nil && subtitleItalic == nil && studioSurface == nil && studioCardSurface == nil

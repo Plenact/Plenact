@@ -1027,36 +1027,19 @@ struct TodayListDetailView: View
 
                                 if card.isSectionDivider
                                 {
-                                    DaySectionRow(
-                                        card: card, cards: focusedList.cards, onUpdate: updateCard,
-                                        onMove:
-                                        {
-                                            offset in
-                                            guard let index = lists.firstIndex(where:
-                                                {
-                                                    $0.id == listID
-                                                }) else
-                                            {
-                                                return
-                                            }
-
-                                            lists[index].cards = DaySections.moved(
-                                                lists[index].cards, sectionID: card.id, offset: offset)
-                                        },
-                                        onDelete: representedDate == nil ? nil : { deleteCard(card.id) }
-                                    )
+                                    DaySectionRow(card: card, cards: focusedList.cards, onUpdate: updateCard)
                                     .buttonStyle(.plain)
                                     .modifier(HideNavigationLinkIndicator())
                                     .id(card.id)
                                     .accessibilityLabel(
-                                        card.sectionHeading.map
+                                        card.visibleSectionHeading.map
                                         {
 
                                                 "Edit section heading: "
                                              + $0
                                         }
 
-                                        ?? "Edit section divider"
+                                        ?? (card.isSectionHeader ? "Edit section header" : "Edit section divider")
                                     )
                                     .contextMenu
                                     {
@@ -1078,7 +1061,7 @@ struct TodayListDetailView: View
                                     .contentShape(Rectangle())
                                     .background
                                     {
-                                        if representedDate != nil || card.sectionHeading == nil
+                                        if representedDate != nil || !card.isSectionHeader
                                         {
                                             cardDragSource(for: card.id)
                                         }

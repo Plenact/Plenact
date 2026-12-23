@@ -256,8 +256,8 @@ struct SectionMoveSheet: View
                 Section
                 {
                     Text(
-                        "Move “" + (heading.sectionHeading ?? "Section")
-                        + "” and everything beneath it up to the next named section")
+                        "Move “" + (heading.visibleSectionHeading ?? "Section")
+                        + "” and everything beneath it up to the next section header")
                 }
 
                 Section("Destination")
@@ -471,7 +471,7 @@ struct CardDestinationMenu: View
 
     var body: some View         /* Card Destination Menu layout */
     {
-        if card.sectionHeading != nil, access.moveSection != nil
+        if card.isSectionHeader, access.moveSection != nil
         {
             Button
             {

@@ -1,6 +1,6 @@
 // --------------------------------------------------------------------------------------------------
 // @file       DaySections.swift
-// @brief      Named section membership and ordering policy
+// @brief      Section membership and ordering policy
 // @details    Derives boundaries, collapsed visibility, and whole-section movement while
 //             preserving original item identities
 //
@@ -9,24 +9,24 @@ import Foundation
 
 
 ///
-/// Resolves named section membership and operations
+/// Resolves section membership and operations
 ///
 /// @section    Purpose
-///     Treats a named divider as owner of subsequent items until the next named divider while
+///     Treats a section header as owner of subsequent items until the next section header while
 ///     retaining identities through collapse and reordering
 ///
 enum DaySections
 {
     ///
     /// @fcn        DaySections.owner
-    /// @brief      Find the named heading that owns a card
-    /// @details    Scans canonical order until the next named heading; cards before the first heading have no section
+    /// @brief      Find the section header that owns a card
+    /// @details    Scans canonical order until the next section header; cards before the first heading have no section
     ///             owner
     ///
     /// @param[in]  id     Starting numeric card ID or owner-local content identity
     /// @param[in]  cards  Canonical card values in their current order
     ///
-    /// @return     (KanbanCard?) preceding named divider owning the target card, or nil for ungrouped or missing
+    /// @return     (KanbanCard?) preceding section header owning the target card, or nil for ungrouped or missing
     ///             content
     ///
     static func owner(of id: Int, in cards: [KanbanCard]) -> KanbanCard?
@@ -35,7 +35,7 @@ enum DaySections
 
         for card in cards
         {
-            if card.sectionHeading != nil
+            if card.isSectionHeader
             {
                 heading = card
             }
@@ -49,6 +49,22 @@ enum DaySections
         return nil
     }
 
+
+    /// Count checkable Cards in the complete section, even when completed rows are hidden.
+    static func progress(for id: Int, in cards: [KanbanCard]) -> (completed: Int, total: Int)
+    {
+        guard let start = cards.firstIndex(where: { $0.id == id && $0.isSectionHeader }) else { return (0, 0) }
+        var completed = 0
+        var total = 0
+        for card in cards[(start + 1)...]
+        {
+            if card.isSectionHeader { break }
+            guard !card.isSectionDivider, card.presentation == .card else { continue }
+            total += 1
+            if card.isTitleChecked { completed += 1 }
+        }
+        return (completed, total)
+    }
 
     ///
     /// @fcn        DaySections.visible
@@ -68,7 +84,7 @@ enum DaySections
         return cards.filter
         {
             card in
-            if card.sectionHeading != nil
+            if card.isSectionHeader
             {
                 collapsed = card.appearance?.sectionCollapsed == true
 
@@ -83,7 +99,7 @@ enum DaySections
     ///
     /// @fcn        DaySections.reveal
     /// @brief      Expand the section containing a particular card
-    /// @details    Finds its named heading and clears the collapsed appearance flag without changing card order
+    /// @details    Finds its section header and clears the collapsed appearance flag without changing card order
     ///
     /// @param[in]      id     Starting numeric card ID or owner-local content identity
     /// @param[in,out]  cards  Canonical card values in their current order
@@ -159,7 +175,7 @@ enum DaySections
 
     ///
     /// @fcn        DaySections.reordered
-    /// @brief      Reorder a card or named section in canonical card order
+    /// @brief      Reorder a card or section in canonical card order
     /// @details    Moves a heading with its complete section block and delegates ordinary-card movement while
     ///             preserving the ungrouped prefix
     ///
@@ -179,7 +195,7 @@ enum DaySections
             return cards
         }
 
-        guard cards[source].sectionHeading != nil else
+        guard cards[source].isSectionHeader else
         {
             var result = cards          /* Accumulated output value */
 
@@ -189,7 +205,7 @@ enum DaySections
 
         let starts = cards.indices.filter       /* Section boundary indices */
         {
-            cards[$0].sectionHeading != nil
+            cards[$0].isSectionHeader
         }
 
         guard let position = starts.firstIndex(of: source) else
@@ -212,14 +228,30 @@ enum DaySections
     }
 
 
+    /// Resolve live neighbors by identity, even when the section or its neighbors are collapsed.
+    static func position(of header: KanbanCard, in lists: [KanbanList])
+        -> (listIndex: Int, earlier: Bool, later: Bool)?
+    {
+        guard header.isSectionHeader else { return nil }
+        for (index, list) in lists.enumerated() where !list.isArchived
+        {
+            let headers = list.cards.filter(\.isSectionHeader)
+            if let position = headers.firstIndex(where: { $0.id == header.id && $0.createdAt == header.createdAt })
+            {
+                return (index, position > 0, position + 1 < headers.count)
+            }
+        }
+        return nil
+    }
+
     ///
     /// @fcn        DaySections.moved
-    /// @brief      Move a named section relative to neighboring sections
-    /// @details    Treats the heading and all following members up to the next named heading as one block and leaves
+    /// @brief      Move a section relative to neighboring sections
+    /// @details    Treats the heading and all following members up to the next section header as one block and leaves
     ///             invalid requests unchanged
     ///
     /// @param[in]  cards      Canonical card values in their current order
-    /// @param[in]  sectionID  Named divider identity whose complete section should move
+    /// @param[in]  sectionID  Section header identity whose complete section should move
     /// @param[in]  offset     Relative section or photo movement, or normalized scroll displacement
     ///
     /// @return     ([KanbanCard]) canonical cards with the requested neighboring-section move, or the unchanged input
@@ -228,7 +260,7 @@ enum DaySections
     {
         let starts = cards.indices.filter       /* Section boundary indices */
         {
-            cards[$0].sectionHeading != nil
+            cards[$0].isSectionHeader
         }
 
         guard offset == -1 || offset == 1,

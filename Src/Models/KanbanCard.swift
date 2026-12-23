@@ -604,6 +604,16 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
+    var isSectionHeader: Bool
+    {
+        isSectionDivider && (appearance?.sectionHeader ?? (sectionHeading != nil))
+    }
+
+    var visibleSectionHeading: String?
+    {
+        isSectionHeader && appearance?.showsSectionTitle != false ? sectionHeading : nil
+    }
+
     var sectionHeading: String?         /* Section heading */
     {
         guard isSectionDivider else

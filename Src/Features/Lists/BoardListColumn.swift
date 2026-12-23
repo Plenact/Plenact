@@ -107,11 +107,6 @@ struct KanbanListView: View
     var draggedCardID:    Int?            = nil         /* Active native-drag record identity                      */
     var dropBeforeCardID: Int?            = nil         /* Card identity marking the current insertion boundary    */
     var isCardDropTarget                  = false       /* Whether this list contains the current insertion target */
-    var onMoveSection: (Int, Int) -> Void =             /* Move section callback                                   */
-    {
-        _, _ in
-    }
-
     var onCardDragBegan: (Int, CGPoint) -> Void =       /* Card drag began callback */
     {
         _, _ in
@@ -705,27 +700,18 @@ struct KanbanListView: View
 
                 if card.isSectionDivider
                 {
-                    DaySectionRow(
-                        card: card, cards: list.cards, onUpdate: onUpdateCard,
-                        onMove:
-                        {
-                            onMoveSection(card.id, $0)
-                        }
-                    )
-
-                    .buttonStyle(.plain)
-                    .modifier(HideNavigationLinkIndicator())
+                    DaySectionRow(card: card, cards: list.cards, onUpdate: onUpdateCard)
                     .id(card.id)
                     .accessibilityLabel(
-                        card.sectionHeading.map
+                        card.visibleSectionHeading.map
                         {
                                                         "Edit section heading: " + $0
                         }
-                        ?? "Edit section divider"
+                        ?? (card.isSectionHeader ? "Edit section header" : "Edit section divider")
                     )
                     .background
                     {
-                        if editMode != .active && card.sectionHeading == nil
+                        if editMode != .active && !card.isSectionHeader
                         {
                             BoardCardDragSource(
                                 token: cardDragToken,

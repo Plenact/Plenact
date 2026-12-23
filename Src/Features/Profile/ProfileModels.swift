@@ -928,10 +928,10 @@ struct LocalProfilePreferences: Hashable, Codable
         {
             if card.isSectionDivider
             {
-                if let name = card.sectionHeading
+                if card.isSectionHeader
                 {
                     sectionID = card.id
-                    heading = name
+                    heading = card.visibleSectionHeading
                 }
             }
             else if !card.isOutsideActivePlan
@@ -956,7 +956,7 @@ struct LocalProfilePreferences: Hashable, Codable
                 uniqueKeysWithValues:
                 cards.enumerated().filter
                 {
-                    $0.element.sectionHeading != nil
+                    $0.element.isSectionHeader
                 } .map
                 {
                     ($0.element.id, $0.offset + 1)

@@ -83,7 +83,7 @@ enum MigrationContentGuard
             "cardTitleColor",
             "cardTextColor",
             "addItemTextColor",
-            "sectionCollapsed",
+            "sectionHeader", "showsSectionTitle", "sectionCollapsed",
             "hideEmptySubtitle",
             "studioSurface",
             "studioCardSurface",

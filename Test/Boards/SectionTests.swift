@@ -681,16 +681,10 @@ extension PlenactBoardDocumentTests
                         ForEach(DaySections.visible(cards))
                         {
                             card in
-                            if card.sectionHeading != nil
+                            if card.isSectionHeader
                             {
                                 DaySectionRow(
                                     card: card, cards: cards, onUpdate:
-                                    {
-                                        _ in
-
-                                        writes += 1
-                                    },
-                                    onMove:
                                     {
                                         _ in
 
@@ -2300,5 +2294,124 @@ extension PlenactBoardDocumentTests
             return count
         }
         XCTAssertGreaterThan(colored, 100, "Missing viewport geometry must never hide the teal hills")
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testUntitledSectionBoundariesProgressMovementAndReveal() throws
+    {
+        func item(_ id: Int, _ word: String) -> KanbanCard {
+            KanbanCard(id: id, word: word, listTitle: "Monday", checklists: [])
+        }
+        var header = item(1, "---")
+        XCTAssertFalse(header.isSectionHeader)
+        header.appearance = ItemAppearance(sectionHeader: true, sectionCollapsed: true)
+        var done = item(2, "Walk")
+        done.isTitleChecked = true
+        var note = item(4, "Reflection")
+        note.presentation = .note
+        var next = item(6, "--- Evening")
+        next.appearance = ItemAppearance(showsSectionTitle: false)
+        let cards = [header, done, item(3, "---"), note, item(5, "Work"), next, item(7, "Sleep")]
+        XCTAssertNil(header.visibleSectionHeading)
+        XCTAssertTrue(next.isSectionHeader)
+        XCTAssertNil(next.visibleSectionHeading)
+        XCTAssertEqual(next.sectionHeading, "Evening")
+        XCTAssertEqual(DaySections.visible(cards).map(\.id), [1, 6, 7])
+        XCTAssertEqual(DaySections.owner(of: 5, in: cards)?.id, 1)
+        XCTAssertEqual(DaySections.owner(of: 7, in: cards)?.id, 6)
+        let progress = DaySections.progress(for: 1, in: cards)
+        XCTAssertEqual(progress.completed, 1)
+        XCTAssertEqual(progress.total, 2)
+        XCTAssertEqual(DaySections.moved(cards, sectionID: 1, offset: 1).map(\.id), [6, 7, 1, 2, 3, 4, 5])
+        var decoded = try JSONDecoder().decode([KanbanCard].self, from: JSONEncoder().encode(cards))
+        XCTAssertEqual(decoded, cards)
+        DaySections.reveal(4, in: &decoded)
+        XCTAssertEqual(DaySections.visible(decoded).map(\.id), cards.map(\.id))
+    }
+
+    func testSectionCanBecomePlainWithoutLosingItsTitle() throws
+    {
+        var card = KanbanCard(id: 1, word: "--- Morning", listTitle: "Day")
+        XCTAssertTrue(card.isSectionHeader)
+        XCTAssertEqual(card.visibleSectionHeading, "Morning")
+        card.appearance = ItemAppearance(sectionHeader: false)
+        XCTAssertFalse(try XCTUnwrap(card.appearance).isEmpty)
+        XCTAssertFalse(card.isSectionHeader)
+        XCTAssertNil(card.visibleSectionHeading)
+        XCTAssertEqual(card.sectionHeading, "Morning")
+        card.appearance?.sectionHeader = true
+        XCTAssertEqual(card.visibleSectionHeading, "Morning")
+        card.displayFormat = .card
+        XCTAssertFalse(card.isSectionHeader)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    @MainActor
+    func testDividerEditorEnablesUntitledSectionAndRevertsToLine() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        let divider = KanbanList(id: 1, title: "Day", cards: []).makeItem(id: 3, title: "---")
+        var saves: [KanbanCard] = []
+        let host = UIHostingController(rootView: NavigationStack {
+            CardDetailView(card: divider, onTitleToggle: { saves.append($0) })
+        })
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        func switches(_ view: UIView) -> [UISwitch] {
+            if let control = view as? UISwitch { return [control] }
+            return view.subviews.flatMap { switches($0) }
+        }
+        try await Task.sleep(for: .milliseconds(350))
+        XCTAssertTrue(saves.isEmpty)
+        let toggle = try XCTUnwrap(switches(window).first)
+        XCTAssertFalse(toggle.isOn)
+        toggle.isOn = true
+        toggle.sendActions(for: .valueChanged)
+        try await Task.sleep(for: .milliseconds(350))
+        let header = try XCTUnwrap(saves.last)
+        XCTAssertTrue(header.isSectionHeader)
+        XCTAssertNil(header.sectionHeading)
+        XCTAssertEqual(switches(window).count, 3)
+        toggle.isOn = false
+        toggle.sendActions(for: .valueChanged)
+        try await Task.sleep(for: .milliseconds(350))
+        let line = try XCTUnwrap(saves.last)
+        XCTAssertEqual(line.id, divider.id)
+        XCTAssertTrue(line.isSectionDivider)
+        XCTAssertFalse(line.isSectionHeader)
+    }
+}
+
+extension PlenactBoardDocumentTests
+{
+    func testDividerMenuUsesLiveSectionNeighborsAndIgnoresPlainLines()
+    {
+        var list = KanbanList(id: 2, title: "Day", cards: [])
+        var first = list.makeItem(id: 1, title: "---")
+        first.appearance = ItemAppearance(sectionHeader: true, sectionCollapsed: true)
+        let line = list.makeItem(id: 2, title: "---")
+        let last = list.makeItem(id: 3, title: "--- Evening")
+        list.cards = [first, line, last]
+        XCTAssertNil(DaySections.position(of: line, in: [list]))
+        XCTAssertEqual(DaySections.position(of: first, in: [list])?.earlier, false)
+        XCTAssertEqual(DaySections.position(of: first, in: [list])?.later, true)
+        XCTAssertEqual(DaySections.position(of: last, in: [list])?.later, false)
+        list.cards = DaySections.moved(list.cards, sectionID: first.id, offset: 1)
+        XCTAssertEqual(list.cards.map(\.id), [3, 1, 2])
+        XCTAssertEqual(DaySections.position(of: first, in: [list])?.earlier, true)
+        XCTAssertEqual(DaySections.position(of: first, in: [list])?.later, false)
+        list.isArchived = true
+        XCTAssertNil(DaySections.position(of: first, in: [list]))
     }
 }

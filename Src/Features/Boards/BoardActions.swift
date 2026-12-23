@@ -704,34 +704,6 @@ extension ContentView
 
 
     ///
-    /// @fcn        ContentView.moveSection(in:sectionID:offset:)
-    /// @brief      Reorder an entire named section within its List
-    /// @details    Finds the source List and delegates boundary-aware movement to DaySections,
-    ///             retaining each member's identity and content. An unavailable List leaves state
-    ///             unchanged
-    ///
-    /// @param[in]  listID     Owner-local List identity used to resolve its represented calendar date
-    /// @param[in]  sectionID  Named divider identity of the complete section to reorder
-    /// @param[in]  offset     Signed section displacement supplied to the section-aware ordering
-    ///             helper
-    ///
-    /// @return     (Void) publishes the resulting section order in the bound List
-    ///
-    func moveSection(in listID: Int, sectionID: Int, offset: Int)
-    {
-        guard let index = lists.firstIndex(where:
-            {
-                $0.id == listID
-            }) else
-        {
-            return
-        }
-
-        lists[index].cards = DaySections.moved(lists[index].cards, sectionID: sectionID, offset: offset)
-    }
-
-
-    ///
     /// @fcn        ContentView.moveCard
     /// @brief      Reorder a card or an entire named section
     /// @details    Uses the canonical section-aware ordering helper, reveals the moved card's section, and animates

@@ -429,11 +429,11 @@ struct LibraryDaySectionExamples: View
                         .font(.subheadline).foregroundStyle(.secondary)
                         ForEach(template.collection.lists.flatMap(\.cards).filter
                             {
-                                $0.sectionHeading != nil
+                                $0.visibleSectionHeading != nil
                             })
                         {
                         heading in
-                            Label(heading.sectionHeading ?? "", systemImage: "circle.fill")
+                            Label(heading.visibleSectionHeading ?? "", systemImage: "circle.fill")
                             .foregroundStyle(heading.appearance?.accent?.color ?? .secondary)
                         }
 

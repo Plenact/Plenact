@@ -473,6 +473,7 @@ struct CardDetailView: View
     @State var planReminder:       PlanItemReminder?
     @State var coverAttachmentID:  UUID?                                                /* Explicit cover selection; nil means disabled                 */
     @State private var headerRaised = false
+    @State private var showsSectionMove = false
     @State var showsHeaderLibrary = false
     @State var showsHeaderCrop    = false
 
@@ -1386,6 +1387,10 @@ struct CardDetailView: View
                     }
                     if !isEditingLocked && !requiresCompletedEditConfirmation
                     {
+                        if displayFormat == .divider
+                        {
+                            CardDetailComponent { AnyView(dividerActions) }
+                        }
                         Menu("Personalize", systemImage: "slider.horizontal.3")
                         { CardDetailComponent { recordEditableActions } }
                         CardDetailComponent { recordContentActions }
@@ -2136,6 +2141,129 @@ struct CardDetailView: View
                    value: showsCardHeadingSubtitle)
     }
 
+    private func sectionSetting<Value>(_ key: WritableKeyPath<ItemAppearance, Value?>,
+                                       default fallback: Value) -> Binding<Value>
+    {
+        Binding(get: { appearance?[keyPath: key] ?? fallback }, set: { value in
+            var updated = appearance ?? ItemAppearance()
+            updated[keyPath: key] = value
+            if updated.sectionHeader == false { updated.sectionCollapsed = nil }
+            appearance = updated
+            syncCardState()
+        })
+    }
+
+    private var sectionColorPicker: some View
+    {
+        Picker("Section color", selection: Binding<ItemAccent?>(
+            get: { appearance?.accent },
+            set: { value in
+                var updated = appearance ?? ItemAppearance()
+                updated.accent = value
+                appearance = updated.isEmpty ? nil : updated
+                syncCardState()
+            }))
+        {
+            Text("Default").tag(ItemAccent?.none)
+            ForEach(ItemAccent.allCases, id: \.self) { color in
+                Text(color.rawValue.capitalized).tag(Optional(color))
+            }
+        }
+    }
+
+    @ViewBuilder private var dividerActions: some View
+    {
+        let header = workingCardSnapshot
+        if header.isSectionHeader
+        {
+            Section
+            {
+                if cardMovementAccess.moveSection != nil
+                {
+                    Button("Move section to…", systemImage: "arrowshape.turn.up.right")
+                    {
+                        guard flushTextEdits() else { return }
+                        dismissEditing()
+                        showsSectionMove = true
+                    }
+                }
+                sectionColorPicker.pickerStyle(.menu)
+                if let lists = detailUndoContext?.lists,
+                   let position = DaySections.position(of: header, in: lists.wrappedValue)
+                {
+                    Button("Move section earlier", systemImage: "arrow.up") { reorderSection(-1) }
+                        .disabled(!position.earlier)
+                    Button("Move section later", systemImage: "arrow.down") { reorderSection(1) }
+                        .disabled(!position.later)
+                }
+            }
+        }
+        ItemDisplayFormatMenu(card: header) { updated in
+            _ = saveDisplayAppearance(appearance, format: updated.displayFormat)
+        }
+    }
+
+    private func reorderSection(_ offset: Int)
+    {
+        guard flushTextEdits(), let lists = detailUndoContext?.lists,
+              let position = DaySections.position(of: workingCardSnapshot, in: lists.wrappedValue),
+              offset < 0 ? position.earlier : position.later else { return }
+        let index = position.listIndex
+        let cards = lists.wrappedValue[index].cards
+        lists.wrappedValue[index].cards = DaySections.moved(cards, sectionID: recordID, offset: offset)
+        closeDetail()
+    }
+
+    private var dividerEditor: some View
+    {
+        let enabled = sectionSetting(\.sectionHeader, default: card.sectionHeading != nil)
+        return ScrollView
+        {
+            VStack(alignment: .leading, spacing: 16)
+            {
+                Toggle("Section header", isOn: enabled)
+                    .accessibilityIdentifier("divider.sectionHeader")
+                if enabled.wrappedValue
+                {
+                    TextField("Section title (optional)", text: $titleText, axis: .vertical)
+                        .textInputAutocapitalization(.sentences)
+                        .font(.title2.weight(.bold))
+                        .focused($focusedField, equals: .title)
+                        .submitLabel(.done)
+                        .onSubmit { dismissEditing() }
+                        .onChange(of: titleText) {
+                            // A legacy named section stays a section when its last character is removed.
+                            if appearance?.sectionHeader == nil {
+                                var updated = appearance ?? ItemAppearance()
+                                updated.sectionHeader = true
+                                appearance = updated
+                            }
+                            scheduleTextSave()
+                        }
+                    Toggle("Show title", isOn: sectionSetting(\.showsSectionTitle, default: true))
+                        .disabled(titleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Toggle("Collapse section", isOn: sectionSetting(\.sectionCollapsed, default: false))
+                    sectionColorPicker
+                    Text("This section includes everything below it up to the next section header. Hiding the title keeps it saved.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                else
+                {
+                    Text("Turn on Section header to group and collapse items beneath this divider.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .padding(16)
+        }
+        .sheet(isPresented: $showsSectionMove)
+        {
+            SectionMoveSheet(heading: workingCardSnapshot) {
+                hasMovedCard = true
+                closeDetail()
+            }
+        }
+    }
+
     private func followManualMove(_ result: CardMoveResult)
     {
         manuallyMovedNewNote = true
@@ -2181,86 +2309,7 @@ struct CardDetailView: View
                 }
                 else if displayFormat == .divider
                 {
-                    VStack(alignment: .leading)
-                    {
-                        TextField("Section heading (optional)", text: $titleText, axis: .vertical)
-                        .textInputAutocapitalization(.sentences)
-                        .font(.title2.weight(.bold))
-                        .focused($focusedField, equals: .title)
-                        .submitLabel(.done)
-                        .onSubmit
-                        {
-                            dismissEditing()
-                        }
-                        .onChange(of: titleText)
-                        {
-                            _, newValue in
-                            scheduleTextSave()
-                        }
-
-                        Text(
-                            """
-                            A named section includes everything beneath it until the next named \
-                            section. Leave the heading blank for a simple line
-                            """
-                        )
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        if !titleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        {
-                            Toggle(
-                                "Collapse section",
-                                isOn: Binding(
-                                    get:
-                                    {
-                                        appearance?.sectionCollapsed == true
-                                    },
-                                    set:
-                                    {
-                                        value in
-
-                                        var updated =                           /* Edited value to publish */
-                                            appearance ?? ItemAppearance()
-
-                                        updated.sectionCollapsed = value
-                                        appearance = updated
-
-                                        syncCardState()
-                                    }))
-                            Picker(
-                                "Section color",
-                                selection: Binding<ItemAccent?>(
-                                    get:
-                                    {
-                                        appearance?.accent
-                                    },
-                                    set:
-                                    {
-                                        value in
-
-                                        var updated =                           /* Edited value to publish */
-                                            appearance ?? ItemAppearance()
-
-                                        updated.accent = value
-                                        appearance = updated.isEmpty ? nil : updated
-
-                                        syncCardState()
-                                    })
-                            )
-                            {
-                                Text("Default").tag(ItemAccent?.none)
-                                ForEach(ItemAccent.allCases, id: \.self)
-                                {
-                                    color in
-                                    Text(color.rawValue.capitalized).tag(Optional(color))
-                                }
-                            }
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(16)
+                    CardDetailComponent { AnyView(dividerEditor) }
                 }
                 else
                 {

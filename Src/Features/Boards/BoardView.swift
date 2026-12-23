@@ -773,7 +773,7 @@ struct ContentView: View
 
                                     onListViewed(listID)
                                     navigationPath.append(card)
-                                }, onUpdate: updateCard, onMoveSection: moveSection,
+                                }, onUpdate: updateCard,
                                 showsListHeadings: !isStandaloneListView, boardAppearance: currentBoardAppearance
                             )
                             .environment(\.cardMovementSource, personalCollectionID)
@@ -951,12 +951,6 @@ struct ContentView: View
                                                         dropBeforeCardID: cardDropTarget?.listID == list.id
                                                         ? cardDropTarget?.beforeCardID : nil,
                                                         isCardDropTarget: cardDropTarget?.listID == list.id,
-                                                        onMoveSection:
-                                                        {
-                                                            sectionID, offset in
-                                                            moveSection(
-                                                                in: list.id, sectionID: sectionID, offset: offset)
-                                                        },
                                                         onCardDragBegan: beginCardDrag,
                                                         onCardDragChanged: updateCardDrag,
                                                         onCardDragEnded:

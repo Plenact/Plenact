@@ -124,7 +124,7 @@ enum SectionTransfer
             {
                 $0.id == heading.id && $0.createdAt == heading.createdAt
             }),
-        owners[from].lists[fromList].cards[start].sectionHeading != nil
+        owners[from].lists[fromList].cards[start].isSectionHeader
         else
         {
             throw CocoaError(.validationMissingMandatoryProperty)
@@ -135,7 +135,7 @@ enum SectionTransfer
         let end         =                                       /* Range end               */
         sourceCards.indices.dropFirst(start + 1).first
         {
-            sourceCards[$0].sectionHeading != nil
+            sourceCards[$0].isSectionHeader
         }
 
         ?? sourceCards.count

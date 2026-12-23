@@ -75,11 +75,6 @@ struct BoardGalleryView: View
         _ in
     }
 
-    var onMoveSection: (Int, Int, Int) -> Void =        /* Move section callback */
-    {
-        _, _, _ in
-    }
-
     var showsListHeadings = true                                /* List Headings visibility */
     var boardAppearance   = BoardAppearance()                   /* Board appearance         */
     @Environment(\.dynamicTypeSize) private var typeSize        /* Type size                */
@@ -123,16 +118,12 @@ struct BoardGalleryView: View
                             {
                                 DaySectionRow(
                                     card: divider, cards: list.cards, onUpdate: onUpdate,
-                                    onMove:
-                                    {
-                                        onMoveSection(list.id, divider.id, $0)
-                                    },
                                     onOpen:
                                     {
                                         onOpen(divider, list.id)
                                     }
                                 )
-                                .accessibilityLabel(divider.sectionHeading ?? "Section divider")
+                                .accessibilityLabel(divider.visibleSectionHeading ?? (divider.isSectionHeader ? "Section header" : "Section divider"))
                                 .id(divider.id)
                             }
 

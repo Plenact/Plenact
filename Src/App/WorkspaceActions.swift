@@ -2284,10 +2284,12 @@ extension AppRootView
                 Image(systemName: systemImage)
                 .font(.system(size: geometry.tabIconSize, weight: .semibold))
 
-                if PlanPreferencesStore.load().showsNavigationLabels
+                if comfortMode || PlanPreferencesStore.load().showsNavigationLabels
                 {
                     Text(title)
                     .font(.system(geometry.labelStyle))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 }
             }
 

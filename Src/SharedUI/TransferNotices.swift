@@ -270,18 +270,20 @@ final class TransferConfirmationPresenter
 
 
     ///
-    /// @fcn        TransferConfirmationPresenter.show(message:target:undo:)
+    /// @fcn        TransferConfirmationPresenter.show(message:target:displaySettings:undo:)
     /// @brief      Show the same accessible success notice for other checked workspace actions
     /// @details    Uses `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`
     ///             and `target.map`
     ///
     /// @param[in]  message  Message (String)
     /// @param[in]  target   Target (MovedItemTarget?)
+    /// @param[in]  displaySettings  Use display-specific feedback and accessibility labels
     /// @param[in]  undo     Callback for undo
     ///
     /// @return     (Void) No return value
     ///
-    func show(message: String, target: MovedItemTarget? = nil, undo: (() -> Bool)? = nil)
+    func show(message: String, target: MovedItemTarget? = nil, displaySettings: Bool = false,
+              undo: (() -> Bool)? = nil)
     {
         guard
         let scene = UIApplication.shared.connectedScenes.compactMap(
@@ -310,7 +312,11 @@ final class TransferConfirmationPresenter
         let reverse: (() -> Void)? = undo == nil ? nil : { [weak self, weak window] in
             guard let self, let window, self.window === window, let action = self.undoAction else { return }
             self.dismiss()
-            if action() { self.show(message: "Move undone") }
+            if displaySettings {
+                self.show(message: action() ? "Previous display settings restored" :
+                    "Couldn’t undo. Check Display & Accessibility.")
+            }
+            else if action() { self.show(message: "Move undone") }
             else { self.show(message: "Couldn’t undo the move. Check the latest changes.") }
         }
         let open: (() -> Void)? = target.map
@@ -322,7 +328,8 @@ final class TransferConfirmationPresenter
             }
         }
         window.rootViewController = UIHostingController(
-            rootView: TransferConfirmationToast(message: message, dock: window.dock, open: open, undo: reverse,
+            rootView: TransferConfirmationToast(message: message, dock: window.dock, displaySettings: displaySettings,
+                open: open, undo: reverse,
                 onFrame: { [weak window] frame in window?.touchRegion = frame }))
         window.rootViewController?.view.backgroundColor = .clear
         self.window = window
@@ -460,6 +467,7 @@ struct TransferConfirmationToast: View
     static func duration(hasUndo: Bool) -> Duration { .seconds(hasUndo ? 6 : 3) }
 
 
+    var displaySettings = false
     var open: (() -> Void)? = nil
     var undo: (() -> Void)? = nil
     var onFrame: (CGRect) -> Void = { _ in }
@@ -470,7 +478,7 @@ struct TransferConfirmationToast: View
     ///
     /// @fcn        TransferConfirmationToast.body
     /// @brief      Build the transfer confirmation toast interface
-    /// @details    Includes “Undo” and “Undo move” in the rendered content
+    /// @details    Label Undo for the saved operation and preserve the shared toolbar placement
     ///
     /// @return     (some View) transfer confirmation toast content
     ///
@@ -499,10 +507,11 @@ struct TransferConfirmationToast: View
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Undo move")
-                    .accessibilityIdentifier("transfer.undoMove")
+                    .accessibilityLabel(displaySettings ? "Undo display changes" : "Undo move")
+                    .accessibilityIdentifier(displaySettings ? "settings.undoDisplay" : "transfer.undoMove")
                 }
             }
+            .padding(.bottom, displaySettings ? 8 : 0)
             .foregroundStyle(.white)
             .frame(maxWidth: 520, alignment: .leading)
             .background(Color(red: 0.18, green: 0.39, blue: 0.29), in: RoundedRectangle(cornerRadius: 16))

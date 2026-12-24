@@ -97,6 +97,12 @@ The shared Card/Note Locations picker reads saved places when opened. Selecting 
 `SavedPlacesTests` covers legacy profiles, normalization, invalid drafts, profile round trips, order and identity, independent Card/Note copies, deletion boundaries, native backup bytes, and read-only screen rendering
 
 
+**Display & Accessibility → Comfort Mode** defaults to off. By default it sets a minimum Dynamic Type size of XX Large, enlarges standard controls that support control sizing and keeps navigation labels visible. Larger system text remains intact. Use the Text size slider in either mode to preview the device default and each larger size. Turning Comfort Mode on or off resets the slider to that mode’s default. Save applies both choices together. Removing the profile clears both local choices. If text is too large to reach Settings, hold New and choose **Use Device Text Size**. This restores the device text size immediately while preserving Comfort Mode and your data.
+
+Saving changes in Display & Accessibility shows a six-second reminder about the New menu shortcut. Undo restores the previous display choices together and keeps other saved edits. The New menu reset also offers Undo.
+
+In Debug, creating a profile named \`Alan\` or \`Alan Kowaleski\` defaults Comfort Mode to on. An explicit switch choice wins. Editing a profile never reapplies this default. The shortcut works independently of private saved places and routine selection.
+
 Debug builds can optionally seed saved places on the first save of a matching new profile via `DevelopmentSavedPlaces`. The private configuration is kept outside committed source under Work/Development; Release uses neither the private input nor the seed code. Existing profiles and intentionally cleared places are never reseeded. See [local development defaults](../../../Work/Development/README.md) for setup and disabling the shortcut
 
 The private Debug shortcut can also define profile-name aliases and Jmr title-to-place mappings. Matching profiles receive current Saved places addresses only in newly generated Jmr instances and previews. A private direct-address mapping supports development-only destinations without adding extra saved places. Existing Weeks, stored templates, other template IDs, editing locks, and authored location overrides are preserved

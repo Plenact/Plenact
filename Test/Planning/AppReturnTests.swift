@@ -18,6 +18,121 @@ import XCTest
 @MainActor
 final class AppReturnTests: XCTestCase
 {
+    #if DEBUG
+    ///
+    /// @fcn        AppReturnTests.testTodayCardDisplaySettings
+    /// @brief      Verify text and controls at the rendered Card heading in Today covers
+    /// @details    Exercise Focus and the two pinned list routes using a size distinct from the simulator
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Window setup, presentation or heading discovery fails
+    ///
+    func testTodayCardDisplaySettings() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+
+        defer { CardDetailView.displayProbe = nil }
+        let week = DatedPlanningWeek.make(for: .now, calendar: .current)
+        for (index, title) in ["Focus", "On the Table", "In the Queue"].enumerated() {
+            let card = KanbanCard(id: 8000 + index, word: "Read me", listTitle: title, checklists: [])
+            let list = KanbanList(id: 71, title: PlanningDate.weekdayTitle(.now), cards: [card])
+            var collection = PersonalCollection(title: title, kind: .list)
+            collection.lists[0].cards = [card]
+            let access = PlanningCalendarAccess(document: PlanningCalendarDocument(
+                currentWeekKey: week.startKey, firstWeekday: Calendar.current.firstWeekday, weeks: [week]),
+                library: [collection], saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {},
+                openLibraryCard: { _ in }, saveLibrary: { _ in false })
+            var home = TodayHomeView(
+                lists: .constant([list]), archivedLists: .constant([]), savedCardIDs: .constant([]),
+                profile: LocalProfile(displayName: "Alan"), onSaveProfile: { _ in }, onRemoveProfile: {},
+                onAddCard: { _, _, _, _, _, _ in }, onAddCapture: { _ in false },
+                onToggleCardCompletion: { _, _ in }, onOpenBoardList: { _ in },
+                onOpenBoardCard: { _, _ in }, onArchiveCard: { _ in false },
+                onDeleteCard: { _ in false }, onArchiveList: { _ in false },
+                onDeleteList: { _ in false }, quickCreateRequest: 0
+            )
+            home.seedPresentationForTesting(card: card, shortcut: index == 0 ? nil :
+                WorkspaceListReference(ownerID: collection.id, listID: collection.lists[0].id))
+            var observed: (DynamicTypeSize, ControlSize)?
+            CardDetailView.displayProbe = { id, size, controls in
+                if id == card.id { observed = (size, controls) }
+            }
+            let host = UIHostingController(rootView: home.environmentObject(TodayWelcomeCue())
+                .environment(\.planningCalendarAccess, access)
+                .environment(\.testPinnedCardID, card.id)
+                .environment(\.dynamicTypeSize, .accessibility2)
+                .environment(\.controlSize, .large))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            for _ in 0..<40 {
+                try await Task.sleep(for: .milliseconds(75))
+                if observed != nil { break }
+            }
+            let result = try XCTUnwrap(observed, title)
+            XCTAssertEqual(result.0, .accessibility2, title)
+            XCTAssertEqual(result.1, .large, title)
+            host.dismiss(animated: false)
+            window.rootViewController = nil
+        }
+    }
+
+
+    ///
+    /// @fcn        AppReturnTests.testTodayAccountFitsAtMaximumTextSize
+    /// @brief      Keep Account reachable at the largest saved text size
+    /// @details    Host Today with a populated Focus list and measure the Account button against the window
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Window setup, layout or account discovery fails
+    ///
+    func testTodayAccountFitsAtMaximumTextSize() async throws
+    {
+        var account: CGRect?
+        TodayHomeView.accountFrameProbe = { account = $0 }
+        defer { TodayHomeView.accountFrameProbe = nil }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+
+        let list = KanbanList(id: 71, title: PlanningDate.weekdayTitle(.now), cards: [
+            KanbanCard(id: 7101, word: "Morning Starbucks Pow-wow", listTitle: PlanningDate.weekdayTitle(.now), checklists: [])
+        ])
+        let home = TodayHomeView(
+            lists: .constant([list]), archivedLists: .constant([]), savedCardIDs: .constant([]),
+            profile: LocalProfile(displayName: "Alan"), onSaveProfile: { _ in }, onRemoveProfile: {},
+            onAddCard: { _, _, _, _, _, _ in }, onAddCapture: { _ in false },
+            onToggleCardCompletion: { _, _ in }, onOpenBoardList: { _ in },
+            onOpenBoardCard: { _, _ in }, onArchiveCard: { _ in false },
+            onDeleteCard: { _ in false }, onArchiveList: { _ in false },
+            onDeleteList: { _ in false }, quickCreateRequest: 0
+        ).environmentObject(TodayWelcomeCue())
+        let host = UIHostingController(rootView: home.dynamicTypeSize(.accessibility5))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(600))
+        host.view.layoutIfNeeded()
+        let frame = try XCTUnwrap(account)
+        XCTAssertGreaterThanOrEqual(frame.width, 44)
+        XCTAssertGreaterThanOrEqual(frame.height, 44)
+        XCTAssertTrue(window.bounds.inset(by: window.safeAreaInsets).contains(frame), "\(frame) in \(window.bounds)")
+    }
+    #endif
+
+
     ///
     /// @fcn        AppReturnTests.testHostedTodayToolbar
     /// @brief      Exercise the selected Today tab in a live SwiftUI hierarchy

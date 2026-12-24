@@ -23,6 +23,9 @@ struct PlanSettingsView: View
         PlanPreferencesStore.load()
     @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
     @State private var confirmsListMoves = ListMoveConfirmation.isEnabled()
+    @State private var comfortMode = UserDefaults.standard.bool(forKey: ComfortMode.key)
+    @Environment(\.deviceReadingSize) private var deviceReadingSize
+    @State private var readingChoice = UserDefaults.standard.integer(forKey: ComfortMode.sizeKey)
     @State private var expandsSectionsOnAdd = CardContentExpansionPolicy.isEnabled()
     @State private var firstWeekday                    = 1              /* Calendar week boundary          */
     @State private var loaded                          = false          /* Initial load completed          */
@@ -54,13 +57,16 @@ struct PlanSettingsView: View
     {
         var updated = LocalProfileStore.load()
         updated?.preferences = preferences
+        let previousDisplay = DisplaySettingsSnapshot()
         let flags = [CompletedCardSectionPolicy.key: hidesEmptyCompletedSections,
                      ListMoveConfirmation.key: confirmsListMoves,
+                     ComfortMode.key: comfortMode,
                      CardContentExpansionPolicy.key: expandsSectionsOnAdd]
-        guard LocalProfileStore.commit(updated, preferences: preferences, flags: flags, finish: {
+        guard LocalProfileStore.commit(updated, preferences: preferences, flags: flags, readingChoice: readingChoice, finish: {
             access?.setFirstWeekday(firstWeekday) != false
         }) else { return false }
         if let updated { onSaveProfile(updated) }
+        previousDisplay.announceChanges(device: deviceReadingSize)
         return true
     }
 
@@ -130,8 +136,8 @@ struct PlanSettingsView: View
                 page in
                 PlanSettingsModulePage(page: page, preferences: $preferences, firstWeekday: $firstWeekday,
                     completedSectionPreference: $hidesEmptyCompletedSections,
-                    moveConfirmation: $confirmsListMoves,
-                    expandSectionsPreference: $expandsSectionsOnAdd,
+                    moveConfirmation: $confirmsListMoves, readingChoice: $readingChoice,
+                    comfortMode: $comfortMode, expandSectionsPreference: $expandsSectionsOnAdd,
                     lists: lists, onSave: commitAndDismiss,
                     onStudio: {
                         showsStudio = true
@@ -203,6 +209,8 @@ struct PlanSettingsView: View
             if preferences != PlanPreferencesStore.load() || firstWeekday != savedFirstWeekday
                 || hidesEmptyCompletedSections != CompletedCardSectionPolicy.isEnabled()
                 || confirmsListMoves != ListMoveConfirmation.isEnabled()
+                || readingChoice != UserDefaults.standard.integer(forKey: ComfortMode.sizeKey)
+                || comfortMode != UserDefaults.standard.bool(forKey: ComfortMode.key)
                 || expandsSectionsOnAdd != CardContentExpansionPolicy.isEnabled()
             {
                 confirmsTemplateNavigation = true

@@ -152,8 +152,26 @@ struct AccountSettingsView: View
     @State private var avatarIcon:                   ProfileAvatarIcon                  /* Draft avatar icon                 */
     @State private var avatarForegroundColor:        ProfileAvatarForegroundColor       /* Draft icon color                  */
     @State private var preferences: LocalProfilePreferences
+    @State private var comfortDraft: Bool?
+
+    ///
+    /// @fcn        AccountSettingsView.comfortMode
+    /// @brief      Share the pending Comfort Mode choice between settings and profile save
+    /// @details    Follow the draft name until the user explicitly chooses a setting
+    ///
+    /// @return     (Binding<Bool>) the editable Comfort Mode value
+    ///
+    private var comfortMode: Binding<Bool>
+    {
+        Binding(get: {
+            ComfortMode.selection(name: trimmedDisplayName, isNew: profile == nil, draft: comfortDraft)
+        }, set: { comfortDraft = $0 })
+    }
+
     @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
     @State private var confirmsListMoves = ListMoveConfirmation.isEnabled()
+    @Environment(\.deviceReadingSize) private var deviceReadingSize
+    @State private var readingChoice = UserDefaults.standard.integer(forKey: ComfortMode.sizeKey)
     @State private var expandsSectionsOnAdd = CardContentExpansionPolicy.isEnabled()
     @State private var showsStudio = false
     @State private var showsTemplates = false
@@ -282,10 +300,12 @@ struct AccountSettingsView: View
 
         let updatedProfile = DevelopmentSavedPlaces.applying(to: draftedProfile, isNew: profile == nil)
 
+        let previousDisplay = DisplaySettingsSnapshot()
         let flags = [CompletedCardSectionPolicy.key: hidesEmptyCompletedSections,
                      ListMoveConfirmation.key: confirmsListMoves,
+                     ComfortMode.key: comfortMode.wrappedValue,
                      CardContentExpansionPolicy.key: expandsSectionsOnAdd]
-        guard LocalProfileStore.commit(updatedProfile, preferences: updatedProfile.preferences, flags: flags, finish: {
+        guard LocalProfileStore.commit(updatedProfile, preferences: updatedProfile.preferences, flags: flags, readingChoice: readingChoice, finish: {
             !didLoadWeekStart || planningAccess?.setFirstWeekday(firstWeekday) != false
         }) else {
             if LocalProfileStore.load()?.avatarPhotoFileName != updatedProfile.avatarPhotoFileName {
@@ -295,6 +315,7 @@ struct AccountSettingsView: View
             return
         }
         onSave(updatedProfile)
+        if !isFirstRunProfile { previousDisplay.announceChanges(device: deviceReadingSize) }
         if profile?.avatarPhotoFileName != updatedProfile.avatarPhotoFileName {
             ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
         }
@@ -497,8 +518,8 @@ struct AccountSettingsView: View
         {
             PlanSettingsModulePage(page: page, preferences: $preferences, firstWeekday: $firstWeekday,
                 completedSectionPreference: $hidesEmptyCompletedSections,
-                moveConfirmation: $confirmsListMoves,
-                expandSectionsPreference: $expandsSectionsOnAdd, lists: lists,
+                moveConfirmation: $confirmsListMoves, readingChoice: $readingChoice,
+                comfortMode: comfortMode, expandSectionsPreference: $expandsSectionsOnAdd, lists: lists,
                 onSave: saveProfile, onStudio: { showsStudio = true },
                 onTemplates: { showsTemplates = true }, onShortcuts: { showsShortcutEditor = true },
                 showsSaveButton: false)

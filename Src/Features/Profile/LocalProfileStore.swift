@@ -68,20 +68,22 @@ enum LocalProfileStore
 
 
     ///
-    /// @fcn        LocalProfileStore.commit(_:preferences:flags:to:finish:)
+    /// @fcn        LocalProfileStore.commit(_:preferences:flags:readingChoice:to:finish:)
     /// @brief      Persist the local profile update
     /// @details    Requires `profile.preferences == preferences` before continuing
     ///
     /// @param[in]  profile      Profile (LocalProfile?)
     /// @param[in]  preferences  Preferences (LocalProfilePreferences)
     /// @param[in]  flags        Flags ([String: Bool])
+    /// @param[in]  readingChoice  Optional draft text size to commit with the settings
     /// @param[in]  defaults     Preference store to read or update
     /// @param[in]  finish       Callback for finish
     ///
     /// @return     (Bool) Whether the condition holds
     ///
     static func commit(_ profile: LocalProfile?, preferences: LocalProfilePreferences,
-                       flags: [String: Bool] = [:], to defaults: UserDefaults = .standard,
+                       flags: [String: Bool] = [:], readingChoice: Int? = nil,
+                       to defaults: UserDefaults = .standard,
                        finish: () -> Bool = { true }) -> Bool {
         var writes: [String: Data] = [:]
         do {
@@ -92,7 +94,8 @@ enum LocalProfileStore
             }
         } catch { return false }
 
-        let originals = (Array(writes.keys) + flags.keys).map { ($0, defaults.object(forKey: $0)) }
+        let keys = Array(writes.keys) + flags.keys + (readingChoice == nil ? [] : [ComfortMode.sizeKey])
+        let originals = keys.map { ($0, defaults.object(forKey: $0)) }
         var accepted = false
         defer {
             if !accepted {
@@ -105,7 +108,9 @@ enum LocalProfileStore
         }
         for (key, value) in writes { defaults.set(value, forKey: key) }
         for (key, value) in flags { defaults.set(value, forKey: key) }
+        if let readingChoice { defaults.set(readingChoice, forKey: ComfortMode.sizeKey) }
         guard defaults.synchronize(),
+              readingChoice == nil || (defaults.object(forKey: ComfortMode.sizeKey) as? Int) == readingChoice,
               writes.allSatisfy({ defaults.data(forKey: $0.key) == $0.value }),
               flags.allSatisfy({ defaults.object(forKey: $0.key) as? Bool == $0.value })
         else { return false }
@@ -128,6 +133,8 @@ enum LocalProfileStore
     static func remove(from defaults: UserDefaults = .standard)
     {
         defaults.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: ComfortMode.key)
+        defaults.removeObject(forKey: ComfortMode.sizeKey)
     }
 }
 

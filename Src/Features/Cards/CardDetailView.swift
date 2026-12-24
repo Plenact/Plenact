@@ -2386,6 +2386,10 @@ struct CardDetailView: View
     }
 
     #if DEBUG
+    /// Check the effective display settings inside the presented editor.
+    @Environment(\.dynamicTypeSize) private var observedReadingSize
+    @Environment(\.controlSize) private var observedControlSize
+    @MainActor static var displayProbe: ((Int, DynamicTypeSize, ControlSize) -> Void)?
     /// Sample the construction stack before SwiftUI evaluates the heading children.
     @MainActor static var headingProbe: (@MainActor (Int) -> Void)?
     #endif
@@ -2402,6 +2406,7 @@ struct CardDetailView: View
         #if DEBUG
         PerformanceStack.sample("card")
         Self.headingProbe?(card.id)
+        Self.displayProbe?(card.id, observedReadingSize, observedControlSize)
         #endif
         return HStack(alignment: .center, spacing: 12)
         {

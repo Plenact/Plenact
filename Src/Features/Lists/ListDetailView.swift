@@ -9,6 +9,15 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
 
+#if DEBUG
+/// @section Purpose
+///     Open a pinned Card in hosted navigation tests without a touch event
+extension EnvironmentValues
+{
+    @Entry var testPinnedCardID: Int?
+}
+#endif
+
 
 ///
 /// Presents one Today list vertically while sharing its cards with the Week Board
@@ -50,6 +59,8 @@ struct TodayListDetailView: View
     @State private var keyboardDetailPath: [KanbanCard] = []            /* Keyboard detail path     */
 
     #if DEBUG
+    @Environment(\.testPinnedCardID) private var testPinnedCardID
+
     ///
     /// @fcn        TodayListDetailView.seedDetailForTesting(_:)
     /// @brief      Seed the real List destination before hosting, without synthesizing a touch
@@ -1504,6 +1515,12 @@ struct TodayListDetailView: View
                         .modifier(RevealCreatedContent(lists: [focusedList], existingProxy: scrollProxy))
                         .onAppear
                         {
+                            #if DEBUG
+                            if let testPinnedCardID, keyboardDetailPath.isEmpty,
+                               let item = focusedList.cards.first(where: { $0.id == testPinnedCardID }) {
+                                keyboardDetailPath = [item]
+                            }
+                            #endif
                             if focusedViewportMemory == nil
                             {
                                 let currentWeekID =                                     /* Current week ID */

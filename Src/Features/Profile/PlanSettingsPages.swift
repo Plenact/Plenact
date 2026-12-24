@@ -9,6 +9,226 @@ import SwiftUI
 
 
 ///
+/// Display and accessibility values edited together in Settings
+///
+/// @section    Purpose
+///     Restore just the saved display choices while retaining other profile and planning edits
+///
+struct DisplaySettingsSnapshot: Equatable
+{
+    let comfort: Bool
+    let readingChoice: Int
+    let reducedContent: Bool
+    let largeControls: Bool
+    let scrollingTitles: Bool
+    let starStyle: ImportanceStarStyle
+
+    ///
+    /// @fcn        DisplaySettingsSnapshot.init(defaults:)
+    /// @brief      Read the six display choices from the committed settings
+    /// @details    Exclude identity, routine and other settings from the comparison
+    ///
+    /// @param[in]  defaults  Local preference store
+    ///
+    /// @return     (DisplaySettingsSnapshot) Display values at the time of capture
+    ///
+    init(defaults: UserDefaults = .standard)
+    {
+        let preferences = PlanPreferencesStore.load(from: defaults)
+        comfort = defaults.bool(forKey: ComfortMode.key)
+        readingChoice = defaults.integer(forKey: ComfortMode.sizeKey)
+        reducedContent = preferences.usesReducedContent
+        largeControls = preferences.usesLargeControls
+        scrollingTitles = preferences.scrollsOverflowingTitles
+        starStyle = preferences.importanceStarStyle
+    }
+
+
+    ///
+    /// @fcn        DisplaySettingsSnapshot.restore(replacing:profileID:defaults:)
+    /// @brief      Restore the preceding display choices through the checked profile save
+    /// @details    Reject a changed profile or newer display edits and merge into current preferences
+    ///
+    /// @param[in]  saved      Expected display values following the original save
+    /// @param[in]  profileID  Owner of the saved change, if any
+    /// @param[in]  defaults   Local preference store
+    ///
+    /// @return     (Bool) Whether the previous display settings were restored
+    ///
+    func restore(replacing saved: Self, profileID: UUID?, defaults: UserDefaults = .standard) -> Bool
+    {
+        var profile = LocalProfileStore.load(from: defaults)
+        guard profile?.id == profileID, saved != self, Self(defaults: defaults) == saved else { return false }
+        var preferences = PlanPreferencesStore.load(from: defaults)
+        preferences.usesReducedContent = reducedContent
+        preferences.usesLargeControls = largeControls
+        preferences.scrollsOverflowingTitles = scrollingTitles
+        preferences.importanceStarStyle = starStyle
+        profile?.preferences = preferences
+        return LocalProfileStore.commit(profile, preferences: preferences, flags: [ComfortMode.key: comfort],
+                                        readingChoice: readingChoice, to: defaults)
+    }
+
+
+    ///
+    /// @fcn        DisplaySettingsSnapshot.announceChanges(device:)
+    /// @brief      Offer a single Undo for a successful display edit
+    /// @details    Explain the New menu shortcut and refresh the active profile after Undo
+    ///
+    /// @param[in]  device  System text size before Plenact scaling
+    ///
+    /// @return     (Void) No notification for an unchanged display
+    ///
+    @MainActor
+    func announceChanges(device: DynamicTypeSize)
+    {
+        let saved = Self()
+        guard saved != self else { return }
+        let owner = LocalProfileStore.load()?.id
+        let enlarged = ComfortMode.readingSize(device, enabled: saved.comfort, choice: saved.readingChoice) > device
+        let hint = enlarged ? "Hold New and choose “Use Device Text Size”." :
+            "If you enlarge text, hold New to reset it."
+        TransferConfirmationPresenter.shared.show(message: hint, displaySettings: true) {
+            guard self.restore(replacing: saved, profileID: owner) else { return false }
+            NotificationCenter.default.post(name: .displaySettingsRestored, object: nil)
+            return true
+        }
+    }
+}
+
+
+extension Notification.Name
+{
+    static let displaySettingsRestored = Notification.Name("Plenact.DisplaySettingsRestored")
+}
+
+
+///
+/// Comfort Mode defaults and reading size
+///
+/// @section    Purpose
+///     Keep the local display choice independent of routine and identity data
+///
+enum ComfortMode
+{
+    static let key = "Plenact.ComfortMode.v1"
+    static let sizeKey = "Plenact.ReadingSize.v1"
+    // Zero follows the mode default. One follows the device even in Comfort Mode.
+    static let sizes: [DynamicTypeSize] = [.xSmall, .small, .medium, .large, .xLarge, .xxLarge,
+                                         .xxxLarge, .accessibility1, .accessibility2,
+                                         .accessibility3, .accessibility4, .accessibility5]
+    static let names = ["Extra Small", "Small", "Medium", "Large", "X Large", "XX Large",
+                        "XXX Large", "Accessibility 1", "Accessibility 2", "Accessibility 3",
+                        "Accessibility 4", "Accessibility 5"]
+
+    ///
+    /// @fcn        ComfortMode.selection(name:isNew:draft:defaults:)
+    /// @brief      Resolve the current display choice for an Account draft
+    /// @details    Explicit changes take priority over the first-save development shortcut
+    ///
+    /// @param[in]  name      Profile display name
+    /// @param[in]  isNew     Whether this is a new profile
+    /// @param[in]  draft     Unsaved switch value, if edited
+    /// @param[in]  defaults  Local settings store
+    ///
+    /// @return     (Bool) Whether Comfort Mode should be enabled
+    ///
+    static func selection(name: String, isNew: Bool, draft: Bool?, defaults: UserDefaults = .standard) -> Bool
+    {
+        if let draft { return draft }
+        #if DEBUG
+        if isNew {
+            let normalized = name.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
+            if normalized == "alan" || normalized == "alan kowaleski" { return true }
+        }
+        #endif
+        return defaults.bool(forKey: key)
+    }
+
+
+    ///
+    /// @fcn        ComfortMode.readingSize(_:enabled:choice:)
+    /// @brief      Set a minimum reading size while preserving larger accessibility sizes
+    /// @details    Use the mode default until a manual size is selected
+    ///
+    /// @param[in]  size     Incoming Dynamic Type size
+    /// @param[in]  enabled  Saved Comfort Mode choice
+    /// @param[in]  choice   Stored reading size selection
+    ///
+    /// @return     (DynamicTypeSize) Preferred text size for scalable content
+    ///
+    static func readingSize(_ size: DynamicTypeSize, enabled: Bool, choice: Int = 0) -> DynamicTypeSize
+    {
+        if choice == 1 { return size }
+        if (2..<(sizes.count + 2)).contains(choice) { return max(size, sizes[choice - 2]) }
+        return enabled ? max(size, .xxLarge) : size
+    }
+}
+
+
+/// @section Purpose
+///     Preserve the device text size for live previews before applying Plenact preferences
+extension EnvironmentValues
+{
+    @Entry var deviceReadingSize: DynamicTypeSize = .large
+}
+
+
+///
+/// Stepped reading size with a live sample
+///
+/// @section    Purpose
+///     Preview changes without resizing the slider during an edit
+///
+private struct ReadingSizeSlider: View
+{
+    @Environment(\.deviceReadingSize) private var device
+    let enabled: Bool
+    @Binding var choice: Int
+
+    ///
+    /// @fcn        ReadingSizeSlider.body
+    /// @brief      Offer the device size and every larger Dynamic Type step
+    /// @details    Announce the selected text size and show the pending size in a sample
+    ///
+    /// @return     (some View) Labeled slider and preview
+    ///
+    var body: some View
+    {
+        let size = ComfortMode.readingSize(device, enabled: enabled, choice: choice)
+        let start = ComfortMode.sizes.firstIndex(of: device) ?? 3
+        let end = ComfortMode.sizes.count - 1
+        let index = ComfortMode.sizes.firstIndex(of: size) ?? start
+        let name = index == start ? "Device default" : ComfortMode.names[index]
+        VStack(alignment: .leading, spacing: 12) {
+            Text(name).font(.subheadline).foregroundStyle(.secondary)
+            if start < end {
+                Slider(value: Binding(
+                    get: { Double(index) },
+                    set: { value in choice = Int(value) == start ? 1 : Int(value) + 2 }
+                ), in: Double(start)...Double(end), step: 1) {
+                    Text("Text size")
+                } minimumValueLabel: {
+                    Text("A").font(.system(size: 14)).accessibilityHidden(true)
+                } maximumValueLabel: {
+                    Text("A").font(.system(size: 26)).accessibilityHidden(true)
+                }
+                .accessibilityValue(Text(name))
+                .accessibilityIdentifier("settings.textSize")
+            } else {
+                Text("Your device is already at its largest text size.").font(.footnote)
+            }
+            Text("Walk the dog when I get home")
+                .font(.body)
+                .dynamicTypeSize(size)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("Text preview, Walk the dog when I get home")
+        }
+    }
+}
+
+
+///
 /// Identifies the compact directory and its focused preference pages
 ///
 /// @section    Purpose
@@ -195,6 +415,8 @@ struct PlanSettingsModulePage: View
     @Binding var firstWeekday: Int                              /* Calendar week boundary       */
     var completedSectionPreference: Binding<Bool> = .constant(true)
     var moveConfirmation: Binding<Bool> = .constant(true)
+    var readingChoice: Binding<Int> = .constant(0)
+    var comfortMode: Binding<Bool> = .constant(false)
     var expandSectionsPreference: Binding<Bool> = .constant(true)
     let lists: [KanbanList]                                     /* Ordered List records         */
     let onSave: ()      -> Void                                 /* Persist the edited value     */
@@ -456,6 +678,18 @@ struct PlanSettingsModulePage: View
             }
 
         case .display:
+            Section {
+                Toggle("Comfort Mode", isOn: Binding(get: { comfortMode.wrappedValue }, set: { enabled in
+                    comfortMode.wrappedValue = enabled
+                    readingChoice.wrappedValue = 0
+                }))
+                    .accessibilityIdentifier("settings.comfortMode")
+            } footer: {
+                Text("Enlarge controls and show navigation labels. Turning Comfort Mode on resets text to at least XX Large. Turning it off restores your device’s text size.")
+            }
+            Section("Text size") {
+                ReadingSizeSlider(enabled: comfortMode.wrappedValue, choice: readingChoice)
+            }
             Section("Reading & controls")
             {
                 Toggle("Reduce supporting content", isOn: $preferences.usesReducedContent)

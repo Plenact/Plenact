@@ -23,6 +23,9 @@ struct AppRootView: View
     @State var swipeNavigation = ListSwipeNavigation()
     // Determine setup eligibility before startup creates any workspace stores
     @State private var firstRunProgress = FirstRunSetup.pending()
+    @Environment(\.dynamicTypeSize) private var deviceReadingSize
+    @AppStorage(ComfortMode.sizeKey) private var readingChoice = 0
+    @AppStorage(ComfortMode.key) var comfortMode = false
     @AppStorage(PlanPreferencesStore.key) var planPreferencesData =     /* Plan preferences data */
         Data()
     @StateObject var welcomeCue                                   =     /* Welcome cue           */
@@ -328,6 +331,8 @@ struct AppRootView: View
         { _, presented in
             if presented { NotificationCenter.default.post(name: .listSwipeActionsShouldReset, object: nil) }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .displaySettingsRestored))
+        { _ in profile = LocalProfileStore.load() }
         .onReceive(NotificationCenter.default.publisher(for: .localProfilePlacesChanged))
         { _ in profile = LocalProfileStore.load() }
         .onChange(of: selectedDestination)
@@ -362,6 +367,12 @@ struct AppRootView: View
                 }
             })
         .environmentObject(welcomeCue)
+        .environment(\.deviceReadingSize, deviceReadingSize)
+        .environment(\.dynamicTypeSize, ComfortMode.readingSize(
+            deviceReadingSize, enabled: comfortMode, choice: readingChoice))
+        .transformEnvironment(\.controlSize) { size in
+            if comfortMode && size == .regular { size = .large }
+        }
         .environment(\.localBackupRestore, LocalBackupRestoreAccess(restore: { backup in
 
             guard TextEditSaveScheduler.flushAll() else { return }
@@ -928,6 +939,7 @@ struct AppRootView: View
                     {
                         let layout = bottomToolbarLayout
                         bottomNavigationBar
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .onGeometryChange(for: ToolbarNoticeEdge.self) {
                             ToolbarNoticeEdge(frame: $0.frame(in: .global), layout: layout)
                         } action: { noticeDock.edge = $0 }
@@ -1464,7 +1476,7 @@ struct AppRootView: View
     ///             temporarily reports zero inherited inset. The preset top gap lets New overlap
     ///             the surface without moving the controls. New creates Cards from Today, Week and
     ///             Activity, or a List from Plans; a long press offers explicit Note, Card, List,
-    ///             and Board creation
+    ///             and Board creation and a device text size reset when enlarged
     ///
     /// @return     (some View) paper-backed navigation controls
     ///
@@ -1533,6 +1545,15 @@ struct AppRootView: View
                 .buttonStyle(.plain)
                 .contextMenu
                 {
+                    if ComfortMode.readingSize(deviceReadingSize, enabled: comfortMode,
+                                               choice: readingChoice) > deviceReadingSize {
+                        Button("Use Device Text Size", systemImage: "textformat.size") {
+                            let previousDisplay = DisplaySettingsSnapshot()
+                            readingChoice = 1
+                            previousDisplay.announceChanges(device: deviceReadingSize)
+                        }
+                        Divider()
+                    }
                     Button("New Note", systemImage: "note.text")
                     {
                         openToolbarItem(.note)
@@ -1564,7 +1585,7 @@ struct AppRootView: View
                 )
                 .accessibilityIdentifier("toolbar.new")
 
-                if PlanPreferencesStore.load().showsNavigationLabels
+                if comfortMode || PlanPreferencesStore.load().showsNavigationLabels
                 {
                     Text("New")
                     .font(.system(layout.labelStyle))

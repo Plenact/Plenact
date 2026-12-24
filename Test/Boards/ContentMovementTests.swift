@@ -1511,6 +1511,26 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(banner.touchRegion.maxY, frame.minY, accuracy: 1)
         XCTAssertNotNil(banner.hitTest(CGPoint(x: frame.midX, y: frame.minY - 6), with: nil))
 
+        dock.edge = ToolbarNoticeEdge(frame: frame, layout: .phoneRegular)
+        var restored = false
+        presenter.show(message: "Hold New and choose “Use Device Text Size”.", displaySettings: true) {
+            restored = true
+            return true
+        }
+        try await Task.sleep(for: .milliseconds(350))
+        let notice = try XCTUnwrap(scene.windows.compactMap { $0 as? TransferConfirmationWindow }
+            .first { !$0.isHidden })
+        XCTAssertEqual(notice.touchRegion.maxY, top, accuracy: 1)
+        XCTAssertNil(notice.hitTest(overlap, with: nil))
+        XCTAssertNotNil(notice.hitTest(CGPoint(x: notice.touchRegion.maxX - 30,
+                                               y: notice.touchRegion.midY), with: nil))
+        let toast = try XCTUnwrap(notice.rootViewController as? UIHostingController<TransferConfirmationToast>)
+        XCTAssertTrue(toast.rootView.displaySettings)
+        XCTAssertFalse(restored)
+        toast.rootView.undo?()
+        XCTAssertTrue(restored)
+        XCTAssertTrue(notice.isHidden)
+
         dock.edge = ToolbarNoticeEdge(frame: frame, layout: .padRegular)
         presenter.showUndo(TransferConfirmation(title: "Morning", destination: "Friday")) { true }
         try await Task.sleep(for: .milliseconds(250))

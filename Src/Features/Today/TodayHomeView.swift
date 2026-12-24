@@ -99,8 +99,27 @@ struct FocusCompletionUndoHistory
 struct TodayHomeView: View
 {
     #if DEBUG
+    static var accountFrameProbe: ((CGRect) -> Void)?
     static var dayLookupProbe: (() -> Void)?
+
+    ///
+    /// @fcn        TodayHomeView.seedPresentationForTesting(card:shortcut:)
+    /// @brief      Seed a real Today cover before mounting the test window
+    /// @details    Exercise either the direct Focus route or a pinned list
+    ///
+    /// @param[in]  card      Focus destination when no shortcut is supplied
+    /// @param[in]  shortcut  Optional pinned list to open
+    ///
+    /// @return     (Void) Sets the initial presentation
+    ///
+    mutating func seedPresentationForTesting(card: KanbanCard, shortcut: WorkspaceListReference?)
+    {
+        if let shortcut { _openedShortcut = State(initialValue: shortcut) }
+        else { _openedFocusCard = State(initialValue: card) }
+    }
     #endif
+    @Environment(\.dynamicTypeSize) private var readingSize
+    @Environment(\.controlSize) private var readingControlSize
     @State var swipeNavigation = ListSwipeNavigation()
     @ScaledMetric(relativeTo: .subheadline) private var browseIconSize: CGFloat =       /* Browse icon size         */
         30
@@ -275,10 +294,15 @@ struct TodayHomeView: View
                 {
                     Text("Today")
                     .font(.largeTitle.weight(.bold))
-                    Text(Date.now.formatted(date: .complete, time: .omitted))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    Text(Date.now.formatted(date: readingSize.isAccessibilitySize ? .abbreviated : .complete,
+                                            time: .omitted))
                     .font(.subheadline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 .contentShape(Rectangle())
             }
@@ -322,6 +346,14 @@ struct TodayHomeView: View
             }
 
             .buttonStyle(.plain)
+            .frame(width: 44, height: 44)
+            .layoutPriority(1)
+            .accessibilityIdentifier("today.account")
+            #if DEBUG
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                Self.accountFrameProbe?(frame)
+            }
+            #endif
             .accessibilityLabel(profile == nil ? "Create local profile" :
                 "Open Account"
             )
@@ -1363,6 +1395,7 @@ struct TodayHomeView: View
                 .padding(.top, UIDevice.current.userInterfaceIdiom == .pad ? 0 : 10)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.bottom, UIDevice.current.userInterfaceIdiom == .phone ? 64 : 112)
+                .containerRelativeFrame(.horizontal)
                 .coordinateSpace(name: "TodaySectionContent")
             }
             .scrollTargetBehavior(
@@ -1384,7 +1417,7 @@ struct TodayHomeView: View
                     Spacer(minLength: 0)
                 }
 
-                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.horizontal)
                 .zIndex(1)
             }
             .task
@@ -1529,6 +1562,8 @@ struct TodayHomeView: View
             {
                 reference in
                 WorkspacePinnedListView(reference: reference)
+                .environment(\.dynamicTypeSize, readingSize)
+                .environment(\.controlSize, readingControlSize)
                 .environment(\.workspaceBottomBarHeight, 0)
                 .overlay
                 {
@@ -1547,10 +1582,14 @@ struct TodayHomeView: View
             .sheet(item: $shortcutCardCreation)
             {
                 TodayShortcutComposer(request: $0)
+                    .environment(\.dynamicTypeSize, readingSize)
+                    .environment(\.controlSize, readingControlSize)
             }
             .fullScreenCover(item: $shortcutNoteCreation)
             {
                 TodayShortcutComposer(request: $0)
+                    .environment(\.dynamicTypeSize, readingSize)
+                    .environment(\.controlSize, readingControlSize)
                     .environment(\.workspaceBottomBarHeight, 0)
             }
             .sheet(isPresented: $showsHeaderCalendar, onDismiss:
@@ -1628,6 +1667,8 @@ struct TodayHomeView: View
                         "You",
                     onArchive: onArchiveCard, onDelete: onDeleteCard
                 )
+                .environment(\.dynamicTypeSize, readingSize)
+                .environment(\.controlSize, readingControlSize)
                 .environment(\.detailUndoContext, DetailUndoContext(history: $focusDeletionUndo, lists: $lists))
                 .environment(\.workspaceBottomBarHeight, 0)
             }
@@ -1933,11 +1974,13 @@ struct TodayHomeView: View
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
-                .offset(x: -16)
+                .offset(x: readingSize.isAccessibilitySize ? 0 : -16)
                 .buttonStyle(.plain)
                 .accessibilityLabel("Browse templates")
 
-                TextField("Add a card to today…", text: $quickCaptureTitle).textInputAutocapitalization(.sentences)
+                TextField(readingSize.isAccessibilitySize ? "Add…" : "Add a card to today…",
+                          text: $quickCaptureTitle)
+                .textInputAutocapitalization(.sentences)
                 .submitLabel(.done)
                 .onSubmit(addQuickCard)
                 .accessibilityLabel("Quick capture card title")
@@ -1948,7 +1991,8 @@ struct TodayHomeView: View
                     }
                     ?? "Choose today's list before adding a card"
                 )
-                .offset(x: -31)
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .offset(x: readingSize.isAccessibilitySize ? 0 : -31)
 
                 HStack(spacing: 0)
                 {
@@ -1972,7 +2016,7 @@ struct TodayHomeView: View
                         .contentShape(Rectangle())
                     }
 
-                    .offset(x: 35)
+                    .offset(x: readingSize.isAccessibilitySize ? 0 : 35)
                     .buttonStyle(.plain)
                     .accessibilityLabel(quickCaptureTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                         ? "Open new card editor" : "Add card to today's list")
@@ -1984,13 +2028,13 @@ struct TodayHomeView: View
                         .contentShape(Rectangle())
                     }
 
-                    .offset(x: 18)
+                    .offset(x: readingSize.isAccessibilitySize ? 0 : 18)
                     .buttonStyle(.plain)
                     .accessibilityLabel("Open full card editor")
                 }
             }
 
-            .padding(.horizontal, 12)
+            .padding(.horizontal, readingSize.isAccessibilitySize ? 0 : 12)
             .background
             {
                 RoundedRectangle(cornerRadius: 8)

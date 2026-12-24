@@ -43,6 +43,147 @@ final class SavedPlacesTests: XCTestCase
 
 
     ///
+    /// @fcn        SavedPlacesTests.testDisplaySettingsUndo
+    /// @brief      Restore all six display choices without rolling back other profile edits
+    /// @details    Check unchanged saves, subsequent edits, repeated Undo and owner replacement
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated storage or profile reload fails
+    ///
+    func testDisplaySettingsUndo() throws
+    {
+        try isolated { defaults, _ in
+            var profile = LocalProfile(displayName: "Reader")
+            let original = DisplaySettingsSnapshot(defaults: defaults)
+            profile.displayName = "Updated name"
+            profile.preferences.showsNavigationLabels = false
+            XCTAssertTrue(LocalProfileStore.save(profile, to: defaults))
+            XCTAssertEqual(original, DisplaySettingsSnapshot(defaults: defaults))
+
+            profile.preferences.usesReducedContent.toggle()
+            profile.preferences.usesLargeControls.toggle()
+            profile.preferences.scrollsOverflowingTitles.toggle()
+            profile.preferences.importanceStarStyle = .fanned
+            XCTAssertTrue(LocalProfileStore.commit(profile, preferences: profile.preferences,
+                flags: [ComfortMode.key: true], readingChoice: 10, to: defaults))
+            let saved = DisplaySettingsSnapshot(defaults: defaults)
+            XCTAssertNotEqual(original, saved)
+            XCTAssertFalse(original.restore(replacing: saved, profileID: UUID(), defaults: defaults))
+            defaults.set(11, forKey: ComfortMode.sizeKey)
+            XCTAssertFalse(original.restore(replacing: saved, profileID: profile.id, defaults: defaults))
+            XCTAssertEqual(defaults.integer(forKey: ComfortMode.sizeKey), 11)
+            defaults.set(10, forKey: ComfortMode.sizeKey)
+            profile.preferences.todayFocusItemCount = 7
+            XCTAssertTrue(LocalProfileStore.save(profile, to: defaults))
+            XCTAssertTrue(original.restore(replacing: saved, profileID: profile.id, defaults: defaults))
+            XCTAssertEqual(original, DisplaySettingsSnapshot(defaults: defaults))
+            let restored = try XCTUnwrap(LocalProfileStore.load(from: defaults))
+            XCTAssertEqual(restored.displayName, "Updated name")
+            XCTAssertFalse(restored.preferences.showsNavigationLabels)
+            XCTAssertEqual(restored.preferences.todayFocusItemCount, 7)
+            XCTAssertEqual(restored.preferences, PlanPreferencesStore.load(from: defaults))
+            XCTAssertFalse(original.restore(replacing: saved, profileID: profile.id, defaults: defaults))
+        }
+    }
+
+
+    ///
+    /// @fcn        SavedPlacesTests.testComfortModeDevelopmentProfile
+    /// @brief      Check new profile aliases, explicit choices and profile removal
+    /// @details    Exercise the checked save path including rollback in isolated defaults
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference storage is unavailable
+    ///
+    func testComfortModeDevelopmentProfile() throws
+    {
+        try isolated { defaults, _ in
+            for name in ["Alan", "Alan Kowaleski", "  aLaN   KOWALESKI "] {
+                let enabled = ComfortMode.selection(name: name, isNew: true, draft: nil, defaults: defaults)
+                #if DEBUG
+                XCTAssertTrue(enabled)
+                #else
+                XCTAssertFalse(enabled)
+                #endif
+                XCTAssertFalse(ComfortMode.selection(name: name, isNew: true, draft: false, defaults: defaults))
+                XCTAssertFalse(ComfortMode.selection(name: name, isNew: false, draft: nil, defaults: defaults))
+            }
+            for name in ["", "Justin", "Justin Reina", "Alana", "Alan Smith"] {
+                XCTAssertFalse(ComfortMode.selection(name: name, isNew: true, draft: nil, defaults: defaults))
+            }
+            let profile = LocalProfile(displayName: "Alan")
+            XCTAssertFalse(LocalProfileStore.commit(profile, preferences: profile.preferences,
+                flags: [ComfortMode.key: true], to: defaults, finish: { false }))
+            XCTAssertNil(defaults.object(forKey: ComfortMode.key))
+            XCTAssertTrue(LocalProfileStore.commit(profile, preferences: profile.preferences,
+                flags: [ComfortMode.key: true], to: defaults))
+            XCTAssertTrue(ComfortMode.selection(name: "Alan", isNew: false, draft: nil, defaults: defaults))
+            LocalProfileStore.remove(from: defaults)
+            XCTAssertFalse(defaults.bool(forKey: ComfortMode.key))
+        }
+    }
+
+
+    ///
+    /// @fcn        SavedPlacesTests.testComfortModeReadingChoices
+    /// @brief      Verify manual reading sizes, mode defaults and transactional saves
+    /// @details    Check every supported device size and ensure failed edits restore the prior choice
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference storage is unavailable
+    ///
+    func testComfortModeReadingChoices() throws
+    {
+        XCTAssertEqual(ComfortMode.sizes.count, ComfortMode.names.count)
+        for device in DynamicTypeSize.allCases {
+            XCTAssertTrue(ComfortMode.sizes.contains(device))
+            for enabled in [true, false] {
+                XCTAssertEqual(ComfortMode.readingSize(device, enabled: enabled, choice: 1), device)
+                for (index, size) in ComfortMode.sizes.enumerated() {
+                    XCTAssertEqual(ComfortMode.readingSize(device, enabled: enabled, choice: index + 2),
+                                   max(device, size))
+                }
+                XCTAssertEqual(ComfortMode.readingSize(device, enabled: enabled, choice: 0),
+                               enabled ? max(device, .xxLarge) : device)
+            }
+        }
+        try isolated { defaults, _ in
+            let profile = LocalProfile(displayName: "Reader")
+            XCTAssertTrue(LocalProfileStore.commit(profile, preferences: profile.preferences,
+                readingChoice: 8, to: defaults))
+            XCTAssertFalse(LocalProfileStore.commit(profile, preferences: profile.preferences,
+                flags: [ComfortMode.key: true], readingChoice: 0, to: defaults, finish: { false }))
+            XCTAssertEqual(defaults.integer(forKey: ComfortMode.sizeKey), 8)
+            XCTAssertFalse(defaults.bool(forKey: ComfortMode.key))
+            XCTAssertTrue(LocalProfileStore.commit(profile, preferences: profile.preferences,
+                flags: [ComfortMode.key: true], readingChoice: 0, to: defaults))
+            XCTAssertEqual(defaults.integer(forKey: ComfortMode.sizeKey), 0)
+            LocalProfileStore.remove(from: defaults)
+            XCTAssertNil(defaults.object(forKey: ComfortMode.sizeKey))
+        }
+    }
+
+
+    ///
+    /// @fcn        SavedPlacesTests.testComfortModePreservesLargerText
+    /// @brief      Verify every system text size with Comfort Mode on and off
+    /// @details    Ensure larger accessibility sizes are preserved
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    func testComfortModePreservesLargerText()
+    {
+        for size in DynamicTypeSize.allCases {
+            XCTAssertEqual(ComfortMode.readingSize(size, enabled: false), size)
+            XCTAssertEqual(ComfortMode.readingSize(size, enabled: true), size < .xxLarge ? .xxLarge : size)
+        }
+    }
+
+
+    ///
     /// @fcn        SavedPlacesTests.testLegacyProfileOmitsPlacesAndStillDecodes
     /// @brief      Verify legacy profile omits places and still decodes
     /// @details    Checks `raw`, `JSONDecoder` and `LocalProfile` against the expected outcome

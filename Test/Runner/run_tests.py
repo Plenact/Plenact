@@ -242,6 +242,9 @@ def select(profile: str, tests: list[dict]) -> list[dict]:
             for t in tests
             if t["id"] in smoke
             or t["id"] in {
+                "PlenactTests/PlenactBoardDocumentTests/testWorkspaceNoticeMeetsToolbarAndPassesNewButtonTouchesThrough",
+                "PlenactTests/AppReturnTests/testTodayCardDisplaySettings",
+                "PlenactTests/AppReturnTests/testTodayAccountFitsAtMaximumTextSize",
                 "PlenactTests/AppReturnTests/testHostedTodayToolbar",
                 "PlenactTests/AppReturnTests/testHostedWeekToolbar",
                 "PlenactTests/AppReturnTests/testTodayToolbarShortcut",

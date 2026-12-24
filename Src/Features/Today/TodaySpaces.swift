@@ -401,7 +401,8 @@ struct TodaySpacesView: View
     private func page(_ content: AnyView, space: TodaySpace, width: CGFloat) -> some View
     {
         content
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(width: width)
+        .frame(maxHeight: .infinity)
         .offset(x: space == .today || reduceMotion || selection == space
             ? 0 : (space == .pre ? -width : width))
         .opacity(reduceMotion && space != .today && selection != space ? 0 : 1)

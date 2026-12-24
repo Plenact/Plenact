@@ -352,6 +352,7 @@ struct TodayFocusSection: View
         isPad ? padRowHeight : phoneRowHeight
     }
 
+    @Environment(\.dynamicTypeSize) private var readingSize
     @Environment(\.displayScale) private var displayScale                       /* Display scale                */
     @State private var measuredListingHeight: CGFloat?                          /* Measured listing height      */
     @Environment(\.colorScheme) private var colorScheme                         /* Color scheme                 */
@@ -734,7 +735,10 @@ struct TodayFocusSection: View
                         }
                         label:
                         {
-                            HStack
+                            let layout = readingSize.isAccessibilitySize
+                                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                                : AnyLayout(HStackLayout())
+                            layout
                             {
                                 VStack(alignment: .leading, spacing: 1)
                                 {
@@ -742,7 +746,7 @@ struct TodayFocusSection: View
                                     .lineLimit(1)
                                 }
 
-                                Spacer(minLength: 8)
+                                if !readingSize.isAccessibilitySize { Spacer(minLength: 8) }
                                 if showsSchedule, card.expectedWindow != nil {
                                     EmptyView() // The window has its own action beside the title.
                                 }
@@ -757,7 +761,7 @@ struct TodayFocusSection: View
                                     .font(.caption)
                                     .foregroundStyle(.primary.opacity(0.72))
                                     .monospacedDigit()
-                                    .fixedSize(horizontal: true, vertical: false)
+                                    .fixedSize(horizontal: !readingSize.isAccessibilitySize, vertical: false)
                                 }
                                 else
                                 {
@@ -796,9 +800,11 @@ struct TodayFocusSection: View
                                     .fixedSize(horizontal: true, vertical: false)
                                 }
 
-                                Image(systemName: "arrow.up.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                                if !readingSize.isAccessibilitySize {
+                                    Image(systemName: "arrow.up.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                                }
                             }
 
                             .frame(maxWidth: .infinity, minHeight: rowHeight)
@@ -911,13 +917,15 @@ struct TodayFocusSection: View
         {
             ViewThatFits(in: .horizontal)
             {
-                HStack(alignment: .firstTextBaseline, spacing: 12)
-                {
-                    focusTitle.fixedSize()
-                    Spacer(minLength: 0)
-                    if list != nil && showsSchedule
+                if !readingSize.isAccessibilitySize {
+                    HStack(alignment: .firstTextBaseline, spacing: 12)
                     {
-                        completionButton.fixedSize()
+                        focusTitle
+                        Spacer(minLength: 0)
+                        if list != nil && showsSchedule
+                        {
+                            completionButton
+                        }
                     }
                 }
 

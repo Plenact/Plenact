@@ -487,6 +487,26 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
     ///
     func makeCollection(existingTitles: [String], now: Date = .now, calendar: Calendar = .current) -> PersonalCollection
     {
+        buildExample(existingTitles: existingTitles, now: now, calendar: calendar, column: nil)
+    }
+
+    /// Build only the visible example list, before seeding cross-list links and archive history.
+    func listDraft(at index: Int, existingTitles: [String]) -> PersonalCollection? {
+        guard listSummaries.indices.contains(index) else { return nil }
+        let sample = buildExample(existingTitles: [], now: .now, calendar: .current, column: index)
+        guard let source = sample.lists.first else { return nil }
+        let title = PersonalCollection.uniqueTitle(source.title, existingTitles: existingTitles)
+        var draft = PersonalCollection(title: title, kind: .list, icon: sample.icon, color: sample.color)
+        var list = KanbanList(id: 0, title: title, cards: source.cards, newItemPresentation: source.newItemPresentation)
+        list.appearance = source.appearance
+        do { try list.edit(title: title, subtitle: source.subtitleOverride) }
+        catch { return nil }
+        draft.lists = [list]
+        draft.savedCardIDs = sample.savedCardIDs
+        return draft
+    }
+
+    private func buildExample(existingTitles: [String], now: Date, calendar: Calendar, column: Int?) -> PersonalCollection {
         var board = PersonalCollection(         /* Board state under review */
             title: PersonalCollection.uniqueTitle(rawValue, existingTitles: existingTitles), kind: .board,
             icon: self == .garden ? .home : .project, color: self == .garden ? .green : .teal)
@@ -502,7 +522,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
             [.green, .blue, .orange, .neutral, .red]
         var nextID                  = 0                         /* Next ID                  */
 
-        board.lists = topics.enumerated().map
+        board.lists = topics.enumerated().filter { column == nil || $0.offset == column }.map
         {
             listIndex, topic in
 
@@ -650,6 +670,10 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
             }
 
             return list
+        }
+
+        if column != nil {
+            return BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(board))
         }
 
         // Internal references stay in the draft's own identity space, including across lists

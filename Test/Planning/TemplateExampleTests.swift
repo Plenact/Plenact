@@ -2958,3 +2958,78 @@ extension PlenactBoardDocumentTests {
         XCTAssertEqual(card, before)
     }
 }
+
+extension PlenactBoardDocumentTests {
+    func testExamplePanelListDraftsStayIndependent() throws {
+        for example in PersonalBoardExample.allCases {
+            let summaries = example.listSummaries
+            XCTAssertNil(example.listDraft(at: summaries.count, existingTitles: []))
+            for (index, summary) in summaries.enumerated() {
+                let page = LibraryExamplePage.column(example, index)
+                XCTAssertEqual(page.title, summary.title)
+                let draft = try XCTUnwrap(example.listDraft(at: index, existingTitles: [summary.title]))
+                XCTAssertEqual(draft.kind, .list)
+                XCTAssertNotEqual(draft.title, summary.title)
+                XCTAssertEqual(draft.lists.count, 1)
+                let list = try XCTUnwrap(draft.lists.first)
+                XCTAssertEqual(list.title, draft.title)
+                XCTAssertEqual(list.cards.count, summary.count)
+                XCTAssertTrue(list.archivedCards.isEmpty)
+                XCTAssertTrue(list.cards.allSatisfy { $0.listTitle == draft.title })
+                XCTAssertTrue(draft.savedCardIDs.isSubset(of: Set(list.cards.map(\.id))))
+                for step in list.cards.flatMap(\.checklists).flatMap(\.items) {
+                    if case .linkedCard = step.content { XCTFail("Standalone example links outside its List") }
+                }
+            }
+        }
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testLibraryDrillsIntoGardenAndReturnsToFilteredExamples() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        let host = UIHostingController(rootView: BoardListsView(retainedWeekLists: [], collections: .constant([]),
+            registerListNewNote: { _ in }, onOpenSaved: {}, browseFilter: .examples, searchText: "Zoom playground"))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        func navigation(_ controller: UIViewController) -> UINavigationController? {
+            if let nav = controller as? UINavigationController { return nav }
+            return controller.children.lazy.compactMap { navigation($0) }.first
+        }
+        func rows(_ view: UIView) -> UICollectionView? {
+            if let list = view as? UICollectionView, list.numberOfSections > 0 { return list }
+            return view.subviews.lazy.compactMap { rows($0) }.first
+        }
+        func settle(_ name: String) async throws {
+            try await Task.sleep(for: .milliseconds(650))
+            host.view.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("library-\(name).png")
+            try XCTUnwrap(image.pngData()).write(to: url)
+            print("PANEL=" + url.path)
+        }
+        try await settle("root")
+        let nav = try XCTUnwrap(navigation(host))
+        for (index, name) in ["board", "garden"].enumerated() {
+            let list = try XCTUnwrap(nav.topViewController.flatMap { rows($0.view) })
+            let row = try XCTUnwrap(list.indexPathsForVisibleItems.sorted().dropFirst(index).first)
+            list.delegate?.collectionView?(list, didSelectItemAt: row)
+            try await settle(name)
+            XCTAssertEqual(nav.viewControllers.count, index + 2)
+        }
+        XCTAssertEqual(nav.topViewController?.navigationItem.title, "Garden")
+        nav.popViewController(animated: false)
+        try await settle("back")
+        XCTAssertEqual(nav.topViewController?.navigationItem.title, PersonalBoardExample.life.rawValue)
+        nav.popViewController(animated: false)
+        try await settle("returned")
+        let root = try XCTUnwrap(nav.topViewController.flatMap { rows($0.view) })
+        XCTAssertEqual(root.indexPathsForVisibleItems.count, 1)
+    }
+}

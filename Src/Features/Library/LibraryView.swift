@@ -1672,6 +1672,25 @@ struct BoardListsView: View
     }
 
 
+    @State private var examplePath: [LibraryExamplePage] = []
+    @State private var exampleQueries: [LibraryExamplePage: String] = [:]
+
+    private var libraryQuery: Binding<String> {
+        guard browseFilter == .examples, let page = examplePath.last else { return $searchText }
+        return Binding(get: { exampleQueries[page] ?? "" }, set: { exampleQueries[page] = $0 })
+    }
+
+    private var libraryPrompt: String {
+        if browseFilter == .examples, let page = examplePath.last {
+            switch page {
+            case .board: return "Find a list"
+            case .sections: return "Find a section or item"
+            case .list, .column: return "Find in " + page.title
+            }
+        }
+        return savedFilters.selected.map { "Find in " + $0.name } ?? browseFilter.searchPrompt
+    }
+
     private var libraryHeader: some View        /* Library header */
     {
         VStack(spacing: 12)
@@ -1731,18 +1750,18 @@ struct BoardListsView: View
             HStack(spacing: 10)
             {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(savedFilters.selected.map { "Find in " + $0.name } ?? browseFilter.searchPrompt, text: $searchText)
+                TextField(libraryPrompt, text: libraryQuery)
                 .focused($isLibrarySearchFocused)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
-                .accessibilityLabel(savedFilters.selected.map { "Find in " + $0.name } ?? browseFilter.searchPrompt)
+                .accessibilityLabel(libraryPrompt)
                 .accessibilityHint(browseFilter.searchHint)
-                if !searchText.isEmpty
+                if !libraryQuery.wrappedValue.isEmpty
                 {
                     Button
                     {
-                        searchText = ""
+                        libraryQuery.wrappedValue = ""
                     }
                     label:
                     {
@@ -1754,7 +1773,7 @@ struct BoardListsView: View
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-            .searchHelp(searchText, inline: true)
+            .searchHelp(libraryQuery.wrappedValue, inline: true)
             {
                 isLibrarySearchFocused = false
                 searchText = ""
@@ -1763,9 +1782,9 @@ struct BoardListsView: View
                 libraryEditMode = .inactive
                 browseFilter = .help
             }
-            if savedFilters.selected == nil && (isLibrarySearchFocused || !searchText.isEmpty)
+            if savedFilters.selected == nil && (isLibrarySearchFocused || !libraryQuery.wrappedValue.isEmpty)
             {
-                Text(browseFilter.searchContext)
+                Text(examplePath.isEmpty ? browseFilter.searchContext : libraryPrompt)
                 .font(.caption).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -1916,6 +1935,7 @@ struct BoardListsView: View
         {
             Button("Browse all examples", systemImage: "books.vertical")
             {
+                examplePath.removeAll()
                 browseFilter = .examples;
                 searchText = ""
             }
@@ -2267,86 +2287,21 @@ struct BoardListsView: View
                 description: Text("Try a different name, topic, or example type"))
         }
 
-        LibraryDaySectionExamples(
-            query: searchText, onPreview: previewDaySectionExample,
-            onApply:
-            {
-                daySectionExampleToApply = $0
-            })
-        if !listExamples.isEmpty
-        {
-            Section("List examples")
-            {
-                ForEach(listExamples)
-                {
-                    example in
-                    DisclosureGroup
-                    {
-                        Text(example.summary).foregroundStyle(.secondary)
-                        ForEach(example.cards.indices, id: \.self)
-                        {
-                            index in
-                            VStack(alignment: .leading, spacing: 4)
-                            {
-                                Text(example.cards[index].0).font(.headline)
-                                Text(example.cards[index].1).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }
-
-                        Button("Preview " + example.rawValue, systemImage: "eye")
-                        {
-                            let draft =                                                                 /* Local editing draft */
-                                example.makeCollection(existingTitles: collections.map(\.title))
-
-                            examplePreview = LibraryExamplePreview(
-                                title: example.rawValue, summary: example.summary, lists: draft.lists)
-                        }
-
-                        Button("Use " + example.rawValue, systemImage: "plus")
-                        {
-                            prepareImportanceExample(example.makeCollection(existingTitles: collections.map(\.title)))
-                        }
-                    }
-                    label:
-                    {
+        LibraryDaySectionExamples(query: searchText)
+        if !listExamples.isEmpty {
+            Section("List examples") {
+                ForEach(listExamples) { example in
+                    NavigationLink(value: LibraryExamplePage.list(example)) {
                         Label(example.rawValue, systemImage: "list.bullet")
                     }
                 }
             }
         }
 
-        if !boardExamples.isEmpty
-        {
-            Section("Board examples")
-            {
-                ForEach(boardExamples)
-                {
-                    example in
-                    DisclosureGroup
-                    {
-                        Text(example.summary).foregroundStyle(.secondary)
-                        ForEach(Array(example.listSummaries.enumerated()), id: \.offset)
-                        {
-                            _, list in
-                            Text("\(list.title) · \(list.count) items").font(.subheadline)
-                        }
-
-                        Button("Preview " + example.rawValue, systemImage: "eye")
-                        {
-                            let draft =                                                                 /* Local editing draft */
-                                example.makeCollection(existingTitles: collections.map(\.title))
-
-                            examplePreview = LibraryExamplePreview(
-                                title: example.rawValue, summary: example.summary, lists: draft.lists)
-                        }
-
-                        Button("Use " + example.rawValue, systemImage: "plus")
-                        {
-                            prepareImportanceExample(example.makeCollection(existingTitles: collections.map(\.title)))
-                        }
-                    }
-                    label:
-                    {
+        if !boardExamples.isEmpty {
+            Section("Board examples") {
+                ForEach(boardExamples) { example in
+                    NavigationLink(value: LibraryExamplePage.board(example)) {
                         Label(example.rawValue, systemImage: "rectangle.3.group")
                     }
                 }
@@ -2488,7 +2443,19 @@ struct BoardListsView: View
     ///
     var body: some View         /* Library navigation and contents                     */
     {                           /* Personal collection directory and management sheets */
-        NavigationStack
+        VStack(spacing: 0) {
+            if browseFilter == .examples { libraryHeader }
+            libraryNavigation
+        }
+        .onChange(of: examplePath) { _, path in
+            isLibrarySearchFocused = false
+            exampleQueries = exampleQueries.filter { path.contains($0.key) }
+        }
+        .onChange(of: browseFilter) { _, _ in examplePath.removeAll() }
+    }
+
+    private var libraryNavigation: some View {
+        NavigationStack(path: $examplePath)
         {
             List
             {
@@ -2656,11 +2623,20 @@ struct BoardListsView: View
             }
             .scrollContentBackground(.hidden)
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: LibraryExamplePage.self) { page in
+                LibraryExamplePanel(page: page, query: exampleQueries[page] ?? "",
+                    existingTitles: collections.map(\.title), preview: { examplePreview = $0 },
+                    use: prepareImportanceExample, previewSections: previewDaySectionExample,
+                    applySections: { daySectionExampleToApply = $0 })
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        Color.clear.frame(height: bottomBarHeight > 0 ? 77 : 0)
+                    }
+            }
             .safeAreaInset(edge: .top, spacing: 0)
             {
                 VStack(spacing: 0)
                 {
-                    libraryHeader
+                    if browseFilter != .examples { libraryHeader }
                     if showsPlateShelf
                     {
                         plateSection
@@ -2710,7 +2686,8 @@ struct BoardListsView: View
                 }
             }
             .environment(\.editMode, $libraryEditMode)
-            .modifier(PlanningSharedSearchPresentation(isPresented: $showsSharedSearch))
+        }
+        .modifier(PlanningSharedSearchPresentation(isPresented: $showsSharedSearch))
 
             .sheet(item: $openedHelpArticle)
             {
@@ -2724,11 +2701,6 @@ struct BoardListsView: View
             {
                 label in
                 LibraryLabelMatchesView(label: label)
-            }
-            .onAppear
-            {
-                browseLabelLibrary = LabelLibraryStore.load()
-                savedFilters.reload()
             }
             .onDisappear { swipeNavigation.cancel() }
             .onChange(of: savedFilters.selectedID)
@@ -3018,7 +2990,6 @@ struct BoardListsView: View
             {
                 Text("Keeps all content on this device. Restore it from Saved")
             }
-        }
         .onChange(of: appReturnResetRequest)
         {
             _, _ in
@@ -3066,8 +3037,13 @@ struct BoardListsView: View
 
             recentItems = LibraryRecentStore.load()
         }
-        .onAppear
+        .task
         {
+            // Allow the navigation stack to mount before publishing Library state.
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            browseLabelLibrary = LabelLibraryStore.load()
+            savedFilters.reload()
             plateShelfVisit = UUID()
             recentItems = LibraryRecentStore.load()
 

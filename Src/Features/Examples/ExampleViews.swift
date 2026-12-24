@@ -383,10 +383,6 @@ struct PersonalListExamplesView: View
 struct LibraryDaySectionExamples: View
 {
     var query = ""                                      /* Search text                */
-    let onPreview: (PlanningRoutineTemplate) -> Void    /* Preview callback           */
-    let onApply:   (PlanningRoutineTemplate) -> Void    /* Apply the prepared changes */
-
-
     ///
     /// @fcn        LibraryDaySectionExamples.matches
     /// @brief      Search the bundled named-day-section examples
@@ -423,31 +419,7 @@ struct LibraryDaySectionExamples: View
                 ForEach(examples)
                 {
                     template in
-                    DisclosureGroup
-                    {
-                        Text("Three colored sections, six example items. Make this rhythm your own")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        ForEach(template.collection.lists.flatMap(\.cards).filter
-                            {
-                                $0.visibleSectionHeading != nil
-                            })
-                        {
-                        heading in
-                            Label(heading.visibleSectionHeading ?? "", systemImage: "circle.fill")
-                            .foregroundStyle(heading.appearance?.resolvedSectionColor ?? .secondary)
-                        }
-
-                        Button("Preview sections", systemImage: "eye")
-                        {
-                            onPreview(template)
-                        }
-
-                        Button("Use on a day…", systemImage: "calendar.badge.plus")
-                        {
-                            onApply(template)
-                        }
-                    }
-                    label:
+                    NavigationLink(value: LibraryExamplePage.sections(template.id))
                     {
                         VStack(alignment: .leading, spacing: 4)
                         {
@@ -595,5 +567,132 @@ struct LibraryExamplePreviewView: View
                             $0.id == id
                         }?.word ?? "")
                 }))
+    }
+}
+
+/// Only lightweight catalog identities travel in the navigation path.
+enum LibraryExamplePage: Hashable {
+    case sections(UUID)
+    case list(PersonalListExample)
+    case board(PersonalBoardExample)
+    case column(PersonalBoardExample, Int)
+
+    var title: String {
+        switch self {
+        case .sections(let id): PlanningRoutineLibrary.sectionExamples.first { $0.id == id }?.name ?? "Day sections"
+        case .list(let example): example.rawValue
+        case .board(let example): example.rawValue
+        case .column(let example, let index): example.listSummaries[index].title
+        }
+    }
+}
+
+struct LibraryExamplePanel: View {
+    let page: LibraryExamplePage
+    let query: String
+    let existingTitles: [String]
+    let preview: (LibraryExamplePreview) -> Void
+    let use: (PersonalCollection) -> Void
+    let previewSections: (PlanningRoutineTemplate) -> Void
+    let applySections: (PlanningRoutineTemplate) -> Void
+    @State private var sample: PersonalCollection?
+
+    var body: some View {
+        List {
+            switch page {
+            case .board(let board):
+                let matches = board.listSummaries.enumerated().filter {
+                    LibraryStarterSearch.matches(query, texts: [$0.element.title])
+                }
+                Text(board.summary).foregroundStyle(.secondary)
+                if matches.isEmpty { noMatches }
+                ForEach(matches, id: \.offset) { index, list in
+                    NavigationLink(value: LibraryExamplePage.column(board, index)) {
+                        LabeledContent(list.title, value: "\(list.count) items")
+                    }
+                }
+                actions { board.makeCollection(existingTitles: existingTitles) }
+            case .list(let example):
+                let cards = example.cards.enumerated().filter {
+                    LibraryStarterSearch.matches(query, texts: [$0.element.0, $0.element.1])
+                }
+                Text(example.summary).foregroundStyle(.secondary)
+                if cards.isEmpty { noMatches }
+                ForEach(cards, id: \.offset) { _, card in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(card.0).font(.headline)
+                        Text(card.1).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                actions { example.makeCollection(existingTitles: existingTitles) }
+            case .column(let board, let index):
+                if let list = sample?.lists.first {
+                    let cards = list.cards.filter {
+                        LibraryStarterSearch.matches(query, texts: [$0.word, $0.descriptionText])
+                    }
+                    if cards.isEmpty { noMatches }
+                    ForEach(cards) { card in
+                        if card.isSectionDivider {
+                            NamedSectionDivider(card: card)
+                        } else {
+                            Label(card.word, systemImage: card.displayFormat == .note ? "note.text" : "rectangle")
+                        }
+                    }
+                    Section {
+                        Button("Preview " + list.title, systemImage: "eye") {
+                            preview(LibraryExamplePreview(title: list.title, summary: board.rawValue, lists: [list]))
+                        }
+                        Button("Use this list", systemImage: "plus") {
+                            if let draft = board.listDraft(at: index, existingTitles: existingTitles) { use(draft) }
+                        }
+                    } footer: {
+                        Text("Creates a draft with the full list. Links to other lists stay with the Board.")
+                    }
+                } else {
+                    ProgressView().task { sample = board.listDraft(at: index, existingTitles: []) }
+                }
+            case .sections(let id):
+                if let template = PlanningRoutineLibrary.sectionExamples.first(where: { $0.id == id }) {
+                    let items = template.collection.lists.flatMap(\.cards).filter {
+                        LibraryStarterSearch.matches(query, texts: [$0.visibleSectionHeading ?? "", $0.word])
+                    }
+                    Text("Three colored sections, six example items. Make this rhythm your own")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    if items.isEmpty { noMatches }
+                    ForEach(items) { item in
+                        if let heading = item.visibleSectionHeading {
+                            Label(heading, systemImage: "circle.fill")
+                                .foregroundStyle(item.appearance?.resolvedSectionColor ?? .secondary)
+                        } else {
+                            Text(item.word)
+                        }
+                    }
+                    Section {
+                        Button("Preview sections", systemImage: "eye") { previewSections(template) }
+                        Button("Use on a day…", systemImage: "calendar.badge.plus") { applySections(template) }
+                    }
+                }
+            }
+        }
+        .listRowSpacing(7)
+        .scrollContentBackground(.hidden)
+        .background { TodayPaperBackground().overlay { StudioWorkspaceBackground(destination: .plans) } }
+        .navigationTitle(page.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+    }
+
+    private var noMatches: some View {
+        ContentUnavailableView.search(text: query)
+    }
+
+    private func actions(_ make: @escaping () -> PersonalCollection) -> some View {
+        Section {
+            Button("Preview " + page.title, systemImage: "eye") {
+                let draft = make()
+                preview(LibraryExamplePreview(title: page.title, summary: draft.collectionDescription ?? "", lists: draft.lists))
+            }
+            Button("Use " + page.title, systemImage: "plus") { use(make()) }
+        }
     }
 }

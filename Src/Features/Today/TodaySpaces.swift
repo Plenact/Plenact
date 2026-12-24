@@ -190,6 +190,7 @@ struct TodayIdleReturn
 
 extension EnvironmentValues
 {
+    @Entry var todayToolbarRequest = 0
     @Entry var todayReturnGlow = false
     @Entry var perspectiveSunTarget: PerspectiveSunTarget?
 }

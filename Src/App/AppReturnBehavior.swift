@@ -600,32 +600,32 @@ extension AppRootView
 
 
 ///
-/// Week open visible day request key
+/// Week toolbar request key
 ///
 /// @section    Purpose
 ///     Scoped to the Week tab so personal Boards never respond to its toolbar shortcut
 ///
-private struct WeekOpenVisibleDayRequestKey: EnvironmentKey
+private struct WeekToolbarRequestKey: EnvironmentKey
 {
     static let defaultValue = 0
 }
 
 /// @section Purpose
-///     Pass requests to open the currently visible Week day through the environment
+///     Pass requests to return to today or open its Day through the environment
 extension EnvironmentValues
 {
     ///
-    /// @fcn        EnvironmentValues.weekOpenVisibleDayRequest
-    /// @brief      Resolve week open visible day request for EnvironmentValues
-    /// @details    Uses `WeekOpenVisibleDayRequestKey` as the environment key for reading and
+    /// @fcn        EnvironmentValues.weekToolbarRequest
+    /// @brief      Resolve week toolbar request for EnvironmentValues
+    /// @details    Uses `WeekToolbarRequestKey` as the environment key for reading and
     ///             writing this value
     ///
-    /// @return     (Int) week open visible day request
+    /// @return     (Int) week toolbar request
     ///
-    var weekOpenVisibleDayRequest: Int
+    var weekToolbarRequest: Int
     {
-        get { self[WeekOpenVisibleDayRequestKey.self] }
-        set { self[WeekOpenVisibleDayRequestKey.self] = newValue }
+        get { self[WeekToolbarRequestKey.self] }
+        set { self[WeekToolbarRequestKey.self] = newValue }
     }
 }
 

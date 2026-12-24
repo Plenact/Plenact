@@ -29,6 +29,49 @@ enum AppDestination: Hashable
 
 
 ///
+/// Routes a repeated tap on a planning tab
+///
+/// @section    Purpose
+///     Open Day only when the active workspace is already focused on today
+///
+enum ToolbarShortcut: Equatable
+{
+    case returnHome, openDay
+
+    ///
+    /// @fcn        ToolbarShortcut.today(space:showingDay:)
+    /// @brief      Resolve a tap on the selected Today tab
+    /// @details    Pre, Post and the focused Day all lead back to the center
+    ///
+    /// @param[in]  space       Current planning page
+    /// @param[in]  showingDay  Whether Day covers the center
+    ///
+    /// @return     (ToolbarShortcut) the next Today destination
+    ///
+    static func today(space: TodaySpace, showingDay: Bool) -> ToolbarShortcut
+    {
+        space == .today && !showingDay ? .openDay : .returnHome
+    }
+
+
+    ///
+    /// @fcn        ToolbarShortcut.week(centered:today:)
+    /// @brief      Resolve a tap within the current Week
+    /// @details    Require a known match before opening Day
+    ///
+    /// @param[in]  centered  Visible list at the Week root, if any
+    /// @param[in]  today     Active list mapped to today's date
+    ///
+    /// @return     (ToolbarShortcut) the next Week destination
+    ///
+    static func week(centered: Int?, today: Int?) -> ToolbarShortcut
+    {
+        today != nil && centered == today ? .openDay : .returnHome
+    }
+}
+
+
+///
 /// Identifies the operation shown by the Today list picker
 ///
 /// @section    Purpose

@@ -241,6 +241,13 @@ def select(profile: str, tests: list[dict]) -> list[dict]:
             t
             for t in tests
             if t["id"] in smoke
+            or t["id"] in {
+                "PlenactTests/AppReturnTests/testHostedTodayToolbar",
+                "PlenactTests/AppReturnTests/testHostedWeekToolbar",
+                "PlenactTests/AppReturnTests/testTodayToolbarShortcut",
+                "PlenactTests/AppReturnTests/testWeekToolbarShortcut",
+                "PlenactTests/PlenactBoardDocumentTests/testTodayTabRequestScrollsExistingContentToTop",
+            }
             or Path(t["file"]).parts[1] in DEVELOPER
             or Path(t["file"]).stem
             in {"PersistenceWriteTests", "PlanReminderTests", "PlanningTemplateHistoryTests"}

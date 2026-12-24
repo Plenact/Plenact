@@ -126,8 +126,8 @@ struct AppRootView: View
     @State var appReturnWindow                   = AppReturnWindow()            /* App return window                                   */
     @State var appReturnProtectionIDs: Set<UUID> = []                           /* App return protection i ds                          */
     @State var weekReturnTargetListID: Int?                                     /* Week return target list ID                          */
-    @State var todayScrollToTopRequest = 0
-    @State var weekOpenVisibleDayRequest = 0
+    @State var todayToolbarRequest = 0
+    @State var weekToolbarRequest = 0
     @State var weekReturnResetRequest     = 0                                   /* Week return reset request                           */
     @State var libraryReturnResetRequest  = 0                                   /* Library return reset request                        */
     @State var activityReturnResetRequest = 0                                   /* Activity return reset request                       */
@@ -767,7 +767,7 @@ struct AppRootView: View
                     $0.startKey == calendarDocument?.currentWeekKey
                 }?.id
             )
-            .environment(\.todayScrollToTopRequest, todayScrollToTopRequest)
+            .environment(\.todayToolbarRequest, todayToolbarRequest)
             .environment(\.todayPreparationRequest, todayPreparationRequest)
             .environment(\.todayWorkspaceIsActive, selectedDestination == .today)
             .tag(AppDestination.today)
@@ -831,7 +831,7 @@ struct AppRootView: View
             }
             .environment(\.weekToolbarListViewed,
                 { weekToolbarViewedOwnerID = $0; weekToolbarViewedListID = $1 })
-            .environment(\.weekOpenVisibleDayRequest, weekOpenVisibleDayRequest)
+            .environment(\.weekToolbarRequest, weekToolbarRequest)
             .environment(\.appReturnResetRequest, weekReturnResetRequest)
             .environment(\.appReturnTargetListID, weekReturnTargetListID)
             .background(DailyOverviewProbe(armed: dailyOverview.id != nil,

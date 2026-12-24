@@ -8,7 +8,10 @@ and daily, weekly, and periodic reviews. In the center, a horizontal swipe from 
 Pre; one from the right side opens Post. Inward edge and outward side swipes are both accepted. The center header retains its original layout without
 page buttons. Pre/Post retain navigation controls and inward edge swipes back to the center.
 VoiceOver actions on the Today heading also open either side. Tapping Today’s title or date opens Choose day; one day tap opens its List in Week view. Swipe down to dismiss without navigating. Holding the Today toolbar action
-opens Pre; tapping Today again returns to the center and scrolls it to the top.
+opens Pre. Tap Today from Pre or Post to return to the top of Today. From the center,
+tap Today to open today's Day and tap again to return. Tap Week to return to today's list
+from any week or extra list. Tap Week with today's list centered to open its Day.
+Hold Week to open Calendar.
 
 **Settings → Appearance & Studio → Gently return to Today** sets the delay on this device.
 Choose Off, 4, 6 (default), 8 or 10 seconds. When you open Pre or Post directly from Today

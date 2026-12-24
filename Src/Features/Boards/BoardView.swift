@@ -392,7 +392,7 @@ struct ContentView: View
     let onToggleMovedNoteBookmark:                      /* Toggle moved note bookmark callback                       */
     ((UUID, Int, Bool) -> Bool)?                        /* Persists a relocated Note's collection-local saved state  */
     /// Controls presentation of the calendar sheet
-    @Environment(\.weekOpenVisibleDayRequest) var weekOpenVisibleDayRequest
+    @Environment(\.weekToolbarRequest) var weekToolbarRequest
     @Environment(\.appReturnResetRequest) var appReturnResetRequest             /* App return reset request  */
     @Environment(\.appReturnTargetListID) var appReturnTargetListID             /* App return target list ID */
     @Environment(\.planningCalendarAccess) var planningCalendarAccess           /* Planning calendar access  */
@@ -1892,13 +1892,23 @@ struct ContentView: View
                     directItemReturn?()
                 }
             }
-            .onChange(of: weekOpenVisibleDayRequest)
+            .onChange(of: weekToolbarRequest)
             {
                 _, _ in
-                guard navigationPath.isEmpty, focusedDayListID == nil,
-                      let listID = visibleListID ?? lists.first?.id,
-                      lists.contains(where: { $0.id == listID }) else { return }
-                focusedDayListID = listID
+                guard showsWeekNavigation, focusedDayListID == nil else { return }
+                let today = planningCalendarAccess == nil
+                    ? TodayListSelection.currentDayList(in: lists, date: .now)?.id : todayColumnID
+                let centered = navigationPath.isEmpty && !isGallery ? visibleListID : nil
+                if ToolbarShortcut.week(centered: centered, today: today) == .openDay {
+                    focusedDayListID = today
+                } else if let today {
+                    navigationPath = NavigationPath()
+                    isGallery = false
+                    boardTargetCardID = nil
+                    boardTargetListID = today
+                } else {
+                    _ = planningCalendarAccess?.navigateToWeek(on: .now)
+                }
             }
             .onChange(of: appReturnResetRequest)
             {

@@ -2202,9 +2202,9 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.selectToolbarDestination(_:)
     /// @brief      Select a lower-toolbar destination and prepare its context
-    /// @details    A repeated Today tap returns its content to the top. A repeated Week tap opens
-    ///             its visible Day. Entering Week from another tab ensures today's List and returns
-    ///             navigation to the Week root; Activity clears stale Revisit selection
+    /// @details    Today and the current Week handle repeated taps in their active views.
+    ///             Entering Week or leaving another week targets today's calendar list.
+    ///             Activity clears stale Revisit selection.
     ///
     /// @param[in]  destination  Lower-toolbar destination to select
     ///
@@ -2214,13 +2214,13 @@ extension AppRootView
     {
         if destination == .today && selectedDestination == .today
         {
-            todayScrollToTopRequest += 1
+            todayToolbarRequest += 1
             return
         }
 
-        if destination == .board && selectedDestination == .board
+        if destination == .board && selectedDestination == .board && displayedPlanningWeek == nil
         {
-            weekOpenVisibleDayRequest += 1
+            weekToolbarRequest += 1
             return
         }
 
@@ -2231,6 +2231,9 @@ extension AppRootView
 
         if destination == .board
         {
+            if planningCalendarAccess?.navigateToWeek(on: .now) == true { return }
+            displayedPlanningWeek = nil
+            displayedPlanningListID = nil
             let result =                                                /* Result being assembled */
                 TodayListSelection.ensureCurrentDayList(lists: lists)
 
@@ -2391,9 +2394,9 @@ extension AppRootView
         }
         .accessibilityHint(
             destination == .today
-            ? "Touch and hold to open Pre"
+            ? "Tap again to return from Pre or Post, or to switch between Today and Day. Touch and hold to open Pre"
             : (destination == .board
-                ? "Touch and hold to open Calendar"
+                ? "Tap again to return to today’s list, then tap to open Day. Touch and hold to open Calendar"
                 : (destination == .lists ? "Touch and hold to open Search" :
                     "Touch and hold to open Revisit"
                 ))

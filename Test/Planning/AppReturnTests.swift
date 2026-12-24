@@ -19,6 +19,176 @@ import XCTest
 final class AppReturnTests: XCTestCase
 {
     ///
+    /// @fcn        AppReturnTests.testHostedTodayToolbar
+    /// @brief      Exercise the selected Today tab in a live SwiftUI hierarchy
+    /// @details    Day adds a navigation stack inside the tab and a second tap removes it
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Window setup or waiting for SwiftUI updates fails
+    ///
+    func testHostedTodayToolbar() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+
+        let list = KanbanList(id: 71, title: PlanningDate.weekdayTitle(.now), cards: [])
+        let home = TodayHomeView(
+            lists: .constant([list]), archivedLists: .constant([]), savedCardIDs: .constant([]),
+            profile: nil, onSaveProfile: { _ in }, onRemoveProfile: {},
+            onAddCard: { _, _, _, _, _, _ in }, onAddCapture: { _ in false },
+            onToggleCardCompletion: { _, _ in }, onOpenBoardList: { _ in },
+            onOpenBoardCard: { _, _ in }, onArchiveCard: { _ in false },
+            onDeleteCard: { _ in false }, onArchiveList: { _ in false },
+            onDeleteList: { _ in false }, quickCreateRequest: 0
+        ).environmentObject(TodayWelcomeCue())
+        let host = UIHostingController(rootView: home.environment(\.todayToolbarRequest, 0))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+
+        ///
+        /// @fcn        AppReturnTests.testHostedTodayToolbar.stackCount(_:)
+        /// @brief      Count native navigation stacks in the mounted tab
+        /// @details    Include children owned by SwiftUI containers
+        ///
+        /// @param[in]  controller  Current container
+        ///
+        /// @return     (Int) Number of navigation stacks
+        ///
+        func stackCount(_ controller: UIViewController) -> Int
+        {
+            (controller is UINavigationController ? 1 : 0) + controller.children.map(stackCount).reduce(0, +)
+        }
+
+
+        try await Task.sleep(for: .milliseconds(400))
+        let baseline = stackCount(host)
+        XCTAssertGreaterThan(baseline, 0)
+        host.rootView = home.environment(\.todayToolbarRequest, 1)
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertGreaterThan(stackCount(host), baseline)
+        XCTAssertNil(host.presentedViewController)
+        host.rootView = home.environment(\.todayToolbarRequest, 2)
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(stackCount(host), baseline)
+    }
+
+
+    ///
+    /// Hosts a Week with a writable list target
+    ///
+    /// @section    Purpose
+    ///     Mirror the root workspace binding while keeping all changes local to the test
+    ///
+    private struct ToolbarWeek: View
+    {
+        let lists: [KanbanList]
+        let defaults: UserDefaults
+        let viewed: (Int) -> Void
+        @State private var target: Int? = 88
+
+        ///
+        /// @fcn        AppReturnTests.ToolbarWeek.body
+        /// @brief      Mount the Week with isolated viewport settings
+        /// @details    Report visible list changes and reject edits
+        ///
+        /// @return     (some View) the Week under test
+        ///
+        var body: some View
+        {
+            ContentView(lists: .constant(lists), boardTargetListID: $target,
+                        onListViewed: viewed, onListsChanged: { _ in XCTFail("Unexpected edit") },
+                        retainedAttachmentLists: { [] }, viewportDefaults: defaults)
+        }
+    }
+
+
+    ///
+    /// @fcn        AppReturnTests.testHostedWeekToolbar
+    /// @brief      Return from a custom list before opening Day
+    /// @details    Change the Week request in place and observe its native presentation
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Window setup or waiting for SwiftUI updates fails
+    ///
+    func testHostedWeekToolbar() async throws
+    {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+            defaults.removePersistentDomain(forName: suite)
+        }
+
+        let today = KanbanList(id: 71, title: PlanningDate.weekdayTitle(.now), cards: [])
+        let extra = KanbanList(id: 88, title: "Extra", cards: [])
+        var viewed: Int?
+        let board = ToolbarWeek(lists: [extra, today], defaults: defaults) { viewed = $0 }
+        let host = UIHostingController(rootView: board.environment(\.weekToolbarRequest, 0))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertEqual(viewed, extra.id)
+        host.rootView = board.environment(\.weekToolbarRequest, 1)
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertNil(host.presentedViewController)
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertEqual(viewed, today.id)
+        host.rootView = board.environment(\.weekToolbarRequest, 2)
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertNotNil(host.presentedViewController)
+    }
+
+
+    ///
+    /// @fcn        AppReturnTests.testTodayToolbarShortcut
+    /// @brief      Verify the Today and Day toggle and both side pages
+    /// @details    A single tap from either side must stop at the center
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    func testTodayToolbarShortcut()
+    {
+        XCTAssertEqual(ToolbarShortcut.today(space: .pre, showingDay: false), .returnHome)
+        XCTAssertEqual(ToolbarShortcut.today(space: .post, showingDay: false), .returnHome)
+        XCTAssertEqual(ToolbarShortcut.today(space: .today, showingDay: false), .openDay)
+        XCTAssertEqual(ToolbarShortcut.today(space: .today, showingDay: true), .returnHome)
+    }
+
+
+    ///
+    /// @fcn        AppReturnTests.testWeekToolbarShortcut
+    /// @brief      Verify that Week opens Day only for a known centered today
+    /// @details    Include extra lists between and after weekdays and missing targets
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    func testWeekToolbarShortcut()
+    {
+        let today = 12
+        for id in [11, 9001, today, 13, 9002] {
+            XCTAssertEqual(ToolbarShortcut.week(centered: id, today: today),
+                           id == today ? .openDay : .returnHome)
+        }
+        XCTAssertEqual(ToolbarShortcut.week(centered: nil, today: today), .returnHome)
+        XCTAssertEqual(ToolbarShortcut.week(centered: today, today: nil), .returnHome)
+        XCTAssertEqual(ToolbarShortcut.week(centered: nil, today: nil), .returnHome)
+    }
+
+
+    ///
     /// @fcn        AppReturnTests.testManualWeekOpeningUsesLeftmostActiveList
     /// @brief      Verify manual week opening uses leftmost active list
     /// @details    Manual completion follows visual order, not weekday mappings or today's date

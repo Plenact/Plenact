@@ -188,6 +188,10 @@ struct TodayHomeView: View
     @State private var perspectiveInFocus = false
     @State private var shortcutsSectionBottom: CGFloat = 0                              /* Shortcuts section bottom             */
     @State private var showsTodayList                  = false                          /* Focused single-list presentation     */
+    @Environment(\.todayToolbarRequest) private var toolbarRequest
+    @Environment(\.todayPreparationRequest) private var preparationRequest
+    @Environment(\.todayWorkspaceIsActive) private var workspaceActive
+    @State private var centerRequest = 0
     @State private var todaySpace: TodaySpace = .today
     @State private var perspectivePlanDate: Date       = .now                           /* Perspective plan date                */
     @State private var showsPerspectivePlan            = false                          /* Perspective Plan visibility          */
@@ -968,6 +972,74 @@ struct TodayHomeView: View
         TodayPlanView(
             date: focusDate, calendar: planningCalendarAccess?.document.calendar ?? .current,
             workspaceSelection: $todaySpace, centerContent: AnyView(TodayComponent { AnyView(centerContent) }))
+        .environment(\.todayWorkspaceIsActive, workspaceActive && !showsTodayList)
+        .environment(\.todayScrollToTopRequest, centerRequest)
+        .allowsHitTesting(!showsTodayList)
+        .accessibilityHidden(showsTodayList)
+        .overlay { TodayComponent { AnyView(dayOverlay) } }
+        .onChange(of: toolbarRequest) { _, _ in
+            if ToolbarShortcut.today(space: todaySpace, showingDay: showsTodayList) == .openDay {
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                ensureCurrentWeekdayList()
+                focusedListID = selectedTodayListID
+                showsTodayList = focusedListID != nil
+            } else {
+                showsTodayList = false
+                todaySpace = .today
+                centerRequest += 1
+            }
+        }
+        .onChange(of: preparationRequest) { _, _ in showsTodayList = false }
+        .onChange(of: workspaceActive) { _, active in
+            if !active {
+                showsTodayList = false
+                todaySpace = .today
+            }
+        }
+    }
+
+    ///
+    /// @fcn        TodayHomeView.dayOverlay
+    /// @brief      Show the focused Day within the Today tab
+    /// @details    Keep the shared toolbar available while Day owns its own navigation stack
+    ///
+    /// @return     (some View) the focused Day when presented
+    ///
+    @ViewBuilder
+    private var dayOverlay: some View
+    {
+        if showsTodayList, let focusedList = lists.first(where:
+            {
+                $0.id == focusedListID
+            })
+        {                               /* Current list associated with the focus selection */
+            TodayListDetailView(
+                autoDismissesDaySummary: true,
+                lists: $lists,
+                reservedLists: archivedLists,
+                labelLibrary: $labelLibrary,
+                savedCardIDs: $savedCardIDs,
+                listID: focusedList.id,
+                currentUserName: profile?.displayName ?? "You",
+                onClose:
+                {
+                    showsTodayList = false
+                },
+                onOpenWeek:
+                {
+                    showsTodayList = false
+
+                    onOpenBoardList(focusedList.id)
+                },
+                onPermanentDelete: onDeleteCard,
+                onArchiveCard: onArchiveCard,
+                onRestoreDeletedCard: onRestoreDeletedCard,
+                focusesFirstUncheckedTask: true,
+                representedDate: .now
+            )
+            .background(Color(.systemBackground).ignoresSafeArea())
+        }
     }
 
     // Build the page and Focus in separate SwiftUI passes. Creating both inline
@@ -1559,41 +1631,6 @@ struct TodayHomeView: View
                 .environment(\.detailUndoContext, DetailUndoContext(history: $focusDeletionUndo, lists: $lists))
                 .environment(\.workspaceBottomBarHeight, 0)
             }
-            .fullScreenCover(isPresented: $showsTodayList)
-            {
-                if let focusedList = lists.first(where:
-                    {
-                        $0.id == focusedListID
-                    })
-                {                               /* Current list associated with the focus selection */
-                    TodayListDetailView(
-                        autoDismissesDaySummary: true,
-                        lists: $lists,
-                        reservedLists: archivedLists,
-                        labelLibrary: $labelLibrary,
-                        savedCardIDs: $savedCardIDs,
-                        listID: focusedList.id,
-                        currentUserName: profile?.displayName ?? "You",
-                        onClose:
-                        {
-                            showsTodayList = false
-                        },
-                        onOpenWeek:
-                        {
-                            showsTodayList = false
-
-                            onOpenBoardList(focusedList.id)
-                        },
-                        onPermanentDelete: onDeleteCard,
-                        onArchiveCard: onArchiveCard,
-                        onRestoreDeletedCard: onRestoreDeletedCard,
-                        focusesFirstUncheckedTask: true,
-                        representedDate: .now
-                    )
-                    .environment(\.workspaceBottomBarHeight, 0)
-                }
-            }
-
             .sheet(
                 isPresented: $showsQuickNoteEditor,
                 onDismiss:
@@ -1700,7 +1737,8 @@ struct TodayHomeView: View
                 ensureCurrentWeekdayList()
                 if showsTodayList
                 {
-                    focusedListID = calendarDayList(.now)?.id
+                    focusedListID = selectedTodayListID
+                    if focusedListID == nil { showsTodayList = false }
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification))
@@ -1712,7 +1750,8 @@ struct TodayHomeView: View
                 ensureCurrentWeekdayList()
                 if showsTodayList
                 {
-                    focusedListID = calendarDayList(.now)?.id
+                    focusedListID = selectedTodayListID
+                    if focusedListID == nil { showsTodayList = false }
                 }
             }
 

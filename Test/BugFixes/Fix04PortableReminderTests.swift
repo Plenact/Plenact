@@ -22,6 +22,8 @@ extension MigrationStudioTests {
     ///
     func testReminderAndInactiveEditedRoundTrip() throws {
         var alarm = PlanItemReminder(mode: .alarm, leadMinutes: 10, followUpMinutes: 30)
+        alarm.recurrence = PlanRecurrence(frequency: .times, start: "2026-01-01", times: [480, 840],
+                                          completed: ["2026-01-05 08:00", "2026-01-06 14:00"])
         alarm.startReminderMinutes = [0, 15]
         alarm.dateOnlyTimeMinutes = 480
         alarm.timeOnlyDay = Date(timeIntervalSince1970: 1760000000)

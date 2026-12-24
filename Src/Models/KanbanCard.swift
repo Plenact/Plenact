@@ -487,6 +487,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
             location: location, locationOptions: locationOptions, completionEvents: completionEvents, planReminder: planReminder,
             isInactive: isInactive
         )
+        if creationDate != nil, var rule = result.planReminder?.recurrence {
+            rule.completed.removeAll()
+            rule.responseID = nil
+            rule.recordsResponses = nil
+            rule.responseDelay = nil
+            result.planReminder?.recurrence = rule
+        }
         result.metadata = creationDate == nil ? metadata : metadata?.copied
         if creationDate == nil { result.copyResolution(from: self) }
         result.routineOrigin = creationDate == nil ? routineOrigin : nil

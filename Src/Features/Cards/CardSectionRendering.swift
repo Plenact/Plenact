@@ -252,6 +252,14 @@ extension CardDetailView
                     Button { activeSheet = .planReminder }
                     label: { Label("Reminder & Alarm", systemImage: "bell.badge") }
                     .frame(minHeight: 44)
+                    if let rule = planReminder?.recurrence, rule.frequency != .once, rule.track, !titleChecked {
+                        RecurringReminderProgress(rule: rule) { updated in
+                            let previous = planReminder
+                            planReminder?.recurrence = updated
+                            guard syncCardState() else { planReminder = previous; return false }
+                            return true
+                        }
+                    }
                     Divider()
                 }
                 if startDate != nil || startIntent.isFlexible

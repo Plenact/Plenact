@@ -36,6 +36,8 @@ struct PlanReminderResponse: Equatable
 final class PlanReminderNotifications: ObservableObject
 {
     static let shared = PlanReminderNotifications()
+    nonisolated static let trackedCategory = "PLENACT_RECURRING_RESPONSE"
+    nonisolated static let acknowledgeAction = "PLENACT_ACKNOWLEDGE"
     nonisolated static let category = "PLENACT_PLAN_ITEM"
     nonisolated static let snoozeAction = "PLENACT_SNOOZE"
     nonisolated static let completeAction = "PLENACT_COMPLETE"
@@ -72,6 +74,9 @@ final class PlanReminderNotifications: ObservableObject
                 UNNotificationAction(identifier: Self.snoozeAction, title: "Remind me in 10 minutes"),
                 UNNotificationAction(identifier: Self.completeAction, title: "Mark complete", options: [.foreground])
             ], intentIdentifiers: []))
+            categories.insert(UNNotificationCategory(identifier: Self.trackedCategory, actions: [
+                UNNotificationAction(identifier: Self.acknowledgeAction, title: "Acknowledge", options: [.authenticationRequired])
+            ], intentIdentifiers: [], options: [.customDismissAction]))
             center.setNotificationCategories(categories)
         }
     }
@@ -231,6 +236,7 @@ final class PlanReminderNotifications: ObservableObject
             center.removeDeliveredNotifications(withIdentifiers:
                 delivered.filter { $0.request.identifier.hasPrefix("plan.item.") }.map { $0.request.identifier })
             try await PlanAlarmService.synchronize(events: [])
+            try ReminderHistoryStore.update { $0.reconcile([], now: .now) }
             status = "Plan reminders are off"
             return
         }
@@ -238,6 +244,11 @@ final class PlanReminderNotifications: ObservableObject
         let now = Date()
         let calendar = document?.calendar ?? .current
         var events = PlanReminderPlanner.events(items: items, preferences: preferences, now: now, calendar: calendar)
+        // History failures must never block primary notifications.
+        let journal = try? ReminderHistoryStore.load()
+        if let journal {
+            events += journal.followUps(events: events, items: items, preferences: preferences, now: now, calendar: calendar)
+        }
         let savedSnoozes = try UserDefaults.standard.data(forKey: Self.snoozeKey).map {
             try JSONDecoder().decode([String: PlanReminderEvent].self, from: $0)
         } ?? [:]
@@ -249,6 +260,7 @@ final class PlanReminderNotifications: ObservableObject
                 guard let item = items.first(where: { event.target.matches($0.source) }),
                       !item.source.card.isTitleChecked, item.source.card.planReminder?.mode != .off,
                       preferences.includesNotes || item.source.card.presentation != .note else { continue }
+                if let rule = item.source.card.planReminder?.recurrence, rule.frequency != .once { continue }
                 let current = PlanReminderPlanner.events(items: [item], preferences: preferences,
                     now: .distantPast, calendar: calendar)
                 guard current.contains(where: { $0.anchor == event.anchor && $0.finishDate == event.finishDate }) else { continue }
@@ -282,11 +294,22 @@ final class PlanReminderNotifications: ObservableObject
                 == (request.trigger as? UNCalendarNotificationTrigger)?.dateComponents { continue }
             try await center.add(request)
         }
+        var historyUnavailable = false
+        do { try ReminderHistoryStore.update { $0.reconcile(selected, now: now) } }
+        catch { historyUnavailable = true }
         let delivered = await center.deliveredNotifications()
         let staleDelivered = delivered.filter { notification in
             guard let event = Self.event(from: notification.request.content.userInfo) else { return false }
             guard let item = items.first(where: { event.target.matches($0.source) }) else { return true }
             if !preferences.enabled || item.source.card.isTitleChecked || item.source.card.planReminder?.mode == .off { return true }
+            if let rule = item.source.card.planReminder?.recurrence, rule.frequency != .once {
+                let series = rule.recordsResponses == true ? rule.responseID : nil
+                return event.responseSeries != series || (event.phase != .recurring && !(event.phase == .followUp && series != nil))
+                    || !preferences.includesNotes && item.source.card.presentation == .note
+                    || !rule.slots(on: event.anchor, calendar: calendar).contains(event.anchor)
+                    || rule.completed.contains(PlanRecurrence.key(event.anchor, calendar: calendar))
+            }
+            if event.phase == .recurring || event.responseSeries != nil { return true }
             return !PlanReminderPlanner.events(items: [item], preferences: preferences,
                 now: .distantPast, calendar: calendar).contains { $0.anchor == event.anchor && $0.finishDate == event.finishDate }
         }
@@ -305,6 +328,7 @@ final class PlanReminderNotifications: ObservableObject
         else { status = "No upcoming alerts · Add a Start schedule and reminder times to a Card or Note" }
         if !notificationAccess && !confirmedAlarms.isEmpty
         { status += "\nNotifications are off · Early reminders and follow-ups cannot be delivered" }
+        if historyUnavailable { status += "\nResponse history is unavailable. Check your follow-up settings." }
         if let alarmError { status += "\nSome alarms could not be set: \(alarmError). Open this screen to retry" }
         if events.contains(where: \.usesAlarm), !alarmAccess
         {
@@ -330,7 +354,9 @@ final class PlanReminderNotifications: ObservableObject
         content.title = event.title
         content.body = event.body
         content.sound = .default
-        content.categoryIdentifier = category
+        // The ordinary completion action closes the entire Card. Open recurring alerts for individual check-offs.
+        if event.responseSeries != nil { content.categoryIdentifier = trackedCategory }
+        else if event.phase != .recurring { content.categoryIdentifier = category }
         content.threadIdentifier = event.target.key
         content.userInfo = [payloadKey: try JSONEncoder().encode(event)]
         var calendar = Calendar(identifier: .gregorian)
@@ -372,6 +398,28 @@ final class PlanReminderNotifications: ObservableObject
     func handle(info: [AnyHashable: Any], action: String) async
     {
         guard let event = Self.event(from: info) else { return }
+        if let series = event.responseSeries {
+            let response: ReminderJournal.Action
+            switch action {
+            case Self.acknowledgeAction: response = .acknowledged
+            case UNNotificationDismissActionIdentifier: response = .dismissed
+            case UNNotificationDefaultActionIdentifier: response = .opened
+            default: return
+            }
+            let time = Date.now
+            do {
+                let (_, items) = try Self.loadItems()
+                if let rule = items.first(where: { event.target.matches($0.source) })?.source.card.planReminder?.recurrence,
+                   rule.frequency != .once, rule.recordsResponses == true, rule.responseID == series {
+                    try ReminderHistoryStore.update {
+                        $0.record(response, series: series, anchor: event.anchor, time: time, followUp: event.phase == .followUp)
+                    }
+                    await refresh()
+                }
+            } catch { status = "Could not save the reminder response" }
+            if response == .opened { pending = PlanReminderResponse(target: event.target, completes: false) }
+            return
+        }
         if action == Self.snoozeAction
         {
             do
@@ -392,7 +440,263 @@ final class PlanReminderNotifications: ObservableObject
         }
         else if action != UNNotificationDismissActionIdentifier
         {
-            pending = PlanReminderResponse(target: event.target, completes: action == Self.completeAction)
+            pending = PlanReminderResponse(target: event.target, completes: action == Self.completeAction && event.phase != .recurring)
         }
+    }
+}
+
+
+///
+/// Local evidence for recurring notifications
+///
+/// @section    Purpose
+///     Keep system responses separate from self-reported checkmarks and delivery assumptions
+///
+struct ReminderJournal: Codable, Equatable
+{
+    ///
+    /// Observable interactions
+    ///
+    /// @section    Purpose
+    ///     Distinguish notification actions from manual edits
+    ///
+    enum Action: String, Codable
+    {
+        case opened = "Opened"
+        case dismissed = "Dismissed"
+        case acknowledged = "Acknowledged"
+        case checked = "Marked complete"
+        case reopened = "Reopened"
+    }
+
+    ///
+    /// Timestamped response
+    ///
+    /// @section    Purpose
+    ///     Preserve corrections and distinguish the follow-up from the original
+    ///
+    struct Response: Codable, Equatable
+    {
+        let action: Action
+        let time: Date
+        let followUp: Bool
+    }
+
+    ///
+    /// Evidence for one scheduled time
+    ///
+    /// @section    Purpose
+    ///     Store no Card titles or message content on disk
+    ///
+    struct Entry: Codable, Equatable
+    {
+        let series: UUID
+        let anchor: Date
+        var queued = false
+        var followAt: Date?
+        var responses: [Response] = []
+    }
+
+    var entries: [Entry] = []
+
+    ///
+    /// @fcn        ReminderJournal.record(_:series:anchor:time:followUp:)
+    /// @brief      Append an observed action to its exact occurrence
+    /// @details    Keep a manual check-off even when notifications were unavailable
+    ///
+    /// @param[in]  action    Observed interaction
+    /// @param[in]  series    Tracking identifier
+    /// @param[in]  anchor    Original scheduled instant
+    /// @param[in]  time      Recorded response instant
+    /// @param[in]  followUp  Whether the follow-up was acted on
+    ///
+    /// @return     (Void) Updates the local timeline
+    ///
+    mutating func record(_ action: Action, series: UUID, anchor: Date, time: Date = .now, followUp: Bool = false)
+    {
+        let index = entries.firstIndex { $0.series == series && $0.anchor == anchor } ?? entries.count
+        if index == entries.count { entries.append(Entry(series: series, anchor: anchor)) }
+        let response = Response(action: action, time: time, followUp: followUp)
+        if entries[index].responses.last != response { entries[index].responses.append(response) }
+    }
+
+
+    ///
+    /// @fcn        ReminderJournal.reconcile(_:now:)
+    /// @brief      Reflect the actual notification queue after scheduling
+    /// @details    Drop canceled future times and retain at most ninety days of past entries
+    ///
+    /// @param[in]  requests  Accepted recurring requests
+    /// @param[in]  now       Refresh instant
+    ///
+    /// @return     (Void) Replaces future queue evidence
+    ///
+    mutating func reconcile(_ requests: [PlanReminderEvent], now: Date)
+    {
+        entries.removeAll { $0.anchor < now.addingTimeInterval(-90 * 86400) }
+        for index in entries.indices {
+            if entries[index].anchor > now { entries[index].queued = false }
+            if let next = entries[index].followAt, next > now { entries[index].followAt = nil }
+        }
+        for event in requests {
+            guard let series = event.responseSeries else { continue }
+            let index = entries.firstIndex { $0.series == series && $0.anchor == event.anchor } ?? entries.count
+            if index == entries.count { entries.append(Entry(series: series, anchor: event.anchor)) }
+            if event.phase == .recurring { entries[index].queued = true }
+            else if event.phase == .followUp { entries[index].followAt = event.date }
+        }
+        entries.removeAll { !$0.queued && $0.responses.isEmpty && $0.followAt == nil }
+    }
+
+
+    ///
+    /// @fcn        ReminderJournal.report(series:title:days:now:calendar:)
+    /// @brief      Format the selected item's local activity
+    /// @details    Distinguish queued times, observed responses and manually recorded changes
+    ///
+    /// @param[in]  series    Item tracking identifier
+    /// @param[in]  title     Current Card or Note title
+    /// @param[in]  days      Number of calendar days including today
+    /// @param[in]  now       Report cutoff
+    /// @param[in]  calendar  Reporting calendar and time zone
+    ///
+    /// @return     (String?) Plain text for preview and sharing when entries exist
+    ///
+    func report(series: UUID, title: String, days: Int, now: Date = .now, calendar: Calendar = .current) -> String?
+    {
+        guard (1...90).contains(days),
+              let start = calendar.date(byAdding: .day, value: 1 - days, to: calendar.startOfDay(for: now)) else { return nil }
+        let rows = entries.filter { $0.series == series && $0.anchor >= start && $0.anchor <= now }
+            .sorted { $0.anchor > $1.anchor }
+        guard !rows.isEmpty else { return nil }
+        let stamp = DateFormatter()
+        stamp.locale = Locale(identifier: "en_US_POSIX")
+        stamp.timeZone = calendar.timeZone
+        stamp.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        let unanswered = rows.filter { $0.responses.isEmpty }.count
+        let counts = [Action.opened, .acknowledged, .dismissed].map { action in
+            let count = rows.filter { row in row.responses.contains { $0.action == action } }.count
+            return "\(action.rawValue) \(count)"
+        }.joined(separator: " · ")
+        let checked = rows.filter { row in
+            row.responses.last(where: { $0.action == .checked || $0.action == .reopened })?.action == .checked
+        }.count
+        var lines = ["Plenact · Reminder responses", title, "\(stamp.string(from: start)) – \(stamp.string(from: now))",
+                     "\(rows.count) recorded times · \(checked) marked complete · \(unanswered) without a recorded response",
+                     counts,
+                     "Local records may be incomplete. Queuing does not confirm delivery. No response does not mean ignored. Checkmarks are self-reported and cannot confirm medication use."]
+        for row in rows {
+            lines.append("\n\(stamp.string(from: row.anchor)) · \(row.queued ? "Queued" : "Scheduled time")")
+            if let next = row.followAt, next <= now { lines.append("Follow-up queued for \(stamp.string(from: next))") }
+            if row.responses.isEmpty { lines.append("No response recorded") }
+            for response in row.responses {
+                lines.append("\(response.action.rawValue)\(response.followUp ? " (follow-up)" : "") · \(stamp.string(from: response.time))")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+
+    ///
+    /// @fcn        ReminderJournal.followUps(events:items:preferences:now:calendar:)
+    /// @brief      Prepare one optional follow-up for each unanswered time
+    /// @details    Recheck eligibility and keep pending follow-ups across a foreground refresh
+    ///
+    /// @param[in]  events       Upcoming primary notifications
+    /// @param[in]  items        Active records
+    /// @param[in]  preferences  Plan notification preferences
+    /// @param[in]  now          Reconciliation instant
+    /// @param[in]  calendar     Local calendar
+    ///
+    /// @return     ([PlanReminderEvent]) Follow-ups eligible for the shared notification queue
+    ///
+    func followUps(events: [PlanReminderEvent], items: [PlanReminderItem], preferences: PlanReminderPreferences,
+                   now: Date, calendar: Calendar) -> [PlanReminderEvent]
+    {
+        guard preferences.enabled else { return [] }
+        var result: [PlanReminderEvent] = []
+        for item in items {
+            let card = item.source.card
+            guard let reminder = card.planReminder, let rule = reminder.recurrence,
+                  let series = rule.responseID, rule.recordsResponses == true, rule.frequency != .once,
+                  let minutes = rule.responseDelay, [5, 10, 15, 30].contains(minutes),
+                  !card.isTitleChecked, !card.isOutsideActivePlan, !card.isSectionDivider,
+                  reminder.mode != .off, preferences.includesNotes || card.presentation != .note else { continue }
+            let target = PlanReminderTarget(ownerID: item.source.collectionID, cardID: card.id, createdAt: card.createdAt)
+            let delay = Double(minutes * 60)
+            let recent = entries.filter { $0.series == series && $0.anchor > now.addingTimeInterval(-delay) }
+            var anchors = Set(events.filter { $0.responseSeries == series && $0.target == target && $0.phase == .recurring }.map(\.anchor))
+            for row in recent where row.queued && row.anchor <= now {
+                if rule.slots(on: row.anchor, calendar: calendar).contains(row.anchor) { anchors.insert(row.anchor) }
+            }
+            for anchor in anchors.sorted() {
+                let date = anchor.addingTimeInterval(delay)
+                guard date > now, !rule.completed.contains(PlanRecurrence.key(anchor, calendar: calendar)),
+                      !recent.contains(where: { $0.anchor == anchor && !$0.responses.isEmpty }),
+                      !anchors.contains(where: { $0 > anchor && $0 <= date }) else { continue }
+                result.append(PlanReminderEvent(target: target, date: date, anchor: anchor, phase: .followUp,
+                    title: "Reminder follow-up", body: "Open Plenact to review your earlier reminder.",
+                    usesAlarm: false, responseSeries: series))
+            }
+        }
+        return result
+    }
+}
+
+///
+/// Protected local response storage
+///
+/// @section    Purpose
+///     Keep notification activity outside shared Card data and portable exports
+///
+@MainActor
+enum ReminderHistoryStore
+{
+    nonisolated static let folder = URL.applicationSupportDirectory.appending(path: "ReminderHistory", directoryHint: .isDirectory)
+
+    ///
+    /// @fcn        ReminderHistoryStore.load(in:)
+    /// @brief      Read recorded responses for this installation
+    /// @details    Only a missing file represents an empty journal
+    ///
+    /// @param[in]  directory  Private installation folder or isolated test directory
+    ///
+    /// @return     (ReminderJournal) Stored records
+    ///
+    /// @throws     The existing file is inaccessible or malformed
+    ///
+    static func load(in directory: URL = folder) throws -> ReminderJournal
+    {
+        let file = directory.appending(path: "responses.json")
+        do { return try JSONDecoder().decode(ReminderJournal.self, from: Data(contentsOf: file)) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return ReminderJournal() }
+    }
+
+
+    ///
+    /// @fcn        ReminderHistoryStore.update(in:_:)
+    /// @brief      Commit one synchronous read-modify-write on the main actor
+    /// @details    Protect the journal after first unlock and exclude it from device backups
+    ///
+    /// @param[in]  location  Private installation folder or isolated test directory
+    /// @param[in]  edit      Changes to apply
+    ///
+    /// @return     (Void) Persists changed entries atomically
+    ///
+    /// @throws     Loading, protection or writing fails
+    ///
+    static func update(in location: URL = folder, _ edit: (inout ReminderJournal) -> Void) throws
+    {
+        let previous = try load(in: location)
+        var journal = previous
+        edit(&journal)
+        guard journal != previous else { return }
+        let file = location.appending(path: "responses.json")
+        var directory = location
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+        try JSONEncoder().encode(journal).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }

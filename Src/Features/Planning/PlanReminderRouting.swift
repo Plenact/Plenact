@@ -41,7 +41,7 @@ extension AppRootView
                 DatabaseActivity.shared.report("This item is inactive. Activate it from its Card or Note to receive reminders")
                 return
             }
-            if response.completes
+            if response.completes && (item.card.planReminder?.recurrence?.frequency ?? .once) == .once
             {
                 guard !item.card.isEditingLocked else
                 {

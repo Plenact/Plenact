@@ -7,6 +7,178 @@
 import Foundation
 
 ///
+/// Local clock times for a repeating Card or Note
+///
+/// @section    Purpose
+///     Keep recurrence independent of the item's ordinary Start and Finish dates
+///
+struct PlanRecurrence: Codable, Hashable, Sendable
+{
+    ///
+    /// Frequency used by the reminder editor
+    ///
+    /// @section    Purpose
+    ///     Retain the schedule and history when the user switches back to Once
+    ///
+    enum Frequency: String, Codable, Sendable
+    {
+        case once, times, interval
+    }
+
+    var frequency: Frequency = .once
+    var start = PlanningDate.key(.now)
+    var end: String?
+    var weekdays = Set(1...7)
+    var times: [Int] = []
+    var first = 480
+    var last = 1200
+    var hours = 4
+    var track = true
+    var completed = Set<String>()
+    var responseID: UUID?
+    var recordsResponses: Bool?
+    var responseDelay: Int?
+
+    ///
+    /// @fcn        PlanRecurrence.valid
+    /// @brief      Validate local dates and clock choices before use
+    /// @details    Reject invalid imported rules and duplicate clock times
+    ///
+    /// @return     (Bool) Whether the rule can be saved
+    ///
+    var valid: Bool
+    {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let dates = [start, end].compactMap { $0 }
+        return dates.allSatisfy { key in
+            key.count == 10 && PlanningDate.date(key, calendar: utc).map { PlanningDate.key($0, calendar: utc) == key } == true
+        } && (end ?? start) >= start && !weekdays.isEmpty && weekdays.isSubset(of: Set(1...7))
+            && (1...24).contains(hours) && (0..<1440).contains(first) && (first..<1440).contains(last)
+            && (frequency != .times || !times.isEmpty) && times.allSatisfy { (0..<1440).contains($0) }
+            && Set(times).count == times.count
+            && (recordsResponses != true || responseID != nil)
+            && (responseDelay.map { [5, 10, 15, 30].contains($0) } ?? true)
+    }
+
+    ///
+    /// @fcn        PlanRecurrence.minutes
+    /// @brief      Resolve selected times in display order
+    /// @details    Include the end of an interval window only when it falls on a step
+    ///
+    /// @return     ([Int]) Minutes after local midnight
+    ///
+    var minutes: [Int]
+    {
+        switch frequency {
+        case .once: return []
+        case .times: return times.sorted()
+        case .interval: return Array(stride(from: first, through: last, by: max(1, hours) * 60))
+        }
+    }
+
+    ///
+    /// @fcn        PlanRecurrence.encode(to:)
+    /// @brief      Save stable weekday and history arrays
+    /// @details    Preserve deterministic portable exports regardless of Set iteration order
+    ///
+    /// @param[in]  encoder  Destination encoder
+    ///
+    /// @return     (Void) Writes the schedule and its history
+    ///
+    /// @throws     The destination cannot encode a field
+    ///
+    func encode(to encoder: Encoder) throws
+    {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(frequency, forKey: .frequency)
+        try fields.encode(start, forKey: .start)
+        try fields.encodeIfPresent(end, forKey: .end)
+        try fields.encode(weekdays.sorted(), forKey: .weekdays)
+        try fields.encode(times, forKey: .times)
+        try fields.encode(first, forKey: .first)
+        try fields.encode(last, forKey: .last)
+        try fields.encode(hours, forKey: .hours)
+        try fields.encode(track, forKey: .track)
+        try fields.encode(completed.sorted(), forKey: .completed)
+        try fields.encodeIfPresent(responseID, forKey: .responseID)
+        try fields.encodeIfPresent(recordsResponses, forKey: .recordsResponses)
+        try fields.encodeIfPresent(responseDelay, forKey: .responseDelay)
+    }
+
+
+    ///
+    /// @fcn        PlanRecurrence.slots(on:calendar:)
+    /// @brief      Resolve a day's individual reminders in local time
+    /// @details    Skip nonexistent wall times and use the first occurrence of repeated times
+    ///
+    /// @param[in]  day       Day to inspect
+    /// @param[in]  calendar  Calendar in the current scheduling zone
+    ///
+    /// @return     ([Date]) Matching instants in chronological order
+    ///
+    func slots(on day: Date, calendar: Calendar) -> [Date]
+    {
+        let key = PlanningDate.key(day, calendar: calendar)
+        guard key >= start, key <= (end ?? key), weekdays.contains(calendar.component(.weekday, from: day))
+        else { return [] }
+        return minutes.compactMap { minute in
+            guard let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0,
+                                           of: day, matchingPolicy: .strict, repeatedTimePolicy: .first),
+                  calendar.isDate(date, inSameDayAs: day) else { return nil }
+            return date
+        }
+    }
+
+
+    ///
+    /// @fcn        PlanRecurrence.key(_:calendar:)
+    /// @brief      Identify a completion by local day and minute
+    /// @details    Keep completed times stable across edits to other slots
+    ///
+    /// @param[in]  date      Scheduled occurrence
+    /// @param[in]  calendar  Local scheduling calendar
+    ///
+    /// @return     (String) Sortable local day and clock time
+    ///
+    static func key(_ date: Date, calendar: Calendar) -> String
+    {
+        PlanningDate.key(date, calendar: calendar) + String(format: " %02d:%02d",
+            calendar.component(.hour, from: date), calendar.component(.minute, from: date))
+    }
+
+
+    ///
+    /// @fcn        PlanRecurrence.upcoming(after:calendar:)
+    /// @brief      Build a bounded queue of independent notifications
+    /// @details    Start at the later of today and the rule start, with room for sparse weekly rules
+    ///
+    /// @param[in]  now       Refresh instant
+    /// @param[in]  calendar  Local scheduling calendar
+    ///
+    /// @return     ([Date]) Next sixty eligible times at most
+    ///
+    func upcoming(after now: Date, calendar: Calendar) -> [Date]
+    {
+        guard frequency != .once, valid, let initial = PlanningDate.date(start, calendar: calendar) else { return [] }
+        var day = calendar.startOfDay(for: max(now, initial))
+        var result: [Date] = []
+        for _ in 0...420 {
+            if let end, PlanningDate.key(day, calendar: calendar) > end { break }
+            for date in slots(on: day, calendar: calendar) where date > now {
+                if completed.contains(Self.key(date, calendar: calendar)) { continue }
+                result.append(date)
+                if result.count == 60 { return result }
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return result
+    }
+}
+
+
+///
 /// Plan item reminder
 ///
 /// @section    Purpose
@@ -72,6 +244,7 @@ struct PlanItemReminder: Codable, Hashable, Sendable
     var followUpMinutes: Int? = nil
     var startReminderMinutes: [Int]? = nil
     var dateOnlyTimeMinutes: Int? = nil
+    var recurrence: PlanRecurrence?
     var timeOnlyDay: Date? = nil
 
     ///
@@ -97,7 +270,7 @@ struct PlanItemReminder: Codable, Hashable, Sendable
     /// @section    Purpose
     ///     Map PlanItemReminder properties to their persisted field names
     ///
-    private enum CodingKeys: String, CodingKey { case mode, leadMinutes, followUpMinutes, startReminderMinutes, dateOnlyTimeMinutes, timeOnlyDay }
+    private enum CodingKeys: String, CodingKey { case mode, leadMinutes, followUpMinutes, startReminderMinutes, dateOnlyTimeMinutes, timeOnlyDay, recurrence }
 
     ///
     /// @fcn        PlanItemReminder.init(from:)
@@ -114,6 +287,11 @@ struct PlanItemReminder: Codable, Hashable, Sendable
     init(from decoder: Decoder) throws
     {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        recurrence = try values.decodeIfPresent(PlanRecurrence.self, forKey: .recurrence)
+        guard recurrence?.valid != false else {
+            throw DecodingError.dataCorruptedError(forKey: .recurrence, in: values,
+                debugDescription: "Invalid recurring reminder")
+        }
         mode = try values.decodeIfPresent(Mode.self, forKey: .mode) ?? .automatic
         leadMinutes = try values.decodeIfPresent(Int.self, forKey: .leadMinutes)
         followUpMinutes = try values.decodeIfPresent(Int.self, forKey: .followUpMinutes)
@@ -295,7 +473,7 @@ struct PlanReminderEvent: Codable, Equatable
     /// @section    Purpose
     ///     Identify which part of the reminder sequence is due
     ///
-    enum Phase: String, Codable { case upcoming, scheduled, followUp, snoozed }
+    enum Phase: String, Codable { case upcoming, scheduled, followUp, snoozed, recurring }
     let target: PlanReminderTarget
     let date: Date
     let anchor: Date
@@ -305,6 +483,7 @@ struct PlanReminderEvent: Codable, Equatable
     let usesAlarm: Bool
     var finishDate: Date? = nil
     var reminderOffsetMinutes: Int? = nil
+    var responseSeries: UUID? = nil
 
     ///
     /// @fcn        PlanReminderEvent.id
@@ -426,6 +605,17 @@ enum PlanReminderPlanner
             let override = card.planReminder ?? PlanItemReminder()
             guard !card.isTitleChecked, !card.isSectionDivider, !card.isOutsideActivePlan, override.mode != .off,
                   preferences.includesNotes || card.presentation != .note else { continue }
+            if let rule = override.recurrence, rule.frequency != .once {
+                let target = PlanReminderTarget(ownerID: item.source.collectionID, cardID: card.id, createdAt: card.createdAt)
+                let title = card.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                for date in rule.upcoming(after: now, calendar: calendar) {
+                    events.append(PlanReminderEvent(target: target, date: date, anchor: date,
+                        phase: .recurring, title: title.isEmpty ? "Your reminder" : title,
+                        body: "Recurring reminder · \(item.source.listTitle)", usesAlarm: false,
+                        responseSeries: rule.recordsResponses == true ? rule.responseID : nil))
+                }
+                continue
+            }
             let start: Date?
             if override.startReminderMinutes != nil
             { start = StartReminderRules.anchor(date: card.startSchedule.intent.isFlexible ? override.timeOnlyDay : card.startDate, kind: card.startDateKind,
@@ -548,6 +738,7 @@ enum StartReminderRules
     ///
     static func isValid(_ reminder: PlanItemReminder?, kind: CardDateKind, owningDay: Date?, flexible: Bool = false) -> Bool
     {
+        if let rule = reminder?.recurrence, rule.frequency != .once { return rule.valid }
         guard let reminder, let offsets = reminder.startReminderMinutes, !offsets.isEmpty, reminder.mode != .off else { return true }
         guard offsets.allSatisfy({ $0 >= 0 }), Set(offsets).count == offsets.count else { return false }
         if flexible && reminder.timeOnlyDay == nil { return false }

@@ -746,7 +746,10 @@ struct CardDateEditorSheet: View
                     if supportsIntent {
                         TimingDetails(details: $details, allowsPeriod: flexible || kind == .date, templateMode: templateMode)
                     }
-                    if editsReminders
+                    if editsReminders, let rule = reminderDraft.recurrence, rule.frequency != .once {
+                        Text("Manage recurring times in Reminder & Alarm. Changing Start leaves them in place.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else if editsReminders
                     {
                         StartReminderChoices(reminder: $reminderDraft, kind: flexible ? .date : kind, owningDay: reminderDay, flexible: flexible)
                             .padding().background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 22))

@@ -19,6 +19,199 @@ import UserNotifications
 @MainActor
 final class PlanReminderTests: XCTestCase
 {
+    ///
+    /// @fcn        PlanReminderTests.testRecurringTimesSurviveCompletionAndReload
+    /// @brief      Verify one check-off preserves later notifications and tomorrow's schedule
+    /// @details    Exercise an undated item, saved history, request identity and whole-item cancellation
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Encoding, decoding or notification construction fails
+    ///
+    func testRecurringTimesSurviveCompletionAndReload() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let day = calendar.startOfDay(for: now)
+        var card = timedCard()
+        card.startDate = nil
+        card.dueDate = nil
+        var reminder = PlanItemReminder(mode: .notification)
+        reminder.recurrence = PlanRecurrence(frequency: .times, start: PlanningDate.key(day, calendar: calendar),
+                                             times: [1200, 480, 840])
+        card.planReminder = reminder
+        let before = PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: day, calendar: calendar)
+        XCTAssertEqual(before.count, 60)
+        XCTAssertEqual(Set(before.map(\.id)).count, 60)
+        XCTAssertEqual(before.prefix(4).map { calendar.component(.hour, from: $0.date) }, [8, 14, 20, 8])
+        let first = try XCTUnwrap(before.first)
+        let request = try PlanReminderNotifications.request(for: first)
+        XCTAssertTrue(request.content.categoryIdentifier.isEmpty)
+        card.planReminder?.recurrence?.completed.insert(PlanRecurrence.key(first.date, calendar: calendar))
+        let restored = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card))
+        XCTAssertFalse(restored.isTitleChecked)
+        XCTAssertEqual(restored.planReminder, card.planReminder)
+        let after = PlanReminderPlanner.events(items: [item(restored)], preferences: enabled, now: day, calendar: calendar)
+        XCTAssertEqual(Array(after.prefix(3)), Array(before.dropFirst().prefix(3)))
+        let changes = PlanReminderNotifications.pendingChanges(events: after, identifiers: before.map(\.id), authorized: true)
+        XCTAssertEqual(changes.stale, [first.id])
+        card.isTitleChecked = true
+        XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: day).isEmpty)
+        card.isTitleChecked = false
+        card.planReminder?.mode = .off
+        XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: day).isEmpty)
+    }
+
+
+    ///
+    /// @fcn        PlanReminderTests.testRecurringIntervalBoundaries
+    /// @brief      Check interval windows and calendar boundaries
+    /// @details    Exercise sparse weekdays, duplicate prevention and both daylight saving transitions
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     A calendar fixture is unavailable
+    ///
+    func testRecurringIntervalBoundaries() throws
+    {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let spring = try XCTUnwrap(PlanningDate.date("2026-03-08", calendar: calendar))
+        let autumn = try XCTUnwrap(PlanningDate.date("2026-11-01", calendar: calendar))
+        var rule = PlanRecurrence(frequency: .interval, start: "2026-03-08", end: "2026-03-15",
+                                  weekdays: [1], first: 480, last: 1200, hours: 4)
+        XCTAssertEqual(rule.minutes, [480, 720, 960, 1200])
+        XCTAssertEqual(rule.upcoming(after: calendar.startOfDay(for: spring), calendar: calendar).count, 8)
+        XCTAssertEqual(rule.upcoming(after: spring, calendar: calendar).count, 6)
+        rule.frequency = .times
+        rule.end = nil
+        rule.times = [90, 150, 210]
+        XCTAssertEqual(rule.slots(on: spring, calendar: calendar).count, 2)
+        XCTAssertEqual(rule.slots(on: autumn, calendar: calendar).count, 3)
+        rule.times = [90, 90]
+        XCTAssertFalse(rule.valid)
+        var invalid = PlanItemReminder()
+        invalid.recurrence = rule
+        let data = try JSONEncoder().encode(invalid)
+        XCTAssertThrowsError(try JSONDecoder().decode(PlanItemReminder.self, from: data))
+        rule.times = [90]
+        rule.hours = 0
+        XCTAssertFalse(rule.valid)
+    }
+
+
+    ///
+    /// @fcn        PlanReminderTests.testResponseHistoryControlsOneFollowUp
+    /// @brief      Test the opt-in action category and unanswered follow-up policy
+    /// @details    Check foreground refresh, late responses, independent slots and copy isolation
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     A fixture, notification request or encoded journal cannot be created
+    ///
+    func testResponseHistoryControlsOneFollowUp() throws
+    {
+        let series = UUID()
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: now)
+        var card = timedCard()
+        var reminder = PlanItemReminder()
+        reminder.recurrence = PlanRecurrence(frequency: .times, start: PlanningDate.key(day), end: PlanningDate.key(day),
+                                             times: [480, 900], responseID: series, recordsResponses: true, responseDelay: 10)
+        card.planReminder = reminder
+        let items = [item(card)]
+        let events = PlanReminderPlanner.events(items: items, preferences: enabled, now: day)
+        let first = try XCTUnwrap(events.first)
+        let request = try PlanReminderNotifications.request(for: first)
+        XCTAssertEqual(request.content.categoryIdentifier, PlanReminderNotifications.trackedCategory)
+        XCTAssertEqual(PlanReminderNotifications.event(from: request.content.userInfo)?.responseSeries, series)
+        var log = ReminderJournal()
+        let extra = log.followUps(events: events, items: items, preferences: enabled, now: day, calendar: calendar)
+        XCTAssertEqual(extra.map(\.date), events.map { $0.date.addingTimeInterval(600) })
+        XCTAssertEqual(Set((extra + events).map(\.id)).count, 4)
+        log.reconcile(events + extra, now: day)
+        let later = first.date.addingTimeInterval(120)
+        let remaining = Array(events.dropFirst())
+        XCTAssertEqual(log.followUps(events: remaining, items: items, preferences: enabled, now: later, calendar: calendar), extra)
+        for response in [ReminderJournal.Action.acknowledged, .dismissed, .opened, .checked] {
+            var copy = log
+            copy.record(response, series: series, anchor: first.anchor, time: later)
+            let refreshed = copy.followUps(events: remaining, items: items, preferences: enabled, now: later, calendar: calendar)
+            XCTAssertEqual(refreshed, Array(extra.dropFirst()))
+            copy.reconcile(remaining + refreshed, now: later)
+            XCTAssertNil(copy.entries.first(where: { $0.anchor == first.anchor })?.followAt)
+            let restored = try JSONDecoder().decode(ReminderJournal.self, from: JSONEncoder().encode(copy))
+            XCTAssertEqual(restored, copy)
+        }
+        let duplicate = card.replacingLocation(id: 91, listTitle: "Copy", creationDate: now)
+        XCTAssertNil(duplicate.planReminder?.recurrence?.responseID)
+        XCTAssertEqual(card.replacingLocation(id: 92, listTitle: "Moved").planReminder?.recurrence?.responseID, series)
+        log.reconcile([], now: day)
+        XCTAssertTrue(log.entries.isEmpty)
+    }
+
+
+    ///
+    /// @fcn        PlanReminderTests.testPrivateResponseReport
+    /// @brief      Verify report boundaries and honest descriptions of missing responses
+    /// @details    Separate check-offs from notification actions and exclude other series
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Report rendering fails
+    ///
+    func testPrivateResponseReport() throws
+    {
+        let id = UUID()
+        let prior = now.addingTimeInterval(-7200)
+        var log = ReminderJournal()
+        log.entries.append(.init(series: id, anchor: prior, queued: true))
+        log.record(.dismissed, series: UUID(), anchor: prior, time: now)
+        log.record(.acknowledged, series: id, anchor: now.addingTimeInterval(-10 * 86400), time: prior)
+        log.record(.opened, series: id, anchor: now, time: now, followUp: true)
+        log.record(.checked, series: id, anchor: now, time: now)
+        log.record(.reopened, series: id, anchor: now, time: now)
+        let report = try XCTUnwrap(log.report(series: id, title: "Pet care", days: 7, now: now))
+        XCTAssertTrue(report.contains("2 recorded times · 0 marked complete · 1 without a recorded response"))
+        XCTAssertTrue(report.contains("Opened (follow-up)"))
+        XCTAssertTrue(report.contains("Reopened"))
+        XCTAssertTrue(report.contains("No response recorded"))
+        XCTAssertTrue(report.contains("Dismissed 0"))
+        XCTAssertTrue(report.contains("Acknowledged 0"))
+        XCTAssertNil(log.report(series: UUID(), title: "Other", days: 90, now: now))
+        log.reconcile([], now: now.addingTimeInterval(91 * 86400))
+        XCTAssertTrue(log.entries.isEmpty)
+    }
+
+
+    ///
+    /// @fcn        PlanReminderTests.testResponseStorePreservesUnreadableHistory
+    /// @brief      Check the private journal on disk with isolated data
+    /// @details    Verify a cold reload and reject changes instead of overwriting corruption
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Temporary file setup or reading fails
+    ///
+    func testResponseStorePreservesUnreadableHistory() throws
+    {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let series = UUID()
+        try ReminderHistoryStore.update(in: directory) {
+            $0.record(.checked, series: series, anchor: now, time: now)
+        }
+        let saved = try ReminderHistoryStore.load(in: directory)
+        XCTAssertEqual(saved.entries.first?.series, series)
+        XCTAssertEqual(saved.entries.first?.responses.first?.action, .checked)
+        let file = directory.appending(path: "responses.json")
+        let damaged = Data("incomplete".utf8)
+        try damaged.write(to: file)
+        XCTAssertThrowsError(try ReminderHistoryStore.update(in: directory) { $0.entries = [] })
+        XCTAssertEqual(try Data(contentsOf: file), damaged)
+    }
+
+
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let owner = UUID(uuidString: "01234567-1234-1234-1234-012345678901")!
 
@@ -346,7 +539,16 @@ final class PlanReminderTests: XCTestCase
         let window = UIWindow(windowScene: scene)
         defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
         var writes = 0
-        let views = [AnyView(PlanReminderSettingsHub()), AnyView(PlanItemReminderEditor(card: timedCard()) { _ in writes += 1; return true })]
+        var views = [AnyView(PlanReminderSettingsHub()), AnyView(PlanItemReminderEditor(card: timedCard()) { _ in writes += 1; return true })]
+        for frequency in [PlanRecurrence.Frequency.times, .interval] {
+            var card = timedCard()
+            let rule = PlanRecurrence(frequency: frequency, times: [480, 840, 1200], responseID: UUID(),
+                                      recordsResponses: true, responseDelay: 10)
+            card.planReminder = PlanItemReminder()
+            card.planReminder?.recurrence = rule
+            views.append(AnyView(PlanItemReminderEditor(card: card) { _ in writes += 1; return true }))
+            views.append(AnyView(RecurringReminderProgress(rule: rule) { _ in writes += 1; return true }))
+        }
         for (index, view) in views.enumerated()
         {
             window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)

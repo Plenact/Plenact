@@ -454,7 +454,7 @@ extension FullMonthExampleStore {
         }
         let folders = ["CardAttachments", "ProfileAvatars"].map { documents.appendingPathComponent($0) }
         let files = ["PlenactPayloads-v1", "PlenactCollectionBackgrounds", "PlenactStudioArtwork",
-                     "Inspirations.json", "InspirationMedia", "PlenactPortableTest", "PlenactMigration"]
+                     "Inspirations.json", "InspirationMedia", "ReminderHistory", "PlenactPortableTest", "PlenactMigration"]
             .map { support.appendingPathComponent($0) }
         for url in folders + files + [root] + [inbox].compactMap({ $0 }) {
             do { try FileManager.default.removeItem(at: url) }

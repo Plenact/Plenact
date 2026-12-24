@@ -1,26 +1,37 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationSettingsTests.swift
 // @brief      Isolated settings/profile and Today shortcut migration verification
 // @details    Supported User Data Model versions: 1.0. Synthetic preferences, avatar bytes and
 //             temporary journals only; no real account or owner workspace is imported or modified
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import XCTest
 @testable import Plenact
 
 
+///
 /// Verifies native settings precedence, owner-qualified references and explicit default provenance
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep account-unbound personal metadata reviewable without normalizing away saved values
+///
 @MainActor
 final class MigrationSettingsTests: XCTestCase
 {
-    /// @fcn MigrationSettingsTests.fixture
-    /// @brief Freeze independent current-Week and personal owners sharing a numeric List ID
-    /// @param[in] edit Optional source mutation before source capture
-    /// @param[in] body Assertions receiving preserved source and a private journal path
-    /// @return Void after deleting only synthetic preferences and files
-    /// @throws Fixture setup, encoding or assertion-support errors
+    ///
+    /// @fcn        MigrationSettingsTests.fixture(edit:_:)
+    /// @brief      Freeze independent current-Week and personal owners sharing a numeric List ID
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  edit  Optional source mutation before source capture
+    /// @param[in]  body  Assertions receiving preserved source and a private journal path
+    ///
+    /// @return     (Void) Void after deleting only synthetic preferences and files
+    ///
+    /// @throws     Fixture setup, encoding or assertion-support errors
+    ///
     private func fixture(
         edit:   ((inout [String: Any]) throws       -> Void)? = nil,
         _ body: (LegacyWorkspaceBackup, URL) throws -> Void) throws
@@ -91,11 +102,17 @@ final class MigrationSettingsTests: XCTestCase
     }
 
 
-    /// @fcn MigrationSettingsTests.document
-    /// @brief Read an actual local settings artifact emitted by the migration preview
-    /// @param[in] preview Prepared partial conversion
-    /// @return Parsed settings-preview object
-    /// @throws Missing or invalid JSON errors
+    ///
+    /// @fcn        MigrationSettingsTests.document(_:)
+    /// @brief      Read an actual local settings artifact emitted by the migration preview
+    /// @details    Uses `JSONSerialization.jsonObject` and `MigrationBackupReader.file`
+    ///
+    /// @param[in]  preview  Prepared partial conversion
+    ///
+    /// @return     ([String: Any]) Parsed settings-preview object
+    ///
+    /// @throws     Missing or invalid JSON errors
+    ///
     private func document(_ preview: MigrationPreview) throws -> [String: Any]
     {
         try XCTUnwrap(JSONSerialization.jsonObject(with:
@@ -103,10 +120,17 @@ final class MigrationSettingsTests: XCTestCase
     }
 
 
-    /// @fcn MigrationSettingsTests.testSavedPrecedenceOwnerMappingsAvatarAndRetry
-    /// @brief Preserve false/zero/strings, account separation, stable IDs and original owner mappings
-    /// @return Void after source preservation and emitted-output assertions
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationSettingsTests.testSavedPrecedenceOwnerMappingsAvatarAndRetry
+    /// @brief      Preserve false/zero/strings, account separation, stable IDs and original owner
+    ///             mappings
+    /// @details    Checks `preview.settingsPreparedCount`, `preview.shortcutItemCount` and
+    ///             `preview.settingsReviewCount` against the expected outcome
+    ///
+    /// @return     (Void) Void after source preservation and emitted-output assertions
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testSavedPrecedenceOwnerMappingsAvatarAndRetry() throws
     {
         try fixture { backup, url in
@@ -232,10 +256,15 @@ final class MigrationSettingsTests: XCTestCase
     }
 
 
-    /// @fcn MigrationSettingsTests.testProfileFallbackAndAbsentProfileAreExplicit
-    /// @brief Distinguish saved embedded preferences from unsaved current application defaults
-    /// @return Void after origin, profile absence and documented default assertions
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationSettingsTests.testProfileFallbackAndAbsentProfileAreExplicit
+    /// @brief      Distinguish saved embedded preferences from unsaved current application defaults
+    /// @details    Checks `result` against the expected outcome
+    ///
+    /// @return     (Void) Void after origin, profile absence and documented default assertions
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testProfileFallbackAndAbsentProfileAreExplicit() throws
     {
         for removeProfile in [false, true]
@@ -266,10 +295,16 @@ final class MigrationSettingsTests: XCTestCase
     }
 
 
-    /// @fcn MigrationSettingsTests.testOlderPartialPreferencesExposeCompatibilityDefaults
-    /// @brief Preserve explicit false and null while identifying fields supplied by the native decoder
-    /// @return Void after field-provenance assertions
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationSettingsTests.testOlderPartialPreferencesExposeCompatibilityDefaults
+    /// @brief      Preserve explicit false and null while identifying fields supplied by the native
+    ///             decoder
+    /// @details    Checks `defaults.contains` against the expected outcome
+    ///
+    /// @return     (Void) Void after field-provenance assertions
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testOlderPartialPreferencesExposeCompatibilityDefaults() throws
     {
         try fixture(edit: { values in
@@ -293,10 +328,16 @@ final class MigrationSettingsTests: XCTestCase
     }
 
 
-    /// @fcn MigrationSettingsTests.testUnresolvedDefaultListIsNotSilentlyUnset
-    /// @brief Retain the original numeric default with a review blocker instead of guessing an owner
-    /// @return Void after pending-binding and source-evidence checks
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationSettingsTests.testUnresolvedDefaultListIsNotSilentlyUnset
+    /// @brief      Retain the original numeric default with a review blocker instead of guessing an
+    ///             owner
+    /// @details    Checks `preview.settingsReviewCount` and `result` against the expected outcome
+    ///
+    /// @return     (Void) Void after pending-binding and source-evidence checks
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testUnresolvedDefaultListIsNotSilentlyUnset() throws
     {
         try fixture(edit: { values in
@@ -322,10 +363,17 @@ final class MigrationSettingsTests: XCTestCase
     }
 
 
-    /// @fcn MigrationSettingsTests.testMalformedPreferencesProfileAndPinsFailClosed
-    /// @brief Refuse unknown fields, invalid ranges/colors/paths and normalized-away shortcut evidence
-    /// @return Void after visible settings blockers with preserved source and canonical content
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationSettingsTests.testMalformedPreferencesProfileAndPinsFailClosed
+    /// @brief      Refuse unknown fields, invalid ranges/colors/paths and normalized-away shortcut
+    ///             evidence
+    /// @details    Checks that `preview.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after visible settings blockers with preserved source and canonical
+    ///             content
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testMalformedPreferencesProfileAndPinsFailClosed() throws
     {
         for variant in 0..<7
@@ -395,10 +443,17 @@ final class MigrationSettingsTests: XCTestCase
         }
     }
 
-    /// @fcn MigrationSettingsTests.testPortableSettingsReconstructNativePreferencesProfileAndShortcuts
-    /// @brief Verify canonical settings project into real models without defaults or owner substitution
-    /// @return Void after exact effective settings and account/file reference checks
-    /// @throws Fixture, reconstruction or assertion-support errors
+    ///
+    /// @fcn        MigrationSettingsTests.testPortableSettingsReconstructNativePreferencesProfileAndShortcuts
+    /// @brief      Verify canonical settings project into real models without defaults or owner
+    ///             substitution
+    /// @details    Checks that `preferences.usesReducedContent` is false and
+    ///             `preferences.showsNavigationLabels` is false
+    ///
+    /// @return     (Void) Void after exact effective settings and account/file reference checks
+    ///
+    /// @throws     Fixture, reconstruction or assertion-support errors
+    ///
     func testPortableSettingsReconstructNativePreferencesProfileAndShortcuts() throws
     {
         try fixture { backup, url in

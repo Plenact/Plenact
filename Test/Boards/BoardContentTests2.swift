@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardContentTests2.swift
 // @brief      Board Content regression tests2
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,12 +24,14 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testListAppearanceChangesOnlyCanonicalMetadataAndResetsToNil
-    /// @brief      Verify that list Appearance Changes Only Canonical Metadata And Resets To Nil
-    /// @details    Exercises `card.replacingLocation`, `lists[0].edit`, `DatabaseActivity.shared.dismissError`.
-    ///             Checks `XCTAssertTrue(setListAppearance(0, appearance: appearance, in: &lists))`;
+    /// @brief      Verify list appearance changes only canonical metadata and resets to nil
+    /// @details    Exercises `card.replacingLocation`, `lists[0].edit`,
+    ///             `DatabaseActivity.shared.dismissError`. Checks
+    ///             `XCTAssertTrue(setListAppearance(0, appearance: appearance, in: &lists))`;
     ///             `XCTAssertEqual(lists, expected)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -89,12 +91,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPictureRowsHaveNoFooterOrInternalPaddingAtBothBoardDensities
-    /// @brief      Verify that picture Rows Have No Footer Or Internal Padding At Both Board Densities
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertEqual(size.width, width)`; `XCTAssertEqual(size.height,
-    ///             (width - 8) / ratio)`
+    /// @brief      Verify picture rows have no footer or internal padding at both board densities
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks `XCTAssertEqual(size.width,
+    ///             width)`; `XCTAssertEqual(size.height, (width - 8) / ratio)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -205,11 +208,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListEditingPreservesRetainedRecordsAndRoundTripsSubtitle
-    /// @brief      Verify that list Editing Preserves Retained Records And Round Trips Subtitle
-    /// @details    Exercises `list.edit`, `collection.rename`. Checks `XCTAssertThrowsError(try list.edit(title: " \n
-    ///             ", subtitle: "Do not save"))`; `XCTAssertEqual(list, original)`
+    /// @brief      Verify list editing preserves retained records and round trips subtitle
+    /// @details    Exercises `list.edit`, `collection.rename`. Checks `XCTAssertThrowsError(try
+    ///             list.edit(title: " \n ", subtitle: "Do not save"))`; `XCTAssertEqual(list,
+    ///             original)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListEditingPreservesRetainedRecordsAndRoundTripsSubtitle() throws
@@ -264,12 +269,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testVoiceSaveOptionsKeepOnlySelectedContentAndPreserveRichWriting
-    /// @brief      Verify that voice Save Options Keep Only Selected Content And Preserve Rich Writing
-    /// @details    Exercises `PlanRichText.Run`, `VoiceCaptureSaveOption.audio.body`, `option.body`. Checks
-    ///             `XCTAssertEqual(VoiceCaptureSaveOption.audio.body(existing: rich, transcript: transcript), rich)`;
-    ///             `XCTAssertEqual(PlanRichText.plain(body), "Keep this writing\n\nMy reviewed spoken thought")`
+    /// @brief      Verify voice save options keep only selected content and preserve rich writing
+    /// @details    Exercises `PlanRichText.Run`, `VoiceCaptureSaveOption.audio.body`,
+    ///             `option.body`. Checks
+    ///             `XCTAssertEqual(VoiceCaptureSaveOption.audio.body(existing: rich, transcript:
+    ///             transcript), rich)`; `XCTAssertEqual(PlanRichText.plain(body), "Keep this
+    ///             writing\n\nMy reviewed spoken thought")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testVoiceSaveOptionsKeepOnlySelectedContentAndPreserveRichWriting() throws
@@ -305,11 +313,12 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLegacyItemsRemainCardsAndRejectInvalidPresentations()
+    /// @fcn        PlenactBoardDocumentTests.testLegacyItemsRemainCardsAndRejectInvalidPresentations
     /// @brief      Keep legacy JSON unchanged unless Note presentation is explicitly selected
     /// @details    Checks missing optional fields, default-key omission, and invalid enum values
     ///
     /// @return     (Void) records compatibility assertion failures
+    ///
     /// @throws     Fixture encoding or decoding errors
     ///
     func testLegacyItemsRemainCardsAndRejectInvalidPresentations() throws
@@ -348,12 +357,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testMultilineEntriesPreserveOrderIgnoreBlankLinesAndCreateDistinctCards
-    /// @brief      Verify that multiline Entries Preserve Order Ignore Blank Lines And Create Distinct Cards
+    /// @brief      Verify multiline entries preserve order ignore blank lines and create distinct
+    ///             cards
     /// @details    Exercises `MultilineEntry.titles`, `list.makeItems`, `cards.map`. Checks
     ///             `XCTAssertEqual(MultilineEntry.titles(input), ["A", "B", "C", "D", "A"])`;
     ///             `XCTAssertTrue(MultilineEntry.titles(" \n\t\r\n").isEmpty)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testMultilineEntriesPreserveOrderIgnoreBlankLinesAndCreateDistinctCards() throws
@@ -396,7 +407,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testWeekSaveCompletionRunsOnlyAfterSuccessfulWrite()
+    /// @fcn        PlenactBoardDocumentTests.testWeekSaveCompletionRunsOnlyAfterSuccessfulWrite
     /// @brief      Gate deletion cleanup on successful ordered persistence
     /// @details    Checks valid completion and rejects completion when JSON encoding fails
     ///
@@ -456,7 +467,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLibraryContainsOnlyPersonalCollectionsWithoutChangingWeek()
+    /// @fcn        PlenactBoardDocumentTests.testLibraryContainsOnlyPersonalCollectionsWithoutChangingWeek
     /// @brief      Verify Library renders personal collections and one canonical Saved shortcut
     /// @details    Hosts the real Library with synthetic Week and archived content, then checks
     ///             native List item counts and unchanged snapshots, including a restored Week copy
@@ -570,7 +581,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLibraryRowsFitLongTitlesAndAccessibilityText()
+    /// @fcn        PlenactBoardDocumentTests.testLibraryRowsFitLongTitlesAndAccessibilityText
     /// @brief      Verify Library entries fit their content across viewport and text sizes
     /// @details    Hosts synthetic collection rows at portrait/landscape widths; accessibility text
     ///             must grow vertically instead of retaining a fixed row height
@@ -607,7 +618,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBoardPresentationWidthsInPortraitLandscapeAndAccessibility()
+    /// @fcn        PlenactBoardDocumentTests.testBoardPresentationWidthsInPortraitLandscapeAndAccessibility
     /// @brief      Verify preset widths and invalid-geometry handling
     /// @details    Checks exact caps, landscape capacity, narrow viewports, and accessibility
     ///             sizing
@@ -637,8 +648,9 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testSingleListCollectionUsesAvailableStandardWidthWithoutChangingOverview()
-    /// @brief      Verify Standard personal-list width fills the viewport without changing Board presets
+    /// @fcn        PlenactBoardDocumentTests.testSingleListCollectionUsesAvailableStandardWidthWithoutChangingOverview
+    /// @brief      Verify Standard personal-list width fills the viewport without changing Board
+    ///             presets
     /// @details    Checks portrait, landscape, narrow, invalid, and accessibility widths against
     ///             exact usable-width values; default Week and multi-list behavior retains its cap
     ///
@@ -681,7 +693,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBoardPresentationPreferenceIsLocalAndLeavesBoardSnapshotsUntouched()
+    /// @fcn        PlenactBoardDocumentTests.testBoardPresentationPreferenceIsLocalAndLeavesBoardSnapshotsUntouched
     /// @brief      Persist presentation independently of Board snapshots
     /// @details    Reopens an isolated AppStorage preference and compares untouched Week/collection
     ///             bytes
@@ -736,7 +748,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardSummaryDoesNotStretchToFillListHeight()
+    /// @fcn        PlenactBoardDocumentTests.testCardSummaryDoesNotStretchToFillListHeight
     /// @brief      Reject vertical expansion under a taller layout proposal
     /// @details    Compares 300- and 900-point proposals for the same synthetic card in both
     ///             presets
@@ -782,7 +794,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNavigationLinkedCardRowsRemainCompactInAList()
+    /// @fcn        PlenactBoardDocumentTests.testNavigationLinkedCardRowsRemainCompactInAList
     /// @brief      Verify card sizing inside native navigation-linked List rows
     /// @details    Attaches a hosting window to the current scene and restores the prior key window
     ///
@@ -893,7 +905,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBoardBoundaryNavigationTargetsFirstAndLastActiveLists()
+    /// @fcn        PlenactBoardDocumentTests.testBoardBoundaryNavigationTargetsFirstAndLastActiveLists
     /// @brief      Resolve direct Board jumps using the current ordered list snapshot
     /// @details    Checks first/last identity, a single-list Board, an empty Board, and unchanged
     ///             list/card records
@@ -916,7 +928,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNativeCardDropCommitsOriginalRecordAndRejectsForeignOrEndedSessions()
+    /// @fcn        PlenactBoardDocumentTests.testNativeCardDropCommitsOriginalRecordAndRejectsForeignOrEndedSessions
     /// @brief      Verify native receiver commits preserve the original card record
     /// @details    Exercises a same-token active source against the real receiver callback, rejects
     ///             a foreign token and ended source, and checks unchanged card metadata plus
@@ -1029,7 +1041,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBackgroundBoardSavesPreserveLatestSnapshot()
+    /// @fcn        PlenactBoardDocumentTests.testBackgroundBoardSavesPreserveLatestSnapshot
     /// @brief      Persist the most recent queued Week snapshot
     /// @details    Enqueues two writes in an isolated suite and awaits a load before comparing
     ///             stored bytes
@@ -1072,7 +1084,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBackgroundBoardSaveFailurePreservesPreviousSnapshot()
+    /// @fcn        PlenactBoardDocumentTests.testBackgroundBoardSaveFailurePreservesPreviousSnapshot
     /// @brief      Retain a valid Week snapshot when a later save cannot encode
     /// @details    Uses an infinite date to force failure and checks both retained data and error
     ///             reporting
@@ -1118,7 +1130,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testSearchScopesUseOnlyTheirSelectedFields()
+    /// @fcn        PlenactBoardDocumentTests.testSearchScopesUseOnlyTheirSelectedFields
     /// @brief      Keep Board, label, user, and all-content searches within their intended fields
     /// @details    Uses one synthetic card to distinguish matches in title, description,
     ///             assignment, and labels
@@ -1165,7 +1177,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionRenameAndSearchPreserveCardIdentity()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionRenameAndSearchPreserveCardIdentity
     /// @brief      Rename a personal list without replacing cards or matching dividers
     /// @details    Checks trimmed naming, synchronized list titles, active counts, and searchable
     ///             description text
@@ -1207,7 +1219,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testRegisteredAssigneeRequiresUUID()
+    /// @fcn        PlenactBoardDocumentTests.testRegisteredAssigneeRequiresUUID
     /// @brief      Reject invalid registered-user identifiers
     /// @details    Ensures directory references use stable UUIDs instead of display names
     ///
@@ -1231,7 +1243,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testManualAssigneeCannotContainUserID()
+    /// @fcn        PlenactBoardDocumentTests.testManualAssigneeCannotContainUserID
     /// @brief      Keep manual names distinct from registered accounts
     /// @details    Rejects a malformed manual assignee carrying a registered user reference
     ///
@@ -1255,7 +1267,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testSampleDataSeedRequestFitsJSONBodyLimit()
+    /// @fcn        PlenactBoardDocumentTests.testSampleDataSeedRequestFitsJSONBodyLimit
     /// @brief      Fit the complete synthetic seed request within the client's JSON body ceiling
     /// @details    Encodes the versioned document and request envelope, not just the Board payload
     ///
@@ -1283,7 +1295,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testJSONBodySizeLimitIncludesExactBoundary()
+    /// @fcn        PlenactBoardDocumentTests.testJSONBodySizeLimitIncludesExactBoundary
     /// @brief      Verify the inclusive JSON request-size limit
     /// @details    Checks exactly one MiB is accepted and one byte more is rejected
     ///
@@ -1302,7 +1314,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testAPIClientRejectsPlainHTTPEndpoint()
+    /// @fcn        PlenactBoardDocumentTests.testAPIClientRejectsPlainHTTPEndpoint
     /// @brief      Require HTTPS for shared-demo API endpoints
     /// @details    Rejects plaintext HTTP while accepting a syntactically valid HTTPS base URL
     ///
@@ -1339,9 +1351,15 @@ extension PlenactBoardDocumentTests
 ///     Cover distinct built-in List subtitles independently of overlapping owner-local IDs
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testBuiltInListSubtitlesUseDistinctConciseDefaults
-    /// @brief Distinguish built-in Lists even when their owner-local numeric IDs are identical
-    /// @return Void; no source records or preferences are changed
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testBuiltInListSubtitlesUseDistinctConciseDefaults
+    /// @brief      Distinguish built-in Lists even when their owner-local numeric IDs are identical
+    /// @details    Checks that `list.subtitleOverride` is nil and `decoded.subtitleOverride` is nil
+    ///
+    /// @return     (Void) Void; no source records or preferences are changed
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testBuiltInListSubtitlesUseDistinctConciseDefaults() throws
     {
         for (example, subtitle) in [

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       WorkspaceSearchView.swift
 // @brief      Common workspace search presentation
 // @details    Shares filters and recent search behavior and opens resolved owner destinations
 //             through existing navigation callbacks
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import CryptoKit
 import PhotosUI
@@ -12,9 +12,9 @@ import Speech
 import SwiftUI
 
 
-/// Searches card content in the local Board and opens results in their existing lists
 ///
-/// Searches the local Board and presents matching destinations
+/// Searches card content in the local Board and opens results in their existing lists Searches the
+/// local Board and presents matching destinations
 ///
 /// @section    Purpose
 ///     Keep query, filter, recent-history, and result navigation state in one sheet
@@ -49,6 +49,7 @@ struct TodaySearchView: View
     /// @details    Delegates to the local search index using the supplied Board and label snapshots
     ///
     /// @return     ([TodaySearchResult]) current display-order matches
+    ///
     /// @post       Search history and Board state are unchanged
     ///
     private var results: [TodaySearchResult]            /* Collected operation results             */
@@ -59,7 +60,7 @@ struct TodaySearchView: View
 
 
     ///
-    /// @fcn        TodaySearchView.rememberSearch()
+    /// @fcn        TodaySearchView.rememberSearch
     /// @brief      Persist the current nonblank query and refresh displayed history
     /// @details    Uses the shared recent-search store's trimming, deduplication, and ten-term
     ///             limit
@@ -81,6 +82,7 @@ struct TodaySearchView: View
     ///             field focus; Clear removes both persisted and displayed history
     ///
     /// @return     (some View) plain recent-search list
+    ///
     /// @post       Interactions affect search state only, not Board content
     ///
     private var recentSearchList: some View     /* Recent search list                             */
@@ -136,10 +138,11 @@ struct TodaySearchView: View
     ///
     /// @fcn        TodaySearchView.body
     /// @brief      Present local Board search, scope controls, and matching destinations
-    /// @details    Switches between history, empty states, and indexed matches.
-    ///             Result selection remembers the query, routes to its list/card, then dismisses
+    /// @details    Switches between history, empty states, and indexed matches. Result selection
+    ///             remembers the query, routes to its list/card, then dismisses
     ///
     /// @return     (some View) large-sheet search navigation surface
+    ///
     /// @post       Submission, result selection, and disappearance remember nonblank queries;
     ///             search alone does not modify Board content
     ///
@@ -403,9 +406,10 @@ struct SharedSearchLifecycleActions: ViewModifier
 
 
     ///
-    /// @fcn        SharedSearchLifecycleActions.body
+    /// @fcn        SharedSearchLifecycleActions.body(content:)
     /// @brief      Attach lifecycle controls when shared search permits them
-    /// @details    Installs archive and delete handling only when enabled; otherwise preserves the supplied content
+    /// @details    Installs archive and delete handling only when enabled; otherwise preserves the
+    ///             supplied content
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -446,10 +450,10 @@ struct PlanningSharedSearchPresentation: ViewModifier
 
 
     ///
-    /// @fcn        PlanningSharedSearchPresentation.body
+    /// @fcn        PlanningSharedSearchPresentation.body(content:)
     /// @brief      Present workspace-wide search and its selected route
-    /// @details    Supplies calendar-backed results and routes chosen matches through the shared destination
-    ///             presentation rather than an isolated search copy
+    /// @details    Supplies calendar-backed results and routes chosen matches through the shared
+    ///             destination presentation rather than an isolated search copy
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///

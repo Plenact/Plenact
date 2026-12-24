@@ -1,12 +1,42 @@
+// -------------------------------------------------------------------------------------------------
+// @file       InspirationTests.swift
+// @brief      Inspiration tests
+// @details    Checks inspiration history, editing and persistence across reopening
+//
+// -------------------------------------------------------------------------------------------------
+
 @testable import Plenact
 import XCTest
 import SwiftUI
 import UserNotifications
 
+///
+/// Inspiration tests
+///
+/// @section    Purpose
+///     Exercise inspiration with `testCarryEditReflectAndReopen` and
+///     `testUntrustedPathsInvalidLinksAndStaleWritesAreRejected`
+///
 @MainActor
 final class InspirationTests: XCTestCase {
+    ///
+    /// @fcn        InspirationTests.file
+    /// @brief      Resolve file for InspirationTests
+    /// @details    Uses `FileManager.default.temporaryDirectory.appending`
+    ///
+    /// @return     (URL) file
+    ///
     private var file: URL { FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".json") }
 
+    ///
+    /// @fcn        InspirationTests.testCarryEditReflectAndReopen
+    /// @brief      Verify carry edit reflect and reopen
+    /// @details    Checks that `store.loaded` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCarryEditReflectAndReopen() throws {
         let url = file
         defer { try? FileManager.default.removeItem(at: url) }
@@ -48,6 +78,15 @@ final class InspirationTests: XCTestCase {
         XCTAssertEqual(reopened.library.moments.map(\.item), [b.id])
     }
 
+    ///
+    /// @fcn        InspirationTests.testUntrustedPathsInvalidLinksAndStaleWritesAreRejected
+    /// @brief      Verify untrusted paths invalid links and stale writes are rejected
+    /// @details    Checks that `bad.loadError` is present
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testUntrustedPathsInvalidLinksAndStaleWritesAreRejected() throws {
         XCTAssertNil(InspirationFiles.url("../profile.jpg"))
         XCTAssertNil(InspirationFiles.url(UUID().uuidString + "./x"))
@@ -74,6 +113,15 @@ final class InspirationTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), damaged)
     }
 
+    ///
+    /// @fcn        InspirationTests.testRediscoveryIsOptionalRotatesAndKeepsNotificationsPrivate
+    /// @brief      Verify rediscovery is optional rotates and keeps notifications private
+    /// @details    Checks that `lib.request` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRediscoveryIsOptionalRotatesAndKeepsNotificationsPrivate() throws {
         let calendar = Calendar(identifier: .gregorian)
         let now = Date()
@@ -107,6 +155,15 @@ final class InspirationTests: XCTestCase {
         XCTAssertNil(lib.request)
     }
 
+    ///
+    /// @fcn        InspirationTests.testBothEntrancesRenderWithoutWritingToTheCollection
+    /// @brief      Verify both entrances render without writing to the collection
+    /// @details    Checks `store.library` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testBothEntrancesRenderWithoutWritingToTheCollection() async throws {
         let url = file
         defer { try? FileManager.default.removeItem(at: url) }

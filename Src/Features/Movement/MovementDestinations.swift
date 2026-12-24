@@ -1,17 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MovementDestinations.swift
 // @brief      Owner-qualified Card and section destination controls
 // @details    Exposes checked movement capabilities and resolves List or dated destinations
 //             independently of the initiating view
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
 
 
-/// @section Purpose
+///
+/// Card move result
+///
+/// @section    Purpose
 ///     Carries the destination identity of a saved move back to the open editor
+///
 struct CardMoveResult
 {
     let card: KanbanCard        /* Persisted destination record   */
@@ -22,10 +26,11 @@ struct CardMoveResult
     let day: Date?      /* Represented date for a dated List */
 
 
-    /// Save a follow-up change against the destination's current snapshot
+    ///
     /// @fcn        CardMoveResult.saveChange(using:_:)
     /// @brief      Save a change against the Card's current destination owner
-    /// @details    Resolves the current active destination before applying and persisting the supplied mutation
+    /// @details    Save a follow-up change against the destination's current snapshot Resolves the
+    ///             current active destination before applying and persisting the supplied mutation
     ///
     /// @param[in]  access  Access supplied to this operation
     /// @param[in]  change  Mutation or stored field change to apply
@@ -36,11 +41,13 @@ struct CardMoveResult
         using access: PlanningCalendarAccess,
         _ change:     (inout PersonalCollection, Int, Int) -> Void) -> Bool
     {
-        /// @fcn        CardMoveResult.apply(to:)
-        /// @brief      Apply the requested change to the matching active destination record
-        /// @details    Locates the destination Card by identity and rejects unavailable or stale owners
         ///
-        /// @param[in,out]  collection  Collection supplied to this operation
+        /// @fcn        CardMoveResult.saveChange.apply(to:)
+        /// @brief      Apply the requested change to the matching active destination record
+        /// @details    Locates the destination Card by identity and rejects unavailable or stale
+        ///             owners
+        ///
+        /// @param[in,out] collection  Collection supplied to this operation
         ///
         /// @return     (Bool) whether the operation or eligibility check succeeds
         ///
@@ -131,6 +138,14 @@ struct CardMovementSourceKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.cardMovementAccess
+    /// @brief      Resolve card movement access for EnvironmentValues
+    /// @details    Uses `CardMovementAccessKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     (CardMovementAccess) card movement access
+    ///
     var cardMovementAccess: CardMovementAccess          /* Card movement access */
     {
         get
@@ -144,6 +159,14 @@ extension EnvironmentValues
         }
     }
 
+    ///
+    /// @fcn        EnvironmentValues.cardMovementSource
+    /// @brief      Resolve card movement source for EnvironmentValues
+    /// @details    Uses `CardMovementSourceKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     (UUID?) card movement source when available
+    ///
     var cardMovementSource: UUID?       /* Card movement source */
     {
         get
@@ -184,6 +207,13 @@ struct SectionMoveSheet: View
 
     @State private var destination: CardMoveDestination?        /* Destination for the operation */
 
+    ///
+    /// @fcn        SectionMoveSheet.destinations
+    /// @brief      Resolve destinations for SectionMoveSheet
+    /// @details    Requires `ownerID == sourceID` before continuing
+    ///
+    /// @return     ([CardMoveDestination]) destinations
+    ///
     private var destinations: [CardMoveDestination]     /* Available operation destinations */
     {
         movement.destinations.filter
@@ -222,6 +252,13 @@ struct SectionMoveSheet: View
         }
     }
 
+    ///
+    /// @fcn        SectionMoveSheet.destinationDay
+    /// @brief      Resolve destination day for SectionMoveSheet
+    /// @details    Uses `document.weeks.first` and `PlanningDate.date`
+    ///
+    /// @return     (Date?) destination day when available
+    ///
     private var destinationDay: Date?           /* Destination day */
     {
         guard let destination, let document = planning?.document else
@@ -247,6 +284,13 @@ struct SectionMoveSheet: View
         }
     }
 
+    ///
+    /// @fcn        SectionMoveSheet.body
+    /// @brief      Build the section move sheet interface
+    /// @details    Includes “Destination”, “Choose another day” and “List” in the rendered content
+    ///
+    /// @return     (some View) section move sheet content
+    ///
     var body: some View         /* Section Move layout */
     {
         NavigationStack
@@ -411,16 +455,31 @@ struct CardDestinationMenu: View
     @Environment(\.cardMovementAccess) private var access                       /* Scoped workspace operations     */
     @Environment(\.cardMovementSource) private var source                       /* Source value for this operation */
 
+    ///
+    /// @fcn        CardDestinationMenu.destinations
+    /// @brief      Resolve destinations for CardDestinationMenu
+    /// @details    Returns `access.destinations`
+    ///
+    /// @return     ([CardMoveDestination]) destinations
+    ///
     private var destinations: [CardMoveDestination]     /* Available operation destinations */
     {
         access.destinations
     }
 
+    ///
+    /// @fcn        CardDestinationMenu.currentSource
+    /// @brief      Resolve current source for CardDestinationMenu
+    /// @details    Returns `sourceOverride ?? source`
+    ///
+    /// @return     (UUID?) current source when available
+    ///
     private var currentSource: UUID?
     {
         sourceOverride ?? source
     }
 
+    ///
     /// @fcn        CardDestinationMenu.isCurrentDestination(_:)
     /// @brief      Check whether a movement destination already owns the open Card
     /// @details    Compares the requested destination against the Card’s current owner and List
@@ -449,9 +508,11 @@ struct CardDestinationMenu: View
         return (destination.columnTitle ?? destination.title) == card.listTitle
     }
 
+    ///
     /// @fcn        CardDestinationMenu.completeMove(_:)
     /// @brief      Report a completed Card move or dismiss the original presentation
-    /// @details    Passes the destination result to the follow callback or closes the source presentation
+    /// @details    Passes the destination result to the follow callback or closes the source
+    ///             presentation
     ///
     /// @param[in]  result  Result supplied to this operation
     ///
@@ -469,6 +530,14 @@ struct CardDestinationMenu: View
         }
     }
 
+    ///
+    /// @fcn        CardDestinationMenu.body
+    /// @brief      Build the card destination menu interface
+    /// @details    Includes “Move section to…”, “Choose a date…” and “Move to a day” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) card destination menu content
+    ///
     var body: some View         /* Card Destination Menu layout */
     {
         if card.isSectionHeader, access.moveSection != nil

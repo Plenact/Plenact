@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CalendarTests.swift
 // @brief      Calendar regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -22,12 +22,15 @@ import XCTest
 ///
 extension PlenactBoardDocumentTests
 {
-    /// A date switched inside Day View targets the active List in that date's current Week snapshot
-    /// @fcn        PlenactBoardDocumentTests.testSwitchedCalendarDayTargetsItsOwnWeekAndCurrentListMapping()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSwitchedCalendarDayTargetsItsOwnWeekAndCurrentListMapping
     /// @brief      Verify switched calendar day targets its own week and current list mapping
-    /// @details    A date switched inside Day View targets the active List in that date's current Week snapshot
+    /// @details    A date switched inside Day View targets the active List in that date's current
+    ///             Week snapshot A date switched inside Day View targets the active List in that
+    ///             date's current Week snapshot
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testSwitchedCalendarDayTargetsItsOwnWeekAndCurrentListMapping() throws
@@ -63,12 +66,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusChronologyHonorsTimeOnlyDateOnlyAndDueFallback
-    /// @brief      Verify that focus Chronology Honors Time Only Date Only And Due Fallback
+    /// @brief      Verify focus chronology honors time only date only and due fallback
     /// @details    Exercises `(1...5).map`, `preferences.todayFocusEntries`, `entries.map`. Checks
-    ///             `XCTAssertEqual(entries.map(\.id), [3, 2, 4, 1, 5])`; `XCTAssertEqual(entries[1].scheduleDate(on:
-    ///             day, calendar: calendar), time(9, day: 19))`
+    ///             `XCTAssertEqual(entries.map(\.id), [3, 2, 4, 1, 5])`;
+    ///             `XCTAssertEqual(entries[1].scheduleDate(on: day, calendar: calendar), time(9,
+    ///             day: 19))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusChronologyHonorsTimeOnlyDateOnlyAndDueFallback() throws
@@ -82,10 +87,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testFocusChronologyHonorsTimeOnlyDateOnlyAndDueFallback.time
+        /// @fcn        PlenactBoardDocumentTests.testFocusChronologyHonorsTimeOnlyDateOnlyAndDueFallback.time(_:day:)
         /// @brief      Prepare time for the enclosing regression test
-        /// @details    Supplies the local fixture for focus Chronology Honors Time Only Date Only And Due Fallback.
-        ///             Uses `calendar.date`
+        /// @details    Supplies the local fixture for focus Chronology Honors Time Only Date Only
+        ///             And Due Fallback. Uses `calendar.date`
         ///
         /// @param[in]  hour  Hour-of-day component used by the fixture
         /// @param[in]  date  Represented date for the operation
@@ -125,13 +130,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningWeekReplacementPreservesUndatedAndArchivedContent
-    /// @brief      Verify that planning Week Replacement Preserves Undated And Archived Content
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `week.collection.lists.firstIndex`.
-    ///             Checks `XCTAssertEqual(applied.collection.lists.first { $0.id == 50 }, undated)`;
+    /// @brief      Verify planning week replacement preserves undated and archived content
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `week.collection.lists.firstIndex`. Checks
+    ///             `XCTAssertEqual(applied.collection.lists.first { $0.id == 50 }, undated)`;
     ///             `XCTAssertEqual(applied.collection.lists[monday].archivedCards,
     ///             week.collection.lists[monday].archivedCards)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningWeekReplacementPreservesUndatedAndArchivedContent() throws
@@ -181,12 +188,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDailyPlanPreservesUnreadableAndUnsupportedStoredData
-    /// @brief      Verify that daily Plan Preserves Unreadable And Unsupported Stored Data
-    /// @details    Exercises `DailyPlanStore.load`, `DailyPlanStore.save`. Checks `XCTAssertThrowsError(try
-    ///             DailyPlanStore.load(from: defaults))`; `XCTAssertThrowsError(try
-    ///             DailyPlanStore.save(DailyPlan(date: .now), replacing: nil, to: defaults))`
+    /// @brief      Verify daily plan preserves unreadable and unsupported stored data
+    /// @details    Exercises `DailyPlanStore.load`, `DailyPlanStore.save`. Checks
+    ///             `XCTAssertThrowsError(try DailyPlanStore.load(from: defaults))`;
+    ///             `XCTAssertThrowsError(try DailyPlanStore.save(DailyPlan(date: .now), replacing:
+    ///             nil, to: defaults))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -216,12 +225,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFullMonthBackupRestoresAllPreferencesAndLocalFilesAndKeepsOriginal
-    /// @brief      Verify that full Month Backup Restores All Preferences And Local Files And Keeps Original
-    /// @details    Exercises `folder.appendingPathComponent`, `store.documents.appendingPathComponent`,
-    ///             `store.support.appendingPathComponent`. Checks `XCTAssertTrue(store.hasUserData)`;
-    ///             `XCTAssertNotNil(try PlanningCalendarStore.load(from: defaults))`
+    /// @brief      Verify full month backup restores all preferences and local files and keeps
+    ///             original
+    /// @details    Exercises `folder.appendingPathComponent`,
+    ///             `store.documents.appendingPathComponent`,
+    ///             `store.support.appendingPathComponent`. Checks
+    ///             `XCTAssertTrue(store.hasUserData)`; `XCTAssertNotNil(try
+    ///             PlanningCalendarStore.load(from: defaults))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFullMonthBackupRestoresAllPreferencesAndLocalFilesAndKeepsOriginal() throws
@@ -286,13 +299,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCollectionBackgroundsPersistAndExcludeDatedViews
-    /// @brief      Verify that collection Backgrounds Persist And Exclude Dated Views
+    /// @brief      Verify collection backgrounds persist and exclude dated views
     /// @details    Exercises `CollectionBackground.isAllowed`. Checks
-    ///             `XCTAssertTrue(CollectionBackground.isAllowed(collectionID: personalID, datedWeekIDs: [weekID],
-    ///             isDatedView: false))`; `XCTAssertFalse(CollectionBackground.isAllowed(collectionID: nil,
-    ///             datedWeekIDs: [weekID], isDatedView: false))`
+    ///             `XCTAssertTrue(CollectionBackground.isAllowed(collectionID: personalID,
+    ///             datedWeekIDs: [weekID], isDatedView: false))`;
+    ///             `XCTAssertFalse(CollectionBackground.isAllowed(collectionID: nil, datedWeekIDs:
+    ///             [weekID], isDatedView: false))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCollectionBackgroundsPersistAndExcludeDatedViews() throws
@@ -332,12 +347,13 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testFreshInstallationSeedsTutorialListsAndOrderedShortcutsOnlyOnce
     /// @brief      Verify empty starter Lists and ordered shortcuts are seeded only once
-    /// @details    Exercises `TodayListPins.loadInitialCollections`, `seeded.map`, `seeded.allSatisfy`. Checks
-    ///             `XCTAssertEqual(seeded.map(\.title), ["On the Table", "In the Queue", "Scheduled"])`;
-    ///             `XCTAssertTrue(seeded.allSatisfy { $0.kind == .list && $0.lists.count == 1 &&
-    ///             $0.lists[0].allCards.isEmpty })`
+    /// @details    Exercises `TodayListPins.loadInitialCollections`, `seeded.map`,
+    ///             `seeded.allSatisfy`. Checks `XCTAssertEqual(seeded.map(\.title), ["On the
+    ///             Table", "In the Queue", "Scheduled"])`; `XCTAssertTrue(seeded.allSatisfy {
+    ///             $0.kind == .list && $0.lists.count == 1 && $0.lists[0].allCards.isEmpty })`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFreshInstallationSeedsTutorialListsAndOrderedShortcutsOnlyOnce() throws
@@ -390,11 +406,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSameDayDateOnlySchedulesDoNotRepeatTheListDate
-    /// @brief      Verify that same Day Date Only Schedules Do Not Repeat The List Date
-    /// @details    Exercises `card.scheduleBadges`. Checks `XCTAssertTrue(card.scheduleBadges(on: day, calendar:
-    ///             calendar).isEmpty)`; `XCTAssertEqual(card, original)`
+    /// @brief      Verify same day date only schedules do not repeat the list date
+    /// @details    Exercises `card.scheduleBadges`. Checks `XCTAssertTrue(card.scheduleBadges(on:
+    ///             day, calendar: calendar).isEmpty)`; `XCTAssertEqual(card, original)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testSameDayDateOnlySchedulesDoNotRepeatTheListDate() throws
@@ -440,12 +457,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekCalendarGridAlignsRowsAcrossMonthsAndWeekStarts
-    /// @brief      Verify that week Calendar Grid Aligns Rows Across Months And Week Starts
-    /// @details    Exercises `PlanningDate.date`, `PlanningWeekSelector.monthDays`, `days[(row * 7)..<(row * 7 +
-    ///             7)].map`. Checks `XCTAssertEqual(days.count, 42)`; `XCTAssertEqual(calendar.component(.weekday,
-    ///             from: days[0]), firstWeekday)`
+    /// @brief      Verify week calendar grid aligns rows across months and week starts
+    /// @details    Exercises `PlanningDate.date`, `PlanningWeekSelector.monthDays`, `days[(row *
+    ///             7)..<(row * 7 + 7)].map`. Checks `XCTAssertEqual(days.count, 42)`;
+    ///             `XCTAssertEqual(calendar.component(.weekday, from: days[0]), firstWeekday)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testWeekCalendarGridAlignsRowsAcrossMonthsAndWeekStarts() throws
@@ -492,12 +510,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCalendarContentMatchesPlannedAndScheduledItemsAcrossWeekBoundaries
-    /// @brief      Verify that calendar Content Matches Planned And Scheduled Items Across Week Boundaries
+    /// @brief      Verify calendar content matches planned and scheduled items across week
+    ///             boundaries
     /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `week.list`. Checks
-    ///             `XCTAssertEqual(Set(today.map { $0.card.word }), ["Planned and scheduled", "Starts today"])`;
-    ///             `XCTAssertEqual(today.count, 2)`
+    ///             `XCTAssertEqual(Set(today.map { $0.card.word }), ["Planned and scheduled",
+    ///             "Starts today"])`; `XCTAssertEqual(today.count, 2)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCalendarContentMatchesPlannedAndScheduledItemsAcrossWeekBoundaries() throws
@@ -593,11 +613,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekCalendarPickerRendersSelectedWeekAndDay
-    /// @brief      Verify that week Calendar Picker Renders Selected Week And Day
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `week.collection.lists.firstIndex`. Uses
-    ///             the fixture and assertions below to verify week Calendar Picker Renders Selected Week And Day
+    /// @brief      Verify week calendar picker renders selected week and day
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `week.collection.lists.firstIndex`. Uses the fixture and assertions below to
+    ///             verify week Calendar Picker Renders Selected Week And Day
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -699,10 +721,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLaunchProgressRevealsOnlyStartedStagesAndKeepsCompletedStagesSteady
-    /// @brief      Verify that launch Progress Reveals Only Started Stages And Keeps Completed Stages Steady
-    /// @details    Exercises `progress.status`, `PlenactLaunchStage.allCases.allSatisfy`, `finished.status`. Checks
-    ///             `XCTAssertEqual(progress.status(for: step), step.rawValue < stage.rawValue ? .complete : (step ==
-    ///             stage ? .running : .waiting))`; `XCTAssertTrue(PlenactLaunchStage.allCases.allSatisfy {
+    /// @brief      Verify launch progress reveals only started stages and keeps completed stages
+    ///             steady
+    /// @details    Exercises `progress.status`, `PlenactLaunchStage.allCases.allSatisfy`,
+    ///             `finished.status`. Checks `XCTAssertEqual(progress.status(for: step),
+    ///             step.rawValue < stage.rawValue ? .complete : (step == stage ? .running :
+    ///             .waiting))`; `XCTAssertTrue(PlenactLaunchStage.allCases.allSatisfy {
     ///             finished.status(for: $0) == .complete })`
     ///
     /// @return     (Void) no return value
@@ -736,11 +760,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems
-    /// @brief      Verify that library Plate Ranks Urgency And Excludes Completed Archived And Undated Items
-    /// @details    Exercises `PlanningDate.date`, `LibraryPlateSelection.items`, `selected.map`. Checks
-    ///             Verifies today's items exclude future dates and suppress undated Important fallback
+    /// @brief      Verify library plate ranks urgency and excludes completed archived and undated
+    ///             items
+    /// @details    Exercises `PlanningDate.date`, `LibraryPlateSelection.items`, `selected.map`.
+    ///             Checks Verifies today's items exclude future dates and suppress undated
+    ///             Important fallback
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems() throws
@@ -751,10 +778,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems.due
+        /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems.due(_:)
         /// @brief      Prepare due for the enclosing regression test
-        /// @details    Supplies the local fixture for library Plate Ranks Urgency And Excludes Completed Archived And
-        ///             Undated Items. Uses `calendar.date`
+        /// @details    Supplies the local fixture for library Plate Ranks Urgency And Excludes
+        ///             Completed Archived And Undated Items. Uses `calendar.date`
         ///
         /// @param[in]  days  Calendar-day offset used by the regression fixture
         ///
@@ -774,10 +801,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems.task
+        /// @fcn        PlenactBoardDocumentTests.testLibraryPlateRanksUrgencyAndExcludesCompletedArchivedAndUndatedItems.task(_:_:)
         /// @brief      Prepare task for the enclosing regression test
-        /// @details    Supplies the local fixture for library Plate Ranks Urgency And Excludes Completed Archived And
-        ///             Undated Items
+        /// @details    Supplies the local fixture for library Plate Ranks Urgency And Excludes
+        ///             Completed Archived And Undated Items
         ///
         /// @param[in]  id    Starting numeric card ID or owner-local content identity
         /// @param[in]  days  Calendar-day offset used by the regression fixture
@@ -833,12 +860,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListCreationDraftSurvivesRecreationAndStaysInItsCollection
-    /// @brief      Verify that list Creation Draft Survives Recreation And Stays In Its Collection
-    /// @details    Exercises `ListCreationDraft.key`, `draft.save`, `ListCreationDraft.load`. Checks
-    ///             `XCTAssertEqual(ListCreationDraft.load(key: key, defaults: defaults), draft)`;
-    ///             `XCTAssertEqual(ListCreationDraft.load(key: other, defaults: defaults), ListCreationDraft())`
+    /// @brief      Verify list creation draft survives recreation and stays in its collection
+    /// @details    Exercises `ListCreationDraft.key`, `draft.save`, `ListCreationDraft.load`.
+    ///             Checks `XCTAssertEqual(ListCreationDraft.load(key: key, defaults: defaults),
+    ///             draft)`; `XCTAssertEqual(ListCreationDraft.load(key: other, defaults: defaults),
+    ///             ListCreationDraft())`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListCreationDraftSurvivesRecreationAndStaysInItsCollection() throws
@@ -869,12 +898,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardDateKindsPersistAndCopyWithoutInventingDates
-    /// @brief      Verify that card Date Kinds Persist And Copy Without Inventing Dates
-    /// @details    Exercises `decoded.startDateLabel.contains`, `decoded.listDueDateLabel?.contains`,
-    ///             `decoded.dueDateLabel.contains`. Checks `XCTAssertEqual(decoded.startDateKind, kind)`;
+    /// @brief      Verify card date kinds persist and copy without inventing dates
+    /// @details    Exercises `decoded.startDateLabel.contains`,
+    ///             `decoded.listDueDateLabel?.contains`, `decoded.dueDateLabel.contains`. Checks
+    ///             `XCTAssertEqual(decoded.startDateKind, kind)`;
     ///             `XCTAssertEqual(decoded.dueDateKind, kind)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCardDateKindsPersistAndCopyWithoutInventingDates() throws
@@ -954,12 +985,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewCardDueDateDefaultPreferencesPersistAndLegacyDefaultsToTrue
-    /// @brief      Verify that new Card Due Date Default Preferences Persist And Legacy Defaults To True
+    /// @brief      Verify new card due date default preferences persist and legacy defaults to true
     /// @details    Exercises `KanbanCard.defaultDueDateVisibility`, `LocalProfileStore.save`,
-    ///             `LocalProfileStore.load`. Checks `XCTAssertTrue(KanbanCard.defaultDueDateVisibility(from:
-    ///             defaults))`; `XCTAssertTrue(profile.preferences.showsDueDatesOnNewCards)`
+    ///             `LocalProfileStore.load`. Checks
+    ///             `XCTAssertTrue(KanbanCard.defaultDueDateVisibility(from: defaults))`;
+    ///             `XCTAssertTrue(profile.preferences.showsDueDatesOnNewCards)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testNewCardDueDateDefaultPreferencesPersistAndLegacyDefaultsToTrue() throws
@@ -1009,12 +1042,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testMondayWeekStartAcrossYearBoundaryAndStoredReload
-    /// @brief      Verify that monday Week Start Across Year Boundary And Stored Reload
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `document.changeFirstWeekday`. Checks
-    ///             `XCTAssertEqual(document.currentWeekKey, "2026-12-28")`; `XCTAssertEqual(document.week(for:
+    /// @brief      Verify monday week start across year boundary and stored reload
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `document.changeFirstWeekday`. Checks `XCTAssertEqual(document.currentWeekKey,
+    ///             "2026-12-28")`; `XCTAssertEqual(document.week(for:
     ///             date)?.collection.lists.first?.title, "Monday")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testMondayWeekStartAcrossYearBoundaryAndStoredReload() throws
@@ -1057,12 +1092,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningHostedCalendarLayoutDoesNotPersistBrowsing
-    /// @brief      Verify that planning Hosted Calendar Layout Does Not Persist Browsing
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertEqual(saveCount, 0)`; `XCTAssertEqual(access.document,
-    ///             original)`
+    /// @brief      Verify planning hosted calendar layout does not persist browsing
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks `XCTAssertEqual(saveCount,
+    ///             0)`; `XCTAssertEqual(access.document, original)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1152,13 +1188,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningDateKeysAcrossDSTAndYearBoundary
-    /// @brief      Verify that planning Date Keys Across DST And Year Boundary
-    /// @details    Exercises `PlanningDate.date`, `PlanningDate.days`, `PlanningDate.weekKey`. Checks
-    ///             `XCTAssertEqual(PlanningDate.weekKey(yearEnd, calendar: calendar), "2026-12-27")`;
-    ///             `XCTAssertEqual(PlanningDate.days(in: "2026-12-27", calendar: calendar).last.map {
-    ///             PlanningDate.key($0, calendar: calendar) }, "2027-01-02")`
+    /// @brief      Verify planning date keys across DST and year boundary
+    /// @details    Exercises `PlanningDate.date`, `PlanningDate.days`, `PlanningDate.weekKey`.
+    ///             Checks `XCTAssertEqual(PlanningDate.weekKey(yearEnd, calendar: calendar),
+    ///             "2026-12-27")`; `XCTAssertEqual(PlanningDate.days(in: "2026-12-27", calendar:
+    ///             calendar).last.map { PlanningDate.key($0, calendar: calendar) }, "2027-01-02")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningDateKeysAcrossDSTAndYearBoundary() throws
@@ -1191,12 +1228,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningCardsMoveBetweenDatedWeekLibraryAndCurrentWeek
-    /// @brief      Verify that planning Cards Move Between Dated Week Library And Current Week
+    /// @brief      Verify planning cards move between dated week library and current week
     /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `future.list`. Checks
     ///             `XCTAssertEqual(moved, original.replacingLocation(id: original.id, listTitle:
     ///             destination.title))`; `XCTAssertTrue(current[0].cards.isEmpty)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningCardsMoveBetweenDatedWeekLibraryAndCurrentWeek() throws
@@ -1258,11 +1296,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusTrailingTimePrefersTimedStartAndSkipsDateOnlyValues
-    /// @brief      Verify that focus Trailing Time Prefers Timed Start And Skips Date Only Values
-    /// @details    Exercises `start.addingTimeInterval`. Checks `XCTAssertNil(entry().previewTime)`;
-    ///             `XCTAssertEqual(entry().previewTime?.date, due)`
+    /// @brief      Verify focus trailing time prefers timed start and skips date only values
+    /// @details    Exercises `start.addingTimeInterval`. Checks
+    ///             `XCTAssertNil(entry().previewTime)`; `XCTAssertEqual(entry().previewTime?.date,
+    ///             due)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusTrailingTimePrefersTimedStartAndSkipsDateOnlyValues() throws
@@ -1277,8 +1317,8 @@ extension PlenactBoardDocumentTests
         ///
         /// @fcn        PlenactBoardDocumentTests.testFocusTrailingTimePrefersTimedStartAndSkipsDateOnlyValues.entry
         /// @brief      Prepare entry for the enclosing regression test
-        /// @details    Supplies the local fixture for focus Trailing Time Prefers Timed Start And Skips Date Only
-        ///             Values
+        /// @details    Supplies the local fixture for focus Trailing Time Prefers Timed Start And
+        ///             Skips Date Only Values
         ///
         /// @return     (TodayFocusEntry) result described by this operation's contract
         ///
@@ -1312,13 +1352,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCanonicalListEditorSaveRetainsLatestRecordsAndWeekdayRecreation
-    /// @brief      Verify that canonical List Editor Save Retains Latest Records And Weekday Recreation
-    /// @details    Exercises `lists[0].makeItem`, `lists[0].cards.append`, `TodayListSelection.ensureCurrentDayList`.
-    ///             Checks `XCTAssertTrue(editBoardList(4, title: "My plans", subtitle: defaultSubtitle, in:
-    ///             &lists))`; `XCTAssertNil(lists[0].subtitleOverride, "Unchanged generated text must keep the legacy
-    ///             optional-field shape")`
+    /// @brief      Verify canonical list editor save retains latest records and weekday recreation
+    /// @details    Exercises `lists[0].makeItem`, `lists[0].cards.append`,
+    ///             `TodayListSelection.ensureCurrentDayList`. Checks
+    ///             `XCTAssertTrue(editBoardList(4, title: "My plans", subtitle: defaultSubtitle,
+    ///             in: &lists))`; `XCTAssertNil(lists[0].subtitleOverride, "Unchanged generated
+    ///             text must keep the legacy optional-field shape")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1367,12 +1409,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCaptureStartStopDatesAreOptionalValidatedAndPersistAsCalendarDates
-    /// @brief      Verify that capture Start Stop Dates Are Optional Validated And Persist As Calendar Dates
+    /// @brief      Verify capture start stop dates are optional validated and persist as calendar
+    ///             dates
     /// @details    Exercises `schedule.isValid`, `schedule.apply`, `pair.0.map`. Checks
-    ///             `XCTAssertTrue(schedule.isValid(calendar: calendar))`; `XCTAssertEqual(saved.startDate, pair.0.map
-    ///             { times ? $0 : calendar.startOfDay(for: $0) })`
+    ///             `XCTAssertTrue(schedule.isValid(calendar: calendar))`;
+    ///             `XCTAssertEqual(saved.startDate, pair.0.map { times ? $0 :
+    ///             calendar.startOfDay(for: $0) })`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCaptureStartStopDatesAreOptionalValidatedAndPersistAsCalendarDates() throws
@@ -1428,12 +1473,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testHostedStandardBoardCentersRequestedListWithEqualNeighborPreviews
-    /// @brief      Verify that hosted Standard Board Centers Requested List With Equal Neighbor Previews
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertEqual(frames.count, 3)`; `XCTAssertEqual(center.width,
-    ///             329)`.
+    /// @brief      Verify hosted standard board centers requested list with equal neighbor previews
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks `XCTAssertEqual(frames.count,
+    ///             3)`; `XCTAssertEqual(center.width, 329)`.
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1464,10 +1510,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testHostedStandardBoardCentersRequestedListWithEqualNeighborPreviews.collections
+        /// @fcn        PlenactBoardDocumentTests.testHostedStandardBoardCentersRequestedListWithEqualNeighborPreviews.collections(in:)
         /// @brief      Find collections in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UICollectionView. Returns all collected matches
-        ///             in hierarchy order
+        /// @details    Recursively inspects native subviews for UICollectionView. Returns all
+        ///             collected matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -1544,7 +1590,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalBoardArchiveSavesBeforeReturningUpdatedState()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalBoardArchiveSavesBeforeReturningUpdatedState
     /// @brief      Confirm successful archive commits return the saved collection state
     /// @details    Keeps the input and unrelated collection unchanged while checking persisted
     ///             output
@@ -1580,10 +1626,10 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testTodayFocusFollowsEveryLocalWeekdayWithoutChangingRecords()
+    /// @fcn        PlenactBoardDocumentTests.testTodayFocusFollowsEveryLocalWeekdayWithoutChangingRecords
     /// @brief      Resolve each day's canonical Week list independently of display order
-    /// @details    Uses a fixed Gregorian calendar and synthetic dates, including midnight
-    ///             rollover and a time-zone change, with unchanged card records
+    /// @details    Uses a fixed Gregorian calendar and synthetic dates, including midnight rollover
+    ///             and a time-zone change, with unchanged card records
     ///
     /// @return     (Void) records assertion failures for wrong-day selection or mutations
     ///
@@ -1632,12 +1678,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testQuickCaptureCreatesMissingCurrentWeekdayList()
+    /// @fcn        PlenactBoardDocumentTests.testQuickCaptureCreatesMissingCurrentWeekdayList
     /// @brief      Recreate a missing weekday list without replacing retained Week work
     /// @details    Reserves IDs across active and archived lists and returns an existing
     ///             current-weekday list unchanged when it is already available
     ///
     /// @return     (Void) records assertion failures for the behavior described above
+    ///
     /// @throws     Fixture setup, decoding, or checked creation errors propagate to XCTest
     ///
     func testQuickCaptureCreatesMissingCurrentWeekdayList() throws
@@ -1688,6 +1735,15 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testComingSoonResolvesTimeOnlyOnOwningDay
+    /// @brief      Verify coming soon resolves time only on owning day
+    /// @details    Checks `shelf` and `tomorrow.map` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testComingSoonResolvesTimeOnlyOnOwningDay() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1707,6 +1763,14 @@ extension PlenactBoardDocumentTests
         b.isTitleChecked = false
         week.collection.lists[index].cards = [a, b]
         let snapshot = week.collection
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testComingSoonResolvesTimeOnlyOnOwningDay.shelf
+        /// @brief      Resolve shelf
+        /// @details    Uses `LibraryPlateSelection.items`
+        ///
+        /// @return     ([LibraryPlateItem]) shelf
+        ///
         func shelf() -> [LibraryPlateItem]
         {
             LibraryPlateSelection.items(in: [snapshot], weeks: [week], important: [],
@@ -1734,12 +1798,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(tomorrow.map(\.card.word), ["A"])
     }
 
-    /// @fcn        testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit
-    /// @brief      Verify that Coming Soon ranks Cards and Notes across owners and applies the
-    ///             ten-item limit
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit
+    /// @brief      Verify coming soon ranks cards and notes across owners with ten item limit
+    /// @details    Checks `results.count`, `results.contains` and `results.map` against the
+    ///             expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit() throws
     {
         let now = try XCTUnwrap(PlanningDate.date("2026-11-29"))
@@ -1783,11 +1851,15 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testComingSoonUsesEarlierStartOrEndAndListsEachItemOnce
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testComingSoonUsesEarlierStartOrEndAndListsEachItemOnce
     /// @brief      Verify earliest eligible endpoint selection without duplicate Coming Soon items
+    /// @details    Checks `items.count`, `item.date` and `XCTUnwrap` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testComingSoonUsesEarlierStartOrEndAndListsEachItemOnce() throws
     {
         let day = try XCTUnwrap(PlanningDate.date("2026-11-29"))
@@ -1831,12 +1903,16 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testComingSoonFiltersAtLocalMidnightBeforeApplyingLimit
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testComingSoonFiltersAtLocalMidnightBeforeApplyingLimit
     /// @brief      Verify that local-midnight filtering occurs before the Coming Soon limit is
     ///             applied
+    /// @details    Checks `results.allSatisfy` and `XCTUnwrap` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testComingSoonFiltersAtLocalMidnightBeforeApplyingLimit() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1881,12 +1957,17 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testUndatedListScheduleRetainsStartAndFinishWithTheirPrecision
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testUndatedListScheduleRetainsStartAndFinishWithTheirPrecision
     /// @brief      Verify that personal-List schedules retain both endpoints and their assigned
     ///             precision
+    /// @details    Checks `badges.map`, `card` and `card.scheduleBadges` against the expected
+    ///             outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testUndatedListScheduleRetainsStartAndFinishWithTheirPrecision() throws
     {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -1922,12 +2003,16 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
+    ///
     /// @fcn        PlenactBoardDocumentTests.testComingSoonUsesUndatedImportantOnlyWhenTodayIsEmpty
     /// @brief      Verify that undated Important items appear only when today's dated candidates
     ///             are exhausted
+    /// @details    Checks `selected` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testComingSoonUsesUndatedImportantOnlyWhenTodayIsEmpty() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1936,15 +2021,19 @@ extension PlenactBoardDocumentTests
             DateComponents(year: 2026, month: 12, day: 2)))
         let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: today))
         var owner = PersonalCollection(title: "Plans", kind: .list)
-        /// @fcn        PlenactBoardDocumentTests.card
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testComingSoonUsesUndatedImportantOnlyWhenTodayIsEmpty.card(_:start:end:)
         /// @brief      Build a synthetic Card with optional dated endpoints for Coming Soon
         ///             selection
+        /// @details    Uses `KanbanCard`
         ///
-        /// @param[in] id Synthetic Card identity
-        /// @param[in] start Optional Start endpoint
-        /// @param[in] end Optional Finish endpoint for the synthetic Card
+        /// @param[in]  id     Synthetic Card identity
+        /// @param[in]  start  Optional Start endpoint
+        /// @param[in]  end    Optional Finish endpoint for the synthetic Card
         ///
         /// @return     (KanbanCard) Card carrying the fixture schedule
+        ///
         func card(_ id: Int, start: Date? = nil, end: Date? = nil) -> KanbanCard
         {
             KanbanCard(id: id, word: "Item \(id)", listTitle: "Plans",
@@ -1955,14 +2044,18 @@ extension PlenactBoardDocumentTests
                               card(3, start: tomorrow), card(4, start: tomorrow, end: today),
                               card(5, start: today.addingTimeInterval(-1)), card(6, start: tomorrow)]
         let marked = [2, 3, 5].map { LibraryRecentItem(collectionID: owner.id, cardID: $0) }
-        /// @fcn        PlenactBoardDocumentTests.selected
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testComingSoonUsesUndatedImportantOnlyWhenTodayIsEmpty.selected(_:now:)
         /// @brief      Return selected Coming Soon Card IDs for the fixture at the requested clock
         ///             and limit
+        /// @details    Uses `LibraryPlateSelection.items` and `today.addingTimeInterval`
         ///
-        /// @param[in] limit Maximum number of Coming Soon items to return
-        /// @param[in] now Optional clock override for Coming Soon eligibility
+        /// @param[in]  limit  Maximum number of Coming Soon items to return
+        /// @param[in]  now    Optional clock override for Coming Soon eligibility
         ///
         /// @return     ([Int]) Selected fixture Card IDs in Coming Soon order
+        ///
         func selected(_ limit: Int? = 10, now: Date? = nil) -> [Int]
         {
             LibraryPlateSelection.items(in: [owner], important: marked,
@@ -1988,11 +2081,16 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testScheduleEditingRejectsEqualAndReversedTimesButAllowsSameDayDates
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testScheduleEditingRejectsEqualAndReversedTimesButAllowsSameDayDates
     /// @brief      Verify strict timed endpoint ordering while allowing equal date-only days
+    /// @details    Checks `CardScheduleRules.isValid` and `QuickCaptureSchedule` against the
+    ///             expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testScheduleEditingRejectsEqualAndReversedTimesButAllowsSameDayDates() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2020,12 +2118,17 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(QuickCaptureSchedule(start: start, stop: start).isValid(calendar: calendar))
     }
 
-    /// @fcn        testExplicitDateShiftPreservesTimedDurationAcrossDaylightSaving
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testExplicitDateShiftPreservesTimedDurationAcrossDaylightSaving
     /// @brief      Verify that an explicit day shift preserves elapsed timed duration across a DST
     ///             change
+    /// @details    Checks `XCTUnwrap`, `calendar.component` and `original.dueDate` against the
+    ///             expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testExplicitDateShiftPreservesTimedDurationAcrossDaylightSaving() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2055,11 +2158,15 @@ extension PlenactBoardDocumentTests
 ///     records
 extension PlenactBoardDocumentTests
 {
+    ///
     /// @fcn        PlenactBoardDocumentTests.testComingSoonDeleteRequiresDeliberateUpwardSwipe
     /// @brief      Verify upward intent and travel thresholds independently of horizontal shelf
     ///             browsing
+    /// @details    Checks `LibraryPlateSwipe.commits` and `LibraryPlateSwipe.isUpward` against the
+    ///             expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     func testComingSoonDeleteRequiresDeliberateUpwardSwipe()
     {
         XCTAssertFalse(LibraryPlateSwipe.commits(CGSize(width: -150, height: -20)))
@@ -2069,12 +2176,16 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(LibraryPlateSwipe.isUpward(CGSize(width: 100, height: -25)))
     }
 
-    /// @fcn        testComingSoonDeletesOriginalAndUndoRestoresPositionAndBookmark
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testComingSoonDeletesOriginalAndUndoRestoresPositionAndBookmark
     /// @brief      Verify source-item deletion and Undo restoration of content, position, and
     ///             bookmark
+    /// @details    Checks that `undo.deletions.isEmpty` is true
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testComingSoonDeletesOriginalAndUndoRestoresPositionAndBookmark() throws
     {
@@ -2128,9 +2239,15 @@ extension PlenactBoardDocumentTests
 ///     Cover uncommitted timed drops, section placement, endpoint validation, and stale edits
 extension PlenactBoardDocumentTests
 {
-    /// @fcn testTimedDropRescheduleSuggestsGapAndPreservesDurationAndMetadata
-    /// @brief Verify a conflicting drop suggests a gap without changing data until applied
-    /// @throws Fixture dates or expected draft records cannot be constructed
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleSuggestsGapAndPreservesDurationAndMetadata
+    /// @brief      Verify a conflicting drop suggests a gap without changing data until applied
+    /// @details    Checks that `updated.revisions.isEmpty` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixture dates or expected draft records cannot be constructed
+    ///
     func testTimedDropRescheduleSuggestsGapAndPreservesDurationAndMetadata() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2173,6 +2290,15 @@ extension PlenactBoardDocumentTests
                                      finish: request.initialFinish))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimedDropFitsDurationAndRemovesClocksWithoutLosingPlacement
+    /// @brief      Verify timed drop fits duration and removes clocks without losing placement
+    /// @details    Checks that `request.suggestedTime` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testTimedDropFitsDurationAndRemovesClocksWithoutLosingPlacement() throws
     {
         let calendar = Calendar.current
@@ -2180,6 +2306,18 @@ extension PlenactBoardDocumentTests
         var week = DatedPlanningWeek.make(for: day, calendar: calendar)
         let target = week.prepareDay(day)
         let origin = week.prepareDay(day.addingTimeInterval(-86400))
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTimedDropFitsDurationAndRemovesClocksWithoutLosingPlacement.block(_:_:_:)
+        /// @brief      Resolve block
+        /// @details    Uses `calendar.date` and `card.startDate?.addingTimeInterval`
+        ///
+        /// @param[in]  id       Identifier of the target
+        /// @param[in]  hour     Hour (Int)
+        /// @param[in]  minutes  Minutes (Int)
+        ///
+        /// @return     (KanbanCard) block
+        ///
         func block(_ id: Int, _ hour: Int, _ minutes: Int) -> KanbanCard
         {
             var card = KanbanCard(id: id, word: "Block", listTitle: "Wednesday")
@@ -2194,6 +2332,18 @@ extension PlenactBoardDocumentTests
         var reminders = PlanItemReminder()
         reminders.startReminderMinutes = [0, 15]
         moving.planReminder = reminders
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTimedDropFitsDurationAndRemovesClocksWithoutLosingPlacement.draft(_:)
+        /// @brief      Resolve draft
+        /// @details    Uses `DayDropReschedule`
+        ///
+        /// @param[in]  card  Card to process
+        ///
+        /// @return     (DayDropReschedule) draft
+        ///
+        /// @throws     Propagates errors from the throwing calls in draft
+        ///
         func draft(_ card: KanbanCard) throws -> DayDropReschedule
         {
             try XCTUnwrap(DayDropReschedule(source: [lower, upper, card], proposed: [lower, card, upper],
@@ -2228,9 +2378,15 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(fits.updatedCard(start: fits.initialStart, finish: fits.initialFinish)?.planReminder, reminders)
     }
 
-    /// @fcn testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems
-    /// @brief Verify impossible gaps are explicit and finish-only schedules remain supported
-    /// @throws Fixture dates or draft records cannot be constructed
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems
+    /// @brief      Verify impossible gaps are explicit and finish-only schedules remain supported
+    /// @details    Checks that `request.suggestedTime` is nil and `result.startDate` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixture dates or draft records cannot be constructed
+    ///
     func testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2260,9 +2416,15 @@ extension PlenactBoardDocumentTests
             ownerID: UUID(), listID: 9, day: day, calendar: calendar))
     }
 
-    /// @fcn testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates
-    /// @brief Verify time-only storage dates do not accidentally create a multi-day duration
-    /// @throws Fixture dates or the pending rescheduling draft cannot be constructed
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates
+    /// @brief      Verify time-only storage dates do not accidentally create a multi-day duration
+    /// @details    Checks `request.initialFinish.timeIntervalSince` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixture dates or the pending rescheduling draft cannot be constructed
+    ///
     func testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2281,9 +2443,16 @@ extension PlenactBoardDocumentTests
             movedCardID: 1, ownerID: UUID(), listID: 9, day: day, calendar: calendar))
         XCTAssertEqual(request.initialFinish.timeIntervalSince(request.initialStart), 3600)
     }
-    /// @fcn testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves
-    /// @brief Verify section placement is saved atomically and rejects stale or failed owners
-    /// @throws Fixture dates, Week mapping, or rescheduling drafts cannot be constructed
+
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves
+    /// @brief      Verify section placement is saved atomically and rejects stale or failed owners
+    /// @details    Checks that `rejected` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixture dates, Week mapping, or rescheduling drafts cannot be constructed
+    ///
     func testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2327,9 +2496,16 @@ extension PlenactBoardDocumentTests
         { _ in XCTFail("Wrong owner must never reach persistence"); return true })
     }
 
-    /// @fcn testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits
-    /// @brief Reproduce metadata changes after a presentation captured its Week snapshot
-    /// @throws Fixture dates, live Week resolution, or the saved result cannot be constructed
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits
+    /// @brief      Reproduce metadata changes after a presentation captured its Week snapshot
+    /// @details    Checks `live.collection.lists`, `access.document.weeks` and
+    ///             `edited.subtitleOverride` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixture dates, live Week resolution, or the saved result cannot be constructed
+    ///
     func testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits() throws
     {
         let calendar = Calendar(identifier: .gregorian)
@@ -2380,9 +2556,17 @@ extension PlenactBoardDocumentTests
             "A removed owner cannot fall back to the old snapshot")
     }
 
-    /// @fcn testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay
-    /// @brief Reproduce Today's Date.now entry path across redraws while preserving Day isolation
-    /// @throws Fixture dates or the rescheduling draft cannot be constructed
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay
+    /// @brief      Reproduce Today's Date.now entry path across redraws while preserving Day
+    ///             isolation
+    /// @details    Checks `openedAt`, `request.day` and `request.matches` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixture dates or the rescheduling draft cannot be constructed
+    ///
     func testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2439,9 +2623,15 @@ extension PlenactBoardDocumentTests
 ///     Keep toolbar creation defaults tied to the current local weekday instead of List order
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testToolbarCreationDefaultsToTodayWeekday
-    /// @brief Resolve Friday in current and other Weeks even when its List has been renamed
-    /// @throws Fixed calendar fixture construction fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testToolbarCreationDefaultsToTodayWeekday
+    /// @brief      Resolve Friday in current and other Weeks even when its List has been renamed
+    /// @details    Checks `TodayListSelection.toolbarDay` and `week` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixed calendar fixture construction fails
+    ///
     func testToolbarCreationDefaultsToTodayWeekday() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2470,9 +2660,17 @@ extension PlenactBoardDocumentTests
 ///     Verify composer presentation freezes a usable destination alongside its visible List choices
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testToolbarComposerRequestRetainsFridaySelection
-    /// @brief Resolve a missing or stale initial selection to Friday and preserve a mapped rename
-    /// @throws Fixed calendar fixture creation fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testToolbarComposerRequestRetainsFridaySelection
+    /// @brief      Resolve a missing or stale initial selection to Friday and preserve a mapped
+    ///             rename
+    /// @details    Checks `request.initialListID`, `request.lists.contains` and
+    ///             `request.presentation` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixed calendar fixture creation fails
+    ///
     func testToolbarComposerRequestRetainsFridaySelection() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2504,7 +2702,17 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Single endpoints show only their value while retaining semantic Start/Finish editor context
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSingleSchedulePreviewOmitsContextAndPreservesEndpointIdentity
+    /// @brief      Single endpoints show only their value while retaining semantic Start/Finish
+    ///             editor context
+    /// @details    Checks `start.label`, `start.title.hasPrefix` and `card` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSingleSchedulePreviewOmitsContextAndPreservesEndpointIdentity() throws
     {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
@@ -2530,7 +2738,17 @@ extension PlenactBoardDocumentTests
         }
     }
 
-    /// Dated Lists keep same-day suppression and both-endpoint context; formatting never edits dates
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSingleSchedulePreviewKeepsDayRulesAndBothEndpointLabels
+    /// @brief      Dated Lists keep same-day suppression and both-endpoint context; formatting
+    ///             never edits dates
+    /// @details    Checks `startOnly.label`, `startOnly.title.hasPrefix` and `both.count` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSingleSchedulePreviewKeepsDayRulesAndBothEndpointLabels() throws
     {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
@@ -2559,9 +2777,16 @@ extension PlenactBoardDocumentTests
 ///     Protect selective recent-deletion recovery from ordering and checked-save regressions
 extension PlenactBoardDocumentTests
 {
-    /// @fcn testSelectiveDeletionUndoPreservesOrderAndPendingItems
-    /// @brief Restore C and D individually, preserving other deletions, bookmarks, and later edits
-    /// @throws A retained deletion or restoration fixture cannot be resolved
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSelectiveDeletionUndoPreservesOrderAndPendingItems
+    /// @brief      Restore C and D individually, preserving other deletions, bookmarks, and later
+    ///             edits
+    /// @details    Checks that `list.cards.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     A retained deletion or restoration fixture cannot be resolved
+    ///
     @MainActor
     func testSelectiveDeletionUndoPreservesOrderAndPendingItems() throws
     {
@@ -2623,9 +2848,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// @fcn testSelectiveDeletionUndoSeparatesOwnersWithMatchingListIDs
-    /// @brief Neighbor reconstruction must not borrow Cards from another Coming Soon owner
-    /// @throws A retained deletion cannot be found
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSelectiveDeletionUndoSeparatesOwnersWithMatchingListIDs
+    /// @brief      Neighbor reconstruction must not borrow Cards from another Coming Soon owner
+    /// @details    Checks that `deletion.precedingIDs.isEmpty` is true and
+    ///             `deletion.followingIDs.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     A retained deletion cannot be found
+    ///
     @MainActor
     func testSelectiveDeletionUndoSeparatesOwnersWithMatchingListIDs() throws
     {
@@ -2654,9 +2886,16 @@ extension PlenactBoardDocumentTests
 ///     Preserve exact-day Week routing from Today without changing the live planning date
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testTodayHeaderCalendarRoutesExistingAndUnpreparedWeeksWithoutSaving
-    /// @brief Dispatch the selected day to its exact Week; browsing itself never saves
-    /// @throws Calendar fixture construction fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodayHeaderCalendarRoutesExistingAndUnpreparedWeeksWithoutSaving
+    /// @brief      Dispatch the selected day to its exact Week; browsing itself never saves
+    /// @details    Checks `access.navigateToWeek`, `routed.last?.0.id` and `routed.last?.1` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Calendar fixture construction fails
+    ///
     func testTodayHeaderCalendarRoutesExistingAndUnpreparedWeeksWithoutSaving() throws
     {
         let calendar = routineCalendar()
@@ -2693,9 +2932,16 @@ extension PlenactBoardDocumentTests
 ///     Keep the Today date picker free of confirmation steps without navigating on presentation
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testTodayImmediateCalendarStartsUnselectedAndDispatchesTodayOnce
-    /// @brief Month browsing leaves navigation untouched; the first selected day dispatches once
-    /// @throws Native calendar or synthetic window setup fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodayImmediateCalendarStartsUnselectedAndDispatchesTodayOnce
+    /// @brief      Month browsing leaves navigation untouched; the first selected day dispatches
+    ///             once
+    /// @details    Checks that `state.hasSelected` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Native calendar or synthetic window setup fails
+    ///
     @MainActor
     func testTodayImmediateCalendarStartsUnselectedAndDispatchesTodayOnce() async throws
     {
@@ -2728,6 +2974,16 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(selections.isEmpty, "Presentation and dismissal do not confirm navigation")
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNavigationWeekReopensItsExplicitSelectedWeek
+    /// @brief      Verify navigation week reopens its explicit selected week
+    /// @details    Checks `PlanningDate.weekKey` and `daySelector.initialDate` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNavigationWeekReopensItsExplicitSelectedWeek() throws
     {
         let calendar = routineCalendar()
@@ -2744,6 +3000,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(daySelector.initialDate, initial)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNavigationCalendarMonthBoundariesAndCivilDays
+    /// @brief      Verify navigation calendar month boundaries and civil days
+    /// @details    Checks `PlanningDate.key`, `PlanningWeekSelector.monthDays` and `state.select`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNavigationCalendarMonthBoundariesAndCivilDays() throws
     {
         var calendar = routineCalendar()
@@ -2766,6 +3032,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testLaunchCalendarPreparationIsReadOnlyAndKeepsLegacyCards
+    /// @brief      Verify launch calendar preparation is read only and keeps legacy cards
+    /// @details    Checks that `result.1` is true and `result.0.seedsFreshDemoImportance` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLaunchCalendarPreparationIsReadOnlyAndKeepsLegacyCards() async throws
     {
         let name = "Plenact.LaunchPreparation.\(UUID().uuidString)"
@@ -2787,6 +3062,15 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMatchingWeekLaunchRetainsCompactDatesWithoutRewritingBoard
+    /// @brief      Verify matching week launch retains compact dates without rewriting board
+    /// @details    Checks that `result.requiresSave` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMatchingWeekLaunchRetainsCompactDatesWithoutRewritingBoard() throws
     {
         let suite = "Plenact.MatchingWeek." + UUID().uuidString
@@ -2821,6 +3105,16 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(try PlenactLaunchPreparation.calendar(legacy: lists, saved: [], date: day, defaults: defaults).requiresSave)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testLaunchCalendarPreparationRejectsCorruptionWithoutReplacingIt
+    /// @brief      Verify launch calendar preparation rejects corruption without replacing it
+    /// @details    Checks `PlenactLaunchPreparation.calendar`, `defaults.data` and
+    ///             `defaults.object` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLaunchCalendarPreparationRejectsCorruptionWithoutReplacingIt() throws
     {
         let name = "Plenact.LaunchCorruption.\(UUID().uuidString)"
@@ -2837,6 +3131,14 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testComingSoonDistinguishesStartedFromOverdueFinish
+    /// @brief      Verify coming soon distinguishes started from overdue finish
+    /// @details    Checks `inProgress?.scheduleStatus`, `inProgress?.scheduleStatus.symbol` and
+    ///             `late?.scheduleStatus` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testComingSoonDistinguishesStartedFromOverdueFinish()
     {
         let now = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
@@ -2868,6 +3170,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCardOutcomeTransitionsPreserveHistorySchedulesAndPlanning
+    /// @brief      Verify card outcome transitions preserve history schedules and planning
+    /// @details    Checks that `card.completionEvents?.last?.reopenedAt` is present and
+    ///             `inactive.isOutsideActivePlan` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCardOutcomeTransitionsPreserveHistorySchedulesAndPlanning() throws
     {
@@ -2915,6 +3227,15 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(inactive.isOutsideActivePlan)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMissedOccurrencePreservesPlansAndCanBeUndone
+    /// @brief      Verify missed occurrence preserves plans and can be undone
+    /// @details    Checks that `item.isMissed` is true and `item.isInactive` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testMissedOccurrencePreservesPlansAndCanBeUndone() throws
     {
@@ -2965,6 +3286,15 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testInactiveItemsRoundTripAndRetainStateAcrossMoves
+    /// @brief      Verify inactive items round trip and retain state across moves
+    /// @details    Checks that `copy.isInactive` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testInactiveItemsRoundTripAndRetainStateAcrossMoves() throws
     {
@@ -2990,6 +3320,17 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(activated.recordingEdits(from: inactive).revisions.last?.changes.contains { $0.field == "inactive" } == true)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTemplateInactivatesOnlyElapsedNewInstancesAndRetainsOngoingFutureAndUndatedItems
+    /// @brief      Verify template inactivates only elapsed new instances and retains ongoing
+    ///             future and undated items
+    /// @details    Checks `XCTUnwrap`, `source.lists` and `original.collection.lists.flatMap`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testTemplateInactivatesOnlyElapsedNewInstancesAndRetainsOngoingFutureAndUndatedItems() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2997,6 +3338,20 @@ extension PlenactBoardDocumentTests
         calendar.firstWeekday = 2
         let day = calendar.startOfDay(for: try XCTUnwrap(PlanningDate.date("2026-12-12", calendar: calendar)))
         let now = day.addingTimeInterval(15.5 * 3600)
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTemplateInactivatesOnlyElapsedNewInstancesAndRetainsOngoingFutureAndUndatedItems.card(_:_:_:_:note:)
+        /// @brief      Resolve card
+        /// @details    Uses `start.map`, `day.addingTimeInterval` and `finish.map`
+        ///
+        /// @param[in]  id      Identifier of the target
+        /// @param[in]  name    Name to use
+        /// @param[in]  start   Start (Double?)
+        /// @param[in]  finish  Finish (Double?)
+        /// @param[in]  note    Note (Bool)
+        ///
+        /// @return     (KanbanCard) card
+        ///
         func card(_ id: Int, _ name: String, _ start: Double?, _ finish: Double?, note: Bool = false) -> KanbanCard
         {
             KanbanCard(id: id, word: name, listTitle: "Routine", startDate: start.map { day.addingTimeInterval($0 * 3600) },
@@ -3035,6 +3390,17 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(timeOnly.templateScheduleHasElapsed(at: now, calendar: calendar))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testInactiveItemsAreExcludedFromFocusShelfRemindersAndPlannedTimeUntilActivated
+    /// @brief      Verify inactive items are excluded from focus shelf reminders and planned time
+    ///             until activated
+    /// @details    Checks `LocalProfilePreferences`, `LibraryPlateSelection.items` and
+    ///             `distribution.total` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testInactiveItemsAreExcludedFromFocusShelfRemindersAndPlannedTimeUntilActivated() throws
     {
         let calendar = Calendar.current
@@ -3069,6 +3435,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testScheduleDaySelectionPreservesClockAcrossDaylightSaving
+    /// @brief      Verify schedule day selection preserves clock across daylight saving
+    /// @details    Checks `parts.year`, `parts.month` and `parts.day` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testScheduleDaySelectionPreservesClockAcrossDaylightSaving() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -3085,6 +3460,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(selected.timeIntervalSince(original), 23 * 3600, accuracy: 0.01)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testScheduleDaySelectionRetainsRepeatedClockInstant
+    /// @brief      Verify schedule day selection retains repeated clock instant
+    /// @details    Checks `selected`, `calendar.isDate` and `calendar.component` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testScheduleDaySelectionRetainsRepeatedClockInstant() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -3105,6 +3490,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDestinationCalendarPresentationDoesNotConfirmOrChangeOwner
+    /// @brief      Verify destination calendar presentation does not confirm or change owner
+    /// @details    Checks `owner` and `confirmations` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDestinationCalendarPresentationDoesNotConfirmOrChangeOwner() async throws
     {
@@ -3144,6 +3538,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTimeOnlyScheduleSheetAndTemplateDraftRenderWithoutSaving
+    /// @brief      Verify time only schedule sheet and template draft render without saving
+    /// @details    Checks `picker.datePickerMode`, `picker.preferredDatePickerStyle` and
+    ///             `picker.minuteInterval` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testTimeOnlyScheduleSheetAndTemplateDraftRenderWithoutSaving() async throws
     {
@@ -3162,6 +3566,16 @@ extension PlenactBoardDocumentTests
         window.makeKeyAndVisible()
         try await Task.sleep(for: .milliseconds(250))
         host.view.layoutIfNeeded()
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTimeOnlyScheduleSheetAndTemplateDraftRenderWithoutSaving.findPicker(_:)
+        /// @brief      Find picker
+        /// @details    Uses `view.subviews.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UIDatePicker?) find picker when available
+        ///
         func findPicker(_ view: UIView) -> UIDatePicker?
         { (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first }
         let picker = try XCTUnwrap(findPicker(host.view))
@@ -3198,6 +3612,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSharedRescheduleSheetRendersLargeTextAndDarkWithoutSaving
+    /// @brief      Verify shared reschedule sheet renders large text and dark without saving
+    /// @details    Checks `summary.summaryLabel`, `saves` and `picker.timeZone?.identifier` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testSharedRescheduleSheetRendersLargeTextAndDarkWithoutSaving() async throws
     {
@@ -3253,6 +3677,16 @@ extension PlenactBoardDocumentTests
         window.rootViewController = clock
         try await Task.sleep(for: .milliseconds(250))
         clock.view.layoutIfNeeded()
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testSharedRescheduleSheetRendersLargeTextAndDarkWithoutSaving.findPicker(_:)
+        /// @brief      Find picker
+        /// @details    Uses `view.subviews.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UIDatePicker?) find picker when available
+        ///
         func findPicker(_ view: UIView) -> UIDatePicker?
         { (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first }
         let picker = try XCTUnwrap(findPicker(clock.view))
@@ -3265,6 +3699,16 @@ extension PlenactBoardDocumentTests
 }
 
 extension PlenactBoardDocumentTests {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testComingSoonDustFitsBesideTileAndYieldsToLargeText
+    /// @brief      Verify coming soon dust fits beside tile and yields to large text
+    /// @details    Checks `space.intersects`, `space.minX` and `ComingSoonDust.sweepDuration`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testComingSoonDustFitsBesideTileAndYieldsToLargeText() throws {
         let size = CGSize(width: 350, height: 173)

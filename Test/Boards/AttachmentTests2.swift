@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AttachmentTests2.swift
 // @brief      Attachment regression tests2
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -23,7 +23,7 @@ import XCTest
 extension PlenactBoardDocumentTests
 {
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLargeLocalCoverIsDownsampledAndRemovalKeepsItsMedia()
+    /// @fcn        PlenactBoardDocumentTests.testLargeLocalCoverIsDownsampledAndRemovalKeepsItsMedia
     /// @brief      Verify actual large-photo decoding and non-destructive cover disabling
     /// @details    Creates one synthetic PNG; cleans only its uniquely named fixture file
     ///
@@ -79,7 +79,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCoverRowsRemainBoundedAndCanBeDisabledWithoutContentChanges()
+    /// @fcn        PlenactBoardDocumentTests.testCoverRowsRemainBoundedAndCanBeDisabledWithoutContentChanges
     /// @brief      Measure cover visibility in actual Standard/Overview card rows
     /// @details    Uses isolated display preferences and rejects mutation callbacks during layout
     ///
@@ -159,7 +159,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testDeletionMediaCleanupPreservesRetainedCopiesAndUnrelatedFiles()
+    /// @fcn        PlenactBoardDocumentTests.testDeletionMediaCleanupPreservesRetainedCopiesAndUnrelatedFiles
     /// @brief      Remove only explicit deletion candidates with no remaining references
     /// @details    Creates synthetic media files; protects archive/undo references and an unrelated
     ///             file

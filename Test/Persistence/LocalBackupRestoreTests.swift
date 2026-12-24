@@ -1,25 +1,37 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LocalBackupRestoreTests.swift
 // @brief      Isolated Simulator backup review, source recovery and undo regression tests
 // @details    User Data Model 1.0 preparation; legacy-source restore only. Synthetic private
 //             preference suites and temporary containers never access the user's Simulator data
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import Foundation
 import XCTest
 
 
+///
 /// Verifies review-before-write and rollback-protected source recovery
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Demonstrate recovery behavior without claiming complete portable migration
+///
 @MainActor
 final class LocalBackupRestoreTests: XCTestCase
 {
-    /// @fcn LocalBackupRestoreTests.fixture
-    /// @brief Provide a synthetic source backup, isolated destination and transactional store
-    /// @param[in] body Assertions with source, destination root, suite/domain and recovery store
-    /// @return Void after removing only this test's owned files and suite
-    /// @throws Setup or test-operation errors
+    ///
+    /// @fcn        LocalBackupRestoreTests.fixture(large:_:)
+    /// @brief      Provide a synthetic source backup, isolated destination and transactional store
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  large  Large (Bool)
+    /// @param[in]  body   Assertions with source, destination root, suite/domain and recovery store
+    ///
+    /// @return     (Void) Void after removing only this test's owned files and suite
+    ///
+    /// @throws     Setup or test-operation errors
+    ///
     private func fixture(large: Bool = false, _ body: (URL, URL, UserDefaults, String, FullMonthExampleStore) throws -> Void) throws
     {
         let root     =                                                  /* Synthetic workspace root    */
@@ -88,10 +100,17 @@ final class LocalBackupRestoreTests: XCTestCase
     }
 
 
-    /// @fcn LocalBackupRestoreTests.testReviewDoesNotChangeDestination
-    /// @brief Review actual saved source bytes without creating a recovery journal or changing stores
-    /// @return Void after source counts and destination nonmutation assertions
-    /// @throws Fixture or review errors
+    ///
+    /// @fcn        LocalBackupRestoreTests.testReviewDoesNotChangeDestination
+    /// @brief      Review actual saved source bytes without creating a recovery journal or changing
+    ///             stores
+    /// @details    Checks that `review.journal` is present and `store.hasNativeRestoreBackup` is
+    ///             false
+    ///
+    /// @return     (Void) Void after source counts and destination nonmutation assertions
+    ///
+    /// @throws     Fixture or review errors
+    ///
     func testReviewDoesNotChangeDestination() throws
     {
         try fixture { source, _, defaults, domain, store in
@@ -111,10 +130,17 @@ final class LocalBackupRestoreTests: XCTestCase
     }
 
 
-    /// @fcn LocalBackupRestoreTests.testRestoreAndUndoPreserveExactSavedBytesAndOriginalFiles
-    /// @brief Install reviewed source, retain rollback evidence, and restore the exact previous destination
-    /// @return Void after import and undo comparisons
-    /// @throws Fixture, filesystem or persistence errors
+    ///
+    /// @fcn        LocalBackupRestoreTests.testRestoreAndUndoPreserveExactSavedBytesAndOriginalFiles
+    /// @brief      Install reviewed source, retain rollback evidence, and restore the exact
+    ///             previous destination
+    /// @details    Checks that `store.hasNativeRestoreBackup` is true and `store.needsRecovery` is
+    ///             false
+    ///
+    /// @return     (Void) Void after import and undo comparisons
+    ///
+    /// @throws     Fixture, filesystem or persistence errors
+    ///
     func testRestoreAndUndoPreserveExactSavedBytesAndOriginalFiles() throws
     {
         try fixture { source, destination, defaults, domain, store in
@@ -160,10 +186,16 @@ final class LocalBackupRestoreTests: XCTestCase
     }
 
 
-    /// @fcn LocalBackupRestoreTests.testInstallationFailureRestoresPreviousDestination
-    /// @brief Fail after partial preference/media changes and require verified transactional rollback
-    /// @return Void after exact original-state verification
-    /// @throws Fixture errors
+    ///
+    /// @fcn        LocalBackupRestoreTests.testInstallationFailureRestoresPreviousDestination
+    /// @brief      Fail after partial preference/media changes and require verified transactional
+    ///             rollback
+    /// @details    Checks that `store.needsRecovery` is false
+    ///
+    /// @return     (Void) Void after exact original-state verification
+    ///
+    /// @throws     Fixture errors
+    ///
     func testInstallationFailureRestoresPreviousDestination() throws
     {
         try fixture { _, destination, defaults, domain, store in
@@ -188,10 +220,15 @@ final class LocalBackupRestoreTests: XCTestCase
     }
 
 
-    /// @fcn LocalBackupRestoreTests.testTamperedPreferencesAreRejectedBeforeRestore
-    /// @brief Do not accept altered bytes merely because a backup folder name matches
-    /// @return Void after integrity failure and no rollback-state creation
-    /// @throws Fixture errors
+    ///
+    /// @fcn        LocalBackupRestoreTests.testTamperedPreferencesAreRejectedBeforeRestore
+    /// @brief      Do not accept altered bytes merely because a backup folder name matches
+    /// @details    Checks that `store.hasNativeRestoreBackup` is false
+    ///
+    /// @return     (Void) Void after integrity failure and no rollback-state creation
+    ///
+    /// @throws     Fixture errors
+    ///
     func testTamperedPreferencesAreRejectedBeforeRestore() throws
     {
         try fixture { source, _, _, _, store in
@@ -202,10 +239,15 @@ final class LocalBackupRestoreTests: XCTestCase
     }
 
 
-    /// @fcn LocalBackupRestoreTests.testUndeclaredMediaAndSymlinksAreRejected
-    /// @brief Verify full original-file membership and refuse filesystem link traversal
-    /// @return Void after both rejection paths
-    /// @throws Fixture errors
+    ///
+    /// @fcn        LocalBackupRestoreTests.testUndeclaredMediaAndSymlinksAreRejected
+    /// @brief      Verify full original-file membership and refuse filesystem link traversal
+    /// @details    Checks `LocalBackupRestore.review` against the expected outcome
+    ///
+    /// @return     (Void) Void after both rejection paths
+    ///
+    /// @throws     Fixture errors
+    ///
     func testUndeclaredMediaAndSymlinksAreRejected() throws
     {
         try fixture { source, _, _, _, _ in
@@ -228,10 +270,16 @@ final class LocalBackupRestoreTests: XCTestCase
     }
 
 
-    /// @fcn LocalBackupRestoreTests.testRepeatedImportCannotReplacePreviousUndoEvidence
-    /// @brief Preserve the original destination rather than overwrite its recovery copy on another import
-    /// @return Void after rejecting repeat import and retaining undo
-    /// @throws Fixture or persistence errors
+    ///
+    /// @fcn        LocalBackupRestoreTests.testRepeatedImportCannotReplacePreviousUndoEvidence
+    /// @brief      Preserve the original destination rather than overwrite its recovery copy on
+    ///             another import
+    /// @details    Checks that `store.hasNativeRestoreBackup` is true
+    ///
+    /// @return     (Void) Void after rejecting repeat import and retaining undo
+    ///
+    /// @throws     Fixture or persistence errors
+    ///
     func testRepeatedImportCannotReplacePreviousUndoEvidence() throws
     {
         try fixture { source, destination, defaults, domain, store in
@@ -248,6 +296,17 @@ final class LocalBackupRestoreTests: XCTestCase
             try store.undoNativeSource()
         }
     }
+
+    ///
+    /// @fcn        LocalBackupRestoreTests.testLargeRoutineBackupRestoresWithoutEmbeddedLocalReferences
+    /// @brief      Verify large routine backup restores without embedded local references
+    /// @details    Checks `raw.count`, `XCTUnwrap` and `PlanningRoutineStore.load` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLargeRoutineBackupRestoresWithoutEmbeddedLocalReferences() throws {
         try fixture(large: true) { source, destination, defaults, domain, store in
             let review = try LocalBackupRestore.review(at: source)

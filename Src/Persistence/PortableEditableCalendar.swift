@@ -1,9 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableEditableCalendar.swift
-// @brief      Reconstruct editable calendar Weeks and template libraries from portable ownership records
+// @brief      Reconstruct editable calendar Weeks and template libraries from portable ownership
+//             records
 // @details    Supported User Data Model versions: 1.0 calendar/template records. Preserves authored
 //             ordering and explicit day ownership; no title-based matching, loaders or persistence
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -12,12 +14,18 @@ import Foundation
 ///     Rebuild day mappings without treating renamed Lists as a source of calendar identity
 extension PortableEditableContent
 {
-    /// @fcn PortableEditableContent.record
-    /// @brief Require an existing canonical record of the expected kind
-    /// @param[in] id Canonical UUID
-    /// @param[in] kind Expected record type
-    /// @return Complete retained record
-    /// @throws Missing or mismatched target
+    ///
+    /// @fcn        PortableEditableContent.record(_:kind:)
+    /// @brief      Require an existing canonical record of the expected kind
+    /// @details    Uses `records.first`
+    ///
+    /// @param[in]  id    Canonical UUID
+    /// @param[in]  kind  Expected record type
+    ///
+    /// @return     ([String: Any]) Complete retained record
+    ///
+    /// @throws     Missing or mismatched target
+    ///
     func record(_ id: String, kind: String) throws -> [String: Any]
     {
         guard let value = records.first(where: { $0["id"] as? String == id }), value["record_type"] as? String == kind else
@@ -28,11 +36,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.civil
-    /// @brief Decode an exact Gregorian civil date independently of device calendar and timezone
-    /// @param[in] text YYYY-MM-DD value
-    /// @return UTC date used only for civil-date arithmetic
-    /// @throws Invalid date
+    ///
+    /// @fcn        PortableEditableContent.civil(_:)
+    /// @brief      Decode an exact Gregorian civil date independently of device calendar and
+    ///             timezone
+    /// @details    Uses `formatter.date` and `formatter.string`
+    ///
+    /// @param[in]  text  YYYY-MM-DD value
+    ///
+    /// @return     (Date) UTC date used only for civil-date arithmetic
+    ///
+    /// @throws     Invalid date
+    ///
     func civil(_ text: String) throws -> Date
     {
         let formatter = DateFormatter()         /* Date or value formatter */
@@ -51,12 +66,19 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.calendarDocument
-    /// @brief Reconstruct ordered Weeks, day ownership and checklist cross-Week overrides
-    /// @param[in] selections Account-bound personal selections
-    /// @param[in] accountID Expected selection owner
-    /// @return Native calendar document, or nil when no calendar index exists
-    /// @throws Missing metadata, conflicting ownership or invalid date/reference values
+    ///
+    /// @fcn        PortableEditableContent.calendarDocument(selections:accountID:)
+    /// @brief      Reconstruct ordered Weeks, day ownership and checklist cross-Week overrides
+    /// @details    Requires `indexes.count <= 1` before continuing
+    ///
+    /// @param[in]  selections  Account-bound personal selections
+    /// @param[in]  accountID   Expected selection owner
+    ///
+    /// @return     (PlanningCalendarDocument?) Native calendar document, or nil when no calendar
+    ///             index exists
+    ///
+    /// @throws     Missing metadata, conflicting ownership or invalid date/reference values
+    ///
     func calendarDocument(selections: [[String: Any]], accountID: String) throws -> PlanningCalendarDocument?
     {
         let indexes =                                                           /* Positions of matching entries */
@@ -205,11 +227,16 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.checklistOccurrences
-    /// @brief Count a cross-Week checklist item including retained nested Action Details
-    /// @param[in] id Canonical nested item identity
-    /// @param[in] lists Reconstructed checklist hierarchy
-    /// @return Number of distinct occurrences
+    ///
+    /// @fcn        PortableEditableContent.checklistOccurrences(_:in:)
+    /// @brief      Count a cross-Week checklist item including retained nested Action Details
+    /// @details    Uses `list.items`, `item.content` and `item.retainedDetail`
+    ///
+    /// @param[in]  id     Canonical nested item identity
+    /// @param[in]  lists  Reconstructed checklist hierarchy
+    ///
+    /// @return     (Int) Number of distinct occurrences
+    ///
     private func checklistOccurrences(_ id: UUID, in lists: [KanbanChecklist]) -> Int
     {
         var count = 0           /* Number of entries */
@@ -236,11 +263,20 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.templateLibrary
-    /// @brief Reconstruct authored routine order, default selection and example focus independently of live Weeks
-    /// @param[in] accountID Expected owner context; template bookmarks are separate example intent
-    /// @return Native routine library, or nil when no source library exists
-    /// @throws Invalid order, ownership, default routine or focus references
+    ///
+    /// @fcn        PortableEditableContent.templateLibrary(accountID:)
+    /// @brief      Reconstruct authored routine order, default selection and example focus
+    ///             independently of live Weeks
+    /// @details    Requires `libraries.count <= 1` before continuing
+    ///
+    /// @param[in]  accountID  Expected owner context; template bookmarks are separate example
+    ///                        intent
+    ///
+    /// @return     (PlanningRoutineLibrary?) Native routine library, or nil when no source library
+    ///             exists
+    ///
+    /// @throws     Invalid order, ownership, default routine or focus references
+    ///
     func templateLibrary(accountID: String) throws -> PlanningRoutineLibrary?
     {
         let libraries =                                                                 /* Filtered libraries entries */

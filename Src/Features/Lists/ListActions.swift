@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ListActions.swift
 // @brief      List options and owner-qualified destination selection
 // @details    Presents copy, move, appearance, and reset actions while leaving content allocation
 //             and persistence with checked owner operations
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -35,6 +35,13 @@ struct KanbanListActionsSheet: View
     @Environment(\.planningCalendarAccess) private var historyAccess
     @Environment(\.cardMovementSource) private var historyOwner
 
+    ///
+    /// @fcn        KanbanListActionsSheet.historyOwnerID
+    /// @brief      Resolve history owner ID for KanbanListActionsSheet
+    /// @details    Uses `historyAccess?.document.weeks.first`
+    ///
+    /// @return     (UUID?) history owner ID when available
+    ///
     private var historyOwnerID: UUID?
     {
         historyOwner ?? historyAccess?.document.weeks.first
@@ -90,11 +97,15 @@ struct KanbanListActionsSheet: View
     /// @fcn        KanbanListActionsSheet.body
     /// @brief      Present creation, organization, appearance, and archive actions for one list
     /// @details    Offers copy, bounded earlier/later movement, section-aware sorting, tint/watch
-    ///             controls, archived-card browsing, completed-card archival, and confirmed list archival
+    ///             controls, archived-card browsing, completed-card archival, and confirmed list
+    ///             archival
     ///
     /// @return     (some View) list-actions navigation sheet
-    /// @post       Mutation callbacks belong to the parent. Add card delegates sheet handoff without
-    ///             calling dismiss here; copy/move/sort/archive actions dismiss after invoking callbacks
+    ///
+    /// @post       Mutation callbacks belong to the parent. Add card delegates sheet handoff
+    ///             without calling dismiss here; copy/move/sort/archive actions dismiss after
+    ///             invoking callbacks
+    ///
     /// @note       Appearance is persisted on Save; Watch remains a temporary view preference
     ///
     var body: some View         /* Kanban List Actions layout */
@@ -418,7 +429,7 @@ struct KanbanListActionsSheet: View
 
 
     ///
-    /// @fcn        KanbanListActionsSheet.footerActionLabel
+    /// @fcn        KanbanListActionsSheet.footerActionLabel(_:symbol:)
     /// @brief      Build a consistent list-action footer label
     /// @details    Stacks the icon and wrapping caption in a shared minimum-height touch region
     ///
@@ -462,10 +473,10 @@ struct CopyListDestinationSheet: View
 
 
     ///
-    /// @fcn        CopyListDestinationSheet.destinationWeeks
+    /// @fcn        CopyListDestinationSheet.destinationWeeks(_:)
     /// @brief      List active calendar-week copy destinations
-    /// @details    Excludes the current source week and archived collections while retaining the calendar's week
-    ///             ordering
+    /// @details    Excludes the current source week and archived collections while retaining the
+    ///             calendar's week ordering
     ///
     /// @param[in]  access  Checked calendar and personal-owner access callbacks
     ///
@@ -483,10 +494,10 @@ struct CopyListDestinationSheet: View
 
 
     ///
-    /// @fcn        CopyListDestinationSheet.copy
+    /// @fcn        CopyListDestinationSheet.copy(to:using:)
     /// @brief      Copy the source list into a calendar week
-    /// @details    Creates a cross-board copy and dismisses with confirmation only after the checked week save
-    ///             succeeds
+    /// @details    Creates a cross-board copy and dismisses with confirmation only after the
+    ///             checked week save succeeds
     ///
     /// @param[in]  week    Dated planning week being inspected or saved
     /// @param[in]  access  Checked calendar and personal-owner access callbacks
@@ -509,6 +520,13 @@ struct CopyListDestinationSheet: View
         }
     }
 
+    ///
+    /// @fcn        CopyListDestinationSheet.body
+    /// @brief      Build the copy list destination sheet interface
+    /// @details    Includes “This board”, “Week boards” and “Plans boards” in the rendered content
+    ///
+    /// @return     (some View) copy list destination sheet content
+    ///
     var body: some View         /* Copy List Destination layout */
     {
         NavigationStack
@@ -609,6 +627,13 @@ struct MoveListDestinationSheet: View
     let currentID: UUID?                                /* Current ID                      */
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation  */
 
+    ///
+    /// @fcn        MoveListDestinationSheet.sourceID
+    /// @brief      Resolve source ID for MoveListDestinationSheet
+    /// @details    Uses `access?.document.weeks.first`
+    ///
+    /// @return     (UUID?) source ID when available
+    ///
     private var sourceID: UUID?         /* Source ID */
     {
         currentID ?? access?.document.weeks.first
@@ -619,10 +644,10 @@ struct MoveListDestinationSheet: View
 
 
     ///
-    /// @fcn        MoveListDestinationSheet.move
+    /// @fcn        MoveListDestinationSheet.move(to:)
     /// @brief      Move the source list to the selected owner
-    /// @details    Requires the source owner and a successful movement callback before dismissing the destination
-    ///             sheet
+    /// @details    Requires the source owner and a successful movement callback before dismissing
+    ///             the destination sheet
     ///
     /// @param[in]  id  Stable identity used by this operation
     ///
@@ -638,6 +663,14 @@ struct MoveListDestinationSheet: View
         dismiss()
     }
 
+    ///
+    /// @fcn        MoveListDestinationSheet.body
+    /// @brief      Build the move list destination sheet interface
+    /// @details    Includes “Standalone List in Plans”, “Week boards” and “Plans boards” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) move list destination sheet content
+    ///
     var body: some View         /* Move List Destination layout */
     {
         NavigationStack
@@ -734,6 +767,13 @@ struct ListCheckmarkResetControl: View
     @Binding var confirmsClear: Bool                    /* Confirms clear            */
     let onUpdateCard:           (KanbanCard) -> Void    /* Update card callback      */
 
+    ///
+    /// @fcn        ListCheckmarkResetControl.body
+    /// @brief      Build the list checkmark reset control interface
+    /// @details    Composes `Button` for ListCheckmarkResetControl
+    ///
+    /// @return     (some View) list checkmark reset control content
+    ///
     var body: some View         /* List Checkmark Reset Control layout */
     {
         Button(
@@ -759,10 +799,10 @@ struct ListCheckmarkResetControl: View
 
 
     ///
-    /// @fcn        ListCheckmarkResetControl.apply
+    /// @fcn        ListCheckmarkResetControl.apply(_:)
     /// @brief      Publish only cards changed by a checkmark operation
-    /// @details    Compares each candidate against the current list and invokes the update callback only for
-    ///             differing records
+    /// @details    Compares each candidate against the current list and invokes the update callback
+    ///             only for differing records
     ///
     /// @param[in]  cards  Canonical card values in their current order
     ///
@@ -798,10 +838,10 @@ struct ListCheckmarkResetConfirmation: ViewModifier
 
 
     ///
-    /// @fcn        ListCheckmarkResetConfirmation.body
+    /// @fcn        ListCheckmarkResetConfirmation.body(content:)
     /// @brief      Confirm clearing a list's nested checkmarks
-    /// @details    Captures a restoration session before publishing changed cards and explains when that restoration
-    ///             remains available
+    /// @details    Captures a restoration session before publishing changed cards and explains when
+    ///             that restoration remains available
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///

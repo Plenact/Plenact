@@ -1,15 +1,16 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BookmarkStore.swift
 // @brief      Device-local bookmark persistence
 // @details    Retains personal saved identities independently of shared Board snapshot content
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
 import SwiftUI
 
 
+///
 /// Persists device-local bookmarks without changing the shared Board document
 ///
 /// @section    Purpose
@@ -21,7 +22,7 @@ enum SavedCardPersistence
 
 
     ///
-    /// @fcn        SavedCardPersistence.load()
+    /// @fcn        SavedCardPersistence.load
     /// @brief      Restore device-local card bookmarks
     /// @details    Reads integer IDs from the versioned standard-preferences key and removes
     ///             duplicate values through Set construction; missing or incompatible data yields
@@ -54,16 +55,55 @@ enum SavedCardPersistence
     }
 }
 
-/// Device-local ordering hints; canonical edit/creation timestamps remain useful without this cache.
+///
+/// Device-local ordering hints; canonical edit/creation timestamps remain useful without this
+/// cache.
+///
+/// @section    Purpose
+///     Preserve the order of saved items across collection updates
+///
 enum ActivitySavedOrderStore
 {
     static let key = "Plenact.ActivitySavedOrder.v1"
+
+    ///
+    /// @fcn        ActivitySavedOrderStore.identity(ownerID:cardID:)
+    /// @brief      Resolve identity for ActivitySavedOrderStore
+    /// @details    Uses `String`
+    ///
+    /// @param[in]  ownerID  Owner ID (UUID?)
+    /// @param[in]  cardID   Card ID (Int)
+    ///
+    /// @return     (String) identity
+    ///
     static func identity(ownerID: UUID?, cardID: Int) -> String
     { (ownerID?.uuidString ?? "legacy-week") + "." + String(cardID) }
 
+    ///
+    /// @fcn        ActivitySavedOrderStore.decode(_:)
+    /// @brief      Decode for ActivitySavedOrderStore
+    /// @details    Uses `data.flatMap`
+    ///
+    /// @param[in]  data  Input bytes
+    ///
+    /// @return     ([String: Date]) decode
+    ///
     static func decode(_ data: Data?) -> [String: Date]
     { data.flatMap { try? JSONDecoder().decode([String: Date].self, from: $0) } ?? [:] }
 
+    ///
+    /// @fcn        ActivitySavedOrderStore.record(previous:current:at:defaults:)
+    /// @brief      Record the ordering of saved items
+    /// @details    Requires `data == nil || (try? JSONDecoder().decode([String: Date].self, from:
+    ///             data!)) != nil` before continuing
+    ///
+    /// @param[in]  previous  Previous ([PersonalCollection])
+    /// @param[in]  current   Current ([PersonalCollection])
+    /// @param[in]  now       Reference time for comparisons
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Void) No return value
+    ///
     static func record(previous: [PersonalCollection], current: [PersonalCollection],
                        at now: Date = .now, defaults: UserDefaults = .standard)
     {
@@ -91,6 +131,19 @@ enum ActivitySavedOrderStore
         if values != before, let encoded = try? JSONEncoder().encode(values) { defaults.set(encoded, forKey: key) }
     }
 
+    ///
+    /// @fcn        ActivitySavedOrderStore.recordLegacyBookmarks(previous:current:at:defaults:)
+    /// @brief      Record legacy bookmarks
+    /// @details    Requires `data == nil || (try? JSONDecoder().decode([String: Date].self, from:
+    ///             data!)) != nil` before continuing
+    ///
+    /// @param[in]  previous  Previous (Set<Int>)
+    /// @param[in]  current   Current (Set<Int>)
+    /// @param[in]  now       Reference time for comparisons
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Void) No return value
+    ///
     static func recordLegacyBookmarks(previous: Set<Int>, current: Set<Int>, at now: Date = .now,
                                       defaults: UserDefaults = .standard)
     {
@@ -102,6 +155,17 @@ enum ActivitySavedOrderStore
         if let encoded = try? JSONEncoder().encode(values) { defaults.set(encoded, forKey: key) }
     }
 
+    ///
+    /// @fcn        ActivitySavedOrderStore.latestActivity(card:ownerID:hints:)
+    /// @brief      Resolve latest activity for ActivitySavedOrderStore
+    /// @details    Uses `card.comments.map` and `dates.max`
+    ///
+    /// @param[in]  card     Card to process
+    /// @param[in]  ownerID  Owner ID (UUID?)
+    /// @param[in]  hints    Hints ([String: Date])
+    ///
+    /// @return     (Date?) latest activity when available
+    ///
     static func latestActivity(card: KanbanCard, ownerID: UUID?, hints: [String: Date]) -> Date?
     {
         var dates = [card.createdAt, hints[identity(ownerID: ownerID, cardID: card.id)]].compactMap { $0 }
@@ -111,6 +175,18 @@ enum ActivitySavedOrderStore
         return dates.max()
     }
 
+    ///
+    /// @fcn        ActivitySavedOrderStore.newestFirst(_:card:ownerID:hints:)
+    /// @brief      Resolve newest first for ActivitySavedOrderStore
+    /// @details    Uses `items.enumerated`
+    ///
+    /// @param[in]  items    Items ([Item])
+    /// @param[in]  card     Callback for card
+    /// @param[in]  ownerID  Callback for owner ID
+    /// @param[in]  hints    Hints ([String: Date])
+    ///
+    /// @return     ([Item]) newest first
+    ///
     static func newestFirst<Item>(_ items: [Item], card: (Item) -> KanbanCard,
                                   ownerID: (Item) -> UUID?, hints: [String: Date]) -> [Item]
     {

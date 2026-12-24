@@ -2,6 +2,7 @@
 // @file       ArchiveActionTests.swift
 // @brief      Checked Board archive results and source preservation on rejected saves
 // @details    Uses isolated stores and real Board callbacks, preserving content and bookmarks
+//
 // -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import SwiftUI
@@ -12,10 +13,17 @@ import XCTest
 ///     Exercise the owner boundary used by archive controls, not only the model array transform
 extension PlenactBoardDocumentTests
 {
-    /// @fcn testBoardArchivesPublishOnlyAfterCheckedSave
-    /// @brief Rejected Card/List archives retain bindings; accepted saves retain complete content
-    /// @details Verifies stored bytes, bookmarks, archive partitions, and ordering on both outcomes
-    /// @throws Isolated store setup, decoding, or initial persistence fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testBoardArchivesPublishOnlyAfterCheckedSave
+    /// @brief      Rejected Card/List archives retain bindings; accepted saves retain complete
+    ///             content
+    /// @details    Verifies stored bytes, bookmarks, archive partitions, and ordering on both
+    ///             outcomes
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated store setup, decoding, or initial persistence fails
+    ///
     @MainActor
     func testBoardArchivesPublishOnlyAfterCheckedSave() throws
     {
@@ -71,9 +79,13 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(stored, archived)
     }
 
-    /// @fcn testArchiveCandidatesRejectMissingAmbiguousAndDividerTargets
-    /// @brief Invalid/stale requests never produce a candidate to save or mutate the source
-    /// @details Exercises duplicate active identities and previously archived Lists/Cards
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testArchiveCandidatesRejectMissingAmbiguousAndDividerTargets
+    /// @brief      Invalid/stale requests never produce a candidate to save or mutate the source
+    /// @details    Exercises duplicate active identities and previously archived Lists/Cards
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testArchiveCandidatesRejectMissingAmbiguousAndDividerTargets()
     {
         let card = KanbanCard(id: 3, word: "Keep", listTitle: "Ideas", checklists: [])
@@ -98,9 +110,14 @@ extension PlenactBoardDocumentTests
 ///     Keep the detail editor's archive acceptance tied to its checked owner callback
 extension PlenactBoardDocumentTests
 {
-    /// @fcn testDetailArchiveRequiresAcceptedOwnerResult
-    /// @brief Rejected or unavailable owners cannot authorize closing a Card or Note editor
-    /// @details Exercises the same request method used by the detail menu with both presentations
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDetailArchiveRequiresAcceptedOwnerResult
+    /// @brief      Rejected or unavailable owners cannot authorize closing a Card or Note editor
+    /// @details    Exercises the same request method used by the detail menu with both
+    ///             presentations
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testDetailArchiveRequiresAcceptedOwnerResult()
     {

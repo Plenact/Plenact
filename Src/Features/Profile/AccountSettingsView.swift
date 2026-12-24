@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AccountSettingsView.swift
 // @brief      Local identity editing and standalone planning settings
 // @details    Provides profile creation and removal, avatar selection and cropping, and accessible
@@ -6,7 +6,7 @@
 //             new-Card colors, title reading, corner Back navigation, and importance-star
 //             presentation through explicit settings drafts
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import ImageIO
 import PhotosUI
 import SwiftUI
@@ -98,14 +98,29 @@ struct ProfileAvatarView: View
 /// @section    Purpose
 ///     Let the user create or personalize a local Plenact profile without online authentication
 ///
-/// @note   Profile-only removal keeps the workspace. Erasing local data requires separate confirmation.
+/// @note       Profile-only removal keeps the workspace. Erasing local data requires separate
+///             confirmation.
 ///
 struct AccountSettingsView: View
 {
+    ///
+    /// Destination for AccountSettingsView
+    ///
+    /// @section    Purpose
+    ///     Select the Account settings panel to present
+    ///
     private enum Destination: Hashable { case settings, account }
 
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.dynamicTypeSize) private var accountTextSize
+
+    ///
+    /// @fcn        AccountSettingsView.scrollDataWithProfile
+    /// @brief      Check the scroll data with profile condition for AccountSettingsView
+    /// @details    Evaluates `verticalSize == .compact || accountTextSize.isAccessibilitySize`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var scrollDataWithProfile: Bool {
         verticalSize == .compact || accountTextSize.isAccessibilitySize
     }
@@ -168,14 +183,15 @@ struct AccountSettingsView: View
 
 
     ///
-    /// @fcn        AccountSettingsView.init(profile:lists:onSave:onRemove:)
+    /// @fcn        AccountSettingsView.init(profile:lists:isFirstRunProfile:onSave:onRemove:)
     /// @brief      Initialize local profile drafts and callbacks
     /// @details    Seeds existing values or calm defaults for first profile creation
     ///
-    /// @param[in]  profile   Existing local profile when editing, or nil when creating
-    /// @param[in]  lists     Current Board lists available as a default
-    /// @param[in]  onSave    Publish the profile only after storage verification
-    /// @param[in]  onRemove  Callback removing only local profile data
+    /// @param[in]  profile            Existing local profile when editing, or nil when creating
+    /// @param[in]  lists              Current Board lists available as a default
+    /// @param[in]  isFirstRunProfile  Is first run profile (Bool)
+    /// @param[in]  onSave             Publish the profile only after storage verification
+    /// @param[in]  onRemove           Callback removing only local profile data
     ///
     /// @return     (AccountSettingsView) configured local profile form
     ///
@@ -216,7 +232,7 @@ struct AccountSettingsView: View
 
 
     ///
-    /// @fcn        AccountSettingsView.saveProfile()
+    /// @fcn        AccountSettingsView.saveProfile
     /// @brief      Save normalized local identity and personalization
     /// @details    Preserves profile identity and creation date across edits
     ///
@@ -286,7 +302,14 @@ struct AccountSettingsView: View
     }
 
 
-    /// Optional local-only fields shared by initial setup and later Account editing
+    ///
+    /// @fcn        AccountSettingsView.contextFields
+    /// @brief      Optional local-only fields shared by initial setup and later Account editing
+    /// @details    Composes `Group`, `ProfilePlanningContextFields` and
+    ///             `ProfilePersonalDirectionFields` for AccountSettingsView
+    ///
+    /// @return     (some View) context fields view
+    ///
     private var contextFields: some View
     {
         Group
@@ -297,7 +320,13 @@ struct AccountSettingsView: View
     }
 
 
-    /// A compact directory reuses the shared preference modules.
+    ///
+    /// @fcn        AccountSettingsView.settingsDirectory
+    /// @brief      A compact directory reuses the shared preference modules
+    /// @details    Includes “Your Account”, “Settings” and “Save” in the rendered content
+    ///
+    /// @return     (some View) settings directory view
+    ///
     private var settingsDirectory: some View
     {
         Form
@@ -357,7 +386,13 @@ struct AccountSettingsView: View
         }
     }
 
-    /// Keep reference details and profile removal behind the Account settings directory.
+    ///
+    /// @fcn        AccountSettingsView.accountManagement
+    /// @brief      Keep reference details and profile removal behind the Account settings directory
+    /// @details    Includes “Email (optional)”, “Email” and “Saved places” in the rendered content
+    ///
+    /// @return     (some View) account management view
+    ///
     private var accountManagement: some View
     {
         Form
@@ -411,6 +446,14 @@ struct AccountSettingsView: View
         }
     }
 
+    ///
+    /// @fcn        AccountSettingsView.removeLocalProfile
+    /// @brief      Remove local profile
+    /// @details    Uses `onRemove() ProfileAvatarPhotoStore.remove(profile?.avatarPhotoFileName)
+    ///             dismiss()`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func removeLocalProfile()
     {
         onRemove()
@@ -418,6 +461,15 @@ struct AccountSettingsView: View
         dismiss()
     }
 
+    ///
+    /// @fcn        AccountSettingsView.settingsPage(_:)
+    /// @brief      Present settings page in AccountSettingsView
+    /// @details    Includes “Backups & Export” and “Local Profile” in the rendered content
+    ///
+    /// @param[in]  page  Page (PlanSettingsPage)
+    ///
+    /// @return     (some View) settings page view
+    ///
     @ViewBuilder
     private func settingsPage(_ page: PlanSettingsPage) -> some View
     {
@@ -452,6 +504,14 @@ struct AccountSettingsView: View
         }
     }
 
+    ///
+    /// @fcn        AccountSettingsView.body
+    /// @brief      Build the account settings view interface
+    /// @details    Includes “Profile”, “Stored on this device” and “Choose profile icon” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) account settings view content
+    ///
     var body: some View         /* Profile and preference editor                       */
     {                           /* Local profile form and local example-board controls */
         NavigationStack
@@ -713,16 +773,47 @@ struct AccountSettingsView: View
 }
 
 
+///
+/// Account data grid
+///
+/// @section    Purpose
+///     Provide shortcuts to metadata, personalization, export and keywords
+///
 struct AccountDataGrid: View
 {
+    ///
+    /// Destination for AccountDataGrid
+    ///
+    /// @section    Purpose
+    ///     Identify the action selected in Your Data
+    ///
     enum Destination: Hashable { case meta, export, keywords }
 
+    ///
+    /// @fcn        AccountDataGrid.single
+    /// @brief      Check the single condition for AccountDataGrid
+    /// @details    Evaluates `textSize <= .large`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var single: Bool { textSize <= .large }
     @Binding var destination: Destination?
     @Environment(\.openFirstRunSetup) private var openFirstRunSetup
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
 
+    ///
+    /// @fcn        AccountDataGrid.shortcut(_:_:_:action:)
+    /// @brief      Present shortcut in AccountDataGrid
+    /// @details    Composes `Button`, `VStack` and `Image` for AccountDataGrid
+    ///
+    /// @param[in]  title   Text to display as the title
+    /// @param[in]  symbol  Symbol (String)
+    /// @param[in]  color   Color to apply
+    /// @param[in]  action  Callback for action
+    ///
+    /// @return     (some View) shortcut view
+    ///
     private func shortcut(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View
     {
         Button(action: action) {
@@ -741,6 +832,13 @@ struct AccountDataGrid: View
         .buttonStyle(.plain)
     }
 
+    ///
+    /// @fcn        AccountDataGrid.body
+    /// @brief      Build the account data grid interface
+    /// @details    Includes “Metadata” and “Export user data” in the rendered content
+    ///
+    /// @return     (some View) account data grid content
+    ///
     var body: some View
     {
         let stacked = textSize >= .accessibility3
@@ -782,6 +880,14 @@ struct NewCardColorDefaultsSection: View
     @Binding var headers:     Bool      /* List or Card header settings */
     @Binding var backgrounds: Bool      /* Resolved surface choices     */
 
+    ///
+    /// @fcn        NewCardColorDefaultsSection.body
+    /// @brief      Build the new card color defaults section interface
+    /// @details    Includes “Random header color”, “Random background color” and “New Cards” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) new card color defaults section content
+    ///
     var body:                 some View         /* New Card Color Defaults layout */
     {
         Section
@@ -827,6 +933,14 @@ struct TodayFocusSettingsSection: View
     @Binding var upNext:         Bool                   /* Up next                    */
     @Binding var keepsTimeOrder: Bool                   /* Keeps time order           */
 
+    ///
+    /// @fcn        TodayFocusSettingsSection.body
+    /// @brief      Build the today focus settings section interface
+    /// @details    Includes “Visible rows in Today's Focus”, “Expand all rows” and “Keep Day Lists
+    ///             in time order” in the rendered content
+    ///
+    /// @return     (some View) today focus settings section content
+    ///
     var body: some View         /* Today Focus Settings layout */
     {
         Section

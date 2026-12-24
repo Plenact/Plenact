@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ChecklistModels.swift
 // @brief      Stable checklist records and typed action content
 // @details    Preserves completion, nested detail, linked destinations, and legacy decoding while
 //             retaining inactive action values
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -18,7 +18,7 @@ import Foundation
 ///     Let an action gain description, checklist, and comment context without becoming an
 ///     independent card on the Board
 ///
-/// @note   Action Details are reached only through their owning checklist item
+/// @note       Action Details are reached only through their owning checklist item
 ///
 struct KanbanChecklistActionDetail: Identifiable, Hashable, Codable, Sendable
 {
@@ -187,11 +187,27 @@ enum KanbanChecklistActionContent: Hashable, Codable, Sendable
 enum ChecklistItemType: String, CaseIterable, Identifiable
 {
     case standard, linkedCard, actionDetail, webLink
+
+    ///
+    /// @fcn        ChecklistItemType.id
+    /// @brief      Identify ChecklistItemType values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        ChecklistItemType.title
+    /// @brief      Resolve title for ChecklistItemType
+    /// @details    Maps each case to its title, including `standard`, `linkedCard` and
+    ///             `actionDetail`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -225,6 +241,13 @@ struct KanbanChecklistItem: Identifiable, Hashable, Codable, ExpressibleByString
     var title:       String     /* User-facing action text    */
     var isCompleted: Bool       /* Current completion state   */
 
+    ///
+    /// @fcn        KanbanChecklistItem.content
+    /// @brief      Resolve content for KanbanChecklistItem
+    /// @details    Uses `retainActiveContent`
+    ///
+    /// @return     (KanbanChecklistActionContent) content
+    ///
     var content:     KanbanChecklistActionContent       /* Content being processed */
     {
         didSet
@@ -242,8 +265,8 @@ struct KanbanChecklistItem: Identifiable, Hashable, Codable, ExpressibleByString
     ///
     /// @fcn        KanbanChecklistItem.retainActiveContent
     /// @brief      Retain the current checklist item's alternate presentation content
-    /// @details    Copies an active linked-card ID, action detail, or URL to its retained field; a standard item
-    ///             leaves retained values untouched
+    /// @details    Copies an active linked-card ID, action detail, or URL to its retained field; a
+    ///             standard item leaves retained values untouched
     ///
     /// @return     (Void) no return value
     ///
@@ -268,6 +291,13 @@ struct KanbanChecklistItem: Identifiable, Hashable, Codable, ExpressibleByString
     }
 
 
+    ///
+    /// @fcn        KanbanChecklistItem.type
+    /// @brief      Resolve type for KanbanChecklistItem
+    /// @details    Maps the stored content case to its checklist presentation
+    ///
+    /// @return     (ChecklistItemType) type
+    ///
     var type: ChecklistItemType         /* Content type discriminator */
     {
         switch content
@@ -328,7 +358,8 @@ struct KanbanChecklistItem: Identifiable, Hashable, Codable, ExpressibleByString
     ///
     /// @fcn        KanbanChecklistItem.init(from:)
     /// @brief      Decode current action state or default earlier item records to standard text
-    /// @details    Item records written before action types existed omit content and remain compatible
+    /// @details    Item records written before action types existed omit content and remain
+    ///             compatible
     ///
     /// @param[in]  decoder  Decoder containing checklist-item fields
     ///
@@ -409,9 +440,24 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
 {
     let id:    UUID                     /* Stable checklist ID     */
     let title: String                   /* Checklist display title */
+
+    ///
+    /// Style for KanbanChecklist
+    ///
+    /// @section    Purpose
+    ///     Distinguish ordinary checklist entries from linked steps
+    ///
     enum Style: String, CaseIterable, Codable, Sendable
     {
         case standard, numbered, steps
+
+        ///
+        /// @fcn        KanbanChecklist.Style.title
+        /// @brief      Resolve title for Style
+        /// @details    Returns `rawValue.capitalized`
+        ///
+        /// @return     (String) title
+        ///
         var title: String { rawValue.capitalized }
     }
     var style: Style
@@ -455,13 +501,17 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanChecklist.init(id:title:items:completed:completedItemIndices:)
+    /// @fcn        KanbanChecklist.init(id:title:subtitle:style:showsCompletedCount:items:completed:completedItemIndices:)
     /// @brief      Initialize a checklist with stable action records
-    /// @details    Preserves item completion unless a count or explicit legacy index set is supplied
+    /// @details    Preserves item completion unless a count or explicit legacy index set is
+    ///             supplied
     ///
     /// @param[in]  id                    Stable checklist identifier
     /// @param[in]  title                 User-facing checklist title
-    /// @param[in]  subtitle              Optional context beneath the checklist title; blank values are omitted
+    /// @param[in]  subtitle              Optional context beneath the checklist title; blank values
+    ///                                   are omitted
+    /// @param[in]  style                 Formatting style
+    /// @param[in]  showsCompletedCount   Shows completed count (Bool?)
     /// @param[in]  items                 Stable checklist action records
     /// @param[in]  completed             Optional number of leading items to mark complete
     /// @param[in]  completedItemIndices  Optional explicit completion positions
@@ -592,7 +642,8 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
     /// Identifies persisted checklist fields across current and revision 0 snapshots
     ///
     /// @section    Purpose
-    ///     Keep current item records and the legacy completion field available to custom Codable logic
+    ///     Keep current item records and the legacy completion field available to custom Codable
+    ///     logic
     ///
     private enum CodingKeys: String, CodingKey
     {
@@ -642,20 +693,27 @@ struct KanbanChecklist: Identifiable, Hashable, Codable, Sendable
 }
 
 
-/// @section Purpose
+///
+/// Checklist completed count visibility
+///
+/// @section    Purpose
 ///     Resolve legacy inheritance when taking an initial, saved creation-default snapshot
+///
 enum ChecklistCompletedCountVisibility
 {
-    /// @fcn        ChecklistCompletedCountVisibility.resolve
+    ///
+    /// @fcn        ChecklistCompletedCountVisibility.resolve(app:list:card:checklist:)
     /// @brief      Choose the most specific completed-count setting, falling back to the app
     ///             default
+    /// @details    Evaluates `checklist ?? card ?? list ?? app`
     ///
-    /// @param[in] app App-level count visibility default
-    /// @param[in] list Optional List-level visibility choice
-    /// @param[in] card Optional Card-level count visibility choice
-    /// @param[in] checklist Optional checklist-level visibility choice
+    /// @param[in]  app        App-level count visibility default
+    /// @param[in]  list       Optional List-level visibility choice
+    /// @param[in]  card       Optional Card-level count visibility choice
+    /// @param[in]  checklist  Optional checklist-level visibility choice
     ///
     /// @return     (Bool) Resolved visibility choice
+    ///
     static func resolve(app: Bool, list: Bool? = nil, card: Bool? = nil, checklist: Bool? = nil) -> Bool
     {
         checklist ?? card ?? list ?? app
@@ -663,19 +721,26 @@ enum ChecklistCompletedCountVisibility
 }
 
 
-/// @section Purpose
+///
+/// Checklist count creation defaults
+///
+/// @section    Purpose
 ///     Capture a parent's current choice once. Explicit saved choices never follow later parent
 ///     changes
+///
 enum ChecklistCountCreationDefaults
 {
-    /// @fcn        ChecklistCountCreationDefaults.checklists
+    ///
+    /// @fcn        ChecklistCountCreationDefaults.checklists(_:parent:)
     /// @brief      Capture missing checklist count choices, including retained nested action
     ///             details
+    /// @details    Uses `values.map`, `list.items.map` and `item.retainedDetail`
     ///
-    /// @param[in] values Source checklists or Lists to copy
-    /// @param[in] parent Count visibility choice captured from the parent at creation
+    /// @param[in]  values  Source checklists or Lists to copy
+    /// @param[in]  parent  Count visibility choice captured from the parent at creation
     ///
     /// @return     ([KanbanChecklist]) Checklist copies with missing count choices captured
+    ///
     static func checklists(_ values: [KanbanChecklist], parent: Bool) -> [KanbanChecklist]
     {
         values.map { list in
@@ -695,13 +760,16 @@ enum ChecklistCountCreationDefaults
         }
     }
 
-    /// @fcn        ChecklistCountCreationDefaults.card
-    /// @brief      Capture the Card's initial count choice and propagate it into its checklists
     ///
-    /// @param[in] original Original Card snapshot
-    /// @param[in] parent Count visibility choice captured from the parent at creation
+    /// @fcn        ChecklistCountCreationDefaults.card(_:parent:)
+    /// @brief      Capture the Card's initial count choice and propagate it into its checklists
+    /// @details    Sets `card`, `appearance` and `choice` before returning
+    ///
+    /// @param[in]  original  Original Card snapshot
+    /// @param[in]  parent    Count visibility choice captured from the parent at creation
     ///
     /// @return     (KanbanCard) Card with captured count defaults
+    ///
     static func card(_ original: KanbanCard, parent: Bool) -> KanbanCard
     {
         var card = original
@@ -713,14 +781,17 @@ enum ChecklistCountCreationDefaults
         return card
     }
 
-    /// @fcn        ChecklistCountCreationDefaults.lists
+    ///
+    /// @fcn        ChecklistCountCreationDefaults.lists(_:parent:)
     /// @brief      Capture List defaults for both active and archived Cards without replacing
     ///             explicit choices
+    /// @details    Uses `values.map`, `list.cards.map` and `list.archivedCards.map`
     ///
-    /// @param[in] values Source checklists or Lists to copy
-    /// @param[in] parent Count visibility choice captured from the parent at creation
+    /// @param[in]  values  Source checklists or Lists to copy
+    /// @param[in]  parent  Count visibility choice captured from the parent at creation
     ///
     /// @return     ([KanbanList]) List copies with the requested seed subtitles or count defaults
+    ///
     static func lists(_ values: [KanbanList], parent: Bool) -> [KanbanList]
     {
         values.map { original in

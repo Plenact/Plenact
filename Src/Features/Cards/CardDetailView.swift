@@ -1,22 +1,23 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardDetailView.swift
 // @brief      Card and Note detail composition and retained editor state
-// @details    Owns the working presentation and synchronization context; focused extensions
-//             provide mutation and section rendering behavior
+// @details    Owns the working presentation and synchronization context; focused extensions provide
+//             mutation and section rendering behavior
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
 
+///
 /// Identifies a checklist's requested position within its card
 ///
 /// @section    Purpose
 ///     Represent adjacent and absolute checklist move operations
 ///
-/// @note   Boundary actions are disabled in ChecklistBlock when no movement is possible
+/// @note       Boundary actions are disabled in ChecklistBlock when no movement is possible
 ///
 enum ChecklistMoveDirection
 {
@@ -52,6 +53,14 @@ struct ChecklistCandidatesKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.checklistLinkCandidates
+    /// @brief      Resolve checklist link candidates for EnvironmentValues
+    /// @details    Uses `ChecklistCandidatesKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     ([KanbanCard]) checklist link candidates
+    ///
     var checklistLinkCandidates: [KanbanCard]           /* Checklist link candidates */
     {
         get
@@ -86,6 +95,13 @@ struct CardDetailView: View
     @Environment(\.accessibilityReduceMotion) private var reduceToolbarMotion
     @State private var itemToolbar = ItemToolbarVisibility()
 
+    ///
+    /// @fcn        CardDetailView.toolbarPresentation
+    /// @brief      Resolve toolbar presentation for CardDetailView
+    /// @details    Returns `displayFormat == .divider ? nil : presentation`
+    ///
+    /// @return     (ItemPresentation?) toolbar presentation when available
+    ///
     private var toolbarPresentation: ItemPresentation?
     {
         displayFormat == .divider ? nil : presentation
@@ -99,6 +115,13 @@ struct CardDetailView: View
 
     @State var completedEditingSession = CompletedItemEditingSession()
 
+    ///
+    /// @fcn        CardDetailView.completedEditApproved
+    /// @brief      Check the completed edit approved condition for CardDetailView
+    /// @details    Sets `completedEditingSession.approved` before returning
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var completedEditApproved: Bool
     {
         get { completedEditingSession.approved }
@@ -108,12 +131,29 @@ struct CardDetailView: View
     @State var showsCompletedEditConfirmation = false
     @State var pendingCompletedEdit: (() -> Void)?
 
+    ///
+    /// @fcn        CardDetailView.requiresCompletedEditConfirmation
+    /// @brief      Check the requires completed edit confirmation condition for CardDetailView
+    /// @details    Uses `CompletedItemEditingPolicy.requiresConfirmation`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var requiresCompletedEditConfirmation: Bool
     {
         CompletedItemEditingPolicy.requiresConfirmation(completed: titleChecked,
             approved: completedEditApproved, locked: isEditingLocked, divider: displayFormat == .divider)
     }
 
+    ///
+    /// @fcn        CardDetailView.requestCompletedEdit(_:)
+    /// @brief      Handle request completed edit for CardDetailView
+    /// @details    Sets `pendingCompletedEdit` and `showsCompletedEditConfirmation` before
+    ///             returning
+    ///
+    /// @param[in]  action  Callback for action
+    ///
+    /// @return     (Void) No return value
+    ///
     func requestCompletedEdit(_ action: @escaping () -> Void = {})
     {
         if requiresCompletedEditConfirmation
@@ -142,6 +182,7 @@ struct CardDetailView: View
 
     // ----------------------------------- MARK: - Date Field Enum ------------------------------ //
 
+    ///
     /// Identifies the date field currently edited by the date picker
     ///
     /// @section    Purpose
@@ -158,6 +199,7 @@ struct CardDetailView: View
         /// @details    Uses the raw enum value for stable date-sheet identity
         ///
         /// @return     (String) start or due field identity
+        ///
         /// @post       Date state remains unchanged
         ///
         var id: String      /* Record or view identity    */
@@ -172,6 +214,7 @@ struct CardDetailView: View
         /// @details    Supplies the heading used by date rows and picker sheets
         ///
         /// @return     (String) Start date or Due date label
+        ///
         /// @post       No date or presentation state changes
         ///
         var title: String       /* User-facing title            */
@@ -192,9 +235,6 @@ struct CardDetailView: View
     ///
     /// @section    Purpose
     ///     Distinguish date-picker presentation from the card-member management sheet
-    ///
-    /// @details    Each case supplies a stable identity so SwiftUI can update or replace the
-    ///             active sheet reliably
     ///
     /// @note       The date case carries the specific start or due date field to edit
     ///
@@ -226,6 +266,7 @@ struct CardDetailView: View
         ///             identity where needed so distinct destinations remain distinguishable
         ///
         /// @return     (String) stable sheet-destination identity
+        ///
         /// @post       No sheet is presented or dismissed by this lookup
         ///
         var id: String                  /* Record or view identity              */
@@ -271,6 +312,7 @@ struct CardDetailView: View
     }
 
 
+    ///
     /// Stable identifiers and display copy for the card's generated activity entries
     ///
     /// @section    Purpose
@@ -289,6 +331,7 @@ struct CardDetailView: View
         /// @details    Uses the raw case value stored in the card's dismissed-activity set
         ///
         /// @return     (String) generated-entry identity
+        ///
         /// @post       No activity dismissal is recorded
         ///
         var id: String      /* Record or view identity            */
@@ -326,12 +369,13 @@ struct CardDetailView: View
     }
 
 
+    ///
     /// Selection modes available for the card's Activity feed
     ///
     /// @section    Purpose
     ///     Control whether the feed displays all entries, comments, or generated card activity
     ///
-    /// @note   This filter is presentation state and is not persisted with the card
+    /// @note       This filter is presentation state and is not persisted with the card
     ///
     enum ActivityFilter: String, CaseIterable, Identifiable
     {
@@ -345,6 +389,7 @@ struct CardDetailView: View
         /// @details    Uses the enum raw value for picker identity
         ///
         /// @return     (String) stable filter identity
+        ///
         /// @post       The selected filter remains unchanged
         ///
         var id: String      /* Record or view identity         */
@@ -356,9 +401,11 @@ struct CardDetailView: View
         ///
         /// @fcn        CardDetailView.ActivityFilter.title
         /// @brief      Name the selected activity scope
-        /// @details    Supplies readable labels for all entries, comments, or generated card activity
+        /// @details    Supplies readable labels for all entries, comments, or generated card
+        ///             activity
         ///
         /// @return     (String) filter display title
+        ///
         /// @post       No activity records are filtered or modified by this lookup
         ///
         var title: String       /* User-facing title                 */
@@ -376,10 +423,12 @@ struct CardDetailView: View
     }
 
 
+    ///
     /// Identifies which editable card field currently has focus
     ///
     /// @section    Purpose
-    ///     Keep text-field focus state explicit across title, subtitle, description, and comment entry
+    ///     Keep text-field focus state explicit across title, subtitle, description, and comment
+    ///     entry
     ///
     enum EditableField: Hashable
     {
@@ -530,36 +579,48 @@ struct CardDetailView: View
 
 
     ///
-    /// @fcn        CardDetailView.init
+    /// @fcn        CardDetailView.init(card:labelLibrary:availableLists:memberColors:currentUserName:savedCardIDs:onTitleToggle:onMoveToList:personalCollectionID:availablePersonalLists:onMoveNoteToPersonalList:onUpdateMovedNote:onArchiveMovedNote:onDeleteMovedNote:onToggleMovedNoteBookmark:onArchive:onDelete:listedOnDate:onSaveChecked:onReturnChecked:focusesNewNoteTitle:)
     /// @brief      Initialize the card detail state
     /// @details    Seeds all working fields from the supplied card, including stored checklists,
     ///             assignments, attachments, and dismissed activity IDs
     ///
     /// @param[in]  card                       Complete card snapshot being edited
     /// @param[in]  labelLibrary               Shared reusable label catalog binding
-    /// @param[in]  availableLists             Other active lists used for movement and linked-card lookup
+    /// @param[in]  availableLists             Other active lists used for movement and linked-card
+    ///                                        lookup
     /// @param[in]  memberColors               Icon colors keyed by normalized display name
-    /// @param[in]  currentUserName            Actor name used by generated activity and Action Detail comments
+    /// @param[in]  currentUserName            Actor name used by generated activity and Action
+    ///                                        Detail comments
     /// @param[in]  savedCardIDs               Binding to this Board's device-local bookmarks
-    /// @param[in]  onTitleToggle              Optional callback receiving every complete edited card snapshot
+    /// @param[in]  onTitleToggle              Optional callback receiving every complete edited
+    ///                                        card snapshot
     /// @param[in]  onMoveToList               Optional callback receiving a destination list ID
-    /// @param[in]  personalCollectionID       Current local collection for cross-collection Note moves
+    /// @param[in]  personalCollectionID       Current local collection for cross-collection Note
+    ///                                        moves
     /// @param[in]  availablePersonalLists     Active personal Lists offered as Note destinations
     /// @param[in]  onMoveNoteToPersonalList   Save-first Note movement callback
-    /// @param[in]  onArchive                  Optional callback archiving the latest synchronized card
-    /// @param[in]  onDelete                   Optional save-first deletion callback; false retains the editor and drafts
-    ///
-    /// @param[in]  onUpdateMovedNote          Optional checked callback saving further edits after a Note
-    ///             moves to another owner
-    /// @param[in]  onArchiveMovedNote         Optional owner callback archiving a Note after it moves
-    /// @param[in]  onDeleteMovedNote          Optional checked callback deleting a Note after it moves
+    /// @param[in]  onUpdateMovedNote          Optional checked callback saving further edits after
+    ///                                        a Note moves to another owner
+    /// @param[in]  onArchiveMovedNote         Optional owner callback archiving a Note after it
+    ///                                        moves
+    /// @param[in]  onDeleteMovedNote          Optional checked callback deleting a Note after it
+    ///                                        moves
     /// @param[in]  onToggleMovedNoteBookmark  Optional callback changing a moved Note's personal
-    ///             bookmark
-    /// @param[in]  listedOnDate               Optional represented Day date supplying context for the detail
-    ///             presentation
+    ///                                        bookmark
+    /// @param[in]  onArchive                  Optional callback archiving the latest synchronized
+    ///                                        card
+    /// @param[in]  onDelete                   Optional save-first deletion callback; false retains
+    ///                                        the editor and drafts
+    /// @param[in]  listedOnDate               Optional represented Day date supplying context for
+    ///                                        the detail presentation
+    /// @param[in]  onSaveChecked              Callback for on save checked
+    /// @param[in]  onReturnChecked            Callback for on return checked
+    /// @param[in]  focusesNewNoteTitle        Focuses new note title (Bool)
     ///
     /// @return     (CardDetailView) configured card detail presentation
+    ///
     /// @post       Initialization does not submit edits or mutate caller-owned bindings
+    ///
     /// @note       Without onTitleToggle, main-card edits remain local to this detail instance
     ///
     init(
@@ -647,6 +708,15 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.headerPhotoBackground(tracksBounds:)
+    /// @brief      Resolve header photo background for CardDetailView
+    /// @details    Sets `headerRaised` before returning
+    ///
+    /// @param[in]  tracksBounds  Tracks bounds (Bool)
+    ///
+    /// @return     (CardHeaderPhotoBackground) header photo background
+    ///
     private func headerPhotoBackground(tracksBounds: Bool = true) -> CardHeaderPhotoBackground
     {
         CardHeaderPhotoBackground(photo: workingCardSnapshot.headerAttachment,
@@ -656,8 +726,14 @@ struct CardDetailView: View
         }
     }
 
-    /// @fcn CardDetailView.headerPhotoControls
-    /// @brief Manage independent header placement using the shared attached originals
+    ///
+    /// @fcn        CardDetailView.headerPhotoControls
+    /// @brief      Manage independent header placement using the shared attached originals
+    /// @details    Includes “View full image”, “Adjust header crop” and “Use header for both” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) header photo controls view
+    ///
     var headerPhotoControls: some View
     {
         VStack(alignment: .leading, spacing: 16)
@@ -746,11 +822,11 @@ struct CardDetailView: View
     }
 
     ///
-    ///
     /// @fcn        CardDetailView.coverControls
     /// @brief      Offer explicit photo selection, replacement, and non-destructive cover removal
     /// @details    Photo-library selection attaches one new photo; existing photos reuse their IDs.
     ///             Removing a cover preserves all attachments and never auto-selects another image
+    ///
     /// @return     (some View) cover settings shown only on explicit request
     ///
     var coverControls: some View                /* Cover controls                                */
@@ -844,10 +920,11 @@ struct CardDetailView: View
 
 
     ///
-    /// @fcn        CardDetailView.attachmentGallery
-    /// @brief      Present gallery photos separately from the cover and other attachments
-    /// @details    Keeps the gallery's view-builder expression separate from the full card editor
-    /// @return     (some View) horizontal photo gallery and remaining media
+    /// @fcn        CardDetailView.visibleGalleryAttachments
+    /// @brief      Select attachments for the Card gallery
+    /// @details    Excludes the cover and files already embedded in the rich description
+    ///
+    /// @return     ([KanbanAttachment]) visible gallery attachments
     ///
     var visibleGalleryAttachments: [KanbanAttachment]
     {
@@ -857,6 +934,13 @@ struct CardDetailView: View
         }
     }
 
+    ///
+    /// @fcn        CardDetailView.attachmentGallery
+    /// @brief      Present gallery photos separately from the cover and other attachments
+    /// @details    Keeps the gallery's view-builder expression separate from the full card editor
+    ///
+    /// @return     (some View) horizontal photo gallery and remaining media
+    ///
     var attachmentGallery: some View                                            /* Attachment gallery                            */
     {                                                                           /* Attached media displayed with editing actions */
         attachmentGallery(visibleGalleryAttachments)
@@ -869,6 +953,7 @@ struct CardDetailView: View
     /// @details    Preserves selection order and omits identities missing from the shared catalog
     ///
     /// @return     ([KanbanLabel]) resolved label definitions
+    ///
     /// @post       Missing definitions do not remove IDs from the card's selection
     ///
     var selectedLabels: [KanbanLabel]           /* Selected labels                     */
@@ -884,6 +969,13 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.editMissedNote
+    /// @brief      Handle edit missed note for CardDetailView
+    /// @details    Sets `missedDraft` and `showsMissedEditor` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     private func editMissedNote()
     {
         dismissEditing()
@@ -891,6 +983,13 @@ struct CardDetailView: View
         showsMissedEditor = true
     }
 
+    ///
+    /// @fcn        CardDetailView.headerLabels
+    /// @brief      Present header labels in CardDetailView
+    /// @details    Includes “Missed”, “Edit note” and “Undo” in the rendered content
+    ///
+    /// @return     (some View) header labels view
+    ///
     var headerLabels: some View
     {
         AnyView(VStack(alignment: .leading, spacing: 8)
@@ -943,6 +1042,13 @@ struct CardDetailView: View
         })
     }
 
+    ///
+    /// @fcn        CardDetailView.reactionStrip
+    /// @brief      Present reaction strip in CardDetailView
+    /// @details    Composes `ItemReactionStrip` for CardDetailView
+    ///
+    /// @return     (some View) reaction strip view
+    ///
     var reactionStrip: some View        /* Reaction strip */
     {
         ItemReactionStrip(
@@ -961,6 +1067,7 @@ struct CardDetailView: View
     /// @fcn        CardDetailView.workingCardSnapshot
     /// @brief      Overlay working fields on the original record without losing hidden content
     /// @details    Keeps nil body/attachment values until edited and preserves future model fields
+    ///
     /// @return     (KanbanCard) complete current record without submitting or saving it
     ///
     var workingCardSnapshot: KanbanCard         /* Working card snapshot                                   */
@@ -1027,6 +1134,13 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.noteLocationLabel
+    /// @brief      Present note location label in CardDetailView
+    /// @details    Composes `SlideableHeaderText` for CardDetailView
+    ///
+    /// @return     (some View) note location label view
+    ///
     var noteLocationLabel: some View                    /* Note location label                                */
     {                                                   /* Current personal List displayed in the Note header */
         SlideableHeaderText(text: currentListTitle)
@@ -1036,6 +1150,13 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.isCurrentRecordSaved
+    /// @brief      Check whether CardDetailView is current record saved
+    /// @details    Evaluates `movedNoteIsSaved ?? savedCardIDs.contains(recordID)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isCurrentRecordSaved: Bool                              /* Current Record Saved state                             */
     {                                                           /* Bookmark state resolved for the record's current owner */
         movedNoteIsSaved ?? savedCardIDs.contains(recordID)
@@ -1043,6 +1164,14 @@ struct CardDetailView: View
 
 
     // Resolve only the active destination menu instead of a nested conditional opaque type
+
+    ///
+    /// @fcn        CardDetailView.locationControl
+    /// @brief      Resolve location control for CardDetailView
+    /// @details    Uses `displayFormat.title.lowercased`
+    ///
+    /// @return     (AnyView) location control
+    ///
     var locationControl: AnyView              /* Location control                                      */
     {                                           /* List-location picker adapted to Card or Note movement */
         if requiresCompletedEditConfirmation
@@ -1087,6 +1216,7 @@ struct CardDetailView: View
     /// @fcn        CardDetailView.descriptionEditingBinding
     /// @brief      Distinguish user-written text from generated Card display copy
     /// @details    Interface changes do not mark the body as edited
+    ///
     /// @return     (Binding<String>) body editor binding
     ///
     var descriptionEditingBinding: Binding<String>      /* Description editing binding                    */
@@ -1105,8 +1235,15 @@ struct CardDetailView: View
     }
 
 
-    /// @fcn CardDetailView.noteBodyMinimumHeight
-    /// @brief Reserve a generous writing area before separate photos, without a first-keystroke jump
+    ///
+    /// @fcn        CardDetailView.noteBodyMinimumHeight
+    /// @brief      Reserve a generous writing area before separate photos, without a
+    ///             first-keystroke jump
+    /// @details    Returns `workingCardSnapshot.coverAttachment != nil ||
+    ///             !visibleGalleryAttachments.isEmpty ? 450 : 280`
+    ///
+    /// @return     (CGFloat) note body minimum height
+    ///
     private var noteBodyMinimumHeight: CGFloat
     {
         workingCardSnapshot.coverAttachment != nil || !visibleGalleryAttachments.isEmpty ? 450 : 280
@@ -1117,6 +1254,7 @@ struct CardDetailView: View
     /// @fcn        CardDetailView.noteEditor
     /// @brief      Present a roomy writing-first interface for the same Card record
     /// @details    Keeps title/body editing immediate and exposes retained metadata through Details
+    ///
     /// @return     (some View) accessible Note editor without a task-completion checkbox
     ///
     var noteEditor: some View                           /* Note editor                       */
@@ -1168,8 +1306,14 @@ struct CardDetailView: View
     }
 
 
-    /// Present the Note title, location, actions, and header artwork.
-    /// Bound generic metadata depth before the enclosing editor resolves its view type on device
+    ///
+    /// @fcn        CardDetailView.noteEditorHeader
+    /// @brief      Present the Note title, location, actions, and header artwork. Bound generic
+    ///             metadata depth before the enclosing editor resolves its view type on device
+    /// @details    Uses `card.createdAt` and `workingCardSnapshot.isOutsideActivePlan`
+    ///
+    /// @return     (AnyView) note editor header
+    ///
     private var noteEditorHeader: AnyView
     {
         AnyView(
@@ -1199,7 +1343,13 @@ struct CardDetailView: View
 
 
 
-    /// Compose the Note location and title behind a concrete type boundary
+    ///
+    /// @fcn        CardDetailView.noteTitleAndLocation
+    /// @brief      Compose the Note location and title behind a concrete type boundary
+    /// @details    Uses `Color.primary.opacity`
+    ///
+    /// @return     (AnyView) note title and location
+    ///
     private var noteTitleAndLocation: AnyView
     {
         AnyView(
@@ -1216,7 +1366,13 @@ struct CardDetailView: View
     }
 
 
-    /// Preserve Note title focus and autosave without nesting its type in the header
+    ///
+    /// @fcn        CardDetailView.noteTitleInput
+    /// @brief      Preserve Note title focus and autosave without nesting its type in the header
+    /// @details    Uses `AnyView`, `HStack` and `ItemAppearanceMark`
+    ///
+    /// @return     (AnyView) note title input
+    ///
     private var noteTitleInput: AnyView
     {
         AnyView(
@@ -1241,7 +1397,13 @@ struct CardDetailView: View
     }
 
 
-    /// Isolate Note header actions from title and artwork type resolution
+    ///
+    /// @fcn        CardDetailView.noteHeaderActions
+    /// @brief      Isolate Note header actions from title and artwork type resolution
+    /// @details    Uses `AnyView`, `HStack` and `ImportantItemIndicator`
+    ///
+    /// @return     (AnyView) note header actions
+    ///
     private var noteHeaderActions: AnyView
     {
         AnyView(
@@ -1255,8 +1417,14 @@ struct CardDetailView: View
         )
     }
 
-    /// Keep the rich text editor and its save callbacks in a bounded view type.
-    /// Erase the component type before composing the enclosing Note editor
+    ///
+    /// @fcn        CardDetailView.noteEditorBody
+    /// @brief      Keep the rich text editor and its save callbacks in a bounded view type. Erase
+    ///             the component type before composing the enclosing Note editor
+    /// @details    Uses `AnyView`, `RichTextEditor` and `richTextFocusBinding`
+    ///
+    /// @return     (AnyView) note editor body
+    ///
     private var noteEditorBody: AnyView
     {
         AnyView(
@@ -1277,6 +1445,13 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.noteAttachmentsSheet
+    /// @brief      Present note attachments sheet in CardDetailView
+    /// @details    Includes “Add attachment”, “Note attachments” and “Done” in the rendered content
+    ///
+    /// @return     (some View) note attachments sheet view
+    ///
     var noteAttachmentsSheet: some View         /* Note attachments sheet                      */
     {                                           /* Note attachment browser and import controls */
         NavigationStack
@@ -1325,6 +1500,13 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.openLabelsFromBookmark
+    /// @brief      Open labels from bookmark
+    /// @details    Requires `!isEditingLocked` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     private func openLabelsFromBookmark()
     {
         guard !isEditingLocked else { return }
@@ -1334,6 +1516,13 @@ struct CardDetailView: View
         }
     }
 
+    ///
+    /// @fcn        CardDetailView.recordBookmarkButton
+    /// @brief      Present record bookmark button in CardDetailView
+    /// @details    Includes “Edit labels” in the rendered content
+    ///
+    /// @return     (some View) record bookmark button view
+    ///
     private var recordBookmarkButton: some View
     {
         Button(action: toggleSavedCard)
@@ -1370,6 +1559,13 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.recordActionsMenu
+    /// @brief      Present record actions menu in CardDetailView
+    /// @details    Includes “Edit completed item” and “Info & History” in the rendered content
+    ///
+    /// @return     (some View) record actions menu view
+    ///
     private var recordActionsMenu: some View
     {
         CardDetailComponent
@@ -1428,7 +1624,13 @@ struct CardDetailView: View
         }
     }
 
-    /// Bound action construction without changing menu order or checked callbacks
+    ///
+    /// @fcn        CardDetailView.recordHistoryActions
+    /// @brief      Bound action construction without changing menu order or checked callbacks
+    /// @details    Uses `lastSavedHistoryCard.isMissed`
+    ///
+    /// @return     (AnyView) record history actions
+    ///
     private var recordHistoryActions: AnyView
     {
         AnyView(Group
@@ -1509,7 +1711,13 @@ struct CardDetailView: View
         })
     }
 
-    /// Bound action construction without changing menu order or checked callbacks
+    ///
+    /// @fcn        CardDetailView.recordEditableActions
+    /// @brief      Bound action construction without changing menu order or checked callbacks
+    /// @details    Uses `appearance?.hidesSubtitle`
+    ///
+    /// @return     (AnyView) record editable actions
+    ///
     private var recordEditableActions: AnyView
     {
         AnyView(Group
@@ -1613,11 +1821,24 @@ struct CardDetailView: View
         })
     }
 
+    ///
+    /// @fcn        CardDetailView.recordMoveTitle
+    /// @brief      Record move title
+    /// @details    Uses `displayFormat.title.lowercased`
+    ///
+    /// @return     (String) record move title
+    ///
     private var recordMoveTitle: String {
         presentation == .note ? "Move" : "Move \(displayFormat.title.lowercased())"
     }
 
-    /// Bound action construction without changing menu order or checked callbacks
+    ///
+    /// @fcn        CardDetailView.recordContentActions
+    /// @brief      Bound action construction without changing menu order or checked callbacks
+    /// @details    Sets `richTextFocusedField` and `hasMovedCard` before returning
+    ///
+    /// @return     (AnyView) record content actions
+    ///
     private var recordContentActions: AnyView
     {
         AnyView(Group
@@ -1661,7 +1882,13 @@ struct CardDetailView: View
         })
     }
 
-    /// Bound action construction without changing menu order or checked callbacks
+    ///
+    /// @fcn        CardDetailView.recordLifecycleActions
+    /// @brief      Bound action construction without changing menu order or checked callbacks
+    /// @details    Sets `showingDeleteConfirmation` before returning
+    ///
+    /// @return     (AnyView) record lifecycle actions
+    ///
     private var recordLifecycleActions: AnyView
     {
         AnyView(Group
@@ -1699,11 +1926,16 @@ struct CardDetailView: View
         })
     }
 
-    /// @fcn CardDetailView.archiveCurrentRecord
-    /// @brief Save pending writing and archive through the current owner before allowing dismissal
-    /// @details Rejected saves preserve editor ownership. Accepted archives suppress later callbacks
-    ///          into the record's former active location, including automatic Note return saves
-    /// @return True only after the archive operation succeeds
+    ///
+    /// @fcn        CardDetailView.archiveCurrentRecord
+    /// @brief      Save pending writing and archive through the current owner before allowing
+    ///             dismissal
+    /// @details    Rejected saves preserve editor ownership. Accepted archives suppress later
+    ///             callbacks into the record's former active location, including automatic Note
+    ///             return saves
+    ///
+    /// @return     (Bool) True only after the archive operation succeeds
+    ///
     @discardableResult
     func archiveCurrentRecord() -> Bool
     {
@@ -1739,8 +1971,17 @@ struct CardDetailView: View
     }
 
 
-    /// Resolve the live record after flushing edits. A moved item belongs to its new
-    /// collection, even while its original editor is still on screen.
+    ///
+    /// @fcn        CardDetailView.withRemovalUndo(archiving:save:)
+    /// @brief      Resolve the live record after flushing edits. A moved item belongs to its new
+    ///             collection, even while its original editor is still on screen
+    /// @details    Requires a value from `detailUndoContext` before continuing
+    ///
+    /// @param[in]  archiving  Archiving (Bool)
+    /// @param[in]  save       Callback for save
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func withRemovalUndo(archiving: Bool, save: () -> Bool) -> Bool
     {
         guard let context = detailUndoContext else { return save() }
@@ -1770,8 +2011,13 @@ struct CardDetailView: View
             ownerID: ownerID) { _ in save() }
     }
 
-    /// @fcn CardDetailView.closeDetail
-    /// @brief Return through the owning List path or the current presentation
+    ///
+    /// @fcn        CardDetailView.closeDetail
+    /// @brief      Return through the owning List path or the current presentation
+    /// @details    Requires `flushTextEdits()` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     func closeDetail()
     {
         guard flushTextEdits() else { return }
@@ -1795,9 +2041,11 @@ struct CardDetailView: View
     }
 
 
+    ///
     /// @fcn        CardDetailView.topHeader(using:)
     /// @brief      Build the Card detail header and its navigation and action controls
-    /// @details    Adapts Back, location, bookmark, and action controls to the current item presentation
+    /// @details    Adapts Back, location, bookmark, and action controls to the current item
+    ///             presentation
     ///
     /// @param[in]  scrollProxy  Proxy for scrolling to detail content
     ///
@@ -1878,12 +2126,27 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.showsArtworkBehindSections
+    /// @brief      Check whether CardDetailView shows artwork behind sections
+    /// @details    Evaluates `presentation == .card && (appearance?.studioSurface ??
+    ///             inheritedStudioSurface) != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var showsArtworkBehindSections: Bool
     {
         presentation == .card && (appearance?.studioSurface ?? inheritedStudioSurface) != nil
     }
 
 
+    ///
+    /// @fcn        CardDetailView.showsPhotoThroughHeader
+    /// @brief      Check whether CardDetailView shows photo through header
+    /// @details    Sets `material` before returning
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsPhotoThroughHeader: Bool
     {
         let material = (appearance?.studioSurface ?? inheritedStudioSurface)?.material          /* Effective material */
@@ -1892,9 +2155,11 @@ struct CardDetailView: View
     }
 
 
+    ///
     /// @fcn        CardDetailView.editableDetail(using:)
     /// @brief      Build the scrollable Card or Note editor with bounded view types
-    /// @details    Keeps Note and section types bounded while rendering the editable content and scroll margins
+    /// @details    Keeps Note and section types bounded while rendering the editable content and
+    ///             scroll margins
     ///
     /// @param[in]  scrollProxy  Proxy for scrolling to detail content
     ///
@@ -1993,12 +2258,26 @@ struct CardDetailView: View
     }
 
 
+    ///
+    /// @fcn        CardDetailView.isEditingCardHeading
+    /// @brief      Check whether CardDetailView is editing card heading
+    /// @details    Checks the title and subtitle editors along with the current focus
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isEditingCardHeading: Bool
     {
         editingHeaderField == .title || editingHeaderField == .subtitle
             || focusedField == .title || focusedField == .subtitle
     }
 
+    ///
+    /// @fcn        CardDetailView.showsCardHeadingSubtitle
+    /// @brief      Check whether CardDetailView shows card heading subtitle
+    /// @details    Uses `subtitleText.trimmingCharacters` and `appearance?.hidesSubtitle`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsCardHeadingSubtitle: Bool
     {
         isEditingCardHeading
@@ -2006,6 +2285,13 @@ struct CardDetailView: View
                 && appearance?.hidesSubtitle(subtitleText) != true)
     }
 
+    ///
+    /// @fcn        CardDetailView.cardTitleField
+    /// @brief      Present card title field in CardDetailView
+    /// @details    Includes “Card title” and “Card title, ” in the rendered content
+    ///
+    /// @return     (some View) card title field view
+    ///
     private var cardTitleField: some View
     {
         Group
@@ -2045,6 +2331,13 @@ struct CardDetailView: View
         }
     }
 
+    ///
+    /// @fcn        CardDetailView.cardSubtitleField
+    /// @brief      Present card subtitle field in CardDetailView
+    /// @details    Includes “Card subtitle” and “Card subtitle, ” in the rendered content
+    ///
+    /// @return     (some View) card subtitle field view
+    ///
     private var cardSubtitleField: some View
     {
         Group
@@ -2092,6 +2385,13 @@ struct CardDetailView: View
     @MainActor static var headingProbe: (@MainActor (Int) -> Void)?
     #endif
 
+    ///
+    /// @fcn        CardDetailView.editableCardHeading
+    /// @brief      Present editable card heading in CardDetailView
+    /// @details    Composes `HStack`, `CompletedItemMutationButton` and `Image` for CardDetailView
+    ///
+    /// @return     (some View) editable card heading view
+    ///
     private var editableCardHeading: some View
     {
         #if DEBUG
@@ -2142,6 +2442,16 @@ struct CardDetailView: View
                    value: showsCardHeadingSubtitle)
     }
 
+    ///
+    /// @fcn        CardDetailView.sectionSetting(_:default:)
+    /// @brief      Resolve section setting for CardDetailView
+    /// @details    Sets `updated`, `updated.sectionCollapsed` and `appearance` before returning
+    ///
+    /// @param[in]  key       Lookup key
+    /// @param[in]  fallback  Fallback (Value)
+    ///
+    /// @return     (Binding<Value>) section setting
+    ///
     private func sectionSetting<Value>(_ key: WritableKeyPath<ItemAppearance, Value?>,
                                        default fallback: Value) -> Binding<Value>
     {
@@ -2154,6 +2464,16 @@ struct CardDetailView: View
         })
     }
 
+    ///
+    /// @fcn        CardDetailView.applySectionColor(_:preset:)
+    /// @brief      Apply section color
+    /// @details    Uses `updated.setSectionColor`
+    ///
+    /// @param[in]  custom  Custom (ProfileColor?)
+    /// @param[in]  preset  Preset (ItemAccent?)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func applySectionColor(_ custom: ProfileColor?, preset: ItemAccent? = nil)
     {
         var updated = appearance ?? ItemAppearance()
@@ -2162,6 +2482,13 @@ struct CardDetailView: View
         syncCardState()
     }
 
+    ///
+    /// @fcn        CardDetailView.sectionColorPicker
+    /// @brief      Present section color picker in CardDetailView
+    /// @details    Includes “Custom color…”, “Default” and “Section color” in the rendered content
+    ///
+    /// @return     (some View) section color picker view
+    ///
     private var sectionColorPicker: some View
     {
         Menu
@@ -2203,6 +2530,14 @@ struct CardDetailView: View
         }
     }
 
+    ///
+    /// @fcn        CardDetailView.dividerActions
+    /// @brief      Present divider actions in CardDetailView
+    /// @details    Includes “Move section to…”, “Move section earlier” and “Move section later” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) divider actions view
+    ///
     @ViewBuilder private var dividerActions: some View
     {
         let header = workingCardSnapshot
@@ -2235,6 +2570,15 @@ struct CardDetailView: View
         }
     }
 
+    ///
+    /// @fcn        CardDetailView.reorderSection(_:)
+    /// @brief      Handle reorder section for CardDetailView
+    /// @details    Uses `DaySections.position` and `DaySections.moved`
+    ///
+    /// @param[in]  offset  Offset (Int)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reorderSection(_ offset: Int)
     {
         guard flushTextEdits(), let lists = detailUndoContext?.lists,
@@ -2246,6 +2590,14 @@ struct CardDetailView: View
         closeDetail()
     }
 
+    ///
+    /// @fcn        CardDetailView.dividerEditor
+    /// @brief      Present divider editor in CardDetailView
+    /// @details    Includes “Section header”, “Section title (optional)” and “Show title” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) divider editor view
+    ///
     private var dividerEditor: some View
     {
         let enabled = sectionSetting(\.sectionHeader, default: card.sectionHeading != nil)
@@ -2305,12 +2657,30 @@ struct CardDetailView: View
         }
     }
 
+    ///
+    /// @fcn        CardDetailView.followManualMove(_:)
+    /// @brief      Handle follow manual move for CardDetailView
+    /// @details    Sets `manuallyMovedNewNote` before returning
+    ///
+    /// @param[in]  result  Result (CardMoveResult)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func followManualMove(_ result: CardMoveResult)
     {
         manuallyMovedNewNote = true
         followMovedCard(result)
     }
 
+    ///
+    /// @fcn        CardDetailView.moveToStartDay(_:)
+    /// @brief      Move to start day
+    /// @details    Uses `DatabaseActivity.shared.report`
+    ///
+    /// @param[in]  day  Planning day to use
+    ///
+    /// @return     (Void) No return value
+    ///
     private func moveToStartDay(_ day: Date)
     {
         proposedStartDestination = nil
@@ -2326,6 +2696,14 @@ struct CardDetailView: View
 
 
 
+    ///
+    /// @fcn        CardDetailView.body
+    /// @brief      Build the card detail view interface
+    /// @details    Includes “Edit item”, “Cancel” and “What came up? (optional)” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) card detail view content
+    ///
     var body: some View         /* Card editing interface        */
     {                           /* Full card-detail presentation */
         ScrollViewReader
@@ -2984,14 +3362,25 @@ struct CardDetailView: View
 }
 
 
-/// Render each detail component in its own SwiftUI body evaluation
-/// A concrete child releases the parent's construction stack before resolving child metadata
-/// Wrapping an eagerly evaluated getter in AnyView alone does not provide that stack boundary
+///
+/// Render each detail component in its own SwiftUI body evaluation A concrete child releases the
+/// parent's construction stack before resolving child metadata Wrapping an eagerly evaluated getter
+/// in AnyView alone does not provide that stack boundary
+///
+/// @section    Purpose
+///     Defer construction of Card detail content to limit stack use
+///
 private struct CardDetailComponent: View
 {
     let content: () -> AnyView
 
-    /// Build the component after SwiftUI has mounted its parent
+    ///
+    /// @fcn        CardDetailComponent.body
+    /// @brief      Build the component after SwiftUI has mounted its parent
+    /// @details    Returns `content()`
+    ///
+    /// @return     (some View) card detail component content
+    ///
     var body: some View
     {
         content()

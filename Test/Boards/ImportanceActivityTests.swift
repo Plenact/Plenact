@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ImportanceActivityTests.swift
 // @brief      Importance Activity regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -29,6 +29,7 @@ extension PlenactBoardDocumentTests
     ///             presence-only decoding without losing higher-level selections
     ///
     /// @return     (Void) records bounded-step and persistence assertions
+    ///
     /// @throws     Propagates fixture encoding failures
     ///
     func testImportanceLevelsRequireSeparateGesturesAndRetainLegacyMarks() throws
@@ -79,9 +80,11 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testImportanceStarStyleDefaultsTuckedAndPersistsWithoutChangingLevels
     /// @brief      Verify the display preference is independent of importance
-    /// @details    Legacy preferences default to Tucked; both choices round-trip with all other fields
+    /// @details    Legacy preferences default to Tucked; both choices round-trip with all other
+    ///             fields
     ///
     /// @return     (Void) records default and Codable assertions
+    ///
     /// @throws     Propagates fixture serialization failures
     ///
     func testImportanceStarStyleDefaultsTuckedAndPersistsWithoutChangingLevels() throws
@@ -133,6 +136,7 @@ extension PlenactBoardDocumentTests
     /// @details    Saves mixed levels and verifies old snapshots without levels remain readable
     ///
     /// @return     (Void) records undo persistence assertions
+    ///
     /// @throws     Propagates temporary defaults or JSON failures
     ///
     func testExampleUndoRetainsExactImportanceLevelsAndLegacySnapshots() throws
@@ -196,14 +200,17 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusImportanceUsesOwnerQualifiedStateAndSeedsOnlyNamedDemoRecords
-    /// @brief      Verify that focus Importance Uses Owner Qualified State And Seeds Only Named Demo Records
-    /// @details    Exercises `LibraryImportanceSelection.setting`, `LibraryImportanceSelection.demoData`,
-    ///             `LibraryImportanceSelection.cardIDs`. Checks
-    ///             `XCTAssertEqual(LibraryImportanceSelection.cardIDs(collectionID: first.id, data: data), [0, 1, 2,
-    ///             3])`; `XCTAssertEqual(LibraryImportanceSelection.cardIDs(collectionID: second.id, data: data),
-    ///             [0])`.
+    /// @brief      Verify focus importance uses owner qualified state and seeds only named demo
+    ///             records
+    /// @details    Exercises `LibraryImportanceSelection.setting`,
+    ///             `LibraryImportanceSelection.demoData`, `LibraryImportanceSelection.cardIDs`.
+    ///             Checks `XCTAssertEqual(LibraryImportanceSelection.cardIDs(collectionID:
+    ///             first.id, data: data), [0, 1, 2, 3])`;
+    ///             `XCTAssertEqual(LibraryImportanceSelection.cardIDs(collectionID: second.id,
+    ///             data: data), [0])`.
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusImportanceUsesOwnerQualifiedStateAndSeedsOnlyNamedDemoRecords() throws
@@ -277,12 +284,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testJmrUpgradeKeepsSavedTemplatesAndDoesNotRewriteScheduledWeeks
-    /// @brief      Verify that jmr Upgrade Keeps Saved Templates And Does Not Rewrite Scheduled Weeks
-    /// @details    Exercises `legacy.templates.removeAll`, `PlanningDate.date`, `DatedPlanningWeek.make`. Checks
-    ///             `XCTAssertEqual(upgraded.templates.count, 10)`; `XCTAssertEqual(upgraded.templates[0],
-    ///             legacy.templates[0])`
+    /// @brief      Verify jmr upgrade keeps saved templates and does not rewrite scheduled weeks
+    /// @details    Exercises `legacy.templates.removeAll`, `PlanningDate.date`,
+    ///             `DatedPlanningWeek.make`. Checks `XCTAssertEqual(upgraded.templates.count, 10)`;
+    ///             `XCTAssertEqual(upgraded.templates[0], legacy.templates[0])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testJmrUpgradeKeepsSavedTemplatesAndDoesNotRewriteScheduledWeeks() throws
@@ -359,13 +367,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningDayReplacementKeepsOtherDaysArchivesAndBookmarks
-    /// @brief      Verify that planning Day Replacement Keeps Other Days Archives And Bookmarks
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `target.collection.lists.firstIndex`.
-    ///             Checks `XCTAssertEqual(result.collection.lists[monday].cards.map(\.word),
+    /// @brief      Verify planning day replacement keeps other days archives and bookmarks
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `target.collection.lists.firstIndex`. Checks
+    ///             `XCTAssertEqual(result.collection.lists[monday].cards.map(\.word),
     ///             day.collection.lists[0].cards.map(\.word))`;
     ///             `XCTAssertTrue(result.collection.lists[monday].cards.allSatisfy { $0.id > 70 })`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningDayReplacementKeepsOtherDaysArchivesAndBookmarks() throws
@@ -416,12 +426,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeeklyReviewRendersAllStepsAndPreservesSavedRecord
-    /// @brief      Verify that weekly Review Renders All Steps And Preserves Saved Record
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertEqual(defaults.data(forKey:
-    ///             WeeklyReviewStore.key), bytes)`
+    /// @brief      Verify weekly review renders all steps and preserves saved record
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertEqual(defaults.data(forKey: WeeklyReviewStore.key), bytes)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -492,12 +503,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayPlanRendersSavedContextAndLivePrioritiesWithoutSourceMutations
-    /// @brief      Verify that today Plan Renders Saved Context And Live Priorities Without Source Mutations
-    /// @details    Exercises `DatedPlanningWeek.make`, `access.searchableItems.map`, `DailyPlanStore.save`. Checks
-    ///             `XCTAssertEqual(defaults.data(forKey: DailyPlanStore.key), saved)`;
-    ///             `XCTAssertEqual(access.library.first, originalSource)`
+    /// @brief      Verify today plan renders saved context and live priorities without source
+    ///             mutations
+    /// @details    Exercises `DatedPlanningWeek.make`, `access.searchableItems.map`,
+    ///             `DailyPlanStore.save`. Checks `XCTAssertEqual(defaults.data(forKey:
+    ///             DailyPlanStore.key), saved)`; `XCTAssertEqual(access.library.first,
+    ///             originalSource)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -597,12 +611,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testImportantIndicatorUsesCollectionAndCardIdentity
-    /// @brief      Verify that important Indicator Uses Collection And Card Identity
+    /// @brief      Verify important indicator uses collection and card identity
     /// @details    Exercises `LibraryImportanceSelection.contains`. Checks
-    ///             `XCTAssertTrue(LibraryImportanceSelection.contains(cardID: 7, collectionID: owner, data: data))`;
-    ///             `XCTAssertFalse(LibraryImportanceSelection.contains(cardID: 7, collectionID: other, data: data))`
+    ///             `XCTAssertTrue(LibraryImportanceSelection.contains(cardID: 7, collectionID:
+    ///             owner, data: data))`;
+    ///             `XCTAssertFalse(LibraryImportanceSelection.contains(cardID: 7, collectionID:
+    ///             other, data: data))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testImportantIndicatorUsesCollectionAndCardIdentity() throws
@@ -626,11 +643,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWholeListMovePreservesContentBookmarksAndCrossBoardLinks
-    /// @brief      Verify that whole List Move Preserves Content Bookmarks And Cross Board Links
-    /// @details    Exercises `.linkedCard`, `CrossBoardListMovement.move`, `boards[0].lists.map`. Checks
-    ///             `XCTAssertEqual(boards[0].lists.map(\.id), [9])`; `XCTAssertEqual(boards[1].lists.count, 2)`
+    /// @brief      Verify whole list move preserves content bookmarks and cross board links
+    /// @details    Exercises `.linkedCard`, `CrossBoardListMovement.move`, `boards[0].lists.map`.
+    ///             Checks `XCTAssertEqual(boards[0].lists.map(\.id), [9])`;
+    ///             `XCTAssertEqual(boards[1].lists.count, 2)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testWholeListMovePreservesContentBookmarksAndCrossBoardLinks() throws
@@ -720,12 +739,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testActivityHistoryRetainsOwnersBoundsAndClearsOnlyShortcuts
-    /// @brief      Verify that activity History Retains Owners Bounds And Clears Only Shortcuts
+    /// @brief      Verify activity history retains owners bounds and clears only shortcuts
     /// @details    Exercises `LibraryRecentStore.remember`, `ActivityRecentStore.remember`,
-    ///             `ActivityRecentStore.load`. Checks `XCTAssertEqual(ActivityRecentStore.load(from: defaults),
-    ///             [library, week])`; `XCTAssertEqual(ActivityRecentStore.load(from: defaults).count, 20)`
+    ///             `ActivityRecentStore.load`. Checks
+    ///             `XCTAssertEqual(ActivityRecentStore.load(from: defaults), [library, week])`;
+    ///             `XCTAssertEqual(ActivityRecentStore.load(from: defaults).count, 20)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testActivityHistoryRetainsOwnersBoundsAndClearsOnlyShortcuts() throws
@@ -771,12 +792,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLibraryRecentsPersistDeduplicateAndKeepCollectionsSeparate
-    /// @brief      Verify that library Recents Persist Deduplicate And Keep Collections Separate
+    /// @brief      Verify library recents persist deduplicate and keep collections separate
     /// @details    Exercises `LibraryRecentStore.remember`, `LibraryRecentStore.load`. Checks
-    ///             `XCTAssertEqual(LibraryRecentStore.remember(first, defaults: defaults), [first, second])`;
-    ///             `XCTAssertEqual(LibraryRecentStore.load(from: defaults), [first, second])`
+    ///             `XCTAssertEqual(LibraryRecentStore.remember(first, defaults: defaults), [first,
+    ///             second])`; `XCTAssertEqual(LibraryRecentStore.load(from: defaults), [first,
+    ///             second])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testLibraryRecentsPersistDeduplicateAndKeepCollectionsSeparate() throws
@@ -812,12 +835,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTabletTodayPlanSummaryRendersSavedAndEmptyStatesWithoutWriting
-    /// @brief      Verify that tablet Today Plan Summary Renders Saved And Empty States Without Writing
-    /// @details    Exercises `DatedPlanningWeek.make`, `UIApplication.shared.connectedScenes.compactMap`,
-    ///             `scene.windows.first`. Checks `XCTAssertEqual(defaults.data(forKey: DailyPlanStore.key), before)`;
+    /// @brief      Verify tablet today plan summary renders saved and empty states without writing
+    /// @details    Exercises `DatedPlanningWeek.make`,
+    ///             `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`. Checks
+    ///             `XCTAssertEqual(defaults.data(forKey: DailyPlanStore.key), before)`;
     ///             `XCTAssertEqual(opens, 0)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -933,12 +958,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDateTimeEditorOpeningDoesNotSaveDraft
-    /// @brief      Verify that date Time Editor Opening Does Not Save Draft
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertEqual(saves, 0)`;
+    /// @brief      Verify date time editor opening does not save draft
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks `XCTAssertEqual(saves, 0)`;
     ///             `XCTAssertGreaterThan(host.view.bounds.height, 0)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -983,12 +1009,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekStartMigrationKeepsDatesArchivesBookmarksAndUniqueIDs
-    /// @brief      Verify that week Start Migration Keeps Dates Archives Bookmarks And Unique I Ds
+    /// @brief      Verify week start migration keeps dates archives bookmarks and unique I ds
     /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `.linkedCard`. Checks
     ///             `XCTAssertEqual(document.currentWeekKey, "2026-10-05")`;
     ///             `XCTAssertEqual(document.calendar.firstWeekday, 2)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testWeekStartMigrationKeepsDatesArchivesBookmarksAndUniqueIDs() throws
@@ -1009,12 +1036,12 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testWeekStartMigrationKeepsDatesArchivesBookmarksAndUniqueIDs.fill
+        /// @fcn        PlenactBoardDocumentTests.testWeekStartMigrationKeepsDatesArchivesBookmarksAndUniqueIDs.fill(_:)
         /// @brief      Prepare fill for the enclosing regression test
-        /// @details    Supplies the local fixture for week Start Migration Keeps Dates Archives Bookmarks And Unique
-        ///             I Ds. Uses `list.makeItem`
+        /// @details    Supplies the local fixture for week Start Migration Keeps Dates Archives
+        ///             Bookmarks And Unique I Ds. Uses `list.makeItem`
         ///
-        /// @param[in,out]  week  Dated planning week being inspected or saved
+        /// @param[in,out] week  Dated planning week being inspected or saved
         ///
         /// @return     (Void) no return value
         ///
@@ -1163,7 +1190,12 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletedTitleTypographyInNativeEditors
     /// @brief      Verify completed Card and Note editors render regular italic grey titles
-    /// @return     (Void) validates native fonts, preserved unfinished styling, and dark-mode contrast
+    /// @details    Checks `actual.getRed`, `expected.getRed` and `a` against the expected outcome
+    ///
+    /// @return     (Void) validates native fonts, preserved unfinished styling, and dark-mode
+    ///             contrast
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
     ///
     @MainActor
     func testCompletedTitleTypographyInNativeEditors() async throws
@@ -1193,15 +1225,32 @@ extension PlenactBoardDocumentTests
         host.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(100))
 
-        /// @fcn        testCompletedTitleTypographyInNativeEditors.fields(_:)
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testCompletedTitleTypographyInNativeEditors.fields(_:)
         /// @brief      Collect native text fields from the hosted editors
+        /// @details    Uses `view.subviews.flatMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
         /// @return     ([UITextField]) mounted editor fields
+        ///
         func fields(_ view: UIView) -> [UITextField]
         {
             (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(fields)
         }
-        /// @fcn        testCompletedTitleTypographyInNativeEditors.assertColor(_:_:)
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testCompletedTitleTypographyInNativeEditors.assertColor(_:_:)
         /// @brief      Compare rendered colors in a common RGB space
+        /// @details    Uses `actual.getRed` and `expected.getRed`
+        ///
+        /// @param[in]  actual    Actual (UIColor?)
+        /// @param[in]  expected  Expected (UIColor)
+        ///
+        /// @return     (Void) No return value
+        ///
+        /// @throws     Propagates errors from the throwing calls in assertColor
+        ///
         func assertColor(_ actual: UIColor?, _ expected: UIColor) throws
         {
             let actual = try XCTUnwrap(actual)
@@ -1238,7 +1287,10 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusCompletionUndoRestoresNewestFirstWithoutReplacingContent
     /// @brief      Restore queued Focus completions by exact owner and retain intervening edits
-    /// @return     (Void) validates Card/Note restoration, stacking, expiry, and stale/locked rejection
+    /// @details    Checks that `history.entries.isEmpty` is true
+    ///
+    /// @return     (Void) validates Card/Note restoration, stacking, expiry, and stale/locked
+    ///             rejection
     ///
     func testFocusCompletionUndoRestoresNewestFirstWithoutReplacingContent()
     {
@@ -1287,7 +1339,12 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testActivityCompletionAndUndoPreserveLiveContent
     /// @brief      Complete and restore a Due soon card without reverting unrelated edits
+    /// @details    Checks `ActivityFocusSelection.isDueSoon`, `completed.cards` and
+    ///             `original.cards` against the expected outcome
+    ///
     /// @return     (Void) validates eligibility, owner isolation, and locked/archive rejection
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
     ///
     func testActivityCompletionAndUndoPreserveLiveContent() throws
     {
@@ -1325,6 +1382,14 @@ extension PlenactBoardDocumentTests
     }
 
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testActivityPreviewLimits
+    /// @brief      Verify activity preview limits
+    /// @details    Checks `ActivityPreview.allCases.map`, `ActivityPreview.five.visible` and
+    ///             `ActivityPreview.all.visible` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testActivityPreviewLimits()
     {
         XCTAssertEqual(ActivityPreview.allCases.map { $0.visible(32) }, [3, 5, 7, 10, 32])
@@ -1333,6 +1398,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(ActivityPreview.all.visible(0), 0)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testActivityMorningSeparatesPassedTimesFromDateOnly
+    /// @brief      Verify activity morning separates passed times from date only
+    /// @details    Checks `group` and `ActivityFocusSelection.dueReason` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testActivityMorningSeparatesPassedTimesFromDateOnly() throws
     {
         let calendar = planningTestCalendar()
@@ -1340,6 +1415,15 @@ extension PlenactBoardDocumentTests
         let now = day.addingTimeInterval(6 * 3600 + 36 * 60)
         var card = KanbanCard(id: 1, word: "Wake", listTitle: "Monday", dueDate: day.addingTimeInterval(4.5 * 3600))
         card.dueDateKind = .dateAndTime
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testActivityMorningSeparatesPassedTimesFromDateOnly.group
+        /// @brief      Resolve group
+        /// @details    Returns `ActivityFocusSelection.dueGroup(card, now: now, calendar:
+        ///             calendar)`
+        ///
+        /// @return     (ActivityFocus?) group when available
+        ///
         func group() -> ActivityFocus? {
             ActivityFocusSelection.dueGroup(card, now: now, calendar: calendar)
         }
@@ -1357,6 +1441,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(group(), .dueSoon)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testActivityDueSoonExcludesOverdueCompletedUndatedAndLaterItems
+    /// @brief      Verify activity due soon excludes overdue completed undated and later items
+    /// @details    Checks `ActivityFocusSelection.isDueSoon`, `ActivityFocusSelection.dueGroup` and
+    ///             `ActivityFocusSelection.dueReason` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testActivityDueSoonExcludesOverdueCompletedUndatedAndLaterItems() throws
     {
         let calendar  = planningTestCalendar()                                          /* Date calculation calendar    */
@@ -1411,13 +1505,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCrossBoardCardMoveRoundTripPreservesContentAndBookmark
-    /// @brief      Verify that cross Board Card Move Round Trip Preserves Content And Bookmark
+    /// @brief      Verify cross board card move round trip preserves content and bookmark
     /// @details    Exercises `CrossBoardCardMovement.move`, `original.replacingLocation`,
     ///             `collections[0].savedCardIDs.contains`. Checks `XCTAssertEqual(moved,
     ///             original.replacingLocation(id: original.id, listTitle: "Ideas"))`;
     ///             `XCTAssertTrue(week[0].cards.isEmpty)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCrossBoardCardMoveRoundTripPreservesContentAndBookmark() throws
@@ -1460,10 +1555,10 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLibraryDirectoryNoteDestinationPrefersMostRecentlyOpenedList()
+    /// @fcn        PlenactBoardDocumentTests.testLibraryDirectoryNoteDestinationPrefersMostRecentlyOpenedList
     /// @brief      Resolve the Library New Note target without moving or changing collections
-    /// @details    Prefer a retained recent List, fall back to the first visible active List,
-    ///             and return no destination when Library has no active Lists
+    /// @details    Prefer a retained recent List, fall back to the first visible active List, and
+    ///             return no destination when Library has no active Lists
     ///
     /// @return     (Void) records destination selection assertion failures
     ///
@@ -1504,7 +1599,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPermanentCardDeletionIncludesArchivesAndRemovesOnlyOwningBookmarks()
+    /// @fcn        PlenactBoardDocumentTests.testPermanentCardDeletionIncludesArchivesAndRemovesOnlyOwningBookmarks
     /// @brief      Remove retained card records without affecting other Board-local identities
     /// @details    Exercises an archived list and keeps an independent collection with an equal
     ///             card ID
@@ -1546,7 +1641,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalBoardArchiveFailureKeepsMemoryAndSavedSnapshotActive()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalBoardArchiveFailureKeepsMemoryAndSavedSnapshotActive
     /// @brief      Reject an unencodable archive without publishing a new collection state
     /// @details    An infinite card date forces encoding failure; memory and the saved Board stay
     ///             active
@@ -1589,7 +1684,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalBoardArchiveRejectsMissingBoardWithoutChangingSavedData()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalBoardArchiveRejectsMissingBoardWithoutChangingSavedData
     /// @brief      Preserve saved collections when the requested Board ID is absent
     /// @details    Attempts archive with an unrelated UUID and compares the original stored
     ///             collection
@@ -1619,7 +1714,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testAPIActivityEndsAfterSuccessFailureAndCancellation()
+    /// @fcn        PlenactBoardDocumentTests.testAPIActivityEndsAfterSuccessFailureAndCancellation
     /// @brief      Balance activity tracking across synthetic API outcomes
     /// @details    An ephemeral intercepted session returns success, timeout, or cancellation
     ///             without networking
@@ -1670,7 +1765,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testDatabaseActivityKeepsSpinnerUntilAllOperationsFinish()
+    /// @fcn        PlenactBoardDocumentTests.testDatabaseActivityKeepsSpinnerUntilAllOperationsFinish
     /// @brief      Keep activity visible until the last tracked operation ends
     /// @details    Checks message handoff and harmless repeated completion of the first operation
     ///
@@ -1703,7 +1798,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testDatabaseActivityErrorsRemainUntilDismissed()
+    /// @fcn        PlenactBoardDocumentTests.testDatabaseActivityErrorsRemainUntilDismissed
     /// @brief      Retain a reported error after activity finishes
     /// @details    Checks that only explicit dismissal clears the error message
     ///
@@ -1728,7 +1823,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testRecentSearchesAreOrderedDeduplicatedAndClearable()
+    /// @fcn        PlenactBoardDocumentTests.testRecentSearchesAreOrderedDeduplicatedAndClearable
     /// @brief      Verify recent-search normalization, ordering, capacity, and explicit clearing
     /// @details    Uses isolated preferences and checks case-insensitive deduplication and the
     ///             ten-entry limit
@@ -1770,7 +1865,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLastViewedListResolvesSavedSelectionAndFallbacks()
+    /// @fcn        PlenactBoardDocumentTests.testLastViewedListResolvesSavedSelectionAndFallbacks
     /// @brief      Resolve saved list identity against current active lists
     /// @details    Checks saved preference priority, a missing saved target, and an empty workspace
     ///
@@ -1802,7 +1897,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionBookmarksResolveActiveRecordsWithScopedIdentity()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionBookmarksResolveActiveRecordsWithScopedIdentity
     /// @brief      Resolve personal bookmarks without crossing collection-local identity boundaries
     /// @details    Excludes stale IDs, dividers, archived lists, and archived collections
     ///
@@ -1855,8 +1950,16 @@ extension PlenactBoardDocumentTests
 ///     Keep creation recency owner-qualified, bounded, and independent of source content
 extension PlenactBoardDocumentTests
 {
-    /// @brief Batch-created Cards and Notes lead history without duplicating opened identities
-    /// @throws Isolated preference creation fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCreatedActivityRecentsKeepOwnersOrderAndBound
+    /// @brief      Batch-created Cards and Notes lead history without duplicating opened identities
+    /// @details    Checks `ActivityRecentStore.load`, `items.count` and `items.map` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference creation fails
+    ///
     func testCreatedActivityRecentsKeepOwnersOrderAndBound() throws
     {
         let suite = "CreationRecents.\(UUID().uuidString)"
@@ -1882,8 +1985,17 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(defaults.data(forKey: ActivityRecentStore.key), before)
     }
 
-    /// @brief Bulk applications record only new active content; discarded Notes leave no shortcut
-    /// @throws Synthetic owner or preference fixture creation fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCreatedActivityRecentsIgnoreRetainedArchivedAndDividerRecords
+    /// @brief      Bulk applications record only new active content; discarded Notes leave no
+    ///             shortcut
+    /// @details    Checks `ActivityRecentStore.load` and `previous.lists` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic owner or preference fixture creation fails
+    ///
     func testCreatedActivityRecentsIgnoreRetainedArchivedAndDividerRecords() throws
     {
         let suite = "CreationRecents.\(UUID().uuidString)"
@@ -1921,11 +2033,23 @@ extension PlenactBoardDocumentTests
 
 
 #if DEBUG
+///
+/// Hosted calendar
+///
+/// @section    Purpose
+///     Present the calendar under test and track its presentation state
+///
 @MainActor
 private final class HostedCalendar {
     var editor: CardDateEditorSheet?
 }
 
+///
+/// Card date dismiss probe
+///
+/// @section    Purpose
+///     Observe when the Card date editor dismisses
+///
 private struct CardDateDismissProbe: View
 {
     let controls: HostedCalendar
@@ -1935,6 +2059,13 @@ private struct CardDateDismissProbe: View
     let onSave: (Date?, CardDateKind) -> Bool
     @State private var presented = true
 
+    ///
+    /// @fcn        CardDateDismissProbe.body
+    /// @brief      Build the card date dismiss probe interface
+    /// @details    Includes “Parent” in the rendered content
+    ///
+    /// @return     (some View) card date dismiss probe content
+    ///
     var body: some View
     {
         Text("Parent")
@@ -1944,6 +2075,13 @@ private struct CardDateDismissProbe: View
             }
     }
 
+    ///
+    /// @fcn        CardDateDismissProbe.configuredEditor
+    /// @brief      Resolve configured editor for CardDateDismissProbe
+    /// @details    Sets `sheet` and `sheet.onCalendarReady` before returning
+    ///
+    /// @return     (CardDateEditorSheet) configured editor
+    ///
     private var configuredEditor: CardDateEditorSheet {
         var sheet = CardDateEditorSheet(title: "Start date", date: date, kind: kind,
             oppositeDate: opposite, oppositeKind: .date, onSave: onSave)
@@ -1954,6 +2092,16 @@ private struct CardDateDismissProbe: View
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCardDateSelectionSavesAndDismissesOnlyAfterAcceptance
+    /// @brief      Verify card date selection saves and dismisses only after acceptance
+    /// @details    Checks that `saves.isEmpty` is true and `host.presentedViewController` is
+    ///             present
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCardDateSelectionSavesAndDismissesOnlyAfterAcceptance() async throws
     {
@@ -2026,6 +2174,14 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSavedActivitySortCombinesCreationEditsAndBookmarkTimeWithStableUnknowns
+    /// @brief      Verify saved activity sort combines creation edits and bookmark time with stable
+    ///             unknowns
+    /// @details    Checks `result.map` and `older.editHistory?.count` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testSavedActivitySortCombinesCreationEditsAndBookmarkTimeWithStableUnknowns()
     {
         let owner = UUID()
@@ -2042,6 +2198,15 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(older.editHistory?.count, 1, "Sorting must not mutate records")
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSavedActivityReceiptsTrackBookmarkAndEditButNotUnchangedSaves
+    /// @brief      Verify saved activity receipts track bookmark and edit but not unchanged saves
+    /// @details    Checks `ActivitySavedOrderStore.decode` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testSavedActivityReceiptsTrackBookmarkAndEditButNotUnchangedSaves() throws
     {
@@ -2072,6 +2237,16 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(ActivitySavedOrderStore.decode(defaults.data(forKey: ActivitySavedOrderStore.key))[key])
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSavedActivityHintsRollbackAndOlderRecoveryJournalsRemainReadable
+    /// @brief      Verify saved activity hints rollback and older recovery journals remain readable
+    /// @details    Checks `DailyReviewTransaction.perform`, `defaults.data` and
+    ///             `DailyReviewTransaction.recover` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     @MainActor
     func testSavedActivityHintsRollbackAndOlderRecoveryJournalsRemainReadable() throws
     {
@@ -2100,6 +2275,16 @@ extension PlenactBoardDocumentTests
 }
 
 extension PlenactBoardDocumentTests {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testActivitySwipeDeletion
+    /// @brief      Verify activity swipe deletion
+    /// @details    Checks `updated.lists`, `updated.savedCardIDs` and `owner.lists` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testActivitySwipeDeletion() throws {
         for presentation in [ItemPresentation.card, .note] {
             var owner = PersonalCollection(title: "Plans", kind: .list)
@@ -2137,6 +2322,16 @@ extension PlenactBoardDocumentTests {
 }
 
 extension PlenactBoardDocumentTests {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testActivityRestoresSelectedDeletionWithoutReplacingLaterEdits
+    /// @brief      Verify activity restores selected deletion without replacing later edits
+    /// @details    Checks `first.restoredActivityOwner`, `owner.savedCardIDs` and `owner.lists`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testActivityRestoresSelectedDeletionWithoutReplacingLaterEdits() throws {
         var owner = PersonalCollection(title: "Plans", kind: .list)
@@ -2176,6 +2371,15 @@ extension PlenactBoardDocumentTests {
 }
 
 extension PlenactBoardDocumentTests {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDetailUndoMixesArchiveAndDeleteWithoutLosingEdits
+    /// @brief      Verify detail undo mixes archive and delete without losing edits
+    /// @details    Checks that `accepted` is true and `history.deletions.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDetailUndoMixesArchiveAndDeleteWithoutLosingEdits() throws {
         var owner = PersonalCollection(title: "Ideas", kind: .list)
@@ -2214,6 +2418,15 @@ extension PlenactBoardDocumentTests {
         XCTAssertFalse(owner.lists[0].retiredCardIDs.contains(2))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDetailUndoRejectsFailedSaveAndReplacedArchive
+    /// @brief      Verify detail undo rejects failed save and replaced archive
+    /// @details    Checks that `history.deletions.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDetailUndoRejectsFailedSaveAndReplacedArchive() throws {
         let note = KanbanCard(id: 1, word: "Note", listTitle: "Ideas", presentation: .note, createdAt: .now)
@@ -2237,6 +2450,15 @@ extension PlenactBoardDocumentTests {
 }
 
 extension PlenactBoardDocumentTests {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testActivityPreviewRespectsDevicePreferenceInOneScrollingList
+    /// @brief      Verify activity preview respects device preference in one scrolling list
+    /// @details    Checks `browsers.count`, `initial` and `all` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testActivityPreviewRespectsDevicePreferenceInOneScrollingList() async throws {
         let suite = "ActivityPreview." + UUID().uuidString
@@ -2264,10 +2486,30 @@ extension PlenactBoardDocumentTests {
             window.rootViewController = nil
             previous?.makeKeyAndVisible()
         }
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testActivityPreviewRespectsDevicePreferenceInOneScrollingList.lists(_:)
+        /// @brief      Resolve lists
+        /// @details    Uses `view.subviews.flatMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UICollectionView]) lists
+        ///
         func lists(_ view: UIView) -> [UICollectionView] {
             if let list = view as? UICollectionView { return [list] }
             return view.subviews.flatMap { lists($0) }
         }
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testActivityPreviewRespectsDevicePreferenceInOneScrollingList.rows
+        /// @brief      Resolve rows
+        /// @details    Uses `Task.sleep`, `host.view.layoutIfNeeded` and `list.numberOfItems`
+        ///
+        /// @return     (Int) rows
+        ///
+        /// @throws     Propagates errors from the throwing calls in rows
+        ///
         func rows() async throws -> Int {
             try await Task.sleep(for: .milliseconds(300))
             host.view.layoutIfNeeded()

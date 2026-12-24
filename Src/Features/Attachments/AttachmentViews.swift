@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AttachmentViews.swift
 // @brief      Media sources, galleries, captions, ordering, and playback
 // @details    Presents retained attachments and delegates accepted mutations to the current owner
 //             rather than modifying snapshots implicitly
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
 import ImageIO
@@ -343,7 +343,7 @@ struct CardLinkAttachmentSheet: View
 
 
     ///
-    /// @fcn        CardLinkAttachmentSheet.saveLink()
+    /// @fcn        CardLinkAttachmentSheet.saveLink
     /// @brief      Submit the entered URL when it passes web-link validation
     /// @details    Calls the owner callback and dismisses the sheet for a valid draft
     ///
@@ -396,6 +396,13 @@ struct CardPhotoGallery: View
     @State private var captionPhoto: KanbanAttachment?          /* Caption photo */
     @State private var removalPhoto: KanbanAttachment?          /* Removal photo */
 
+    ///
+    /// @fcn        CardPhotoGallery.body
+    /// @brief      Build the card photo gallery interface
+    /// @details    Includes “Remove photo” and “Cancel” in the rendered content
+    ///
+    /// @return     (some View) card photo gallery content
+    ///
     var body: some View         /* Card Photo Gallery layout */
     {
         VStack(alignment: .leading, spacing: 12)
@@ -497,6 +504,13 @@ struct CardPhotoGallery: View
     }
 
 
+    ///
+    /// @fcn        CardPhotoGallery.galleryHeading
+    /// @brief      Present gallery heading in CardPhotoGallery
+    /// @details    Includes “Gallery” in the rendered content
+    ///
+    /// @return     (some View) gallery heading view
+    ///
     private var galleryHeading: some View
     {
         Button
@@ -524,6 +538,14 @@ struct CardPhotoGallery: View
         .accessibilityIdentifier("photoGallery.toggle")
     }
 
+    ///
+    /// @fcn        CardPhotoGallery.galleryControls
+    /// @brief      Present gallery controls in CardPhotoGallery
+    /// @details    Includes “Arrange”, “Arrange gallery photos” and “Add photos” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) gallery controls view
+    ///
     private var galleryControls: some View      /* Gallery controls */
     {
         HStack(spacing: 12)
@@ -560,11 +582,12 @@ struct CardPhotoGallery: View
 
 
     ///
-    /// @fcn        CardPhotoGallery.photoTile
+    /// @fcn        CardPhotoGallery.photoTile(_:index:)
     /// @brief      Build one photo-gallery tile and its actions
-    /// @details    Uses the attachment and gallery position for the photo preview, caption, and gallery controls.
-    ///             Touch and hold exposes Set as Cover through the existing owner callback; tapping opens the photo
-    ///             and dragging still reorders it. The cover action is also available to accessibility users
+    /// @details    Uses the attachment and gallery position for the photo preview, caption, and
+    ///             gallery controls. Touch and hold exposes Set as Cover through the existing owner
+    ///             callback; tapping opens the photo and dragging still reorders it. The cover
+    ///             action is also available to accessibility users
     ///
     /// @param[in]  photo  Photo attachment represented by the editor or gallery tile
     /// @param[in]  index  Current zero-based gallery photo index
@@ -701,10 +724,10 @@ struct CardPhotoGallery: View
 
 
     ///
-    /// @fcn        CardPhotoGallery.movePhoto
+    /// @fcn        CardPhotoGallery.movePhoto(_:by:)
     /// @brief      Request a relative gallery-photo move
-    /// @details    Builds the revised photo ID ordering for the requested offset and uses the checked reorder
-    ///             callback before accepting a change
+    /// @details    Builds the revised photo ID ordering for the requested offset and uses the
+    ///             checked reorder callback before accepting a change
     ///
     /// @param[in]  index   Current zero-based gallery photo index
     /// @param[in]  offset  Relative section or photo movement, or normalized scroll displacement
@@ -738,13 +761,14 @@ struct CardPhotoCaptionSheet: View
 
 
     ///
-    /// @fcn        CardPhotoCaptionSheet.init
+    /// @fcn        CardPhotoCaptionSheet.init(photo:onSave:)
     /// @brief      Seed photo-caption editing from its attachment
-    /// @details    Retains the photo and checked save callback and uses an empty draft caption when the attachment
-    ///             has none
+    /// @details    Retains the photo and checked save callback and uses an empty draft caption when
+    ///             the attachment has none
     ///
     /// @param[in]  photo   Photo attachment represented by the editor or gallery tile
-    /// @param[in]  onSave  Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  onSave  Save callback returning true only when the owner accepts the edited
+    ///                     value
     ///
     /// @return     (CardPhotoCaptionSheet) initialized instance
     ///
@@ -756,6 +780,14 @@ struct CardPhotoCaptionSheet: View
     }
 
 
+    ///
+    /// @fcn        CardPhotoCaptionSheet.body
+    /// @brief      Build the card photo caption sheet interface
+    /// @details    Includes “Caption”, “Optional caption” and “Photo caption” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) card photo caption sheet content
+    ///
     var body: some View         /* Card Photo Caption layout */
     {
         NavigationStack
@@ -822,6 +854,13 @@ struct CardPhotoArrangementSheet: View
     let onReorder: ([UUID]) -> Bool                     /* Reorder callback                    */
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation      */
 
+    ///
+    /// @fcn        CardPhotoArrangementSheet.body
+    /// @brief      Build the card photo arrangement sheet interface
+    /// @details    Includes “Arrange photos” and “Done” in the rendered content
+    ///
+    /// @return     (some View) card photo arrangement sheet content
+    ///
     var body: some View         /* Card Photo Arrangement layout */
     {
         NavigationStack
@@ -993,10 +1032,10 @@ final class CaptureAudioPlayback: NSObject, ObservableObject, AVAudioPlayerDeleg
 
 
     ///
-    /// @fcn        CaptureAudioPlayback.toggle
+    /// @fcn        CaptureAudioPlayback.toggle(url:)
     /// @brief      Toggle playback of the requested audio URL
-    /// @details    Stops current playback or creates and starts an audio player, publishing playback state and
-    ///             reporting setup failures
+    /// @details    Stops current playback or creates and starts an audio player, publishing
+    ///             playback state and reporting setup failures
     ///
     /// @param[in]  url  File URL for the requested audio resource
     ///
@@ -1059,10 +1098,10 @@ final class CaptureAudioPlayback: NSObject, ObservableObject, AVAudioPlayerDeleg
 
 
     ///
-    /// @fcn        CaptureAudioPlayback.audioPlayerDidFinishPlaying
+    /// @fcn        CaptureAudioPlayback.audioPlayerDidFinishPlaying(_:successfully:)
     /// @brief      Clear playback state when audio finishes
-    /// @details    Handles the delegate completion by releasing the finished playback session through the shared stop
-    ///             path
+    /// @details    Handles the delegate completion by releasing the finished playback session
+    ///             through the shared stop path
     ///
     /// @param[in]  player  Audio player delivering completion
     /// @param[in]  flag    Whether the system reports successful completion
@@ -1093,6 +1132,13 @@ struct AudioAttachmentPlayer: View
     @StateObject private var playback = CaptureAudioPlayback()          /* Current audio playback state */
     @Environment(\.scenePhase) private var scenePhase                   /* Scene phase                  */
 
+    ///
+    /// @fcn        AudioAttachmentPlayer.body
+    /// @brief      Build the audio attachment player interface
+    /// @details    Composes `VStack`, `Image` and `Button` for AudioAttachmentPlayer
+    ///
+    /// @return     (some View) audio attachment player content
+    ///
     var body: some View         /* Audio Attachment Player layout */
     {
         VStack(spacing: 16)
@@ -1153,6 +1199,13 @@ struct CardAttachmentPreview: View
 
     @State private var editedAttachment: KanbanAttachment?      /* Edited attachment         */
 
+    ///
+    /// @fcn        CardAttachmentPreview.currentAttachment
+    /// @brief      Resolve current attachment for CardAttachmentPreview
+    /// @details    Returns `editedAttachment ?? attachment`
+    ///
+    /// @return     (KanbanAttachment) current attachment
+    ///
     private var currentAttachment: KanbanAttachment     /* Current attachment */
     {
         editedAttachment ?? attachment
@@ -1319,15 +1372,28 @@ struct CardAttachmentPreview: View
 }
 
 
-/// @section Purpose
+///
+/// Card photo review target
+///
+/// @section    Purpose
 ///     Give list-cover images an independent full-screen review action inside navigable rows
+///
 struct CardPhotoReviewTarget: ViewModifier
 {
     let attachment: KanbanAttachment
     @State private var presentedPhoto: KanbanAttachment?
 
-    /// @fcn CardPhotoReviewTarget.body
-    /// @brief Consume the image tap separately from row navigation and show the uncropped original
+    ///
+    /// @fcn        CardPhotoReviewTarget.body(content:)
+    /// @brief      Consume the image tap separately from row navigation and show the uncropped
+    ///             original
+    /// @details    Composes `CardPhotoReviewButton` and `CardAttachmentPreview` for
+    ///             CardPhotoReviewTarget
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) card photo review target content
+    ///
     func body(content: Content) -> some View
     {
         content.overlay
@@ -1346,14 +1412,25 @@ struct CardPhotoReviewTarget: ViewModifier
 }
 
 
-/// @section Purpose
+///
+/// Optional picture review
+///
+/// @section    Purpose
 ///     Keep empty Picture placeholders navigable while attached pictures open their original
+///
 struct OptionalPictureReview: ViewModifier
 {
     let attachment: KanbanAttachment?
 
-    /// @fcn OptionalPictureReview.body
-    /// @brief Add photo review only when there is a selected original to display
+    ///
+    /// @fcn        OptionalPictureReview.body(content:)
+    /// @brief      Add photo review only when there is a selected original to display
+    /// @details    Composes `CardPhotoReviewTarget` for OptionalPictureReview
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) optional picture review content
+    ///
     @ViewBuilder
     func body(content: Content) -> some View
     {
@@ -1363,35 +1440,67 @@ struct OptionalPictureReview: ViewModifier
 }
 
 
-/// @section Purpose
+///
+/// Card photo review button
+///
+/// @section    Purpose
 ///     Isolate image touches from surrounding navigation while preserving native accessibility
+///
 struct CardPhotoReviewButton: UIViewRepresentable
 {
     let label: String
     let identifier: String
     let onReview: () -> Void
 
-    /// @section Purpose
+    ///
+    /// Coordinator for CardPhotoReviewButton
+    ///
+    /// @section    Purpose
     ///     Keep the current review action available to the native image-only control
+    ///
     final class Coordinator: NSObject
     {
         var onReview: () -> Void
 
-        /// @fcn Coordinator.init
-        /// @brief Retain the image action without capturing an obsolete SwiftUI state value
+        ///
+        /// @fcn        CardPhotoReviewButton.Coordinator.init(onReview:)
+        /// @brief      Retain the image action without capturing an obsolete SwiftUI state value
+        /// @details    Sets `onReview` during construction
+        ///
+        /// @param[in]  onReview  Callback for on review
+        ///
+        /// @return     (Coordinator) Initialized instance
+        ///
         init(onReview: @escaping () -> Void) { self.onReview = onReview }
 
-        /// @fcn Coordinator.review
-        /// @brief Consume the image button activation independently of list navigation
+        ///
+        /// @fcn        CardPhotoReviewButton.Coordinator.review
+        /// @brief      Consume the image button activation independently of list navigation
+        /// @details    Uses `onReview()`
+        ///
+        /// @return     (Void) No return value
+        ///
         @objc func review() { onReview() }
     }
 
-    /// @fcn CardPhotoReviewButton.makeCoordinator
-    /// @brief Create one target for the lifetime of the native button
+    ///
+    /// @fcn        CardPhotoReviewButton.makeCoordinator
+    /// @brief      Create one target for the lifetime of the native button
+    /// @details    Returns `Coordinator(onReview: onReview)`
+    ///
+    /// @return     (Coordinator) make coordinator
+    ///
     func makeCoordinator() -> Coordinator { Coordinator(onReview: onReview) }
 
-    /// @fcn CardPhotoReviewButton.makeUIView
-    /// @brief Place a transparent accessible button over the image's exact visible bounds
+    ///
+    /// @fcn        CardPhotoReviewButton.makeUIView(context:)
+    /// @brief      Place a transparent accessible button over the image's exact visible bounds
+    /// @details    Uses `button.addTarget`
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (UIButton) make UI view
+    ///
     func makeUIView(context: Context) -> UIButton
     {
         let button = UIButton(type: .custom)
@@ -1402,15 +1511,34 @@ struct CardPhotoReviewButton: UIViewRepresentable
         return button
     }
 
-    /// @fcn CardPhotoReviewButton.sizeThatFits
-    /// @brief Match the image proposal rather than the empty button's intrinsic content size
+    ///
+    /// @fcn        CardPhotoReviewButton.sizeThatFits(_:uiView:context:)
+    /// @brief      Match the image proposal rather than the empty button's intrinsic content size
+    /// @details    Returns `CGSize(width: proposal.width ?? 44, height: proposal.height ?? 44)`
+    ///
+    /// @param[in]  proposal  Proposal (ProposedViewSize)
+    /// @param[in]  uiView    Ui view (UIButton)
+    /// @param[in]  context   Context supplied by the caller
+    ///
+    /// @return     (CGSize?) size that fits when available
+    ///
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIButton, context: Context) -> CGSize?
     {
         CGSize(width: proposal.width ?? 44, height: proposal.height ?? 44)
     }
 
-    /// @fcn CardPhotoReviewButton.updateUIView
-    /// @brief Refresh only the action and accessibility metadata, leaving image layout untouched
+    ///
+    /// @fcn        CardPhotoReviewButton.updateUIView(_:context:)
+    /// @brief      Refresh only the action and accessibility metadata, leaving image layout
+    ///             untouched
+    /// @details    Sets `context.coordinator.onReview`, `button.accessibilityLabel` and
+    ///             `button.accessibilityIdentifier` before returning
+    ///
+    /// @param[in]  button   Button (UIButton)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ button: UIButton, context: Context)
     {
         context.coordinator.onReview = onReview
@@ -1419,22 +1547,95 @@ struct CardPhotoReviewButton: UIViewRepresentable
     }
 }
 
+///
+/// Document preview
+///
+/// @section    Purpose
+///     Bridge the native control and its updates to SwiftUI
+///
 private struct DocumentPreview: UIViewControllerRepresentable {
     let url: URL
+
+    ///
+    /// Coordinator for DocumentPreview
+    ///
+    /// @section    Purpose
+    ///     Supply the native preview controller with the selected document
+    ///
     final class Coordinator: NSObject, QLPreviewControllerDataSource {
         var url: URL
+
+        ///
+        /// @fcn        DocumentPreview.Coordinator.init(_:)
+        /// @brief      Initialize Coordinator
+        /// @details    Sets `url` during construction
+        ///
+        /// @param[in]  url  Resource location
+        ///
+        /// @return     (Coordinator) Initialized instance
+        ///
         init(_ url: URL) { self.url = url }
+
+        ///
+        /// @fcn        DocumentPreview.Coordinator.numberOfPreviewItems(in:)
+        /// @brief      Resolve number of preview items for Coordinator
+        /// @details    Returns `1`
+        ///
+        /// @param[in]  controller  Controller (QLPreviewController)
+        ///
+        /// @return     (Int) number of preview items
+        ///
         func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+
+        ///
+        /// @fcn        DocumentPreview.Coordinator.previewController(_:previewItemAt:)
+        /// @brief      Resolve preview controller for Coordinator
+        /// @details    Returns `url as NSURL`
+        ///
+        /// @param[in]  controller  Controller (QLPreviewController)
+        /// @param[in]  index       Position in the collection
+        ///
+        /// @return     (QLPreviewItem) preview controller
+        ///
         func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
             url as NSURL
         }
     }
+
+    ///
+    /// @fcn        DocumentPreview.makeCoordinator
+    /// @brief      Create the coordinator for DocumentPreview
+    /// @details    Returns `Coordinator(url)`
+    ///
+    /// @return     (Coordinator) make coordinator
+    ///
     func makeCoordinator() -> Coordinator { Coordinator(url) }
+
+    ///
+    /// @fcn        DocumentPreview.makeUIViewController(context:)
+    /// @brief      Make the native controller for DocumentPreview
+    /// @details    Sets `controller` and `controller.dataSource` before returning
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (QLPreviewController) make UI view controller
+    ///
     func makeUIViewController(context: Context) -> QLPreviewController {
         let controller = QLPreviewController()
         controller.dataSource = context.coordinator
         return controller
     }
+
+    ///
+    /// @fcn        DocumentPreview.updateUIViewController(_:context:)
+    /// @brief      Update the native controller for DocumentPreview
+    /// @details    Uses `controller.reloadData`
+    ///
+    /// @param[in]  controller  Controller (QLPreviewController)
+    /// @param[in]  context     Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIViewController(_ controller: QLPreviewController, context: Context) {
         if context.coordinator.url != url {
             context.coordinator.url = url

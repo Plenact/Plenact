@@ -1,15 +1,20 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableWorkspaceActivation.swift
 // @brief      User-confirmed Simulator activation of a reconstructed editable portable workspace
-// @details    Supported User Data Model versions: 1.0 base and working 1.1. Retains complete pre-import
-//             recovery and canonical evidence. Cloud sync stays off; edited export has an explicit limited scope
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0 base and working 1.1. Retains complete
+//             pre-import recovery and canonical evidence. Cloud sync stays off; edited export has
+//             an explicit limited scope
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
+///
 /// Routes explicit import/undo requests through root navigation teardown
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Prevent old editors from saving into the reconstructed workspace during activation
+///
 struct PortableWorkspaceImportAccess
 {
     let install: (ReviewedPortablePackage) -> Void      /* Install callback       */
@@ -17,9 +22,12 @@ struct PortableWorkspaceImportAccess
 }
 
 
+///
 /// Optional root-owned import routing; absence disables activation controls
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep views from installing native stores directly
+///
 private struct PortableWorkspaceImportKey: EnvironmentKey
 {
     static let defaultValue: PortableWorkspaceImportAccess? = nil       /* Fallback environment value */
@@ -30,9 +38,14 @@ private struct PortableWorkspaceImportKey: EnvironmentKey
 ///     Expose root-owned portable workspace activation requests through the view environment
 extension EnvironmentValues
 {
-    /// @fcn EnvironmentValues.portableWorkspaceImport
-    /// @brief Access the root's explicit Simulator import boundary
-    /// @return Optional import and undo actions
+    ///
+    /// @fcn        EnvironmentValues.portableWorkspaceImport
+    /// @brief      Access the root's explicit Simulator import boundary
+    /// @details    Uses `PortableWorkspaceImportKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (PortableWorkspaceImportAccess?) Optional import and undo actions
+    ///
     var portableWorkspaceImport: PortableWorkspaceImportAccess?         /* Portable workspace import */
     {
         get
@@ -51,9 +64,15 @@ extension EnvironmentValues
 ///     Coordinate portable workspace activation after the previous navigation tree is removed
 extension AppRootView
 {
-    /// @fcn AppRootView.performPortableWorkspaceImport
-    /// @brief Activate or undo portable data after old navigation/editor state has been removed
-    /// @return Void after reload or protected recovery, without enabling synchronization
+    ///
+    /// @fcn        AppRootView.performPortableWorkspaceImport
+    /// @brief      Activate or undo portable data after old navigation/editor state has been
+    ///             removed
+    /// @details    Uses `KanbanBoardPersistence.waitForPendingSaves`, `FullMonthExampleStore.live`
+    ///             and `store.undoPortableWorkspace`
+    ///
+    /// @return     (Void) Void after reload or protected recovery, without enabling synchronization
+    ///
     @MainActor
     func performPortableWorkspaceImport()
     {

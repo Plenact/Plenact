@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ImportanceControls.swift
 // @brief      Layered importance stars and deliberate gesture controls
 // @details    Presents Tucked or Fanned styling, one-step tap and hold actions, and the native
 //             geometry needed to avoid whole-Card lifting
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import ImageIO
 import PhotosUI
@@ -27,11 +27,25 @@ struct ImportanceStarCluster: View
     let level:         Int                              /* Saved importance level */
     var style:         ImportanceStarStyle = .tucked    /* Selected display style */
 
+    ///
+    /// @fcn        ImportanceStarCluster.count
+    /// @brief      Resolve count for ImportanceStarCluster
+    /// @details    Returns `min(5, max(0, level))`
+    ///
+    /// @return     (Int) count
+    ///
     private var count: Int      /* Number of entries */
     {
         min(5, max(0, level))
     }
 
+    ///
+    /// @fcn        ImportanceStarCluster.body
+    /// @brief      Build the importance star cluster interface
+    /// @details    Composes `ZStack`, `ForEach` and `Array` for ImportanceStarCluster
+    ///
+    /// @return     (some View) importance star cluster content
+    ///
     var body: some View         /* Importance Star Cluster layout */
     {
         ZStack(alignment: .topLeading)
@@ -108,6 +122,13 @@ struct ImportantItemIndicator: View
     @Environment(\.libraryImportance) private var importance                            /* Owner-qualified importance state */
     @Environment(\.accessibilityReduceMotion) private var reduceMotion                  /* Reduced-motion preference        */
 
+    ///
+    /// @fcn        ImportantItemIndicator.level
+    /// @brief      Resolve level for ImportantItemIndicator
+    /// @details    Uses `LibraryImportanceSelection.level` and `importance?.level`
+    ///
+    /// @return     (Int) level
+    ///
     private var level: Int      /* Saved importance level */
     {
         if let owner = ownerID ?? source
@@ -118,6 +139,14 @@ struct ImportantItemIndicator: View
         return importance?.level(cardID) ?? 0
     }
 
+    ///
+    /// @fcn        ImportantItemIndicator.body
+    /// @brief      Build the important item indicator interface
+    /// @details    Composes `Button`, `ImportanceStarCluster` and `Rectangle` for
+    ///             ImportantItemIndicator
+    ///
+    /// @return     (some View) important item indicator content
+    ///
     var body: some View         /* Important Item Indicator layout */
     {
         if level > 0
@@ -220,6 +249,7 @@ struct ImportantItemIndicator: View
 struct ImportanceInteractionRegion: UIViewRepresentable
 {
     var isOutcomeControl = false
+
     ///
     /// Marks the native bounds of an importance control
     ///
@@ -311,6 +341,13 @@ struct ImportanceStarStylePicker: View
 {
     @Binding var selection: ImportanceStarStyle         /* Current selection state */
 
+    ///
+    /// @fcn        ImportanceStarStylePicker.body
+    /// @brief      Build the importance star style picker interface
+    /// @details    Includes “Importance stars” in the rendered content
+    ///
+    /// @return     (some View) importance star style picker content
+    ///
     var body:               some View           /* Importance Star Style Picker layout */
     {
         Picker("Importance stars", selection: $selection)

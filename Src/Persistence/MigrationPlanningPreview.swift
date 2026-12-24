@@ -1,15 +1,19 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationPlanningPreview.swift
 // @brief      Daily plans, historical check-ins, reviews and reminder-intent conversion
 // @details    Supported User Data Model versions: 1.0. Local migration preview only. Historical
 //             snapshots remain authored values; review decisions and OS notifications are never run
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Converts actual saved planning history without replacing it with current workspace values
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Retain reflection writing, progress snapshots and owner/creation-qualified references
+///
 @MainActor
 enum MigrationPlanningPreview
 {
@@ -62,9 +66,12 @@ enum MigrationPlanningPreview
             "weeklyNotifications"]]
 
 
+    ///
     /// Canonical history records and explicit local source/precision evidence
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Count converted source domains independently from complete workspace acceptance
+    ///
     struct Result
     {
         let records:        [[String: Any]]     /* Records being processed  */
@@ -75,12 +82,18 @@ enum MigrationPlanningPreview
     }
 
 
-    /// @fcn MigrationPlanningPreview.check
-    /// @brief Reject unknown raw fields recursively before native decoders can discard them
-    /// @param[in] value Saved object or authored array
-    /// @param[in] type Reviewed source family
-    /// @return Void for a supported raw shape
-    /// @throws Malformed or unsupported field errors
+    ///
+    /// @fcn        MigrationPlanningPreview.check(_:type:)
+    /// @brief      Reject unknown raw fields recursively before native decoders can discard them
+    /// @details    Uses `MigrationContentValues.Failure.invalid`
+    ///
+    /// @param[in]  value  Saved object or authored array
+    /// @param[in]  type   Reviewed source family
+    ///
+    /// @return     (Void) Void for a supported raw shape
+    ///
+    /// @throws     Malformed or unsupported field errors
+    ///
     private static func check(_ value: Any, type: String) throws
     {
         if let array = value as? [Any]
@@ -126,14 +139,23 @@ enum MigrationPlanningPreview
     }
 
 
-    /// @fcn MigrationPlanningPreview.load
-    /// @brief Verify a versioned native document while retaining original reference-epoch timestamp bits
-    /// @param[in] value Frozen source Data
-    /// @param[in] type Actual native Codable document type
-    /// @param[in] family Reviewed record family
-    /// @param[in] container Source dictionary name or nil for rhythm preferences
-    /// @return Exact source object with native Date reference-epoch values, without persistence loaders
-    /// @throws Invalid version, fields or native source decoding errors
+    ///
+    /// @fcn        MigrationPlanningPreview.load(_:as:family:container:)
+    /// @brief      Verify a versioned native document while retaining original reference-epoch
+    ///             timestamp bits
+    /// @details    Uses `JSONSerialization.jsonObject`, `MigrationContentValues.Failure.invalid`
+    ///             and `entries.values`
+    ///
+    /// @param[in]  value      Frozen source Data
+    /// @param[in]  type       Actual native Codable document type
+    /// @param[in]  family     Reviewed record family
+    /// @param[in]  container  Source dictionary name or nil for rhythm preferences
+    ///
+    /// @return     ([String: Any]) Exact source object with native Date reference-epoch values,
+    ///             without persistence loaders
+    ///
+    /// @throws     Invalid version, fields or native source decoding errors
+    ///
     private static func load<T: Codable>(_ value: Any, as type: T.Type, family: String, container: String?) throws -> [String: Any]
     {
         guard let data = value as? Data, let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any] else
@@ -163,14 +185,22 @@ enum MigrationPlanningPreview
     }
 
 
-    /// @fcn MigrationPlanningPreview.prepare
-    /// @brief Convert only saved planning domains with stable identities and explicit historical references
-    /// @param[in] values Frozen property-list stores
-    /// @param[in] records Existing canonical content and unavailable evidence
-    /// @param[in,out] journal Candidate source identity mapping, published atomically by the caller
-    /// @param[in] priorityResolver Optional verified export-only historical reference resolver
-    /// @return Canonical planning records and local precision/store-presence report
-    /// @throws Invalid histories, source keys, civil dates, ranges or reference provenance
+    ///
+    /// @fcn        MigrationPlanningPreview.prepare(values:records:journal:priorityResolver:)
+    /// @brief      Convert only saved planning domains with stable identities and explicit
+    ///             historical references
+    /// @details    Uses `records.compactMap`, `context.known.insert` and `plans.keys.sorted`
+    ///
+    /// @param[in]     values            Frozen property-list stores
+    /// @param[in]     records           Existing canonical content and unavailable evidence
+    /// @param[in,out] journal           Candidate source identity mapping, published atomically by
+    ///                                  the caller
+    /// @param[in]     priorityResolver  Optional verified export-only historical reference resolver
+    ///
+    /// @return     (Result) Canonical planning records and local precision/store-presence report
+    ///
+    /// @throws     Invalid histories, source keys, civil dates, ranges or reference provenance
+    ///
     static func prepare(
         values:           [String: Any],
         records:          [[String: Any]],

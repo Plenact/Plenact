@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       WorkspaceActions.swift
 // @brief      Calendar ownership and checked workspace operations
 // @details    Coordinates Week changes, owner-qualified transfers, review decisions, and checked
 //             persistence without copying state into a second owner
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -20,14 +20,15 @@ import SwiftUI
 extension AppRootView
 {
     ///
-    /// @fcn        AppRootView.setPlanningFirstWeekday
+    /// @fcn        AppRootView.setPlanningFirstWeekday(_:)
     /// @brief      Save a supported planning week-start change
-    /// @details    Uses calendar migration and checked persistence before publishing the regrouped workspace; returns
-    ///             false with feedback when the change fails
+    /// @details    Uses calendar migration and checked persistence before publishing the regrouped
+    ///             workspace; returns false with feedback when the change fails
     ///
     /// @param[in]  weekday  Requested supported planning week-start value
     ///
-    /// @return     (Bool) true when the week-start change is accepted; false when checked migration or saving fails
+    /// @return     (Bool) true when the week-start change is accepted; false when checked migration
+    ///             or saving fails
     ///
     func setPlanningFirstWeekday(_ weekday: Int) -> Bool
     {
@@ -104,6 +105,7 @@ extension AppRootView
     /// @brief      Publish the one-time requested Gym and Work destination additions
     /// @details    Runs only after the calendar loads. Existing custom and protected locations
     ///             remain intact; failed preparation or storage leaves live state unchanged
+    ///
     /// @return     (Void) publishes the saved update or reports its persistence error
     ///
     func applyExampleCardLocations()
@@ -139,7 +141,9 @@ extension AppRootView
     /// @fcn        AppRootView.applyDayListOrderingPreference
     /// @brief      Apply the enabled Day time-order policy to existing calendar weeks
     /// @details    Called after loading and when preferences change. Sorts only active date-mapped
-    ///             Lists, saves before publishing the new snapshots, and leaves personal Lists intact
+    ///             Lists, saves before publishing the new snapshots, and leaves personal Lists
+    ///             intact
+    ///
     /// @return     (Void) publishes persisted chronological Day contents or reports a save failure
     ///
     func applyDayListOrderingPreference()
@@ -197,8 +201,8 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.persistCurrentPlanningWeek
     /// @brief      Persist the current week's live lists and bookmarks
-    /// @details    Updates the retained calendar from the current workspace and reports save failures through
-    ///             database activity
+    /// @details    Updates the retained calendar from the current workspace and reports save
+    ///             failures through database activity
     ///
     /// @return     (Void) no return value
     ///
@@ -263,8 +267,8 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.advancePlanningWeekIfNeeded
     /// @brief      Advance the live workspace when the calendar week changes
-    /// @details    Retains the outgoing week and uses existing or default-template content for the incoming week
-    ///             before publishing its lists and markers
+    /// @details    Retains the outgoing week and uses existing or default-template content for the
+    ///             incoming week before publishing its lists and markers
     ///
     /// @return     (Void) no return value
     ///
@@ -335,15 +339,16 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.preparePlanningWeek
+    /// @fcn        AppRootView.preparePlanningWeek(_:)
     /// @brief      Resolve a retained week or save a default-template week
-    /// @details    Returns an existing matching week immediately; otherwise generates the configured routine and its
-    ///             importance IDs and returns the new week only after checked saving succeeds
+    /// @details    Returns an existing matching week immediately; otherwise generates the
+    ///             configured routine and its importance IDs and returns the new week only after
+    ///             checked saving succeeds
     ///
     /// @param[in]  requested  Requested week snapshot to resolve or prepare
     ///
-    /// @return     (DatedPlanningWeek?) retained or successfully prepared week, or nil if calendar access or
-    ///             preparation fails
+    /// @return     (DatedPlanningWeek?) retained or successfully prepared week, or nil if calendar
+    ///             access or preparation fails
     ///
     func preparePlanningWeek(_ requested: DatedPlanningWeek) -> DatedPlanningWeek?
     {
@@ -384,14 +389,16 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.savePlanningWeek
+    /// @fcn        AppRootView.savePlanningWeek(_:)
     /// @brief      Save a dated week and any explicit example importance
-    /// @details    Uses a recoverable preferences transaction to update calendar-backed state and publishes the
-    ///             current owner only after saving succeeds; the simple overload supplies no example markers
+    /// @details    Uses a recoverable preferences transaction to update calendar-backed state and
+    ///             publishes the current owner only after saving succeeds; the simple overload
+    ///             supplies no example markers
     ///
     /// @param[in]  week  Dated planning week being inspected or saved
     ///
-    /// @return     (Bool) true after the week and related marker changes save successfully; false on rejection
+    /// @return     (Bool) true after the week and related marker changes save successfully; false
+    ///             on rejection
     ///
     func savePlanningWeek(_ week: DatedPlanningWeek) -> Bool
     {
@@ -400,19 +407,22 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.savePlanningWeek
+    /// @fcn        AppRootView.savePlanningWeek(_:exampleImportantIDs:replaceImportant:restoredImportanceLevels:)
     /// @brief      Save a dated week and any explicit example importance
-    /// @details    Uses a recoverable preferences transaction to update calendar-backed state and publishes the
-    ///             current owner only after saving succeeds; the simple overload supplies no example markers
+    /// @details    Uses a recoverable preferences transaction to update calendar-backed state and
+    ///             publishes the current owner only after saving succeeds; the simple overload
+    ///             supplies no example markers
     ///
     /// @param[in]  week                      Dated planning week being inspected or saved
-    /// @param[in]  exampleImportantIDs       Destination card IDs explicitly marked important by an applied example
-    /// @param[in]  replaceImportant          Whether the owner's existing importance selections should be replaced
-    ///
+    /// @param[in]  exampleImportantIDs       Destination card IDs explicitly marked important by an
+    ///                                       applied example
+    /// @param[in]  replaceImportant          Whether the owner's existing importance selections
+    ///                                       should be replaced
     /// @param[in]  restoredImportanceLevels  Optional exact Card-to-level snapshot restored with
-    ///             the Week, including levels above one
+    ///                                       the Week, including levels above one
     ///
-    /// @return     (Bool) true after the week and related marker changes save successfully; false on rejection
+    /// @return     (Bool) true after the week and related marker changes save successfully; false
+    ///             on rejection
     ///
     func savePlanningWeek(
         _ week:                   DatedPlanningWeek,
@@ -522,14 +532,15 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.sectionOwners
+    /// @fcn        AppRootView.sectionOwners(in:)
     /// @brief      Build the canonical owner set used for section movement
-    /// @details    Combines personal collections and retained calendar weeks, substituting the current live week
-    ///             values where needed
+    /// @details    Combines personal collections and retained calendar weeks, substituting the
+    ///             current live week values where needed
     ///
     /// @param[in]  document  Retained document containing the operation's current workspace records
     ///
-    /// @return     ([PersonalCollection]) personal and calendar owners with the live current-week values substituted
+    /// @return     ([PersonalCollection]) personal and calendar owners with the live current-week
+    ///             values substituted
     ///
     func sectionOwners(in document: PlanningCalendarDocument) -> [PersonalCollection]
     {
@@ -549,19 +560,22 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.saveSectionOwners
+    /// @fcn        AppRootView.saveSectionOwners(_:document:importance:dailyPlans:)
     /// @brief      Persist owners and metadata affected by a section transfer
-    /// @details    Rebuilds calendar and personal-owner storage from the supplied working owners and writes the
-    ///             related importance and daily-plan values through checked storage
+    /// @details    Rebuilds calendar and personal-owner storage from the supplied working owners
+    ///             and writes the related importance and daily-plan values through checked storage
     ///
     /// @param[in]  owners      Canonical collection owners participating in the operation
-    /// @param[in]  original    Original planning calendar document retained for comparison or transformation
+    /// @param[in]  original    Original planning calendar document retained for comparison or
+    ///                         transformation
     /// @param[in]  importance  Optional encoded owner-qualified importance selections to save
-    /// @param[in]  dailyPlans  Optional encoded daily-plan document accompanying the workspace change
+    /// @param[in]  dailyPlans  Optional encoded daily-plan document accompanying the workspace
+    ///                         change
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     func saveSectionOwners(
         _ owners:          [PersonalCollection],
@@ -642,18 +656,23 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.movePlanningSection
+    /// @fcn        AppRootView.movePlanningSection(_:source:destination:shiftDates:documentOverride:)
     /// @brief      Move a whole section with checked persistence and Undo
-    /// @details    Resolves calendar and library destinations, optionally shifts dates, remaps importance and daily
-    ///             priorities, and retains a guarded receipt for restoration only after the transfer saves
+    /// @details    Resolves calendar and library destinations, optionally shifts dates, remaps
+    ///             importance and daily priorities, and retains a guarded receipt for restoration
+    ///             only after the transfer saves
     ///
     /// @param[in]  heading           Named divider identifying the complete section to transfer
-    /// @param[in]  source            Optional source owner UUID; nil selects the current planning week
+    /// @param[in]  source            Optional source owner UUID; nil selects the current planning
+    ///                               week
     /// @param[in]  destination       Chosen calendar or personal-list destination
-    /// @param[in]  shiftDates        Whether date-bearing schedules should shift with the moved section
-    /// @param[in]  documentOverride  Optional prepared calendar document used instead of the retained document
+    /// @param[in]  shiftDates        Whether date-bearing schedules should shift with the moved
+    ///                               section
+    /// @param[in]  documentOverride  Optional prepared calendar document used instead of the
+    ///                               retained document
     ///
-    /// @return     (Bool) true after a valid section transfer is saved; false if validation or persistence fails
+    /// @return     (Bool) true after a valid section transfer is saved; false if validation or
+    ///             persistence fails
     ///
     func movePlanningSection(
         _ heading:        KanbanCard,
@@ -697,15 +716,16 @@ extension AppRootView
 
 
             ///
-            /// @fcn        AppRootView.movePlanningSection.day
+            /// @fcn        AppRootView.movePlanningSection.day(owner:list:)
             /// @brief      Resolve the calendar day associated with an owner list
-            /// @details    Searches the enclosing calendar document's day mappings and returns nil for lists without
-            ///             a dated mapping
+            /// @details    Searches the enclosing calendar document's day mappings and returns nil
+            ///             for lists without a dated mapping
             ///
             /// @param[in]  owner  Owner identity used to qualify numeric item references
             /// @param[in]  list   List supplying the current content and metadata
             ///
-            /// @return     (Date?) local-noon date for the mapped list, or nil for an undated or missing list
+            /// @return     (Date?) local-noon date for the mapped list, or nil for an undated or
+            ///             missing list
             ///
             func day(owner: UUID, list: Int) -> Date?
             {
@@ -829,14 +849,15 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.movePlanningList
+    /// @fcn        AppRootView.movePlanningList(_:sourceID:destinationID:)
     /// @brief      Move a list between planning and personal owners
-    /// @details    Resolves the destination, updates cross-owner references and markers, and publishes only after the
-    ///             checked storage operation succeeds
+    /// @details    Resolves the destination, updates cross-owner references and markers, and
+    ///             publishes only after the checked storage operation succeeds
     ///
     /// @param[in]  listID         Numeric list identity within its owner
     /// @param[in]  sourceID       Identity of the source owner
-    /// @param[in]  destinationID  Identity of the destination owner; nil uses the supported current-week route
+    /// @param[in]  destinationID  Identity of the destination owner; nil uses the supported
+    ///                            current-week route
     ///
     /// @return     (Bool) true after the list transfer is accepted and saved; false otherwise
     ///
@@ -1012,20 +1033,22 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.mutateReviewItem
+    /// @fcn        AppRootView.mutateReviewItem(_:action:anchor:)
     /// @brief      Apply an explicit review decision to its current source
-    /// @details    Uses the live item and review anchor to perform the requested completion or movement and returns
-    ///             its resulting workspace identity
+    /// @details    Uses the live item and review anchor to perform the requested completion or
+    ///             movement and returns its resulting workspace identity
     ///
     /// @param[in]  live    Currently resolved workspace source item
     /// @param[in]  action  Explicit review, toolbar, or contextual action selected by the caller
     /// @param[in]  anchor  Calendar-day key anchoring the review decision
     ///
-    /// @return     (PlanningSearchResult) source identity and content resulting from the explicit review action
+    /// @return     (PlanningSearchResult) source identity and content resulting from the explicit
+    ///             review action
+    ///
     /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`,
     ///             `CocoaError(.fileWriteUnknown)`, `CocoaError(.fileNoSuchFile)`,
-    ///             `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies propagate unless handled
-    ///             within this operation
+    ///             `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
     ///
     func mutateReviewItem(_ live: PlanningSearchResult, action: DailyReviewAction, anchor: String) throws
     -> PlanningSearchResult
@@ -1269,17 +1292,19 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.applyWeeklyReview
+    /// @fcn        AppRootView.applyWeeklyReview(_:action:draft:baseline:)
     /// @brief      Commit a weekly review decision with its review record
-    /// @details    Uses the expected review baseline and recoverable workspace transaction so the item action and
-    ///             saved decision remain consistent; failures return nil with feedback
+    /// @details    Uses the expected review baseline and recoverable workspace transaction so the
+    ///             item action and saved decision remain consistent; failures return nil with
+    ///             feedback
     ///
     /// @param[in]  source    Live source item with its calendar or Library location
     /// @param[in]  action    Explicit review, toolbar, or contextual action selected by the caller
     /// @param[in]  draft     Editable value proposed for persistence
     /// @param[in]  baseline  Expected retained value used to detect a conflicting edit
     ///
-    /// @return     (WeeklyReviewRecord?) saved weekly review record, or nil when the decision cannot be committed
+    /// @return     (WeeklyReviewRecord?) saved weekly review record, or nil when the decision
+    ///             cannot be committed
     ///
     func applyWeeklyReview(
         _ source: PlanningSearchResult,
@@ -1352,17 +1377,18 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.applyDailyReview
+    /// @fcn        AppRootView.applyDailyReview(_:action:draft:baseline:)
     /// @brief      Commit an evening review decision with its daily plan
-    /// @details    Checks the expected daily-plan baseline and saves the workspace action and review state together;
-    ///             failures return nil instead of advancing the review
+    /// @details    Checks the expected daily-plan baseline and saves the workspace action and
+    ///             review state together; failures return nil instead of advancing the review
     ///
     /// @param[in]  source    Live source item with its calendar or Library location
     /// @param[in]  action    Explicit review, toolbar, or contextual action selected by the caller
     /// @param[in]  draft     Editable value proposed for persistence
     /// @param[in]  baseline  Expected retained value used to detect a conflicting edit
     ///
-    /// @return     (DailyPlan?) saved daily plan, or nil when the review decision cannot be committed
+    /// @return     (DailyPlan?) saved daily plan, or nil when the review decision cannot be
+    ///             committed
     ///
     func applyDailyReview(
         _ source: PlanningSearchResult,
@@ -1442,22 +1468,34 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.movePriorityForVision
+    /// @fcn        AppRootView.movePriorityForVision(_:destination:)
     /// @brief      Move a planning priority to its chosen workspace list
-    /// @details    Resolves the live source and returns the moved result only after the checked workspace operation
-    ///             succeeds
+    /// @details    Resolves the live source and returns the moved result only after the checked
+    ///             workspace operation succeeds
     ///
     /// @param[in]  source       Live source item with its calendar or Library location
     /// @param[in]  destination  Owner-qualified destination list reference
     ///
-    /// @return     (PlanningSearchResult?) moved live item at its new personal-list location, or nil if movement
-    ///             fails
+    /// @return     (PlanningSearchResult?) moved live item at its new personal-list location, or
+    ///             nil if movement fails
     ///
     func movePriorityForVision(_ source: PlanningSearchResult, destination: WorkspaceListReference) -> PlanningSearchResult?
     {
         movePriorityForVision(source, destination: destination, showsConfirmation: false)
     }
 
+    ///
+    /// @fcn        AppRootView.movePriorityForVision(_:destination:showsConfirmation:)
+    /// @brief      Move priority for vision
+    /// @details    Uses `planningCalendarAccess?.searchableItems.first`, `collections.first` and
+    ///             `owner.lists.first`
+    ///
+    /// @param[in]  source             Source (PlanningSearchResult)
+    /// @param[in]  destination        Destination (WorkspaceListReference)
+    /// @param[in]  showsConfirmation  Shows confirmation (Bool)
+    ///
+    /// @return     (PlanningSearchResult?) move priority for vision when available
+    ///
     func movePriorityForVision(_ source: PlanningSearchResult, destination: WorkspaceListReference, showsConfirmation: Bool)
     -> PlanningSearchResult?
     {
@@ -1508,17 +1546,21 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.movePlanningCard
+    /// @fcn        AppRootView.movePlanningCard(_:source:destination:documentOverride:showsConfirmation:)
     /// @brief      Transfer one card between calendar or library lists
-    /// @details    Works from the canonical document, preserves content through cross-owner movement, and publishes
-    ///             changes only after checked persistence succeeds
+    /// @details    Works from the canonical document, preserves content through cross-owner
+    ///             movement, and publishes changes only after checked persistence succeeds
     ///
-    /// @param[in]  card              Card or note being inspected or changed
-    /// @param[in]  source            Optional source owner UUID; nil selects the current planning week
-    /// @param[in]  destination       Chosen calendar or personal-list destination
-    /// @param[in]  documentOverride  Optional prepared calendar document used instead of the retained document
+    /// @param[in]  card               Card or note being inspected or changed
+    /// @param[in]  source             Optional source owner UUID; nil selects the current planning
+    ///                                week
+    /// @param[in]  destination        Chosen calendar or personal-list destination
+    /// @param[in]  documentOverride   Optional prepared calendar document used instead of the
+    ///                                retained document
+    /// @param[in]  showsConfirmation  Shows confirmation (Bool)
     ///
-    /// @return     (Bool) true after the card transfer saves successfully; false on invalid input or save failure
+    /// @return     (Bool) true after the card transfer saves successfully; false on invalid input
+    ///             or save failure
     ///
     func movePlanningCard(
         _ card:           KanbanCard,
@@ -1533,14 +1575,17 @@ extension AppRootView
     }
 
 
-    /// @fcn        AppRootView.movePlanningCardWithResult(_:source:destination:documentOverride:)
-    /// @brief      Move a Card to its destination and return its saved identity
-    /// @details    Resolves the source owner and saves the move before publishing its destination result
     ///
-    /// @param[in]  card  Complete Card or Note record
-    /// @param[in]  source  Source supplied to this operation
-    /// @param[in]  destination  Destination supplied to this operation
-    /// @param[in]  documentOverride  Document override supplied to this operation
+    /// @fcn        AppRootView.movePlanningCardWithResult(_:source:destination:documentOverride:showsConfirmation:)
+    /// @brief      Move a Card to its destination and return its saved identity
+    /// @details    Resolves the source owner and saves the move before publishing its destination
+    ///             result
+    ///
+    /// @param[in]  card               Complete Card or Note record
+    /// @param[in]  source             Source supplied to this operation
+    /// @param[in]  destination        Destination supplied to this operation
+    /// @param[in]  documentOverride   Document override supplied to this operation
+    /// @param[in]  showsConfirmation  Shows confirmation (Bool)
     ///
     /// @return     (CardMoveResult?) result produced from the current inputs and state
     ///
@@ -1729,10 +1774,10 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.switchMonthExample
+    /// @fcn        AppRootView.switchMonthExample(restoring:)
     /// @brief      Request a protected example-dataset switch
-    /// @details    Coordinates the requested load or restore with the application's dataset-switch presentation and
-    ///             recovery state
+    /// @details    Coordinates the requested load or restore with the application's dataset-switch
+    ///             presentation and recovery state
     ///
     /// @param[in]  restoring  Whether to restore original user data rather than load an example
     ///
@@ -1751,10 +1796,10 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.performMonthExampleSwitch
+    /// @fcn        AppRootView.performMonthExampleSwitch(restoring:)
     /// @brief      Perform the example load or original-data restore
-    /// @details    Uses the verified backup store, reloads workspace state after success, and retains recovery
-    ///             feedback when switching fails
+    /// @details    Uses the verified backup store, reloads workspace state after success, and
+    ///             retains recovery feedback when switching fails
     ///
     /// @param[in]  restoring  Whether to restore original user data rather than load an example
     ///
@@ -1841,12 +1886,13 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.reloadWorkspaceFromStorage
     /// @brief      Reload live workspace state after a dataset change
-    /// @details    Reads the retained planning, library, and related preference values so the interface reflects the
-    ///             installed dataset
+    /// @details    Reads the retained planning, library, and related preference values so the
+    ///             interface reflects the installed dataset
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     func reloadWorkspaceFromStorage() throws
     {
@@ -1880,8 +1926,8 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.recoverWorkspace
     /// @brief      Retry recovery of interrupted workspace storage operations
-    /// @details    Runs the checked recovery paths and refreshes live state when recovery succeeds, retaining
-    ///             actionable error feedback otherwise
+    /// @details    Runs the checked recovery paths and refreshes live state when recovery succeeds,
+    ///             retaining actionable error feedback otherwise
     ///
     /// @return     (Void) no return value
     ///
@@ -1919,10 +1965,11 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.loadExampleWeek
     /// @brief      Apply the bundled example to the current calendar week
-    /// @details    Retains a full Undo snapshot and applies the example through the dated-template path so schedules,
-    ///             bookmarks, and importance align with Today
+    /// @details    Retains a full Undo snapshot and applies the example through the dated-template
+    ///             path so schedules, bookmarks, and importance align with Today
     ///
-    /// @return     (Bool) true when the example is applied and saved; false when loading is rejected
+    /// @return     (Bool) true when the example is applied and saved; false when loading is
+    ///             rejected
     ///
     func loadExampleWeek() -> Bool
     {
@@ -1996,10 +2043,11 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.undoExampleWeek
     /// @brief      Restore the workspace snapshot preceding the example load
-    /// @details    Restores the retained week and its owner-qualified markers through checked persistence, consuming
-    ///             the snapshot only after success
+    /// @details    Restores the retained week and its owner-qualified markers through checked
+    ///             persistence, consuming the snapshot only after success
     ///
-    /// @return     (Bool) true when the pre-example state is restored; false when no valid restoration succeeds
+    /// @return     (Bool) true when the pre-example state is restored; false when no valid
+    ///             restoration succeeds
     ///
     func undoExampleWeek() -> Bool
     {
@@ -2061,6 +2109,16 @@ extension AppRootView
         swipeNavigation.perform { presentToolbarItem(presentation) }
     }
 
+    ///
+    /// @fcn        AppRootView.presentToolbarItem(_:)
+    /// @brief      Present toolbar item
+    /// @details    Uses `document.weeks.first`, `TodayListSelection.toolbarDay` and
+    ///             `TodayListSelection.currentDayList`
+    ///
+    /// @param[in]  presentation  Presentation (ItemPresentation)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func presentToolbarItem(_ presentation: ItemPresentation)
     {
         if selectedDestination == .lists, presentation == .note, let action = activePersonalListNewNote
@@ -2100,9 +2158,15 @@ extension AppRootView
     }
 
 
-    /// @fcn AppRootView.presentToolbarComposer
-    /// @brief Present the sheet and its initial destination together as a single request
-    /// @param[in] presentation Requested Card or Note format
+    ///
+    /// @fcn        AppRootView.presentToolbarComposer(_:)
+    /// @brief      Present the sheet and its initial destination together as a single request
+    /// @details    Uses `centerNewListID.flatMap`
+    ///
+    /// @param[in]  presentation  Requested Card or Note format
+    ///
+    /// @return     (Void) No return value
+    ///
     func presentToolbarComposer(_ presentation: ItemPresentation)
     {
         let request = ToolbarComposerRequest(
@@ -2115,10 +2179,10 @@ extension AppRootView
     }
 
     ///
-    /// @fcn        AppRootView.openToolbarCollection
+    /// @fcn        AppRootView.openToolbarCollection(_:)
     /// @brief      Open personal list or board creation from the toolbar
-    /// @details    Switches to Plans and sets its pending collection-kind request so the owning view can present the
-    ///             corresponding creation flow
+    /// @details    Switches to Plans and sets its pending collection-kind request so the owning
+    ///             view can present the corresponding creation flow
     ///
     /// @param[in]  kind  Date, review, or collection kind selecting this operation's behavior
     ///
@@ -2132,11 +2196,11 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.selectToolbarDestination
+    /// @fcn        AppRootView.selectToolbarDestination(_:)
     /// @brief      Select a lower-toolbar destination and prepare its context
     /// @details    A repeated Today tap returns its content to the top. A repeated Week tap opens
-    ///             its visible Day. Entering Week from another tab ensures today's
-    ///             List and returns navigation to the Week root; Activity clears stale Revisit selection
+    ///             its visible Day. Entering Week from another tab ensures today's List and returns
+    ///             navigation to the Week root; Activity clears stale Revisit selection
     ///
     /// @param[in]  destination  Lower-toolbar destination to select
     ///
@@ -2181,10 +2245,10 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.tabButton
+    /// @fcn        AppRootView.tabButton(_:title:systemImage:)
     /// @brief      Build a toolbar destination with its tap and hold actions
-    /// @details    Uses the destination's icon and title while exposing its contextual long-press shortcut alongside
-    ///             normal selection
+    /// @details    Uses the destination's icon and title while exposing its contextual long-press
+    ///             shortcut alongside normal selection
     ///
     /// @param[in]  destination  Lower-toolbar destination to select
     /// @param[in]  title        Display title or proposed title text
@@ -2365,7 +2429,9 @@ extension AppRootView
     /// @fcn        AppRootView.registerPersonalListNewNote(_:)
     /// @brief      Register the New action supplied by an open personal List
     /// @details    The Library directory and personal Boards register nil and retain Week creation
+    ///
     /// @param[in]  action  Optional List-scoped New Note presentation action
+    ///
     /// @return     (Void) updates the current toolbar route only
     ///
     func registerPersonalListNewNote(_ action: (() -> Void)?)
@@ -2375,7 +2441,7 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.openSavedDestination()
+    /// @fcn        AppRootView.openSavedDestination
     /// @brief      Select the Activity destination
     /// @details    Changes the primary navigation selection to the existing Saved-backed Activity
     ///             surface without constructing a second copy of its history or bookmarks
@@ -2389,7 +2455,7 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.archiveWeekBoard()
+    /// @fcn        AppRootView.archiveWeekBoard
     /// @brief      Preserve the complete Week Board as an archived personal board
     /// @details    Saves the recovery collection before clearing Week lists and bookmarks,
     ///             including archived lists/cards; errors are presented through DatabaseActivity
@@ -2397,6 +2463,7 @@ extension AppRootView
     /// @return     (Void) archives Week and navigates to Saved after saving the recovery collection
     ///
     /// @post       Success clears pending targets; failure leaves the active Week snapshot intact
+    ///
     /// @note       Restoring this archive creates a separate board rather than replacing Week
     ///
     func archiveWeekBoard()
@@ -2495,7 +2562,7 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.deleteWeekContents()
+    /// @fcn        AppRootView.deleteWeekContents
     /// @brief      Clear confirmed Week content without removing the workspace
     /// @details    Keeps separate personal/archive copies and resets pending navigation
     ///
@@ -2613,7 +2680,8 @@ extension AppRootView
     ///
     /// @fcn        AppRootView.archiveWeekList(_:)
     /// @brief      Retain a Week list outside active navigation
-    /// @details    Saves a candidate snapshot through the existing Week transaction before publication
+    /// @details    Saves a candidate snapshot through the existing Week transaction before
+    ///             publication
     ///
     /// @param[in]  id  Week list identity
     ///
@@ -2697,11 +2765,12 @@ extension AppRootView
     }
 
 
+    ///
     /// @fcn        AppRootView.restoreWeekCardDeletion(_:_:)
     /// @brief      Save and publish restored Week content and bookmarks
     /// @details    Delegates to the checked Week commit and returns false when saving throws
     ///
-    /// @param[in]  snapshot  Complete restored List snapshot to save
+    /// @param[in]  snapshot   Complete restored List snapshot to save
     /// @param[in]  bookmarks  Current saved item identities
     ///
     /// @return     (Bool) whether the operation or eligibility check succeeds
@@ -2754,8 +2823,13 @@ extension AppRootView
 }
 
 
-/// Only retained while a move notice is active. A move can re-key a Card and
-/// rewrite references in other owners, so reversing the drag alone is insufficient.
+///
+/// Only retained while a move notice is active. A move can re-key a Card and rewrite references in
+/// other owners, so reversing the drag alone is insufficient.
+///
+/// @section    Purpose
+///     Reconcile a moved item with the current ordering of the workspace
+///
 struct MoveWorkspaceState: Equatable
 {
     let generation: UUID
@@ -2764,8 +2838,14 @@ struct MoveWorkspaceState: Equatable
     let bookmarks: Set<Int>
     let library: [PersonalCollection]
 
-    /// The root can sort a timed drop on the next SwiftUI update. Allow exactly
-    /// that ordering while still rejecting edits, deletions and arbitrary reorders.
+    ///
+    /// @fcn        MoveWorkspaceState.afterDayOrdering
+    /// @brief      The root can sort a timed drop on the next SwiftUI update. Allow exactly that
+    ///             ordering while still rejecting edits, deletions and arbitrary reorders
+    /// @details    Uses `calendar.weeks.firstIndex` and `DayListTimeOrder.lists`
+    ///
+    /// @return     (Self) after day ordering
+    ///
     func afterDayOrdering() -> Self
     {
         guard var calendar = document,
@@ -2777,6 +2857,21 @@ struct MoveWorkspaceState: Equatable
         return Self(generation: generation, document: calendar, lists: ordered, bookmarks: bookmarks, library: library)
     }
 
+    ///
+    /// @fcn        MoveWorkspaceState.restore(ifCurrent:matches:suiteName:allowsDayOrdering:additionalWrite:)
+    /// @brief      Restore the previous workspace after a move
+    /// @details    Requires a value from `UserDefaults(suiteName: suiteName)` before continuing
+    ///
+    /// @param[in]  current            Current (MoveWorkspaceState)
+    /// @param[in]  expected           Expected (MoveWorkspaceState)
+    /// @param[in]  suiteName          Suite name (String?)
+    /// @param[in]  allowsDayOrdering  Allows day ordering (Bool)
+    /// @param[in]  additionalWrite    Callback for additional write
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `DailyPlanStore.Failure.write` and `DailyPlanStore.Failure.conflict`
+    ///
     @MainActor
     func restore(ifCurrent current: MoveWorkspaceState, matches expected: MoveWorkspaceState,
                  suiteName: String? = nil, allowsDayOrdering: Bool = false, additionalWrite: () throws -> Void) throws
@@ -2807,14 +2902,35 @@ struct MoveWorkspaceState: Equatable
     }
 }
 
+///
+/// Move undo
+///
+/// @section    Purpose
+///     Retain the restoration action until the user accepts or dismisses Undo
+///
 struct MoveUndo
 {
     let restore: (() throws -> Void) -> Bool
+
+    ///
+    /// @fcn        MoveUndo.perform
+    /// @brief      Run the undo action for the move
+    /// @details    Invokes the restore callback without any follow-up work
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func perform() -> Bool { restore {} }
 }
 
 extension AppRootView
 {
+    ///
+    /// @fcn        AppRootView.moveState
+    /// @brief      Move state for AppRootView
+    /// @details    Uses `document.weeks.firstIndex`
+    ///
+    /// @return     (MoveWorkspaceState) move state
+    ///
     private var moveState: MoveWorkspaceState
     {
         var state = MoveWorkspaceState(generation: workspaceGeneration, document: calendarDocument,
@@ -2828,7 +2944,19 @@ extension AppRootView
         return state
     }
 
-    /// Commit all affected weeks and personal lists together, using the same rollback journal as a move.
+    ///
+    /// @fcn        AppRootView.changeKeyword(_:to:count:)
+    /// @brief      Commit all affected weeks and personal lists together, using the same rollback
+    ///             journal as a move
+    /// @details    Requires `!isSwitchingWorkspace, workspaceRecoveryError == nil` before
+    ///             continuing
+    ///
+    /// @param[in]  word         Word (String)
+    /// @param[in]  replacement  Replacement (String?)
+    /// @param[in]  count        Count (Int)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func changeKeyword(_ word: String, to replacement: String?, count: Int) -> Bool {
         guard !isSwitchingWorkspace, workspaceRecoveryError == nil else { return false }
         let before = moveState
@@ -2859,7 +2987,14 @@ extension AppRootView
         }
     }
 
-    /// Capture before the mutation and seal immediately after the checked save.
+    ///
+    /// @fcn        AppRootView.prepareMoveUndo
+    /// @brief      Capture before the mutation and seal immediately after the checked save
+    /// @details    Requires `!isSwitchingWorkspace, workspaceRecoveryError == nil` before
+    ///             continuing
+    ///
+    /// @return     (() -> MoveUndo) prepare move undo
+    ///
     func prepareMoveUndo() -> () -> MoveUndo
     {
         let before = moveState

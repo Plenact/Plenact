@@ -1,26 +1,37 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationPreviewTests.swift
 // @brief      Repeatable source identities and first canonical migration adapters
-// @details    Supported User Data Model versions: 1.0; local journal/preview format 1.
-//             Uses isolated source preferences and temporary media/journals only; never real accounts
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0; local journal/preview format 1. Uses
+//             isolated source preferences and temporary media/journals only; never real accounts
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import Foundation
 import XCTest
 
 
+///
 /// Exercises retry identity, integrity failure and explicit partial conversion boundaries
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Demonstrate source preservation and portable metadata before full-workspace migration
+///
 @MainActor
 final class MigrationPreviewTests: XCTestCase
 {
-    /// @fcn MigrationPreviewTests.fixture
-    /// @brief Capture synthetic source values inside a disposable test container
-    /// @param[in] values Explicit saved preferences
-    /// @param[in] body Assertions receiving the frozen backup and private journal path
-    /// @return Void after cleanup
-    /// @throws Setup, source capture or assertion support errors
+    ///
+    /// @fcn        MigrationPreviewTests.fixture(_:_:)
+    /// @brief      Capture synthetic source values inside a disposable test container
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.setPersistentDomain`
+    ///
+    /// @param[in]  values  Explicit saved preferences
+    /// @param[in]  body    Assertions receiving the frozen backup and private journal path
+    ///
+    /// @return     (Void) Void after cleanup
+    ///
+    /// @throws     Setup, source capture or assertion support errors
+    ///
     private func fixture(
         _ values: [String: Any] = [:],
         _ body:   (LegacyWorkspaceBackup, URL) throws -> Void) throws
@@ -49,11 +60,17 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.library
-    /// @brief Build exact legacy label JSON without source examples or loaders
-    /// @param[in] category Referenced category, optionally missing for a rejection case
-    /// @return Synthetic label-library bytes
-    /// @throws JSON encoding errors
+    ///
+    /// @fcn        MigrationPreviewTests.library(category:)
+    /// @brief      Build exact legacy label JSON without source examples or loaders
+    /// @details    Uses `JSONSerialization.data`
+    ///
+    /// @param[in]  category  Referenced category, optionally missing for a rejection case
+    ///
+    /// @return     (Data) Synthetic label-library bytes
+    ///
+    /// @throws     JSON encoding errors
+    ///
     private func library(category: String = "same") throws -> Data
     {
         try JSONSerialization.data(withJSONObject: [
@@ -64,11 +81,17 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.records
-    /// @brief Decode the preview's canonical record files for independent assertions
-    /// @param[in] preview Completed partial migration
-    /// @return Ordered JSON document objects
-    /// @throws Missing output or invalid JSON
+    ///
+    /// @fcn        MigrationPreviewTests.records(_:)
+    /// @brief      Decode the preview's canonical record files for independent assertions
+    /// @details    Uses `JSONSerialization.jsonObject`
+    ///
+    /// @param[in]  preview  Completed partial migration
+    ///
+    /// @return     ([[String: Any]]) Ordered JSON document objects
+    ///
+    /// @throws     Missing output or invalid JSON
+    ///
     private func records(_ preview: MigrationPreview) throws -> [[String: Any]]
     {
         let folder =                                                                                    /* Working folder location */
@@ -80,10 +103,16 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testIdentitySurvivesRestartAndPreservesOwnerDiscriminators
-    /// @brief Retry mappings without merging owners, kinds or distinct source creations
-    /// @return Void after source-key comparisons
-    /// @throws Journal resolution/encoding errors
+    ///
+    /// @fcn        MigrationPreviewTests.testIdentitySurvivesRestartAndPreservesOwnerDiscriminators
+    /// @brief      Retry mappings without merging owners, kinds or distinct source creations
+    /// @details    Checks `reopened.resolve` and `reopened.sourceInstallationID` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after source-key comparisons
+    ///
+    /// @throws     Journal resolution/encoding errors
+    ///
     func testIdentitySurvivesRestartAndPreservesOwnerDiscriminators() throws
     {
         var journal  = MigrationIdentityJournal()                       /* Migration identity journal      */
@@ -108,10 +137,15 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testCorruptFutureUnknownAndCollidingJournalsAreRejected
-    /// @brief Fail closed rather than silently resetting or dropping mapping evidence
-    /// @return Void after structural rejection cases
-    /// @throws Fixture encoding errors
+    ///
+    /// @fcn        MigrationPreviewTests.testCorruptFutureUnknownAndCollidingJournalsAreRejected
+    /// @brief      Fail closed rather than silently resetting or dropping mapping evidence
+    /// @details    Checks `MigrationIdentityJournal.decode` against the expected outcome
+    ///
+    /// @return     (Void) Void after structural rejection cases
+    ///
+    /// @throws     Fixture encoding errors
+    ///
     func testCorruptFutureUnknownAndCollidingJournalsAreRejected() throws
     {
         XCTAssertThrowsError(try MigrationIdentityJournal.decode(Data("not-json".utf8)))
@@ -148,10 +182,16 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testStaleJournalWriterCannotOverwriteDurableMappings
-    /// @brief Compare the exact baseline before atomic replacement
-    /// @return Void after durable bytes remain unchanged
-    /// @throws Fixture or journal I/O errors
+    ///
+    /// @fcn        MigrationPreviewTests.testStaleJournalWriterCannotOverwriteDurableMappings
+    /// @brief      Compare the exact baseline before atomic replacement
+    /// @details    Checks `MigrationIdentityStore.save` and `MigrationIdentityStore.read` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after durable bytes remain unchanged
+    ///
+    /// @throws     Fixture or journal I/O errors
+    ///
     func testStaleJournalWriterCannotOverwriteDurableMappings() throws
     {
         try fixture { _, url in
@@ -169,10 +209,17 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testConvertedRecordsAreStableAndRetainExactWriting
-    /// @brief Convert labels/display values twice, independently preserving source bytes and UUID links
-    /// @return Void after attaching actual Swift output for external schema validation
-    /// @throws Fixture, conversion or output-decoding errors
+    ///
+    /// @fcn        MigrationPreviewTests.testConvertedRecordsAreStableAndRetainExactWriting
+    /// @brief      Convert labels/display values twice, independently preserving source bytes and
+    ///             UUID links
+    /// @details    Checks `first.recordCount`, `JSONSerialization.data` and `category` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after attaching actual Swift output for external schema validation
+    ///
+    /// @throws     Fixture, conversion or output-decoding errors
+    ///
     func testConvertedRecordsAreStableAndRetainExactWriting() throws
     {
         let source = try library()      /* Source value for this operation */
@@ -222,10 +269,15 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testUnsetFalseAndTrueDisplayChoicesRemainDistinct
-    /// @brief Never coerce missing preferences into the current platform's defaults
-    /// @return Void after complete-value payload checks
-    /// @throws Fixture or conversion errors
+    ///
+    /// @fcn        MigrationPreviewTests.testUnsetFalseAndTrueDisplayChoicesRemainDistinct
+    /// @brief      Never coerce missing preferences into the current platform's defaults
+    /// @details    Checks `payload` against the expected outcome
+    ///
+    /// @return     (Void) Void after complete-value payload checks
+    ///
+    /// @throws     Fixture or conversion errors
+    ///
     func testUnsetFalseAndTrueDisplayChoicesRemainDistinct() throws
     {
         try fixture(["Plenact.CardCovers.enabled": false, "Plenact.ActivityShowsCovers": true]) { backup, url in
@@ -242,10 +294,15 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testAbsentStoresNeverManufacturePortableExamples
-    /// @brief Leave an empty source empty even though the app has bundled defaults
-    /// @return Void after confirming explicit partial/unlinked status
-    /// @throws Fixture or conversion errors
+    ///
+    /// @fcn        MigrationPreviewTests.testAbsentStoresNeverManufacturePortableExamples
+    /// @brief      Leave an empty source empty even though the app has bundled defaults
+    /// @details    Checks `result.recordCount` and `report` against the expected outcome
+    ///
+    /// @return     (Void) Void after confirming explicit partial/unlinked status
+    ///
+    /// @throws     Fixture or conversion errors
+    ///
     func testAbsentStoresNeverManufacturePortableExamples() throws
     {
         try fixture { backup, url in
@@ -266,6 +323,16 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
+    ///
+    /// @fcn        MigrationPreviewTests.testCustomLabelColorStaysPendingWithOriginalCatalog
+    /// @brief      Verify custom label color stays pending with original catalog
+    /// @details    Checks `preview.remainingStores.contains`, `report` and `records` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCustomLabelColorStaysPendingWithOriginalCatalog() throws
     {
         var catalog = try JSONDecoder().decode(LabelLibrary.self, from: library())
@@ -282,6 +349,16 @@ final class MigrationPreviewTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        MigrationPreviewTests.testSublabelPreviewRetainsNativeHierarchyForLaterConversion
+    /// @brief      Verify sublabel preview retains native hierarchy for later conversion
+    /// @details    Checks `preview.remainingStores.contains`, `records` and
+    ///             `MigrationBackupReader.file` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSublabelPreviewRetainsNativeHierarchyForLaterConversion() throws
     {
         var catalog = try JSONDecoder().decode(LabelLibrary.self, from: library())
@@ -296,10 +373,16 @@ final class MigrationPreviewTests: XCTestCase
         }
     }
 
-    /// @fcn MigrationPreviewTests.testMissingLabelCategoryRejectsWithoutCreatingJournal
-    /// @brief Do not fabricate a category to make a broken source library appear valid
-    /// @return Void after verifying no output identity file is persisted
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationPreviewTests.testMissingLabelCategoryRejectsWithoutCreatingJournal
+    /// @brief      Do not fabricate a category to make a broken source library appear valid
+    /// @details    Checks `MigrationPreview.prepare` and `MigrationIdentityStore.read` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after verifying no output identity file is persisted
+    ///
+    /// @throws     Fixture errors
+    ///
     func testMissingLabelCategoryRejectsWithoutCreatingJournal() throws
     {
         try fixture(["Plenact.LabelLibrary.v1": library(category: "missing")]) { backup, url in
@@ -309,10 +392,16 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testDuplicateLabelsAndUnknownSourceFieldsAreRejected
-    /// @brief Reject lossy decoder normalization and ambiguous duplicate source identities
-    /// @return Void after explicit failures
-    /// @throws Fixture encoding errors
+    ///
+    /// @fcn        MigrationPreviewTests.testDuplicateLabelsAndUnknownSourceFieldsAreRejected
+    /// @brief      Reject lossy decoder normalization and ambiguous duplicate source identities
+    /// @details    Checks `MigrationPreview.prepare` and `MigrationIdentityStore.read` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after explicit failures
+    ///
+    /// @throws     Fixture encoding errors
+    ///
     func testDuplicateLabelsAndUnknownSourceFieldsAreRejected() throws
     {
         var object =                                                                            /* Decoded JSON object         */
@@ -336,10 +425,16 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testWrongNativePreferenceTypesAreNotCoerced
-    /// @brief Distinguish Boolean storage from integer 0/1 and reject future display tokens
-    /// @return Void after explicit rejection
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationPreviewTests.testWrongNativePreferenceTypesAreNotCoerced
+    /// @brief      Distinguish Boolean storage from integer 0/1 and reject future display tokens
+    /// @details    Checks `MigrationPreview.prepare` and `MigrationIdentityStore.read` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after explicit rejection
+    ///
+    /// @throws     Fixture errors
+    ///
     func testWrongNativePreferenceTypesAreNotCoerced() throws
     {
         for values: [String: Any] in [["Plenact.CardCovers.enabled": 1], [
@@ -354,10 +449,16 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testChangedSourceEvidenceBlocksBeforeJournalWrite
-    /// @brief Hash-check source bytes rather than converting an unverified modified wrapper
-    /// @return Void after integrity rejection
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationPreviewTests.testChangedSourceEvidenceBlocksBeforeJournalWrite
+    /// @brief      Hash-check source bytes rather than converting an unverified modified wrapper
+    /// @details    Checks `MigrationPreview.prepare` and `MigrationIdentityStore.read` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after integrity rejection
+    ///
+    /// @throws     Fixture errors
+    ///
     func testChangedSourceEvidenceBlocksBeforeJournalWrite() throws
     {
         try fixture { backup, url in
@@ -380,10 +481,17 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testPendingReviewRecoveryBlocksConversion
-    /// @brief Preserve pending recovery rather than executing or ignoring its transactional boundary
-    /// @return Void after blocked conversion
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationPreviewTests.testPendingReviewRecoveryBlocksConversion
+    /// @brief      Preserve pending recovery rather than executing or ignoring its transactional
+    ///             boundary
+    /// @details    Checks `MigrationPreview.prepare` and `MigrationIdentityStore.read` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after blocked conversion
+    ///
+    /// @throws     Fixture errors
+    ///
     func testPendingReviewRecoveryBlocksConversion() throws
     {
         try fixture(["Plenact.DailyReviewTransaction.v1": Data("pending".utf8)]) { backup, url in
@@ -393,10 +501,16 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testDeviceAndRecoveryStateAreNotListedAsSyncWork
-    /// @brief Preserve local state while keeping the partial conversion's remaining work explicit
-    /// @return Void after lifecycle classification assertions
-    /// @throws Fixture or report errors
+    ///
+    /// @fcn        MigrationPreviewTests.testDeviceAndRecoveryStateAreNotListedAsSyncWork
+    /// @brief      Preserve local state while keeping the partial conversion's remaining work
+    ///             explicit
+    /// @details    Checks `result.remainingStores` and `report` against the expected outcome
+    ///
+    /// @return     (Void) Void after lifecycle classification assertions
+    ///
+    /// @throws     Fixture or report errors
+    ///
     func testDeviceAndRecoveryStateAreNotListedAsSyncWork() throws
     {
         try fixture(["Plenact.ActivityRecents.v1": Data("[]".utf8), "Plenact.ExampleLoadUndo.v1": Data(
@@ -421,10 +535,15 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testCorruptExistingJournalIsNeverReset
-    /// @brief Retain original corrupt evidence when conversion cannot trust retry identity
-    /// @return Void after exact file-byte comparison
-    /// @throws Fixture or filesystem errors
+    ///
+    /// @fcn        MigrationPreviewTests.testCorruptExistingJournalIsNeverReset
+    /// @brief      Retain original corrupt evidence when conversion cannot trust retry identity
+    /// @details    Checks `MigrationPreview.prepare` and `Data` against the expected outcome
+    ///
+    /// @return     (Void) Void after exact file-byte comparison
+    ///
+    /// @throws     Fixture or filesystem errors
+    ///
     func testCorruptExistingJournalIsNeverReset() throws
     {
         try fixture(["Plenact.LabelLibrary.v1": library()]) { backup, url in
@@ -438,10 +557,16 @@ final class MigrationPreviewTests: XCTestCase
         }
     }
 
-    /// @fcn MigrationPreviewTests.testExistingNamespaceCannotBeReplacedEvenWithCurrentBaseline
-    /// @brief Keep source-installation and portable identities immutable across valid writes
-    /// @return Void after rejecting a fresh namespace and preserving exact journal bytes
-    /// @throws Fixture or journal errors
+    ///
+    /// @fcn        MigrationPreviewTests.testExistingNamespaceCannotBeReplacedEvenWithCurrentBaseline
+    /// @brief      Keep source-installation and portable identities immutable across valid writes
+    /// @details    Checks `MigrationIdentityStore.save` and `MigrationIdentityStore.read` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after rejecting a fresh namespace and preserving exact journal bytes
+    ///
+    /// @throws     Fixture or journal errors
+    ///
     func testExistingNamespaceCannotBeReplacedEvenWithCurrentBaseline() throws
     {
         try fixture { _, url in
@@ -459,10 +584,17 @@ final class MigrationPreviewTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPreviewTests.testSubsequentBackupPreservesJournalAndPreviewResumesItsNamespace
-    /// @brief Capture durable migration state alongside source bytes before another conversion attempt
-    /// @return Void after round-trip source identity and original journal-byte checks
-    /// @throws Fixture, source-capture or conversion errors
+    ///
+    /// @fcn        MigrationPreviewTests.testSubsequentBackupPreservesJournalAndPreviewResumesItsNamespace
+    /// @brief      Capture durable migration state alongside source bytes before another conversion
+    ///             attempt
+    /// @details    Checks `MigrationBackupReader.file` and `JSONSerialization.data` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after round-trip source identity and original journal-byte checks
+    ///
+    /// @throws     Fixture, source-capture or conversion errors
+    ///
     func testSubsequentBackupPreservesJournalAndPreviewResumesItsNamespace() throws
     {
         try fixture(["Plenact.LabelLibrary.v1": library()]) { backup, url in

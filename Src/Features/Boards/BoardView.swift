@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardView.swift
 // @brief      Horizontally browsed Board composition
 // @details    Coordinates canonical List bindings, owner callbacks, creation, and Board
 //             presentation while delegating shared components to focused files
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -41,11 +41,20 @@ import UniformTypeIdentifiers
 /// Displays the horizontally scrollable Plenact kanban board
 ///
 /// @section    Purpose
-///     Install the board background, header, paged list surface, and navigation path into card details
+///     Install the board background, header, paged list surface, and navigation path into card
+///     details
 ///
 struct ContentView: View
 {
     private var listCounts = BoardListCounts()
+
+    ///
+    /// @fcn        ContentView.showsListCounts
+    /// @brief      Check whether ContentView shows list counts
+    /// @details    Uses `listCounts.visible` and `Self.isWeekBoard`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsListCounts: Bool {
         listCounts.visible(isWeek: Self.isWeekBoard(collectionID: personalCollectionID,
                                                      displayedWeekKey: displayedWeekKey))
@@ -54,6 +63,16 @@ struct ContentView: View
     @AppStorage(CompletedCardDisplay.hideDaysKey) private var hidesCompletedDays = false
     // The root Week tab has no displayedWeekKey. Resolve its dates through the same
     // calendar mapping as the Today highlight and the Week opened from Calendar.
+
+    ///
+    /// @fcn        ContentView.isPastWeekDay(_:)
+    /// @brief      Check whether ContentView is past week day
+    /// @details    Requires `showsWeekNavigation` before continuing
+    ///
+    /// @param[in]  listID  List ID (Int)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func isPastWeekDay(_ listID: Int) -> Bool {
         guard showsWeekNavigation else { return false }
         return CompletedCardDisplay.isPastDay(dayDate(for: listID), now: todayHighlightDate,
@@ -63,11 +82,25 @@ struct ContentView: View
     @Environment(\.workspaceNoticeDock) private var weekToolbarDock
     @Environment(\.workspaceBottomBarHeight) private var weekToolbarHeight
 
+    ///
+    /// @fcn        ContentView.showsWeekNavigation
+    /// @brief      Check whether ContentView shows week navigation
+    /// @details    Uses `Self.isWeekBoard`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsWeekNavigation: Bool {
         !isStandaloneListView && Self.isWeekBoard(collectionID: personalCollectionID,
                                                   displayedWeekKey: displayedWeekKey)
     }
 
+    ///
+    /// @fcn        ContentView.todayColumnID
+    /// @brief      Resolve today column ID for ContentView
+    /// @details    Uses `lists.first` and `WeekDayHighlight.isToday`
+    ///
+    /// @return     (Int?) today column ID when available
+    ///
     private var todayColumnID: Int? {
         let calendar = planningCalendarAccess?.document.calendar ?? .current
         return lists.first {
@@ -75,6 +108,15 @@ struct ContentView: View
         }?.id
     }
 
+    ///
+    /// @fcn        ContentView.todayShortcut(using:)
+    /// @brief      Present today shortcut in ContentView
+    /// @details    Composes `WeekReturnTarget`, `ZStack` and `WeekReturnButton` for ContentView
+    ///
+    /// @param[in]  proxy  Proxy (ScrollViewProxy)
+    ///
+    /// @return     (some View) today shortcut view
+    ///
     private func todayShortcut(using proxy: ScrollViewProxy) -> some View {
         let access = planningCalendarAccess
         let calendar = access?.document.calendar ?? .current
@@ -114,6 +156,13 @@ struct ContentView: View
         .animation(reducesMotion ? nil : .easeOut(duration: 0.16), value: target)
     }
 
+    ///
+    /// @fcn        ContentView.presentedLists
+    /// @brief      Resolve presented lists for ContentView
+    /// @details    Uses `lists.filter`
+    ///
+    /// @return     ([KanbanList]) presented lists
+    ///
     private var presentedLists: [KanbanList] {
         hidesCompletedDays ? lists.filter { !isPastWeekDay($0.id) } : lists
     }
@@ -142,11 +191,25 @@ struct ContentView: View
     let fillsAvailableListWidth: Bool                   /* Whether a single personal List fills the Standard viewport */
     @State var standaloneListActionsRequest = 0         /* Standalone list actions request                            */
 
+    ///
+    /// @fcn        ContentView.isStandaloneListView
+    /// @brief      Check whether ContentView is standalone list view
+    /// @details    Evaluates `fillsAvailableListWidth && lists.count == 1`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isStandaloneListView: Bool      /* Standalone List View state */
     {
         fillsAvailableListWidth && lists.count == 1
     }
 
+    ///
+    /// @fcn        ContentView.standaloneViewMode
+    /// @brief      Resolve standalone view mode for ContentView
+    /// @details    Requires `isStandaloneListView` before continuing
+    ///
+    /// @return     (Binding<SingleListViewMode>?) standalone view mode when available
+    ///
     var standaloneViewMode: Binding<SingleListViewMode>?        /* Standalone view mode */
     {
         guard isStandaloneListView else
@@ -173,6 +236,13 @@ struct ContentView: View
             })
     }
 
+    ///
+    /// @fcn        ContentView.standaloneSubtitle
+    /// @brief      Resolve standalone subtitle for ContentView
+    /// @details    Uses `description.trimmingCharacters`
+    ///
+    /// @return     (String) standalone subtitle
+    ///
     var standaloneSubtitle: String      /* Standalone subtitle */
     {
         guard isStandaloneListView, let description = lists.first?.subtitleOverride,
@@ -210,6 +280,13 @@ struct ContentView: View
         false
     @State var focusedDayListID: Int?                                           /* Focused day list ID                                     */
 
+    ///
+    /// @fcn        ContentView.storedBoardAppearance
+    /// @brief      Resolve stored board appearance for ContentView
+    /// @details    Uses `BoardAppearance.decodeWeek`
+    ///
+    /// @return     (BoardAppearance) stored board appearance
+    ///
     var storedBoardAppearance: BoardAppearance          /* Stored board appearance */
     {
         var appearance: BoardAppearance         /* Resolved appearance choices */
@@ -231,6 +308,14 @@ struct ContentView: View
     }
 
 
+    ///
+    /// @fcn        ContentView.currentBoardAppearance
+    /// @brief      Resolve current board appearance for ContentView
+    /// @details    Uses `planningCalendarAccess?.document.weeks.contains` and
+    ///             `DefaultListTutorial.defaultBanner`
+    ///
+    /// @return     (BoardAppearance) current board appearance
+    ///
     var currentBoardAppearance: BoardAppearance         /* Current board appearance */
     {
         var appearance     = storedBoardAppearance      /* Resolved appearance choices */
@@ -255,6 +340,13 @@ struct ContentView: View
     }
 
 
+    ///
+    /// @fcn        ContentView.displayedCollectionBackground
+    /// @brief      Resolve displayed collection background for ContentView
+    /// @details    Requires `allowsCollectionBackground` before continuing
+    ///
+    /// @return     (CollectionBackground?) displayed collection background when available
+    ///
     var displayedCollectionBackground: CollectionBackground?    /* Displayed collection background */
     {
         guard allowsCollectionBackground else
@@ -269,6 +361,14 @@ struct ContentView: View
     }
 
 
+    ///
+    /// @fcn        ContentView.allowsCollectionBackground
+    /// @brief      Check whether ContentView allows collection background
+    /// @details    Uses `CollectionBackground.isAllowed` and
+    ///             `planningCalendarAccess?.document.weeks.map`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var allowsCollectionBackground: Bool        /* Allows collection background */
     {
         CollectionBackground.isAllowed(
@@ -297,12 +397,28 @@ struct ContentView: View
     @Environment(\.planningHomeExit) var planningHomeExit                       /* Planning home exit        */
     @Environment(\.planningDisplayedWeekKey) var displayedWeekKey               /* Displayed week key        */
 
-    /// The current Week owns the root lists directly. Navigated Weeks carry a dated key.
+    ///
+    /// @fcn        ContentView.isWeekBoard(collectionID:displayedWeekKey:)
+    /// @brief      The current Week owns the root lists directly. Navigated Weeks carry a dated key
+    /// @details    Evaluates `collectionID == nil || displayedWeekKey != nil`
+    ///
+    /// @param[in]  collectionID      Collection ID (UUID?)
+    /// @param[in]  displayedWeekKey  Displayed week key (String?)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isWeekBoard(collectionID: UUID?, displayedWeekKey: String?) -> Bool
     {
         collectionID == nil || displayedWeekKey != nil
     }
 
+    ///
+    /// @fcn        ContentView.calendarOpeningDate
+    /// @brief      Resolve calendar opening date for ContentView
+    /// @details    Uses `PlanningDate.date` and `planningCalendarAccess?.document.weeks.first`
+    ///
+    /// @return     (Date) calendar opening date
+    ///
     var calendarOpeningDate: Date       /* Calendar opening date */
     {
         if let displayedWeekKey, let date = PlanningDate.date(displayedWeekKey)
@@ -327,6 +443,13 @@ struct ContentView: View
     @State var pastDayCompletion: PastDayCompletionRequest?
     @State private var presentedHistory: WorkspaceHistoryScope?
 
+    ///
+    /// @fcn        ContentView.workspaceHistoryScope
+    /// @brief      Resolve workspace history scope for ContentView
+    /// @details    Uses `WorkspaceHistoryScope.resolve`
+    ///
+    /// @return     (WorkspaceHistoryScope?) workspace history scope when available
+    ///
     private var workspaceHistoryScope: WorkspaceHistoryScope?
     {
         WorkspaceHistoryScope.resolve(
@@ -374,16 +497,39 @@ struct ContentView: View
     @State var boardScale: CGFloat = 1                          /* Board scale                                                */
     @GestureState var boardPinch   = BoardPinchState()          /* Board pinch                                                */
 
+    ///
+    /// @fcn        ContentView.boardZoomScale
+    /// @brief      Resolve board zoom scale for ContentView
+    /// @details    Returns `BoardPanoramicZoom.scale(start: boardScale, magnification:
+    ///             boardPinch.magnification)`
+    ///
+    /// @return     (CGFloat) board zoom scale
+    ///
     var boardZoomScale: CGFloat         /* Board zoom scale */
     {
         BoardPanoramicZoom.scale(start: boardScale, magnification: boardPinch.magnification)
     }
 
+    ///
+    /// @fcn        ContentView.usesFreeBoardScrolling
+    /// @brief      Check whether ContentView uses free board scrolling
+    /// @details    Evaluates `isPanoramic || boardPinch.active || abs(boardZoomScale - 1) > 0.001`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var usesFreeBoardScrolling: Bool    /* Uses free board scrolling */
     {
         isPanoramic || boardPinch.active || abs(boardZoomScale - 1) > 0.001
     }
 
+    ///
+    /// @fcn        ContentView.boardPinchGesture
+    /// @brief      Resolve board pinch gesture for ContentView
+    /// @details    Requires `!isGallery, draggedListID == nil, draggedCardID == nil` before
+    ///             continuing
+    ///
+    /// @return     (some Gesture) board pinch gesture
+    ///
     var boardPinchGesture: some Gesture         /* Board pinch gesture */
     {
         MagnifyGesture(minimumScaleDelta: 0.01)
@@ -411,6 +557,14 @@ struct ContentView: View
         }
     }
 
+    ///
+    /// @fcn        ContentView.listDragScale
+    /// @brief      Resolve list drag scale for ContentView
+    /// @details    Returns `boardZoomScale * (draggedListID != nil && !reducesMotion ? (isPanoramic
+    ///             ? 0.94 : 0.72) : 1)`
+    ///
+    /// @return     (CGFloat) list drag scale
+    ///
     var listDragScale: CGFloat          /* List drag scale */
     {
         boardZoomScale * (draggedListID != nil && !reducesMotion ? (isPanoramic ? 0.94 : 0.72) : 1)
@@ -421,12 +575,13 @@ struct ContentView: View
     @State private var swipeUndo = ListSwipeUndo()
     @Environment(\.accessibilityReduceMotion) private var reduceSwipeMotion
 
+    ///
     /// @fcn        ContentView.swipeDelete(_:from:)
     /// @brief      Delete the selected Card through the shared Undo history
-    /// @details    Resolves the current source List and delegates checked deletion to the shared recovery
-    ///             history
+    /// @details    Resolves the current source List and delegates checked deletion to the shared
+    ///             recovery history
     ///
-    /// @param[in]  card  Complete Card or Note record
+    /// @param[in]  card    Complete Card or Note record
     /// @param[in]  listID  Identity of the destination or affected List
     ///
     /// @return     (Void) no return value
@@ -438,10 +593,11 @@ struct ContentView: View
                          cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: deleteCard)
     }
 
+    ///
     /// @fcn        ContentView.restoreSwipeDeletion(_:)
     /// @brief      Restore the deleted Card and bookmark through its owning save callback
-    /// @details    Merges the retained record into current Lists and submits the restored bookmarks to the
-    ///             owner
+    /// @details    Merges the retained record into current Lists and submits the restored bookmarks
+    ///             to the owner
     ///
     /// @param[in]  deletion  Retained item deletion to restore
     ///
@@ -476,56 +632,66 @@ struct ContentView: View
 
 
     ///
-    /// @fcn        ContentView.init
+    /// @fcn        ContentView.init(lists:archivedLists:boardTargetListID:boardTargetCardID:boardRootRequest:savedCardIDs:onListViewed:boardTitle:boardSubtitle:allowsAddingLists:allowsRemovingLists:fillsAvailableListWidth:onClose:onArchiveBoard:onDeleteBoard:deleteBoardTitle:onCommitDeletion:onListsChanged:retainedAttachmentLists:personalCollectionID:displayedDayListIDs:availablePersonalLists:onMoveNoteToPersonalList:onUpdateMovedNote:onArchiveMovedNote:onDeleteMovedNote:onToggleMovedNoteBookmark:boardAppearance:viewportOwnerID:viewportDefaults:)
     /// @brief      Configure the shared Board surface, routing, and mutation callbacks
     /// @details    Accepts caller-owned active/archive partitions and optional list/card targets.
     ///             Defaults support standalone Week previews; app-root and personal-board callers
-    ///             override persistence and retained attachment references for their complete snapshots
+    ///             override persistence and retained attachment references for their complete
+    ///             snapshots
     ///
     /// @param[in]  lists                      Binding to active Board lists
     /// @param[in]  archivedLists              Binding to archived Board lists
     /// @param[in]  boardTargetListID          Pending active list ID to reveal
     /// @param[in]  boardTargetCardID          Pending card ID to open within the target list
-    /// @param[in]  boardRootRequest           Changing request value returns navigation to the Board root
+    /// @param[in]  boardRootRequest           Changing request value returns navigation to the
+    ///                                        Board root
     /// @param[in]  savedCardIDs               Binding to this Board's bookmarked card identities
     /// @param[in]  onListViewed               Callback reporting the nearest visible list
     /// @param[in]  boardTitle                 Header title
     /// @param[in]  boardSubtitle              Header supporting text
     /// @param[in]  allowsAddingLists          Whether the header normally offers list creation
+    /// @param[in]  allowsRemovingLists        Allows removing lists (Bool)
     /// @param[in]  fillsAvailableListWidth    Whether Standard list panels fill the usable viewport
     /// @param[in]  onClose                    Optional action returning to the collection directory
     /// @param[in]  onArchiveBoard             Optional parent-owned full-board archive action
-    /// @param[in]  onListsChanged             Main-actor callback receiving active-list changes
-    /// @param[in]  retainedAttachmentLists    Provider of other snapshots whose photo files must survive pruning
-    ///
-    /// @param[in]  onDeleteBoard              Optional checked owner callback permanently deleting this Board
+    /// @param[in]  onDeleteBoard              Optional checked owner callback permanently deleting
+    ///                                        this Board
     /// @param[in]  deleteBoardTitle           User-facing title identifying the Board in deletion
-    ///             confirmation
-    /// @param[in]  onCommitDeletion           Optional throwing persistence callback for complete List and
-    ///             bookmark snapshots
-    /// @param[in]  personalCollectionID       Optional personal owner identity; absent uses the active
-    ///             Week context
+    ///                                        confirmation
+    /// @param[in]  onCommitDeletion           Optional throwing persistence callback for complete
+    ///                                        List and bookmark snapshots
+    /// @param[in]  onListsChanged             Main-actor callback receiving active-list changes
+    /// @param[in]  retainedAttachmentLists    Provider of other snapshots whose photo files must
+    ///                                        survive pruning
+    /// @param[in]  personalCollectionID       Optional personal owner identity; absent uses the
+    ///                                        active Week context
+    /// @param[in]  displayedDayListIDs        Displayed day list I ds ([String: Int]?)
     /// @param[in]  availablePersonalLists     Active personal List destinations available for Note
-    ///             movement
+    ///                                        movement
     /// @param[in]  onMoveNoteToPersonalList   Optional checked owner callback moving a Note to a
-    ///             personal List
-    /// @param[in]  onUpdateMovedNote          Optional checked callback saving further edits after a Note
-    ///             moves to another owner
-    /// @param[in]  onArchiveMovedNote         Optional owner callback archiving a Note after it moves
-    /// @param[in]  onDeleteMovedNote          Optional checked callback deleting a Note after it moves
+    ///                                        personal List
+    /// @param[in]  onUpdateMovedNote          Optional checked callback saving further edits after
+    ///                                        a Note moves to another owner
+    /// @param[in]  onArchiveMovedNote         Optional owner callback archiving a Note after it
+    ///                                        moves
+    /// @param[in]  onDeleteMovedNote          Optional checked callback deleting a Note after it
+    ///                                        moves
     /// @param[in]  onToggleMovedNoteBookmark  Optional callback changing a moved Note's personal
-    ///             bookmark
+    ///                                        bookmark
     /// @param[in]  boardAppearance            Inherited Board-level presentation and color defaults
-    /// @param[in]  viewportDefaults          Device-local preferences, isolated in regression tests
-    /// @param[in]  viewportOwnerID            Optional owner identity used to isolate retained Board scroll
-    ///             positions
+    /// @param[in]  viewportOwnerID            Optional owner identity used to isolate retained
+    ///                                        Board scroll positions
+    /// @param[in]  viewportDefaults           Device-local preferences, isolated in regression
+    ///                                        tests
     ///
     /// @return     (ContentView) configured kanban board screen
     ///
     /// @pre        lists contains the board state to display
     /// @post       Bindings and callbacks are installed without editing Board content
-    /// @note       The archive binding defaults to constant empty state; persistent archives require
-    ///             a writable binding. An empty board exposes Add list even when normally disabled
+    ///
+    /// @note       The archive binding defaults to constant empty state; persistent archives
+    ///             require a writable binding. An empty board exposes Add list even when normally
+    ///             disabled
     ///
     init(
         lists:                     Binding<[KanbanList]>,
@@ -627,8 +793,9 @@ struct ContentView: View
     ///
     /// @fcn        ContentView.activeMembers
     /// @brief      Return unique users assigned to active cards
-    /// @details    Traverses cards in board order, excludes divider items, trims surrounding whitespace,
-    ///             and retains the first occurrence of each member name using case-insensitive matching
+    /// @details    Traverses cards in board order, excludes divider items, trims surrounding
+    ///             whitespace, and retains the first occurrence of each member name using
+    ///             case-insensitive matching
     ///
     /// @return     ([String]) ordered member names currently assigned to non-divider cards
     ///
@@ -666,6 +833,13 @@ struct ContentView: View
     }
 
 
+    ///
+    /// @fcn        ContentView.cardDropTarget
+    /// @brief      Resolve card drop target for ContentView
+    /// @details    Uses `BoardCardMovement.target`
+    ///
+    /// @return     (BoardCardDropTarget?) card drop target when available
+    ///
     var cardDropTarget: BoardCardDropTarget?    /* Card drop target */
     {
         _ = dragGeometryRevision        /* Valid list and insertion anchor under the card-drag pointer */
@@ -691,9 +865,12 @@ struct ContentView: View
     ///             scrolling and moves/scrolls at viewport edges every 550 milliseconds
     ///
     /// @return     (some View) Board navigation stack and shared list panels
+    ///
     /// @pre        Caller supplies consistent active/archive bindings and Board-unique IDs
-    /// @post       Active-list changes invoke onListsChanged; label changes save locally.
-    ///             Drag release/disappearance cancels edge work; unexpected movement errors reach the banner
+    /// @post       Active-list changes invoke onListsChanged; label changes save locally. Drag
+    ///             release/disappearance cancels edge work; unexpected movement errors reach the
+    ///             banner
+    ///
     /// @note       Reduce Motion suppresses drag lift scaling and reorder/edge-scroll animations
     ///
     var body: some View                         /* Board layout and navigation     */
@@ -703,6 +880,14 @@ struct ContentView: View
         CompletionFilterScope(key: key, lists: { presentedLists }) { _ in boardContentWithFilter }
     }
 
+    ///
+    /// @fcn        ContentView.boardContentWithFilter
+    /// @brief      Present board content with filter in ContentView
+    /// @details    Includes “Add list”, “These Day lists are before today” and “Show completed Day
+    ///             lists” in the rendered content
+    ///
+    /// @return     (some View) board content with filter view
+    ///
     private var boardContentWithFilter: some View
     {
         // Native links need a synchronous path write. A queued swipe reset can cancel a push.

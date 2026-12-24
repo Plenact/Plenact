@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ChecklistViews.swift
 // @brief      Typed checklist action presentation and editing
 // @details    Coordinates completion, nested details, linked destinations, text entry, and
 //             action-type drafts through owner callbacks
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -18,8 +18,8 @@ import UniformTypeIdentifiers
 /// Presents reduced card-like context owned by one checklist action
 ///
 /// @section    Purpose
-///     Edit an action's description, nested checklist completion, and comments without creating
-///     an independent Board card or allowing recursive Action Details
+///     Edit an action's description, nested checklist completion, and comments without creating an
+///     independent Board card or allowing recursive Action Details
 ///
 struct ChecklistActionDetailView: View
 {
@@ -47,6 +47,7 @@ struct ChecklistActionDetailView: View
     /// @param[in]  onSave           Callback receiving the completed detail snapshot
     ///
     /// @return     (ChecklistActionDetailView) configured reduced detail editor
+    ///
     /// @post       The source detail and parent card remain unchanged until explicit Save
     ///
     init(
@@ -118,7 +119,7 @@ struct ChecklistActionDetailView: View
 
 
     ///
-    /// @fcn        ChecklistActionDetailView.postComment()
+    /// @fcn        ChecklistActionDetailView.postComment
     /// @brief      Append the current non-empty comment draft
     /// @details    Trims surrounding whitespace and attributes the comment to the current actor
     ///
@@ -145,11 +146,13 @@ struct ChecklistActionDetailView: View
     ///
     /// @fcn        ChecklistActionDetailView.body
     /// @brief      Build the reduced Action Detail form
-    /// @details    Presents description, nested completion, comments, and explicit Save/Cancel actions
+    /// @details    Presents description, nested completion, comments, and explicit Save/Cancel
+    ///             actions
     ///
     /// @return     (some View) reduced detail editing sheet
-    /// @post       Save emits a detail snapshot retaining its ID, then dismisses.
-    ///             Cancel discards draft description, completion, and comment edits
+    ///
+    /// @post       Save emits a detail snapshot retaining its ID, then dismisses. Cancel discards
+    ///             draft description, completion, and comment edits
     ///
     var body: some View         /* Checklist detail editor           */
     {                           /* Reduced Action Detail editor form */
@@ -283,7 +286,7 @@ struct ChecklistActionDetailView: View
 /// @section    Purpose
 ///     Present checklist progress together with each item and its completion state
 ///
-/// @note   Completion is supplied by the parent so this view remains presentation-focused
+/// @note       Completion is supplied by the parent so this view remains presentation-focused
 ///
 struct ChecklistBlock: View
 {
@@ -300,11 +303,30 @@ struct ChecklistBlock: View
     @State private var failed = false
     @State private var opened: PlanningSearchResult?
 
+    ///
+    /// @fcn        ChecklistBlock.replace(_:)
+    /// @brief      Submit the edited checklist and flag a rejected replacement
+    /// @details    Sets `failed` before returning
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (Void) No return value
+    ///
     private func replace(_ value: KanbanChecklist)
     {
         if !onReplace(value) { failed = true }
     }
 
+    ///
+    /// @fcn        ChecklistBlock.moveItem(_:by:)
+    /// @brief      Move item for ChecklistBlock
+    /// @details    Uses `value.items.swapAt`
+    ///
+    /// @param[in]  index  Position in the collection
+    /// @param[in]  delta  Delta (Int)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func moveItem(_ index: Int, by delta: Int)
     {
         var value = checklist
@@ -312,6 +334,15 @@ struct ChecklistBlock: View
         replace(value)
     }
 
+    ///
+    /// @fcn        ChecklistBlock.offerCreation(_:)
+    /// @brief      Offer creation for ChecklistBlock
+    /// @details    Sets `createName`, `replacing` and `showsCreation` before returning
+    ///
+    /// @param[in]  item  Item (KanbanChecklistItem?)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func offerCreation(_ item: KanbanChecklistItem? = nil)
     {
         createName = item?.title ?? ""
@@ -319,6 +350,13 @@ struct ChecklistBlock: View
         showsCreation = true
     }
 
+    ///
+    /// @fcn        ChecklistBlock.stepActions
+    /// @brief      Present step actions in ChecklistBlock
+    /// @details    Includes “Link existing” and “New Card” in the rendered content
+    ///
+    /// @return     (some View) step actions view
+    ///
     @ViewBuilder private var stepActions: some View
     {
         if checklist.style == .steps, workspace != nil
@@ -333,6 +371,17 @@ struct ChecklistBlock: View
         }
     }
 
+    ///
+    /// @fcn        ChecklistBlock.itemMenu(_:index:)
+    /// @brief      Present item menu in ChecklistBlock
+    /// @details    Includes “Convert to Card”, “Link existing Card or Note” and “Unlink step” in
+    ///             the rendered content
+    ///
+    /// @param[in]  item   Item (KanbanChecklistItem)
+    /// @param[in]  index  Position in the collection
+    ///
+    /// @return     (some View) item menu view
+    ///
     @ViewBuilder private func itemMenu(_ item: KanbanChecklistItem, index: Int) -> some View
     {
         if checklist.style == .steps
@@ -397,6 +446,19 @@ struct ChecklistBlock: View
     @State private var isCollapsed        = false       /* Whether the checklist's items are currently collapsed from view */
 
     ///
+    /// @fcn        ChecklistBlock.manuallyChecked
+    /// @brief      Find checklist entries that accept manual completion
+    /// @details    Excludes linked Cards from Steps because the linked item controls their
+    ///             completion
+    ///
+    /// @return     ([KanbanChecklistItem]) manually checked
+    ///
+    private var manuallyChecked: [KanbanChecklistItem]
+    {
+        checklist.items.filter { checklist.style != .steps || $0.type != .linkedCard }
+    }
+
+    ///
     /// @fcn        ChecklistBlock.allItemsAreCompleted
     /// @brief      Determine whether every item in the checklist is complete
     /// @details    Requires a non-empty checklist and a completion entry for each item
@@ -406,11 +468,6 @@ struct ChecklistBlock: View
     /// @pre        Checklist items and completion indices represent the current checklist state
     /// @post       No checklist state is modified
     ///
-    private var manuallyChecked: [KanbanChecklistItem]
-    {
-        checklist.items.filter { checklist.style != .steps || $0.type != .linkedCard }
-    }
-
     private var allItemsAreCompleted: Bool      /* All items are completed              */
     {                                           /* Non-empty checklist completion state */
         /// Check if all items in the checklist are completed
@@ -421,9 +478,11 @@ struct ChecklistBlock: View
     ///
     /// @fcn        ChecklistBlock.visibleItems
     /// @brief      Return checklist items visible under the current display filter
-    /// @details    Preserves each item's original index while omitting completed items when Hide Completed is enabled
+    /// @details    Preserves each item's original index while omitting completed items when Hide
+    ///             Completed is enabled
     ///
-    /// @return     ([(offset: Int, element: KanbanChecklistItem)]) visible item and original-index pairs
+    /// @return     ([(offset: Int, element: KanbanChecklistItem)]) visible item and original-index
+    ///             pairs
     ///
     /// @pre        Checklist data and Hide Completed state are current
     /// @post       Checklist data and completion state remain unchanged
@@ -440,12 +499,14 @@ struct ChecklistBlock: View
 
 
     ///
-    /// @fcn        ChecklistBlock.actionRow(for:)
+    /// @fcn        ChecklistBlock.actionRow(for:first:last:)
     /// @brief      Build the row behavior for one checklist action type
     /// @details    Keeps the main checklist body small while preserving shared completion and
     ///             deletion
     ///
     /// @param[in]  entry  Original item position and stable checklist action
+    /// @param[in]  first  First (Bool)
+    /// @param[in]  last   Last (Bool)
     ///
     /// @return     (some View) standard editor, linked-card navigation, or Action Detail button
     ///
@@ -576,7 +637,7 @@ struct ChecklistBlock: View
     ///
     /// @param[in]  type  Requested checklist action type
     /// @param[in]  item  Checklist item whose active type is changing; retained inactive content
-    ///             may be reused
+    ///                   may be reused
     ///
     /// @return     (Void) updates the item through its owner or presents the required draft editor
     ///
@@ -631,8 +692,8 @@ struct ChecklistBlock: View
     ///
     /// @fcn        ChecklistBlock.submitNewItems
     /// @brief      Submit nonempty checklist entry text
-    /// @details    Uses the shared multiline parser to reject blank input, then invokes the add callback and clears
-    ///             the editor text
+    /// @details    Uses the shared multiline parser to reject blank input, then invokes the add
+    ///             callback and clears the editor text
     ///
     /// @return     (Void) no return value
     ///
@@ -649,6 +710,14 @@ struct ChecklistBlock: View
     }
 
 
+    ///
+    /// @fcn        ChecklistBlock.body
+    /// @brief      Build the checklist block interface
+    /// @details    Includes “Hide Completed”, “Move to the Top” and “Move Up” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) checklist block content
+    ///
     var body: some View                         /* Checklist controls and actions           */
     {                                           /* Checklist heading, rows, and action menu */
         VStack(alignment: .leading, spacing: 0)
@@ -1038,28 +1107,35 @@ struct ChecklistItemRow: View
 
 
     ///
-    /// @fcn        ChecklistItemRow.init(item:isCompleted:linkedCardID:linkedCard:onOpenDetail:onToggle:onUpdate:onDelete:shouldFocus:onFocusHandled:)
+    /// @fcn        ChecklistItemRow.init(style:number:first:continues:item:isCompleted:stepTarget:openStep:planningLinkID:linkedCardID:linkedCollectionID:linkedCard:onOpenDetail:webURL:onToggle:onUpdate:onDelete:showsBackground:shouldFocus:onFocusHandled:)
     /// @brief      Initialize a standard, linked-card, or Action Detail checklist row
-    /// @details    Optional navigation inputs determine the title control while completion and deletion
-    ///             remain available for every action type
+    /// @details    Optional navigation inputs determine the title control while completion and
+    ///             deletion remain available for every action type
     ///
+    /// @param[in]  style               Formatting style
+    /// @param[in]  number              Number (Int)
+    /// @param[in]  first               First (Bool)
+    /// @param[in]  continues           Continues (Bool)
     /// @param[in]  item                Display title or editable standard-action text
     /// @param[in]  isCompleted         Current completion state
+    /// @param[in]  stepTarget          Step target (PlanningSearchResult?)
+    /// @param[in]  openStep            Callback for open step
+    /// @param[in]  planningLinkID      Optional owner-qualified destination for a dated linked Card
     /// @param[in]  linkedCardID        Optional stable linked-card reference
+    /// @param[in]  linkedCollectionID  Optional explicit collection owner for a linked Card's local
+    ///                                 ID
     /// @param[in]  linkedCard          Resolved linked card, or nil for an unavailable destination
     /// @param[in]  onOpenDetail        Optional reduced Action Detail presentation callback
+    /// @param[in]  webURL              Optional web-link destination for the checklist action
     /// @param[in]  onToggle            Completion action
     /// @param[in]  onUpdate            Standard-action text update callback
     /// @param[in]  onDelete            Record deletion callback
+    /// @param[in]  showsBackground     Shows background (Bool)
     /// @param[in]  shouldFocus         Whether a standard editor requests focus on appearance
     /// @param[in]  onFocusHandled      Callback acknowledging the scheduled focus request
     ///
-    /// @param[in]  planningLinkID      Optional owner-qualified destination for a dated linked Card
-    /// @param[in]  linkedCollectionID  Optional explicit collection owner for a linked Card's local
-    ///             ID
-    /// @param[in]  webURL              Optional web-link destination for the checklist action
-    ///
     /// @return     (ChecklistItemRow) configured action row
+    ///
     /// @post       Initialization installs inputs without invoking any callbacks
     ///
     init(
@@ -1112,11 +1188,15 @@ struct ChecklistItemRow: View
     /// @fcn        ChecklistItemRow.body
     /// @brief      Present a typed checklist action with completion and horizontal deletion
     /// @details    Prioritizes linked-card navigation, then Action Detail, otherwise text editing.
-    ///             Missing links show unavailable copy. Standard editors asynchronously handle initial focus
+    ///             Missing links show unavailable copy. Standard editors asynchronously handle
+    ///             initial focus
     ///
     /// @return     (some View) clipped row over a 72-point destructive button
-    /// @post       Horizontal drags beyond 36 points reveal deletion; only the trash button invokes onDelete.
-    ///             Vertical-dominant drags are ignored; text/completion changes delegate to callbacks
+    ///
+    /// @post       Horizontal drags beyond 36 points reveal deletion; only the trash button invokes
+    ///             onDelete. Vertical-dominant drags are ignored; text/completion changes delegate
+    ///             to callbacks
+    ///
     /// @note       The parent must install a KanbanCard navigation destination for resolved links
     ///
     var body: some View                 /* Editable checklist row                           */
@@ -1365,8 +1445,8 @@ struct ChecklistTextField: UIViewRepresentable
     ///
     /// @fcn        ChecklistTextField.makeCoordinator
     /// @brief      Create the native bridge coordinator
-    /// @details    Creates the coordinator retained by SwiftUI for ChecklistTextField so its delegate or observation
-    ///             state can span view updates
+    /// @details    Creates the coordinator retained by SwiftUI for ChecklistTextField so its
+    ///             delegate or observation state can span view updates
     ///
     /// @return     (Coordinator) retained native bridge coordinator
     ///
@@ -1377,10 +1457,10 @@ struct ChecklistTextField: UIViewRepresentable
 
 
     ///
-    /// @fcn        ChecklistTextField.makeUIView
+    /// @fcn        ChecklistTextField.makeUIView(context:)
     /// @brief      Create the native single-line checklist editor
-    /// @details    Configures dynamic type, delegate callbacks, the Done return key, and horizontal layout priorities
-    ///             appropriate for an editable row
+    /// @details    Configures dynamic type, delegate callbacks, the Done return key, and horizontal
+    ///             layout priorities appropriate for an editable row
     ///
     /// @param[in]  context  Framework-supplied update context and coordinator access
     ///
@@ -1409,7 +1489,7 @@ struct ChecklistTextField: UIViewRepresentable
 
 
     ///
-    /// @fcn        ChecklistTextField.updateUIView
+    /// @fcn        ChecklistTextField.updateUIView(_:context:)
     /// @brief      Synchronize checklist text and requested focus
     /// @details    Updates text and defers native focus changes beyond the current SwiftUI update
     ///
@@ -1432,16 +1512,17 @@ struct ChecklistTextField: UIViewRepresentable
 
 
     ///
-    /// @fcn        ChecklistTextField.sizeThatFits
+    /// @fcn        ChecklistTextField.sizeThatFits(_:uiView:context:)
     /// @brief      Measure a checklist editor at the proposed width
-    /// @details    Returns nil without a width proposal and otherwise uses its intrinsic height with a
-    ///             twenty-four-point minimum
+    /// @details    Returns nil without a width proposal and otherwise uses its intrinsic height
+    ///             with a twenty-four-point minimum
     ///
     /// @param[in]  proposal  Parent layout proposal, including an optional available width
     /// @param[in]  uiView    Native editor whose fitting size is being measured
     /// @param[in]  context   Framework-supplied update context and coordinator access
     ///
-    /// @return     (CGSize?) proposed width and intrinsic height of at least twenty-four points, or nil without width
+    /// @return     (CGSize?) proposed width and intrinsic height of at least twenty-four points, or
+    ///             nil without width
     ///
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize?
     {
@@ -1468,11 +1549,12 @@ struct ChecklistTextField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ChecklistTextField.Coordinator.init
+        /// @fcn        ChecklistTextField.Coordinator.init(_:)
         /// @brief      Retain the checklist representable for text-field callbacks
         /// @details    Stores the parent bindings used to publish native text and focus changes
         ///
-        /// @param[in]  parent  Representable value supplying the delegate's current bindings and callbacks
+        /// @param[in]  parent  Representable value supplying the delegate's current bindings and
+        ///                     callbacks
         ///
         /// @return     (Coordinator) initialized instance
         ///
@@ -1482,9 +1564,17 @@ struct ChecklistTextField: UIViewRepresentable
         }
 
 
-        /// @brief Change native focus after SwiftUI finishes its current view-graph transaction
-        /// @details Coalesces requests and rechecks the latest binding and mounted field so a stale
-        ///          request cannot reclaim focus after dismissal or navigation
+        ///
+        /// @fcn        ChecklistTextField.Coordinator.updateFocus(for:)
+        /// @brief      Change native focus after SwiftUI finishes its current view-graph
+        ///             transaction
+        /// @details    Coalesces requests and rechecks the latest binding and mounted field so a
+        ///             stale request cannot reclaim focus after dismissal or navigation
+        ///
+        /// @param[in]  field  Field (UITextField)
+        ///
+        /// @return     (Void) No return value
+        ///
         func updateFocus(for field: UITextField)
         {
             guard parent.focus != field.isFirstResponder, !focusUpdatePending else { return }
@@ -1507,7 +1597,7 @@ struct ChecklistTextField: UIViewRepresentable
         }
 
         ///
-        /// @fcn        ChecklistTextField.Coordinator.changed
+        /// @fcn        ChecklistTextField.Coordinator.changed(_:)
         /// @brief      Copy native checklist text into its SwiftUI binding
         /// @details    Normalizes a nil text-field value to an empty string on editing changes
         ///
@@ -1522,9 +1612,11 @@ struct ChecklistTextField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ChecklistTextField.Coordinator.textFieldDidBeginEditing
-        /// @brief      Place the insertion cursor after the existing checklist text when editing begins
-        /// @details    Marks the parent as focused and defers a collapsed end selection until native focus settles
+        /// @fcn        ChecklistTextField.Coordinator.textFieldDidBeginEditing(_:)
+        /// @brief      Place the insertion cursor after the existing checklist text when editing
+        ///             begins
+        /// @details    Marks the parent as focused and defers a collapsed end selection until
+        ///             native focus settles
         ///
         /// @param[in]  field  Native checklist text field delivering the delegate callback
         ///
@@ -1550,7 +1642,7 @@ struct ChecklistTextField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ChecklistTextField.Coordinator.textFieldDidEndEditing
+        /// @fcn        ChecklistTextField.Coordinator.textFieldDidEndEditing(_:)
         /// @brief      Clear the checklist row's focus state
         /// @details    Updates the parent binding after native editing ends
         ///
@@ -1565,10 +1657,10 @@ struct ChecklistTextField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ChecklistTextField.Coordinator.textFieldShouldReturn
+        /// @fcn        ChecklistTextField.Coordinator.textFieldShouldReturn(_:)
         /// @brief      Finish checklist editing from the return key
-        /// @details    Ends native focus through the field's return-key handling and returns the delegate's
-        ///             acceptance result
+        /// @details    Ends native focus through the field's return-key handling and returns the
+        ///             delegate's acceptance result
         ///
         /// @param[in]  field  Native checklist text field delivering the delegate callback
         ///
@@ -1583,14 +1675,35 @@ struct ChecklistTextField: UIViewRepresentable
 }
 
 
+///
 /// UITextView preserves native pasted separators before the shared checklist parser runs
+///
+/// @section    Purpose
+///     Bridge the native control and its updates to SwiftUI
+///
 struct ChecklistEntryTextView: UIViewRepresentable
 {
     @Binding var text: String
     let onSubmit: () -> Void
 
+    ///
+    /// @fcn        ChecklistEntryTextView.makeCoordinator
+    /// @brief      Create the coordinator for ChecklistEntryTextView
+    /// @details    Returns `Coordinator(self)`
+    ///
+    /// @return     (Coordinator) make coordinator
+    ///
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+    ///
+    /// @fcn        ChecklistEntryTextView.makeUIView(context:)
+    /// @brief      Make the native view for ChecklistEntryTextView
+    /// @details    Uses `view.setContentCompressionResistancePriority`
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (UITextView) make UI view
+    ///
     func makeUIView(context: Context) -> UITextView
     {
         let view = UITextView()
@@ -1610,12 +1723,33 @@ struct ChecklistEntryTextView: UIViewRepresentable
         return view
     }
 
+    ///
+    /// @fcn        ChecklistEntryTextView.updateUIView(_:context:)
+    /// @brief      Update the native view for ChecklistEntryTextView
+    /// @details    Sets `context.coordinator.parent` and `view.text` before returning
+    ///
+    /// @param[in]  view     View (UITextView)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ view: UITextView, context: Context)
     {
         context.coordinator.parent = self
         if view.text != text { view.text = text }
     }
 
+    ///
+    /// @fcn        ChecklistEntryTextView.sizeThatFits(_:uiView:context:)
+    /// @brief      Resolve size that fits for ChecklistEntryTextView
+    /// @details    Uses `uiView.sizeThatFits`
+    ///
+    /// @param[in]  proposal  Proposal (ProposedViewSize)
+    /// @param[in]  uiView    Ui view (UITextView)
+    /// @param[in]  context   Context supplied by the caller
+    ///
+    /// @return     (CGSize?) size that fits when available
+    ///
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize?
     {
         let width = proposal.width ?? 320
@@ -1623,11 +1757,49 @@ struct ChecklistEntryTextView: UIViewRepresentable
             uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height))
     }
 
+    ///
+    /// Coordinator for ChecklistEntryTextView
+    ///
+    /// @section    Purpose
+    ///     Relay native editing and submission events to the checklist
+    ///
     final class Coordinator: NSObject, UITextViewDelegate
     {
         var parent: ChecklistEntryTextView
+
+        ///
+        /// @fcn        ChecklistEntryTextView.Coordinator.init(_:)
+        /// @brief      Initialize Coordinator
+        /// @details    Sets `parent` during construction
+        ///
+        /// @param[in]  parent  Parent (ChecklistEntryTextView)
+        ///
+        /// @return     (Coordinator) Initialized instance
+        ///
         init(_ parent: ChecklistEntryTextView) { self.parent = parent }
+
+        ///
+        /// @fcn        ChecklistEntryTextView.Coordinator.textViewDidChange(_:)
+        /// @brief      Handle text view did change for Coordinator
+        /// @details    Sets `parent.text` before returning
+        ///
+        /// @param[in]  view  View (UITextView)
+        ///
+        /// @return     (Void) No return value
+        ///
         func textViewDidChange(_ view: UITextView) { parent.text = view.text }
+
+        ///
+        /// @fcn        ChecklistEntryTextView.Coordinator.textView(_:shouldChangeTextIn:replacementText:)
+        /// @brief      Check the text view condition for Coordinator
+        /// @details    Uses `parent.onSubmit`
+        ///
+        /// @param[in]  view   View (UITextView)
+        /// @param[in]  range  Range (NSRange)
+        /// @param[in]  text   Text to process
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool
         {
             if text == "\n" { parent.onSubmit(); return false }
@@ -1638,10 +1810,30 @@ struct ChecklistEntryTextView: UIViewRepresentable
 
 
 extension KanbanChecklistItem {
+    ///
+    /// @fcn        KanbanChecklistItem.stepOwner(_:overrides:)
+    /// @brief      Resolve step owner for KanbanChecklistItem
+    /// @details    Returns `overrides[id] ?? linkedCollectionID ?? fallback`
+    ///
+    /// @param[in]  fallback   Fallback (UUID?)
+    /// @param[in]  overrides  Overrides ([UUID: UUID])
+    ///
+    /// @return     (UUID?) step owner when available
+    ///
     func stepOwner(_ fallback: UUID?, overrides: [UUID: UUID]) -> UUID? {
         overrides[id] ?? linkedCollectionID ?? fallback
     }
 
+    ///
+    /// @fcn        KanbanChecklistItem.stepKey(_:overrides:)
+    /// @brief      Resolve step key for KanbanChecklistItem
+    /// @details    Sets `resolved` before returning
+    ///
+    /// @param[in]  owner      Owner (UUID)
+    /// @param[in]  overrides  Overrides ([UUID: UUID])
+    ///
+    /// @return     (String?) step key when available
+    ///
     func stepKey(_ owner: UUID, overrides: [UUID: UUID]) -> String? {
         guard case .linkedCard(let number) = content,
               let resolved = stepOwner(owner, overrides: overrides) else { return nil }
@@ -1649,11 +1841,28 @@ extension KanbanChecklistItem {
     }
 }
 
-/// Bound retention to one open parent per calendar snapshot. The autoclosure
-/// avoids rebuilding searchable items (including formatted Week titles) on a hit.
+///
+/// Bound retention to one open parent per calendar snapshot. The autoclosure avoids rebuilding
+/// searchable items (including formatted Week titles) on a hit.
+///
+/// @section    Purpose
+///     Reuse linked-step lookups while the source snapshot remains valid
+///
 final class StepWorkspaceCache {
     @MainActor private var last: StepWorkspace?
 
+    ///
+    /// @fcn        StepWorkspaceCache.graph(owner:cardID:sources:overrides:)
+    /// @brief      Resolve graph for StepWorkspaceCache
+    /// @details    Uses `PerformanceStack.sample`
+    ///
+    /// @param[in]  owner      Owner (UUID)
+    /// @param[in]  cardID     Card ID (Int)
+    /// @param[in]  sources    Callback for sources
+    /// @param[in]  overrides  Overrides ([UUID: UUID])
+    ///
+    /// @return     (StepWorkspace) graph
+    ///
     @MainActor
     func graph(owner: UUID, cardID: Int, sources: @autoclosure () -> [PlanningSearchResult],
                overrides: [UUID: UUID]) -> StepWorkspace {
@@ -1667,7 +1876,12 @@ final class StepWorkspaceCache {
     }
 }
 
+///
 /// Resolve owner-local IDs against live items, including older Week link overrides.
+///
+/// @section    Purpose
+///     Resolve parent and child Cards across the available collections
+///
 struct StepWorkspace
 {
     let owner: UUID
@@ -1678,6 +1892,18 @@ struct StepWorkspace
     private(set) var parents: [PlanningSearchResult] = []
     private(set) var excluded: Set<String> = []
 
+    ///
+    /// @fcn        StepWorkspace.init(owner:cardID:sources:overrides:)
+    /// @brief      Initialize StepWorkspace
+    /// @details    Sets `owner`, `parentID`, `overrides` and `targets` during construction
+    ///
+    /// @param[in]  owner      Owner (UUID)
+    /// @param[in]  cardID     Card ID (Int)
+    /// @param[in]  sources    Sources ([PlanningSearchResult])
+    /// @param[in]  overrides  Overrides ([UUID: UUID])
+    ///
+    /// @return     (StepWorkspace) Initialized instance
+    ///
     init(owner: UUID, cardID: Int, sources: [PlanningSearchResult], overrides: [UUID: UUID] = [:])
     {
         self.owner = owner
@@ -1717,11 +1943,29 @@ struct StepWorkspace
         }
     }
 
+    ///
+    /// @fcn        StepWorkspace.target(_:)
+    /// @brief      Resolve target for StepWorkspace
+    /// @details    Uses `item.stepKey`
+    ///
+    /// @param[in]  item  Item (KanbanChecklistItem)
+    ///
+    /// @return     (PlanningSearchResult?) target when available
+    ///
     func target(_ item: KanbanChecklistItem) -> PlanningSearchResult?
     {
         item.stepKey(owner, overrides: overrides).flatMap { targets[$0] }
     }
 
+    ///
+    /// @fcn        StepWorkspace.displaying(_:)
+    /// @brief      Resolve displaying for StepWorkspace
+    /// @details    Requires `checklist.style == .steps` before continuing
+    ///
+    /// @param[in]  checklist  Checklist (KanbanChecklist)
+    ///
+    /// @return     (KanbanChecklist) displaying
+    ///
     func displaying(_ checklist: KanbanChecklist) -> KanbanChecklist
     {
         guard checklist.style == .steps else { return checklist }
@@ -1738,6 +1982,13 @@ struct StepWorkspace
 
 extension KanbanChecklist
 {
+    ///
+    /// @fcn        KanbanChecklist.hasBlankStarter
+    /// @brief      Check whether KanbanChecklist has blank starter
+    /// @details    Checks for a single untouched standard item with an empty title
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var hasBlankStarter: Bool
     {
         items.count == 1 && items[0].title.isEmpty && items[0].type == .standard &&
@@ -1745,6 +1996,17 @@ extension KanbanChecklist
             items[0].retainedCardID == nil
     }
 
+    ///
+    /// @fcn        KanbanChecklist.linkStep(_:owner:replacing:)
+    /// @brief      Check the link step condition for KanbanChecklist
+    /// @details    Requires `style == .steps` before continuing
+    ///
+    /// @param[in]  card   Card to process
+    /// @param[in]  owner  Owner (UUID)
+    /// @param[in]  id     Identifier of the target
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     mutating func linkStep(_ card: KanbanCard, owner: UUID, replacing id: UUID?) -> Bool
     {
         guard style == .steps else { return false }
@@ -1765,12 +2027,25 @@ extension KanbanChecklist
     }
 }
 
+///
+/// Step destination
+///
+/// @section    Purpose
+///     Identify the owner and item targeted by a step
+///
 struct StepDestination: View
 {
     let result: PlanningSearchResult
     @Environment(\.planningCalendarAccess) private var access
     @Environment(\.dismiss) private var dismiss
 
+    ///
+    /// @fcn        StepDestination.body
+    /// @brief      Build the step destination interface
+    /// @details    Includes “Item unavailable. Go back” in the rendered content
+    ///
+    /// @return     (some View) step destination content
+    ///
     var body: some View
     {
         if let week = access?.document.weeks.first(where: { $0.id == result.collectionID })
@@ -1787,10 +2062,24 @@ struct StepDestination: View
     }
 }
 
+///
+/// Step parents
+///
+/// @section    Purpose
+///     Find checklists that refer to a particular Card
+///
 struct StepParents: View
 {
     let parents: [PlanningSearchResult]
     @State private var selected: PlanningSearchResult?
+
+    ///
+    /// @fcn        StepParents.body
+    /// @brief      Build the step parents interface
+    /// @details    Includes “Part of” in the rendered content
+    ///
+    /// @return     (some View) step parents content
+    ///
     var body: some View
     {
         if !parents.isEmpty
@@ -1810,6 +2099,12 @@ struct StepParents: View
     }
 }
 
+///
+/// Step picker
+///
+/// @section    Purpose
+///     Select the destination of a linked checklist step
+///
 private struct StepPicker: View
 {
     let workspace: StepWorkspace
@@ -1817,6 +2112,14 @@ private struct StepPicker: View
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var failed = false
+
+    ///
+    /// @fcn        StepPicker.body
+    /// @brief      Build the step picker interface
+    /// @details    Includes “Link a step”, “Cancel” and “OK” in the rendered content
+    ///
+    /// @return     (some View) step picker content
+    ///
     var body: some View
     {
         NavigationStack
@@ -1849,7 +2152,17 @@ private struct StepPicker: View
 
 extension KanbanCard
 {
-    /// Resolve only linked Steps for preview badges without building a workspace-wide graph per tile.
+    ///
+    /// @fcn        KanbanCard.stepCompletionCount(using:owner:)
+    /// @brief      Resolve only linked Steps for preview badges without building a workspace-wide
+    ///             graph per tile
+    /// @details    Uses `first.items`, `item.stepOwner` and `access.document.weeks.filter`
+    ///
+    /// @param[in]  access  Access (PlanningCalendarAccess?)
+    /// @param[in]  owner   Owner (UUID?)
+    ///
+    /// @return     (Int) step completion count
+    ///
     func stepCompletionCount(using access: PlanningCalendarAccess?, owner: UUID? = nil) -> Int
     {
         guard let access, let first = checklists.first, first.style == .steps else { return completedChecklistItems }
@@ -1875,12 +2188,27 @@ extension KanbanCard
 }
 
 
+///
+/// Checklist row drag
+///
+/// @section    Purpose
+///     Track a row while it is repositioned within the checklist
+///
 private struct ChecklistRowDrag: ViewModifier
 {
     let group: KanbanChecklist
     let itemID: UUID
     let save: (KanbanChecklist) -> Bool
 
+    ///
+    /// @fcn        ChecklistRowDrag.body(content:)
+    /// @brief      Apply the checklist row drag modifier
+    /// @details    Composes `UUID` and `String` for ChecklistRowDrag
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) checklist row drag content
+    ///
     func body(content: Content) -> some View
     {
         if group.style == .standard || group.items.count < 2 { content }

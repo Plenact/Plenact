@@ -1,8 +1,25 @@
+// -------------------------------------------------------------------------------------------------
+// @file       Fix02RoutineCopyTests.swift
+// @brief      Routine copy tests
+// @details    Checks that copied routines relink steps independently of insertion order
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 @testable import Plenact
 
 extension PlanningTemplateHistoryTests {
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testRoutineCopyRelinksStepsInEitherOrderAndKeepsCopiesIndependent
+    /// @brief      Verify routine copy relinks steps in either order and keeps copies independent
+    /// @details    Checks `group.id`, `identities.insert` and `step.content` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testRoutineCopyRelinksStepsInEitherOrderAndKeepsCopiesIndependent() throws {
         var calendar = Calendar(identifier: .gregorian)
@@ -57,6 +74,15 @@ extension PlanningTemplateHistoryTests {
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testRoutineCopyPreservesOutsideLinksAndRemapsNestedAndRetainedSteps
+    /// @brief      Verify routine copy preserves outside links and remaps nested and retained steps
+    /// @details    Checks `items`, `copiedDetail.id` and `step.id` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testRoutineCopyPreservesOutsideLinksAndRemapsNestedAndRetainedSteps() throws {
         var routine = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.kind == .week })
@@ -103,6 +129,16 @@ extension PlanningTemplateHistoryTests {
         XCTAssertEqual(routine.collection.lists[2].cards.last?.checklists, duplicate.checklists)
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testRoutineDayCopyEditDuplicateAndMoveLeaveSavedRoutineUnchanged
+    /// @brief      Verify routine day copy edit duplicate and move leave saved routine unchanged
+    /// @details    Checks `combined.dropFirst`, `draft.collection.lists` and `moving.id` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testRoutineDayCopyEditDuplicateAndMoveLeaveSavedRoutineUnchanged() throws {
         try isolated { defaults in
@@ -156,6 +192,16 @@ extension PlanningTemplateHistoryTests {
 }
 
 extension PlanSettingsTests {
+    ///
+    /// @fcn        PlanSettingsTests.testRoutineCopyMoveAndClockPreserveDaysAndDuration
+    /// @brief      Verify routine copy move and clock preserve days and duration
+    /// @details    Checks `updated.dueDate`, `week.routineMatches` and `copy.id` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRoutineCopyMoveAndClockPreserveDaysAndDuration() throws {
         var week = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.id == PlanningRoutineLibrary.jmrID })
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CollectionExamples.swift
 // @brief      Offline personal List and Board example drafts
 // @details    Constructs mixed-format synthetic content with independent identities and leaves
 //             publication to an explicit checked save
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -12,7 +12,8 @@ import Foundation
 /// Defines optional synthetic examples for personal lists
 ///
 /// @section    Purpose
-///     Demonstrate organizing contexts without replacing existing content or introducing note records
+///     Demonstrate organizing contexts without replacing existing content or introducing note
+///     records
 ///
 enum PersonalListExample: String, CaseIterable, Identifiable
 {
@@ -27,6 +28,7 @@ enum PersonalListExample: String, CaseIterable, Identifiable
     /// @fcn        PersonalListExample.id
     /// @brief      Identify an example in the chooser
     /// @details    Uses the fixed display name; saved collections receive independent UUIDs
+    ///
     /// @return     (String) example identity
     ///
     var id: String      /* Record or view identity */
@@ -38,8 +40,9 @@ enum PersonalListExample: String, CaseIterable, Identifiable
     ///
     /// @fcn        PersonalListExample.coverIllustration
     /// @brief      Identify the optional original illustration for the first example card
-    /// @details    Only three examples demonstrate covers; the remaining cards stay text-only
-    /// FIX ONE
+    /// @details    Only three examples demonstrate covers; the remaining cards stay text-only FIX
+    ///             ONE
+    ///
     /// @return     (ExampleCoverImage?) bundled illustration without creating attachment files
     ///
     var coverIllustration: ExampleCoverImage?           /* Cover illustration                                        */
@@ -62,6 +65,7 @@ enum PersonalListExample: String, CaseIterable, Identifiable
     /// @fcn        PersonalListExample.summary
     /// @brief      Explain the example's organizing intent
     /// @details    Describes optional use rather than assigning dates or required lifecycle states
+    ///
     /// @return     (String) chooser explanation
     ///
     var summary: String         /* Aggregate operation results                   */
@@ -90,7 +94,9 @@ enum PersonalListExample: String, CaseIterable, Identifiable
     ///
     /// @fcn        PersonalListExample.cards
     /// @brief      Supply synthetic card titles and supporting details
-    /// @details    Fixtures contain no real personal records, user-media references, assignments, or dates
+    /// @details    Fixtures contain no real personal records, user-media references, assignments,
+    ///             or dates
+    ///
     /// @return     ([(String, String)]) ordered title/detail pairs
     ///
     var cards: [(String, String)]       /* Card records under consideration              */
@@ -312,11 +318,26 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
     case home = "A home to love"
     case travel = "Travel dreams"
     case life = "Life in Motion · Zoom playground"
+
+    ///
+    /// @fcn        PersonalBoardExample.id
+    /// @brief      Identify PersonalBoardExample values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        PersonalBoardExample.summary
+    /// @brief      Resolve summary for PersonalBoardExample
+    /// @details    Maps each case to its summary, including `garden`, `home` and `travel`
+    ///
+    /// @return     (String) summary
+    ///
     var summary: String         /* Aggregate operation results */
     {
         switch self
@@ -335,6 +356,13 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        PersonalBoardExample.topics
+    /// @brief      Resolve topics for PersonalBoardExample
+    /// @details    Maps each case to its topics, including `garden`, `home` and `travel`
+    ///
+    /// @return     ([(String, CoverCategory, [String])]) topics
+    ///
     private var topics: [(String, CoverCategory, [String])]     /* Available help topics */
     {
         let garden: (String, CoverCategory, [String]) = (       /* Garden operation value */
@@ -462,6 +490,13 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        PersonalBoardExample.listSummaries
+    /// @brief      Resolve list summaries for PersonalBoardExample
+    /// @details    Uses `topics.enumerated`
+    ///
+    /// @return     ([(title: String, count: Int)]) list summaries
+    ///
     var listSummaries: [(title: String, count: Int)]    /* List summaries */
     {
         topics.enumerated().map
@@ -473,24 +508,34 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
 
 
     ///
-    /// @fcn        PersonalBoardExample.makeCollection
+    /// @fcn        PersonalBoardExample.makeCollection(existingTitles:now:calendar:)
     /// @brief      Instantiate a personal board example
-    /// @details    Uses the supplied date and calendar for dated content and avoids title collisions with existing
-    ///             collections
+    /// @details    Uses the supplied date and calendar for dated content and avoids title
+    ///             collisions with existing collections
     ///
     /// @param[in]  existingTitles  Collection titles to avoid when choosing a new name
     /// @param[in]  now             Reference time used instead of an implicit clock read
     /// @param[in]  calendar        Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (PersonalCollection) new example board collection with an available title and generated date
-    ///             context
+    /// @return     (PersonalCollection) new example board collection with an available title and
+    ///             generated date context
     ///
     func makeCollection(existingTitles: [String], now: Date = .now, calendar: Calendar = .current) -> PersonalCollection
     {
         buildExample(existingTitles: existingTitles, now: now, calendar: calendar, column: nil)
     }
 
-    /// Build only the visible example list, before seeding cross-list links and archive history.
+    ///
+    /// @fcn        PersonalBoardExample.listDraft(at:existingTitles:)
+    /// @brief      Build only the visible example list, before seeding cross-list links and archive
+    ///             history
+    /// @details    Requires `listSummaries.indices.contains(index)` before continuing
+    ///
+    /// @param[in]  index           Position in the collection
+    /// @param[in]  existingTitles  Existing titles ([String])
+    ///
+    /// @return     (PersonalCollection?) list draft when available
+    ///
     func listDraft(at index: Int, existingTitles: [String]) -> PersonalCollection? {
         guard listSummaries.indices.contains(index) else { return nil }
         let sample = buildExample(existingTitles: [], now: .now, calendar: .current, column: index)
@@ -506,6 +551,19 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         return draft
     }
 
+    ///
+    /// @fcn        PersonalBoardExample.buildExample(existingTitles:now:calendar:column:)
+    /// @brief      Build example for PersonalBoardExample
+    /// @details    Uses `PersonalCollection.uniqueTitle`, `topics.enumerated` and
+    ///             `topic.0.lowercased`
+    ///
+    /// @param[in]  existingTitles  Existing titles ([String])
+    /// @param[in]  now             Reference time for comparisons
+    /// @param[in]  calendar        Calendar used for local date calculations
+    /// @param[in]  column          Column (Int?)
+    ///
+    /// @return     (PersonalCollection) build example
+    ///
     private func buildExample(existingTitles: [String], now: Date, calendar: Calendar, column: Int?) -> PersonalCollection {
         var board = PersonalCollection(         /* Board state under review */
             title: PersonalCollection.uniqueTitle(rawValue, existingTitles: existingTitles), kind: .board,
@@ -744,11 +802,27 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
     case planDay = "Plan a day"
     case exploreIdea = "Explore an idea"
     case startProject = "Start a project"
+
+    ///
+    /// @fcn        MixedListTemplate.id
+    /// @brief      Identify MixedListTemplate values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                              /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        MixedListTemplate.summary
+    /// @brief      Resolve summary for MixedListTemplate
+    /// @details    Maps each case to its summary, including `planDay`, `exploreIdea` and
+    ///             `startProject`
+    ///
+    /// @return     (String) summary
+    ///
     var summary: String         /* Aggregate operation results */
     {
         switch self
@@ -762,6 +836,14 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        MixedListTemplate.illustration
+    /// @brief      Resolve illustration for MixedListTemplate
+    /// @details    Maps each case to its illustration, including `planDay`, `exploreIdea` and
+    ///             `startProject`
+    ///
+    /// @return     (ExampleCoverImage) illustration
+    ///
     var illustration: ExampleCoverImage         /* Illustration operation value */
     {
         switch self
@@ -777,6 +859,14 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        MixedListTemplate.items
+    /// @brief      Resolve items for MixedListTemplate
+    /// @details    Maps each case to its items, including `planDay`, `exploreIdea` and
+    ///             `startProject`
+    ///
+    /// @return     ([(String, String, ItemDisplayFormat)]) items
+    ///
     var items: [(String, String, ItemDisplayFormat)]    /* Items being processed */
     {
         switch self
@@ -853,14 +943,15 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
 
 
     ///
-    /// @fcn        MixedListTemplate.makeCollection
+    /// @fcn        MixedListTemplate.makeCollection(existingTitles:)
     /// @brief      Instantiate the mixed-presentation list template
-    /// @details    Creates a fresh collection whose title avoids existing names and whose items retain the template's
-    ///             intended presentation
+    /// @details    Creates a fresh collection whose title avoids existing names and whose items
+    ///             retain the template's intended presentation
     ///
     /// @param[in]  existingTitles  Collection titles to avoid when choosing a new name
     ///
-    /// @return     (PersonalCollection) new mixed-presentation collection with a collision-free title
+    /// @return     (PersonalCollection) new mixed-presentation collection with a collision-free
+    ///             title
     ///
     func makeCollection(existingTitles: [String]) -> PersonalCollection
     {
@@ -910,14 +1001,15 @@ enum MixedListTemplate: String, CaseIterable, Identifiable
 extension PersonalCollection
 {
     ///
-    /// @fcn        PersonalCollection.exampleWeek
+    /// @fcn        PersonalCollection.exampleWeek(existingTitles:)
     /// @brief      Create a personal collection from the example week
-    /// @details    Uses an available title and the example week's lists rather than replacing the active planning
-    ///             week
+    /// @details    Uses an available title and the example week's lists rather than replacing the
+    ///             active planning week
     ///
     /// @param[in]  existingTitles  Collection titles to avoid when choosing a new name
     ///
-    /// @return     (PersonalCollection) new personal example-week collection with an available title
+    /// @return     (PersonalCollection) new personal example-week collection with an available
+    ///             title
     ///
     static func exampleWeek(existingTitles: [String]) -> PersonalCollection
     {

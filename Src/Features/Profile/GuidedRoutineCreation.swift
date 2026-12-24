@@ -3,16 +3,25 @@
 // @brief      Guided creation of a user's own reusable Day or Week routine
 // @details    Keeps unfinished writing in setup state, uses checked template storage, and makes
 //             application a separate explicit action after the template has been saved
+//
 // -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
-/// @section Purpose
+///
+/// Guided routine draft
+///
+/// @section    Purpose
 ///     Retain a personal routine draft without publishing it to the template library or live plans
+///
 struct GuidedRoutineDraft: Codable, Equatable
 {
-    /// @section Purpose
+    ///
+    /// Stage for GuidedRoutineDraft
+    ///
+    /// @section    Purpose
     ///     Separate choosing a scope, editing items, reviewing, and the saved-template outcome
+    ///
     enum Stage: String, Codable { case beginning, editing, review, saved }
     var stage: Stage = .beginning
     var kind: PlanningRoutineTemplate.Kind = .week
@@ -21,6 +30,15 @@ struct GuidedRoutineDraft: Codable, Equatable
     var publishedTemplate: PlanningRoutineTemplate?
     var shape: RoutineShape?
 
+    ///
+    /// @fcn        GuidedRoutineDraft.shapedWeek(calendar:)
+    /// @brief      Resolve shaped week for GuidedRoutineDraft
+    /// @details    Sets `draft`, `draft.name` and `draft.shape` before returning
+    ///
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Self) shaped week
+    ///
     static func shapedWeek(calendar: Calendar) -> Self
     {
         var draft = Self()
@@ -29,11 +47,19 @@ struct GuidedRoutineDraft: Codable, Equatable
         return draft
     }
 
-    /// @fcn GuidedRoutineDraft.begin
-    /// @brief Create empty reusable content for the chosen scope without copying an example Week
-    /// @param[in] date Reference day for relative schedule values
-    /// @param[in] calendar Planning calendar supplying Week boundaries and timezone
-    /// @throws The routine name or captured calendar mapping is invalid
+    ///
+    /// @fcn        GuidedRoutineDraft.begin(on:calendar:)
+    /// @brief      Create empty reusable content for the chosen scope without copying an example
+    ///             Week
+    /// @details    Uses `DatedPlanningWeek.make` and `PlanningRoutineTemplate.capture`
+    ///
+    /// @param[in]  date      Reference day for relative schedule values
+    /// @param[in]  calendar  Planning calendar supplying Week boundaries and timezone
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     The routine name or captured calendar mapping is invalid
+    ///
     mutating func begin(on date: Date, calendar: Calendar) throws
     {
         let week = DatedPlanningWeek.make(for: date, calendar: calendar)
@@ -42,9 +68,16 @@ struct GuidedRoutineDraft: Codable, Equatable
         stage = .editing
     }
 
-    /// @fcn GuidedRoutineDraft.anchor
-    /// @brief Resolve each editable weekday's source day so times shift correctly when applied
-    /// @return Mapped local day, falling back to the template anchor for unmapped Lists
+    ///
+    /// @fcn        GuidedRoutineDraft.anchor(for:in:)
+    /// @brief      Resolve each editable weekday's source day so times shift correctly when applied
+    /// @details    Uses `PlanningDate.date`, `template.weekdays.first` and `PlanningDate.days`
+    ///
+    /// @param[in]  listID    List ID (Int)
+    /// @param[in]  template  Template (PlanningRoutineTemplate)
+    ///
+    /// @return     (Date) Mapped local day, falling back to the template anchor for unmapped Lists
+    ///
     static func anchor(for listID: Int, in template: PlanningRoutineTemplate) -> Date
     {
         let anchor = PlanningDate.date(template.anchorKey, calendar: template.calendar) ?? .now
@@ -56,9 +89,17 @@ struct GuidedRoutineDraft: Codable, Equatable
         } ?? anchor
     }
 
-    /// @fcn GuidedRoutineDraft.canPublish
-    /// @brief Require a named, structurally valid routine with at least one valid scheduled item
-    /// @return True when the draft can be saved as a reusable template
+    ///
+    /// @fcn        GuidedRoutineDraft.canPublish(_:)
+    /// @brief      Require a named, structurally valid routine with at least one valid scheduled
+    ///             item
+    /// @details    Uses `template.collection.lists.flatMap`, `CardScheduleRules.isValid` and
+    ///             `PlanningRoutineStore.validate`
+    ///
+    /// @param[in]  template  Template (PlanningRoutineTemplate)
+    ///
+    /// @return     (Bool) True when the draft can be saved as a reusable template
+    ///
     static func canPublish(_ template: PlanningRoutineTemplate) -> Bool
     {
         guard template.itemCount > 0,
@@ -69,10 +110,19 @@ struct GuidedRoutineDraft: Codable, Equatable
             PlanningRoutineLibrary(templates: [template], defaultWeekID: nil))) != nil
     }
 
-    /// @fcn GuidedRoutineDraft.publish
-    /// @brief Merge only this routine into the latest library and reject conflicting saved edits
-    /// @param[in] defaults Preference domain containing the template library
-    /// @throws Invalid draft, conflicting edits, or checked persistence failures
+    ///
+    /// @fcn        GuidedRoutineDraft.publish(to:)
+    /// @brief      Merge only this routine into the latest library and reject conflicting saved
+    ///             edits
+    /// @details    Uses `Self.canPublish`, `PlanningRoutineStore.load` and
+    ///             `library.templates.firstIndex`
+    ///
+    /// @param[in]  defaults  Preference domain containing the template library
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Invalid draft, conflicting edits, or checked persistence failures
+    ///
     mutating func publish(to defaults: UserDefaults = .standard) throws
     {
         guard let template, Self.canPublish(template) else
@@ -96,8 +146,15 @@ struct GuidedRoutineDraft: Codable, Equatable
 
 extension Binding where Value == RoutineShape?
 {
-    /// SwiftUI can still read the outgoing form after accepting a draft clears its answers.
-    /// Give those reads a snapshot and ignore late edits once review has taken over.
+    ///
+    /// @fcn        Binding.routineQuestions
+    /// @brief      SwiftUI can still read the outgoing form after accepting a draft clears its
+    ///             answers. Give those reads a snapshot and ignore late edits once review has taken
+    ///             over
+    /// @details    Requires a value from `wrappedValue` before continuing
+    ///
+    /// @return     (Binding<RoutineShape>?) routine questions when available
+    ///
     var routineQuestions: Binding<RoutineShape>?
     {
         guard let snapshot = wrappedValue else { return nil }
@@ -111,8 +168,12 @@ extension Binding where Value == RoutineShape?
 }
 
 
-/// @section Purpose
+///
+/// Guided routine creation view
+///
+/// @section    Purpose
 ///     Guide a small personal routine from an empty draft to a saved, reusable template
+///
 struct GuidedRoutineCreationView: View
 {
     let profile: LocalProfile?
@@ -136,8 +197,23 @@ struct GuidedRoutineCreationView: View
     @StateObject private var saves = TextEditSaveScheduler()
     @FocusState private var nameFocused: Bool
 
-    /// @fcn GuidedRoutineCreationView.init
-    /// @brief Resume the draft with explicit callbacks for saving and application
+    ///
+    /// @fcn        GuidedRoutineCreationView.init(initial:calendar:examples:onDraft:onSaved:onApply:onDiscard:defaults:profile:)
+    /// @brief      Resume the draft with explicit callbacks for saving and application
+    /// @details    Sets `profile`, `initial`, `calendar` and `examples` during construction
+    ///
+    /// @param[in]  initial    Initial (GuidedRoutineDraft)
+    /// @param[in]  calendar   Calendar used for local date calculations
+    /// @param[in]  examples   Examples ([PlanningRoutineTemplate])
+    /// @param[in]  onDraft    Callback for on draft
+    /// @param[in]  onSaved    Callback for on saved
+    /// @param[in]  onApply    Callback for on apply
+    /// @param[in]  onDiscard  Callback for on discard
+    /// @param[in]  defaults   Preference store to read or update
+    /// @param[in]  profile    Profile (LocalProfile?)
+    ///
+    /// @return     (GuidedRoutineCreationView) Initialized instance
+    ///
     init(initial: GuidedRoutineDraft, calendar: Calendar, examples: [PlanningRoutineTemplate],
          onDraft: @escaping (GuidedRoutineDraft) -> Bool,
          onSaved: @escaping (GuidedRoutineDraft) -> Bool,
@@ -156,9 +232,13 @@ struct GuidedRoutineCreationView: View
         _draft = State(initialValue: initial)
     }
 
-    /// @fcn GuidedRoutineCreationView.retain
-    /// @brief Save the current draft before accepting an explicit navigation boundary
-    /// @return True after pending writing and the current draft are retained
+    ///
+    /// @fcn        GuidedRoutineCreationView.retain
+    /// @brief      Save the current draft before accepting an explicit navigation boundary
+    /// @details    Uses `saves.flush` and `saves.cancel`
+    ///
+    /// @return     (Bool) True after pending writing and the current draft are retained
+    ///
     private func retain() -> Bool
     {
         guard saves.flush(), (needsSetupSaveRetry ? onSaved(draft) : onDraft(draft)) else
@@ -171,8 +251,13 @@ struct GuidedRoutineCreationView: View
         return true
     }
 
-    /// @fcn GuidedRoutineCreationView.begin
-    /// @brief Prepare the user's empty Day or Week before opening the shared item editor
+    ///
+    /// @fcn        GuidedRoutineCreationView.begin
+    /// @brief      Prepare the user's empty Day or Week before opening the shared item editor
+    /// @details    Uses `draft.begin`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func begin()
     {
         do
@@ -183,8 +268,13 @@ struct GuidedRoutineCreationView: View
         catch { message = "Give your routine a name, then try again" }
     }
 
-    /// @fcn GuidedRoutineCreationView.publish
-    /// @brief Save only the reusable routine; leave applying it to a separate action
+    ///
+    /// @fcn        GuidedRoutineCreationView.publish
+    /// @brief      Save only the reusable routine; leave applying it to a separate action
+    /// @details    Requires `retain()` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     private func publish()
     {
         guard retain() else { return }
@@ -206,6 +296,13 @@ struct GuidedRoutineCreationView: View
         }
     }
 
+    ///
+    /// @fcn        GuidedRoutineCreationView.acceptShape
+    /// @brief      Handle accept shape for GuidedRoutineCreationView
+    /// @details    Uses `shape.makeTemplate` and `saves.flush`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func acceptShape()
     {
         guard let shape = draft.shape, draft.stage == .beginning, draft.template == nil else { return }
@@ -231,6 +328,14 @@ struct GuidedRoutineCreationView: View
         }
     }
 
+    ///
+    /// @fcn        GuidedRoutineCreationView.body
+    /// @brief      Build the guided routine creation view interface
+    /// @details    Includes “Start small. Your routine can grow with you”, “Choose your scope” and
+    ///             “Start with” in the rendered content
+    ///
+    /// @return     (some View) guided routine creation view content
+    ///
     var body: some View
     {
         NavigationStack
@@ -446,14 +551,26 @@ struct GuidedRoutineCreationView: View
 }
 
 
-/// @section Purpose
+///
+/// Routine example reference view
+///
+/// @section    Purpose
 ///     Offer read-only reference examples while retaining the creator's own draft underneath
+///
 struct RoutineExampleReferenceView: View
 {
     let templates: [PlanningRoutineTemplate]
     @Environment(\.dismiss) private var dismiss
     @State private var selected: LibraryExamplePreview?
 
+    ///
+    /// @fcn        RoutineExampleReferenceView.body
+    /// @brief      Build the routine example reference view interface
+    /// @details    Includes “Ideas to build on”, “Close” and “Close ideas and return to my routine”
+    ///             in the rendered content
+    ///
+    /// @return     (some View) routine example reference view content
+    ///
     var body: some View
     {
         NavigationStack

@@ -1,9 +1,30 @@
+// -------------------------------------------------------------------------------------------------
+// @file       PerformanceFixture.swift
+// @brief      Synthetic planning workloads
+// @details    Configures test scale and builds repeatable collections of Cards
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 import Darwin
 @testable import Plenact
 
+///
+/// Performance level
+///
+/// @section    Purpose
+///     Select the scale and duration of the synthetic workload
+///
 enum PerformanceLevel: String {
     case quick, nightly, weekly, endurance, limits
+
+    ///
+    /// @fcn        PerformanceLevel.sizes
+    /// @brief      Resolve sizes for PerformanceLevel
+    /// @details    Maps each case to its sizes, including `quick`, `nightly` and `weekly`
+    ///
+    /// @return     ([Int]) sizes
+    ///
     var sizes: [Int] {
         switch self {
         case .quick: [100]
@@ -12,6 +33,14 @@ enum PerformanceLevel: String {
         case .limits: [100, 1000, 5000, 10000, 25000, 50000, 100000]
         }
     }
+
+    ///
+    /// @fcn        PerformanceLevel.cycles
+    /// @brief      Resolve cycles for PerformanceLevel
+    /// @details    Maps each case to its cycles, including `quick`, `nightly` and `weekly`
+    ///
+    /// @return     (Int) cycles
+    ///
     var cycles: Int {
         switch self {
         case .quick: 1
@@ -20,6 +49,14 @@ enum PerformanceLevel: String {
         case .endurance: 10
         }
     }
+
+    ///
+    /// @fcn        PerformanceLevel.transitions
+    /// @brief      Resolve transitions for PerformanceLevel
+    /// @details    Maps each case to its transitions, including `quick`, `nightly` and `weekly`
+    ///
+    /// @return     (Int) transitions
+    ///
     var transitions: Int {
         switch self {
         case .quick: 2
@@ -30,8 +67,21 @@ enum PerformanceLevel: String {
     }
 }
 
+///
+/// Performance fixture
+///
+/// @section    Purpose
+///     Supply repeatable sample items for performance and integrity checks
+///
 @MainActor
 struct PerformanceFixture {
+    ///
+    /// @fcn        PerformanceFixture.level
+    /// @brief      Resolve level for PerformanceFixture
+    /// @details    Uses `targetEnvironment` and `PerformanceLevel`
+    ///
+    /// @return     (PerformanceLevel) level
+    ///
     static var level: PerformanceLevel {
         #if targetEnvironment(simulator)
         return PerformanceLevel(rawValue: ProcessInfo.processInfo.environment["PLENACT_PERF_LEVEL"] ?? "") ?? .quick
@@ -40,6 +90,14 @@ struct PerformanceFixture {
         #endif
     }
     let day = Date(timeIntervalSince1970: 1792411200)
+
+    ///
+    /// @fcn        PerformanceFixture.calendar
+    /// @brief      Resolve calendar for PerformanceFixture
+    /// @details    Sets `value`, `value.timeZone` and `value.firstWeekday` before returning
+    ///
+    /// @return     (Calendar) calendar
+    ///
     var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)
         value.timeZone = TimeZone(identifier: "America/Chicago")!
@@ -47,10 +105,28 @@ struct PerformanceFixture {
         return value
     }
 
+    ///
+    /// @fcn        PerformanceFixture.uuid(_:)
+    /// @brief      Resolve uuid for PerformanceFixture
+    /// @details    Uses `UUID` and `String`
+    ///
+    /// @param[in]  id  Identifier of the target
+    ///
+    /// @return     (UUID) uuid
+    ///
     func uuid(_ id: Int) -> UUID {
         UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", id))!
     }
 
+    ///
+    /// @fcn        PerformanceFixture.cards(_:)
+    /// @brief      Resolve cards for PerformanceFixture
+    /// @details    Uses `id.isMultiple`, `day.addingTimeInterval` and `start.addingTimeInterval`
+    ///
+    /// @param[in]  count  Count (Int)
+    ///
+    /// @return     ([KanbanCard]) cards
+    ///
     func cards(_ count: Int) -> [KanbanCard] {
         (1...count).map { id in
             var card = KanbanCard(id: id, word: id == count ? "FindMe 🌱" : "Task \(id)",
@@ -76,13 +152,34 @@ struct PerformanceFixture {
         }
     }
 
+    ///
+    /// @fcn        PerformanceFixture.document(_:)
+    /// @brief      Resolve document for PerformanceFixture
+    /// @details    Uses `DatedPlanningWeek.make`
+    ///
+    /// @param[in]  cards  Cards ([KanbanCard])
+    ///
+    /// @return     (PlanningCalendarDocument) document
+    ///
     func document(_ cards: [KanbanCard]) -> PlanningCalendarDocument {
         var week = DatedPlanningWeek.make(for: day, calendar: calendar)
         week.collection.lists[0].cards = cards
         return PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week])
     }
 
-    /// One line per observation, including partial evidence if a later phase fails.
+    ///
+    /// @fcn        PerformanceFixture.measure(_:_:_:)
+    /// @brief      One line per observation, including partial evidence if a later phase fails
+    /// @details    Sets `memory`, `cpu` and `start` before returning
+    ///
+    /// @param[in]  name   Name to use
+    /// @param[in]  count  Count (Int)
+    /// @param[in]  work   Callback for work
+    ///
+    /// @return     (T) measure
+    ///
+    /// @throws     Propagates errors from the throwing calls in measure
+    ///
     static func measure<T>(_ name: String, _ count: Int, _ work: () throws -> T) rethrows -> T {
         let memory = resident()
         let cpu = cpuSeconds()
@@ -95,6 +192,13 @@ struct PerformanceFixture {
         return try work()
     }
 
+    ///
+    /// @fcn        PerformanceFixture.resident
+    /// @brief      Resolve resident for PerformanceFixture
+    /// @details    Uses `MemoryLayout.size`
+    ///
+    /// @return     (UInt64) resident
+    ///
     static func resident() -> UInt64 {
         var info = mach_task_basic_info()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: info) / MemoryLayout<integer_t>.size)
@@ -106,6 +210,13 @@ struct PerformanceFixture {
         return result == KERN_SUCCESS ? info.resident_size : 0
     }
 
+    ///
+    /// @fcn        PerformanceFixture.cpuSeconds
+    /// @brief      Resolve cpu seconds for PerformanceFixture
+    /// @details    Sets `usage` before returning
+    ///
+    /// @return     (Double) cpu seconds
+    ///
     static func cpuSeconds() -> Double {
         var usage = rusage()
         getrusage(RUSAGE_SELF, &usage)

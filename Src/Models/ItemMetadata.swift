@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ItemMetadata.swift
 // @brief      Shared item presentation and authored metadata
 // @details    Defines serializable assignees, comments, scheduling intent, reactions, section
 //             layout, and sharing values
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -117,11 +117,25 @@ enum ItemPresentation: String, Codable, CaseIterable, Identifiable, Sendable
     case card
     case note
 
+    ///
+    /// @fcn        ItemPresentation.id
+    /// @brief      Identify ItemPresentation values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         rawValue
     }                   /* Stable item-kind identity         */
 
+    ///
+    /// @fcn        ItemPresentation.title
+    /// @brief      Resolve title for ItemPresentation
+    /// @details    Distinguishes Notes from Cards
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         self == .note ? "Note" : "Card"
@@ -140,16 +154,37 @@ enum ItemDisplayFormat: String, Codable, CaseIterable, Identifiable, Sendable
 {
     case card, note, divider, picture, title, text
 
+    ///
+    /// @fcn        ItemDisplayFormat.id
+    /// @brief      Identify ItemDisplayFormat values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        ItemDisplayFormat.title
+    /// @brief      Resolve title for ItemDisplayFormat
+    /// @details    Returns `rawValue.capitalized`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         rawValue.capitalized
     }
 
+    ///
+    /// @fcn        ItemDisplayFormat.symbol
+    /// @brief      Resolve symbol for ItemDisplayFormat
+    /// @details    Maps each case to its symbol, including `card`, `note` and `divider`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String          /* Selected symbol name */
     {
         switch self
@@ -181,11 +216,26 @@ enum ItemDisplayFormat: String, Codable, CaseIterable, Identifiable, Sendable
 enum CardDateKind: String, CaseIterable, Codable, Sendable, Identifiable
 {
     case date, time, dateAndTime
+
+    ///
+    /// @fcn        CardDateKind.id
+    /// @brief      Identify CardDateKind values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        CardDateKind.title
+    /// @brief      Resolve title for CardDateKind
+    /// @details    Maps each case to its title, including `date`, `time` and `dateAndTime`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -201,11 +251,25 @@ enum CardDateKind: String, CaseIterable, Codable, Sendable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        CardDateKind.includesDate
+    /// @brief      Check the includes date condition for CardDateKind
+    /// @details    Evaluates `self != .time`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var includesDate: Bool      /* Includes date */
     {
         self != .time
     }
 
+    ///
+    /// @fcn        CardDateKind.includesTime
+    /// @brief      Check the includes time condition for CardDateKind
+    /// @details    Evaluates `self != .date`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var includesTime: Bool      /* Includes time */
     {
         self != .date
@@ -213,15 +277,16 @@ enum CardDateKind: String, CaseIterable, Codable, Sendable, Identifiable
 
 
     ///
-    /// @fcn        CardDateKind.normalized
+    /// @fcn        CardDateKind.normalized(_:calendar:)
     /// @brief      Normalize a date value for its stored precision
-    /// @details    Date-only values use the supplied calendar's day boundary; other kinds retain their time
-    ///             information
+    /// @details    Date-only values use the supplied calendar's day boundary; other kinds retain
+    ///             their time information
     ///
     /// @param[in]  value     Date value whose precision or display components should be resolved
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (Date) local start-of-day for date-only precision, otherwise the original date value
+    /// @return     (Date) local start-of-day for date-only precision, otherwise the original date
+    ///             value
     ///
     func normalized(_ value: Date, calendar: Calendar = .current) -> Date
     {
@@ -230,13 +295,15 @@ enum CardDateKind: String, CaseIterable, Codable, Sendable, Identifiable
 
 
     ///
-    /// @fcn        CardDateKind.label
+    /// @fcn        CardDateKind.label(for:)
     /// @brief      Format a date value using this kind's components
-    /// @details    Selects date-only, time-only, or combined formatting so the label reflects the stored precision
+    /// @details    Selects date-only, time-only, or combined formatting so the label reflects the
+    ///             stored precision
     ///
     /// @param[in]  value  Date value whose precision or display components should be resolved
     ///
-    /// @return     (String) label containing only the date and time components included by this kind
+    /// @return     (String) label containing only the date and time components included by this
+    ///             kind
     ///
     func label(for value: Date) -> String
     {
@@ -266,8 +333,7 @@ enum CardDateKind: String, CaseIterable, Codable, Sendable, Identifiable
 /// Retains one authored emoji reaction
 ///
 /// @section    Purpose
-///     Keeps author identity and emoji independent of labels, importance, bookmarks, and
-///     completion
+///     Keeps author identity and emoji independent of labels, importance, bookmarks, and completion
 ///
 struct ItemEmojiReaction: Identifiable, Hashable, Codable, Sendable
 {
@@ -278,10 +344,10 @@ struct ItemEmojiReaction: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        ItemEmojiReaction.validatedEmoji
+    /// @fcn        ItemEmojiReaction.validatedEmoji(_:)
     /// @brief      Accept a single supported emoji reaction
-    /// @details    Trims surrounding whitespace and rejects empty, multi-character, or nonemoji input by returning
-    ///             nil
+    /// @details    Trims surrounding whitespace and rejects empty, multi-character, or nonemoji
+    ///             input by returning nil
     ///
     /// @param[in]  input  User-entered emoji text to trim and validate
     ///
@@ -311,10 +377,10 @@ struct ItemEmojiReaction: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        ItemEmojiReaction.toggling
+    /// @fcn        ItemEmojiReaction.toggling(_:authorID:in:)
     /// @brief      Toggle the current author's reaction for one emoji
-    /// @details    Rejects invalid emoji; otherwise removes the matching author's existing reaction or adds a new one
-    ///             while preserving other authors
+    /// @details    Rejects invalid emoji; otherwise removes the matching author's existing reaction
+    ///             or adds a new one while preserving other authors
     ///
     /// @param[in]  input      User-entered emoji text to trim and validate
     /// @param[in]  authorID   Stable local author UUID for the explicit reaction action
@@ -358,10 +424,10 @@ enum LocalReactionIdentity
 
 
     ///
-    /// @fcn        LocalReactionIdentity.current
+    /// @fcn        LocalReactionIdentity.current(in:)
     /// @brief      Read the existing local reaction author identity
-    /// @details    Returns nil for missing or invalid storage without creating a new identity as a side effect of
-    ///             rendering
+    /// @details    Returns nil for missing or invalid storage without creating a new identity as a
+    ///             side effect of rendering
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
@@ -374,13 +440,14 @@ enum LocalReactionIdentity
 
 
     ///
-    /// @fcn        LocalReactionIdentity.forUserAction
+    /// @fcn        LocalReactionIdentity.forUserAction(in:)
     /// @brief      Obtain a stable author identity for an explicit reaction
     /// @details    Reuses a stored UUID or creates and persists one only when the user acts
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (UUID) existing author UUID or a newly persisted identity for this explicit user action
+    /// @return     (UUID) existing author UUID or a newly persisted identity for this explicit user
+    ///             action
     ///
     static func forUserAction(in defaults: UserDefaults = .standard) -> UUID
     {
@@ -419,13 +486,13 @@ struct KanbanComment: Identifiable, Hashable, Codable, Sendable
     /// @brief      Initialize a card activity comment
     /// @details    Uses the supplied content and defaults the identity and timestamp when omitted
     ///
-    ///
     /// @param[in]  id         Comment identity
     /// @param[in]  author     Display name of the comment author
     /// @param[in]  body       Comment text
     /// @param[in]  createdAt  Comment creation time
     ///
     /// @return     (KanbanComment) configured activity entry
+    ///
     /// @post       The comment retains the supplied author and text
     ///
     init(id: UUID = UUID(), author: String, body: String, createdAt: Date = .now)
@@ -497,11 +564,26 @@ enum NoteTextSharing
 enum CardSection: String, CaseIterable, Codable, Identifiable, Sendable
 {
     case quickActions, media, description, details, checklists, activity
+
+    ///
+    /// @fcn        CardSection.id
+    /// @brief      Identify CardSection values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                                              /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        CardSection.title
+    /// @brief      Resolve title for CardSection
+    /// @details    Maps each case to its title, including `quickActions`, `media` and `description`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -536,6 +618,13 @@ struct CardSectionLayout: Hashable, Codable, Sendable
     var order:    [CardSection]    = CardSection.allCases       /* Display ordering policy  */
     var hidden:   Set<CardSection> = []                         /* Content visibility state */
 
+    ///
+    /// @fcn        CardSectionLayout.sections
+    /// @brief      Resolve sections for CardSectionLayout
+    /// @details    Uses `seen.insert` and `hidden.contains`
+    ///
+    /// @return     ([CardSection]) sections
+    ///
     var sections: [CardSection]         /* Ordered section groups */
     {
         var seen: Set<CardSection> = []         /* Identities already encountered */
@@ -562,6 +651,13 @@ struct CardScheduleBadge: Equatable
     let systemImage: String     /* System image          */
     var showsContext = true    /* Keep title for accessibility and date-editor routing */
 
+    ///
+    /// @fcn        CardScheduleBadge.label
+    /// @brief      Resolve label for CardScheduleBadge
+    /// @details    Omits the separator and title when context is hidden or the title is empty
+    ///
+    /// @return     (String) label
+    ///
     var label:       String     /* Resolved display label */
     {
         title.isEmpty || !showsContext ? value : title + " · " + value
@@ -569,21 +665,28 @@ struct CardScheduleBadge: Equatable
 }
 
 
-/// @section Purpose
+///
+/// Card schedule rules
+///
+/// @section    Purpose
 ///     Compares only the precision the user assigned; time-only values share a civil day
+///
 enum CardScheduleRules
 {
-    /// @fcn        CardScheduleRules.isValid
-    /// @brief      Validate Start and Finish ordering at their assigned date and time precision
     ///
-    /// @param[in] start Optional Start endpoint
-    /// @param[in] startKind Precision assigned to Start
-    /// @param[in] finish Optional Finish endpoint
-    /// @param[in] finishKind Precision assigned to Finish
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @fcn        CardScheduleRules.isValid(start:startKind:finish:finishKind:calendar:)
+    /// @brief      Validate Start and Finish ordering at their assigned date and time precision
+    /// @details    Uses `calendar.dateComponents`, `calendar.date` and `finishKind.includesTime`
+    ///
+    /// @param[in]  start       Optional Start endpoint
+    /// @param[in]  startKind   Precision assigned to Start
+    /// @param[in]  finish      Optional Finish endpoint
+    /// @param[in]  finishKind  Precision assigned to Finish
+    /// @param[in]  calendar    Calendar and timezone used for date interpretation
     ///
     /// @return     (Bool) True when the entered endpoints satisfy their precision-specific ordering
     ///             rules
+    ///
     static func isValid(start: Date?, startKind: CardDateKind, finish: Date?,
                         finishKind: CardDateKind, calendar: Calendar = .current) -> Bool
     {
@@ -591,14 +694,18 @@ enum CardScheduleRules
         guard start.timeIntervalSinceReferenceDate.isFinite,
               finish.timeIntervalSinceReferenceDate.isFinite else { return false }
         let day = startKind.includesDate ? start : (finishKind.includesDate ? finish : start)
-        /// @fcn        CardScheduleRules.anchored
+
+        ///
+        /// @fcn        CardScheduleRules.isValid.anchored(_:kind:)
         /// @brief      Anchor a time-only value to the shared comparison day without changing dated
         ///             values
+        /// @details    Requires `kind == .time` before continuing
         ///
-        /// @param[in] value Endpoint whose time-only value needs a common day
-        /// @param[in] kind Date and time precision assigned to the value
+        /// @param[in]  value  Endpoint whose time-only value needs a common day
+        /// @param[in]  kind   Date and time precision assigned to the value
         ///
         /// @return     (Date?) Comparable date, or nil when the calendar cannot construct it
+        ///
         func anchored(_ value: Date, kind: CardDateKind) -> Date?
         {
             guard kind == .time else { return value }
@@ -615,29 +722,35 @@ enum CardScheduleRules
         return to > from
     }
 
-    /// @fcn        CardScheduleRules.isValid
-    /// @brief      Validate Start and Finish ordering at their assigned date and time precision
     ///
-    /// @param[in] card Complete Card or Note record
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @fcn        CardScheduleRules.isValid(_:calendar:)
+    /// @brief      Validate Start and Finish ordering at their assigned date and time precision
+    /// @details    Uses `isValid`
+    ///
+    /// @param[in]  card      Complete Card or Note record
+    /// @param[in]  calendar  Calendar and timezone used for date interpretation
     ///
     /// @return     (Bool) True when the entered endpoints satisfy their precision-specific ordering
     ///             rules
+    ///
     static func isValid(_ card: KanbanCard, calendar: Calendar = .current) -> Bool
     {
         isValid(start: card.startDate, startKind: card.startDateKind, finish: card.dueDate,
                 finishKind: card.dueDateKind, calendar: calendar)
     }
 
-    /// @fcn        CardScheduleRules.shifting
+    ///
+    /// @fcn        CardScheduleRules.shifting(_:byDays:calendar:)
     /// @brief      Shift dated endpoints by calendar days while preserving a fully timed block's
     ///             duration
+    /// @details    Requires `days != 0` before continuing
     ///
-    /// @param[in] card Complete Card or Note record
-    /// @param[in] days Number of calendar days to shift
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @param[in]  card      Complete Card or Note record
+    /// @param[in]  days      Number of calendar days to shift
+    /// @param[in]  calendar  Calendar and timezone used for date interpretation
     ///
     /// @return     (KanbanCard) Shifted Card preserving the duration of a fully timed block
+    ///
     static func shifting(_ card: KanbanCard, byDays days: Int,
                          calendar: Calendar = .current) -> KanbanCard
     {

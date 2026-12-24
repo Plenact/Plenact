@@ -1,10 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BackgroundSurfaces.swift
 // @brief      Appearance rendering and independent background storage
 // @details    Resolves palette values, item visuals, and collection backgrounds while keeping
-//             custom background photos separate from attachment pruning. Supplies inherited subtitle styling
+//             custom background photos separate from attachment pruning. Supplies inherited
+//             subtitle styling
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
 import ImageIO
@@ -14,20 +15,54 @@ import SwiftUI
 import UIKit
 
 
+///
 /// Shared warm planning colors for New Card and the preparation/reflection spaces
+///
+/// @section    Purpose
+///     Coordinate colors across planning forms
+///
 enum PlanningFormPalette
 {
+    ///
+    /// @fcn        PlanningFormPalette.canvas(for:)
+    /// @brief      Resolve canvas for PlanningFormPalette
+    /// @details    Returns `scheme == .dark ? Color(.systemGroupedBackground) : Color(red: 0.98,
+    ///             green: 0.96, blue: 0.93)`
+    ///
+    /// @param[in]  scheme  Scheme (ColorScheme)
+    ///
+    /// @return     (Color) canvas
+    ///
     static func canvas(for scheme: ColorScheme) -> Color
     {
         scheme == .dark ? Color(.systemGroupedBackground) : Color(red: 0.98, green: 0.96, blue: 0.93)
     }
 
+    ///
+    /// @fcn        PlanningFormPalette.accent(for:)
+    /// @brief      Resolve accent for PlanningFormPalette
+    /// @details    Uses `Color`
+    ///
+    /// @param[in]  scheme  Scheme (ColorScheme)
+    ///
+    /// @return     (Color) accent
+    ///
     static func accent(for scheme: ColorScheme) -> Color
     {
         scheme == .dark ? Color(red: 0.48, green: 0.83, blue: 0.80)
             : Color(red: 0.13, green: 0.40, blue: 0.39)
     }
 
+    ///
+    /// @fcn        PlanningFormPalette.panel(for:)
+    /// @brief      Resolve panel for PlanningFormPalette
+    /// @details    Returns `scheme == .dark ? Color(.secondarySystemGroupedBackground) :
+    ///             Color.white.opacity(0.78)`
+    ///
+    /// @param[in]  scheme  Scheme (ColorScheme)
+    ///
+    /// @return     (Color) panel
+    ///
     static func panel(for scheme: ColorScheme) -> Color
     {
         scheme == .dark ? Color(.secondarySystemGroupedBackground) : Color.white.opacity(0.78)
@@ -44,6 +79,13 @@ enum PlanningFormPalette
 ///
 extension KanbanListTint
 {
+    ///
+    /// @fcn        KanbanListTint.color
+    /// @brief      Resolve color for KanbanListTint
+    /// @details    Maps each case to its color, including `neutral`, `blue` and `green`
+    ///
+    /// @return     (Color) color
+    ///
     var color: Color    /* Resolved color value */
     {
         switch self
@@ -71,6 +113,13 @@ extension KanbanListTint
 ///
 extension ItemAccent
 {
+    ///
+    /// @fcn        ItemAccent.color
+    /// @brief      Resolve color for ItemAccent
+    /// @details    Maps each case to its color, including `teal`, `blue` and `purple`
+    ///
+    /// @return     (Color) color
+    ///
     var color: Color    /* Resolved color value */
     {
         switch self
@@ -95,6 +144,13 @@ extension ItemAccent
     }
 
 
+    ///
+    /// @fcn        ItemAccent.darkHeaderColor
+    /// @brief      Resolve dark header color for ItemAccent
+    /// @details    Maps each case to its dark header color, including `teal`, `blue` and `purple`
+    ///
+    /// @return     (Color) dark header color
+    ///
     var darkHeaderColor: Color          /* Dark header color */
     {
         switch self
@@ -120,9 +176,10 @@ extension ItemAccent
 
 
     ///
-    /// @fcn        ItemAccent.bannerColor
+    /// @fcn        ItemAccent.bannerColor(increasedContrast:)
     /// @brief      Resolve an accent's banner surface color
-    /// @details    Uses the increased-contrast choice to select the appropriate opacity or treatment for the accent
+    /// @details    Uses the increased-contrast choice to select the appropriate opacity or
+    ///             treatment for the accent
     ///
     /// @param[in]  increasedContrast  Whether the system requests increased visual contrast
     ///
@@ -175,6 +232,13 @@ struct ItemAppearanceMark: View
     let appearance: ItemAppearance?     /* Resolved appearance choices */
     var isCompleted = false
 
+    ///
+    /// @fcn        ItemAppearanceMark.body
+    /// @brief      Build the item appearance mark interface
+    /// @details    Composes `Group`, `UIImage` and `Image` for ItemAppearanceMark
+    ///
+    /// @return     (some View) item appearance mark content
+    ///
     var body: some View         /* Item Appearance Mark layout */
     {
         Group
@@ -201,6 +265,13 @@ struct ItemAppearanceMark: View
 
 extension ItemAppearance
 {
+    ///
+    /// @fcn        ItemAppearance.bannerTitleColor
+    /// @brief      Resolve banner title color for ItemAppearance
+    /// @details    Uses `base.getRed`
+    ///
+    /// @return     (Color?) banner title color when available
+    ///
     var bannerTitleColor: Color?
     {
         guard activeBannerStyle == .coloredTitle, let background else { return nil }
@@ -216,11 +287,26 @@ extension ItemAppearance
     }
 }
 
+///
+/// Item title banner
+///
+/// @section    Purpose
+///     Render the title against the selected banner treatment
+///
 private struct ItemTitleBanner: ViewModifier
 {
     let appearance: ItemAppearance?
     @Environment(\.colorSchemeContrast) private var contrast
 
+    ///
+    /// @fcn        ItemTitleBanner.body(content:)
+    /// @brief      Apply the item title banner modifier
+    /// @details    Composes `Capsule`, `RoundedRectangle` and `LinearGradient` for ItemTitleBanner
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) item title banner content
+    ///
     func body(content: Content) -> some View
     {
         if let color = appearance?.background?.color, let style = appearance?.activeBannerStyle
@@ -252,6 +338,15 @@ private struct ItemTitleBanner: ViewModifier
 
 extension View
 {
+    ///
+    /// @fcn        View.itemTitleBanner(_:)
+    /// @brief      Present item title banner in View
+    /// @details    Composes `ItemTitleBanner` for View
+    ///
+    /// @param[in]  appearance  Appearance (ItemAppearance?)
+    ///
+    /// @return     (some View) item title banner view
+    ///
     func itemTitleBanner(_ appearance: ItemAppearance?) -> some View
     {
         modifier(ItemTitleBanner(appearance: appearance))
@@ -273,10 +368,10 @@ struct ItemBannerBackground: ViewModifier
 
 
     ///
-    /// @fcn        ItemBannerBackground.body
+    /// @fcn        ItemBannerBackground.body(content:)
     /// @brief      Apply a decorative item banner background
-    /// @details    Uses the available item appearance and accessibility contrast context to render the banner
-    ///             surface
+    /// @details    Uses the available item appearance and accessibility contrast context to render
+    ///             the banner surface
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -308,9 +403,10 @@ struct ItemBannerBackground: ViewModifier
 extension View
 {
     ///
-    /// @fcn        View.itemBannerBackground
+    /// @fcn        View.itemBannerBackground(_:)
     /// @brief      Attach the shared appearance-driven banner modifier
-    /// @details    Wraps the view in ItemBannerBackground using the optional appearance supplied by its owner
+    /// @details    Wraps the view in ItemBannerBackground using the optional appearance supplied by
+    ///             its owner
     ///
     /// @param[in]  appearance  Optional or explicit appearance overrides supplied by the caller
     ///
@@ -334,6 +430,13 @@ struct ItemPicturePreview: View
     let attachment: KanbanAttachment?           /* Owned attachment content */
     var title:      String? = nil               /* User-facing title        */
 
+    ///
+    /// @fcn        ItemPicturePreview.accessibleDescription
+    /// @brief      Resolve accessible description for ItemPicturePreview
+    /// @details    Sets `text` before returning
+    ///
+    /// @return     (String) accessible description
+    ///
     private var accessibleDescription: String           /* Accessible description */
     {
         let text = [title, attachment?.caption]         /* Text being processed */
@@ -354,6 +457,13 @@ struct ItemPicturePreview: View
 
     @State private var image: UIImage?          /* Image used by this operation */
 
+    ///
+    /// @fcn        ItemPicturePreview.body
+    /// @brief      Build the item picture preview interface
+    /// @details    Composes `Group`, `Image` and `Label` for ItemPicturePreview
+    ///
+    /// @return     (some View) item picture preview content
+    ///
     var body: some View         /* Item Picture Preview layout */
     {
         Group
@@ -436,6 +546,13 @@ struct ItemDisplayFormatMenu: View
     let card:     KanbanCard                    /* Card under consideration */
     let onUpdate: (KanbanCard) -> Void          /* Publish item edits       */
 
+    ///
+    /// @fcn        ItemDisplayFormatMenu.body
+    /// @brief      Build the item display format menu interface
+    /// @details    Includes “Display as” in the rendered content
+    ///
+    /// @return     (some View) item display format menu content
+    ///
     var body: some View         /* Item Display Format Menu layout */
     {
         Menu
@@ -475,6 +592,13 @@ struct CardDisplayProfilePicker: View
 {
     @Binding var selection: BoardCardDetail?    /* Current selection state */
 
+    ///
+    /// @fcn        CardDisplayProfilePicker.body
+    /// @brief      Build the card display profile picker interface
+    /// @details    Includes “Card display”, “Unchanged” and “Detailed” in the rendered content
+    ///
+    /// @return     (some View) card display profile picker content
+    ///
     var body:               some View           /* Card Display Profile Picker layout */
     {
         Picker("Card display", selection: $selection)
@@ -498,6 +622,13 @@ struct CardDisplayProfilePicker: View
 ///
 extension ListPreviewTextColor
 {
+    ///
+    /// @fcn        ListPreviewTextColor.color
+    /// @brief      Resolve color for ListPreviewTextColor
+    /// @details    Maps each case to its color, including `graphite`, `blue` and `teal`
+    ///
+    /// @return     (Color) color
+    ///
     var color: Color    /* Resolved color value */
     {
         let light: (CGFloat, CGFloat, CGFloat)          /* Light-appearance color */
@@ -572,10 +703,11 @@ enum CollectionBackgroundPhotoStore
     ///
     /// @fcn        CollectionBackgroundPhotoStore.directory
     /// @brief      Resolve the directory for collection background photos
-    /// @details    Creates the application-owned storage directory when needed and propagates directory access
-    ///             failures
+    /// @details    Creates the application-owned storage directory when needed and propagates
+    ///             directory access failures
     ///
     /// @return     (URL) application-owned directory used for saved collection backgrounds
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func directory() throws -> URL
@@ -591,16 +723,17 @@ enum CollectionBackgroundPhotoStore
 
 
     ///
-    /// @fcn        CollectionBackgroundPhotoStore.preparedPhoto
+    /// @fcn        CollectionBackgroundPhotoStore.preparedPhoto(_:)
     /// @brief      Prepare a bounded JPEG collection background
-    /// @details    Decodes the source with orientation correction, caps its thumbnail at 2048 pixels, and encodes
-    ///             JPEG at 0.8 quality; invalid input throws
+    /// @details    Decodes the source with orientation correction, caps its thumbnail at 2048
+    ///             pixels, and encodes JPEG at 0.8 quality; invalid input throws
     ///
     /// @param[in]  data  Encoded input or media bytes
     ///
     /// @return     (Data) orientation-corrected JPEG thumbnail bytes with a 2048-pixel bound
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     static func preparedPhoto(_ data: Data) throws -> Data
     {
@@ -623,14 +756,15 @@ enum CollectionBackgroundPhotoStore
 
 
     ///
-    /// @fcn        CollectionBackgroundPhotoStore.save
+    /// @fcn        CollectionBackgroundPhotoStore.save(_:)
     /// @brief      Write prepared background-photo bytes under a fresh file name
-    /// @details    Writes the supplied bytes atomically to a UUID-named .jpg file and returns the storage name; image
-    ///             conversion is performed separately by preparedPhoto
+    /// @details    Writes the supplied bytes atomically to a UUID-named .jpg file and returns the
+    ///             storage name; image conversion is performed separately by preparedPhoto
     ///
     /// @param[in]  data  Encoded input or media bytes
     ///
     /// @return     (String) newly written background photo's UUID-based .jpg file name
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func save(_ data: Data) throws -> String
@@ -643,14 +777,16 @@ enum CollectionBackgroundPhotoStore
 
 
     ///
-    /// @fcn        CollectionBackgroundPhotoStore.image
+    /// @fcn        CollectionBackgroundPhotoStore.image(named:)
     /// @brief      Load and cache a stored collection background photo
-    /// @details    Requires a last-path-component .jpg name, reuses the image cache, and returns nil if storage or
-    ///             image decoding is unavailable
+    /// @details    Requires a last-path-component .jpg name, reuses the image cache, and returns
+    ///             nil if storage or image decoding is unavailable
     ///
-    /// @param[in]  name  Storage file name, symbol name, or accessible control name selected for this operation
+    /// @param[in]  name  Storage file name, symbol name, or accessible control name selected for
+    ///                   this operation
     ///
-    /// @return     (UIImage?) cached or decoded background image, or nil for invalid names or unavailable files
+    /// @return     (UIImage?) cached or decoded background image, or nil for invalid names or
+    ///             unavailable files
     ///
     static func image(named name: String?) -> UIImage?
     {
@@ -680,12 +816,14 @@ enum CollectionBackgroundPhotoStore
 
 
     ///
-    /// @fcn        CollectionBackgroundPhotoStore.remove
+    /// @fcn        CollectionBackgroundPhotoStore.remove(_:)
     /// @brief      Remove a stored collection background photo and cached image
-    /// @details    Accepts only a last-path-component name, attempts file removal when the directory is available,
-    ///             and evicts its cache entry; file-removal errors are ignored
+    /// @details    Accepts only a last-path-component name, attempts file removal when the
+    ///             directory is available, and evicts its cache entry; file-removal errors are
+    ///             ignored
     ///
-    /// @param[in]  name  Storage file name, symbol name, or accessible control name selected for this operation
+    /// @param[in]  name  Storage file name, symbol name, or accessible control name selected for
+    ///                   this operation
     ///
     /// @return     (Void) no return value
     ///
@@ -714,6 +852,13 @@ struct CollectionBackgroundSurface: View
     var background:     CollectionBackground? = nil     /* Resolved background appearance */
     var draftPhoto:     Data?                 = nil     /* Draft photo                    */
 
+    ///
+    /// @fcn        CollectionBackgroundSurface.colors
+    /// @brief      Resolve colors for CollectionBackgroundSurface
+    /// @details    Uses `background?.preset`
+    ///
+    /// @return     ([Color]) colors
+    ///
     private var colors: [Color]         /* Colors used by this appearance */
     {
         switch background?.preset
@@ -735,6 +880,13 @@ struct CollectionBackgroundSurface: View
         }
     }
 
+    ///
+    /// @fcn        CollectionBackgroundSurface.photo
+    /// @brief      Resolve photo for CollectionBackgroundSurface
+    /// @details    Requires `background?.preset == .photo` before continuing
+    ///
+    /// @return     (UIImage?) photo when available
+    ///
     private var photo: UIImage?         /* Photo selection or source */
     {
         switch background?.preset
@@ -764,6 +916,14 @@ struct CollectionBackgroundSurface: View
         return CollectionBackgroundPhotoStore.image(named: background?.photoFileName)
     }
 
+    ///
+    /// @fcn        CollectionBackgroundSurface.body
+    /// @brief      Build the collection background surface interface
+    /// @details    Composes `GeometryReader`, `ZStack` and `LinearGradient` for
+    ///             CollectionBackgroundSurface
+    ///
+    /// @return     (some View) collection background surface content
+    ///
     var body: some View         /* Collection Background Surface layout */
     {
         GeometryReader
@@ -843,6 +1003,14 @@ private struct SubtitleItalicKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.inheritedSubtitleItalic
+    /// @brief      Check the inherited subtitle italic condition for EnvironmentValues
+    /// @details    Uses `SubtitleItalicKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var inheritedSubtitleItalic: Bool           /* Inherited subtitle styling */
     {
         get
@@ -861,12 +1029,17 @@ extension EnvironmentValues
 ///     Apply subdued completed-item title typography without changing unfinished titles
 extension View
 {
+    ///
     /// @fcn        View.completedItemTitle(_:font:color:)
     /// @brief      Render completed Card and Note titles with consistent subdued typography
+    /// @details    Composes `Color` and `UIColor` for View
+    ///
     /// @param[in]  checked  Canonical completion state
     /// @param[in]  font     Existing title font retained for unfinished items
     /// @param[in]  color    Existing title color retained for unfinished items
+    ///
     /// @return     (some View) regular-weight italic grey completed title, or its normal styling
+    ///
     func completedItemTitle(_ checked: Bool, font: Font = .body, color: Color = .primary) -> some View
     {
         self
@@ -880,20 +1053,38 @@ extension View
 }
 
 
-/// @section Purpose
+///
+/// Completed item icon slant
+///
+/// @section    Purpose
 ///     A centered shear gives image icons an italic lean without rotating their baseline
+///
 private struct CompletedItemIconSlant: GeometryEffect
 {
     var amount: CGFloat
+
+    ///
+    /// @fcn        CompletedItemIconSlant.animatableData
+    /// @brief      Resolve animatable data for CompletedItemIconSlant
+    /// @details    Sets `amount` before returning
+    ///
+    /// @return     (CGFloat) animatable data
+    ///
     var animatableData: CGFloat
     {
         get { amount }
         set { amount = newValue }
     }
 
+    ///
     /// @fcn        CompletedItemIconSlant.effectValue(size:)
     /// @brief      Slant the icon forward while preserving its center and layout size
+    /// @details    Uses `ProjectionTransform` and `CGAffineTransform`
+    ///
+    /// @param[in]  size  Available dimensions
+    ///
     /// @return     (ProjectionTransform) horizontal shear around the icon's vertical center
+    ///
     func effectValue(size: CGSize) -> ProjectionTransform
     {
         ProjectionTransform(CGAffineTransform(a: 1, b: 0, c: -amount, d: 1,
@@ -905,10 +1096,15 @@ private struct CompletedItemIconSlant: GeometryEffect
 ///     Match completed-item image icons to the italic title treatment
 extension View
 {
+    ///
     /// @fcn        View.completedItemIcon(_:)
     /// @brief      Match a completed item's icon to its italic title
+    /// @details    Composes `CompletedItemIconSlant` for View
+    ///
     /// @param[in]  checked  Canonical completion state
+    ///
     /// @return     (some View) gently slanted completed icon, or its upright original
+    ///
     func completedItemIcon(_ checked: Bool) -> some View
     {
         modifier(CompletedItemIconSlant(amount: checked ? 0.22 : 0))

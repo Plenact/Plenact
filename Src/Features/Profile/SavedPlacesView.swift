@@ -1,6 +1,18 @@
+// -------------------------------------------------------------------------------------------------
+// @file       SavedPlacesView.swift
+// @brief      Saved place management
+// @details    Supports editing addresses in a profile draft and applying saved-place updates
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 
+///
 /// Edits the parent Account draft; only its Save action publishes the profile.
+///
+/// @section    Purpose
+///     Browse named places from the profile
+///
 struct SavedPlacesView: View
 {
     @Binding var places: [SavedPlace]
@@ -9,6 +21,14 @@ struct SavedPlacesView: View
     let onSave: () -> Void
     @State private var editing: SavedPlace?
 
+    ///
+    /// @fcn        SavedPlacesView.body
+    /// @brief      Build the saved places view interface
+    /// @details    Includes “Keep your familiar places close”, “Edit ” and “Open ” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) saved places view content
+    ///
     var body: some View
     {
         List
@@ -79,6 +99,12 @@ struct SavedPlacesView: View
     }
 }
 
+///
+/// Saved place editor
+///
+/// @section    Purpose
+///     Edit the name and address of a saved place
+///
 private struct SavedPlaceEditor: View
 {
     @State var place: SavedPlace
@@ -86,6 +112,17 @@ private struct SavedPlaceEditor: View
     let onAccept: (SavedPlace) -> Void
     private let original: SavedPlace
 
+    ///
+    /// @fcn        SavedPlaceEditor.init(place:isNew:onAccept:)
+    /// @brief      Initialize SavedPlaceEditor
+    /// @details    Sets `original`, `isNew` and `onAccept` during construction
+    ///
+    /// @param[in]  place     Place (SavedPlace)
+    /// @param[in]  isNew     Is new (Bool)
+    /// @param[in]  onAccept  Callback for on accept
+    ///
+    /// @return     (SavedPlaceEditor) Initialized instance
+    ///
     init(place: SavedPlace, isNew: Bool, onAccept: @escaping (SavedPlace) -> Void)
     {
         _place = State(initialValue: place)
@@ -95,6 +132,14 @@ private struct SavedPlaceEditor: View
     }
     @Environment(\.dismiss) private var dismiss
 
+    ///
+    /// @fcn        SavedPlaceEditor.body
+    /// @brief      Build the saved place editor interface
+    /// @details    Includes “Name”, “Home, Work, or a name of your own” and “Place name” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) saved place editor content
+    ///
     var body: some View
     {
         NavigationStack
@@ -143,10 +188,30 @@ extension Notification.Name
     static let localProfilePlacesChanged = Notification.Name("Plenact.LocalProfilePlacesChanged")
 }
 
-/// Save only places into the latest profile, retaining unrelated edits and rejecting stale place drafts.
+///
+/// Save only places into the latest profile, retaining unrelated edits and rejecting stale place
+/// drafts.
+///
+/// @section    Purpose
+///     Apply address changes while preserving other profile fields
+///
 @MainActor
 enum SavedPlacesProfileUpdate
 {
+    ///
+    /// @fcn        SavedPlacesProfileUpdate.save(_:replacing:defaults:)
+    /// @brief      Apply saved place changes to the local profile
+    /// @details    Requires `normalized.allSatisfy(\.isValid), Set(normalized.map(\.id)).count ==
+    ///             normalized.count` before continuing
+    ///
+    /// @param[in]  places    Places ([SavedPlace])
+    /// @param[in]  baseline  Baseline (LocalProfile)
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func save(_ places: [SavedPlace], replacing baseline: LocalProfile,
                      defaults: UserDefaults = .standard) throws
     {
@@ -162,7 +227,12 @@ enum SavedPlacesProfileUpdate
     }
 }
 
+///
 /// Standalone profile-place editor, reachable without leaving a Card or Note's Locations draft.
+///
+/// @section    Purpose
+///     Coordinate edits to the saved places collection
+///
 struct SavedPlacesManager: View
 {
     @Environment(\.dismiss) private var dismiss
@@ -172,8 +242,22 @@ struct SavedPlacesManager: View
     @State private var confirmsDiscard = false
     @State private var error: String?
 
+    ///
+    /// @fcn        SavedPlacesManager.hasChanges
+    /// @brief      Check whether SavedPlacesManager has changes
+    /// @details    Evaluates `places != (baseline?.savedPlaces ?? [])`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var hasChanges: Bool { places != (baseline?.savedPlaces ?? []) }
 
+    ///
+    /// @fcn        SavedPlacesManager.save
+    /// @brief      Save changes to named places
+    /// @details    Uses `SavedPlacesProfileUpdate.save` and `NotificationCenter.default.post`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func save()
     {
         guard let baseline else { return }
@@ -189,6 +273,14 @@ struct SavedPlacesManager: View
         }
     }
 
+    ///
+    /// @fcn        SavedPlacesManager.body
+    /// @brief      Build the saved places manager interface
+    /// @details    Includes “A home for your places”, “Create your profile” and “Saved places” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) saved places manager content
+    ///
     var body: some View
     {
         NavigationStack

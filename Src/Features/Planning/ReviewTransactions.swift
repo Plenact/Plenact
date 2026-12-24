@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ReviewTransactions.swift
 // @brief      Recovery boundary for multi-store review mutations
 // @details    Retains original preference bytes before changing source content or review progress
 //             and restores interrupted operations before normal use
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -18,13 +18,25 @@ import SwiftUI
 @MainActor
 enum DailyReviewTransaction
 {
-    /// @section Purpose
+    ///
+    /// Save failure for DailyReviewTransaction
+    ///
+    /// @section    Purpose
     ///     Identify the failed persistence or recovery stage without exposing saved user content
+    ///
     enum SaveFailure: String, LocalizedError
     {
         case pendingRecovery, prepareRecovery, restoreContent, finishRecovery
         case saveChanges, finishSave
 
+        ///
+        /// @fcn        DailyReviewTransaction.SaveFailure.errorDescription
+        /// @brief      Describe the failure to the user
+        /// @details    Maps each case to its error description, including `pendingRecovery`,
+        ///             `prepareRecovery` and `restoreContent`
+        ///
+        /// @return     (String?) error description when available
+        ///
         var errorDescription: String?
         {
             switch self
@@ -57,15 +69,18 @@ enum DailyReviewTransaction
 
 
     ///
-    /// @fcn        DailyReviewTransaction.begin
+    /// @fcn        DailyReviewTransaction.begin(in:additionalKeys:)
     /// @brief      Capture preferences before a checked review transaction
-    /// @details    Snapshots the core keys and explicitly allowed additional keys into a recovery journal before
-    ///             mutation begins
+    /// @details    Snapshots the core keys and explicitly allowed additional keys into a recovery
+    ///             journal before mutation begins
     ///
     /// @param[in]  defaults        Preferences store used for this operation
-    /// @param[in]  additionalKeys  Additional explicitly allowed preference keys to include in the recovery journal
+    /// @param[in]  additionalKeys  Additional explicitly allowed preference keys to include in the
+    ///                             recovery journal
     ///
-    /// @return     (Data) encoded recovery journal capturing the allowed preference keys and their prior values
+    /// @return     (Data) encoded recovery journal capturing the allowed preference keys and their
+    ///             prior values
+    ///
     /// @throws     SaveFailure identifies the failed save stage. Errors from throwing dependencies
     ///             propagate unless handled within this operation
     ///
@@ -109,16 +124,18 @@ enum DailyReviewTransaction
 
 
     ///
-    /// @fcn        DailyReviewTransaction.recover
+    /// @fcn        DailyReviewTransaction.recover(in:)
     /// @brief      Restore a retained review transaction snapshot
-    /// @details    Validates journal keys and restores their captured values; legacy journals use the original key
-    ///             set so uncaptured preferences are preserved
+    /// @details    Validates journal keys and restores their captured values; legacy journals use
+    ///             the original key set so uncaptured preferences are preserved
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`, `CocoaError(.fileWriteUnknown)`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`,
+    ///             `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
     ///
     static func recover(in defaults: UserDefaults = .standard) throws
     {
@@ -178,16 +195,19 @@ enum DailyReviewTransaction
 
 
     ///
-    /// @fcn        DailyReviewTransaction.perform
+    /// @fcn        DailyReviewTransaction.perform(in:additionalKeys:_:)
     /// @brief      Execute a review update with recoverable preferences
-    /// @details    Begins a journal, runs the throwing action, and completes the journal on success; a failure
-    ///             attempts restoration before being propagated
+    /// @details    Begins a journal, runs the throwing action, and completes the journal on
+    ///             success; a failure attempts restoration before being propagated
     ///
     /// @param[in]  defaults        Preferences store used for this operation
-    /// @param[in]  additionalKeys  Additional explicitly allowed preference keys to include in the recovery journal
-    /// @param[in]  action          Throwing transaction body whose result is returned after a successful commit
+    /// @param[in]  additionalKeys  Additional explicitly allowed preference keys to include in the
+    ///                             recovery journal
+    /// @param[in]  action          Throwing transaction body whose result is returned after a
+    ///                             successful commit
     ///
     /// @return     (T) value returned by the successfully completed transaction action
+    ///
     /// @throws     SaveFailure identifies the failed save stage. Errors from throwing dependencies
     ///             propagate unless handled within this operation
     ///

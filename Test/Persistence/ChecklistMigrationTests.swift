@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ChecklistMigrationTests.swift
 // @brief      Checklist Migration regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import XCTest
 import SwiftUI
@@ -19,8 +19,12 @@ import SwiftUI
 ///
 final class ChecklistMigrationTests: XCTestCase
 {
-    /// @section Purpose
+    ///
+    /// Editing model for ChecklistMigrationTests
+    ///
+    /// @section    Purpose
     ///     Holds synthetic live text so each keystroke redraws the checklist row
+    ///
     @MainActor
     private final class EditingModel: ObservableObject
     {
@@ -30,12 +34,23 @@ final class ChecklistMigrationTests: XCTestCase
     }
 
 
-    /// @section Purpose
+    ///
+    /// Editing row for ChecklistMigrationTests
+    ///
+    /// @section    Purpose
     ///     Hosts the actual row, including its native editor and focus binding
+    ///
     private struct EditingRow: View
     {
         @ObservedObject var model: EditingModel         /* Current data model */
 
+        ///
+        /// @fcn        ChecklistMigrationTests.EditingRow.body
+        /// @brief      Build the editing row interface
+        /// @details    Composes `ChecklistItemRow` for EditingRow
+        ///
+        /// @return     (some View) editing row content
+        ///
         var body: some View     /* Editing layout */
         {
             ChecklistItemRow(item: model.text, isCompleted: false,
@@ -47,13 +62,24 @@ final class ChecklistMigrationTests: XCTestCase
     }
 
 
-    /// @section Purpose
+    ///
+    /// Location checklist focus probe for ChecklistMigrationTests
+    ///
+    /// @section    Purpose
     ///     Mount a newly requested checklist immediately after editing a custom location
+    ///
     private struct LocationChecklistFocusProbe: View
     {
         @ObservedObject var model: EditingModel
         @FocusState private var locationFocused: Bool
 
+        ///
+        /// @fcn        ChecklistMigrationTests.LocationChecklistFocusProbe.body
+        /// @brief      Build the location checklist focus probe interface
+        /// @details    Includes “Location” in the rendered content
+        ///
+        /// @return     (some View) location checklist focus probe content
+        ///
         var body: some View
         {
             VStack
@@ -71,8 +97,15 @@ final class ChecklistMigrationTests: XCTestCase
         }
     }
 
-    /// @brief Checklist auto-focus after location editing must not re-enter the SwiftUI graph
-    /// @throws A synthetic scene or mounted native checklist editor cannot be found
+    ///
+    /// @fcn        ChecklistMigrationTests.testChecklistAutofocusAfterHomeLocationRemainsResponsive
+    /// @brief      Checklist auto-focus after location editing must not re-enter the SwiftUI graph
+    /// @details    Checks that `field.isFirstResponder` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     A synthetic scene or mounted native checklist editor cannot be found
+    ///
     @MainActor
     func testChecklistAutofocusAfterHomeLocationRemainsResponsive() async throws
     {
@@ -96,6 +129,16 @@ final class ChecklistMigrationTests: XCTestCase
         model.location = "Home"
         model.showsChecklist = true
         try await Task.sleep(for: .milliseconds(300))
+
+        ///
+        /// @fcn        ChecklistMigrationTests.testChecklistAutofocusAfterHomeLocationRemainsResponsive.checklistField(_:)
+        /// @brief      Resolve checklist field
+        /// @details    Uses `view.subviews.lazy.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UITextField?) checklist field when available
+        ///
         func checklistField(_ view: UIView) -> UITextField?
         {
             if let field = view as? UITextField, field.placeholder == "Item" { return field }
@@ -115,9 +158,15 @@ final class ChecklistMigrationTests: XCTestCase
         XCTAssertFalse(field.isFirstResponder, "A removed field must not reclaim focus")
     }
 
-    /// @fcn ChecklistMigrationTests.testChecklistTypingKeepsNativeKeyboardFocus
-    /// @brief Keep the same native editor focused through several model-driven redraws
-    /// @throws Test failure if typing dismisses focus or loses text
+    ///
+    /// @fcn        ChecklistMigrationTests.testChecklistTypingKeepsNativeKeyboardFocus
+    /// @brief      Keep the same native editor focused through several model-driven redraws
+    /// @details    Checks that `selection.isEmpty` is true and `field.isFirstResponder` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Test failure if typing dismisses focus or loses text
+    ///
     @MainActor
     func testChecklistTypingKeepsNativeKeyboardFocus() async throws
     {
@@ -142,7 +191,9 @@ final class ChecklistMigrationTests: XCTestCase
         }
         try await Task.sleep(for: .milliseconds(500))
         host.view.layoutIfNeeded()
-        /// @fcn        ChecklistMigrationTests.editor(in:)
+
+        ///
+        /// @fcn        ChecklistMigrationTests.testChecklistTypingKeepsNativeKeyboardFocus.editor(in:)
         /// @brief      Find a text-field editor in a native view hierarchy
         /// @details    Find a text-field editor in a native view hierarchy
         ///
@@ -185,7 +236,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testLegacyBoardSnapshotDecodesChecklistItems()
+    /// @fcn        ChecklistMigrationTests.testLegacyBoardSnapshotDecodesChecklistItems
     /// @brief      Decode checklist actions from a complete revision 0 board snapshot
     /// @details    Exercises migration through list, card, and checklist nesting rather than
     ///             decoding only the checklist value in isolation
@@ -239,7 +290,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testLegacyMigrationProducesDeterministicItemIDs()
+    /// @fcn        ChecklistMigrationTests.testLegacyMigrationProducesDeterministicItemIDs
     /// @brief      Verify legacy checklist items receive repeatable identities
     /// @details    Decodes the same revision 0 value twice and compares migrated item UUIDs
     ///
@@ -270,7 +321,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testExplicitCompletionIndicesPreserveItemIDs()
+    /// @fcn        ChecklistMigrationTests.testExplicitCompletionIndicesPreserveItemIDs
     /// @brief      Preserve stable IDs while applying compatibility completion indices
     /// @details    Confirms arbitrary positional completion updates direct item state without
     ///             replacement
@@ -302,7 +353,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testCurrentChecklistRoundTripUsesItemRecords()
+    /// @fcn        ChecklistMigrationTests.testCurrentChecklistRoundTripUsesItemRecords
     /// @brief      Round-trip the current stable checklist-item format
     /// @details    Confirms new JSON contains item records, omits the legacy index field, and
     ///             decodes equally
@@ -339,7 +390,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testEarlierStableItemDefaultsToStandardAction()
+    /// @fcn        ChecklistMigrationTests.testEarlierStableItemDefaultsToStandardAction
     /// @brief      Decode a stable checklist item written before action content existed
     /// @details    Verifies the absent content field receives standard text behavior
     ///
@@ -367,7 +418,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testRichActionContentRoundTrips()
+    /// @fcn        ChecklistMigrationTests.testRichActionContentRoundTrips
     /// @brief      Round-trip linked-card and Action Detail payloads
     /// @details    Protects stable card references and reduced owned content across board saves
     ///
@@ -399,13 +450,12 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testEveryStarterCardDemonstratesRichActions()
+    /// @fcn        ChecklistMigrationTests.testEveryStarterCardDemonstratesRichActions
     /// @brief      Verify every seeded activity card demonstrates linked and detailed actions
     /// @details    Requires one resolvable cross-list card link and two Action Details while
     ///             leaving section-divider cards free of demonstration content
     ///
-    /// @return     (Void) succeeds when the complete starter Board meets the demonstration
-    ///             contract
+    /// @return     (Void) succeeds when the complete starter Board meets the demonstration contract
     ///
     func testEveryStarterCardDemonstratesRichActions()
     {
@@ -472,7 +522,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testStarterBoardUsesWeekdayPlanningLists()
+    /// @fcn        ChecklistMigrationTests.testStarterBoardUsesWeekdayPlanningLists
     /// @brief      Verify the starter Board represents a complete planning week
     /// @details    Protects weekday ordering, daily card counts, divider placement, and
     ///             representative planning content from accidental regression
@@ -518,7 +568,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testLegacyCardMemberNamesBecomeManualAssignees()
+    /// @fcn        ChecklistMigrationTests.testLegacyCardMemberNamesBecomeManualAssignees
     /// @brief      Preserve revision 0 card member strings as manual assignments
     /// @details    Confirms old Board snapshots do not accidentally claim registered identities
     ///
@@ -551,7 +601,7 @@ final class ChecklistMigrationTests: XCTestCase
 
 
     ///
-    /// @fcn        ChecklistMigrationTests.testRegisteredCardAssigneeRoundTripsStableUserID()
+    /// @fcn        ChecklistMigrationTests.testRegisteredCardAssigneeRoundTripsStableUserID
     /// @brief      Preserve registered identity separately from its display name
     /// @details    Verifies the Board Codable model stores a stable user ID for an assignee
     ///
@@ -584,12 +634,16 @@ final class ChecklistMigrationTests: XCTestCase
 ///     Cover checklist subtitles and creation-time completed-count defaults across saved copies
 extension ChecklistMigrationTests
 {
+    ///
     /// @fcn        ChecklistMigrationTests.testChecklistSubtitleRoundTripAndLegacyCompatibility
     /// @brief      Verify checklist subtitle encoding and compatibility with records created before
     ///             subtitles existed
+    /// @details    Checks that `old.subtitle` is nil and `cleared.subtitle` is nil
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testChecklistSubtitleRoundTripAndLegacyCompatibility() throws
     {
         let id = UUID()
@@ -609,11 +663,15 @@ extension ChecklistMigrationTests
         XCTAssertNil(raw["subtitle"])
     }
 
-    /// @fcn        testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore
+    ///
+    /// @fcn        ChecklistMigrationTests.testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore
     /// @brief      Verify nested checklist subtitles survive completion reset and restoration
+    /// @details    Checks `list.cards` and `restored` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore() throws
     {
         let inner = KanbanChecklist(title: "Inner", subtitle: "Nested context", items: ["A"], completed: 1)
@@ -632,12 +690,17 @@ extension ChecklistMigrationTests
         XCTAssertTrue(restored[0].checklists[0].items[0].isCompleted)
     }
 
-    /// @fcn        testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion
+    ///
+    /// @fcn        ChecklistMigrationTests.testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion
     /// @brief      Verify template capture retains checklist subtitles while clearing completed
     ///             states
+    /// @details    Checks `copied.subtitle`, `copied.showsCompletedCount` and `copied.completed`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion() throws
     {
         let date = Date.now
@@ -654,6 +717,15 @@ extension ChecklistMigrationTests
         XCTAssertEqual(copied.completed, 0)
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testPortableChecklistAcceptsSubtitleAndRejectsUnknownMetadata
+    /// @brief      Verify portable checklist accepts subtitle and rejects unknown metadata
+    /// @details    Checks `MigrationContentGuard.check` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testPortableChecklistAcceptsSubtitleAndRejectsUnknownMetadata() throws
     {
@@ -670,12 +742,16 @@ extension ChecklistMigrationTests
 ///     Cover checklist subtitles and creation-time completed-count defaults across saved copies
 extension ChecklistMigrationTests
 {
+    ///
     /// @fcn        ChecklistMigrationTests.testLegacyCompletedCountResolutionForInitialCapture
     /// @brief      Verify the most specific legacy count-visibility choice is used during initial
     ///             capture
+    /// @details    Checks `ChecklistCompletedCountVisibility.resolve` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testLegacyCompletedCountResolutionForInitialCapture() throws
     {
         XCTAssertTrue(ChecklistCompletedCountVisibility.resolve(app: true))
@@ -694,12 +770,17 @@ extension ChecklistMigrationTests
         XCTAssertFalse(ChecklistCompletedCountVisibility.resolve(app: false, checklist: override))
     }
 
-    /// @fcn        testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse
+    ///
+    /// @fcn        ChecklistMigrationTests.testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse
     /// @brief      Verify count-visibility overrides preserve an explicit false value through
     ///             encoding
+    /// @details    Checks that `preferences.showsChecklistCompletedCount` is nil and
+    ///             `appearance.isEmpty` is true
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse() throws
     {
         var preferences = LocalProfilePreferences()
@@ -732,12 +813,18 @@ extension ChecklistMigrationTests
 ///     Cover checklist subtitles and creation-time completed-count defaults across saved copies
 extension ChecklistMigrationTests
 {
-    /// @fcn        testCompletedCountDefaultsAreCapturedAtEachCreationBoundary
+    ///
+    /// @fcn        ChecklistMigrationTests.testCompletedCountDefaultsAreCapturedAtEachCreationBoundary
     /// @brief      Verify count defaults are captured at List, Card, and checklist creation
     ///             boundaries
+    /// @details    Checks `list.appearance?.showsChecklistCompletedCount`,
+    ///             `card.appearance?.showsChecklistCompletedCount` and
+    ///             `card.checklists.first?.showsCompletedCount` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testCompletedCountDefaultsAreCapturedAtEachCreationBoundary() throws
     {
         var app = LocalProfilePreferences(showsChecklistCompletedCount: false)
@@ -763,12 +850,16 @@ extension ChecklistMigrationTests
         XCTAssertEqual(newList.appearance?.showsChecklistCompletedCount, true)
     }
 
-    /// @fcn        testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch
+    ///
+    /// @fcn        ChecklistMigrationTests.testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch
     /// @brief      Verify captured legacy count choices remain stable after parent changes and
     ///             reload
+    /// @details    Checks `captured` and `afterParentChange` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch() throws
     {
         let checklist = KanbanChecklist(title: "Legacy checklist", items: ["Step"])
@@ -792,10 +883,17 @@ extension ChecklistMigrationTests
 ///     Exercise real native paste through the checklist entry and checked Card save callback
 extension ChecklistMigrationTests
 {
-    /// @fcn testMultilinePasteCreatesSeparateChecklistItems
-    /// @brief A pasted list becomes ordered, independent actions without changing prior completion
-    /// @details Sends native paste to the actual Add item field and checks the saved Card snapshot
-    /// @throws Hosting, editor discovery, or paste assertions fail
+    ///
+    /// @fcn        ChecklistMigrationTests.testMultilinePasteCreatesSeparateChecklistItems
+    /// @brief      A pasted list becomes ordered, independent actions without changing prior
+    ///             completion
+    /// @details    Sends native paste to the actual Add item field and checks the saved Card
+    ///             snapshot
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Hosting, editor discovery, or paste assertions fail
+    ///
     @MainActor
     func testMultilinePasteCreatesSeparateChecklistItems() async throws
     {
@@ -824,10 +922,15 @@ extension ChecklistMigrationTests
         window.makeKeyAndVisible()
         try await Task.sleep(for: .milliseconds(350))
 
-        /// @fcn entry
-        /// @brief Locate the native multiline Add item editor by its stable identifier
-        /// @param[in] view Hosted native subtree
-        /// @return Matching text view, or nil while the editor has not mounted
+        ///
+        /// @fcn        ChecklistMigrationTests.testMultilinePasteCreatesSeparateChecklistItems.entry(in:)
+        /// @brief      Locate the native multiline Add item editor by its stable identifier
+        /// @details    Uses `view.subviews.lazy.compactMap`
+        ///
+        /// @param[in]  view  Hosted native subtree
+        ///
+        /// @return     (UIView?) Matching text view, or nil while the editor has not mounted
+        ///
         func entry(in view: UIView) -> UIView?
         {
             if let field = view as? UITextField,
@@ -866,6 +969,16 @@ extension ChecklistMigrationTests
 
 extension ChecklistMigrationTests
 {
+    ///
+    /// @fcn        ChecklistMigrationTests.testNamedPrioritiesFromTitleOrDescription
+    /// @brief      Verify named priorities from title or description
+    /// @details    Checks `cards.count`, `card.word` and `card.checklists.count` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNamedPrioritiesFromTitleOrDescription() throws
     {
@@ -900,6 +1013,16 @@ extension ChecklistMigrationTests
         }
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testUnnamedNumberedListUsesChecklistInEitherField
+    /// @brief      Verify unnamed numbered list uses checklist in either field
+    /// @details    Checks `cards.count`, `card.word` and `checklist.title` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testUnnamedNumberedListUsesChecklistInEitherField() throws
     {
@@ -920,6 +1043,16 @@ extension ChecklistMigrationTests
         }
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testChecklistHeadingRequiresNumberedActionsAndRespectsNotes
+    /// @brief      Verify checklist heading requires numbered actions and respects notes
+    /// @details    Checks `CardCreationText.submissionTitle`, `result.checklistTitle` and
+    ///             `PlanRichText.plain` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testChecklistHeadingRequiresNumberedActionsAndRespectsNotes() throws
     {
@@ -935,6 +1068,16 @@ extension ChecklistMigrationTests
         XCTAssertEqual(result.actions, ["Write", "Read"])
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testNumberedCardCaptureAndStylePersistence
+    /// @brief      Verify numbered card capture and style persistence
+    /// @details    Checks `cards.count`, `card.word` and `PlanRichText.plain` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNumberedCardCaptureAndStylePersistence() throws
     {
@@ -974,6 +1117,15 @@ extension ChecklistMigrationTests
                                    presentationOverride: .note).checklists.isEmpty)
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testStepConversionCreatesOneIndependentCardAndKeepsIdentity
+    /// @brief      Verify step conversion creates one independent card and keeps identity
+    /// @details    Checks that `child.isTitleChecked` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testStepConversionCreatesOneIndependentCardAndKeepsIdentity() throws
     {
@@ -1005,6 +1157,15 @@ extension ChecklistMigrationTests
 
 extension ChecklistMigrationTests
 {
+    ///
+    /// @fcn        ChecklistMigrationTests.testStepsRenderMixedRowsAndLiveCompletion
+    /// @brief      Verify steps render mixed rows and live completion
+    /// @details    Checks `steps.linkStep` and `size.height` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testStepsRenderMixedRowsAndLiveCompletion() async throws
     {
@@ -1048,6 +1209,16 @@ extension ChecklistMigrationTests
 
 extension ChecklistMigrationTests
 {
+    ///
+    /// @fcn        ChecklistMigrationTests.testDescriptionLinkFormattingAndNativeRoundTrip
+    /// @brief      Verify description link formatting and native round trip
+    /// @details    Checks `PlanRichText.plain`, `DescriptionLink.at` and `tapped.label` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDescriptionLinkFormattingAndNativeRoundTrip() throws {
         let text = "☕️ Call Percy tonight"
@@ -1074,6 +1245,16 @@ extension ChecklistMigrationTests
         XCTAssertNil(DescriptionLink(body: original, range: NSRange(location: 0, length: 0)))
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testDescriptionLinkCreationAndOwnerIdentity
+    /// @brief      Verify description link creation and owner identity
+    /// @details    Checks `DescriptionLinkCreation.append`, `owner` and `owner.lists` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDescriptionLinkCreationAndOwnerIdentity() throws {
         var owner = PersonalCollection(title: "Plans", kind: .list)
@@ -1110,6 +1291,16 @@ extension ChecklistMigrationTests
 
 extension ChecklistMigrationTests
 {
+    ///
+    /// @fcn        ChecklistMigrationTests.testDescriptionLinkSelectionMenuAndPhotoPreservation
+    /// @brief      Verify description link selection menu and photo preservation
+    /// @details    Checks `coordinator.textView`, `photo.alignment` and `photo.fraction` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDescriptionLinkSelectionMenuAndPhotoPreservation() throws {
         let body = NSMutableAttributedString(attributedString: PlanRichText.attributed("Visit"))

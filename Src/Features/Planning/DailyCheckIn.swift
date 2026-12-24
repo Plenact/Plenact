@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       DailyCheckIn.swift
 // @brief      Morning guidance, submitted check-ins, and retained history
 // @details    Keeps live priority context separate from historical plan and progress snapshots and
 //             saves deliberate submissions through checked callbacks
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -17,18 +17,20 @@ import SwiftUI
 enum TodayVisionSelection
 {
     ///
-    /// @fcn        TodayVisionSelection.candidates
+    /// @fcn        TodayVisionSelection.candidates(date:access:referenceLabelIDs:calendar:)
     /// @brief      Select live candidates for the day's planning vision
-    /// @details    Uses calendar access and reference-label exclusions to offer suitable workspace content for
-    ///             explicit priority selection
+    /// @details    Uses calendar access and reference-label exclusions to offer suitable workspace
+    ///             content for explicit priority selection
     ///
     /// @param[in]  date               Represented date for the operation
     /// @param[in]  access             Checked calendar and personal-owner access callbacks
-    /// @param[in]  referenceLabelIDs  Label IDs marking reference content that should be excluded from action
-    ///                                selection
-    /// @param[in]  calendar           Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in]  referenceLabelIDs  Label IDs marking reference content that should be excluded
+    ///                                from action selection
+    /// @param[in]  calendar           Calendar supplying local-day, time-zone, and week-boundary
+    ///                                rules
     ///
-    /// @return     ([PlanningSearchResult]) unfinished day-related candidates excluding reference-labeled material
+    /// @return     ([PlanningSearchResult]) unfinished day-related candidates excluding
+    ///             reference-labeled material
     ///
     static func candidates(
         date:              Date,
@@ -98,8 +100,32 @@ enum TodayVisionSelection
 struct TodayVisionView: View
 {
     @Environment(\.colorScheme) private var colorScheme
+
+    ///
+    /// @fcn        TodayVisionView.accent
+    /// @brief      Resolve accent for TodayVisionView
+    /// @details    Returns `PlanningFormPalette.accent(for: colorScheme)`
+    ///
+    /// @return     (Color) accent
+    ///
     private var accent: Color { PlanningFormPalette.accent(for: colorScheme) }
+
+    ///
+    /// @fcn        TodayVisionView.canvas
+    /// @brief      Resolve canvas for TodayVisionView
+    /// @details    Returns `PlanningFormPalette.canvas(for: colorScheme)`
+    ///
+    /// @return     (Color) canvas
+    ///
     private var canvas: Color { PlanningFormPalette.canvas(for: colorScheme) }
+
+    ///
+    /// @fcn        TodayVisionView.panel
+    /// @brief      Resolve panel for TodayVisionView
+    /// @details    Returns `PlanningFormPalette.panel(for: colorScheme)`
+    ///
+    /// @return     (Color) panel
+    ///
     private var panel: Color { PlanningFormPalette.panel(for: colorScheme) }
 
     @Binding var plan: DailyPlan                                        /* Daily planning record          */
@@ -117,9 +143,27 @@ struct TodayVisionView: View
 
     @State private var transfer: PlanningSearchResult?          /* Prepared owner-qualified move  */
 
+    ///
+    /// Vision field for TodayVisionView
+    ///
+    /// @section    Purpose
+    ///     Identify the next field when the user presses Return
+    ///
     private enum VisionField: String { case intention, constraints, concerns }
     @State private var focusedField: VisionField?
 
+    ///
+    /// @fcn        TodayVisionView.visionField(_:_:_:next:)
+    /// @brief      Present vision field in TodayVisionView
+    /// @details    Composes `AdvancingTextField` for TodayVisionView
+    ///
+    /// @param[in]  field   Field (VisionField)
+    /// @param[in]  text    Text to process
+    /// @param[in]  prompt  Prompt (String)
+    /// @param[in]  next    Next (VisionField?)
+    ///
+    /// @return     (some View) vision field view
+    ///
     private func visionField(_ field: VisionField, _ text: Binding<String>, _ prompt: String,
                              next: VisionField? = nil) -> some View
     {
@@ -138,6 +182,13 @@ struct TodayVisionView: View
         .id(field)
     }
 
+    ///
+    /// @fcn        TodayVisionView.calendar
+    /// @brief      Resolve calendar for TodayVisionView
+    /// @details    Sets `result` and `result.timeZone` before returning
+    ///
+    /// @return     (Calendar) calendar
+    ///
     private var calendar: Calendar      /* Date calculation calendar */
     {
         var result = access?.document.calendar ?? .current      /* Accumulated output value */
@@ -147,11 +198,26 @@ struct TodayVisionView: View
         return result
     }
 
+    ///
+    /// @fcn        TodayVisionView.sources
+    /// @brief      Resolve sources for TodayVisionView
+    /// @details    Returns `access?.searchableItems ?? []`
+    ///
+    /// @return     ([PlanningSearchResult]) sources
+    ///
     private var sources: [PlanningSearchResult]         /* Source records or files */
     {
         access?.searchableItems ?? []
     }
 
+    ///
+    /// @fcn        TodayVisionView.candidates
+    /// @brief      Resolve candidates for TodayVisionView
+    /// @details    Uses `LabelLibraryStore.load`, `TodayVisionSelection.candidates` and
+    ///             `labels.map`
+    ///
+    /// @return     ([PlanningSearchResult]) candidates
+    ///
     private var candidates: [PlanningSearchResult]      /* Eligible operation targets */
     {
         guard let access else
@@ -168,6 +234,13 @@ struct TodayVisionView: View
             date: date, access: access, referenceLabelIDs: Set(labels.map(\.id)), calendar: calendar)
     }
 
+    ///
+    /// @fcn        TodayVisionView.table
+    /// @brief      Resolve table for TodayVisionView
+    /// @details    Uses `WorkspaceBrowseIndex.lists`
+    ///
+    /// @return     (WorkspaceListDestination?) table when available
+    ///
     private var table: WorkspaceListDestination?        /* Table content under review */
     {
         WorkspaceBrowseIndex.lists(in: access?.library ?? []).first
@@ -178,10 +251,10 @@ struct TodayVisionView: View
 
 
     ///
-    /// @fcn        TodayVisionView.isScheduled
+    /// @fcn        TodayVisionView.isScheduled(_:)
     /// @brief      Check whether a vision candidate belongs to the Scheduled list
-    /// @details    Matches its owner UUID against active calendar access library collections whose kind is list and
-    ///             title is Scheduled
+    /// @details    Matches its owner UUID against active calendar access library collections whose
+    ///             kind is list and title is Scheduled
     ///
     /// @param[in]  source  Live source item with its calendar or Library location
     ///
@@ -198,9 +271,10 @@ struct TodayVisionView: View
 
 
     ///
-    /// @fcn        TodayVisionView.select
+    /// @fcn        TodayVisionView.select(_:)
     /// @brief      Apply the user's vision candidate selection
-    /// @details    Updates the working plan's priorities using the source's owner-qualified identity
+    /// @details    Updates the working plan's priorities using the source's owner-qualified
+    ///             identity
     ///
     /// @param[in]  source  Live source item with its calendar or Library location
     ///
@@ -268,6 +342,13 @@ struct TodayVisionView: View
         saving = false
     }
 
+    ///
+    /// @fcn        TodayVisionView.stepHeading
+    /// @brief      Present step heading in TodayVisionView
+    /// @details    Composes `VStack`, `Text` and `PlanningWelcomeHeading` for TodayVisionView
+    ///
+    /// @return     (some View) step heading view
+    ///
     private var stepHeading: some View
     {
         let titles = ["What’s already ahead?", "What matters most?", "What’s realistic?"]
@@ -294,6 +375,13 @@ struct TodayVisionView: View
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    ///
+    /// @fcn        TodayVisionView.stepActions
+    /// @brief      Present step actions in TodayVisionView
+    /// @details    Includes “Previous step” in the rendered content
+    ///
+    /// @return     (some View) step actions view
+    ///
     private var stepActions: some View
     {
         VStack(spacing: 12)
@@ -321,11 +409,26 @@ struct TodayVisionView: View
         }
     }
 
+    ///
+    /// @fcn        TodayVisionView.body
+    /// @brief      Build the today vision view interface
+    /// @details    Composes `NavigationStack` for TodayVisionView
+    ///
+    /// @return     (some View) today vision view content
+    ///
     var body: some View
     {
         NavigationStack { visionForm }
     }
 
+    ///
+    /// @fcn        TodayVisionView.visionForm
+    /// @brief      Present vision form in TodayVisionView
+    /// @details    Includes “Move to On the Table”, “Ahead today” and “One priority is enough to
+    ///             begin” in the rendered content
+    ///
+    /// @return     (some View) vision form view
+    ///
     private var visionForm: some View
     {
         ScrollViewReader
@@ -679,6 +782,13 @@ struct CheckInMood: Codable, Equatable
     let emoji:   String         /* Chosen emoji symbol    */
     let label:   String         /* Resolved display label */
 
+    ///
+    /// @fcn        CheckInMood.display
+    /// @brief      Resolve display for CheckInMood
+    /// @details    Separates the emoji and mood label with one space
+    ///
+    /// @return     (String) display
+    ///
     var display: String         /* Display display text */
     {
         emoji + " " + label
@@ -686,16 +796,16 @@ struct CheckInMood: Codable, Equatable
 
 
     ///
-    /// @fcn        CheckInMood.custom
+    /// @fcn        CheckInMood.custom(emoji:label:)
     /// @brief      Validate a custom emoji-and-label check-in mood
-    /// @details    Requires usable mood text and a valid emoji selection and returns nil when the input cannot form a
-    ///             supported mood
+    /// @details    Requires usable mood text and a valid emoji selection and returns nil when the
+    ///             input cannot form a supported mood
     ///
     /// @param[in]  emoji  Emoji text proposed for a reaction or check-in mood
     /// @param[in]  label  User-visible description accompanying the custom mood
     ///
-    /// @return     (CheckInMood?) trimmed supported emoji and nonempty label of at most forty characters, or nil for
-    ///             invalid input
+    /// @return     (CheckInMood?) trimmed supported emoji and nonempty label of at most forty
+    ///             characters, or nil for invalid input
     ///
     static func custom(emoji: String, label: String) -> CheckInMood?
     {
@@ -739,11 +849,26 @@ struct CheckInMood: Codable, Equatable
 enum CheckInMoodChoice: String, CaseIterable, Identifiable
 {
     case none, great, good, okay, low, struggling, custom
+
+    ///
+    /// @fcn        CheckInMoodChoice.id
+    /// @brief      Identify CheckInMoodChoice values
+    /// @details    Returns `self`
+    ///
+    /// @return     (Self) id
+    ///
     var id: Self                                                /* Record or view identity */
     {
         self
     }
 
+    ///
+    /// @fcn        CheckInMoodChoice.mood
+    /// @brief      Resolve mood for CheckInMoodChoice
+    /// @details    Maps each case to its mood, including `none`, `great` and `good`
+    ///
+    /// @return     (CheckInMood?) mood when available
+    ///
     var mood: CheckInMood?      /* Saved check-in mood */
     {
         switch self
@@ -763,6 +888,13 @@ enum CheckInMoodChoice: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        CheckInMoodChoice.title
+    /// @brief      Resolve title for CheckInMoodChoice
+    /// @details    Maps each case to its title, including `none` and `custom`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -813,7 +945,13 @@ struct DailyCheckInEntry: Codable, Equatable, Identifiable
 ///
 extension DailyPlan
 {
-    /// Legacy records have no historical plan/progress snapshot. Do not invent one
+    ///
+    /// @fcn        DailyPlan.checkInHistory
+    /// @brief      Legacy records have no historical plan/progress snapshot. Do not invent one
+    /// @details    Sets `saved` and `timestamp` before returning
+    ///
+    /// @return     ([DailyCheckInEntry]) check in history
+    ///
     var checkInHistory: [DailyCheckInEntry]     /* Check in history */
     {
         if let checkIns
@@ -836,13 +974,14 @@ extension DailyPlan
 
 
     ///
-    /// @fcn        DailyPlan.recordCheckIn
+    /// @fcn        DailyPlan.recordCheckIn(changed:sources:at:mood:)
     /// @brief      Append a snapshot of the current daily check-in
-    /// @details    Captures the user's reflection, mood, priorities, and their live completion context at the
-    ///             supplied timestamp
+    /// @details    Captures the user's reflection, mood, priorities, and their live completion
+    ///             context at the supplied timestamp
     ///
     /// @param[in]  changed    User-authored reflection describing what changed
-    /// @param[in]  sources    Live owner-qualified workspace items used to resolve retained references
+    /// @param[in]  sources    Live owner-qualified workspace items used to resolve retained
+    ///                        references
     /// @param[in]  timestamp  Explicit timestamp to store or format
     /// @param[in]  mood       Optional mood captured with the check-in
     ///
@@ -896,10 +1035,10 @@ struct DailyHistoryReviewView: View
 
 
     ///
-    /// @fcn        DailyHistoryReviewView.init
+    /// @fcn        DailyHistoryReviewView.init(date:calendar:defaults:)
     /// @brief      Configure history observation for a represented day
-    /// @details    Retains calendar and preferences and binds stored daily-plan bytes so later saves can refresh the
-    ///             displayed history
+    /// @details    Retains calendar and preferences and binds stored daily-plan bytes so later
+    ///             saves can refresh the displayed history
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -915,11 +1054,25 @@ struct DailyHistoryReviewView: View
         _storedData = AppStorage(wrappedValue: Data(), DailyPlanStore.key, store: defaults)
     }
 
+    ///
+    /// @fcn        DailyHistoryReviewView.plan
+    /// @brief      Resolve plan for DailyHistoryReviewView
+    /// @details    Returns `document.plans[PlanningDate.key(date, calendar: calendar)]`
+    ///
+    /// @return     (DailyPlan?) plan when available
+    ///
     private var plan: DailyPlan?        /* Daily planning record */
     {
         document.plans[PlanningDate.key(date, calendar: calendar)]
     }
 
+    ///
+    /// @fcn        DailyHistoryReviewView.isToday
+    /// @brief      Check whether DailyHistoryReviewView is today
+    /// @details    Evaluates `calendar.isDateInToday(date)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isToday: Bool           /* Today state */
     {
         calendar.isDateInToday(date)
@@ -929,8 +1082,8 @@ struct DailyHistoryReviewView: View
     ///
     /// @fcn        DailyHistoryReviewView.reload
     /// @brief      Reload retained planning and check-in history
-    /// @details    Reads the represented day's saved plan and updates the view's history or retained-data error
-    ///             state
+    /// @details    Reads the represented day's saved plan and updates the view's history or
+    ///             retained-data error state
     ///
     /// @return     (Void) no return value
     ///
@@ -949,14 +1102,16 @@ struct DailyHistoryReviewView: View
 
 
     ///
-    /// @fcn        DailyHistoryReviewView.checkInTime
+    /// @fcn        DailyHistoryReviewView.checkInTime(_:timeZoneID:)
     /// @brief      Format a check-in timestamp in its recorded time zone
-    /// @details    Uses the saved time-zone identifier with a fallback when that identifier is no longer available
+    /// @details    Uses the saved time-zone identifier with a fallback when that identifier is no
+    ///             longer available
     ///
     /// @param[in]  timestamp   Explicit timestamp to store or format
     /// @param[in]  timeZoneID  Recorded time-zone identifier used to format the check-in timestamp
     ///
-    /// @return     (String) localized time label using the saved time zone or the view calendar's fallback zone
+    /// @return     (String) localized time label using the saved time zone or the view calendar's
+    ///             fallback zone
     ///
     private func checkInTime(_ timestamp: Date, timeZoneID: String) -> String
     {
@@ -969,9 +1124,10 @@ struct DailyHistoryReviewView: View
 
 
     ///
-    /// @fcn        DailyHistoryReviewView.text
+    /// @fcn        DailyHistoryReviewView.text(_:_:)
     /// @brief      Build a labeled history-text section
-    /// @details    Presents the recorded value using the history view's shared heading and body styling
+    /// @details    Presents the recorded value using the history view's shared heading and body
+    ///             styling
     ///
     /// @param[in]  title  Display title or proposed title text
     /// @param[in]  value  Stored or user-entered text to decode, inspect, or display
@@ -993,6 +1149,14 @@ struct DailyHistoryReviewView: View
         }
     }
 
+    ///
+    /// @fcn        DailyHistoryReviewView.body
+    /// @brief      Build the daily history review view interface
+    /// @details    Includes “Your records couldn't be opened”, “Try again” and “Progress reflects
+    ///             your linked items now” in the rendered content
+    ///
+    /// @return     (some View) daily history review view content
+    ///
     var body: some View         /* Daily History Review layout */
     {
         NavigationStack
@@ -1237,16 +1401,17 @@ struct DailyHistoryReviewView: View
 enum DailyCheckInProgress
 {
     ///
-    /// @fcn        DailyCheckInProgress.counts
+    /// @fcn        DailyCheckInProgress.counts(plan:sources:)
     /// @brief      Count task, note, and unresolved daily priorities
-    /// @details    Counts all resolved tasks in tasks and their completed subset separately; notes and missing live
-    ///             source references have their own counts
+    /// @details    Counts all resolved tasks in tasks and their completed subset separately; notes
+    ///             and missing live source references have their own counts
     ///
     /// @param[in]  plan     Daily plan supplying the retained priorities and review state
-    /// @param[in]  sources  Live owner-qualified workspace items used to resolve retained references
+    /// @param[in]  sources  Live owner-qualified workspace items used to resolve retained
+    ///                      references
     ///
-    /// @return     ((completed: Int, tasks: Int, notes: Int, unavailable: Int)) completed-task count, total task
-    ///             count, note count, and unresolved-priority count
+    /// @return     (( completed: Int, tasks: Int, notes: Int, unavailable: Int )) completed-task
+    ///             count, total task count, note count, and unresolved-priority count
     ///
     static func counts(plan: DailyPlan, sources: [PlanningSearchResult]) -> (
         completed: Int, tasks: Int, notes: Int, unavailable: Int
@@ -1284,16 +1449,17 @@ enum DailyCheckInProgress
 
 
     ///
-    /// @fcn        DailyCheckInProgress.focus
+    /// @fcn        DailyCheckInProgress.focus(plan:sources:)
     /// @brief      Resolve the daily plan's still-eligible check-in focus
-    /// @details    Requires the recorded focus to remain among the priorities and resolve to a live note or
-    ///             incomplete task; otherwise returns nil
+    /// @details    Requires the recorded focus to remain among the priorities and resolve to a live
+    ///             note or incomplete task; otherwise returns nil
     ///
     /// @param[in]  plan     Daily plan supplying the retained priorities and review state
-    /// @param[in]  sources  Live owner-qualified workspace items used to resolve retained references
+    /// @param[in]  sources  Live owner-qualified workspace items used to resolve retained
+    ///                      references
     ///
-    /// @return     (DailyPlanPriority?) still-selected live note or incomplete task priority, or nil when no eligible
-    ///             focus remains
+    /// @return     (DailyPlanPriority?) still-selected live note or incomplete task priority, or
+    ///             nil when no eligible focus remains
     ///
     static func focus(plan: DailyPlan, sources: [PlanningSearchResult]) -> DailyPlanPriority?
     {
@@ -1332,11 +1498,25 @@ struct TodayCheckInView: View
     @State private var showsNew    = false                              /* New visibility                 */
     @State private var saveFailed  = false                              /* Save failed                    */
 
+    ///
+    /// @fcn        TodayCheckInView.sources
+    /// @brief      Resolve sources for TodayCheckInView
+    /// @details    Returns `access?.searchableItems ?? []`
+    ///
+    /// @return     ([PlanningSearchResult]) sources
+    ///
     private var sources: [PlanningSearchResult]         /* Source records or files */
     {
         access?.searchableItems ?? []
     }
 
+    ///
+    /// @fcn        TodayCheckInView.checkIn
+    /// @brief      Check in for TodayCheckInView
+    /// @details    Returns `plan.checkIn ?? DailyCheckIn()`
+    ///
+    /// @return     (DailyCheckIn) check in
+    ///
     private var checkIn: DailyCheckIn           /* Check in */
     {
         plan.checkIn ?? DailyCheckIn()
@@ -1347,11 +1527,26 @@ struct TodayCheckInView: View
     @State private var customEmoji                   = ""       /* Custom emoji               */
     @State private var customFeeling                 = ""       /* Custom feeling             */
 
+    ///
+    /// @fcn        TodayCheckInView.selectedMood
+    /// @brief      Resolve selected mood for TodayCheckInView
+    /// @details    Uses `CheckInMood.custom`
+    ///
+    /// @return     (CheckInMood?) selected mood when available
+    ///
     private var selectedMood: CheckInMood?      /* Selected mood */
     {
         moodChoice == .custom ? CheckInMood.custom(emoji: customEmoji, label: customFeeling) : moodChoice.mood
     }
 
+    ///
+    /// @fcn        TodayCheckInView.hasUnsavedCheckIn
+    /// @brief      Check whether TodayCheckInView has unsaved check in
+    /// @details    Evaluates `!changed.isEmpty || moodChoice != .none || !customEmoji.isEmpty ||
+    ///             !customFeeling.isEmpty`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var hasUnsavedCheckIn: Bool         /* Unsaved Check In availability */
     {
         !changed.isEmpty || moodChoice != .none || !customEmoji.isEmpty || !customFeeling.isEmpty
@@ -1362,14 +1557,15 @@ struct TodayCheckInView: View
 
 
     ///
-    /// @fcn        TodayCheckInView.init
+    /// @fcn        TodayCheckInView.init(plan:date:onSave:)
     /// @brief      Seed check-in editing from the shared daily plan
-    /// @details    Retains the plan binding, represented date, and checked save callback and restores the currently
-    ///             recorded focus selection
+    /// @details    Retains the plan binding, represented date, and checked save callback and
+    ///             restores the currently recorded focus selection
     ///
     /// @param[in]  plan    Daily plan supplying the retained priorities and review state
     /// @param[in]  date    Represented date for the operation
-    /// @param[in]  onSave  Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  onSave  Save callback returning true only when the owner accepts the edited
+    ///                     value
     ///
     /// @return     (TodayCheckInView) initialized instance
     ///
@@ -1381,6 +1577,13 @@ struct TodayCheckInView: View
         _selectedFocus = State(initialValue: plan.wrappedValue.checkIn?.focus)
     }
 
+    ///
+    /// @fcn        TodayCheckInView.focusPlan
+    /// @brief      Resolve focus plan for TodayCheckInView
+    /// @details    Sets `result`, `latest` and `latest.focus` before returning
+    ///
+    /// @return     (DailyPlan) focus plan
+    ///
     private var focusPlan: DailyPlan    /* Focus plan */
     {
         var result = plan               /* Accumulated output value   */
@@ -1396,12 +1599,13 @@ struct TodayCheckInView: View
 
 
     ///
-    /// @fcn        TodayCheckInView.selectFocus
+    /// @fcn        TodayCheckInView.selectFocus(_:)
     /// @brief      Stage the check-in focus selection
-    /// @details    Assigns the optional priority to local selection state; the shared plan is updated only by the
-    ///             later save action
+    /// @details    Assigns the optional priority to local selection state; the shared plan is
+    ///             updated only by the later save action
     ///
-    /// @param[in]  priority  Owner-qualified daily priority, or nil when clearing an optional selection
+    /// @param[in]  priority  Owner-qualified daily priority, or nil when clearing an optional
+    ///                       selection
     ///
     /// @return     (Void) no return value
     ///
@@ -1414,8 +1618,8 @@ struct TodayCheckInView: View
     ///
     /// @fcn        TodayCheckInView.save
     /// @brief      Save a single check-in snapshot with optional mood
-    /// @details    Rejects duplicate saves and invalid custom moods, retains the previous plan before mutation, and
-    ///             restores it if the checked save callback fails
+    /// @details    Rejects duplicate saves and invalid custom moods, retains the previous plan
+    ///             before mutation, and restores it if the checked save callback fails
     ///
     /// @return     (Void) no return value
     ///
@@ -1445,6 +1649,14 @@ struct TodayCheckInView: View
         }
     }
 
+    ///
+    /// @fcn        TodayCheckInView.body
+    /// @brief      Build the today check in view interface
+    /// @details    Includes “A moment to reset”, “Where am I?” and “Choose priorities” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) today check in view content
+    ///
     var body: some View         /* Today Check In layout */
     {
         NavigationStack
@@ -1759,14 +1971,15 @@ struct TodayPlanSummaryPanel: View
 
 
     ///
-    /// @fcn        TodayPlanSummaryPanel.init
+    /// @fcn        TodayPlanSummaryPanel.init(date:calendar:sources:defaults:welcomesPlan:onOpen:)
     /// @brief      Configure a live daily-plan summary and open action
-    /// @details    Retains its represented date, source context, welcome choice, and callback and observes daily-plan
-    ///             storage without writing a plan
+    /// @details    Retains its represented date, source context, welcome choice, and callback and
+    ///             observes daily-plan storage without writing a plan
     ///
     /// @param[in]  date          Represented date for the operation
     /// @param[in]  calendar      Calendar supplying local-day, time-zone, and week-boundary rules
-    /// @param[in]  sources       Live owner-qualified workspace items used to resolve retained references
+    /// @param[in]  sources       Live owner-qualified workspace items used to resolve retained
+    ///                           references
     /// @param[in]  defaults      Preferences store used for this operation
     /// @param[in]  welcomesPlan  Whether the daily-plan summary participates in the welcome cue
     /// @param[in]  onOpen        Action invoked when the summary is opened
@@ -1796,8 +2009,8 @@ struct TodayPlanSummaryPanel: View
     ///
     /// @fcn        TodayPlanSummaryPanel.reload
     /// @brief      Refresh the represented day's quiet plan summary
-    /// @details    Loads the retained plan for display and exposes storage failures without inventing replacement
-    ///             history
+    /// @details    Loads the retained plan for display and exposes storage failures without
+    ///             inventing replacement history
     ///
     /// @return     (Void) no return value
     ///
@@ -1815,6 +2028,13 @@ struct TodayPlanSummaryPanel: View
         }
     }
 
+    ///
+    /// @fcn        TodayPlanSummaryPanel.body
+    /// @brief      Build the today plan summary panel interface
+    /// @details    Includes “☀️”, “Today's Plan” and “Next focus · ” in the rendered content
+    ///
+    /// @return     (some View) today plan summary panel content
+    ///
     var body: some View         /* Today Plan Summary Panel layout */
     {
         VStack(alignment: .leading, spacing: 14)

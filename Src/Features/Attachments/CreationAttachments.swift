@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CreationAttachments.swift
 // @brief      In-memory attachment capture before item creation
 // @details    Retains pending media, links, and drawings and limits failed-save cleanup to files
 //             created by the current draft
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
 import ImageIO
@@ -24,6 +24,15 @@ import UIKit
 @MainActor
 final class CreationAttachmentDraft: ObservableObject
 {
+    ///
+    /// @fcn        CreationAttachmentDraft.init(sharedFile:)
+    /// @brief      Initialize CreationAttachmentDraft
+    /// @details    Sets `entries` before returning
+    ///
+    /// @param[in]  sharedFile  Shared file (URL?)
+    ///
+    /// @return     (CreationAttachmentDraft) Initialized instance
+    ///
     init(sharedFile: URL? = nil) {
         if let sharedFile { entries = [Entry(content: .sharedFile(sharedFile))] }
     }
@@ -55,6 +64,13 @@ final class CreationAttachmentDraft: ObservableObject
         let id = UUID()         /* Record UUID             */
         let content: Content    /* Content being processed */
 
+        ///
+        /// @fcn        CreationAttachmentDraft.Entry.title
+        /// @brief      Resolve title for Entry
+        /// @details    Uses `sharedFile`, `media` and `link`
+        ///
+        /// @return     (String) title
+        ///
         var title:   String     /* User-facing title */
         {
             switch content
@@ -69,6 +85,13 @@ final class CreationAttachmentDraft: ObservableObject
             }
         }
 
+        ///
+        /// @fcn        CreationAttachmentDraft.Entry.symbol
+        /// @brief      Resolve symbol for Entry
+        /// @details    Uses `media`
+        ///
+        /// @return     (String) symbol
+        ///
         var symbol: String      /* Selected symbol name */
         {
             switch content
@@ -95,6 +118,14 @@ final class CreationAttachmentDraft: ObservableObject
     enum Sheet: Identifiable
     {
         case sources, link, drawing(DrawingCaptureDraft)
+
+        ///
+        /// @fcn        CreationAttachmentDraft.Sheet.id
+        /// @brief      Identify Sheet values
+        /// @details    Maps each case to its id, including `sources`, `link` and `drawing`
+        ///
+        /// @return     (String) id
+        ///
         var id: String                                          /* Record or view identity */
         {
             switch self
@@ -119,7 +150,8 @@ final class CreationAttachmentDraft: ObservableObject
     ///
     /// @fcn        CreationAttachmentDraft.openSources
     /// @brief      Open attachment capture choices from the draft
-    /// @details    Ends the current text-editing context as needed and presents the available attachment sources
+    /// @details    Ends the current text-editing context as needed and presents the available
+    ///             attachment sources
     ///
     /// @return     (Void) no return value
     ///
@@ -134,8 +166,8 @@ final class CreationAttachmentDraft: ObservableObject
     ///
     /// @fcn        CreationAttachmentDraft.paste
     /// @brief      Add supported clipboard content to the attachment draft
-    /// @details    Reads available pasteboard media and reports unsupported or failed imports without creating a
-    ///             workspace card
+    /// @details    Reads available pasteboard media and reports unsupported or failed imports
+    ///             without creating a workspace card
     ///
     /// @return     (Void) no return value
     ///
@@ -172,8 +204,8 @@ final class CreationAttachmentDraft: ObservableObject
     ///
     /// @fcn        CreationAttachmentDraft.importSelection
     /// @brief      Load selected photo items into the draft
-    /// @details    Processes the current selection asynchronously and retains successfully loaded draft media for a
-    ///             later checked save
+    /// @details    Processes the current selection asynchronously and retains successfully loaded
+    ///             draft media for a later checked save
     ///
     /// @return     (Void) no return value
     ///
@@ -242,18 +274,21 @@ final class CreationAttachmentDraft: ObservableObject
 
 
     ///
-    /// @fcn        CreationAttachmentDraft.save
+    /// @fcn        CreationAttachmentDraft.save(commit:)
     /// @brief      Import draft attachments and run the checked owner commit
-    /// @details    Rejects pending photo imports, saves each media or drawing entry, and removes newly stored files
-    ///             when commit returns false or throws; links require no file import
+    /// @details    Rejects pending photo imports, saves each media or drawing entry, and removes
+    ///             newly stored files when commit returns false or throws; links require no file
+    ///             import
     ///
-    /// @param[in]  commit  Owner-save callback that accepts imported attachment records and reports whether they were
-    ///                     retained
+    /// @param[in]  commit  Owner-save callback that accepts imported attachment records and reports
+    ///                     whether they were retained
     ///
-    /// @return     (Bool) true if the owner retains the imported attachments; false after a rejected commit and
-    ///             cleanup
-    /// @throws     Explicit failures include `CocoaError(.fileReadUnknown)`, `CocoaError(.fileReadCorruptFile)`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     (Bool) true if the owner retains the imported attachments; false after a
+    ///             rejected commit and cleanup
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadUnknown)`,
+    ///             `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
     ///
     func save(commit: ([KanbanAttachment]) throws -> Bool) throws -> Bool
     {
@@ -313,6 +348,13 @@ struct CreationAttachmentList: View
 {
     @ObservedObject var draft: CreationAttachmentDraft          /* Local editing draft */
 
+    ///
+    /// @fcn        CreationAttachmentList.body
+    /// @brief      Build the creation attachment list interface
+    /// @details    Includes “Remove attachment: ” and “Add Attachment” in the rendered content
+    ///
+    /// @return     (some View) creation attachment list content
+    ///
     var body:                  some View        /* Creation Attachment List layout */
     {
         VStack(alignment: .leading, spacing: 12)
@@ -374,10 +416,10 @@ struct CreationAttachmentPresentation: ViewModifier
 
 
     ///
-    /// @fcn        CreationAttachmentPresentation.body
+    /// @fcn        CreationAttachmentPresentation.body(content:)
     /// @brief      Present creation attachment sources, links, and drawing capture
-    /// @details    Connects source and drawing sheets to the draft, imports photo selections asynchronously, and
-    ///             presents attachment notices without creating a card
+    /// @details    Connects source and drawing sheets to the draft, imports photo selections
+    ///             asynchronously, and presents attachment notices without creating a card
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///

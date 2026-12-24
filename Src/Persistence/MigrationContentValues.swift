@@ -1,15 +1,20 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationContentValues.swift
 // @brief      Explicit nested value conversion, references and source-precision evidence
 // @details    Supported User Data Model versions: 1.0. Partial, local-only migration preview.
-//             Original source bytes remain preserved; no cloud ownership or synchronization is implied
-// --------------------------------------------------------------------------------------------------
+//             Original source bytes remain preserved; no cloud ownership or synchronization is
+//             implied
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Carries resolved source ownership and preserves unresolved links explicitly
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep nested conversion from guessing identity, missing media or historical authorship
+///
 @MainActor
 final class MigrationContentValues
 {
@@ -31,21 +36,29 @@ final class MigrationContentValues
     let mediaDigests: [String: String]                          /* Exact preserved-file identities                                             */
 
 
+    ///
     /// Structured conversion failures remain visible in the partial preview report
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Refuse incompatible source instead of dropping fields or manufacturing values
+    ///
     enum Failure: Error
     {
         case invalid(String), timezoneRequired, projectionConflict, duplicateIdentity, unsupportedField(String)
     }
 
 
-    /// @fcn MigrationContentValues.init
-    /// @brief Initialize a conversion candidate with explicit source context
-    /// @param[in] journal Original durable identity mappings
-    /// @param[in] timeZoneID Confirmed original timezone
-    /// @param[in] mediaDigests Preserved media path/digest pairs
-    /// @return New uncommitted conversion context
+    ///
+    /// @fcn        MigrationContentValues.init(journal:timeZoneID:mediaDigests:)
+    /// @brief      Initialize a conversion candidate with explicit source context
+    /// @details    Sets `journal`, `timeZoneID` and `mediaDigests` during construction
+    ///
+    /// @param[in]  journal       Original durable identity mappings
+    /// @param[in]  timeZoneID    Confirmed original timezone
+    /// @param[in]  mediaDigests  Preserved media path/digest pairs
+    ///
+    /// @return     (MigrationContentValues) New uncommitted conversion context
+    ///
     init(journal: MigrationIdentityJournal, timeZoneID: String, mediaDigests: [String: String])
     {
         self.journal = journal
@@ -54,11 +67,17 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.object
-    /// @brief Encode a compatible native source value for explicit keyed mapping
-    /// @param[in] value Actual natively decoded source
-    /// @return JSON object with epoch seconds for Date fields
-    /// @throws Native encoding/JSON errors
+    ///
+    /// @fcn        MigrationContentValues.object(_:)
+    /// @brief      Encode a compatible native source value for explicit keyed mapping
+    /// @details    Uses `JSONSerialization.jsonObject`, `encoder.encode` and `Failure.invalid`
+    ///
+    /// @param[in]  value  Actual natively decoded source
+    ///
+    /// @return     ([String: Any]) JSON object with epoch seconds for Date fields
+    ///
+    /// @throws     Native encoding/JSON errors
+    ///
     static func object<T: Encodable>(_ value: T) throws -> [String: Any]
     {
         let encoder = JSONEncoder()     /* JSON encoding configuration */
@@ -73,14 +92,20 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.id
-    /// @brief Resolve an original owner-qualified identity without title/index matching
-    /// @param[in] type Canonical type
-    /// @param[in] owner Stable original source owner
-    /// @param[in] legacy Original identifier
-    /// @param[in] discriminator Optional original creation discriminator
-    /// @return Lowercase stable portable UUID
-    /// @throws Identity journal validation errors
+    ///
+    /// @fcn        MigrationContentValues.id(_:owner:legacy:discriminator:)
+    /// @brief      Resolve an original owner-qualified identity without title/index matching
+    /// @details    Uses `journal.resolve`
+    ///
+    /// @param[in]  type           Canonical type
+    /// @param[in]  owner          Stable original source owner
+    /// @param[in]  legacy         Original identifier
+    /// @param[in]  discriminator  Optional original creation discriminator
+    ///
+    /// @return     (String) Lowercase stable portable UUID
+    ///
+    /// @throws     Identity journal validation errors
+    ///
     func id(_ type: String, owner: String, legacy: String, discriminator: String? = nil) throws -> String
     {
         try journal.resolve(MigrationSourceIdentity(recordType: type, owner: owner,
@@ -88,12 +113,17 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.document
-    /// @brief Produce a complete portable envelope without editable server metadata
-    /// @param[in] type Canonical type
-    /// @param[in] id Stable canonical identity
-    /// @param[in] payload Explicit mapped values
-    /// @return Canonical record object
+    ///
+    /// @fcn        MigrationContentValues.document(_:id:payload:)
+    /// @brief      Produce a complete portable envelope without editable server metadata
+    /// @details    Uses `journal.previewWorkspaceID.uuidString.lowercased`
+    ///
+    /// @param[in]  type     Canonical type
+    /// @param[in]  id       Stable canonical identity
+    /// @param[in]  payload  Explicit mapped values
+    ///
+    /// @return     ([String: Any]) Canonical record object
+    ///
     func document(_ type: String, id: String, payload: [String: Any]) -> [String: Any]
     {
         ["user_data_model_version": "1.0", "payload_schema_version": 1, "record_type": type,
@@ -101,12 +131,18 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.reference
-    /// @brief Preserve a typed target while recording missing/pending source resolution
-    /// @param[in] type Referenced canonical type
-    /// @param[in] target Referenced stable UUID
-    /// @return Target UUID
-    /// @throws Identity resolution errors
+    ///
+    /// @fcn        MigrationContentValues.reference(_:_:)
+    /// @brief      Preserve a typed target while recording missing/pending source resolution
+    /// @details    Uses `known.contains`
+    ///
+    /// @param[in]  type    Referenced canonical type
+    /// @param[in]  target  Referenced stable UUID
+    ///
+    /// @return     (String) Target UUID
+    ///
+    /// @throws     Identity resolution errors
+    ///
     func reference(_ type: String, _ target: String) throws -> String
     {
         if !known.contains(target), unavailable[target] == nil
@@ -122,12 +158,18 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.cardReference
-    /// @brief Resolve a numeric Card link only in its original owner scope
-    /// @param[in] value Original numeric identifier
-    /// @param[in] owner Original Collection namespace
-    /// @return Known or explicitly unavailable target UUID
-    /// @throws Identity errors
+    ///
+    /// @fcn        MigrationContentValues.cardReference(_:owner:)
+    /// @brief      Resolve a numeric Card link only in its original owner scope
+    /// @details    Sets `target` before returning
+    ///
+    /// @param[in]  value  Original numeric identifier
+    /// @param[in]  owner  Original Collection namespace
+    ///
+    /// @return     (String) Known or explicitly unavailable target UUID
+    ///
+    /// @throws     Identity errors
+    ///
     func cardReference(_ value: Int, owner: String) throws -> String
     {
         if let target = cardTargets[owner + ":" + String(value)]
@@ -138,12 +180,19 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.asset
-    /// @brief Retain a file-qualified asset reference pending the owned-Asset adapter/account binding
-    /// @param[in] filename Optional original basename
-    /// @param[in] area Explicit original media root
-    /// @return Mapped target UUID or explicit null
-    /// @throws Unsafe filenames or identity errors
+    ///
+    /// @fcn        MigrationContentValues.asset(_:area:)
+    /// @brief      Retain a file-qualified asset reference pending the owned-Asset adapter/account
+    ///             binding
+    /// @details    Uses `name.contains` and `Failure.invalid`
+    ///
+    /// @param[in]  filename  Optional original basename
+    /// @param[in]  area      Explicit original media root
+    ///
+    /// @return     (Any) Mapped target UUID or explicit null
+    ///
+    /// @throws     Unsafe filenames or identity errors
+    ///
     func asset(_ filename: Any?, area: String) throws -> Any
     {
         guard let filename, !(filename is NSNull) else
@@ -170,12 +219,19 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.utc
-    /// @brief Render a millisecond UTC timestamp while retaining original finer precision separately
-    /// @param[in] value Original numeric epoch seconds
-    /// @param[in] path Qualified source evidence path
-    /// @return Fixed-width UTC timestamp
-    /// @throws Invalid source timestamp
+    ///
+    /// @fcn        MigrationContentValues.utc(_:path:)
+    /// @brief      Render a millisecond UTC timestamp while retaining original finer precision
+    ///             separately
+    /// @details    Uses `Failure.invalid`, `precisionEvidence.append` and `formatter.string`
+    ///
+    /// @param[in]  value  Original numeric epoch seconds
+    /// @param[in]  path   Qualified source evidence path
+    ///
+    /// @return     (String) Fixed-width UTC timestamp
+    ///
+    /// @throws     Invalid source timestamp
+    ///
     func utc(_ value: Any, path: String) throws -> String
     {
         guard let number = value as? NSNumber, number.doubleValue.isFinite else
@@ -210,11 +266,17 @@ final class MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.lowerUUID
-    /// @brief Normalize actual source UUID spelling without inventing nested identities
-    /// @param[in] value Original UUID token
-    /// @return Lowercase UUID
-    /// @throws Invalid source identity
+    ///
+    /// @fcn        MigrationContentValues.lowerUUID(_:)
+    /// @brief      Normalize actual source UUID spelling without inventing nested identities
+    /// @details    Uses `Failure.invalid` and `id.uuidString.lowercased`
+    ///
+    /// @param[in]  value  Original UUID token
+    ///
+    /// @return     (String) Lowercase UUID
+    ///
+    /// @throws     Invalid source identity
+    ///
     static func lowerUUID(_ value: Any?) throws -> String
     {
         guard let text = value as? String, let id = UUID(uuidString: text) else

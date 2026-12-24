@@ -1,15 +1,19 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ContractCodecProbe.swift
 // @brief      Exercise portable JSON and content-envelope Codable round trips
-// @details    Supported User Data Model versions: 1.0, final specification.
-//             Local prototype only; input validation belongs to the shared schema/semantic runner.
-//             Not an application migration adapter, sync engine, or authorization boundary
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0, final specification. Local prototype only;
+//             input validation belongs to the shared schema/semantic runner. Not an application
+//             migration adapter, sync engine, or authorization boundary
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
+///
 /// Retains complete JSON payloads without dropping nested or future fields
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Separate a codec round trip from legacy Kanban model reconstruction
+///
 indirect enum PortableJSONValue: Codable
 {
     case object([String: PortableJSONValue])
@@ -19,10 +23,18 @@ indirect enum PortableJSONValue: Codable
     case boolean(Bool)
     case null
 
-    /// @fcn PortableJSONValue.init
-    /// @brief Decode a JSON value while preserving nulls and nested containers
-    /// @param[in] decoder Source JSON decoder
-    /// @return Initialized portable value
+    ///
+    /// @fcn        PortableJSONValue.init(from:)
+    /// @brief      Decode a JSON value while preserving nulls and nested containers
+    /// @details    Reads the encoded representation and reconstructs PortableJSONValue from its
+    ///             stored values
+    ///
+    /// @param[in]  decoder  Source JSON decoder
+    ///
+    /// @return     (PortableJSONValue) Initialized portable value
+    ///
+    /// @throws     Propagates errors from the throwing calls in init
+    ///
     init(from decoder: Decoder) throws
     {
         let value = try decoder.singleValueContainer()          /* Value being processed */
@@ -53,10 +65,17 @@ indirect enum PortableJSONValue: Codable
         }
     }
 
-    /// @fcn PortableJSONValue.encode
-    /// @brief Encode retained JSON without reducing nested content to known fields
-    /// @param[in] encoder Destination JSON encoder
-    /// @return Void; throws on unsupported numeric representation
+    ///
+    /// @fcn        PortableJSONValue.encode(to:)
+    /// @brief      Encode retained JSON without reducing nested content to known fields
+    /// @details    Maps each case to its encode, including `null`, `boolean` and `string`
+    ///
+    /// @param[in]  encoder  Destination JSON encoder
+    ///
+    /// @return     (Void) Void; throws on unsupported numeric representation
+    ///
+    /// @throws     Propagates errors from the throwing calls in encode
+    ///
     func encode(to encoder: Encoder) throws
     {
         var value = encoder.singleValueContainer()      /* Value being processed */
@@ -79,9 +98,12 @@ indirect enum PortableJSONValue: Codable
     }
 }
 
+///
 /// Decodes the content envelope while retaining its entire schema-validated payload
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Exercise shared wire names independently of platform-specific app models
+///
 struct PortableContentDocument: Codable
 {
     let modelVersion:   String                          /* Model version            */
@@ -91,8 +113,12 @@ struct PortableContentDocument: Codable
     let workspaceID:    String                          /* Workspace ID             */
     let payload:        [String: PortableJSONValue]     /* Canonical record payload */
 
-    /// @section Purpose
+    ///
+    /// Coding keys for PortableContentDocument
+    ///
+    /// @section    Purpose
     ///     Map prototype envelope fields to the published wire-format names
+    ///
     enum CodingKeys: String, CodingKey
     {
         case modelVersion = "user_data_model_version"
@@ -104,8 +130,12 @@ struct PortableContentDocument: Codable
     }
 }
 
-/// @section Purpose
+///
+/// Fixture case
+///
+/// @section    Purpose
 ///     Describes a shared fixture expectation without defining runtime sync behavior
+///
 struct FixtureCase: Decodable
 {
     let file:   String          /* File being processed         */
@@ -113,18 +143,30 @@ struct FixtureCase: Decodable
     let valid:  Bool            /* Accepted input value         */
 }
 
-/// @section Purpose
+///
+/// Fixture manifest
+///
+/// @section    Purpose
 ///     Retains the shared fixture list consumed by prototype codecs
+///
 struct FixtureManifest: Decodable
 {
     let cases: [FixtureCase]    /* Supported enum cases */
 }
 
-/// @fcn roundTripFixtures
-/// @brief Write valid shared fixtures through Swift codecs for independent comparison
-/// @param[in] fixtures Input folder containing manifest.json
-/// @param[in] output Caller-supplied temporary output folder
-/// @return Number of emitted fixture files
+///
+/// @fcn        roundTripFixtures(fixtures:output:)
+/// @brief      Write valid shared fixtures through Swift codecs for independent comparison
+/// @details    Requires `URL(fileURLWithPath: fixture.file).lastPathComponent == fixture.file`
+///             before continuing
+///
+/// @param[in]  fixtures  Input folder containing manifest.json
+/// @param[in]  output    Caller-supplied temporary output folder
+///
+/// @return     (Int) Number of emitted fixture files
+///
+/// @throws     Reports `CocoaError`
+///
 func roundTripFixtures(fixtures: URL, output: URL) throws -> Int
 {
     let decoder = JSONDecoder()         /* JSON decoding configuration */

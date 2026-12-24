@@ -1,23 +1,43 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       StudioModels.swift
 // @brief      Reusable personalization surfaces, saved looks, and workspace defaults
-// @details    Stores additive appearance metadata without changing Card content or attachment ownership.
-//             Imported artwork lives independently; online photography retains its provider attribution
-// --------------------------------------------------------------------------------------------------
+// @details    Stores additive appearance metadata without changing Card content or attachment
+//             ownership. Imported artwork lives independently; online photography retains its
+//             provider attribution
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Describes a reusable surface material
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Provides the same selection vocabulary for Cards, Notes, Lists, Boards, and workspace views
+///
 enum StudioMaterial: String, Codable, CaseIterable, Identifiable, Sendable
 {
     case plain, color, gradient, paper, linen, dots, grid, canvas, photo, unsplash
+
+    ///
+    /// @fcn        StudioMaterial.id
+    /// @brief      Identify StudioMaterial values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                                                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        StudioMaterial.title
+    /// @brief      Resolve title for StudioMaterial
+    /// @details    Returns `rawValue.capitalized`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         rawValue.capitalized
@@ -26,9 +46,12 @@ enum StudioMaterial: String, Codable, CaseIterable, Identifiable, Sendable
 
 
 
+///
 /// Retains approved online image URLs and visible photographer attribution
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keeps external photographs separate from offline user imports and preserves required credits
+///
 struct StudioRemotePhoto: Codable, Hashable, Sendable
 {
     let id:           String    /* Record or view identity   */
@@ -40,9 +63,12 @@ struct StudioRemotePhoto: Codable, Hashable, Sendable
 
 
 
+///
 /// Stores one portable surface description, with optional references to locally owned artwork
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Allows each use of an artwork to retain independent strength, readability, and framing
+///
 struct StudioSurface: Codable, Hashable, Sendable
 {
     var material:         StudioMaterial     = .paper           /* Selected surface material   */
@@ -59,9 +85,13 @@ struct StudioSurface: Codable, Hashable, Sendable
 
 
 
+///
 /// Names a reusable look including optional header and subtitle styling
-/// @section Purpose
-///     Stores references rather than duplicated image bytes, so removing an individual use leaves art intact
+///
+/// @section    Purpose
+///     Stores references rather than duplicated image bytes, so removing an individual use leaves
+///     art intact
+///
 struct StudioArtwork: Codable, Identifiable, Hashable, Sendable
 {
     var id = UUID()                                     /* Record UUID                */
@@ -75,13 +105,24 @@ struct StudioArtwork: Codable, Identifiable, Hashable, Sendable
 
 
 
+///
 /// Enumerates workspace wallpaper destinations
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keeps per-view defaults distinct from Board and List overrides
+///
 enum StudioDestination: String, Codable, CaseIterable, Identifiable
 {
     case today = "Today", week = "Week", plans = "Plans", activity = "Activity"
     case calendar = "Calendar", search = "Search", settings = "Settings"
+
+    ///
+    /// @fcn        StudioDestination.id
+    /// @brief      Identify StudioDestination values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                                              /* Record or view identity */
     {
         rawValue
@@ -90,9 +131,13 @@ enum StudioDestination: String, Codable, CaseIterable, Identifiable
 
 
 
+///
 /// Retains device-local workspace choices without changing existing content by default
-/// @section Purpose
-///     Provides new-item defaults and per-view wallpapers while leaving unset destinations unchanged
+///
+/// @section    Purpose
+///     Provides new-item defaults and per-view wallpapers while leaving unset destinations
+///     unchanged
+///
 struct StudioSettings: Codable, Equatable
 {
     static let key                                  =                                   /* Persistence lookup key     */
@@ -107,11 +152,15 @@ struct StudioSettings: Codable, Equatable
         ["EDE3CA", "DDE8D8", "DCE7EE", "E9DDEB", "F0DDD3"]
 
 
-    /// @fcn StudioSettings.load(from:)
-    /// @brief Load workspace personalization without writing defaults
-    /// @details Returns the established appearance when no valid settings have been saved
-    /// @param[in] defaults Preferences domain to inspect
-    /// @return (StudioSettings) retained choices or an unchanged default configuration
+    ///
+    /// @fcn        StudioSettings.load(from:)
+    /// @brief      Load workspace personalization without writing defaults
+    /// @details    Returns the established appearance when no valid settings have been saved
+    ///
+    /// @param[in]  defaults  Preferences domain to inspect
+    ///
+    /// @return     (StudioSettings) retained choices or an unchanged default configuration
+    ///
     static func load(from defaults: UserDefaults = .standard) -> StudioSettings
     {
         guard let data = defaults.data(forKey: key), let value = try? JSONDecoder().decode(Self.self, from: data) else
@@ -124,12 +173,18 @@ struct StudioSettings: Codable, Equatable
 
 
 
-    /// @fcn StudioSettings.apply(to:settings:)
-    /// @brief Apply creation defaults once without repainting existing records
-    /// @details Honors explicit item surfaces, rotates Note photos, and stores choices in the newly created item
-    /// @param[in,out] card New item receiving appearance defaults
-    /// @param[in] settings Optional injected configuration for deterministic callers
-    /// @return (Void) updates only an eligible new Card or Note
+    ///
+    /// @fcn        StudioSettings.apply(to:settings:defaults:)
+    /// @brief      Apply creation defaults once without repainting existing records
+    /// @details    Honors explicit item surfaces, rotates Note photos, and stores choices in the
+    ///             newly created item
+    ///
+    /// @param[in,out] card      New item receiving appearance defaults
+    /// @param[in]     settings  Optional injected configuration for deterministic callers
+    /// @param[in]     defaults  Preference store to read or update
+    ///
+    /// @return     (Void) updates only an eligible new Card or Note
+    ///
     static func apply(
         to card:  inout KanbanCard,
         settings: StudioSettings = .load(),

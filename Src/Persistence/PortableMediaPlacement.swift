@@ -1,15 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableMediaPlacement.swift
 // @brief      Verified, collision-free native placement plan for portable original files
 // @details    Supported User Data Model versions: 1.0 Assets and working 1.1 appearance references.
 //             Stages only into a new caller-owned directory. Never replaces active app media areas
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
-/// Retains exact original bytes and native filenames independently of the active application container
-/// @section Purpose
-///     Prepare and verify every original before the complete-workspace coordinator is allowed to activate it
+///
+/// Retains exact original bytes and native filenames independently of the active application
+/// container
+///
+/// @section    Purpose
+///     Prepare and verify every original before the complete-workspace coordinator is allowed to
+///     activate it
+///
 @MainActor
 struct PortableMediaPlacement
 {
@@ -17,12 +23,22 @@ struct PortableMediaPlacement
     let files:     [String: Data]       /* Files used by this operation */
 
 
-    /// @fcn PortableMediaPlacement.prepare
-    /// @brief Resolve all originals and native usage areas from a frozen reviewed portable snapshot
-    /// @param[in] package Reviewed snapshot; never reads the source backup or live container
-    /// @param[in] overrides Export-only safe source filenames; normal imports use canonical UUID filenames
-    /// @return Verified filename map and exact bytes for each destination-relative path
-    /// @throws Package integrity, missing original or unsupported path errors
+    ///
+    /// @fcn        PortableMediaPlacement.prepare(_:filenames:)
+    /// @brief      Resolve all originals and native usage areas from a frozen reviewed portable
+    ///             snapshot
+    /// @details    Requires a value from `FileWrapper(serializedRepresentation: package.snapshot)`
+    ///             before continuing
+    ///
+    /// @param[in]  package    Reviewed snapshot; never reads the source backup or live container
+    /// @param[in]  overrides  Export-only safe source filenames; normal imports use canonical UUID
+    ///                        filenames
+    ///
+    /// @return     (PortableMediaPlacement) Verified filename map and exact bytes for each
+    ///             destination-relative path
+    ///
+    /// @throws     Package integrity, missing original or unsupported path errors
+    ///
     static func prepare(_ package: ReviewedPortablePackage, filenames overrides: [String: String] = [:]) throws -> PortableMediaPlacement
     {
         guard let snapshot = FileWrapper(serializedRepresentation: package.snapshot) else
@@ -59,11 +75,17 @@ struct PortableMediaPlacement
             areas[id, default: []].insert(area)
         }
 
-        /// @fcn PortableMediaPlacement.usage
-        /// @brief Collect actual canonical file references without interpreting opaque history data
-        /// @param[in] value Canonical workspace object or array
-        /// @param[in] path Canonical field path used to distinguish background media areas
-        /// @return Void after collecting required native areas per Asset
+        ///
+        /// @fcn        PortableMediaPlacement.prepare.usage(_:path:)
+        /// @brief      Collect actual canonical file references without interpreting opaque history
+        ///             data
+        /// @details    Uses `path.contains` and `array.enumerated`
+        ///
+        /// @param[in]  value  Canonical workspace object or array
+        /// @param[in]  path   Canonical field path used to distinguish background media areas
+        ///
+        /// @return     (Void) Void after collecting required native areas per Asset
+        ///
         func usage(_ value: Any, path: String)
         {
             if let object = value as? [String: Any]
@@ -173,11 +195,20 @@ struct PortableMediaPlacement
     }
 
 
-    /// @fcn PortableMediaPlacement.stage
-    /// @brief Write a fully verified candidate to a new isolated directory, refusing any existing destination
-    /// @param[in] root Fresh staging directory; parent must exist
-    /// @return Void after exact disk verification
-    /// @throws Existing destination, unsafe plan, disk failure or corruption; partial candidate is removed
+    ///
+    /// @fcn        PortableMediaPlacement.stage(at:)
+    /// @brief      Write a fully verified candidate to a new isolated directory, refusing any
+    ///             existing destination
+    /// @details    Uses `manager.fileExists`, `files.keys.allSatisfy` and
+    ///             `LegacyWorkspaceExport.mediaRoots.first`
+    ///
+    /// @param[in]  root  Fresh staging directory; parent must exist
+    ///
+    /// @return     (Void) Void after exact disk verification
+    ///
+    /// @throws     Existing destination, unsafe plan, disk failure or corruption; partial candidate
+    ///             is removed
+    ///
     func stage(at root: URL) throws
     {
         let manager = FileManager.default       /* Filesystem or media manager */
@@ -236,11 +267,18 @@ struct PortableMediaPlacement
     }
 
 
-    /// @fcn PortableMediaPlacement.verify
-    /// @brief Verify exact candidate bytes and complete owned-area file inventory without changing files
-    /// @param[in] root Candidate staging directory
-    /// @return Void after exact byte and inventory checks
-    /// @throws Missing, undeclared, nonregular or corrupted files
+    ///
+    /// @fcn        PortableMediaPlacement.verify(at:)
+    /// @brief      Verify exact candidate bytes and complete owned-area file inventory without
+    ///             changing files
+    /// @details    Requires a value from `manager.enumerator(atPath: base.path)` before continuing
+    ///
+    /// @param[in]  root  Candidate staging directory
+    ///
+    /// @return     (Void) Void after exact byte and inventory checks
+    ///
+    /// @throws     Missing, undeclared, nonregular or corrupted files
+    ///
     func verify(at root: URL) throws
     {
         let manager = FileManager.default       /* Filesystem or media manager */

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardDateBrowser.swift
 // @brief      Card start-date and due-date calendar browsing
 // @details    Projects canonical scheduled content into local days and opens its existing List or
 //             Card destination
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -31,6 +31,7 @@ struct CalendarCardResult: Identifiable
     /// @details    Reuses the underlying card ID within the supplied Board snapshot
     ///
     /// @return     (Int) card identity
+    ///
     /// @pre        Card IDs are unique within the displayed Board
     /// @post       Card dates and result content remain unchanged
     ///
@@ -67,6 +68,7 @@ struct TodayCalendarView: View
     /// @details    Rotates very-short standalone symbols so the configured first weekday leads
     ///
     /// @return     ([String]) weekday headings in calendar-column order
+    ///
     /// @post       Calendar preferences are unchanged
     ///
     private var weekdaySymbols: [String]        /* Weekday symbols                                 */
@@ -84,10 +86,11 @@ struct TodayCalendarView: View
     ///
     /// @fcn        TodayCalendarView.monthDays
     /// @brief      Build complete calendar-grid rows for the displayed month
-    /// @details    Uses the current calendar's month boundaries and first weekday,
-    ///             adding nil placeholders before and after dates to complete seven-column rows
+    /// @details    Uses the current calendar's month boundaries and first weekday, adding nil
+    ///             placeholders before and after dates to complete seven-column rows
     ///
     /// @return     ([Date?]) grid cells, or an empty array when month metadata cannot be resolved
+    ///
     /// @post       Displayed month and selection remain unchanged
     ///
     private var monthDays: [Date?]      /* Month days                                           */
@@ -127,6 +130,7 @@ struct TodayCalendarView: View
     /// @details    Delegates date comparison and result construction to cards(on:)
     ///
     /// @return     ([CalendarCardResult]) selected-day results in list/card order
+    ///
     /// @post       Dates and selection remain unchanged
     ///
     private var selectedDayCards: [CalendarCardResult]          /* Selected day cards                           */
@@ -138,11 +142,13 @@ struct TodayCalendarView: View
     ///
     /// @fcn        TodayCalendarView.body
     /// @brief      Present monthly card-date browsing and selected-day results
-    /// @details    Combines month navigation, localized weekday columns, selectable date cells,
-    ///             and starting/due cards; result rows route to their containing Board lists
+    /// @details    Combines month navigation, localized weekday columns, selectable date cells, and
+    ///             starting/due cards; result rows route to their containing Board lists
     ///
     /// @return     (some View) paper-backed calendar surface
-    /// @post       Date/month controls update local display state; navigation does not edit card dates
+    ///
+    /// @post       Date/month controls update local display state; navigation does not edit card
+    ///             dates
     ///
     var body: some View         /* Today Calendar layout                       */
     {                           /* Calendar grid and selected-day card results */

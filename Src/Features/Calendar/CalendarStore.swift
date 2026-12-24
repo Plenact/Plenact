@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CalendarStore.swift
 // @brief      Validated dated workspace persistence
 // @details    Loads versioned calendar documents and saves complete owner snapshots through
 //             explicit checked operations
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import SwiftUI
 
@@ -22,16 +22,18 @@ enum PlanningCalendarStore
 
 
     ///
-    /// @fcn        PlanningCalendarStore.load
+    /// @fcn        PlanningCalendarStore.load(from:)
     /// @brief      Read and validate the retained planning calendar
-    /// @details    Returns nil for absent storage and rejects malformed encoding, unsupported versions, duplicate
-    ///             week identities, or a missing current week
+    /// @details    Returns nil for absent storage and rejects malformed encoding, unsupported
+    ///             versions, duplicate week identities, or a missing current week
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (PlanningCalendarDocument?) validated document, or nil when no saved value exists
-    /// @throws     Explicit failures include `CocoaError(.coderReadCorrupt)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    /// @return     (PlanningCalendarDocument?) validated document, or nil when no saved value
+    ///             exists
+    ///
+    /// @throws     Explicit failures include `CocoaError(.coderReadCorrupt)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     static func load(from defaults: UserDefaults = .standard) throws -> PlanningCalendarDocument?
     {
@@ -60,15 +62,16 @@ enum PlanningCalendarStore
 
 
     ///
-    /// @fcn        PlanningCalendarStore.save
+    /// @fcn        PlanningCalendarStore.save(_:to:)
     /// @brief      Save a calendar without overwriting unreadable retained data
-    /// @details    Loads the existing value first so corruption or unsupported data is surfaced before the encoded
-    ///             replacement is written
+    /// @details    Loads the existing value first so corruption or unsupported data is surfaced
+    ///             before the encoded replacement is written
     ///
     /// @param[in]  document  Retained document containing the operation's current workspace records
     /// @param[in]  defaults  Preferences store used for this operation
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func save(_ document: PlanningCalendarDocument, to defaults: UserDefaults = .standard) throws

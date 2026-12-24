@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardInteractionTests3.swift
 // @brief      Board Interaction regression tests3
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import CoreLocation
@@ -24,6 +24,19 @@ import XCTest
 ///
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.nativePickup(_:in:at:)
+    /// @brief      Resolve native pickup for PlenactBoardDocumentTests
+    /// @details    Uses `view.isDescendant`, `holds.contains` and `source.begin`
+    ///
+    /// @param[in]  source  Source (BoardCardDragSource.Coordinator)
+    /// @param[in]  list    List containing the affected items
+    /// @param[in]  point   Point (CGPoint)
+    ///
+    /// @return     (UIDragItem) native pickup
+    ///
+    /// @throws     Propagates errors from the throwing calls in nativePickup
+    ///
     @MainActor
     private func nativePickup(_ source: BoardCardDragSource.Coordinator, in list: UICollectionView,
                               at point: CGPoint) throws -> UIDragItem
@@ -39,6 +52,19 @@ extension PlenactBoardDocumentTests
         return item
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.nativeDrop(_:in:at:)
+    /// @brief      Handle native drop for PlenactBoardDocumentTests
+    /// @details    Uses `source.finish`, `source.source.onChanged` and `Task.sleep`
+    ///
+    /// @param[in]  item   Item (UIDragItem)
+    /// @param[in]  list   List containing the affected items
+    /// @param[in]  point  Point (CGPoint)
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in nativeDrop
+    ///
     @MainActor
     private func nativeDrop(_ item: UIDragItem, in list: UICollectionView, at point: CGPoint) async throws
     {
@@ -51,11 +77,14 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(receiver.perform([item], at: point))
     }
 
-    /// @fcn        PlenactBoardDocumentTests.testDayViewDragReordersCardsInLiveList()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDayViewDragReordersCardsInLiveList
     /// @brief      Verify day view drag reorders cards in live list
-    /// @details    Exercise the mounted Day List's actual native source and receiver against its live binding
+    /// @details    Exercise the mounted Day List's actual native source and receiver against its
+    ///             live binding
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     @MainActor
@@ -96,7 +125,8 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(500))
         host.view.layoutIfNeeded()
 
-        /// @fcn        PlenactBoardDocumentTests.descendants(_:)
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testDayViewDragReordersCardsInLiveList.descendants(_:)
         /// @brief      Collect a view and its descendants for the hosted interaction test
         /// @details    Collect a view and its descendants for the hosted interaction test
         ///
@@ -193,6 +223,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Keep map-search results distinct from an accepted Card location
     /// @details    Uses a deterministic provider to verify normalization, no implicit selection,
     ///             query edits, empty results, failures, and clearing without any Card persistence
+    ///
     /// @return     (Void) records query, selection, and feedback regressions
     ///
     @MainActor
@@ -250,6 +281,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Prevent a slow earlier search from replacing current matches
     /// @details    Completes injected requests in reverse order and verifies selected current
     ///             results remain intact; leaving the search invalidates the selection
+    ///
     /// @return     (Void) records stale-response and cancellation regressions
     ///
     @MainActor
@@ -321,8 +353,9 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardMapSearchTaskCancellationDiscardsPendingResults
     /// @brief      Return to idle when the active search task is cancelled
-    /// @details    An injected provider intentionally finishes after cancellation, proving that
-    ///             its late response cannot become selectable or leave a permanent loading state
+    /// @details    An injected provider intentionally finishes after cancellation, proving that its
+    ///             late response cannot become selectable or leave a permanent loading state
+    ///
     /// @return     (Void) records cancelled-request state regressions
     ///
     @MainActor
@@ -363,6 +396,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Retain a place and distinguishing address without duplicated display text
     /// @details    Covers named places, address-only results, duplicate names, and coordinate
     ///             fallback so the existing preferred-provider links can reopen the chosen place
+    ///
     /// @return     (Void) records location-text formatting regressions
     ///
     func testCardMapSearchSelectionBuildsUsefulPlaceText()
@@ -382,9 +416,11 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardMapSearchRendersResultsWithoutAcceptingOrSaving
     /// @brief      Render the searchable map with a deterministic place and explicit selection
-    /// @details    Does not contact the live search service, launch another app, or accept a
-    ///             result during rendering. Captures a native map picker preview for visual review
+    /// @details    Does not contact the live search service, launch another app, or accept a result
+    ///             during rendering. Captures a native map picker preview for visual review
+    ///
     /// @return     (Void) records unintended selection callbacks or map-picker rendering failures
+    ///
     /// @throws     Propagates missing simulator scene and preview image errors
     ///
     @MainActor
@@ -471,7 +507,9 @@ extension PlenactBoardDocumentTests
     /// @brief      Retain optional place text across storage and destination-local copies
     /// @details    Legacy records have no location; outer whitespace is trimmed and blank values
     ///             remain absent. Relocation retains the place without inventing new content
+    ///
     /// @return     (Void) records location compatibility and retention regressions
+    ///
     /// @throws     Propagates fixture encoding and decoding errors
     ///
     func testCardLocationsPersistCopyAndDecodeLegacyRecords() throws
@@ -503,6 +541,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Record saved place changes and enforce the existing Card lock
     /// @details    Adding and removing a location use ordinary List history. A locked Card cannot
     ///             accept a place edit, and an in-place date change preserves live location text
+    ///
     /// @return     (Void) records content-history, lock, and schedule-merge regressions
     ///
     func testCardLocationHistoryAndLocksUseNormalContentRules()
@@ -564,7 +603,9 @@ extension PlenactBoardDocumentTests
     /// @brief      Default fresh and older settings to Apple Maps and retain Google selection
     /// @details    Uses an isolated preference domain and checks Codable persistence without
     ///             creating a profile or modifying the running app's preferences
+    ///
     /// @return     (Void) records provider default and storage regressions
+    ///
     /// @throws     Propagates decoding and isolated-domain creation errors
     ///
     func testPreferredMapsAppDefaultsAndPersistsWithoutAProfile() throws
@@ -597,7 +638,9 @@ extension PlenactBoardDocumentTests
     /// @brief      Keep every place query inside the selected provider's official search URL
     /// @details    Covers Unicode, literal plus signs, reserved punctuation, multiline addresses,
     ///             empty values, and text resembling a URL without changing the destination host
+    ///
     /// @return     (Void) records query-encoding and place-only routing regressions
+    ///
     /// @throws     Propagates missing URL and component errors
     ///
     func testLocationLinksEncodePlaceTextWithoutRequestingDirections() throws
@@ -648,7 +691,9 @@ extension PlenactBoardDocumentTests
     /// @brief      Render the native editor and saved-place controls without side effects
     /// @details    Exercises empty, saved, and read-only rows plus the provider settings picker.
     ///             Captures a preview for visual review and asserts rendering never invokes actions
+    ///
     /// @return     (Void) records unintended mutations or external map launches
+    ///
     /// @throws     Propagates simulator scene and preview image errors
     ///
     @MainActor
@@ -750,7 +795,9 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testDayTimeOrderingDefaultsOnAndPersistsOptOut
     /// @brief      Enable automatic Day ordering for fresh and legacy preferences
     /// @details    Keeps an explicit opt-out through standalone preferences and Codable round trips
+    ///
     /// @return     (Void) records default and persistence regressions
+    ///
     /// @throws     Propagates preference encoding and decoding errors
     ///
     func testDayTimeOrderingDefaultsOnAndPersistsOptOut() throws
@@ -781,12 +828,15 @@ extension PlenactBoardDocumentTests
 
 
 
-    /// Manual untimed placements survive the same normalization used after saving and reopening
-    /// @fcn        PlenactBoardDocumentTests.testUntimedDayCardsCanMoveAroundTimedCards()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testUntimedDayCardsCanMoveAroundTimedCards
     /// @brief      Verify untimed day cards can move around timed cards
-    /// @details    Manual untimed placements survive the same normalization used after saving and reopening
+    /// @details    Manual untimed placements survive the same normalization used after saving and
+    ///             reopening Manual untimed placements survive the same normalization used after
+    ///             saving and reopening
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testUntimedDayCardsCanMoveAroundTimedCards() throws
@@ -816,6 +866,15 @@ extension PlenactBoardDocumentTests
     }
 
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodayFocusAfterSecondCardAndReload
+    /// @brief      Verify today focus after second card and reload
+    /// @details    Checks `DayListTimeOrder.cards` and `focus.map` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testTodayFocusAfterSecondCardAndReload() throws
     {
         let calendar = Calendar.current
@@ -848,6 +907,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Sort timed Day slots and retain interleaved untimed Cards after an edited time
     /// @details    Covers stable equal times, untimed and date-only contents, due-time fallback,
     ///             time-only normalization, start-time precedence, and manual opt-out
+    ///
     /// @return     (Void) records ordering and live rescheduling regressions
     ///
     func testDayTimeOrderingPreservesUntimedSlotsAndFocusInSync()
@@ -859,11 +919,14 @@ extension PlenactBoardDocumentTests
         let day = Date(timeIntervalSince1970: 1792800000)       /* Day under consideration */
 
         ///
-        /// @fcn        testDayTimeOrderingPreservesUntimedSlotsAndFocusInSync.card
+        /// @fcn        PlenactBoardDocumentTests.testDayTimeOrderingPreservesUntimedSlotsAndFocusInSync.card(_:hour:)
         /// @brief      Build a Card with an optional timed start on one controlled day
-        /// @details    Fixture offsets produce independent identities without relying on wall-clock time
-        /// @param[in]  id   Stable fixture identity
-        /// @param[in]  hour Optional start hour; nil creates an untimed Card
+        /// @details    Fixture offsets produce independent identities without relying on wall-clock
+        ///             time
+        ///
+        /// @param[in]  id    Stable fixture identity
+        /// @param[in]  hour  Optional start hour; nil creates an untimed Card
+        ///
         /// @return     (KanbanCard) an explicit precision-aware schedule fixture
         ///
         func card(_ id: Int, hour: Int? = nil) -> KanbanCard
@@ -944,6 +1007,7 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testDayFreeRowsRetainDroppedSlots
     /// @brief      Move untimed cards and individual dividers throughout a time-ordered Day list
     /// @details    Includes named dividers, date-only cards, and moves across section boundaries
+    ///
     /// @return     (Void) records free-placement and content-preservation regressions
     ///
     func testDayFreeRowsRetainDroppedSlots()
@@ -988,8 +1052,9 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testDayTimeOrderingPreservesSectionsAndNonDayLists
     /// @brief      Limit canonical sorting to active date-mapped Lists and existing sections
-    /// @details    Reorders no Card across a divider, creates no history entries, and leaves personal
-    ///             and archived Lists untouched. Repeated normalization is idempotent
+    /// @details    Reorders no Card across a divider, creates no history entries, and leaves
+    ///             personal and archived Lists untouched. Repeated normalization is idempotent
+    ///
     /// @return     (Void) records scope, section, history, and stability regressions
     ///
     func testDayTimeOrderingPreservesSectionsAndNonDayLists()
@@ -1041,6 +1106,7 @@ extension PlenactBoardDocumentTests
     /// @brief      Save Focus dates without reverting unrelated edits or bypassing locks
     /// @details    Covers start and due values, date removal, retained history, stale snapshots,
     ///             deleted items, replacement identities, and a lock applied while editing
+    ///
     /// @return     (Void) records schedule-merge and identity protection regressions
     ///
     func testFocusDateUpdatesMergeOnlyTheSelectedLiveValue()
@@ -1111,9 +1177,12 @@ extension PlenactBoardDocumentTests
     /// @fcn        PlenactBoardDocumentTests.testTodayFocusRefreshesLiveWorkspaceEdits
     /// @brief      Refresh native Focus rows without navigation or a minute ticking over
     /// @details    Keeps the same Today screen identity while changing titles, completion, dates,
-    ///             bookmarks, and membership through its shared bindings. Inspects the native Focus collection,
-    ///             isolating its rendered rows from unrelated slogan and subtitle animations
+    ///             bookmarks, and membership through its shared bindings. Inspects the native Focus
+    ///             collection, isolating its rendered rows from unrelated slogan and subtitle
+    ///             animations
+    ///
     /// @return     (Void) records stale row or membership regressions
+    ///
     /// @throws     Propagates missing simulator scene, collection, and image errors
     ///
     @MainActor
@@ -1149,9 +1218,10 @@ extension PlenactBoardDocumentTests
         var bookmarks: Set<Int> = []                                                                    /* Saved Card selections */
 
         ///
-        /// @fcn        testTodayFocusRefreshesLiveWorkspaceEdits.makeToday
+        /// @fcn        PlenactBoardDocumentTests.testTodayFocusRefreshesLiveWorkspaceEdits.makeToday
         /// @brief      Recreate the parent value while retaining the Today screen identity
         /// @details    Uses the same live workspace bindings on every parent update
+        ///
         /// @return     (TodayHomeView) the configured Today screen
         ///
         func makeToday() -> TodayHomeView
@@ -1218,10 +1288,13 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        testTodayFocusRefreshesLiveWorkspaceEdits.collection
+        /// @fcn        PlenactBoardDocumentTests.testTodayFocusRefreshesLiveWorkspaceEdits.collection(in:)
         /// @brief      Locate the native collection backing Focus rows
-        /// @details    Searches the visible Today page, excluding the retained offscreen Pre/Post Forms
+        /// @details    Searches the visible Today page, excluding the retained offscreen Pre/Post
+        ///             Forms
+        ///
         /// @param[in]  view  Root or descendant UIKit view
+        ///
         /// @return     (UICollectionView?) first native collection, if rendered
         ///
         func collection(in view: UIView) -> UICollectionView?
@@ -1261,10 +1334,12 @@ extension PlenactBoardDocumentTests
         }
 
         ///
-        /// @fcn        testTodayFocusRefreshesLiveWorkspaceEdits.rowsImage
+        /// @fcn        PlenactBoardDocumentTests.testTodayFocusRefreshesLiveWorkspaceEdits.rowsImage
         /// @brief      Capture only the current native Focus rows
         /// @details    Excludes the surrounding Today content and its timed visual effects
+        ///
         /// @return     (Data) PNG data suitable for comparing before and after an edit
+        ///
         /// @throws     Propagates absent collection and image encoding errors
         ///
         func rowsImage() throws -> Data
@@ -1357,10 +1432,11 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testFocusMetadataMatchesSelectionAndExplainsItsSources()
+    /// @fcn        PlenactBoardDocumentTests.testFocusMetadataMatchesSelectionAndExplainsItsSources
     /// @brief      Keep schedules and whole-day progress out of purely personal Focus selections
     /// @details    Covers all filter combinations and verifies that the context names selected
     ///             sources without describing a filtered collection as the entire day
+    ///
     /// @return     (Void) records metadata-policy or context regressions
     ///
     func testFocusMetadataMatchesSelectionAndExplainsItsSources()
@@ -1393,12 +1469,14 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn PlenactBoardDocumentTests.testStudioNativeEditorRendersReadableMaterialControls()
-    /// @brief Host the native editor to verify live artwork and native controls mount together
-    /// @details Uses a synthetic canvas and captures a review image without importing, saving,
-    ///          or changing the user's appearance preferences
-    /// @return (Void) records presentation failures
-    /// @throws Fixture setup and image export failures propagate to XCTest
+    /// @fcn        PlenactBoardDocumentTests.testStudioNativeEditorRendersReadableMaterialControls
+    /// @brief      Host the native editor to verify live artwork and native controls mount together
+    /// @details    Uses a synthetic canvas and captures a review image without importing, saving,
+    ///             or changing the user's appearance preferences
+    ///
+    /// @return     (Void) records presentation failures
+    ///
+    /// @throws     Fixture setup and image export failures propagate to XCTest
     ///
     @MainActor
     func testStudioNativeEditorRendersReadableMaterialControls() async throws
@@ -1443,11 +1521,14 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn PlenactBoardDocumentTests.testStudioMaterialsRoundTripWithoutChangingLegacyAppearance()
-    /// @brief Preserve existing appearance defaults and explicit new material metadata
-    /// @details Exercises every material kind, explicit plain overrides, Card relocation, and saved-look reuse
-    /// @return (Void) records persistence or compatibility failures
-    /// @throws Fixture encoding and decoding failures propagate to XCTest
+    /// @fcn        PlenactBoardDocumentTests.testStudioMaterialsRoundTripWithoutChangingLegacyAppearance
+    /// @brief      Preserve existing appearance defaults and explicit new material metadata
+    /// @details    Exercises every material kind, explicit plain overrides, Card relocation, and
+    ///             saved-look reuse
+    ///
+    /// @return     (Void) records persistence or compatibility failures
+    ///
+    /// @throws     Fixture encoding and decoding failures propagate to XCTest
     ///
     func testStudioMaterialsRoundTripWithoutChangingLegacyAppearance() throws
     {
@@ -1487,10 +1568,12 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn PlenactBoardDocumentTests.testStudioCreationDefaultsRespectExplicitArtAndNotes()
-    /// @brief Store new-item variety once while honoring existing per-item artwork and headers
-    /// @details Uses an injected single-color palette for deterministic results and checks divider exclusion
-    /// @return (Void) records creation-default or explicit-choice regressions
+    /// @fcn        PlenactBoardDocumentTests.testStudioCreationDefaultsRespectExplicitArtAndNotes
+    /// @brief      Store new-item variety once while honoring existing per-item artwork and headers
+    /// @details    Uses an injected single-color palette for deterministic results and checks
+    ///             divider exclusion
+    ///
+    /// @return     (Void) records creation-default or explicit-choice regressions
     ///
     func testStudioCreationDefaultsRespectExplicitArtAndNotes()
     {
@@ -1536,11 +1619,13 @@ extension PlenactBoardDocumentTests
     }
 
 
-    /// @brief Verify every bundled background and a complete persistent Note rotation
-    /// @fcn        PlenactBoardDocumentTests.testNoteBackgroundPortfolioRotatesAndRetainsPortablePhotos()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNoteBackgroundPortfolioRotatesAndRetainsPortablePhotos
+    /// @brief      Verify every bundled background and a complete persistent Note rotation
     /// @details    Exercises the regression scenario with synthetic fixtures and assertions
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testNoteBackgroundPortfolioRotatesAndRetainsPortablePhotos() throws
@@ -1586,11 +1671,14 @@ extension PlenactBoardDocumentTests
     }
 
 
-    /// @brief Apply Note photos only during creation while respecting explicit and configured art
-    /// @fcn        PlenactBoardDocumentTests.testNewNotesUsePortfolioWithoutOverridingAppearance()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewNotesUsePortfolioWithoutOverridingAppearance
+    /// @brief      Apply Note photos only during creation while respecting explicit and configured
+    ///             art
     /// @details    Exercises the regression scenario with synthetic fixtures and assertions
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testNewNotesUsePortfolioWithoutOverridingAppearance() throws
@@ -1629,11 +1717,14 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn PlenactBoardDocumentTests.testStudioWorkspaceSettingsUseAnIsolatedPreferencesDomain()
-    /// @brief Persist independent view wallpapers without changing unconfigured destinations
-    /// @details Confirms defaults do not write preferences and settings retain explicit preview visibility
-    /// @return (Void) records workspace setting persistence failures
-    /// @throws Fixture encoding and preferences setup failures propagate to XCTest
+    /// @fcn        PlenactBoardDocumentTests.testStudioWorkspaceSettingsUseAnIsolatedPreferencesDomain
+    /// @brief      Persist independent view wallpapers without changing unconfigured destinations
+    /// @details    Confirms defaults do not write preferences and settings retain explicit preview
+    ///             visibility
+    ///
+    /// @return     (Void) records workspace setting persistence failures
+    ///
+    /// @throws     Fixture encoding and preferences setup failures propagate to XCTest
     ///
     func testStudioWorkspaceSettingsUseAnIsolatedPreferencesDomain() throws
     {
@@ -1657,11 +1748,14 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn PlenactBoardDocumentTests.testStudioImportOwnsImagesOutsideAttachmentStorage()
-    /// @brief Keep reusable personal artwork independent of attachment cleanup
-    /// @details Imports a synthetic image, validates safe lookup, and removes only the test's generated file
-    /// @return (Void) records image import, ownership, or lookup failures
-    /// @throws Image preparation and filesystem errors propagate to XCTest
+    /// @fcn        PlenactBoardDocumentTests.testStudioImportOwnsImagesOutsideAttachmentStorage
+    /// @brief      Keep reusable personal artwork independent of attachment cleanup
+    /// @details    Imports a synthetic image, validates safe lookup, and removes only the test's
+    ///             generated file
+    ///
+    /// @return     (Void) records image import, ownership, or lookup failures
+    ///
+    /// @throws     Image preparation and filesystem errors propagate to XCTest
     ///
     @MainActor
     func testStudioImportOwnsImagesOutsideAttachmentStorage() throws
@@ -1688,10 +1782,11 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn PlenactBoardDocumentTests.testStudioUnsplashRejectsCredentialRequestsToOtherHosts()
-    /// @brief Prevent saved metadata from sending provider credentials to arbitrary hosts
-    /// @details Uses invalid hosts and insecure URLs, all rejected before any network request
-    /// @return (Void) records missing credential-boundary enforcement
+    /// @fcn        PlenactBoardDocumentTests.testStudioUnsplashRejectsCredentialRequestsToOtherHosts
+    /// @brief      Prevent saved metadata from sending provider credentials to arbitrary hosts
+    /// @details    Uses invalid hosts and insecure URLs, all rejected before any network request
+    ///
+    /// @return     (Void) records missing credential-boundary enforcement
     ///
     func testStudioUnsplashRejectsCredentialRequestsToOtherHosts() async
     {
@@ -1709,11 +1804,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testSubtitleItalicsInheritAndPreserveExplicitRegularOverrides()
+    /// @fcn        PlenactBoardDocumentTests.testSubtitleItalicsInheritAndPreserveExplicitRegularOverrides
     /// @brief      Resolve Board, List, and Card subtitle styles without losing explicit false
     /// @details    Covers legacy defaults, the complete override chain, optional-field encoding,
     ///             and clearing List overrides when applying Board defaults
+    ///
     /// @return     (Void) records inheritance, compatibility, or persistence failures
+    ///
     /// @throws     Propagates JSON fixture decoding and encoding failures to XCTest
     ///
     func testSubtitleItalicsInheritAndPreserveExplicitRegularOverrides() throws
@@ -1769,11 +1866,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testSubtitleOverridesSurviveCardAndListPersistence()
+    /// @fcn        PlenactBoardDocumentTests.testSubtitleOverridesSurviveCardAndListPersistence
     /// @brief      Retain italic and regular choices through canonical Card and List saves
-    /// @details    Exercises explicit regular Card overrides, italic List defaults, relocation,
-    ///             and archive restoration without changing subtitle content
+    /// @details    Exercises explicit regular Card overrides, italic List defaults, relocation, and
+    ///             archive restoration without changing subtitle content
+    ///
     /// @return     (Void) records content or appearance retention failures
+    ///
     /// @throws     Propagates JSON fixture encoding and decoding failures to XCTest
     ///
     func testSubtitleOverridesSurviveCardAndListPersistence() throws
@@ -1804,11 +1903,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardHistoryCoalescesTypingWithoutCombiningSeparateActions()
+    /// @fcn        PlenactBoardDocumentTests.testCardHistoryCoalescesTypingWithoutCombiningSeparateActions
     /// @brief      Keep autosaved writing readable while preserving initial and final values
-    /// @details    Uses deterministic timestamps to distinguish a typing burst, a later title
-    ///             edit, and a separate completion action
+    /// @details    Uses deterministic timestamps to distinguish a typing burst, a later title edit,
+    ///             and a separate completion action
+    ///
     /// @return     (Void) records grouping or retained-value failures
+    ///
     /// @throws     Propagates fixture unwrap and JSON decoding failures to XCTest
     ///
     func testCardHistoryCoalescesTypingWithoutCombiningSeparateActions() throws
@@ -1857,11 +1958,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardHistoryRecordsGroupedEditsAndRetainsReversibleValues()
+    /// @fcn        PlenactBoardDocumentTests.testCardHistoryRecordsGroupedEditsAndRetainsReversibleValues
     /// @brief      Persist a grouped save and accumulate subsequent preview and completion edits
     /// @details    Exercises the List owner boundary, no-op saves, stale reconstructed snapshots,
     ///             precise before/after values, and JSON round trips with synthetic content
+    ///
     /// @return     (Void) records history grouping, retention, or persistence failures
+    ///
     /// @throws     Propagates fixture encoding and unwrapping failures to XCTest
     ///
     func testCardHistoryRecordsGroupedEditsAndRetainsReversibleValues() throws
@@ -1919,11 +2022,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardHistoryPreservesPreparedEventsAndLegacyLocks()
+    /// @fcn        PlenactBoardDocumentTests.testCardHistoryPreservesPreparedEventsAndLegacyLocks
     /// @brief      Avoid duplicate detail-save entries and maintain locked Card update protection
     /// @details    Reconciles a pre-recorded detail edit with the canonical owner, excludes reorder
     ///             and list-context changes, and decodes legacy Cards without a history key
+    ///
     /// @return     (Void) records duplicate, compatibility, or protection failures
+    ///
     /// @throws     Propagates synthetic fixture encoding and unwrap failures to XCTest
     ///
     func testCardHistoryPreservesPreparedEventsAndLegacyLocks() throws
@@ -1978,12 +2083,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testActivityBrowserScrollsWithinVisibleBounds()
+    /// @fcn        PlenactBoardDocumentTests.testActivityBrowserScrollsWithinVisibleBounds
     /// @brief      Keep long Saved results inside the Activity browser viewport
     /// @details    Hosts eighty synthetic bookmarks with isolated preferences, scrolls to the last
     ///             row, and verifies the viewport and independent header retain their positions
     ///
     /// @return     (Void) records failures for unbounded content or coupled scrolling
+    ///
     /// @throws     Propagates missing window, preferences, or browser fixture failures to XCTest
     ///
     @MainActor
@@ -2042,11 +2148,12 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        scrollViews(in:)
+        /// @fcn        PlenactBoardDocumentTests.testActivityBrowserScrollsWithinVisibleBounds.scrollViews(in:)
         /// @brief      Collect UIKit scrolling viewports beneath the hosted Activity view
         /// @details    Descends all child views without depending on private SwiftUI class names
         ///
-        /// @param      view (UIView) subtree to inspect
+        /// @param[in]  view  (UIView) subtree to inspect
+        ///
         /// @return     ([UIScrollView]) scrolling views in traversal order
         ///
         func scrollViews(in view: UIView) -> [UIScrollView]
@@ -2090,7 +2197,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNativeCardDragSourceUsesLocalTokenAndEndsCancellationOnce()
+    /// @fcn        PlenactBoardDocumentTests.testNativeCardDragSourceUsesLocalTokenAndEndsCancellationOnce
     /// @brief      Verify built-app type registration, local token payload, and one-time cleanup
     /// @details    Reads the bundled exported type declaration, loads the synthetic token
     ///             representation, and checks active-state transitions plus UIKit recognition of
@@ -2179,7 +2286,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNativeCardDragSourceSurvivesSourceRemovalUntilSessionEnd()
+    /// @fcn        PlenactBoardDocumentTests.testNativeCardDragSourceSurvivesSourceRemovalUntilSessionEnd
     /// @brief      Verify source virtualization does not end a live native session
     /// @details    Dismantles a synthetic active source probe, checks that cancellation is
     ///             deferred, and confirms explicit finish ends the session exactly once
@@ -2232,7 +2339,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testListDragEdgeThresholdsAndInvalidGeometry()
+    /// @fcn        PlenactBoardDocumentTests.testListDragEdgeThresholdsAndInvalidGeometry
     /// @brief      Verify drag-edge activation at exact thresholds
     /// @details    Shared thresholds govern both list reordering and card-drag horizontal scrolling
     ///
@@ -2256,12 +2363,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testToolbarBackgroundRetainsHomeIndicatorCoverageWithoutInheritedInsets
-    /// @brief      Verify that a transient missing safe-area environment does not uncover the footer
-    /// @details    Renders the actual toolbar surface over a conspicuous green workspace, with an explicit
-    ///             home-indicator allowance and no inherited container inset. Checks pixels in the controls'
-    ///             background and the lower reserved strip independently of the toolbar buttons
+    /// @brief      Verify that a transient missing safe-area environment does not uncover the
+    ///             footer
+    /// @details    Renders the actual toolbar surface over a conspicuous green workspace, with an
+    ///             explicit home-indicator allowance and no inherited container inset. Checks
+    ///             pixels in the controls' background and the lower reserved strip independently of
+    ///             the toolbar buttons
     ///
     /// @return     (Void) records rendered background coverage assertions
+    ///
     /// @throws     Image rendering or bitmap fixture errors propagate to XCTest
     ///
     @MainActor
@@ -2325,12 +2435,17 @@ extension PlenactBoardDocumentTests
 ///     Cover saved location alternatives, movement copies, and revision Undo
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testLocationAlternativesPersistMoveAndKeepLegacySingleLocation
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testLocationAlternativesPersistMoveAndKeepLegacySingleLocation
     /// @brief      Verify location alternatives survive encoding and movement while legacy single
     ///             locations stay compact
+    /// @details    Checks `decoded.location`, `decoded.locationOptions` and `moved.locationOptions`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Template loading or transactional persistence fails
+    ///
     func testLocationAlternativesPersistMoveAndKeepLegacySingleLocation() throws
     {
         let choices = ["Cafe, Example Street", "Dunkin Donuts, Sample Ave", "Home, Sample Street"]
@@ -2350,12 +2465,17 @@ extension PlenactBoardDocumentTests
                        ["Cafe"])
     }
 
+    ///
     /// @fcn        PlenactBoardDocumentTests.testLocationAlternativeChangesCanBeUndoneTogether
     /// @brief      Verify that active-location and alternative-choice edits can be undone in one
     ///             revision
+    /// @details    Checks `restored.location` and `restored.locationOptions` against the expected
+    ///             outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Template loading or transactional persistence fails
+    ///
     func testLocationAlternativeChangesCanBeUndoneTogether() throws
     {
         let original = KanbanCard(id: 77, word: "Routine", listTitle: "Monday", location: "Cafe")
@@ -2374,6 +2494,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPaperBackgroundsRetainOwnedImagesAndLeavePhotoRotationAlone
+    /// @brief      Verify paper backgrounds retain owned images and leave photo rotation alone
+    /// @details    Checks `PaperBackgroundPortfolio.titles.count`, `image.size.width` and
+    ///             `filenames.insert` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testPaperBackgroundsRetainOwnedImagesAndLeavePhotoRotationAlone() throws
     {
@@ -2417,6 +2547,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testRenderedWallpapersSupportCardAndNoteCreationDefaults
+    /// @brief      Verify rendered wallpapers support card and note creation defaults
+    /// @details    Checks `RenderedBackgroundPortfolio.titles.count`, `UIImage` and
+    ///             `filenames.insert` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testRenderedWallpapersSupportCardAndNoteCreationDefaults() throws
     {
@@ -2459,19 +2599,64 @@ extension PlenactBoardDocumentTests
 }
 
 
+///
+/// Card map test location manager
+///
+/// @section    Purpose
+///     Count permission and fix requests without relying on device location
+///
 private final class CardMapTestLocationManager: CLLocationManager
 {
     var status: CLAuthorizationStatus = .authorizedWhenInUse
     var fixRequests = 0
     var permissionRequests = 0
+
+    ///
+    /// @fcn        CardMapTestLocationManager.authorizationStatus
+    /// @brief      Resolve authorization status for CardMapTestLocationManager
+    /// @details    Returns `status`
+    ///
+    /// @return     (CLAuthorizationStatus) authorization status
+    ///
     override var authorizationStatus: CLAuthorizationStatus { status }
+
+    ///
+    /// @fcn        CardMapTestLocationManager.requestLocation
+    /// @brief      Handle request location for CardMapTestLocationManager
+    /// @details    Counts location requests without contacting the device location service
+    ///
+    /// @return     (Void) No return value
+    ///
     override func requestLocation() { fixRequests += 1 }
+
+    ///
+    /// @fcn        CardMapTestLocationManager.requestWhenInUseAuthorization
+    /// @brief      Handle request when in use authorization for CardMapTestLocationManager
+    /// @details    Counts permission requests without displaying a system prompt
+    ///
+    /// @return     (Void) No return value
+    ///
     override func requestWhenInUseAuthorization() { permissionRequests += 1 }
+
+    ///
+    /// @fcn        CardMapTestLocationManager.stopUpdatingLocation
+    /// @brief      Handle stop updating location for CardMapTestLocationManager
+    /// @details    Leaves the simulated location source idle
+    ///
+    /// @return     (Void) No return value
+    ///
     override func stopUpdatingLocation() { }
 }
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMapLocatorRequestsOnlyOnTapAndCancelsLateResults
+    /// @brief      Verify map locator requests only on tap and cancels late results
+    /// @details    Checks that `locator.isLocating` is true and `locator.isLocating` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testMapLocatorRequestsOnlyOnTapAndCancelsLateResults()
     {
@@ -2491,6 +2676,13 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(locator.coordinate?.latitude, 43.99)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMapLocatorHandlesPermissionAndFailureWithoutSelectingAPlace
+    /// @brief      Verify map locator handles permission and failure without selecting A place
+    /// @details    Checks that `locator.isLocating` is false and `locator.needsSettings` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testMapLocatorHandlesPermissionAndFailureWithoutSelectingAPlace()
     {
@@ -2517,6 +2709,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testLongFocusedListLastCardHasWorkingHoldAndReorder
+    /// @brief      Verify long focused list last card has working hold and reorder
+    /// @details    Checks `sources.count`, `hit.isDescendant` and `source.canBegin` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testLongFocusedListLastCardHasWorkingHoldAndReorder() async throws
     {
@@ -2537,6 +2739,16 @@ extension PlenactBoardDocumentTests
         window.rootViewController = host
         window.makeKeyAndVisible()
         try await Task.sleep(for: .milliseconds(500))
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testLongFocusedListLastCardHasWorkingHoldAndReorder.descendants(_:)
+        /// @brief      Resolve descendants
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UIView]) descendants
+        ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
         let native = try XCTUnwrap(descendants(host.view).compactMap { $0 as? UICollectionView }.first)
         native.layoutIfNeeded()
@@ -2567,6 +2779,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testUSLocationLabelsKeepFullMapsQuery
+    /// @brief      Verify US location labels keep full maps query
+    /// @details    Checks `CardLocation.display` and `query.contains` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testUSLocationLabelsKeepFullMapsQuery() throws
     {
         let full = "123 Main St, 123 Main St, Madison, WI 53703, United States"

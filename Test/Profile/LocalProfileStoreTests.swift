@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LocalProfileStoreTests.swift
 // @brief      Local Profile Store regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import CoreImage
 import SwiftUI
@@ -26,7 +26,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.setUp()
+    /// @fcn        LocalProfileStoreTests.setUp
     /// @brief      Create an empty isolated preference suite
     /// @details    Prevents profile tests from reading or changing application preferences
     ///
@@ -43,7 +43,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.tearDown()
+    /// @fcn        LocalProfileStoreTests.tearDown
     /// @brief      Remove isolated profile-test preferences
     /// @details    Leaves no profile fixture data after each test
     ///
@@ -60,7 +60,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testProfileRoundTripPreservesPersonalization()
+    /// @fcn        LocalProfileStoreTests.testProfileRoundTripPreservesPersonalization
     /// @brief      Round-trip local identity and settings
     /// @details    Verifies every user-controlled field survives encoding and decoding
     ///
@@ -95,7 +95,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testOlderPreferencesDefaultToShowingNavigationLabels()
+    /// @fcn        LocalProfileStoreTests.testOlderPreferencesDefaultToShowingNavigationLabels
     /// @brief      Preserve navigation captions for older preference snapshots
     /// @details    Decodes JSON without the caption field and checks the compatibility default
     ///
@@ -117,7 +117,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testOlderProfilesDefaultToInitialsAvatar()
+    /// @fcn        LocalProfileStoreTests.testOlderProfilesDefaultToInitialsAvatar
     /// @brief      Supply avatar defaults for profiles saved before avatar options existed
     /// @details    Checks initials, white foreground, and the absence of a photo reference
     ///
@@ -145,7 +145,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testLegacyAvatarColorTokensStillDecode()
+    /// @fcn        LocalProfileStoreTests.testLegacyAvatarColorTokensStillDecode
     /// @brief      Retain named-color compatibility in saved profiles
     /// @details    Verifies legacy teal/coral tokens and the leaf icon decode together
     ///
@@ -175,7 +175,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testRemoveClearsOnlyProfileValue()
+    /// @fcn        LocalProfileStoreTests.testRemoveClearsOnlyProfileValue
     /// @brief      Remove a local profile from isolated preferences
     /// @details    Confirms the store returns no profile after deletion
     ///
@@ -193,7 +193,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testInitialsUseTwoNameComponents()
+    /// @fcn        LocalProfileStoreTests.testInitialsUseTwoNameComponents
     /// @brief      Build compact avatar text from a local display name
     /// @details    Verifies the avatar avoids exposing full profile information on Today
     ///
@@ -207,7 +207,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testAvatarPhotoFileRoundTripAndRemoval()
+    /// @fcn        LocalProfileStoreTests.testAvatarPhotoFileRoundTripAndRemoval
     /// @brief      Verify avatar bytes can be saved, loaded, and removed
     /// @details    Uses synthetic bytes, rejects a traversal filename, and cleans up its own file
     ///
@@ -236,7 +236,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testAvatarCropConstrainsPanToImageEdges()
+    /// @fcn        LocalProfileStoreTests.testAvatarCropConstrainsPanToImageEdges
     /// @brief      Bound photo panning at different aspect ratios and zoom levels
     /// @details    Compares clamped offsets against exact horizontal and vertical limits
     ///
@@ -262,7 +262,7 @@ final class LocalProfileStoreTests: XCTestCase
 
 
     ///
-    /// @fcn        LocalProfileStoreTests.testAvatarCropExportsSelectedRegionAsBoundedJPEG()
+    /// @fcn        LocalProfileStoreTests.testAvatarCropExportsSelectedRegionAsBoundedJPEG
     /// @brief      Verify crop dimensions and the selected region of a synthetic image
     /// @details    Renders red/blue halves, exports the offset crop, and measures its average color
     ///
@@ -324,6 +324,15 @@ final class LocalProfileStoreTests: XCTestCase
 
 extension LocalProfileStoreTests
 {
+    ///
+    /// @fcn        LocalProfileStoreTests.testWheelEditorShowsHexWithoutCommitting
+    /// @brief      Verify wheel editor shows hex without committing
+    /// @details    Checks `hexField` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWheelEditorShowsHexWithoutCommitting() async throws
     {
@@ -349,6 +358,16 @@ extension LocalProfileStoreTests
         }
         try await Task.sleep(for: .milliseconds(300))
         host.view.layoutIfNeeded()
+
+        ///
+        /// @fcn        LocalProfileStoreTests.testWheelEditorShowsHexWithoutCommitting.hexField(_:)
+        /// @brief      Resolve hex field
+        /// @details    Uses `view.subviews`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UITextField?) hex field when available
+        ///
         func hexField(_ view: UIView) -> UITextField? {
             if let field = view as? UITextField { return field }
             for child in view.subviews {
@@ -365,6 +384,13 @@ extension LocalProfileStoreTests
         print("Wheel review image: " + url.path)
     }
 
+    ///
+    /// @fcn        LocalProfileStoreTests.testWheelHexRoundTripAndInvalidDraft
+    /// @brief      Verify wheel hex round trip and invalid draft
+    /// @details    Checks that `draft.isValid` is true and `draft.input` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testWheelHexRoundTripAndInvalidDraft()
     {
         var draft = ColorWheelDraft(.white)
@@ -383,6 +409,13 @@ extension LocalProfileStoreTests
         }
     }
 
+    ///
+    /// @fcn        LocalProfileStoreTests.testWheelOrientationClampAndBrightness
+    /// @brief      Verify wheel orientation clamp and brightness
+    /// @details    Checks `draft.color.hexString` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testWheelOrientationClampAndBrightness()
     {
         var draft = ColorWheelDraft(.white)

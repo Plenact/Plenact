@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CaptureTests.swift
 // @brief      Capture regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,12 +24,14 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanPreferencesSaveWithoutCreatingProfileAndShareProfileEdits
-    /// @brief      Verify that plan Preferences Save Without Creating Profile And Share Profile Edits
-    /// @details    Exercises `PlanPreferencesStore.load`, `PlanPreferencesStore.save`, `LocalProfileStore.load`.
-    ///             Checks `XCTAssertEqual(PlanPreferencesStore.load(from: defaults).todayFocusItemCount, 4)`;
-    ///             `XCTAssertNil(LocalProfileStore.load(from: defaults))`
+    /// @brief      Verify plan preferences save without creating profile and share profile edits
+    /// @details    Exercises `PlanPreferencesStore.load`, `PlanPreferencesStore.save`,
+    ///             `LocalProfileStore.load`. Checks `XCTAssertEqual(PlanPreferencesStore.load(from:
+    ///             defaults).todayFocusItemCount, 4)`; `XCTAssertNil(LocalProfileStore.load(from:
+    ///             defaults))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanPreferencesSaveWithoutCreatingProfileAndShareProfileEdits() throws
@@ -151,12 +153,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPersonalListFullComposerRetainsScheduleAndActions
-    /// @brief      Verify that personal List Full Composer Retains Schedule And Actions
-    /// @details    Exercises `.now.addingTimeInterval`, `collection.addNote`, `card.checklists.flatMap(\.items).map`.
-    ///             Checks `XCTAssertEqual(card.checklists.flatMap(\.items).map(\.title), ["First", "Second"])`;
-    ///             `XCTAssertEqual(card.startDate, schedule.start)`
+    /// @brief      Verify personal list full composer retains schedule and actions
+    /// @details    Exercises `.now.addingTimeInterval`, `collection.addNote`,
+    ///             `card.checklists.flatMap(\.items).map`. Checks
+    ///             `XCTAssertEqual(card.checklists.flatMap(\.items).map(\.title), ["First",
+    ///             "Second"])`; `XCTAssertEqual(card.startDate, schedule.start)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPersonalListFullComposerRetainsScheduleAndActions() throws
@@ -188,10 +192,11 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewComposerSharesTitleAndRichBodyAcrossCardAndNote
     /// @brief      Verify separate Card and Note editors restore their retained writing
-    /// @details    Opens both presentations independently, checks their title and rich body,
-    ///             and verifies that creation has no Card/Note segmented selector
+    /// @details    Opens both presentations independently, checks their title and rich body, and
+    ///             verifies that creation has no Card/Note segmented selector
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -217,7 +222,10 @@ extension PlenactBoardDocumentTests
         ///
         /// @fcn        PlenactBoardDocumentTests.testNewComposerSharesTitleAndRichBodyAcrossCardAndNote.descendants(_:)
         /// @brief      Collect native controls in the hosted composer
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
         /// @param[in]  view  Root view to inspect
+        ///
         /// @return     ([UIView]) root and descendant controls
         ///
         func descendants(_ view: UIView) -> [UIView]
@@ -258,11 +266,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDetachListCreatesStandaloneLibraryCollectionWithoutCopying
-    /// @brief      Verify that detach List Creates Standalone Library Collection Without Copying
+    /// @brief      Verify detach list creates standalone library collection without copying
     /// @details    Exercises `.linkedCard`, `CrossBoardListMovement.detach`. Checks
-    ///             `XCTAssertEqual(collections.count, 2)`; `XCTAssertTrue(collections[0].lists.isEmpty)`
+    ///             `XCTAssertEqual(collections.count, 2)`;
+    ///             `XCTAssertTrue(collections[0].lists.isEmpty)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDetachListCreatesStandaloneLibraryCollectionWithoutCopying() throws
@@ -325,10 +335,10 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCreationSessionClearsLiveDraftAndRejectsDismissalCallbacks
-    /// @brief      Verify that creation Session Clears Live Draft And Rejects Dismissal Callbacks
-    /// @details    Exercises `ListCreationDraft.clear`, `draft.beginSession`, `draft.binding`. Checks
-    ///             `XCTAssertEqual(ListCreationDraft.load(key: key).title, "New card")`; `XCTAssertEqual(draft.title,
-    ///             "")`.
+    /// @brief      Verify creation session clears live draft and rejects dismissal callbacks
+    /// @details    Exercises `ListCreationDraft.clear`, `draft.beginSession`, `draft.binding`.
+    ///             Checks `XCTAssertEqual(ListCreationDraft.load(key: key).title, "New card")`;
+    ///             `XCTAssertEqual(draft.title, "")`.
     ///
     /// @return     (Void) no return value
     ///
@@ -377,12 +387,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewCardDraftFieldsRemainEditableWhileSaving
-    /// @brief      Verify that new Card Draft Fields Remain Editable While Saving
-    /// @details    Exercises `ListCreationDraft.clear`, `UIApplication.shared.connectedScenes.compactMap`,
-    ///             `scene.windows.first`. Checks `XCTAssertTrue(subtitle.becomeFirstResponder())`;
+    /// @brief      Verify new card draft fields remain editable while saving
+    /// @details    Exercises `ListCreationDraft.clear`,
+    ///             `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`. Checks
+    ///             `XCTAssertTrue(subtitle.becomeFirstResponder())`;
     ///             `XCTAssertTrue(subtitle.isFirstResponder)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -424,10 +436,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testNewCardDraftFieldsRemainEditableWhileSaving.editors
+        /// @fcn        PlenactBoardDocumentTests.testNewCardDraftFieldsRemainEditableWhileSaving.editors(_:)
         /// @brief      Find editors in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UITextView. Returns all collected matches in
-        ///             hierarchy order
+        /// @details    Recursively inspects native subviews for UITextView. Returns all collected
+        ///             matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -483,12 +495,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardCommentComposerKeepsKeyboardFocusWhileTyping
-    /// @brief      Verify that card Comment Composer Keeps Keyboard Focus While Typing
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertTrue(comment.becomeFirstResponder())`;
-    ///             `XCTAssertTrue(comment.isFirstResponder, "Comment typing must not dismiss the keyboard")`
+    /// @brief      Verify card comment composer keeps keyboard focus while typing
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks
+    ///             `XCTAssertTrue(comment.becomeFirstResponder())`;
+    ///             `XCTAssertTrue(comment.isFirstResponder, "Comment typing must not dismiss the
+    ///             keyboard")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -528,10 +543,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testCardCommentComposerKeepsKeyboardFocusWhileTyping.findComment
+        /// @fcn        PlenactBoardDocumentTests.testCardCommentComposerKeepsKeyboardFocusWhileTyping.findComment(_:)
         /// @brief      Find find comment in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UITextView. Returns the first qualifying match, or
-        ///             nil when none is present
+        /// @details    Recursively inspects native subviews for UITextView. Returns the first
+        ///             qualifying match, or nil when none is present
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -573,12 +588,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testReactionPickerAndChipsRenderWithoutCreatingIdentityOrEditingRecords
-    /// @brief      Verify that reaction Picker And Chips Render Without Creating Identity Or Editing Records
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertEqual(UserDefaults.standard.object(forKey:
-    ///             LocalReactionIdentity.key) as? String, identityBefore)`
+    /// @brief      Verify reaction picker and chips render without creating identity or editing
+    ///             records
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertEqual(UserDefaults.standard.object(forKey: LocalReactionIdentity.key)
+    ///             as? String, identityBefore)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -684,6 +702,7 @@ extension PlenactBoardDocumentTests
     ///             through the canonical editor while preserving Cards added after naming began
     ///
     /// @return     (Void) records native input and owner-update assertions
+    ///
     /// @throws     Propagates missing window, field, or text-selection fixtures
     ///
     @MainActor
@@ -713,7 +732,7 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        testInlineBoardListNamingSelectsTitleAndDoneCommitsWithoutASheet.descendants
+        /// @fcn        PlenactBoardDocumentTests.testInlineBoardListNamingSelectsTitleAndDoneCommitsWithoutASheet.descendants(_:)
         /// @brief      Collect native descendants of the inline editor
         /// @details    Finds the public UITextField without depending on private SwiftUI classes
         ///
@@ -802,12 +821,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testQuickCaptureActionsAndComposersRenderWithoutCreatingRecords
-    /// @brief      Verify that quick Capture Actions And Composers Render Without Creating Records
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertTrue(fields(host.view).contains("Carry my thought
-    ///             forward"))`; `XCTAssertTrue(fields(host.view).contains(""))`
+    /// @brief      Verify quick capture actions and composers render without creating records
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertTrue(fields(host.view).contains("Carry my thought forward"))`;
+    ///             `XCTAssertTrue(fields(host.view).contains(""))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -831,10 +852,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testQuickCaptureActionsAndComposersRenderWithoutCreatingRecords.fields
+        /// @fcn        PlenactBoardDocumentTests.testQuickCaptureActionsAndComposersRenderWithoutCreatingRecords.fields(_:)
         /// @brief      Find fields in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UITextField, UITextView. Returns all collected
-        ///             matches in hierarchy order
+        /// @details    Recursively inspects native subviews for UITextField, UITextView. Returns
+        ///             all collected matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -947,8 +968,9 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCreationTimestampRoundTripsAndRejectsMalformedDates()
-    /// @brief      Verify Note creation timestamps survive encoding and malformed dates are rejected
+    /// @fcn        PlenactBoardDocumentTests.testCreationTimestampRoundTripsAndRejectsMalformedDates
+    /// @brief      Verify Note creation timestamps survive encoding and malformed dates are
+    ///             rejected
     /// @details    Checks Note creation, JSON round trips, edits, and location replacement against
     ///             one fixed synthetic timestamp
     ///
@@ -1001,13 +1023,14 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalCreationHonorsSelectedKindWithoutChangingListDefault()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalCreationHonorsSelectedKindWithoutChangingListDefault
     /// @brief      Verify explicit creation kind leaves the List default unchanged
     /// @details    Creates a Card and a Note in the same personal List, checks subtitle trimming
     ///             and body retention, and round-trips the collection while preserving its Note
     ///             creation default
     ///
     /// @return     (Void) records explicit-presentation and persistence assertions
+    ///
     /// @throws     Synthetic fixture setup errors
     ///
     func testPersonalCreationHonorsSelectedKindWithoutChangingListDefault() throws
@@ -1040,12 +1063,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCreatingPersonalListNoteUsesFreshIdentityAndPreservesBody
-    /// @brief      Verify that creating Personal List Note Uses Fresh Identity And Preserves Body
-    /// @details    Exercises `collection.lists[0].makeItem`, `collection.addNote`, `board.addNote`. Checks
-    ///             `XCTAssertThrowsError(try collection.addNote(title: " \n ", body: "Uncommitted"))`;
-    ///             `XCTAssertEqual(collection, original)`
+    /// @brief      Verify creating personal list note uses fresh identity and preserves body
+    /// @details    Exercises `collection.lists[0].makeItem`, `collection.addNote`, `board.addNote`.
+    ///             Checks `XCTAssertThrowsError(try collection.addNote(title: " \n ", body:
+    ///             "Uncommitted"))`; `XCTAssertEqual(collection, original)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCreatingPersonalListNoteUsesFreshIdentityAndPreservesBody() throws
@@ -1107,12 +1131,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLibraryDirectoryNewActionPresentsNoteComposer()
+    /// @fcn        PlenactBoardDocumentTests.testLibraryDirectoryNewActionPresentsNoteComposer
     /// @brief      Verify Library's registered New action opens the writing-first composer
-    /// @details    Hosts a synthetic personal List, invokes the registered directory action,
-    ///             and checks that its Note destination is shown in the presented composer
+    /// @details    Hosts a synthetic personal List, invokes the registered directory action, and
+    ///             checks that its Note destination is shown in the presented composer
     ///
     /// @return     (Void) records callback or composer presentation failures
+    ///
     /// @throws     Scene, view, or presentation lookup failures
     ///
     @MainActor
@@ -1190,12 +1215,17 @@ extension PlenactBoardDocumentTests
 ///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testNewCardFiveMinutePickerKeepsVisibleDateAndTimeFields
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardFiveMinutePickerKeepsVisibleDateAndTimeFields
     /// @brief      Verify the compact five-minute picker has a visible, usable size in the creation
     ///             form
+    /// @details    Checks `picker.bounds.width`, `picker.bounds.height` and `picker.minuteInterval`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testNewCardFiveMinutePickerKeepsVisibleDateAndTimeFields() async throws
     {
@@ -1220,13 +1250,17 @@ extension PlenactBoardDocumentTests
         }
         try await Task.sleep(for: .milliseconds(300))
         host.view.layoutIfNeeded()
-        /// @fcn        PlenactBoardDocumentTests.findPicker
-        /// @brief      Find the hosted native date picker recursively within its view hierarchy
+
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates
+        /// @fcn        PlenactBoardDocumentTests.testNewCardFiveMinutePickerKeepsVisibleDateAndTimeFields.findPicker(in:)
+        /// @brief      Find the hosted native date picker recursively within its view hierarchy
+        /// @details    Uses `view.subviews.compactMap`
+        ///
+        /// @param[in]  view  Root native view to inspect or use for gesture coordinates
         ///
         /// @return     (UIDatePicker?) Native date picker, or nil when it is not present in the
         ///             hierarchy
+        ///
         func findPicker(in view: UIView) -> UIDatePicker?
         {
             if let picker = view as? UIDatePicker { return picker }
@@ -1245,12 +1279,17 @@ extension PlenactBoardDocumentTests
 ///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testCardTimeFieldWheelUsesFiveMinuteStepsAndKeepsSelectedDay
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCardTimeFieldWheelUsesFiveMinuteStepsAndKeepsSelectedDay
     /// @brief      Verify the native time wheel uses five-minute increments without changing its
     ///             selected day
+    /// @details    Checks `picker.minuteInterval`, `picker.datePickerMode` and
+    ///             `picker.preferredDatePickerStyle` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testCardTimeFieldWheelUsesFiveMinuteStepsAndKeepsSelectedDay() async throws
     {
@@ -1274,13 +1313,17 @@ extension PlenactBoardDocumentTests
         }
         try await Task.sleep(for: .milliseconds(300))
         host.view.layoutIfNeeded()
-        /// @fcn        PlenactBoardDocumentTests.findPicker
-        /// @brief      Find the hosted native date picker recursively within its view hierarchy
+
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates
+        /// @fcn        PlenactBoardDocumentTests.testCardTimeFieldWheelUsesFiveMinuteStepsAndKeepsSelectedDay.findPicker(in:)
+        /// @brief      Find the hosted native date picker recursively within its view hierarchy
+        /// @details    Uses `view.subviews.compactMap`
+        ///
+        /// @param[in]  view  Root native view to inspect or use for gesture coordinates
         ///
         /// @return     (UIDatePicker?) Native date picker, or nil when it is not present in the
         ///             hierarchy
+        ///
         func findPicker(in view: UIView) -> UIDatePicker?
         {
             if let picker = view as? UIDatePicker { return picker }
@@ -1305,21 +1348,28 @@ extension PlenactBoardDocumentTests
 ///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
+    ///
     /// @fcn        PlenactBoardDocumentTests.testCreationFormsFocusTitlesWithoutReplacingDraftText
     /// @brief      Verify creation forms activate their title inputs without replacing retained
     ///             draft writing
+    /// @details    Checks that `responder` is nil
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testCreationFormsFocusTitlesWithoutReplacingDraftText() async throws
     {
-        /// @fcn        PlenactBoardDocumentTests.descendants
-        /// @brief      Flatten the hosted view and all of its descendants for focus assertions
         ///
-        /// @param[in] view Root native view to inspect or use for gesture coordinates
+        /// @fcn        PlenactBoardDocumentTests.testCreationFormsFocusTitlesWithoutReplacingDraftText.descendants(_:)
+        /// @brief      Flatten the hosted view and all of its descendants for focus assertions
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  Root native view to inspect or use for gesture coordinates
         ///
         /// @return     ([UIView]) The root view followed by its recursive descendants
+        ///
         func descendants(_ view: UIView) -> [UIView]
         {
             [view] + view.subviews.flatMap(descendants)
@@ -1385,12 +1435,17 @@ extension PlenactBoardDocumentTests
 ///     Cover creation-title focus, five-minute controls, and owner-qualified capture destinations
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testWeekToolbarDatesSeedFocusedDayAndOnlyPromptForDifferentDay
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekToolbarDatesSeedFocusedDayAndOnlyPromptForDifferentDay
     /// @brief      Verify Week toolbar date seeds use the focused day and propose only a different
     ///             scheduled day
+    /// @details    Checks `calendar.isDate`, `calendar.component` and
+    ///             `WeekToolbarDateContext.proposedDay` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testWeekToolbarDatesSeedFocusedDayAndOnlyPromptForDifferentDay() throws
     {
         let calendar = Calendar.current
@@ -1411,12 +1466,16 @@ extension PlenactBoardDocumentTests
             schedule: QuickCaptureSchedule(start: nil, stop: nil), sourceDay: tuesday))
     }
 
-    /// @fcn        testWeekToolbarCaptureHonorsCurrentOrSelectedDayWithoutChangingSchedule
-    /// @brief      Verify source-day and selected-day creation preserve the user's entered
-    ///             schedule
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekToolbarCaptureHonorsCurrentOrSelectedDayWithoutChangingSchedule
+    /// @brief      Verify source-day and selected-day creation preserve the user's entered schedule
+    /// @details    Checks `keep.listID`, `keep.week.collection.lists.first` and `changed.listID`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testWeekToolbarCaptureHonorsCurrentOrSelectedDayWithoutChangingSchedule() throws
     {
@@ -1454,12 +1513,17 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(future.week.list(on: nextWeek)?.cards.last?.word, capture.title)
         XCTAssertEqual(document.weeks.count, 1, "Preparation must not persist a new Week")
     }
-    /// @fcn        testSchedulingCaptureDestinationsAreOrderedAndOwnerQualified
+
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSchedulingCaptureDestinationsAreOrderedAndOwnerQualified
     /// @brief      Verify scheduling-List menu order, archived-List exclusion, and UUID-qualified
     ///             creation
+    /// @details    Checks that `card.startDate` is present and `card.dueDate` is present
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testSchedulingCaptureDestinationsAreOrderedAndOwnerQualified() throws
     {
         let table = PersonalCollection(title: "On the Table", kind: .list)
@@ -1502,9 +1566,15 @@ extension PlenactBoardDocumentTests
 ///     Verify optional New Card locations remain empty by default and survive checked creation paths
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testNewCardLocationDefaultsAndCreationPaths
-    /// @brief Preserve locations and icons across day Lists, inline creation, and scheduling
-    /// @throws Capture validation, fixture setup, or item encoding fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardLocationDefaultsAndCreationPaths
+    /// @brief      Preserve locations and icons across day Lists, inline creation, and scheduling
+    /// @details    Checks that `empty.location` is nil and `empty.locationOptions.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Capture validation, fixture setup, or item encoding fails
+    ///
     func testNewCardLocationDefaultsAndCreationPaths() throws
     {
         let calendar = Calendar.current
@@ -1555,9 +1625,15 @@ extension PlenactBoardDocumentTests
 ///     Render the ordinary New Card form, independent of specialized Note and capture-mode layouts
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testNewCardLocationFormRendersWithoutSaving
-    /// @brief Capture the actual New Card layout so the Location row can be visually verified
-    /// @throws Hosting scene or screenshot creation fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardLocationFormRendersWithoutSaving
+    /// @brief      Capture the actual New Card layout so the Location row can be visually verified
+    /// @details    Exercises `UIWindow`, `CGRect` and `UIHostingController` in the test fixture
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Hosting scene or screenshot creation fails
+    ///
     @MainActor
     func testNewCardLocationFormRendersWithoutSaving() async throws
     {
@@ -1596,9 +1672,17 @@ extension PlenactBoardDocumentTests
 ///     Apply creation icon choices without resetting unrelated visual preferences
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testCreationIconChoicePreservesDefaultsAndExplicitNone
-    /// @brief Distinguish untouched defaults, a chosen standard icon, and an explicit None choice
-    /// @throws A standard icon fixture is unavailable
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCreationIconChoicePreservesDefaultsAndExplicitNone
+    /// @brief      Distinguish untouched defaults, a chosen standard icon, and an explicit None
+    ///             choice
+    /// @details    Checks that `card.appearance?.icon` is nil and `card.appearance?.customIcon` is
+    ///             nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     A standard icon fixture is unavailable
+    ///
     func testCreationIconChoicePreservesDefaultsAndExplicitNone() throws
     {
         var card = KanbanCard(id: 1, word: "New card", listTitle: "Friday")
@@ -1623,6 +1707,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMultilineNoteCreationKeepsOneRecordAndRemainingBody
+    /// @brief      Verify multiline note creation keeps one record and remaining body
+    /// @details    Checks `notes.count`, `notes` and `collection.lists` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testMultilineNoteCreationKeepsOneRecordAndRemainingBody() throws
     {
@@ -1644,6 +1738,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(cards.map(\.word), ["One", "Two"])
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNoteFirstLineSplitPreservesRichBodyAndLineSeparators
+    /// @brief      Verify note first line split preserves rich body and line separators
+    /// @details    Checks `result.title`, `PlanRichText.plain` and `PlanRichText.runs` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNoteFirstLineSplitPreservesRichBodyAndLineSeparators() throws
     {
@@ -1663,9 +1767,28 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewNoteEditorSplitsTitleAndUntitledBodyInput
+    /// @brief      Verify new note editor splits title and untitled body input
+    /// @details    Checks `TextEditSaveScheduler.flushAll`, `saved?.word` and `PlanRichText.plain`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNewNoteEditorSplitsTitleAndUntitledBodyInput() async throws
     {
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testNewNoteEditorSplitsTitleAndUntitledBodyInput.textViews(_:)
+        /// @brief      Resolve text views
+        /// @details    Uses `view.subviews.flatMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UITextView]) text views
+        ///
         func textViews(_ view: UIView) -> [UITextView]
         {
             (view as? UITextView).map { [$0] } ?? view.subviews.flatMap(textViews)
@@ -1707,6 +1830,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testStructuredCardTextKeepsProseOrderAndChecklistItems
+    /// @brief      Verify structured card text keeps prose order and checklist items
+    /// @details    Checks `parsed.title`, `parsed.actions` and `prose.contains` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testStructuredCardTextKeepsProseOrderAndChecklistItems() throws
     {
         let input = "\r\nFirst line\r\nFollowing lines\r\n\r\nAnother paragraph\r\n-list item 1\r\n- list item 2\r\n-list item 1\r\nAfter the list\r\n-\r\n-- keep this\r\n"
@@ -1723,6 +1856,17 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(PlanRichText.plain(onlyItems.body), "")
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testStructuredCardCreationUsesOneItemAcrossListLibraryAndWeekCapture
+    /// @brief      Verify structured card creation uses one item across list library and week
+    ///             capture
+    /// @details    Checks `items.count`, `items` and `PlanRichText.plain` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testStructuredCardCreationUsesOneItemAcrossListLibraryAndWeekCapture() throws
     {
         let input = "First line\nFollowing lines\n-list item 1\n-list item 2"
@@ -1761,6 +1905,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testChecklistOnlyCardCaptureKeepsFirstItemAndUsesDefaultTitle
+    /// @brief      Verify checklist only card capture keeps first item and uses default title
+    /// @details    Checks `cards.count`, `cards.first?.word` and `cards.first?.descriptionOverride`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testChecklistOnlyCardCaptureKeepsFirstItemAndUsesDefaultTitle() throws
     {
         let text = "- Alex2\n- BODY2\n- Data2\n- Good2\n- Bad2\n- Yes2"
@@ -1783,6 +1937,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardDescriptionListBecomesChecklistWithoutChangingTitle
+    /// @brief      Verify new card description list becomes checklist without changing title
+    /// @details    Checks that `note.checklists.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNewCardDescriptionListBecomesChecklistWithoutChangingTitle() throws
     {
         let body = "- ten hours\n- 7am\n- work to a plan\n- chris email & sync\n- setup downstairs!\n- Wed task update"
@@ -1801,6 +1964,16 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(note.checklists.isEmpty)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCardBodyListPreservesRichProseAndCombinesExplicitSteps
+    /// @brief      Verify card body list preserves rich prose and combines explicit steps
+    /// @details    Checks `card.word`, `card.checklists.first?.items.map` and `PlanRichText.plain`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCardBodyListPreservesRichProseAndCombinesExplicitSteps() throws
     {
         let rich = NSMutableAttributedString(string: "Keep this context\n- Body item\nMore context")
@@ -1821,6 +1994,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCreationScheduleSheetsRespectPrecisionWithoutCreatingItems
+    /// @brief      Verify creation schedule sheets respect precision without creating items
+    /// @details    Checks that `sheet.allowsPrecisionSelection` is false and `sheet.allowsRemoval`
+    ///             is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCreationScheduleSheetsRespectPrecisionWithoutCreatingItems() async throws
     {
@@ -1831,6 +2014,16 @@ extension PlenactBoardDocumentTests
         let window = UIWindow(windowScene: scene)
         defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
         var saves = 0
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testCreationScheduleSheetsRespectPrecisionWithoutCreatingItems.findPicker(_:)
+        /// @brief      Find picker
+        /// @details    Uses `view.subviews.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UIDatePicker?) find picker when available
+        ///
         func findPicker(_ view: UIView) -> UIDatePicker?
         {
             (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first
@@ -1872,6 +2065,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testStartDayPlacementIgnoresSameDayTimeOnlyAndRemovedDates
+    /// @brief      Verify start day placement ignores same day time only and removed dates
+    /// @details    Checks `StartDatePlacement.proposed` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testStartDayPlacementIgnoresSameDayTimeOnlyAndRemovedDates() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1895,6 +2097,17 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardReturnAdvancesTitleContextAndBodyWithoutCreatingOrAddingNewlines
+    /// @brief      Verify new card return advances title context and body without creating or
+    ///             adding newlines
+    /// @details    Checks that `context.isFirstResponder` is true and `body.isFirstResponder` is
+    ///             true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNewCardReturnAdvancesTitleContextAndBodyWithoutCreatingOrAddingNewlines() async throws
     {
@@ -1912,6 +2125,16 @@ extension PlenactBoardDocumentTests
         window.rootViewController = host
         window.makeKeyAndVisible()
         try await Task.sleep(for: .milliseconds(500))
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testNewCardReturnAdvancesTitleContextAndBodyWithoutCreatingOrAddingNewlines.descendants(_:)
+        /// @brief      Resolve descendants
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UIView]) descendants
+        ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
         let fields = descendants(host.view).compactMap { $0 as? UITextView }
         let title = try XCTUnwrap(fields.first { $0.accessibilityIdentifier == "capture.card.title" })
@@ -1939,6 +2162,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardShortcutRowRendersInLibraryWithoutSaving
+    /// @brief      Verify new card shortcut row renders in library without saving
+    /// @details    Exercises `UIWindow`, `DefaultListTutorial.makeStarter` and
+    ///             `BrewSpace.available` in the test fixture
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNewCardShortcutRowRendersInLibraryWithoutSaving() async throws
     {
@@ -1963,6 +2196,16 @@ extension PlenactBoardDocumentTests
         add(snapshot)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardShortcutDestinations
+    /// @brief      Verify new card shortcut destinations
+    /// @details    Checks `choices.map` and `SchedulingCaptureDestination.shortcuts` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNewCardShortcutDestinations() throws
     {
         let library = SchedulingCaptureDestination.titles.reversed().map {
@@ -1984,6 +2227,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTitleOnlyCardDescriptionStaysEmpty
+    /// @brief      Verify title only card description stays empty
+    /// @details    Checks `created.descriptionText` and `restored.descriptionText` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testTitleOnlyCardDescriptionStaysEmpty() throws
     {
         let list = KanbanList(id: 4, title: "Today", cards: [])
@@ -2001,6 +2254,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(restored.descriptionText, "")
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardAddWithFocusedTitleSubmitsOnceAndDismisses
+    /// @brief      Verify new card add with focused title submits once and dismisses
+    /// @details    Checks that `title.isFirstResponder` is true and
+    ///             `presenter.presentedViewController` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNewCardAddWithFocusedTitleSubmitsOnceAndDismisses() async throws
     {
@@ -2027,6 +2290,16 @@ extension PlenactBoardDocumentTests
         composer.registerAddForTesting = { add = $0 }
         let host = UIHostingController(rootView: composer)
         presenter.present(host, animated: false)
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testNewCardAddWithFocusedTitleSubmitsOnceAndDismisses.descendants(_:)
+        /// @brief      Resolve descendants
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UIView]) descendants
+        ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
         for _ in 0..<60
         {
@@ -2050,7 +2323,16 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(title.isFirstResponder)
     }
 
-    /// Exercise the two-Card Day through checked storage and the same launch projection as Today.
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCardRepeatedLaunchPreservesTodayFocusAfterCheckedSave
+    /// @brief      Exercise the two-Card Day through checked storage and the same launch projection
+    ///             as Today
+    /// @details    Checks that `launch.requiresSave` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNewCardRepeatedLaunchPreservesTodayFocusAfterCheckedSave() async throws
     {
@@ -2095,6 +2377,16 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNewCaptureSundayToNextWednesdayUsesDestinationWeek
+    /// @brief      Verify new capture sunday to next wednesday uses destination week
+    /// @details    Checks `day`, `StartDatePlacement.Destination.followStart.needsConfirmation` and
+    ///             `result.week.startKey` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNewCaptureSundayToNextWednesdayUsesDestinationWeek() throws
     {
@@ -2129,6 +2421,16 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testExplicitCaptureListOnlyAsksForANewConflictingDay
+    /// @brief      Verify explicit capture list only asks for A new conflicting day
+    /// @details    Checks `manual.needsConfirmation`, `kept.needsConfirmation` and
+    ///             `WeekToolbarDateContext.proposedDay` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testExplicitCaptureListOnlyAsksForANewConflictingDay() throws
     {
         let calendar = Calendar.current
@@ -2156,6 +2458,15 @@ extension PlenactBoardDocumentTests
 }
 
 extension PlenactBoardDocumentTests {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testExpectedDeliveryWindowCaptureRoundTripAndFocus
+    /// @brief      Verify expected delivery window capture round trip and focus
+    /// @details    Checks that `card.expectedWindow` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testExpectedDeliveryWindowCaptureRoundTripAndFocus() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
@@ -2184,6 +2495,13 @@ extension PlenactBoardDocumentTests {
         XCTAssertFalse(TodayFocusEntry(card: card, sectionID: nil, heading: nil).isUpNext(at: end, calendar: calendar))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testExpectedRequiresTwoOrderedDatedTimes
+    /// @brief      Verify expected requires two ordered dated times
+    /// @details    Checks `draft.isValid` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testExpectedRequiresTwoOrderedDatedTimes() {
         let now = Date.now
         var draft = QuickCaptureSchedule(start: now, stop: nil, includesTime: true)

@@ -1,11 +1,21 @@
-// --------------------------------------------------------------------------------------------------
-// @file PlanReminderRouting.swift
-// @brief Open or complete the exact saved owner without interrupting an existing editor
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PlanReminderRouting.swift
+// @brief      Open or complete the exact saved owner without interrupting an existing editor
+// @details    Resolves a reminder destination and presents its item from the workspace root
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 extension AppRootView
 {
+    ///
+    /// @fcn        AppRootView.processPendingPlanReminder
+    /// @brief      Handle process pending plan reminder for AppRootView
+    /// @details    Uses `planItemReminders.pending`, `Task.sleep` and
+    ///             `access.searchableItems.first`
+    ///
+    /// @return     (Void) No return value
+    ///
     @MainActor
     func processPendingPlanReminder() async
     {
@@ -56,6 +66,17 @@ extension AppRootView
         }
     }
 
+    ///
+    /// @fcn        AppRootView.completeReminderItem(_:access:)
+    /// @brief      Check the complete reminder item condition for AppRootView
+    /// @details    Uses `access.document.weeks.first`, `week.collection.lists.firstIndex` and
+    ///             `access.saveWeek`
+    ///
+    /// @param[in]  item    Item (PlanningSearchResult)
+    /// @param[in]  access  Access (PlanningCalendarAccess)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @MainActor
     private func completeReminderItem(_ item: PlanningSearchResult, access: PlanningCalendarAccess) -> Bool
     {
@@ -82,11 +103,25 @@ extension AppRootView
     }
 }
 
+///
+/// Plan reminder destination
+///
+/// @section    Purpose
+///     Locate the planning item referenced by a reminder
+///
 struct PlanReminderDestination: View
 {
     let item: PlanningSearchResult
     let onDone: () -> Void
     @Environment(\.planningCalendarAccess) private var access
+
+    ///
+    /// @fcn        PlanReminderDestination.body
+    /// @brief      Build the plan reminder destination interface
+    /// @details    Includes “Back to my Plan” in the rendered content
+    ///
+    /// @return     (some View) plan reminder destination content
+    ///
     var body: some View
     {
         Group
@@ -114,7 +149,12 @@ struct PlanReminderDestination: View
 }
 
 
+///
 /// Bound reminder presentation and lifecycle modifiers outside the root's large view expression
+///
+/// @section    Purpose
+///     Present a reminder target through the workspace navigation
+///
 struct PlanReminderRootPresentation: ViewModifier
 {
     @Binding var openedItem: PlanningSearchResult?
@@ -122,6 +162,16 @@ struct PlanReminderRootPresentation: ViewModifier
     let access: () -> PlanningCalendarAccess?
     let onPending: () async -> Void
     @ObservedObject private var reminders = PlanReminderNotifications.shared
+
+    ///
+    /// @fcn        PlanReminderRootPresentation.body(content:)
+    /// @brief      Apply the plan reminder root presentation modifier
+    /// @details    Composes `PlanReminderDestination` for PlanReminderRootPresentation
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) plan reminder root presentation content
+    ///
     func body(content: Content) -> some View
     {
         content

@@ -1,7 +1,26 @@
+// -------------------------------------------------------------------------------------------------
+// @file       FlexibleRelocationTests.swift
+// @brief      Flexible relocation tests
+// @details    Checks bounds and open scheduling intentions when flexible items move
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.flexible(_:_:)
+    /// @brief      Resolve flexible for ScheduleRelocationTests
+    /// @details    Sets `card`, `anchor` and `card.startSchedule` before returning
+    ///
+    /// @param[in]  format  Format (ItemPresentation)
+    /// @param[in]  phrase  Phrase (PlenactSchedule.Expression)
+    ///
+    /// @return     (KanbanCard) flexible
+    ///
+    /// @throws     Propagates errors from the throwing calls in flexible
+    ///
     func flexible(_ format: ItemPresentation, _ phrase: PlenactSchedule.Expression) throws -> KanbanCard {
         var card = try timed(format)
         let anchor = try day("2026-12-01")
@@ -20,6 +39,15 @@ extension ScheduleRelocationTests {
         return card
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testEveryFlexibleExpressionPreservesBoundsAndOpenIntentions
+    /// @brief      Verify every flexible expression preserves bounds and open intentions
+    /// @details    Checks that `move.offersSchedule` is false and `move.shifted` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testEveryFlexibleExpressionPreservesBoundsAndOpenIntentions() throws {
         for format in formats {
             for phrase in PlenactSchedule.Expression.allCases {
@@ -38,6 +66,17 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testFlexibleCaptureOnlyProposesUnambiguousDifferentDay
+    /// @brief      Verify flexible capture only proposes unambiguous different day
+    /// @details    Checks `proposed.map`,
+    ///             `StartDatePlacement.Destination.followStart.needsConfirmation` and
+    ///             `StartDatePlacement.Destination.manual` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFlexibleCaptureOnlyProposesUnambiguousDifferentDay() throws {
         let anchor = try day("2026-12-01")
         for phrase in PlenactSchedule.Expression.allCases {
@@ -53,6 +92,16 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testMovingExactStartPreservesFlexibleFinish
+    /// @brief      Verify moving exact start preserves flexible finish
+    /// @details    Checks `result.startDate` and `result.finishSchedule` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMovingExactStartPreservesFlexibleFinish() throws {
         var card = try timed(.note)
         card.finishSchedule = try flexible(.note, .soon).finishSchedule

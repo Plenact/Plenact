@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ReviewRhythm.swift
 // @brief      Daily and weekly review invitations and optional reminders
 // @details    Retains normalized invitation times, dismissal history, and notification choices.
@@ -6,7 +6,7 @@
 //             invitations into the existing review workflows without applying task decisions
 //             automatically
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UserNotifications
 
@@ -21,11 +21,26 @@ import UserNotifications
 enum ReviewRhythmKind: String, Codable, CaseIterable
 {
     case daily, weekly
+
+    ///
+    /// @fcn        ReviewRhythmKind.title
+    /// @brief      Resolve title for ReviewRhythmKind
+    /// @details    Distinguishes preparation for tomorrow from preparation for the coming week
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         self == .daily ? "Make room for tomorrow" : "Make room for the coming week"
     }
 
+    ///
+    /// @fcn        ReviewRhythmKind.message
+    /// @brief      Resolve message for ReviewRhythmKind
+    /// @details    Selects a review prompt appropriate to the daily or weekly interval
+    ///
+    /// @return     (String) message
+    ///
     var message: String         /* User-facing status message */
     {
         self == .daily
@@ -33,6 +48,13 @@ enum ReviewRhythmKind: String, Codable, CaseIterable
         : "What in the Queue would you like to bring into the coming week?"
     }
 
+    ///
+    /// @fcn        ReviewRhythmKind.notificationID
+    /// @brief      Resolve notification ID for ReviewRhythmKind
+    /// @details    Namespaces the rhythm's raw value to keep daily and weekly requests distinct
+    ///
+    /// @return     (String) notification ID
+    ///
     var notificationID: String          /* Notification ID */
     {
             "Plenact.ReviewRhythm." + rawValue
@@ -75,9 +97,10 @@ struct ReviewRhythmPreferences: Codable, Equatable
     ///
     /// @fcn        ReviewRhythmPreferences.normalized
     /// @brief      Clamp review reminder choices to supported ranges
-    /// @details    Normalizes day and minute values before they are used for invitations or notification scheduling
+    /// @details    Normalizes day and minute values before they are used for invitations or
+    ///             notification scheduling
     ///
-    /// @return     (ReviewRhythmPreferences) constructed value
+    /// @return     (Self) constructed value
     ///
     func normalized() -> Self
     {
@@ -117,14 +140,15 @@ enum ReviewRhythmStore
 
 
     ///
-    /// @fcn        ReviewRhythmStore.load
+    /// @fcn        ReviewRhythmStore.load(from:)
     /// @brief      Read review invitation preferences
-    /// @details    Decodes the stored value and normalizes it, falling back to defaults when no valid value is
-    ///             available
+    /// @details    Decodes the stored value and normalizes it, falling back to defaults when no
+    ///             valid value is available
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (ReviewRhythmPreferences) normalized decoded review timing or default invitation preferences
+    /// @return     (ReviewRhythmPreferences) normalized decoded review timing or default invitation
+    ///             preferences
     ///
     static func load(from defaults: UserDefaults = .standard) -> ReviewRhythmPreferences
     {
@@ -140,7 +164,7 @@ enum ReviewRhythmStore
 
 
     ///
-    /// @fcn        ReviewRhythmStore.save
+    /// @fcn        ReviewRhythmStore.save(_:to:)
     /// @brief      Persist normalized review invitation preferences
     /// @details    Encodes the normalized value before replacing the preferences key
     ///
@@ -148,8 +172,9 @@ enum ReviewRhythmStore
     /// @param[in]  defaults  Preferences store used for this operation
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     static func save(_ value: ReviewRhythmPreferences, to defaults: UserDefaults = .standard) throws
     {
@@ -168,9 +193,10 @@ enum ReviewRhythmStore
 
 
     ///
-    /// @fcn        ReviewRhythmStore.periodID
+    /// @fcn        ReviewRhythmStore.periodID(_:date:calendar:)
     /// @brief      Identify the daily or weekly review period
-    /// @details    Uses local calendar-day or week keys so invitation deferrals belong to the intended review period
+    /// @details    Uses local calendar-day or week keys so invitation deferrals belong to the
+    ///             intended review period
     ///
     /// @param[in]  kind      Date, review, or collection kind selecting this operation's behavior
     /// @param[in]  date      Represented date for the operation
@@ -188,20 +214,21 @@ enum ReviewRhythmStore
 
 
     ///
-    /// @fcn        ReviewRhythmStore.isDue
+    /// @fcn        ReviewRhythmStore.isDue(_:now:preferences:calendar:completed:deferredUntil:)
     /// @brief      Check whether a review invitation should be shown now
-    /// @details    Combines enabled timing, period completion, and an optional deferral rather than automatically
-    ///             moving unfinished work
+    /// @details    Combines enabled timing, period completion, and an optional deferral rather than
+    ///             automatically moving unfinished work
     ///
-    /// @param[in]  kind           Date, review, or collection kind selecting this operation's behavior
+    /// @param[in]  kind           Date, review, or collection kind selecting this operation's
+    ///                            behavior
     /// @param[in]  now            Reference time used instead of an implicit clock read
     /// @param[in]  preferences    User display and creation preferences
     /// @param[in]  calendar       Calendar supplying local-day, time-zone, and week-boundary rules
     /// @param[in]  completed      Whether the represented review period is already complete
     /// @param[in]  deferredUntil  Optional time before which the invitation should remain hidden
     ///
-    /// @return     (Bool) true only when the enabled invitation time is reached and neither completion nor deferral
-    ///             suppresses it
+    /// @return     (Bool) true only when the enabled invitation time is reached and neither
+    ///             completion nor deferral suppresses it
     ///
     static func isDue(
         _ kind:        ReviewRhythmKind,
@@ -236,10 +263,10 @@ enum ReviewRhythmStore
 
 
     ///
-    /// @fcn        ReviewRhythmStore.deferInvitation
+    /// @fcn        ReviewRhythmStore.deferInvitation(_:date:calendar:until:defaults:)
     /// @brief      Record a review invitation deferral for its period
-    /// @details    Stores the period identifier and requested future invitation time in the supplied preferences
-    ///             store
+    /// @details    Stores the period identifier and requested future invitation time in the
+    ///             supplied preferences store
     ///
     /// @param[in]  kind      Date, review, or collection kind selecting this operation's behavior
     /// @param[in]  date      Represented date for the operation
@@ -290,14 +317,15 @@ enum ReviewRhythmStore
 
 
     ///
-    /// @fcn        ReviewRhythmStore.notificationRequests
+    /// @fcn        ReviewRhythmStore.notificationRequests(_:)
     /// @brief      Build enabled daily and weekly notification requests
-    /// @details    Uses normalized review timing and stable identifiers to produce repeating calendar notifications
-    ///             without requesting permission itself
+    /// @details    Uses normalized review timing and stable identifiers to produce repeating
+    ///             calendar notifications without requesting permission itself
     ///
     /// @param[in]  value  Value to normalize, encode, or save as described above
     ///
-    /// @return     ([UNNotificationRequest]) repeating requests for the enabled daily and weekly reminders
+    /// @return     ([UNNotificationRequest]) repeating requests for the enabled daily and weekly
+    ///             reminders
     ///
     static func notificationRequests(_ value: ReviewRhythmPreferences) -> [UNNotificationRequest]
     {
@@ -352,6 +380,16 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
     static let shared = ReviewRhythmNotifications()     /* Shared operation value        */
     @Published var opensInspiration = false
     @Published var pending: ReviewRhythmRoute?          /* Operation awaiting completion */
+
+    ///
+    /// @fcn        ReviewRhythmNotifications.prepareForRemoval
+    /// @brief      Prepare for removal
+    /// @details    Uses `Task.sleep`
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in prepareForRemoval
+    ///
     func prepareForRemoval() async throws {
         while isReconciling { try await Task.sleep(for: .milliseconds(20)) }
         pending = nil
@@ -377,18 +415,22 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
 
 
     ///
-    /// @fcn        ReviewRhythmNotifications.synchronize
+    /// @fcn        ReviewRhythmNotifications.synchronize(requestPermission:)
     /// @brief      Reconcile enabled review reminders with notification permission
-    /// @details    Requests authorization only for an explicit permitted action, serializes overlapping
-    ///             reconciliation passes, rereads preferences, and replaces the stable daily and weekly requests when
-    ///             authorized
+    /// @details    Requests authorization only for an explicit permitted action, serializes
+    ///             overlapping reconciliation passes, rereads preferences, and replaces the stable
+    ///             daily and weekly requests when authorized
     ///
-    /// @param[in]  requestPermission  Whether this explicit user action may request notification authorization
+    /// @param[in]  requestPermission  Whether this explicit user action may request notification
+    ///                                authorization
     ///
-    /// @return     (Bool) true when reminder synchronization succeeds under the current authorization state
+    /// @return     (Bool) true when reminder synchronization succeeds under the current
+    ///             authorization state
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
-    /// @note       Permission is requested only after an explicit Save with a reminder switch enabled
+    /// @note       Permission is requested only after an explicit Save with a reminder switch
+    ///             enabled
     ///
     func synchronize(requestPermission: Bool = false) async throws -> Bool
     {
@@ -442,14 +484,15 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
 
 
     ///
-    /// @fcn        ReviewRhythmNotifications.userNotificationCenter
+    /// @fcn        ReviewRhythmNotifications.userNotificationCenter(_:didReceive:withCompletionHandler:)
     /// @brief      Handle a review notification-center callback
-    /// @details    Routes notification responses to the matching review or supplies foreground presentation options,
-    ///             and completes the system callback
+    /// @details    Routes notification responses to the matching review or supplies foreground
+    ///             presentation options, and completes the system callback
     ///
     /// @param[in]  center             Notification center delivering the delegate callback
     /// @param[in]  response           User response to a delivered review notification
-    /// @param[in]  completionHandler  System callback that must be completed after notification handling
+    /// @param[in]  completionHandler  System callback that must be completed after notification
+    ///                                handling
     ///
     /// @return     (Void) no return value
     ///
@@ -493,14 +536,15 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
 
 
     ///
-    /// @fcn        ReviewRhythmNotifications.userNotificationCenter
+    /// @fcn        ReviewRhythmNotifications.userNotificationCenter(_:willPresent:withCompletionHandler:)
     /// @brief      Handle a review notification-center callback
-    /// @details    Routes notification responses to the matching review or supplies foreground presentation options,
-    ///             and completes the system callback
+    /// @details    Routes notification responses to the matching review or supplies foreground
+    ///             presentation options, and completes the system callback
     ///
     /// @param[in]  center             Notification center delivering the delegate callback
     /// @param[in]  notification       Review notification delivered while the application is active
-    /// @param[in]  completionHandler  System callback that must be completed after notification handling
+    /// @param[in]  completionHandler  System callback that must be completed after notification
+    ///                                handling
     ///
     /// @return     (Void) no return value
     ///
@@ -539,6 +583,13 @@ struct ReviewRhythmPanel: View
     @AppStorage(WeeklyReviewStore.key) private var weeklyData               =           /* Weekly data                   */
         Data()
 
+    ///
+    /// @fcn        ReviewRhythmPanel.calendar
+    /// @brief      Resolve calendar for ReviewRhythmPanel
+    /// @details    Returns `access?.document.calendar ?? .current`
+    ///
+    /// @return     (Calendar) calendar
+    ///
     private var calendar: Calendar      /* Date calculation calendar */
     {
         access?.document.calendar ?? .current
@@ -546,10 +597,10 @@ struct ReviewRhythmPanel: View
 
 
     ///
-    /// @fcn        ReviewRhythmPanel.due
+    /// @fcn        ReviewRhythmPanel.due(_:at:)
     /// @brief      Determine whether this panel should invite a review
-    /// @details    Combines the current period's saved completion and deferral state with the shared review-rhythm
-    ///             timing rules
+    /// @details    Combines the current period's saved completion and deferral state with the
+    ///             shared review-rhythm timing rules
     ///
     /// @param[in]  kind  Date, review, or collection kind selecting this operation's behavior
     /// @param[in]  now   Reference time used instead of an implicit clock read
@@ -584,6 +635,14 @@ struct ReviewRhythmPanel: View
             completed: completed, deferredUntil: deferred)
     }
 
+    ///
+    /// @fcn        ReviewRhythmPanel.body
+    /// @brief      Build the review rhythm panel interface
+    /// @details    Includes “Close the loop”, “Review now” and “Remind me here in one hour” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) review rhythm panel content
+    ///
     var body: some View         /* Review Rhythm Panel layout */
     {
         TimelineView(.everyMinute)
@@ -700,6 +759,13 @@ struct ReviewRhythmDestination: View
     let route: ReviewRhythmRoute                                        /* Requested navigation destination */
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations      */
 
+    ///
+    /// @fcn        ReviewRhythmDestination.body
+    /// @brief      Build the review rhythm destination interface
+    /// @details    Composes `TodayPlanView` and `WeeklyReviewView` for ReviewRhythmDestination
+    ///
+    /// @return     (some View) review rhythm destination content
+    ///
     var body: some View         /* Review Rhythm Destination layout */
     {
         if route.kind == .daily
@@ -730,14 +796,15 @@ struct ReviewRhythmSettingsView: View
 
 
     ///
-    /// @fcn        ReviewRhythmSettingsView.time
+    /// @fcn        ReviewRhythmSettingsView.time(_:)
     /// @brief      Expose a stored minute-of-day setting as a date binding
-    /// @details    Converts between the selected time and the review preference key path for the settings time
-    ///             picker
+    /// @details    Converts between the selected time and the review preference key path for the
+    ///             settings time picker
     ///
     /// @param[in]  key  Key path selecting the editable preference or optional contextual callback
     ///
-    /// @return     (Binding<Date>) date binding converting the stored review minute-of-day value for the time picker
+    /// @return     (Binding<Date>) date binding converting the stored review minute-of-day value
+    ///             for the time picker
     ///
     private func time(_ key: WritableKeyPath<ReviewRhythmPreferences, Int>) -> Binding<Date>
     {
@@ -757,6 +824,14 @@ struct ReviewRhythmSettingsView: View
             })
     }
 
+    ///
+    /// @fcn        ReviewRhythmSettingsView.body
+    /// @brief      Build the review rhythm settings view interface
+    /// @details    Includes “Daily · On the Table”, “Offer an evening review on Today” and “Send an
+    ///             evening notification” in the rendered content
+    ///
+    /// @return     (some View) review rhythm settings view content
+    ///
     var body: some View         /* Review reminder controls */
     {
         NavigationStack

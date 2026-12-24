@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardActivity.swift
 // @brief      Card comments, generated activity, and emoji controls
 // @details    Presents retained and derived activity while delegating mutations and authored
 //             reactions to the current item owner
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -30,10 +30,13 @@ struct ActivityRow: View
     ///
     /// @fcn        ActivityRow.body
     /// @brief      Build the activity event row
-    /// @details    Places generated activity copy beside the actor symbol inside a shared swipe-delete row
+    /// @details    Places generated activity copy beside the actor symbol inside a shared
+    ///             swipe-delete row
     ///
     /// @return     (some View) rendered activity row
+    ///
     /// @post       Deletion delegates to onDelete rather than removing a stored event directly
+    ///
     /// @note       Today at 7:00 AM is fixed display copy, not a timestamp from persisted activity
     ///
     var body: some View                         /* Activity layout                       */
@@ -79,6 +82,7 @@ struct CommentActivityRow: View
     ///             date and shortened time inside the shared swipe-delete container
     ///
     /// @return     (some View) deletable comment activity row
+    ///
     /// @post       Rendering does not modify the comment; deletion delegates to onDelete
     ///
     var body: some View                         /* Comment Activity layout           */
@@ -126,15 +130,20 @@ struct ActivitySwipeRow<Content: View>: View
 
 
     ///
-    /// @fcn        ActivitySwipeRow.init(onDelete:deletionAccessibilityLabel:content:)
+    /// @fcn        ActivitySwipeRow.init(onDelete:deletionAccessibilityLabel:actionSymbol:actionColor:isDestructive:content:)
     /// @brief      Configure a reusable trailing destructive action
     /// @details    Retains the deletion callback, accessibility label, and content builder
     ///
-    /// @param[in]  onDelete                    Delete action invoked by the exposed button or a full left swipe
+    /// @param[in]  onDelete                    Delete action invoked by the exposed button or a
+    ///                                         full left swipe
     /// @param[in]  deletionAccessibilityLabel  Accessible description for the delete action
+    /// @param[in]  actionSymbol                Action symbol (String)
+    /// @param[in]  actionColor                 Action color (Color)
+    /// @param[in]  isDestructive               Is destructive (Bool)
     /// @param[in]  content                     Row content shown above the destructive background
     ///
     /// @return     (ActivitySwipeRow) configured activity row
+    ///
     /// @post       Content construction and deletion are deferred until rendering/interaction
     ///
     init(
@@ -158,12 +167,14 @@ struct ActivitySwipeRow<Content: View>: View
     ///
     /// @fcn        ActivitySwipeRow.body
     /// @brief      Wrap content in a custom horizontal swipe-to-delete surface
-    /// @details    Clamps leftward translation to a 72-point button width and ignores vertical-dominant
-    ///             gestures. Release beyond 36 points reveals the button; beyond 120 points deletes directly
+    /// @details    Clamps leftward translation to a 72-point button width and ignores
+    ///             vertical-dominant gestures. Release beyond 36 points reveals the button; beyond
+    ///             120 points deletes directly
     ///
     /// @return     (some View) clipped content over an accessible destructive button
-    /// @post       Deletion invokes onDelete without a separate confirmation dialog;
-    ///             smaller horizontal releases animate closed or open according to the threshold
+    ///
+    /// @post       Deletion invokes onDelete without a separate confirmation dialog; smaller
+    ///             horizontal releases animate closed or open according to the threshold
     ///
     var body: some View                 /* Activity Swipe layout              */
     {                                   /* Swipe-to-delete activity container */
@@ -248,6 +259,13 @@ struct ItemReactionStrip: View
     let onToggle:       (String) -> Void        /* Toggle item completion */
     let onAdd:          ()       -> Void        /* Add callback           */
 
+    ///
+    /// @fcn        ItemReactionStrip.emojis
+    /// @brief      Resolve emojis for ItemReactionStrip
+    /// @details    Uses `reactions.reduce`
+    ///
+    /// @return     ([String]) emojis
+    ///
     private var emojis: [String]        /* Available emoji choices */
     {
         reactions.reduce(into: [])
@@ -259,6 +277,13 @@ struct ItemReactionStrip: View
         }
     }
 
+    ///
+    /// @fcn        ItemReactionStrip.body
+    /// @brief      Build the item reaction strip interface
+    /// @details    Includes “Add reaction” in the rendered content
+    ///
+    /// @return     (some View) item reaction strip content
+    ///
     var body: some View         /* Item Reaction Strip layout */
     {
         ScrollView(.horizontal)
@@ -349,10 +374,10 @@ struct ItemReactionPicker: View
 
 
     ///
-    /// @fcn        ItemReactionPicker.choose
+    /// @fcn        ItemReactionPicker.choose(_:)
     /// @brief      Submit a chosen emoji and close the picker
-    /// @details    Invokes the supplied emoji callback and then dismisses; validation and persistence belong to the
-    ///             callback's owner
+    /// @details    Invokes the supplied emoji callback and then dismisses; validation and
+    ///             persistence belong to the callback's owner
     ///
     /// @param[in]  emoji  Emoji text proposed for a reaction or check-in mood
     ///
@@ -364,6 +389,14 @@ struct ItemReactionPicker: View
         dismiss()
     }
 
+    ///
+    /// @fcn        ItemReactionPicker.body
+    /// @brief      Build the item reaction picker interface
+    /// @details    Includes “Another emoji”, “Type or paste one emoji” and “Use emoji” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) item reaction picker content
+    ///
     var body: some View         /* Item Reaction Picker layout */
     {
         NavigationStack
@@ -448,6 +481,13 @@ struct ItemReactionPreview: View
 {
     let card:           KanbanCard      /* Card under consideration */
 
+    ///
+    /// @fcn        ItemReactionPreview.emojis
+    /// @brief      Resolve emojis for ItemReactionPreview
+    /// @details    Uses `card.previewReactions.reduce`
+    ///
+    /// @return     ([String]) emojis
+    ///
     private var emojis: [String]        /* Available emoji choices */
     {
         card.previewReactions.reduce(into: [])
@@ -459,6 +499,13 @@ struct ItemReactionPreview: View
         }
     }
 
+    ///
+    /// @fcn        ItemReactionPreview.body
+    /// @brief      Build the item reaction preview interface
+    /// @details    Composes `ViewThatFits`, `Array` and `Text` for ItemReactionPreview
+    ///
+    /// @return     (some View) item reaction preview content
+    ///
     var body: some View         /* Item Reaction Preview layout */
     {
         if !emojis.isEmpty
@@ -488,10 +535,10 @@ struct ItemReactionPreview: View
 
 
     ///
-    /// @fcn        ItemReactionPreview.summary
+    /// @fcn        ItemReactionPreview.summary(_:remaining:)
     /// @brief      Build a compact emoji and reaction-count preview
-    /// @details    Displays each distinct visible emoji, its count when greater than one, and an additional-emoji
-    ///             count when the supplied remaining value is positive
+    /// @details    Displays each distinct visible emoji, its count when greater than one, and an
+    ///             additional-emoji count when the supplied remaining value is positive
     ///
     /// @param[in]  values     Values to summarize in their supplied order
     /// @param[in]  remaining  Number of additional reactions omitted from the visible emoji summary
@@ -530,9 +577,12 @@ struct ItemReactionPreview: View
 }
 
 
+///
 /// Optional, deliberately nonblocking completion context for Cards and Notes
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Edit only the current completion, and review previous experiences without overwriting them
+///
 struct CompletionReflectionSheet: View
 {
     let card: KanbanCard
@@ -550,7 +600,17 @@ struct CompletionReflectionSheet: View
         "Not rated", "Not as hoped", "A little rough", "Okay", "Well", "Really well"
     ]
 
-    /// @brief Start a draft from the current event without mutating its owner
+    ///
+    /// @fcn        CompletionReflectionSheet.init(card:onSave:onDelete:)
+    /// @brief      Start a draft from the current event without mutating its owner
+    /// @details    Sets `card`, `onSave` and `onDelete` during construction
+    ///
+    /// @param[in]  card      Card to process
+    /// @param[in]  onSave    Callback for on save
+    /// @param[in]  onDelete  Callback for on delete
+    ///
+    /// @return     (CompletionReflectionSheet) Initialized instance
+    ///
     init(card: KanbanCard, onSave: @escaping (UUID?, Int?, String) -> Bool,
          onDelete: ((ItemCompletionEvent) -> Bool)? = nil)
     {
@@ -562,7 +622,14 @@ struct CompletionReflectionSheet: View
         _reflection = State(initialValue: card.currentCompletion?.reflection ?? "")
     }
 
-    /// @brief Present an optional reflection, explicit Save, and retained past completions
+    ///
+    /// @fcn        CompletionReflectionSheet.body
+    /// @brief      Present an optional reflection, explicit Save, and retained past completions
+    /// @details    Includes “Completion time not recorded”, “How did it go?” and “Rating
+    ///             (optional)” in the rendered content
+    ///
+    /// @return     (some View) completion reflection sheet content
+    ///
     var body: some View
     {
         NavigationStack
@@ -699,7 +766,14 @@ struct CompletionReflectionSheet: View
         message: { Text("This removes that completion record, including its rating and reflection. Your item's current completion state stays unchanged") }
     }
 
-    /// Current completion remains in the editor; reopening exposes every retained event as history
+    ///
+    /// @fcn        CompletionReflectionSheet.pastEvents
+    /// @brief      Current completion remains in the editor; reopening exposes every retained event
+    ///             as history
+    /// @details    Uses `removedEvents.contains`
+    ///
+    /// @return     ([ItemCompletionEvent]) past events
+    ///
     private var pastEvents: [ItemCompletionEvent]
     {
         (card.completionEvents ?? []).reversed().filter
@@ -710,7 +784,12 @@ struct CompletionReflectionSheet: View
 }
 
 
+///
 /// A user-initiated check-off eligible for a gentle optional reflection invitation
+///
+/// @section    Purpose
+///     Retain the completed item while a reflection is requested
+///
 struct CompletionReflectionRequest: Identifiable, Equatable
 {
     /// One timeout and fade for Focus, Day/List, Week/Board, and detail invitations
@@ -721,7 +800,19 @@ struct CompletionReflectionRequest: Identifiable, Equatable
     let cardID: Int
     let id: UUID
 
-    /// @brief Suggest only a newly accepted completion, never an existing checkmark or failed save
+    ///
+    /// @fcn        CompletionReflectionRequest.init(before:after:listID:)
+    /// @brief      Suggest only a newly accepted completion, never an existing checkmark or failed
+    ///             save
+    /// @details    Sets `listID` during construction
+    ///
+    /// @param[in]  before  Before (KanbanCard)
+    /// @param[in]  after   After (KanbanCard)
+    /// @param[in]  listID  List ID (Int)
+    ///
+    /// @return     (CompletionReflectionRequest?) Initialized instance or nil if initialization
+    ///             fails
+    ///
     init?(before: KanbanCard, after: KanbanCard, listID: Int)
     {
         guard before.id == after.id, !before.isTitleChecked, after.isTitleChecked,
@@ -732,13 +823,33 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         id = event.id
     }
 
-    /// @brief Resolve the exact live item so moving, deleting, or unchecking cannot target another item
+    ///
+    /// @fcn        CompletionReflectionRequest.card(in:)
+    /// @brief      Resolve the exact live item so moving, deleting, or unchecking cannot target
+    ///             another item
+    /// @details    Uses `lists.first`
+    ///
+    /// @param[in]  lists  Lists ([KanbanList])
+    ///
+    /// @return     (KanbanCard?) card when available
+    ///
     func card(in lists: [KanbanList]) -> KanbanCard?
     {
         lists.first { $0.id == listID }?.cards.first { $0.id == cardID }
     }
 
-    /// @brief Merge only reflection fields into the still-matching completion
+    ///
+    /// @fcn        CompletionReflectionRequest.save(in:eventID:rating:text:)
+    /// @brief      Merge only reflection fields into the still-matching completion
+    /// @details    Uses `lists.firstIndex` and `updated.setCompletionReflection`
+    ///
+    /// @param[in,out] lists    Lists (inout [KanbanList])
+    /// @param[in]     eventID  Event ID (UUID?)
+    /// @param[in]     rating   Rating (Int?)
+    /// @param[in]     text     Text to process
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func save(in lists: inout [KanbanList], eventID: UUID?, rating: Int?, text: String) -> Bool
     {
         guard eventID == id, let owner = lists.firstIndex(where: { $0.id == listID }),
@@ -750,7 +861,20 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         return true
     }
 
-    /// @brief Respect owner bindings that refuse an update, keeping the editor draft on failure
+    ///
+    /// @fcn        CompletionReflectionRequest.save(in:eventID:rating:text:)
+    /// @brief      Respect owner bindings that refuse an update, keeping the editor draft on
+    ///             failure
+    /// @details    Requires `save(in: &updated, eventID: eventID, rating: rating, text: text)`
+    ///             before continuing
+    ///
+    /// @param[in]  lists    Lists (Binding<[KanbanList]>)
+    /// @param[in]  eventID  Event ID (UUID?)
+    /// @param[in]  rating   Rating (Int?)
+    /// @param[in]  text     Text to process
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @MainActor
     func save(in lists: Binding<[KanbanList]>, eventID: UUID?, rating: Int?, text: String) -> Bool
     {
@@ -759,6 +883,17 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         lists.wrappedValue = updated
         return card(in: lists.wrappedValue)?.currentCompletion == card(in: updated)?.currentCompletion
     }
+
+    ///
+    /// @fcn        CompletionReflectionRequest.deleteEarlier(in:event:)
+    /// @brief      Delete earlier for CompletionReflectionRequest
+    /// @details    Requires `updated.removeEarlierCompletion(event)` before continuing
+    ///
+    /// @param[in,out] lists  Lists (inout [KanbanList])
+    /// @param[in]     event  Event (ItemCompletionEvent)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func deleteEarlier(in lists: inout [KanbanList], event: ItemCompletionEvent) -> Bool
     {
         guard let owner = lists.firstIndex(where: { $0.id == listID && !$0.isArchived }),
@@ -770,6 +905,16 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         return true
     }
 
+    ///
+    /// @fcn        CompletionReflectionRequest.deleteEarlier(in:event:)
+    /// @brief      Delete earlier for CompletionReflectionRequest
+    /// @details    Requires `deleteEarlier(in: &updated, event: event)` before continuing
+    ///
+    /// @param[in]  lists  Lists (Binding<[KanbanList]>)
+    /// @param[in]  event  Event (ItemCompletionEvent)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @MainActor
     func deleteEarlier(in lists: Binding<[KanbanList]>, event: ItemCompletionEvent) -> Bool
     {
@@ -782,7 +927,12 @@ struct CompletionReflectionRequest: Identifiable, Equatable
 
 }
 
+///
 /// A nonmodal invitation; dismissing or ignoring it never changes completion or stored feedback
+///
+/// @section    Purpose
+///     Offer a prompt associated with completion
+///
 struct CompletionReflectionSuggestion: ViewModifier
 {
     @Binding var request: CompletionReflectionRequest?
@@ -794,7 +944,17 @@ struct CompletionReflectionSuggestion: ViewModifier
     @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
     @State private var editorRequest: CompletionReflectionRequest?
 
-    /// @brief Offer an optional editor above existing navigation, without changing list geometry
+    ///
+    /// @fcn        CompletionReflectionSuggestion.body(content:)
+    /// @brief      Offer an optional editor above existing navigation, without changing list
+    ///             geometry
+    /// @details    Includes “How did it go?”, “Optional reflection · ” and “Undo” in the rendered
+    ///             content
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) completion reflection suggestion content
+    ///
     func body(content: Content) -> some View
     {
         content
@@ -886,7 +1046,13 @@ struct CompletionReflectionSuggestion: ViewModifier
             .onDisappear { request = nil }
     }
 
-    /// Live state invalidates the banner immediately after Undo, deletion, or reopening
+    ///
+    /// @fcn        CompletionReflectionSuggestion.liveCompletionID
+    /// @brief      Live state invalidates the banner immediately after Undo, deletion, or reopening
+    /// @details    Uses `request.flatMap`
+    ///
+    /// @return     (UUID?) live completion ID when available
+    ///
     private var liveCompletionID: UUID?
     {
         request.flatMap { currentCard($0)?.currentCompletion?.id }
@@ -895,7 +1061,17 @@ struct CompletionReflectionSuggestion: ViewModifier
 
 extension View
 {
-    /// @brief Attach the shared invitation to a live Week or personal List owner binding
+    ///
+    /// @fcn        View.completionReflectionSuggestion(request:lists:additionalBottomInset:)
+    /// @brief      Attach the shared invitation to a live Week or personal List owner binding
+    /// @details    Composes `CompletionReflectionSuggestion` for View
+    ///
+    /// @param[in]  request                Request (Binding<CompletionReflectionRequest?>)
+    /// @param[in]  lists                  Lists (Binding<[KanbanList]>)
+    /// @param[in]  additionalBottomInset  Additional bottom inset (CGFloat)
+    ///
+    /// @return     (some View) completion reflection suggestion view
+    ///
     func completionReflectionSuggestion(
         request: Binding<CompletionReflectionRequest?>, lists: Binding<[KanbanList]>,
         additionalBottomInset: CGFloat = 0) -> some View
@@ -910,12 +1086,33 @@ extension View
 }
 
 
+///
 /// A retained completion experience in the item's Activity feed, without inventing actor or time
+///
+/// @section    Purpose
+///     Present one change in completion history
+///
 struct CompletionActivityRow: View
 {
     let entry: ItemCompletionActivityEntry
     let onHide: () -> Void
+
+    ///
+    /// @fcn        CompletionActivityRow.event
+    /// @brief      Resolve event for CompletionActivityRow
+    /// @details    Returns `entry.event`
+    ///
+    /// @return     (ItemCompletionEvent) event
+    ///
     private var event: ItemCompletionEvent { entry.event }
+
+    ///
+    /// @fcn        CompletionActivityRow.title
+    /// @brief      Resolve title for CompletionActivityRow
+    /// @details    Uses `entry.kind`
+    ///
+    /// @return     (String) title
+    ///
     private var title: String
     {
         switch entry.kind
@@ -925,6 +1122,14 @@ struct CompletionActivityRow: View
         case .markedIncomplete: "Marked incomplete"
         }
     }
+
+    ///
+    /// @fcn        CompletionActivityRow.symbol
+    /// @brief      Resolve symbol for CompletionActivityRow
+    /// @details    Uses `entry.kind`
+    ///
+    /// @return     (String) symbol
+    ///
     private var symbol: String
     {
         switch entry.kind
@@ -935,7 +1140,13 @@ struct CompletionActivityRow: View
         }
     }
 
-    /// @brief Render saved feedback and its actual completion time without changing the event
+    ///
+    /// @fcn        CompletionActivityRow.body
+    /// @brief      Render saved feedback and its actual completion time without changing the event
+    /// @details    Composes `ActivitySwipeRow`, `HStack` and `Image` for CompletionActivityRow
+    ///
+    /// @return     (some View) completion activity row content
+    ///
     var body: some View
     {
         ActivitySwipeRow(onDelete: onHide, deletionAccessibilityLabel: "Hide activity entry",

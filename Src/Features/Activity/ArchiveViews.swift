@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ArchiveViews.swift
 // @brief      Read-only inspection of retained archives
 // @details    Makes archived collections, Lists, and Cards inspectable without silently restoring
 //             or editing their contents
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -63,6 +63,7 @@ struct ArchivedCollectionContentsView: View
     /// @fcn        ArchivedCollectionContentsView.body
     /// @brief      Inspect archived collection lists and their active/archive cards
     /// @details    Deletion updates the owning collection's complete snapshot and local bookmarks
+    ///
     /// @return     (some View) retained-content browser with restore and deletion controls
     ///
     var body: some View         /* Archived Collection Contents layout               */
@@ -289,11 +290,13 @@ struct ArchivedListsView: View
     ///
     /// @fcn        ArchivedListsView.body
     /// @brief      Browse lists archived from the current Board
-    /// @details    Shows each list's active non-divider count and archived-card count,
-    ///             with Restore controls and an empty-state explanation
+    /// @details    Shows each list's active non-divider count and archived-card count, with Restore
+    ///             controls and an empty-state explanation
     ///
     /// @return     (some View) archived-list navigation sheet with Close action
-    /// @post       Restore delegates the list identity to onRestore; Close dismisses without changes
+    ///
+    /// @post       Restore delegates the list identity to onRestore; Close dismisses without
+    ///             changes
     ///
     var body: some View         /* Archived Lists layout                                   */
     {                           /* Archived-list browser with restore and deletion actions */
@@ -443,6 +446,7 @@ struct ArchivedListContentsView: View
     /// @fcn        ArchivedListContentsView.list
     /// @brief      Resolve the current archived list by identity
     /// @details    Failed saves keep the original rows visible rather than hiding snapshot records
+    ///
     /// @return     (KanbanList?) current retained list
     ///
     private var list: KanbanList?       /* List under consideration */
@@ -458,6 +462,7 @@ struct ArchivedListContentsView: View
     /// @fcn        ArchivedListContentsView.body
     /// @brief      Browse all retained cards and offer permanent removal
     /// @details    Leaves the list archived and does not create editable copies of its cards
+    ///
     /// @return     (some View) retained-content list with confirmation
     ///
     var body: some View                 /* Archived List Contents layout                    */
@@ -592,6 +597,7 @@ struct ArchivedCardInspectionView: View
     /// @fcn        ArchivedCardInspectionView.body
     /// @brief      Inspect retained description, checklist actions, comments, and media references
     /// @details    This read-only view never writes stale card state on disappearance
+    ///
     /// @return     (some View) archived card detail with a confirmed Delete Card action
     ///
     var body: some View         /* Archived Card Inspection layout                    */
@@ -726,7 +732,9 @@ struct ArchivedCardsView: View
     ///             an empty-state explanation, and a reminder that completion state is preserved
     ///
     /// @return     (some View) archived-card navigation list
-    /// @post       Restore invokes onRestore with the card identity; record movement belongs to the parent
+    ///
+    /// @post       Restore invokes onRestore with the card identity; record movement belongs to the
+    ///             parent
     ///
     var body: some View         /* Archived Cards layout                                    */
     {                           /* Archived-card browser with restore and deletion controls */

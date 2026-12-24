@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BottomToolbar.swift
 // @brief      Device-specific bottom-toolbar geometry and stable background coverage
 // @details    Keeps explicit phone and tablet geometry independent of the workspace's stored
-//             planning content. Draws the footer surface through an explicit bottom allowance
-//             so sheet transitions cannot remove coverage by changing inherited safe-area rules
+//             planning content. Draws the footer surface through an explicit bottom allowance so
+//             sheet transitions cannot remove coverage by changing inherited safe-area rules
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -61,14 +61,14 @@ struct BottomToolbarLayout
 
 
     ///
-    /// @fcn        BottomToolbarLayout.configuration
+    /// @fcn        BottomToolbarLayout.configuration(isTablet:compact:)
     /// @brief      Select the toolbar dimensions for device and size mode
     /// @details    Chooses among the phone and tablet compact or regular layout presets
     ///
     /// @param[in]  isTablet  Whether the current device uses the tablet layout
     /// @param[in]  compact   Whether the compact presentation is selected
     ///
-    /// @return     (BottomToolbarLayout) constructed value
+    /// @return     (Self) constructed value
     ///
     static func configuration(isTablet: Bool, compact: Bool) -> Self
     {
@@ -82,7 +82,7 @@ struct BottomToolbarLayout
 
 
     ///
-    /// @fcn        BottomToolbarLayout.reservedHeight
+    /// @fcn        BottomToolbarLayout.reservedHeight(bottomInset:)
     /// @brief      Calculate toolbar space beyond the existing bottom inset
     /// @details    Adds only the remaining nonnegative safe-area allowance to the toolbar's height
     ///
@@ -149,13 +149,28 @@ struct BottomToolbarBackground: View
 }
 
 
+///
 /// Window coordinates let the same banner meet the toolbar from a tab or a transfer overlay.
+///
+/// @section    Purpose
+///     Describe how the notification meets the lower toolbar
+///
 struct ToolbarNoticeEdge: Equatable
 {
     let top: CGFloat
     let button: CGRect
     let topInset: CGFloat
 
+    ///
+    /// @fcn        ToolbarNoticeEdge.init(frame:layout:)
+    /// @brief      Initialize ToolbarNoticeEdge
+    /// @details    Sets `topInset`, `top` and `size` before returning
+    ///
+    /// @param[in]  frame   Frame (CGRect)
+    /// @param[in]  layout  Layout (BottomToolbarLayout)
+    ///
+    /// @return     (ToolbarNoticeEdge) Initialized instance
+    ///
     init(frame: CGRect, layout: BottomToolbarLayout)
     {
         topInset = layout.backgroundTopInset
@@ -166,17 +181,40 @@ struct ToolbarNoticeEdge: Equatable
             : .zero
     }
 
+    ///
+    /// @fcn        ToolbarNoticeEdge.coversButton(_:)
+    /// @brief      Check whether ToolbarNoticeEdge covers button
+    /// @details    Evaluates `!button.isEmpty && hypot(point.x - button.midX, point.y -
+    ///             button.midY) <= button.width / 2`
+    ///
+    /// @param[in]  point  Point (CGPoint)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func coversButton(_ point: CGPoint) -> Bool
     {
         !button.isEmpty && hypot(point.x - button.midX, point.y - button.midY) <= button.width / 2
     }
 }
 
+///
+/// Workspace notice dock
+///
+/// @section    Purpose
+///     Position workspace notices relative to the toolbar and central New button
+///
 @Observable final class WorkspaceNoticeDock
 {
     var edge: ToolbarNoticeEdge?
     weak var window: UIWindow?
 
+    ///
+    /// @fcn        WorkspaceNoticeDock.covered
+    /// @brief      Check the covered condition for WorkspaceNoticeDock
+    /// @details    Evaluates `window?.rootViewController?.presentedViewController != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @MainActor var covered: Bool { window?.rootViewController?.presentedViewController != nil }
 }
 
@@ -185,7 +223,12 @@ extension EnvironmentValues
     @Entry var workspaceNoticeDock: WorkspaceNoticeDock? = nil
 }
 
+///
 /// Ordinary notices sit behind New. Separate transfer windows also need a circular cutout.
+///
+/// @section    Purpose
+///     Track the notice edge and its visibility in the current window
+///
 struct WorkspaceNoticePlacement: ViewModifier
 {
     @Environment(\.workspaceNoticeDock) private var workspace
@@ -194,6 +237,15 @@ struct WorkspaceNoticePlacement: ViewModifier
     var fallback: CGFloat = 0
     @State private var checkedDismissal = false
 
+    ///
+    /// @fcn        WorkspaceNoticePlacement.body(content:)
+    /// @brief      Apply the workspace notice placement modifier
+    /// @details    Composes `GeometryReader` and `Circle` for WorkspaceNoticePlacement
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) workspace notice placement content
+    ///
     func body(content: Content) -> some View
     {
         GeometryReader { proxy in

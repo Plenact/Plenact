@@ -1,8 +1,31 @@
+// -------------------------------------------------------------------------------------------------
+// @file       PerformanceBenchmarks.swift
+// @brief      Planning workspace benchmarks
+// @details    Measures operations at different workspace sizes using synthetic data
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
+///
+/// Performance benchmarks tests
+///
+/// @section    Purpose
+///     Exercise performance benchmarks with `testWorkspaceScaling`
+///
 @MainActor
 final class PerformanceBenchmarksTests: XCTestCase {
+    ///
+    /// @fcn        PerformanceBenchmarksTests.testWorkspaceScaling
+    /// @brief      Verify workspace scaling
+    /// @details    Checks `matches.compactMap`, `events.count` and `rescheduled.count` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testWorkspaceScaling() throws {
         for count in PerformanceFixture.level.sizes {
             try autoreleasepool {

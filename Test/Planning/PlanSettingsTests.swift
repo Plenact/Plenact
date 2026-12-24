@@ -1,20 +1,31 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlanSettingsTests.swift
 // @brief      Modular settings layout and shared-draft editing regression coverage
 // @details    Uses synthetic bindings and automated-Simulator windows. Rendering never saves or
 //             requests notification permission; attachments contain synthetic settings only
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import XCTest
 @testable import Plenact
 
 
+///
 /// Verifies readable module heights and draft continuity across settings destinations
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Catch oversized preference pages and controls that accidentally write while browsing
+///
 @MainActor
 final class PlanSettingsTests: XCTestCase
 {
+    ///
+    /// @fcn        PlanSettingsTests.testSettingsGroupsKeepEveryDestinationAccessibleExactlyOnce
+    /// @brief      Verify settings groups keep every destination accessible exactly once
+    /// @details    Checks `pages.count` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testSettingsGroupsKeepEveryDestinationAccessibleExactlyOnce()
     {
         let pages = PlanSettingsGroup.allCases.flatMap(\.pages)
@@ -22,12 +33,15 @@ final class PlanSettingsTests: XCTestCase
         XCTAssertEqual(pages.count, Set(pages).count)
     }
 
-    /// Verify a saved layout seeds new Cards and respects explicit layouts and other item types
-    /// @fcn        PlanSettingsTests.testDefaultCardLayoutSeedsNewCardsAndResetsForFutureCards()
+    ///
+    /// @fcn        PlanSettingsTests.testDefaultCardLayoutSeedsNewCardsAndResetsForFutureCards
     /// @brief      Verify default card layout seeds new cards and resets for future cards
-    /// @details    Verify a saved layout seeds new Cards and respects explicit layouts and other item types
+    /// @details    Verify a saved layout seeds new Cards and respects explicit layouts and other
+    ///             item types Verify a saved layout seeds new Cards and respects explicit layouts
+    ///             and other item types
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testDefaultCardLayoutSeedsNewCardsAndResetsForFutureCards() throws
@@ -72,9 +86,13 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
-    /// @section Purpose
+    ///
+    /// Draft for PlanSettingsTests
+    ///
+    /// @section    Purpose
     ///     Share synthetic planning preferences, weekday selection, and save counts across test
     ///     pages
+    ///
     private final class Draft: ObservableObject
     {
         @Published var confirmsListMoves = true
@@ -84,13 +102,25 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
-    /// @section Purpose
+    ///
+    /// Page for PlanSettingsTests
+    ///
+    /// @section    Purpose
     ///     Binds the same synthetic draft into each focused page
+    ///
     private struct Page: View
     {
         @ObservedObject var draft: Draft        /* Local editing draft          */
         let page: PlanSettingsPage              /* Current settings destination */
 
+        ///
+        /// @fcn        PlanSettingsTests.Page.body
+        /// @brief      Build the page interface
+        /// @details    Composes `NavigationStack`, `PlanSettingsModulePage` and `KanbanList` for
+        ///             Page
+        ///
+        /// @return     (some View) page content
+        ///
         var body: some View     /* Page layout */
         {
             NavigationStack
@@ -105,11 +135,16 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
-    /// @fcn PlanSettingsTests.descendants
-    /// @brief Collect native controls or scrollers beneath a rendered SwiftUI page
-    /// @param[in] view Root to inspect
-    /// @param[in] type Native view type to collect
-    /// @return Matching views including the root
+    ///
+    /// @fcn        PlanSettingsTests.descendants(_:of:)
+    /// @brief      Collect native controls or scrollers beneath a rendered SwiftUI page
+    /// @details    Uses `view.subviews.flatMap`
+    ///
+    /// @param[in]  view  Root to inspect
+    /// @param[in]  type  Native view type to collect
+    ///
+    /// @return     ([T]) Matching views including the root
+    ///
     private func descendants<T: UIView>(_ view: UIView, of type: T.Type) -> [T]
     {
         ((view as? T).map { [$0] } ?? [])
@@ -117,9 +152,16 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
-    /// @fcn PlanSettingsTests.testFocusedPagesFitPhoneWithoutSaving
-    /// @brief Keep normal-size preference modules within one-and-a-half screens
-    /// @throws Window or rendering failures
+    ///
+    /// @fcn        PlanSettingsTests.testFocusedPagesFitPhoneWithoutSaving
+    /// @brief      Keep normal-size preference modules within one-and-a-half screens
+    /// @details    Checks `fullHeight`, `draft.preferences` and `draft.weekday` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Window or rendering failures
+    ///
     func testFocusedPagesFitPhoneWithoutSaving() async throws
     {
         let scene    =                                                  /* Owning window scene     */
@@ -181,9 +223,15 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
-    /// @fcn PlanSettingsTests.testDirectoriesAndReminderEditorFitPhone
-    /// @brief Keep the main menu, Studio directory and review editor compact without saving
-    /// @throws Window or rendering failures
+    ///
+    /// @fcn        PlanSettingsTests.testDirectoriesAndReminderEditorFitPhone
+    /// @brief      Keep the main menu, Studio directory and review editor compact without saving
+    /// @details    Checks `fullHeight` and `PlanPreferencesStore.load` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Window or rendering failures
+    ///
     func testDirectoriesAndReminderEditorFitPhone() async throws
     {
         let scene                      =                                        /* Owning window scene          */
@@ -248,9 +296,17 @@ final class PlanSettingsTests: XCTestCase
     }
 
 
-    /// @fcn PlanSettingsTests.testEditingAndSwitchingModulesRetainsUnsavedDraft
-    /// @brief A native toggle changes only the shared draft and survives visiting another module
-    /// @throws Window, control or rendering failures
+    ///
+    /// @fcn        PlanSettingsTests.testEditingAndSwitchingModulesRetainsUnsavedDraft
+    /// @brief      A native toggle changes only the shared draft and survives visiting another
+    ///             module
+    /// @details    Checks `draft.preferences`, `draft.confirmsListMoves` and `draft.saves` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Window, control or rendering failures
+    ///
     func testEditingAndSwitchingModulesRetainsUnsavedDraft() async throws
     {
         let scene    =                                                                  /* Owning window scene     */
@@ -308,9 +364,16 @@ final class PlanSettingsTests: XCTestCase
 ///     Verify first-run state is resumable, optional, and never a destructive data reset
 extension PlanSettingsTests
 {
-    /// @fcn PlanSettingsTests.testFirstRunEligibilityResumeAndCompletionPreserveWorkspace
-    /// @brief Distinguish a fresh install from existing data and retain explicitly unfinished setup
-    /// @throws Synthetic suite creation or setup encoding fails
+    ///
+    /// @fcn        PlanSettingsTests.testFirstRunEligibilityResumeAndCompletionPreserveWorkspace
+    /// @brief      Distinguish a fresh install from existing data and retain explicitly unfinished
+    ///             setup
+    /// @details    Checks that `fresh.freshWorkspace` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic suite creation or setup encoding fails
+    ///
     func testFirstRunEligibilityResumeAndCompletionPreserveWorkspace() throws
     {
         let suite = "Plenact.FirstRun.Tests." + UUID().uuidString
@@ -334,9 +397,15 @@ extension PlanSettingsTests
         XCTAssertNotNil(FirstRunSetup.pending(in: defaults), "Personalization can be reopened explicitly")
     }
 
-    /// @fcn PlanSettingsTests.testFreshWeekIsNeutralAndJmrRequiresExplicitSelection
-    /// @brief Keep fresh Weeks empty while retaining Jmr and every other existing template
-    /// @throws Synthetic defaults, routine validation, or template application fails
+    ///
+    /// @fcn        PlanSettingsTests.testFreshWeekIsNeutralAndJmrRequiresExplicitSelection
+    /// @brief      Keep fresh Weeks empty while retaining Jmr and every other existing template
+    /// @details    Checks that `library.defaultWeekID` is nil and `empty.hasContent` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic defaults, routine validation, or template application fails
+    ///
     func testFreshWeekIsNeutralAndJmrRequiresExplicitSelection() throws
     {
         let suite = "Plenact.FirstRun.Neutral." + UUID().uuidString
@@ -365,9 +434,17 @@ extension PlanSettingsTests
             "Selecting a template does not create a local profile or online account")
     }
 
-    /// @fcn PlanSettingsTests.testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates
-    /// @brief Reject an unavailable selected routine while retaining progress and saved template bytes
-    /// @throws Fixture suite or template encoding fails
+    ///
+    /// @fcn        PlanSettingsTests.testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates
+    /// @brief      Reject an unavailable selected routine while retaining progress and saved
+    ///             template bytes
+    /// @details    Checks `FirstRunSetup.finish`, `FirstRunSetup.pending` and `defaults.data`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Fixture suite or template encoding fails
+    ///
     func testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates() throws
     {
         let suite = "Plenact.FirstRun.Failure." + UUID().uuidString
@@ -386,9 +463,16 @@ extension PlanSettingsTests
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes)
     }
 
-    /// @fcn PlanSettingsTests.testFirstRunScreensRenderWithoutWriting
-    /// @brief Render each setup stage on a phone using an isolated template library and no save actions
-    /// @throws Scene, hosting, or fixture setup fails
+    ///
+    /// @fcn        PlanSettingsTests.testFirstRunScreensRenderWithoutWriting
+    /// @brief      Render each setup stage on a phone using an isolated template library and no
+    ///             save actions
+    /// @details    Checks that `host.view.bounds.isEmpty` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Scene, hosting, or fixture setup fails
+    ///
     func testFirstRunScreensRenderWithoutWriting() async throws
     {
         let suite = "Plenact.FirstRun.Render." + UUID().uuidString
@@ -447,9 +531,17 @@ extension PlanSettingsTests
 ///     Check personal routine drafts, isolated publication, and saved-template conflict protection
 extension PlanSettingsTests
 {
-    /// @fcn PlanSettingsTests.testGuidedRoutineDraftPublicationAndConflict
-    /// @brief Retain a draft, publish idempotently, and reject overwriting another template edit
-    /// @throws Synthetic defaults, draft creation, or checked publication fails
+    ///
+    /// @fcn        PlanSettingsTests.testGuidedRoutineDraftPublicationAndConflict
+    /// @brief      Retain a draft, publish idempotently, and reject overwriting another template
+    ///             edit
+    /// @details    Checks `template.kind`, `template.itemCount` and `GuidedRoutineDraft.canPublish`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic defaults, draft creation, or checked publication fails
+    ///
     func testGuidedRoutineDraftPublicationAndConflict() throws
     {
         let suite = "Plenact.Routine.Draft." + UUID().uuidString
@@ -492,9 +584,17 @@ extension PlanSettingsTests
         XCTAssertEqual(draft.template?.name, "My next version")
     }
 
-    /// @fcn PlanSettingsTests.testGuidedWeekAnchorsAndSavedOnlyDefault
-    /// @brief Map each weekday correctly and permit an explicitly saved Week as the future default
-    /// @throws Synthetic defaults, capture, or checked template storage fails
+    ///
+    /// @fcn        PlanSettingsTests.testGuidedWeekAnchorsAndSavedOnlyDefault
+    /// @brief      Map each weekday correctly and permit an explicitly saved Week as the future
+    ///             default
+    /// @details    Checks `template.calendar.component`, `PlanningRoutineStore.load` and
+    ///             `defaults.object` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic defaults, capture, or checked template storage fails
+    ///
     func testGuidedWeekAnchorsAndSavedOnlyDefault() throws
     {
         let suite = "Plenact.Routine.Week." + UUID().uuidString
@@ -524,9 +624,16 @@ extension PlanSettingsTests
         XCTAssertTrue(try PlanningRoutineStore.newWeek(for: .now, calendar: .current,
             defaults: defaults).hasContent)
     }
-    /// @fcn PlanSettingsTests.testGuidedRoutineScreensRenderWithoutPublishing
-    /// @brief Render the creator and its shared editor without writing templates or live plans
-    /// @throws Hosting scene or empty routine capture fails
+
+    ///
+    /// @fcn        PlanSettingsTests.testGuidedRoutineScreensRenderWithoutPublishing
+    /// @brief      Render the creator and its shared editor without writing templates or live plans
+    /// @details    Checks `defaults.object` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Hosting scene or empty routine capture fails
+    ///
     func testGuidedRoutineScreensRenderWithoutPublishing() async throws
     {
         let suite = "Plenact.Routine.Render." + UUID().uuidString
@@ -615,9 +722,17 @@ extension PlanSettingsTests
 ///     Keep Skip setup independent of template application and workspace reset operations
 extension PlanSettingsTests
 {
-    /// @fcn PlanSettingsTests.testSkippingSetupPreservesPlansAndAbsentProfile
-    /// @brief Skip even a pending default choice without changing templates, plans, or user details
-    /// @throws Synthetic preferences or setup encoding fails
+    ///
+    /// @fcn        PlanSettingsTests.testSkippingSetupPreservesPlansAndAbsentProfile
+    /// @brief      Skip even a pending default choice without changing templates, plans, or user
+    ///             details
+    /// @details    Checks `FirstRunSetup.pending`, `defaults.data` and `defaults.object` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic preferences or setup encoding fails
+    ///
     func testSkippingSetupPreservesPlansAndAbsentProfile() throws
     {
         let suite = "Plenact.FirstRun.Skip." + UUID().uuidString
@@ -645,6 +760,15 @@ extension PlanSettingsTests
 
 extension PlanSettingsTests
 {
+    ///
+    /// @fcn        PlanSettingsTests.testSetupFutureWeeksDefaultOnAndRetainsExplicitOffWhenResumed
+    /// @brief      Verify setup future weeks default on and retains explicit off when resumed
+    /// @details    Checks that `progress.useAsDefault` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSetupFutureWeeksDefaultOnAndRetainsExplicitOffWhenResumed() throws
     {
         let suite = "Plenact.Setup.DefaultWeek.\(UUID().uuidString)"
@@ -657,6 +781,17 @@ extension PlanSettingsTests
         XCTAssertFalse(try XCTUnwrap(FirstRunSetup.pending(in: defaults)).useAsDefault)
     }
 
+    ///
+    /// @fcn        PlanSettingsTests.testTurningFutureWeeksOffClearsPriorDefaultWithoutChangingCurrentPlans
+    /// @brief      Verify turning future weeks off clears prior default without changing current
+    ///             plans
+    /// @details    Checks `PlanningRoutineStore.load`, `defaults.data` and
+    ///             `PlanningRoutineStore.newWeek` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testTurningFutureWeeksOffClearsPriorDefaultWithoutChangingCurrentPlans() throws
     {
         let suite = "Plenact.Setup.BlankWeeks.\(UUID().uuidString)"
@@ -682,6 +817,15 @@ extension PlanSettingsTests
 
 extension PlanSettingsTests
 {
+    ///
+    /// @fcn        PlanSettingsTests.testOutgoingRoutinePreviewSurvivesUseThisDraft
+    /// @brief      Verify outgoing routine preview survives use this draft
+    /// @details    Checks that `source.shape.routineQuestions` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testOutgoingRoutinePreviewSurvivesUseThisDraft() throws
     {
         var draft = GuidedRoutineDraft.shapedWeek(calendar: .current)
@@ -709,6 +853,15 @@ extension PlanSettingsTests
         XCTAssertEqual(draft, review)
     }
 
+    ///
+    /// @fcn        PlanSettingsTests.testShapeWeekResumesBeforePublishingAndMapsLocalTimes
+    /// @brief      Verify shape week resumes before publishing and maps local times
+    /// @details    Checks that `draft.template` is nil and `monday.cards.last?.startDate` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testShapeWeekResumesBeforePublishingAndMapsLocalTimes() throws
     {
         let suite = "Plenact.Shape." + UUID().uuidString
@@ -755,6 +908,15 @@ extension PlanSettingsTests
         XCTAssertNil(defaults.object(forKey: PlanningCalendarStore.key))
     }
 
+    ///
+    /// @fcn        PlanSettingsTests.testShapeWeekRequiresValidActivitiesAndSupportsOlderDrafts
+    /// @brief      Verify shape week requires valid activities and supports older drafts
+    /// @details    Checks that `shape.problem` is present
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testShapeWeekRequiresValidActivitiesAndSupportsOlderDrafts() throws
     {
         let legacy = Data(#"{"name":"Personal","stage":"beginning","kind":"Week"}"#.utf8)
@@ -775,6 +937,16 @@ extension PlanSettingsTests
 
 
 extension PlanSettingsTests {
+    ///
+    /// @fcn        PlanSettingsTests.continuityFixture
+    /// @brief      Resolve continuity fixture for PlanSettingsTests
+    /// @details    Uses `PlanningDate.date`, `DatedPlanningWeek.make` and
+    ///             `week.collection.lists.firstIndex`
+    ///
+    /// @return     ((PlanningRoutineLibrary, PlanningCalendarDocument)) continuity fixture
+    ///
+    /// @throws     Propagates errors from the throwing calls in continuityFixture
+    ///
     private func continuityFixture() throws -> (PlanningRoutineLibrary, PlanningCalendarDocument) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2
@@ -797,6 +969,15 @@ extension PlanSettingsTests {
         return (library, PlanningCalendarDocument(currentWeekKey: weeks[2].startKey, firstWeekday: 2, weeks: weeks))
     }
 
+    ///
+    /// @fcn        PlanSettingsTests.testRoutineProvenanceSurvivesMovesAndCodingButCopiesAreIndependent
+    /// @brief      Verify routine provenance survives moves and coding but copies are independent
+    /// @details    Checks that `item.isInactive` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRoutineProvenanceSurvivesMovesAndCodingButCopiesAreIndependent() throws {
         let (library, document) = try continuityFixture()
         let week = document.weeks[0]
@@ -818,10 +999,28 @@ extension PlanSettingsTests {
         XCTAssertNil(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(old)).routineOrigin)
     }
 
+    ///
+    /// @fcn        PlanSettingsTests.testRoutineReflectionRequiresDistinctWeeksAndNeverRewritesLivePlans
+    /// @brief      Verify routine reflection requires distinct weeks and never rewrites live plans
+    /// @details    Checks `report`, `result.adjusted` and `preview.weekdays` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRoutineReflectionRequiresDistinctWeeksAndNeverRewritesLivePlans() throws {
         var (library, document) = try continuityFixture()
         let calendar = document.calendar
         let now = try XCTUnwrap(PlanningDate.date("2026-01-25", calendar: calendar))
+
+        ///
+        /// @fcn        PlanSettingsTests.testRoutineReflectionRequiresDistinctWeeksAndNeverRewritesLivePlans.report
+        /// @brief      Resolve report
+        /// @details    Uses `RoutineLookBack.read`
+        ///
+        /// @return     (RoutineLookBack) report
+        ///
         func report() -> RoutineLookBack {
             RoutineLookBack.read(document, week: document.currentWeekKey, library: library, calendar: calendar, now: now)
         }
@@ -853,9 +1052,27 @@ extension PlanSettingsTests {
         XCTAssertNil(suggestion.preview(in: preview))
     }
 
+    ///
+    /// @fcn        PlanSettingsTests.testRoutineTimePatternSkipsDuplicatesAndPreservesDuration
+    /// @brief      Verify routine time pattern skips duplicates and preserves duration
+    /// @details    Checks `suggestion.minutes`, `updated.dueDate` and `result` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRoutineTimePatternSkipsDuplicatesAndPreservesDuration() throws {
         var (library, document) = try continuityFixture()
         let now = try XCTUnwrap(PlanningDate.date("2026-01-25", calendar: document.calendar))
+
+        ///
+        /// @fcn        PlanSettingsTests.testRoutineTimePatternSkipsDuplicatesAndPreservesDuration.result
+        /// @brief      Resolve result
+        /// @details    Uses `RoutineLookBack.read`
+        ///
+        /// @return     (RoutineSuggestion?) result when available
+        ///
         func result() -> RoutineSuggestion? {
             RoutineLookBack.read(document, week: document.currentWeekKey, library: library,
                                  calendar: document.calendar, now: now).suggestion
@@ -882,6 +1099,16 @@ extension PlanSettingsTests {
 }
 
 extension PlanSettingsTests {
+    ///
+    /// @fcn        PlanSettingsTests.testRoutineReviewDecisionIsSavedOnlyWithReview
+    /// @brief      Verify routine review decision is saved only with review
+    /// @details    Checks `JSONDecoder`, `defaults.data` and `saved.routineResponse` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRoutineReviewDecisionIsSavedOnlyWithReview() throws {
         let key = "Plenact.RoutineResponseTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: key))

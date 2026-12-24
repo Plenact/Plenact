@@ -1,28 +1,46 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LocalDataExportView.swift
 // @brief      Private local backup preparation and explicit Files export
 // @details    Supports User Data Model 1.0 base and working 1.1; native backup formats 1/2.
-//             Preserves originals beside explicit partial conversion and Simulator-only source recovery
-// --------------------------------------------------------------------------------------------------
+//             Preserves originals beside explicit partial conversion and Simulator-only source
+//             recovery
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UniformTypeIdentifiers
 
 
+///
 /// Transfers a frozen directory into Files only after the user chooses its destination
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep export preparation separate from saving or sharing private source content
+///
 struct LegacyBackupDocument: FileDocument
 {
+    ///
+    /// @fcn        LegacyBackupDocument.readableContentTypes
+    /// @brief      Resolve readable content types for LegacyBackupDocument
+    /// @details    Returns `[.folder]`
+    ///
+    /// @return     ([UTType]) readable content types
+    ///
     static var readableContentTypes: [UTType] { [.folder] }     /* Readable content types */
 
     private let serialized: Data        /* Immutable Sendable snapshot; reconstruct a fresh wrapper per save */
 
 
-    /// @fcn LegacyBackupDocument.init
-    /// @brief Wrap an already prepared source backup
-    /// @param[in] files Frozen directory tree
-    /// @return An export-only document
-    /// @throws A serialization error if the complete snapshot cannot be retained
+    ///
+    /// @fcn        LegacyBackupDocument.init(files:)
+    /// @brief      Wrap an already prepared source backup
+    /// @details    Sets `serialized` during construction
+    ///
+    /// @param[in]  files  Frozen directory tree
+    ///
+    /// @return     (LegacyBackupDocument) An export-only document
+    ///
+    /// @throws     A serialization error if the complete snapshot cannot be retained
+    ///
     init(files: FileWrapper) throws
     {
         guard let serialized = files.serializedRepresentation else
@@ -34,21 +52,35 @@ struct LegacyBackupDocument: FileDocument
     }
 
 
-    /// @fcn LegacyBackupDocument.init
-    /// @brief Refuse importing/restoring through the export-only document path
-    /// @param[in] configuration Requested read configuration
-    /// @return No value; throws unsupported operation
-    /// @throws Cocoa unsupported-read error
+    ///
+    /// @fcn        LegacyBackupDocument.init(configuration:)
+    /// @brief      Refuse importing/restoring through the export-only document path
+    /// @details    Returns `throw CocoaError(.fileReadUnsupportedScheme)`
+    ///
+    /// @param[in]  configuration  Requested read configuration
+    ///
+    /// @return     (LegacyBackupDocument) No value; throws unsupported operation
+    ///
+    /// @throws     Cocoa unsupported-read error
+    ///
     init(configuration: ReadConfiguration) throws
     {
         throw CocoaError(.fileReadUnsupportedScheme)
     }
 
 
-    /// @fcn LegacyBackupDocument.fileWrapper
-    /// @brief Supply the prepared directory to the system exporter
-    /// @param[in] configuration Files export configuration
-    /// @return Frozen source files
+    ///
+    /// @fcn        LegacyBackupDocument.fileWrapper(configuration:)
+    /// @brief      Supply the prepared directory to the system exporter
+    /// @details    Requires a value from `FileWrapper(serializedRepresentation: serialized)` before
+    ///             continuing
+    ///
+    /// @param[in]  configuration  Files export configuration
+    ///
+    /// @return     (FileWrapper) Frozen source files
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper
     {
         guard let wrapper = FileWrapper(serializedRepresentation: serialized) else
@@ -60,9 +92,12 @@ struct LegacyBackupDocument: FileDocument
 }
 
 
+///
 /// Provides an explicit local source-backup milestone before Model 1.0 conversion
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Let the owner preserve saved data, inspect preflight results and choose a Files destination
+///
 struct LocalDataExportView: View
 {
     @Environment(\.localBackupRestore) private var restoreAccess                /* Restore access                                                  */
@@ -93,9 +128,14 @@ struct LocalDataExportView: View
     @State private var message: String?                                 /* Local status without raw values       */
 
 
-    /// @fcn LocalDataExportView.body
-    /// @brief Present backup scope, preparation, review and explicit saving
-    /// @return The local backup workflow
+    ///
+    /// @fcn        LocalDataExportView.body
+    /// @brief      Present backup scope, preparation, review and explicit saving
+    /// @details    Includes “Prepared backup”, “Original date/time zone” and “Choose timezone…” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) The local backup workflow
+    ///
     var body: some View         /* Backup and export controls */
     {
         Form
@@ -739,9 +779,14 @@ struct LocalDataExportView: View
     }
 
 
-    /// @fcn LocalDataExportView.prepareEditedExport
-    /// @brief Freeze saved native changes and prepare an identity-preserving portable test export
-    /// @return Void after presenting Files or an actionable unsupported-edit message
+    ///
+    /// @fcn        LocalDataExportView.prepareEditedExport
+    /// @brief      Freeze saved native changes and prepare an identity-preserving portable test
+    ///             export
+    /// @details    Requires a value from `Bundle.main.bundleIdentifier` before continuing
+    ///
+    /// @return     (Void) Void after presenting Files or an actionable unsupported-edit message
+    ///
     private func prepareEditedExport()
     {
         preparing = true
@@ -778,10 +823,14 @@ struct LocalDataExportView: View
     }
 
 
-    /// @fcn LocalDataExportView.prepareTestPackage
-    /// @brief Assemble an explicitly synthetic package from the current frozen migration preview
-    /// @details Saves no workspace changes; source coverage and review gates must pass first
-    /// @return Void after publishing a Files-export document or a bounded review message
+    ///
+    /// @fcn        LocalDataExportView.prepareTestPackage
+    /// @brief      Assemble an explicitly synthetic package from the current frozen migration
+    ///             preview
+    /// @details    Saves no workspace changes; source coverage and review gates must pass first
+    ///
+    /// @return     (Void) Void after publishing a Files-export document or a bounded review message
+    ///
     private func prepareTestPackage()
     {
         guard let preview else
@@ -823,10 +872,14 @@ struct LocalDataExportView: View
     }
 
 
-    /// @fcn LocalDataExportView.preparePreview
-    /// @brief Convert supported fields from the existing frozen snapshot using durable local IDs
-    /// @details The private journal is persisted before the preview is made available to Files
-    /// @return Void; retains the original backup if conversion cannot complete
+    ///
+    /// @fcn        LocalDataExportView.preparePreview
+    /// @brief      Convert supported fields from the existing frozen snapshot using durable local
+    ///             IDs
+    /// @details    The private journal is persisted before the preview is made available to Files
+    ///
+    /// @return     (Void) Void; retains the original backup if conversion cannot complete
+    ///
     private func preparePreview()
     {
         guard let backup else
@@ -886,10 +939,14 @@ struct LocalDataExportView: View
     }
 
 
-    /// @fcn LocalDataExportView.prepare
-    /// @brief Render preparation state before freezing saved source content
-    /// @details No live data is logged, uploaded or rewritten. Failed attempts discard stale exports
-    /// @return Void; publishes either a complete source backup or a bounded error
+    ///
+    /// @fcn        LocalDataExportView.prepare
+    /// @brief      Render preparation state before freezing saved source content
+    /// @details    No live data is logged, uploaded or rewritten. Failed attempts discard stale
+    ///             exports
+    ///
+    /// @return     (Void) Void; publishes either a complete source backup or a bounded error
+    ///
     private func prepare()
     {
         preparing = true
@@ -928,19 +985,28 @@ struct LocalDataExportView: View
 }
 
 
-/// @section Purpose
+///
+/// User data export archive
+///
+/// @section    Purpose
 ///     Creates a shareable ZIP containing the unchanged native backup directory
+///
 enum UserDataExportArchive
 {
-    /// @fcn        UserDataExportArchive.create
+    ///
+    /// @fcn        UserDataExportArchive.create(directory:destination:)
     /// @brief      Coordinate a ZIP of the native backup directory and copy it to the chosen
     ///             temporary URL
+    /// @details    Requires `FileManager.default.fileExists(atPath: destination.path)` before
+    ///             continuing
     ///
-    /// @param[in] directory Frozen native backup directory to archive
-    /// @param[in] destination Temporary ZIP file URL to create
+    /// @param[in]  directory    Frozen native backup directory to archive
+    /// @param[in]  destination  Temporary ZIP file URL to create
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Archive coordination or file copying fails, or no ZIP is produced
+    ///
     static func create(directory: URL, destination: URL) throws
     {
         var coordinationError: NSError?
@@ -970,8 +1036,12 @@ enum UserDataExportArchive
 }
 
 
-/// @section Purpose
+///
+/// User data export view
+///
+/// @section    Purpose
 ///     Presents the saved-data export without exposing migration controls
+///
 struct UserDataExportView: View
 {
     @State private var preparation: Task<Void, Never>?
@@ -982,6 +1052,14 @@ struct UserDataExportView: View
     @State private var reviewCount = 0
     @State private var showsShare = false
 
+    ///
+    /// @fcn        UserDataExportView.body
+    /// @brief      Build the user data export view interface
+    /// @details    Includes “Save or share a copy of your saved Plenact data”, “Save or Share
+    ///             Export…” and “Export User Data” in the rendered content
+    ///
+    /// @return     (some View) user data export view content
+    ///
     var body: some View
     {
         Form
@@ -1065,11 +1143,14 @@ struct UserDataExportView: View
         }
     }
 
+    ///
     /// @fcn        UserDataExportView.prepare
     /// @brief      Capture saved data and build a shareable ZIP, cleaning up on cancellation or
     ///             failure
+    /// @details    Requires a value from `Bundle.main.bundleIdentifier` before continuing
     ///
     /// @return     (Void) No return value
+    ///
     @MainActor
     private func prepare()
     {
@@ -1120,10 +1201,13 @@ struct UserDataExportView: View
         }
     }
 
+    ///
     /// @fcn        UserDataExportView.removeTemporaryFiles
     /// @brief      Remove this export session's temporary directory and clear its share URL
+    /// @details    Uses `FileManager.default.removeItem`
     ///
     /// @return     (Void) No return value
+    ///
     private func removeTemporaryFiles()
     {
         if let temporaryRoot { try? FileManager.default.removeItem(at: temporaryRoot) }

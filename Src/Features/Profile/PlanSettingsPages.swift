@@ -1,26 +1,51 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlanSettingsPages.swift
 // @brief      Focused Plan Settings destinations sharing one parent-owned preference draft
 // @details    Keeps ordinary preference pages short without constraining accessibility scrolling.
 //             Studio, reminders, templates and shortcuts retain independent editing transactions
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
+///
 /// Identifies the compact directory and its focused preference pages
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep visible navigation names, order and accessibility identifiers consistent
+///
 enum PlanSettingsPage: String, CaseIterable, Identifiable
 {
     case appearance, focus, planning, review, navigation, display, maps, data, focusFilters
 
+    ///
+    /// @fcn        PlanSettingsPage.menuPages
+    /// @brief      Resolve menu pages for PlanSettingsPage
+    /// @details    Returns `PlanSettingsGroup.allCases.flatMap(\.pages)`
+    ///
+    /// @return     ([Self]) menu pages
+    ///
     static var menuPages: [Self] { PlanSettingsGroup.allCases.flatMap(\.pages) }
 
+    ///
+    /// @fcn        PlanSettingsPage.id
+    /// @brief      Identify PlanSettingsPage values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        PlanSettingsPage.title
+    /// @brief      Resolve title for PlanSettingsPage
+    /// @details    Maps each case to its title, including `appearance`, `focus` and `planning`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -37,6 +62,13 @@ enum PlanSettingsPage: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        PlanSettingsPage.symbol
+    /// @brief      Resolve symbol for PlanSettingsPage
+    /// @details    Maps each case to its symbol, including `appearance`, `focus` and `planning`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String          /* Selected symbol name */
     {
         switch self
@@ -54,11 +86,32 @@ enum PlanSettingsPage: String, CaseIterable, Identifiable
 }
 
 
+///
 /// One grouping policy keeps every settings directory consistent and complete.
+///
+/// @section    Purpose
+///     Organize related planning preferences
+///
 enum PlanSettingsGroup: String, CaseIterable, Identifiable
 {
     case planning, appearance, navigation, information
+
+    ///
+    /// @fcn        PlanSettingsGroup.id
+    /// @brief      Identify PlanSettingsGroup values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { rawValue }
+
+    ///
+    /// @fcn        PlanSettingsGroup.title
+    /// @brief      Resolve title for PlanSettingsGroup
+    /// @details    Maps each case to its title, including `planning`, `appearance` and `navigation`
+    ///
+    /// @return     (String) title
+    ///
     var title: String
     {
         switch self
@@ -69,6 +122,14 @@ enum PlanSettingsGroup: String, CaseIterable, Identifiable
         case .information: "Data & account"
         }
     }
+
+    ///
+    /// @fcn        PlanSettingsGroup.pages
+    /// @brief      Resolve pages for PlanSettingsGroup
+    /// @details    Maps each case to its pages, including `planning`, `appearance` and `navigation`
+    ///
+    /// @return     ([PlanSettingsPage]) pages
+    ///
     var pages: [PlanSettingsPage]
     {
         switch self
@@ -82,13 +143,23 @@ enum PlanSettingsGroup: String, CaseIterable, Identifiable
 }
 
 
+///
 /// Matches a sheet-backed settings editor to the directory's disclosure rows
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Preserve the reminder editor's existing independent Save and Cancel controls
+///
 struct PlanSettingsMenuRow: View
 {
     let page: PlanSettingsPage          /* Current settings destination */
 
+    ///
+    /// @fcn        PlanSettingsMenuRow.body
+    /// @brief      Build the plan settings menu row interface
+    /// @details    Composes `HStack`, `Label` and `Text` for PlanSettingsMenuRow
+    ///
+    /// @return     (some View) plan settings menu row content
+    ///
     var body: some View         /* Plan Settings Menu layout */
     {
         HStack
@@ -111,9 +182,12 @@ struct PlanSettingsMenuRow: View
 }
 
 
+///
 /// Renders a single preference module without owning or saving another draft
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Back retains the parent draft; Save publishes it once and closes the settings flow
+///
 struct PlanSettingsModulePage: View
 {
     let page: PlanSettingsPage                                  /* Current settings destination */
@@ -130,6 +204,13 @@ struct PlanSettingsModulePage: View
     var showsSaveButton = true
     @State private var showsDefaultCardLayout = false           /* Layout editor visibility     */
 
+    ///
+    /// @fcn        PlanSettingsModulePage.body
+    /// @brief      Build the plan settings module page interface
+    /// @details    Includes “Save” in the rendered content
+    ///
+    /// @return     (some View) plan settings module page content
+    ///
     var body: some View         /* Focused preference controls */
     {
         Form
@@ -162,9 +243,15 @@ struct PlanSettingsModulePage: View
     }
 
 
-    /// @fcn PlanSettingsModulePage.content
-    /// @brief Bind each existing preference to its focused destination
-    /// @return Controls editing only the parent-owned draft, or opening an independent editor
+    ///
+    /// @fcn        PlanSettingsModulePage.content
+    /// @brief      Bind each existing preference to its focused destination
+    /// @details    Includes “Plenact Studio”, “Default Card Layout” and “Expand sections when
+    ///             adding content” in the rendered content
+    ///
+    /// @return     (some View) Controls editing only the parent-owned draft, or opening an
+    ///             independent editor
+    ///
     @ViewBuilder
     private var content: some View      /* Content being processed */
     {
@@ -409,9 +496,15 @@ struct PlanSettingsModulePage: View
     }
 
 
-    /// @fcn PlanSettingsModulePage.focusLayout
-    /// @brief Keep layout and ordering controls separate from inclusion filters
-    /// @return Existing count, ordering and grouping preferences with focused guidance
+    ///
+    /// @fcn        PlanSettingsModulePage.focusLayout
+    /// @brief      Keep layout and ordering controls separate from inclusion filters
+    /// @details    Includes “Visible rows in Today’s Focus”, “Expand all rows” and “Keep Day Lists
+    ///             in time order” in the rendered content
+    ///
+    /// @return     (some View) Existing count, ordering and grouping preferences with focused
+    ///             guidance
+    ///
     private var focusLayout: some View          /* Focus layout */
     {
         Section
@@ -456,10 +549,23 @@ struct PlanSettingsModulePage: View
 }
 
 
+///
+/// Activity preview settings
+///
+/// @section    Purpose
+///     Configure how many results appear before expanding Activity
+///
 private struct ActivityPreviewSettings: View
 {
     @AppStorage(ActivityPreview.key) private var preview = ActivityPreview.five
 
+    ///
+    /// @fcn        ActivityPreviewSettings.body
+    /// @brief      Build the activity preview settings interface
+    /// @details    Includes “Activity” and “Items to preview” in the rendered content
+    ///
+    /// @return     (some View) activity preview settings content
+    ///
     var body: some View
     {
         Section("Activity")
@@ -474,10 +580,23 @@ private struct ActivityPreviewSettings: View
     }
 }
 
+///
+/// Today return settings
+///
+/// @section    Purpose
+///     Configure the idle delay for returning from Pre or Post
+///
 private struct TodayReturnSettings: View
 {
     @AppStorage(TodayReturnDelay.key) private var delay = TodayReturnDelay.initial
 
+    ///
+    /// @fcn        TodayReturnSettings.body
+    /// @brief      Build the today return settings interface
+    /// @details    Includes “Gently return to Today” in the rendered content
+    ///
+    /// @return     (some View) today return settings content
+    ///
     var body: some View
     {
         Section
@@ -497,7 +616,12 @@ private struct TodayReturnSettings: View
     }
 }
 
+///
 /// Independent display preference, saved immediately like other appearance editors
+///
+/// @section    Purpose
+///     Choose the treatment of inactive Cards
+///
 struct InactiveCardStyleSettings: View
 {
     @Environment(\.colorScheme) private var scheme
@@ -507,6 +631,15 @@ struct InactiveCardStyleSettings: View
     @AppStorage(CompletedCardDisplay.styleKey) private var stylesCompleted = true
     @AppStorage(CompletedCardDisplay.hideCardsKey) private var hidesCompleted = false
     @AppStorage(CompletedCardDisplay.hideDaysKey) private var hidesCompletedDays = false
+
+    ///
+    /// @fcn        InactiveCardStyleSettings.body
+    /// @brief      Build the inactive card style settings interface
+    /// @details    Includes “Paper fold”, “Completed style” and “Hide Completed Cards?” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) inactive card style settings content
+    ///
     var body: some View
     {
         Form
@@ -586,9 +719,23 @@ struct InactiveCardStyleSettings: View
 }
 
 
+///
+/// Day add button settings
+///
+/// @section    Purpose
+///     Configure how the Day creation control appears
+///
 struct DayAddButtonSettings: View
 {
     @AppStorage(DayAddButtonStyle.key) private var selected = DayAddButtonStyle.raised.rawValue
+
+    ///
+    /// @fcn        DayAddButtonSettings.body
+    /// @brief      Build the day add button settings interface
+    /// @details    Includes “Day Add Button” in the rendered content
+    ///
+    /// @return     (some View) day add button settings content
+    ///
     var body: some View
     {
         Form

@@ -1,15 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableEditedExport.swift
 // @brief      Reconcile supported editable Card changes with their retained canonical identities
-// @details    Supported User Data Model versions: 1.0 base and working 1.1. Simulator test packages only.
-//             Refuses unsupported edits and changed originals; never changes the active workspace or baseline
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0 base and working 1.1. Simulator test packages
+//             only. Refuses unsupported edits and changed originals; never changes the active
+//             workspace or baseline
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Produces a new reviewed package while preserving unmapped canonical values and original bytes
-/// @section Purpose
-///     Establish a reversible edit/export/import path without treating native numeric IDs as global identities
+///
+/// @section    Purpose
+///     Establish a reversible edit/export/import path without treating native numeric IDs as global
+///     identities
+///
 @MainActor
 enum PortableEditedExport
 {
@@ -25,9 +31,12 @@ enum PortableEditedExport
     static let scheduleFields: Set<String> =                            /* Scheduling field names */
         ["startDate", "dueDate", "startDateKind", "dueDateKind"]
 
+    ///
     /// Selects one explicitly reviewed planning-store family
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Share reference and preservation rules without accepting unrelated source stores
+    ///
     private enum PlanningFamily: String
     {
         case daily = "daily_plan"
@@ -36,16 +45,24 @@ enum PortableEditedExport
     }
 
 
+    ///
     /// Explains unsupported changes without exposing private content
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Prevent an apparently successful package from omitting an unconverted edit
+    ///
     enum Failure: LocalizedError
     {
         case unsupported, inconsistent, structureChanged
 
-        /// @fcn Failure.errorDescription
-        /// @brief Describe the limited editable export boundary
-        /// @return Actionable guidance with no source values
+        ///
+        /// @fcn        PortableEditedExport.Failure.errorDescription
+        /// @brief      Describe the limited editable export boundary
+        /// @details    Maps each case to its error description, including `unsupported`,
+        ///             `structureChanged` and `inconsistent`
+        ///
+        /// @return     (String?) Actionable guidance with no source values
+        ///
         var errorDescription: String?           /* Readable failure explanation */
         {
             switch self
@@ -83,12 +100,19 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.nativeJSON
-    /// @brief Normalize reviewed Set/importance encodings and planning timestamp precision for comparison
-    /// @param[in] bytes Native Codable store bytes
-    /// @param[in] store Optional store family for explicit legacy importance-level comparison
-    /// @return Comparable decoded store
-    /// @throws Malformed JSON
+    ///
+    /// @fcn        PortableEditedExport.nativeJSON(_:store:)
+    /// @brief      Normalize reviewed Set/importance encodings and planning timestamp precision for
+    ///             comparison
+    /// @details    Uses `JSONSerialization.jsonObject`, `entries.map` and `JSONSerialization.data`
+    ///
+    /// @param[in]  bytes  Native Codable store bytes
+    /// @param[in]  store  Optional store family for explicit legacy importance-level comparison
+    ///
+    /// @return     (Any) Comparable decoded store
+    ///
+    /// @throws     Malformed JSON
+    ///
     static func nativeJSON(_ bytes: Data, store: String? = nil) throws -> Any
     {
         var value = try JSONSerialization.jsonObject(with: bytes)       /* Decoded JSON object */
@@ -145,12 +169,18 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.planningTimestampComparison
-    /// @brief Compare declared planning timestamps at the canonical millisecond precision
-    /// @details Only frozen comparison values change. Exact source seconds remain in the native
-    ///          backup; authored strings, array order, nulls and unrelated numeric values are retained
-    /// @param[in] value Validated planning-store subtree
-    /// @return Comparable subtree with integer epoch milliseconds for known timestamp fields
+    ///
+    /// @fcn        PortableEditedExport.planningTimestampComparison(_:)
+    /// @brief      Compare declared planning timestamps at the canonical millisecond precision
+    /// @details    Only frozen comparison values change. Exact source seconds remain in the native
+    ///             backup; authored strings, array order, nulls and unrelated numeric values are
+    ///             retained
+    ///
+    /// @param[in]  value  Validated planning-store subtree
+    ///
+    /// @return     (Any) Comparable subtree with integer epoch milliseconds for known timestamp
+    ///             fields
+    ///
     private static func planningTimestampComparison(_ value: Any) -> Any
     {
         if let object = value as? [String: Any]
@@ -179,10 +209,16 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.normalized
-    /// @brief Sort only known native Set fields and UUID dictionary pairs without discarding duplicates
-    /// @param[in] value Native JSON subtree
-    /// @return Normalized subtree; user-authored arrays remain ordered
+    ///
+    /// @fcn        PortableEditedExport.normalized(_:)
+    /// @brief      Sort only known native Set fields and UUID dictionary pairs without discarding
+    ///             duplicates
+    /// @details    Uses `object.mapValues`, `sets.contains` and `values.allSatisfy`
+    ///
+    /// @param[in]  value  Native JSON subtree
+    ///
+    /// @return     (Any) Normalized subtree; user-authored arrays remain ordered
+    ///
     private static func normalized(_ value: Any) -> Any
     {
         if let object = value as? [String: Any]
@@ -233,24 +269,37 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.equal
-    /// @brief Compare decoded JSON or property-list values independently of dictionary ordering
-    /// @param[in] left First value
-    /// @param[in] right Second value
-    /// @return Structural value equality
+    ///
+    /// @fcn        PortableEditedExport.equal(_:_:)
+    /// @brief      Compare decoded JSON or property-list values independently of dictionary
+    ///             ordering
+    /// @details    Uses `NSDictionary` and `isEqual`
+    ///
+    /// @param[in]  left   First value
+    /// @param[in]  right  Second value
+    ///
+    /// @return     (Bool) Structural value equality
+    ///
     private static func equal(_ left: Any, _ right: Any) -> Bool
     {
         NSDictionary(dictionary: ["value": left]).isEqual(to: ["value": right])
     }
 
 
-    /// @fcn PortableEditedExport.reconcile
-    /// @brief Walk matching native stores and collect only explicitly supported Card field changes
-    /// @param[in] old Imported native baseline
-    /// @param[in] current Frozen current native value
-    /// @param[in,out] edits Consistent Card changes keyed by retained numeric alias
-    /// @return Void after every changed value is accounted for
-    /// @throws Structural edits, unsupported values or divergent duplicate Card copies
+    ///
+    /// @fcn        PortableEditedExport.reconcile(_:_:edits:)
+    /// @brief      Walk matching native stores and collect only explicitly supported Card field
+    ///             changes
+    /// @details    Requires `Set(before.keys) == Set(after.keys)` before continuing
+    ///
+    /// @param[in]     old      Imported native baseline
+    /// @param[in]     current  Frozen current native value
+    /// @param[in,out] edits    Consistent Card changes keyed by retained numeric alias
+    ///
+    /// @return     (Void) Void after every changed value is accounted for
+    ///
+    /// @throws     Structural edits, unsupported values or divergent duplicate Card copies
+    ///
     private static func reconcile(_ old: Any, _ current: Any, edits: inout [Int: [String: Any]]) throws
     {
         if equal(old, current)
@@ -322,11 +371,17 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.history
-    /// @brief Preserve stable native history UUIDs, UTC timestamps and opaque value bytes
-    /// @param[in] value Optional native Codable history
-    /// @return Canonical history without executing or interpreting any change
-    /// @throws Invalid history, timestamp or encoded value
+    ///
+    /// @fcn        PortableEditedExport.history(_:)
+    /// @brief      Preserve stable native history UUIDs, UTC timestamps and opaque value bytes
+    /// @details    Requires `Set(entries.map(\.id)).count == entries.count` before continuing
+    ///
+    /// @param[in]  value  Optional native Codable history
+    ///
+    /// @return     (Any) Canonical history without executing or interpreting any change
+    ///
+    /// @throws     Invalid history, timestamp or encoded value
+    ///
     private static func history(_ value: Any) throws -> Any
     {
         if value is NSNull
@@ -379,13 +434,20 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.schedule
-    /// @brief Convert an edited native date and precision using the retained explicit timezone and pinned rules
-    /// @param[in] value Nullable Codable reference-epoch date
-    /// @param[in] kind Native display precision
-    /// @param[in] zone Explicit owning timezone
-    /// @return Canonical tagged schedule value without allocating any identity
-    /// @throws Unsupported precision, date range or timezone
+    ///
+    /// @fcn        PortableEditedExport.schedule(_:kind:zone:)
+    /// @brief      Convert an edited native date and precision using the retained explicit timezone
+    ///             and pinned rules
+    /// @details    Requires a value from `kinds[kind]` before continuing
+    ///
+    /// @param[in]  value  Nullable Codable reference-epoch date
+    /// @param[in]  kind   Native display precision
+    /// @param[in]  zone   Explicit owning timezone
+    ///
+    /// @return     (Any) Canonical tagged schedule value without allocating any identity
+    ///
+    /// @throws     Unsupported precision, date range or timezone
+    ///
     static func schedule(_ value: Any, kind: String, zone: String) throws -> Any
     {
         let kinds =                                                             /* Supported record kinds */
@@ -412,10 +474,18 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.historyValue
-    /// @brief Preserve new Card history UUIDs and opaque values using the existing canonical history adapter
-    /// @param[in] entries Optional native history
-    /// @return Canonical history or explicit null
+    ///
+    /// @fcn        PortableEditedExport.historyValue(_:)
+    /// @brief      Preserve new Card history UUIDs and opaque values using the existing canonical
+    ///             history adapter
+    /// @details    Uses `JSONSerialization.jsonObject`
+    ///
+    /// @param[in]  entries  Optional native history
+    ///
+    /// @return     (Any) Canonical history or explicit null
+    ///
+    /// @throws     Propagates errors from the throwing calls in historyValue
+    ///
     static func historyValue(_ entries: [CardEditRecord]?) throws -> Any
     {
         guard let entries else
@@ -426,15 +496,22 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.reviewRhythm
-    /// @brief Reconcile saved review invitation and notification intent without scheduling actions
-    /// @details Preserves retained singleton identity and unchanged canonical values. A newly saved
-    ///          store receives a deterministic workspace-qualified identity; malformed fields fail closed
-    /// @param[in] assembly Reconciled content and personalization package
-    /// @param[in] current Frozen native source values
-    /// @param[in] baseline Retained imported projection
-    /// @return Assembly with validated authored review-rhythm preferences
-    /// @throws Missing retained store, unknown fields, invalid types, ranges or singleton shape
+    ///
+    /// @fcn        PortableEditedExport.reviewRhythm(assembly:current:baseline:)
+    /// @brief      Reconcile saved review invitation and notification intent without scheduling
+    ///             actions
+    /// @details    Preserves retained singleton identity and unchanged canonical values. A newly
+    ///             saved store receives a deterministic workspace-qualified identity; malformed
+    ///             fields fail closed
+    ///
+    /// @param[in]  assembly  Reconciled content and personalization package
+    /// @param[in]  current   Frozen native source values
+    /// @param[in]  baseline  Retained imported projection
+    ///
+    /// @return     ([String: Any]) Assembly with validated authored review-rhythm preferences
+    ///
+    /// @throws     Missing retained store, unknown fields, invalid types, ranges or singleton shape
+    ///
     private static func reviewRhythm(
         assembly: [String: Any],
         current:  [String: Any],
@@ -515,17 +592,24 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.planningEdits
-    /// @brief Reconcile daily, weekly or periodic records with explicit historical reference provenance
-    /// @details Retains explicit planning identities and unchanged payload fields. Unknown references, removed records
-    ///          and changed date/time-zone identities fail closed. Review history is data, never replayed
-    /// @param[in] assembly Reconciled content, personalization and rhythm assembly
-    /// @param[in] current Frozen native values
-    /// @param[in] baseline Imported native projection
-    /// @param[in] aliases Retained and explicitly reserved numeric identities
-    /// @param[in] family Explicit daily, weekly or periodic store family
-    /// @return Assembly containing verified planning snapshots
-    /// @throws Invalid source, identity changes, ambiguous references or unsupported removals
+    ///
+    /// @fcn        PortableEditedExport.planningEdits(assembly:current:baseline:aliases:family:)
+    /// @brief      Reconcile daily, weekly or periodic records with explicit historical reference
+    ///             provenance
+    /// @details    Retains explicit planning identities and unchanged payload fields. Unknown
+    ///             references, removed records and changed date/time-zone identities fail closed.
+    ///             Review history is data, never replayed
+    ///
+    /// @param[in]  assembly  Reconciled content, personalization and rhythm assembly
+    /// @param[in]  current   Frozen native values
+    /// @param[in]  baseline  Imported native projection
+    /// @param[in]  aliases   Retained and explicitly reserved numeric identities
+    /// @param[in]  family    Explicit daily, weekly or periodic store family
+    ///
+    /// @return     ([String: Any]) Assembly containing verified planning snapshots
+    ///
+    /// @throws     Invalid source, identity changes, ambiguous references or unsupported removals
+    ///
     private static func planningEdits(
         assembly: [String: Any],
         current:  [String: Any],
@@ -641,10 +725,16 @@ enum PortableEditedExport
             try MigrationIdentityJournal.decode(JSONSerialization.data(withJSONObject: journal))
         var records: [[String: Any]] = []                                                               /* Records being processed  */
 
-        /// @fcn PortableEditedExport.collectDailyRecords
-        /// @brief Collect canonical records without interpreting opaque strings or source files
-        /// @param[in] value Canonical subtree
-        /// @return Void after collecting uniquely stored records
+        ///
+        /// @fcn        PortableEditedExport.planningEdits.collect(_:)
+        /// @brief      Collect canonical records without interpreting opaque strings or source
+        ///             files
+        /// @details    Uses `records.append` and `object.values`
+        ///
+        /// @param[in]  value  Canonical subtree
+        ///
+        /// @return     (Void) Void after collecting uniquely stored records
+        ///
         func collect(_ value: Any)
         {
             if let object = value as? [String: Any]
@@ -677,10 +767,16 @@ enum PortableEditedExport
                 retainedAliases: aliases, deletedCardIDs: PortableLocalDeletions.ids(in: export))
         var historical: [[String: Any]] = []                                                            /* Retained earlier state   */
 
-        /// @fcn PortableEditedExport.collectDailyPriorities
-        /// @brief Retain declared historical targets even when their live Cards have been deleted
-        /// @param[in] value Canonical historical subtree
-        /// @return Void after gathering authored reference snapshots
+        ///
+        /// @fcn        PortableEditedExport.planningEdits.priorities(_:)
+        /// @brief      Retain declared historical targets even when their live Cards have been
+        ///             deleted
+        /// @details    Uses `historical.append` and `object.values`
+        ///
+        /// @param[in]  value  Canonical historical subtree
+        ///
+        /// @return     (Void) Void after gathering authored reference snapshots
+        ///
         func priorities(_ value: Any)
         {
             if let object = value as? [String: Any]
@@ -847,15 +943,23 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.templateMetadata
-    /// @brief Reconcile retained template names, library order and default Week selection
-    /// @details Content reconciliation retains owner identities. Creation/removal and changes to
-    ///          template date policy, kind, weekday mappings or example-focus metadata remain blocked
-    /// @param[in] assembly Content-reconciled assembly
-    /// @param[in] current Frozen native stores
-    /// @param[in] baseline Imported native projection
-    /// @return Assembly with retained template/library identities and supported metadata edits
-    /// @throws Changed identity/context, unsupported library lifecycle or invalid default selection
+    ///
+    /// @fcn        PortableEditedExport.templateMetadata(assembly:current:baseline:)
+    /// @brief      Reconcile retained template names, library order and default Week selection
+    /// @details    Content reconciliation retains owner identities. Creation/removal and changes to
+    ///             template date policy, kind, weekday mappings or example-focus metadata remain
+    ///             blocked
+    ///
+    /// @param[in]  assembly  Content-reconciled assembly
+    /// @param[in]  current   Frozen native stores
+    /// @param[in]  baseline  Imported native projection
+    ///
+    /// @return     ([String: Any]) Assembly with retained template/library identities and supported
+    ///             metadata edits
+    ///
+    /// @throws     Changed identity/context, unsupported library lifecycle or invalid default
+    ///             selection
+    ///
     private static func templateMetadata(
         assembly: [String: Any],
         current:  [String: Any],
@@ -946,16 +1050,25 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.shortcuts
-    /// @brief Preserve authored Today shortcut selection and order against explicit owner/List identities
-    /// @details Keeps retained singleton identity and unchanged canonical bytes; an explicitly saved new
-    ///          store gets a deterministic workspace identity. Missing, malformed or ambiguous targets reject
-    /// @param[in] assembly Current reconciled content graph
-    /// @param[in] current Frozen native values, including rollover comparison aliases
-    /// @param[in] baseline Retained imported settings projection
-    /// @param[in] aliases Verified canonical-to-native identity mappings
-    /// @return Assembly with the checked shortcut singleton or unchanged absence
-    /// @throws Unknown fields, duplicates, excess items, missing stores or invalid owner membership
+    ///
+    /// @fcn        PortableEditedExport.shortcuts(assembly:current:baseline:aliases:)
+    /// @brief      Preserve authored Today shortcut selection and order against explicit owner/List
+    ///             identities
+    /// @details    Keeps retained singleton identity and unchanged canonical bytes; an explicitly
+    ///             saved new store gets a deterministic workspace identity. Missing, malformed or
+    ///             ambiguous targets reject
+    ///
+    /// @param[in]  assembly  Current reconciled content graph
+    /// @param[in]  current   Frozen native values, including rollover comparison aliases
+    /// @param[in]  baseline  Retained imported settings projection
+    /// @param[in]  aliases   Verified canonical-to-native identity mappings
+    ///
+    /// @return     ([String: Any]) Assembly with the checked shortcut singleton or unchanged
+    ///             absence
+    ///
+    /// @throws     Unknown fields, duplicates, excess items, missing stores or invalid owner
+    ///             membership
+    ///
     private static func shortcuts(
         assembly: [String: Any],
         current:  [String: Any],
@@ -1042,11 +1155,20 @@ enum PortableEditedExport
     }
 
 
-    /// @fcn PortableEditedExport.prepare
-    /// @brief Export a frozen native backup using its immutable canonical import baseline
-    /// @param[in] backup Current backup including runtime evidence and exact current originals
-    /// @return New independently reviewable portable package; source backup and active stores are untouched
-    /// @throws Unsupported edits, inconsistent provenance, missing originals or failed native round trip
+    ///
+    /// @fcn        PortableEditedExport.prepare(_:)
+    /// @brief      Export a frozen native backup using its immutable canonical import baseline
+    /// @details    Uses `MigrationBackupReader.values`, `JSONSerialization.jsonObject` and
+    ///             `MigrationBackupReader.file`
+    ///
+    /// @param[in]  backup  Current backup including runtime evidence and exact current originals
+    ///
+    /// @return     (FileWrapper) New independently reviewable portable package; source backup and
+    ///             active stores are untouched
+    ///
+    /// @throws     Unsupported edits, inconsistent provenance, missing originals or failed native
+    ///             round trip
+    ///
     static func prepare(_ backup: LegacyWorkspaceBackup) throws -> FileWrapper
     {
         var current = try MigrationBackupReader.values(in: backup)      /* Current operation snapshot */
@@ -1362,17 +1484,28 @@ enum PortableEditedExport
 }
 
 
-/// Retains offline deletion intent without manufacturing server revision or acknowledgement metadata
-/// @section Purpose
-///     Model 1.1 keeps pre-deletion records and aliases while applying an explicit local presentation overlay
+///
+/// Retains offline deletion intent without manufacturing server revision or acknowledgement
+/// metadata
+///
+/// @section    Purpose
+///     Model 1.1 keeps pre-deletion records and aliases while applying an explicit local
+///     presentation overlay
+///
 @MainActor
 enum PortableLocalDeletions
 {
-    /// @fcn PortableLocalDeletions.ids
-    /// @brief Validate optional local deletion targets against retained canonical Cards
-    /// @param[in] export Working Model 1.1 composite
-    /// @return Unique deleted Card UUIDs
-    /// @throws Invalid shape, duplicate identity or missing retained Card
+    ///
+    /// @fcn        PortableLocalDeletions.ids(in:)
+    /// @brief      Validate optional local deletion targets against retained canonical Cards
+    /// @details    Uses `cards.compactMap`
+    ///
+    /// @param[in]  export  Working Model 1.1 composite
+    ///
+    /// @return     (Set<String>) Unique deleted Card UUIDs
+    ///
+    /// @throws     Invalid shape, duplicate identity or missing retained Card
+    ///
     static func ids(in export: [String: Any]) throws -> Set<String>
     {
         guard let raw = export["local_card_deletions"] else
@@ -1390,12 +1523,20 @@ enum PortableLocalDeletions
     }
 
 
-    /// @fcn PortableLocalDeletions.package
-    /// @brief Freeze a revised canonical assembly and rehash its manifest without replacing original blobs
-    /// @param[in] snapshot Retained portable members
-    /// @param[in] assembly Revised synthetic assembly
-    /// @return Reviewed portable members
-    /// @throws Serialization, checksum or reference failure
+    ///
+    /// @fcn        PortableLocalDeletions.package(snapshot:assembly:)
+    /// @brief      Freeze a revised canonical assembly and rehash its manifest without replacing
+    ///             original blobs
+    /// @details    Uses `JSONSerialization.data`, `JSONSerialization.jsonObject` and
+    ///             `MigrationBackupReader.file`
+    ///
+    /// @param[in]  snapshot  Retained portable members
+    /// @param[in]  assembly  Revised synthetic assembly
+    ///
+    /// @return     (FileWrapper) Reviewed portable members
+    ///
+    /// @throws     Serialization, checksum or reference failure
+    ///
     static func package(snapshot: FileWrapper, assembly: [String: Any]) throws -> FileWrapper
     {
         let bytes    =                                          /* Encoded record bytes         */
@@ -1423,10 +1564,16 @@ enum PortableLocalDeletions
     }
 
 
-    /// @fcn PortableLocalDeletions.nativeCards
-    /// @brief Collect native Card identities without interpreting opaque history or other record IDs
-    /// @param[in] value Native store subtree
-    /// @return Retained Card numeric aliases
+    ///
+    /// @fcn        PortableLocalDeletions.nativeCards(_:)
+    /// @brief      Collect native Card identities without interpreting opaque history or other
+    ///             record IDs
+    /// @details    Uses `object.values.reduce` and `values.reduce`
+    ///
+    /// @param[in]  value  Native store subtree
+    ///
+    /// @return     (Set<Int>) Retained Card numeric aliases
+    ///
     static func nativeCards(_ value: Any) -> Set<Int>
     {
         if let object = value as? [String: Any]

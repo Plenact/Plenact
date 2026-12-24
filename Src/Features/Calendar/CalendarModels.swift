@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CalendarModels.swift
 // @brief      Dated Week ownership and stable local calendar keys
 // @details    Keeps represented dates, owner identities, List mappings, and recognized migration
 //             rules separate from Library directory records
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import SwiftUI
 
@@ -19,10 +19,10 @@ import SwiftUI
 enum PlanningDate
 {
     ///
-    /// @fcn        PlanningDate.listTitle
+    /// @fcn        PlanningDate.listTitle(_:on:now:calendar:)
     /// @brief      Build a dated list title for nonheader contexts
-    /// @details    Appends month and day, adding a two-digit year when the represented year differs from the
-    ///             reference year
+    /// @details    Appends month and day, adding a two-digit year when the represented year differs
+    ///             from the reference year
     ///
     /// @param[in]  title     Display title or proposed title text
     /// @param[in]  date      Represented date for the operation
@@ -45,10 +45,10 @@ enum PlanningDate
 
 
     ///
-    /// @fcn        PlanningDate.key
+    /// @fcn        PlanningDate.key(_:calendar:)
     /// @brief      Create a stable local calendar-day storage key
-    /// @details    Uses Gregorian year, month, and day in the supplied calendar's time zone, independent of its
-    ///             week-start setting
+    /// @details    Uses Gregorian year, month, and day in the supplied calendar's time zone,
+    ///             independent of its week-start setting
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -69,10 +69,10 @@ enum PlanningDate
 
 
     ///
-    /// @fcn        PlanningDate.date
+    /// @fcn        PlanningDate.date(_:calendar:)
     /// @brief      Resolve a stored day key to a local date
-    /// @details    Parses three numeric components and constructs local noon in a Gregorian calendar with the
-    ///             supplied time zone; returns nil if construction fails
+    /// @details    Parses three numeric components and constructs local noon in a Gregorian
+    ///             calendar with the supplied time zone; returns nil if construction fails
     ///
     /// @param[in]  key       Storage key or stable lookup key used by this operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -100,10 +100,10 @@ enum PlanningDate
 
 
     ///
-    /// @fcn        PlanningDate.weekKey
+    /// @fcn        PlanningDate.weekKey(_:calendar:)
     /// @brief      Find the storage key for the containing week's start
-    /// @details    Uses the supplied calendar's week interval, falling back to the given date if that interval is
-    ///             unavailable
+    /// @details    Uses the supplied calendar's week interval, falling back to the given date if
+    ///             that interval is unavailable
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -117,15 +117,16 @@ enum PlanningDate
 
 
     ///
-    /// @fcn        PlanningDate.days
+    /// @fcn        PlanningDate.days(in:calendar:)
     /// @brief      Resolve the seven local dates belonging to a week key
-    /// @details    Adds calendar days from the decoded start so daylight-saving transitions do not assume fixed
-    ///             twenty-four-hour intervals; invalid keys produce an empty array
+    /// @details    Adds calendar days from the decoded start so daylight-saving transitions do not
+    ///             assume fixed twenty-four-hour intervals; invalid keys produce an empty array
     ///
     /// @param[in]  weekKey   Local calendar-week start key
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     ([Date]) up to seven calendar-day dates, or an empty array if the key cannot be resolved
+    /// @return     ([Date]) up to seven calendar-day dates, or an empty array if the key cannot be
+    ///             resolved
     ///
     static func days(in weekKey: String, calendar: Calendar = .current) -> [Date]
     {
@@ -142,9 +143,10 @@ enum PlanningDate
 
 
     ///
-    /// @fcn        PlanningDate.weekdayTitle
+    /// @fcn        PlanningDate.weekdayTitle(_:calendar:)
     /// @brief      Return the English weekday name for a date
-    /// @details    Indexes the Sunday-first name table using the supplied calendar's weekday component
+    /// @details    Indexes the Sunday-first name table using the supplied calendar's weekday
+    ///             component
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -173,11 +175,25 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
     var dayListIDs:      [String: Int]          /* Day list i ds              */
     var explicitlySaved: Bool = false           /* Explicitly saved           */
 
+    ///
+    /// @fcn        DatedPlanningWeek.id
+    /// @brief      Identify DatedPlanningWeek values
+    /// @details    Returns `collection.id`
+    ///
+    /// @return     (UUID) id
+    ///
     var id:              UUID           /* Record UUID                */
     {
         collection.id
     }
 
+    ///
+    /// @fcn        DatedPlanningWeek.hasContent
+    /// @brief      Check whether DatedPlanningWeek has content
+    /// @details    Uses `collection.lists.contains`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var hasContent: Bool        /* Content availability        */
     {
         collection.lists.contains
@@ -186,6 +202,13 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
         }
     }
 
+    ///
+    /// @fcn        DatedPlanningWeek.rangeTitle
+    /// @brief      Resolve range title for DatedPlanningWeek
+    /// @details    Uses `PlanningDate.days`, `first.formatted` and `last.formatted`
+    ///
+    /// @return     (String) range title
+    ///
     var rangeTitle: String      /* Full Week date range       */
     {
         let days = PlanningDate.days(in: startKey)      /* Dates in the selected range */
@@ -202,6 +225,13 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
                         """
     }
 
+    ///
+    /// @fcn        DatedPlanningWeek.compactRangeTitle
+    /// @brief      Resolve compact range title for DatedPlanningWeek
+    /// @details    Uses `PlanningDate.days`, `calendar.component` and `first.formatted`
+    ///
+    /// @return     (String) compact range title
+    ///
     var compactRangeTitle: String       /* Condensed Week date range   */
     {
         let days = PlanningDate.days(in: startKey)      /* Dates in the selected range */
@@ -239,10 +269,10 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
 
 
     ///
-    /// @fcn        DatedPlanningWeek.list
+    /// @fcn        DatedPlanningWeek.list(on:)
     /// @brief      Find the active list mapped to a calendar day
-    /// @details    Resolves the day key through dayListIDs and returns nil when the mapping or active list is
-    ///             missing
+    /// @details    Resolves the day key through dayListIDs and returns nil when the mapping or
+    ///             active list is missing
     ///
     /// @param[in]  date  Represented date for the operation
     ///
@@ -263,10 +293,10 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
 
 
     ///
-    /// @fcn        DatedPlanningWeek.prepareDay
+    /// @fcn        DatedPlanningWeek.prepareDay(_:)
     /// @brief      Ensure the week contains an active list for a day
-    /// @details    Reuses an existing mapped list or allocates and appends a new weekday list, then records its day
-    ///             mapping
+    /// @details    Reuses an existing mapped list or allocates and appends a new weekday list, then
+    ///             records its day mapping
     ///
     /// @param[in]  date  Represented date for the operation
     ///
@@ -290,17 +320,18 @@ struct DatedPlanningWeek: Identifiable, Hashable, Codable
 
 
     ///
-    /// @fcn        DatedPlanningWeek.make
+    /// @fcn        DatedPlanningWeek.make(for:lists:saved:calendar:)
     /// @brief      Construct a dated week around existing or empty lists
-    /// @details    Maps weekday titles onto calendar days, creates missing day lists, and retains the supplied
-    ///             saved-card IDs in the new collection
+    /// @details    Maps weekday titles onto calendar days, creates missing day lists, and retains
+    ///             the supplied saved-card IDs in the new collection
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  lists     Lists participating in the operation
-    /// @param[in]  saved     Owner-local saved-card identities, updated when bookmarked content moves
+    /// @param[in]  saved     Owner-local saved-card identities, updated when bookmarked content
+    ///                       moves
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (DatedPlanningWeek) constructed value
+    /// @return     (Self) constructed value
     ///
     static func make(
         for date: Date,
@@ -359,6 +390,13 @@ struct PlanningCalendarDocument: Hashable, Codable
     var weeks:              [DatedPlanningWeek]                         /* Retained dated Weeks      */
     var checklistLinkWeeks: [UUID: UUID]? = nil                         /* Checklist link weeks      */
 
+    ///
+    /// @fcn        PlanningCalendarDocument.calendar
+    /// @brief      Resolve calendar for PlanningCalendarDocument
+    /// @details    Sets `value` and `value.firstWeekday` before returning
+    ///
+    /// @return     (Calendar) calendar
+    ///
     var calendar:           Calendar    /* Date calculation calendar */
     {
         var value = Calendar.current    /* Calendar for date calculations */
@@ -370,15 +408,16 @@ struct PlanningCalendarDocument: Hashable, Codable
 
 
     ///
-    /// @fcn        PlanningCalendarDocument.week
+    /// @fcn        PlanningCalendarDocument.week(for:calendar:)
     /// @brief      Find the retained week containing a date
-    /// @details    Matches a week-start key using the supplied calendar override or the document's calendar and
-    ///             returns nil if absent
+    /// @details    Matches a week-start key using the supplied calendar override or the document's
+    ///             calendar and returns nil if absent
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (DatedPlanningWeek?) retained matching week, or nil if the calendar has no such week
+    /// @return     (DatedPlanningWeek?) retained matching week, or nil if the calendar has no such
+    ///             week
     ///
     func week(for date: Date, calendar: Calendar? = nil) -> DatedPlanningWeek?
     {
@@ -390,9 +429,10 @@ struct PlanningCalendarDocument: Hashable, Codable
 
 
     ///
-    /// @fcn        PlanningCalendarDocument.upsert
+    /// @fcn        PlanningCalendarDocument.upsert(_:)
     /// @brief      Insert or replace a dated week by its start key
-    /// @details    Replaces an existing matching week or appends it, then sorts all weeks chronologically by key
+    /// @details    Replaces an existing matching week or appends it, then sorts all weeks
+    ///             chronologically by key
     ///
     /// @param[in]  week  Dated planning week being inspected or saved
     ///
@@ -420,18 +460,21 @@ struct PlanningCalendarDocument: Hashable, Codable
 
 
     ///
-    /// @fcn        PlanningCalendarDocument.rollForward
+    /// @fcn        PlanningCalendarDocument.rollForward(to:currentLists:saved:calendar:newWeek:)
     /// @brief      Retain the outgoing week and select the requested week
-    /// @details    Captures current lists and bookmarks before choosing an existing, supplied, or empty destination
-    ///             week and updating currentWeekKey
+    /// @details    Captures current lists and bookmarks before choosing an existing, supplied, or
+    ///             empty destination week and updating currentWeekKey
     ///
     /// @param[in]  date              Represented date for the operation
     /// @param[in]  currentLists      Current live-week lists retained before selecting another week
-    /// @param[in]  saved             Owner-local saved-card identities, updated when bookmarked content moves
+    /// @param[in]  saved             Owner-local saved-card identities, updated when bookmarked
+    ///                               content moves
     /// @param[in]  suppliedCalendar  Optional override for the document's calendar
-    /// @param[in]  newWeek           Optional prepared destination week to use when none is retained
+    /// @param[in]  newWeek           Optional prepared destination week to use when none is
+    ///                               retained
     ///
-    /// @return     (DatedPlanningWeek) selected incoming week after the outgoing week has been retained
+    /// @return     (DatedPlanningWeek) selected incoming week after the outgoing week has been
+    ///             retained
     ///
     mutating func rollForward(
         to date:                   Date,
@@ -481,18 +524,21 @@ struct PlanningCalendarDocument: Hashable, Codable
 extension PlanningCalendarDocument
 {
     ///
-    /// @fcn        PlanningCalendarDocument.repairLegacyMondayFirstLayout
+    /// @fcn        PlanningCalendarDocument.repairLegacyMondayFirstLayout(now:)
     /// @brief      Repair a recognized legacy weekday mapping
-    /// @details    Checks the specific Monday-first legacy arrangement before invoking the calendar migration;
-    ///             unrelated layouts return false without alteration
+    /// @details    Checks the specific Monday-first legacy arrangement before invoking the calendar
+    ///             migration; unrelated layouts return false without alteration
     ///
     /// @param[in]  now  Reference time used instead of an implicit clock read
     ///
-    /// @return     (Bool) true when the recognized legacy layout was repaired; false when no repair applies
+    /// @return     (Bool) true when the recognized legacy layout was repaired; false when no repair
+    ///             applies
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
-    /// @note       Legacy Monday–Sunday boards were initially dated using the device's Sunday-start calendar.
-    ///             Repartition by existing date associations; never relabel the old Sunday's content
+    /// @note       Legacy Monday–Sunday boards were initially dated using the device's Sunday-start
+    ///             calendar. Repartition by existing date associations; never relabel the old
+    ///             Sunday's content
     ///
     @discardableResult
     mutating func repairLegacyMondayFirstLayout(now: Date = .now) throws -> Bool
@@ -537,21 +583,23 @@ extension PlanningCalendarDocument
 
 
     ///
-    /// @fcn        PlanningCalendarDocument.changeFirstWeekday
+    /// @fcn        PlanningCalendarDocument.changeFirstWeekday(to:now:)
     /// @brief      Regroup retained planning days under a new week start
-    /// @details    Accepts Sunday or Monday, rebuilds dated ownership while preserving content and bookmarks, and
-    ///             rewrites IDs and links where ownership changes
+    /// @details    Accepts Sunday or Monday, rebuilds dated ownership while preserving content and
+    ///             bookmarks, and rewrites IDs and links where ownership changes
     ///
     /// @param[in]  weekday  Requested supported planning week-start value
     /// @param[in]  now      Reference time used instead of an implicit clock read
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`,
-    ///             `CocoaError(.coderReadCorrupt)`. Errors from throwing dependencies propagate unless handled within
-    ///             this operation
     ///
-    /// @note       Repartition dated lists without changing their dates or dropping archived content. Undated lists
-    ///             and board appearance stay with the middle of their original week
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`,
+    ///             `CocoaError(.coderReadCorrupt)`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
+    ///
+    /// @note       Repartition dated lists without changing their dates or dropping archived
+    ///             content. Undated lists and board appearance stay with the middle of their
+    ///             original week
     ///
     mutating func changeFirstWeekday(to weekday: Int, now: Date = .now) throws
     {
@@ -671,15 +719,15 @@ extension PlanningCalendarDocument
 
 
                 ///
-                /// @fcn        PlanningCalendarDocument.changeFirstWeekday.relocated
+                /// @fcn        PlanningCalendarDocument.changeFirstWeekday.relocated(_:)
                 /// @brief      Relocate a card during weekday regrouping
-                /// @details    Replaces its ID and list title using the enclosing migration maps and updates
-                ///             checklist references to retained and linked cards
+                /// @details    Replaces its ID and list title using the enclosing migration maps
+                ///             and updates checklist references to retained and linked cards
                 ///
                 /// @param[in]  card  Card or note being inspected or changed
                 ///
-                /// @return     (KanbanCard) card with destination-safe identity, list title, and migrated checklist
-                ///             references
+                /// @return     (KanbanCard) card with destination-safe identity, list title, and
+                ///             migrated checklist references
                 ///
                 func relocated(_ card: KanbanCard) -> KanbanCard
                 {
@@ -820,14 +868,15 @@ extension PlanningCalendarDocument
 
 
             ///
-            /// @fcn        PlanningCalendarDocument.changeFirstWeekday.preservingOwners
+            /// @fcn        PlanningCalendarDocument.changeFirstWeekday.preservingOwners(_:)
             /// @brief      Qualify retained checklist references after regrouping
-            /// @details    Resolves implicit or former-week ownership through the migration's card-owner map so
-            ///             references still identify their retained cards
+            /// @details    Resolves implicit or former-week ownership through the migration's
+            ///             card-owner map so references still identify their retained cards
             ///
             /// @param[in]  card  Card or note being inspected or changed
             ///
-            /// @return     (KanbanCard) card with retained checklist references qualified to their migrated owners
+            /// @return     (KanbanCard) card with retained checklist references qualified to their
+            ///             migrated owners
             ///
             func preservingOwners(_ card: KanbanCard) -> KanbanCard
             {
@@ -898,6 +947,14 @@ struct PlanningSearchResult: Identifiable, Hashable
     let listTitle:       String         /* List title                  */
     let card:            KanbanCard     /* Card under consideration    */
 
+    ///
+    /// @fcn        PlanningSearchResult.id
+    /// @brief      Identify PlanningSearchResult values
+    /// @details    Qualifies the Card identifier with its collection to avoid collisions between
+    ///             owners
+    ///
+    /// @return     (String) id
+    ///
     var id:              String         /* Record or view identity */
     {
             "\(collectionID):\(card.id)"
@@ -915,17 +972,18 @@ struct PlanningSearchResult: Identifiable, Hashable
 enum PlanningCalendarContent
 {
     ///
-    /// @fcn        PlanningCalendarContent.items
+    /// @fcn        PlanningCalendarContent.items(on:document:sources:)
     /// @brief      Select content represented on a calendar day
-    /// @details    Includes cards in that day's mapped list and cards with a date-bearing start or due value on that
-    ///             day; time-only values do not create calendar matches
+    /// @details    Includes cards in that day's mapped list and cards with a date-bearing start or
+    ///             due value on that day; time-only values do not create calendar matches
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  document  Retained document containing the operation's current workspace records
-    /// @param[in]  sources   Live owner-qualified workspace items used to resolve retained references
+    /// @param[in]  sources   Live owner-qualified workspace items used to resolve retained
+    ///                       references
     ///
-    /// @return     ([PlanningSearchResult]) workspace items planned in the day's list or explicitly scheduled on that
-    ///             date
+    /// @return     ([PlanningSearchResult]) workspace items planned in the day's list or explicitly
+    ///             scheduled on that date
     ///
     static func items(on date: Date, document: PlanningCalendarDocument, sources: [PlanningSearchResult])
     -> [PlanningSearchResult]

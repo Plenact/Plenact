@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LibraryView.swift
 // @brief      Plans directory and personal collection workflows
 // @details    Coordinates browse filters, collection drafts, templates, examples, labels, and
 //             checked updates to retained Library owners
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -114,11 +114,18 @@ struct BoardListsView: View
     @State private var daySectionExampleToApply: PlanningRoutineTemplate?                                       /* Day section example to apply                        */
 
 
-    /// @fcn BoardListsView.deleteLibraryCollection
-    /// @brief Publish deletion and its Undo snapshot only after persistence succeeds
-    /// @param[in] id Confirmed owner to delete
-    /// @return Void; preserves failed deletions and earlier unexpired Undo snapshots
-    /// @throws Persistence errors or a missing owner
+    ///
+    /// @fcn        BoardListsView.deleteLibraryCollection(_:)
+    /// @brief      Publish deletion and its Undo snapshot only after persistence succeeds
+    /// @details    Uses `collections.filter`, `PersonalCollectionStore.saveChecked` and
+    ///             `collectionDeletions.removeAll`
+    ///
+    /// @param[in]  id  Confirmed owner to delete
+    ///
+    /// @return     (Void) Void; preserves failed deletions and earlier unexpired Undo snapshots
+    ///
+    /// @throws     Persistence errors or a missing owner
+    ///
     private func deleteLibraryCollection(_ id: UUID) throws
     {
         let deletion = try LibraryCollectionDeletion(id: id, in: collections)           /* Owner recovery snapshot           */
@@ -131,10 +138,16 @@ struct BoardListsView: View
     }
 
 
-    /// @fcn BoardListsView.undoLibraryCollectionDeletion
-    /// @brief Persist restoration before dismissing the Undo notice
-    /// @param[in] deletion Retained owner to restore
-    /// @return Void; a failed save keeps the snapshot available until its deadline
+    ///
+    /// @fcn        BoardListsView.undoLibraryCollectionDeletion(_:)
+    /// @brief      Persist restoration before dismissing the Undo notice
+    /// @details    Uses `deletion.restoring`, `PersonalCollectionStore.saveChecked` and
+    ///             `collectionDeletions.removeAll`
+    ///
+    /// @param[in]  deletion  Retained owner to restore
+    ///
+    /// @return     (Void) Void; a failed save keeps the snapshot available until its deadline
+    ///
     private func undoLibraryCollectionDeletion(_ deletion: LibraryCollectionDeletion)
     {
         do
@@ -154,9 +167,13 @@ struct BoardListsView: View
     }
 
 
-    /// @fcn BoardListsView.collectionDeletionNotice
-    /// @brief Present the most recent deletion above the bottom navigation
-    /// @return Accessible, four-second Undo prompt
+    ///
+    /// @fcn        BoardListsView.collectionDeletionNotice
+    /// @brief      Present the most recent deletion above the bottom navigation
+    /// @details    Includes “Undo” in the rendered content
+    ///
+    /// @return     (some View) Accessible, four-second Undo prompt
+    ///
     @ViewBuilder
     private var collectionDeletionNotice: some View     /* Transient Library deletion notice */
     {
@@ -188,12 +205,12 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.filteredCollections
-    /// @brief      Select active personal collections matching the directory query
-    /// @details    Delegates collection matching to the model and preserves collection order
+    /// @fcn        BoardListsView.libraryLabelRows
+    /// @brief      Present Library items grouped by label
+    /// @details    Uses the workspace index to locate owners across planning and personal
+    ///             collections
     ///
-    /// @return     ([PersonalCollection]) visible active collections
-    /// @post       Archived collections remain stored but are not returned
+    /// @return     (some View) library label rows view
     ///
     @ViewBuilder
     private var libraryLabelRows: some View     /* Library label rows */
@@ -246,6 +263,15 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.filteredCollections
+    /// @brief      Select active personal collections matching the directory query
+    /// @details    Delegates collection matching to the model and preserves collection order
+    ///
+    /// @return     ([PersonalCollection]) visible active collections
+    ///
+    /// @post       Archived collections remain stored but are not returned
+    ///
     private var filteredCollections: [PersonalCollection]               /* Filtered collections                         */
     {                                                                   /* Active directory entries matching the search */
         let owners = Set(librarySearchResults.compactMap(\.ownerID))    /* Qualified record owners */
@@ -257,6 +283,14 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.librarySearchResults
+    /// @brief      Resolve library search results for BoardListsView
+    /// @details    Uses `LibrarySearchIndex.results`, `collections.filter` and
+    ///             `browseFilter.includes`
+    ///
+    /// @return     ([TodaySearchResult]) library search results
+    ///
     private var librarySearchResults: [TodaySearchResult]       /* Library search results */
     {
         LibrarySearchIndex.results(
@@ -269,10 +303,10 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.openLibrarySearchResult
+    /// @fcn        BoardListsView.openLibrarySearchResult(_:)
     /// @brief      Open a Library match in its owning collection
-    /// @details    Uses the result's owner and card identity to select the existing content rather than creating a
-    ///             duplicate
+    /// @details    Uses the result's owner and card identity to select the existing content rather
+    ///             than creating a duplicate
     ///
     /// @param[in]  result  Resolved search or Activity match to render or open
     ///
@@ -296,9 +330,10 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.librarySearchRow
+    /// @fcn        BoardListsView.librarySearchRow(_:)
     /// @brief      Build a navigable Library search-result preview
-    /// @details    Uses the result's card content and location to distinguish matching items across owners
+    /// @details    Uses the result's card content and location to distinguish matching items across
+    ///             owners
     ///
     /// @param[in]  result  Resolved search or Activity match to render or open
     ///
@@ -352,7 +387,9 @@ struct BoardListsView: View
     /// @fcn        BoardListsView.collectionEntry(_:)
     /// @brief      Build one personal-collection row and its existing lifecycle actions
     /// @details    Keeps the Library directory view builder small as navigation callbacks grow
+    ///
     /// @param[in]  collection  Active directory collection
+    ///
     /// @return     (some View) collection entry with edit/archive/delete affordances
     ///
     private func collectionEntry(_ collection: PersonalCollection) -> some View
@@ -474,6 +511,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.directoryNoteDestination
+    /// @brief      Resolve directory note destination for BoardListsView
+    /// @details    Uses `Self.resolveNoteDestination`
+    ///
+    /// @return     (PersonalCollection?) directory note destination when available
+    ///
     private var directoryNoteDestination: PersonalCollection?           /* Directory note destination                             */
     {                                                                   /* Active List resolved for directory-level Note creation */
         Self.resolveNoteDestination(
@@ -487,7 +531,8 @@ struct BoardListsView: View
     ///
     /// @fcn        BoardListsView.resolveNoteDestination(mostRecentlyOpenedListID:collections:visibleCollections:)
     /// @brief      Select the active personal List for directory-level Note creation
-    /// @details    Prefer the most recently opened active List; otherwise use the first visible List
+    /// @details    Prefer the most recently opened active List; otherwise use the first visible
+    ///             List
     ///
     /// @param[in]  mostRecentlyOpenedListID  Last opened personal List identity, if still active
     /// @param[in]  collections               Complete local collection snapshot
@@ -519,7 +564,7 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.openDirectoryNewNote()
+    /// @fcn        BoardListsView.openDirectoryNewNote
     /// @brief      Start a Library-level Note draft in the resolved destination List
     /// @details    Uses the current directory destination and reports an actionable error if no
     ///             active personal List is available
@@ -542,10 +587,10 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.registerDirectoryNewNote()
+    /// @fcn        BoardListsView.registerDirectoryNewNote
     /// @brief      Register the Library-level action for creating a Note
-    /// @details    Routes the directory action through the shared List Note registration helper
-    ///             so its presentation behavior matches other List-scoped entry points
+    /// @details    Routes the directory action through the shared List Note registration helper so
+    ///             its presentation behavior matches other List-scoped entry points
     ///
     /// @return     (Void) registers a callback that opens a directory Note draft
     ///
@@ -623,12 +668,13 @@ struct BoardListsView: View
     ///             publication. Successful creation requests the new item's reveal
     ///
     /// @param[in]  collectionID  Active personal List identity
-    /// @param[in]  capture       Complete destination-scoped creation submission with writing, media,
-    ///             and scheduling
+    /// @param[in]  capture       Complete destination-scoped creation submission with writing,
+    ///                           media, and scheduling
     /// @param[in]  createdAt     Creation time retained from the unsaved draft
     ///
     /// @return     (Void) saves and publishes the requested Card or Note without changing unrelated
     ///             owners
+    ///
     /// @throws     CocoaError for unavailable destinations; encoding error for failed persistence
     ///
     private func createNote(in collectionID: UUID, capture: QuickCaptureSubmission, createdAt: Date) throws
@@ -1027,9 +1073,11 @@ struct BoardListsView: View
     ///
     /// @fcn        BoardListsView.presentedCollectionBoard(_:)
     /// @brief      Wire a personal collection to its live directory records
-    /// @details    Supplies retained-attachment protection, save-before-delete/note callbacks,
-    ///             and the scoped bottom-toolbar Note action
+    /// @details    Supplies retained-attachment protection, save-before-delete/note callbacks, and
+    ///             the scoped bottom-toolbar Note action
+    ///
     /// @param[in]  collection  Full-screen collection snapshot selected from the Library
+    ///
     /// @return     (some View) collection Board wired to canonical collection persistence
     ///
     private func presentedCollectionBoard(_ collection: PersonalCollection) -> some View
@@ -1198,7 +1246,7 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.row(title:subtitle:icon:color:count:)
+    /// @fcn        BoardListsView.row(title:subtitle:icon:color:count:preview:)
     /// @brief      Render a consistent collection-directory row
     /// @details    Combines a collection accent, readable title/type, and an explicitly labeled
     ///             count; the caller supplies navigation or editing interaction
@@ -1208,8 +1256,8 @@ struct BoardListsView: View
     /// @param[in]  icon      SF Symbol name
     /// @param[in]  color     Icon tint and background accent
     /// @param[in]  count     Card count displayed at the trailing edge
-    ///
-    /// @param[in]  preview   Optional collection excerpt displayed beneath the directory row context
+    /// @param[in]  preview   Optional collection excerpt displayed beneath the directory row
+    ///                       context
     ///
     /// @return     (some View) full-row hit-test content
     ///
@@ -1227,19 +1275,24 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.createMenu
-    /// @brief      Offer blank and starter personal collections
-    /// @details    New List, New Board, and named starters seed an editable collection draft
-    ///             with the appropriate kind/icon; nothing is inserted until the form saves
+    /// @fcn        BoardListsView.importantItems
+    /// @brief      Read important items for the Library shelf
+    /// @details    Decodes stored recent-item references and falls back to an empty list on failure
     ///
-    /// @return     (some View) accessible toolbar creation menu
-    /// @post       Choosing an entry sets editingCollection without changing stored collections
+    /// @return     ([LibraryRecentItem]) important items
     ///
     private var importantItems: [LibraryRecentItem]     /* Important items */
     {
         (try? JSONDecoder().decode([LibraryRecentItem].self, from: importantData)) ?? []
     }
 
+    ///
+    /// @fcn        BoardListsView.showsPlateShelf
+    /// @brief      Check whether BoardListsView shows plate shelf
+    /// @details    Uses `searchText.trimmingCharacters`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsPlateShelf: Bool           /* Plate Shelf visibility */
     {
         browseFilter.browsesCollections && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1247,6 +1300,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.plateSection
+    /// @brief      Present plate section in BoardListsView
+    /// @details    Composes `TimelineView` and `VStack` for BoardListsView
+    ///
+    /// @return     (some View) plate section view
+    ///
     private var plateSection: some View         /* Plate section */
     {
         // Capture live workspace inputs outside the clock's retained content closure
@@ -1293,6 +1353,7 @@ struct BoardListsView: View
         }
     }
 
+    ///
     /// @fcn        BoardListsView.plateHeader(dueTodayCount:)
     /// @brief      Build the collapsible On the Table heading with its due count
     /// @details    Combines the due count with the control that toggles the preview section
@@ -1348,14 +1409,17 @@ struct BoardListsView: View
     }
 
 
-    /// @fcn        BoardListsView.livePlateOwner
+    ///
+    /// @fcn        BoardListsView.livePlateOwner(_:)
     /// @brief      Resolve a Coming Soon item's current calendar or active personal collection
     ///             owner
+    /// @details    Requires a value from `planningAccess` before continuing
     ///
-    /// @param[in] id Fixture or owner identifier selected by the operation
+    /// @param[in]  id  Fixture or owner identifier selected by the operation
     ///
     /// @return     (PersonalCollection?) Live collection snapshot, or nil when its owner is
     ///             unavailable
+    ///
     private func livePlateOwner(_ id: UUID) -> PersonalCollection?
     {
         guard let access = planningAccess else { return nil }
@@ -1367,12 +1431,15 @@ struct BoardListsView: View
         return collections.first(where: { $0.id == id && $0.isActive })
     }
 
-    /// @fcn        BoardListsView.savePlateOwner
-    /// @brief      Save the updated Coming Soon owner through its checked Week or library boundary
     ///
-    /// @param[in] owner Current collection snapshot
+    /// @fcn        BoardListsView.savePlateOwner(_:)
+    /// @brief      Save the updated Coming Soon owner through its checked Week or library boundary
+    /// @details    Requires a value from `planningAccess` before continuing
+    ///
+    /// @param[in]  owner  Current collection snapshot
     ///
     /// @return     (Bool) True only after the owner save is accepted
+    ///
     private func savePlateOwner(_ owner: PersonalCollection) -> Bool
     {
         guard let access = planningAccess else { return false }
@@ -1385,7 +1452,16 @@ struct BoardListsView: View
         return access.saveLibrary(owner)
     }
 
-    /// Use the same deletion history as Coming Soon, retaining the exact live owner and contents
+    ///
+    /// @fcn        BoardListsView.deleteSavedFilterItem(_:)
+    /// @brief      Use the same deletion history as Coming Soon, retaining the exact live owner and
+    ///             contents
+    /// @details    Uses `LibrarySavedFilterDeletion.item`
+    ///
+    /// @param[in]  result  Result (PlanningSearchResult)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func deleteSavedFilterItem(_ result: PlanningSearchResult)
     {
         guard let owner = livePlateOwner(result.collectionID),
@@ -1393,12 +1469,16 @@ struct BoardListsView: View
         deletePlateItem(item)
     }
 
-    /// @fcn        BoardListsView.deletePlateItem
-    /// @brief      Delete a Coming Soon item through shared Undo handling and remember its owner
     ///
-    /// @param[in] item Owner-qualified Coming Soon item
+    /// @fcn        BoardListsView.deletePlateItem(_:)
+    /// @brief      Delete a Coming Soon item through shared Undo handling and remember its owner
+    /// @details    Uses `LibraryPlateLifecycle.deleting`, `owner.lists.first` and
+    ///             `plateItemUndo.delete`
+    ///
+    /// @param[in]  item  Owner-qualified Coming Soon item
     ///
     /// @return     (Void) No return value
+    ///
     private func deletePlateItem(_ item: LibraryPlateItem)
     {
         guard let owner = livePlateOwner(item.collection.id),
@@ -1414,12 +1494,15 @@ struct BoardListsView: View
         }
     }
 
-    /// @fcn        BoardListsView.restorePlateItem
-    /// @brief      Merge a shelf deletion into its current owner and submit the restored snapshot
     ///
-    /// @param[in] deletion Retained deletion snapshot and its restoration metadata
+    /// @fcn        BoardListsView.restorePlateItem(_:)
+    /// @brief      Merge a shelf deletion into its current owner and submit the restored snapshot
+    /// @details    Uses `deletion.restoring`
+    ///
+    /// @param[in]  deletion  Retained deletion snapshot and its restoration metadata
     ///
     /// @return     (Bool) True only after the merged restoration is saved
+    ///
     private func restorePlateItem(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
         guard let ownerID = plateUndoOwners[deletion.token],
@@ -1431,13 +1514,16 @@ struct BoardListsView: View
         return savePlateOwner(owner)
     }
 
-    /// @fcn        BoardListsView.plateShelfContent
+    ///
+    /// @fcn        BoardListsView.plateShelfContent(items:)
     /// @brief      Render the Coming Soon tiles or an empty notice that gently collapses after its
     ///             delay
+    /// @details    Composes `Text`, `Color` and `RoundedRectangle` for BoardListsView
     ///
-    /// @param[in] items Coming Soon items to display
+    /// @param[in]  items  Coming Soon items to display
     ///
     /// @return     (some View) View containing the requested workspace controls
+    ///
     @ViewBuilder
     private func plateShelfContent(items: [LibraryPlateItem]) -> some View
     {
@@ -1535,10 +1621,10 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.collectionPreview
+    /// @fcn        BoardListsView.collectionPreview(_:)
     /// @brief      Build a short text preview of a collection
-    /// @details    Extracts suitable list or card content for the Library row without altering the underlying
-    ///             collection
+    /// @details    Extracts suitable list or card content for the Library row without altering the
+    ///             underlying collection
     ///
     /// @param[in]  collection  Personal collection supplying the owner context
     ///
@@ -1550,6 +1636,14 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.availableRecents
+    /// @brief      Resolve available recents for BoardListsView
+    /// @details    Uses `recentItems.compactMap`, `collections.first` and `browseFilter.includes`
+    ///
+    /// @return     ([(LibraryRecentItem, PersonalCollection, KanbanList, KanbanCard)]) available
+    ///             recents
+    ///
     private var availableRecents: [(LibraryRecentItem, PersonalCollection, KanbanList, KanbanCard)]     /* Available recents */
     {
         recentItems.compactMap
@@ -1581,6 +1675,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.recentShelf
+    /// @brief      Present recent shelf in BoardListsView
+    /// @details    Composes `ScrollView`, `HStack` and `ForEach` for BoardListsView
+    ///
+    /// @return     (some View) recent shelf view
+    ///
     private var recentShelf: some View          /* Recent shelf */
     {
         ScrollView(.horizontal, showsIndicators: false)
@@ -1627,6 +1728,14 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.collectionFilterMenu
+    /// @brief      Open the Library filter picker
+    /// @details    Reloads saved filters before presenting the available collections and saved
+    ///             searches
+    ///
+    /// @return     (some View) collection filter menu view
+    ///
     private var collectionFilterMenu: some View         /* Collection filter menu */
     {
         Button
@@ -1675,11 +1784,25 @@ struct BoardListsView: View
     @State private var examplePath: [LibraryExamplePage] = []
     @State private var exampleQueries: [LibraryExamplePage: String] = [:]
 
+    ///
+    /// @fcn        BoardListsView.libraryQuery
+    /// @brief      Choose the active Library search binding
+    /// @details    Keeps each Examples page query separate from the top-level search text
+    ///
+    /// @return     (Binding<String>) library query
+    ///
     private var libraryQuery: Binding<String> {
         guard browseFilter == .examples, let page = examplePath.last else { return $searchText }
         return Binding(get: { exampleQueries[page] ?? "" }, set: { exampleQueries[page] = $0 })
     }
 
+    ///
+    /// @fcn        BoardListsView.libraryPrompt
+    /// @brief      Describe the current search scope
+    /// @details    Uses the active Examples destination, selected saved filter or browse category
+    ///
+    /// @return     (String) library prompt
+    ///
     private var libraryPrompt: String {
         if browseFilter == .examples, let page = examplePath.last {
             switch page {
@@ -1697,15 +1820,45 @@ struct BoardListsView: View
 
     // Build the header separately from the navigation and inset builders. Their
     // combined Debug stack frames can exhaust the iPhone main thread on launch.
+
+    ///
+    /// Library component for BoardListsView
+    ///
+    /// @section    Purpose
+    ///     Build the header and navigation in separate SwiftUI passes to limit stack depth
+    ///
     private struct LibraryComponent: View {
         let content: () -> AnyView
+
+        ///
+        /// @fcn        BoardListsView.LibraryComponent.body
+        /// @brief      Build the library component interface
+        /// @details    Returns `content()`
+        ///
+        /// @return     (some View) library component content
+        ///
         var body: some View { content() }
     }
 
+    ///
+    /// @fcn        BoardListsView.libraryHeader
+    /// @brief      Defer construction of the Library header
+    /// @details    Builds the controls in a separate view to limit stack use while navigation is
+    ///             being assembled
+    ///
+    /// @return     (some View) library header view
+    ///
     private var libraryHeader: some View {
         LibraryComponent { AnyView(libraryHeaderContent) }
     }
 
+    ///
+    /// @fcn        BoardListsView.libraryHeaderContent
+    /// @brief      Compose Library actions and search controls
+    /// @details    Binds the search field to the active Examples page or the main directory query
+    ///
+    /// @return     (some View) library header content view
+    ///
     private var libraryHeaderContent: some View
     {
         VStack(spacing: 12)
@@ -1866,6 +2019,16 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.createMenu
+    /// @brief      Offer blank and starter personal collections
+    /// @details    New List, New Board, and named starters seed an editable collection draft with
+    ///             the appropriate kind/icon; nothing is inserted until the form saves
+    ///
+    /// @return     (some View) accessible toolbar creation menu
+    ///
+    /// @post       Choosing an entry sets editingCollection without changing stored collections
+    ///
     private var createMenu: some View           /* Create menu */
     {
         Menu
@@ -1910,6 +2073,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.starterListsMenu
+    /// @brief      Present starter lists menu in BoardListsView
+    /// @details    Composes `Menu`, `ForEach` and `Button` for BoardListsView
+    ///
+    /// @return     (some View) starter lists menu view
+    ///
     private var starterListsMenu: some View     /* Starter lists menu */
     {
         Menu("Starter Lists", systemImage: "list.bullet")
@@ -1930,6 +2100,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.starterBoardsMenu
+    /// @brief      Present starter boards menu in BoardListsView
+    /// @details    Composes `Menu`, `ForEach` and `Button` for BoardListsView
+    ///
+    /// @return     (some View) starter boards menu view
+    ///
     private var starterBoardsMenu: some View    /* Starter boards menu */
     {
         Menu("Starter Boards", systemImage: "rectangle.3.group")
@@ -1948,6 +2125,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.examplesMenu
+    /// @brief      Present examples menu in BoardListsView
+    /// @details    Includes “Browse all examples” and “Restore User Data” in the rendered content
+    ///
+    /// @return     (some View) examples menu view
+    ///
     private var examplesMenu: some View         /* Examples menu */
     {
         Menu("Examples", systemImage: "sparkles")
@@ -1987,6 +2171,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.daySectionExamplesMenu
+    /// @brief      Present day section examples menu in BoardListsView
+    /// @details    Includes “Preview sections” and “Use on a day…” in the rendered content
+    ///
+    /// @return     (some View) day section examples menu view
+    ///
     private var daySectionExamplesMenu: some View       /* Day section examples menu */
     {
         Menu("Day section examples", systemImage: "rectangle.3.group")
@@ -2012,10 +2203,10 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.previewDaySectionExample
+    /// @fcn        BoardListsView.previewDaySectionExample(_:)
     /// @brief      Present a named-day-section example
-    /// @details    Uses the reusable routine-template preview so users can inspect it before choosing an application
-    ///             date
+    /// @details    Uses the reusable routine-template preview so users can inspect it before
+    ///             choosing an application date
     ///
     /// @param[in]  template  Authored routine or capture template to preview, apply, or edit
     ///
@@ -2035,6 +2226,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.fullMonthExamplesMenu
+    /// @brief      Present full month examples menu in BoardListsView
+    /// @details    Includes “Preview month” and “Use example month” in the rendered content
+    ///
+    /// @return     (some View) full month examples menu view
+    ///
     private var fullMonthExamplesMenu: some View        /* Full month examples menu */
     {
         Menu("Full-month examples", systemImage: "calendar")
@@ -2069,6 +2267,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.weekExamplesMenu
+    /// @brief      Present week examples menu in BoardListsView
+    /// @details    Includes “Preview Work Week Board” and “Use Week View” in the rendered content
+    ///
+    /// @return     (some View) week examples menu view
+    ///
     private var weekExamplesMenu: some View     /* Week examples menu */
     {
         Menu("Week View examples", systemImage: "calendar")
@@ -2112,6 +2317,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.listExamplesMenu
+    /// @brief      Present list examples menu in BoardListsView
+    /// @details    Composes `Menu` and `ForEach` for BoardListsView
+    ///
+    /// @return     (some View) list examples menu view
+    ///
     private var listExamplesMenu: some View     /* List examples menu */
     {
         Menu("List examples", systemImage: "list.bullet")
@@ -2126,9 +2338,10 @@ struct BoardListsView: View
 
 
     ///
-    /// @fcn        BoardListsView.listExampleMenu
+    /// @fcn        BoardListsView.listExampleMenu(_:)
     /// @brief      Build actions for a particular personal-list example
-    /// @details    Routes preview and creation choices through the existing example-selection callbacks
+    /// @details    Routes preview and creation choices through the existing example-selection
+    ///             callbacks
     ///
     /// @param[in]  example  Bundled example content or dataset to use
     ///
@@ -2168,6 +2381,14 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.libraryTemplateRows
+    /// @brief      Present library template rows in BoardListsView
+    /// @details    Includes “List templates”, “Use ” and “Card & Note starting points” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) library template rows view
+    ///
     @ViewBuilder
     private var libraryTemplateRows: some View          /* Library template rows */
     {
@@ -2269,6 +2490,14 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.libraryExampleRows
+    /// @brief      Present library example rows in BoardListsView
+    /// @details    Includes “Try a different name, topic, or example type”, “List examples” and
+    ///             “Board examples” in the rendered content
+    ///
+    /// @return     (some View) library example rows view
+    ///
     @ViewBuilder
     private var libraryExampleRows: some View           /* Library example rows */
     {
@@ -2427,6 +2656,13 @@ struct BoardListsView: View
     }
 
 
+    ///
+    /// @fcn        BoardListsView.templatesMenu
+    /// @brief      Present templates menu in BoardListsView
+    /// @details    Includes “Browse all templates” in the rendered content
+    ///
+    /// @return     (some View) templates menu view
+    ///
     private var templatesMenu: some View        /* Templates menu */
     {
         Menu("Templates", systemImage: "square.stack.3d.up")
@@ -2453,12 +2689,15 @@ struct BoardListsView: View
     ///
     /// @fcn        BoardListsView.body
     /// @brief      Present the personal-collection directory without duplicate Week access
-    /// @details    Supports search, create/edit, confirmed deletion, and unfiltered active-collection
-    ///             reordering. Presented boards retain attachment references from other boards and undo state
+    /// @details    Supports search, create/edit, confirmed deletion, and unfiltered
+    ///             active-collection reordering. Presented boards retain attachment references from
+    ///             other boards and undo state
     ///
     /// @return     (some View) searchable directory with settings and board presentations
+    ///
     /// @post       Directory edits update the shared collections binding; archival uses save-first
-    ///             persistence and does not alter Week. Archived collections remain outside active rows
+    ///             persistence and does not alter Week. Archived collections remain outside active
+    ///             rows
     ///
     var body: some View         /* Library navigation and contents                     */
     {                           /* Personal collection directory and management sheets */
@@ -2473,6 +2712,14 @@ struct BoardListsView: View
         .onChange(of: browseFilter) { _, _ in examplePath.removeAll() }
     }
 
+    ///
+    /// @fcn        BoardListsView.libraryNavigation
+    /// @brief      Build the Library navigation stack
+    /// @details    Connects the directory to example previews and keeps the header available while
+    ///             browsing
+    ///
+    /// @return     (some View) library navigation view
+    ///
     private var libraryNavigation: some View {
         NavigationStack(path: $examplePath)
         {
@@ -3097,6 +3344,7 @@ struct BoardListsView: View
     ///             collection-local Board targets before presenting the full-screen Board
     ///
     /// @param[in]  target  Collection/list/card identity selected from Saved
+    ///
     /// @return     (Void) presents the owning collection and consumes the Saved request
     ///
     /// @post       No record is copied, moved, or unbookmarked
@@ -3137,8 +3385,11 @@ struct BoardListsView: View
     ///
     /// @fcn        BoardListsView.collectionCreationButtons
     /// @brief      Offer blank-list creation alongside optional examples
-    /// @details    Shared content fits horizontally or vertically without changing creation semantics
+    /// @details    Shared content fits horizontally or vertically without changing creation
+    ///             semantics
+    ///
     /// @return     (some View) two independently accessible creation buttons
+    ///
     /// @post       Actions present an unsaved form or chooser; collections remain unchanged
     ///
     private var collectionCreationButtons: some View    /* Collection creation buttons       */

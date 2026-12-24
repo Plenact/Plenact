@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       WorkspaceNavigation.swift
 // @brief      Workspace destination identities and direct List navigation
 // @details    Resolves canonical owners and coordinates primary destinations while preserving
 //             caller-specific return routes
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -17,7 +17,7 @@ import SwiftUI
 /// @section    Purpose
 ///     Keep tab selection explicit and type-safe
 ///
-/// @note   Add cases only when the corresponding application view is implemented
+/// @note       Add cases only when the corresponding application view is implemented
 ///
 enum AppDestination: Hashable
 {
@@ -34,7 +34,7 @@ enum AppDestination: Hashable
 /// @section    Purpose
 ///     Distinguish choosing today's plan from browsing directly to a board list
 ///
-/// @note   Both picker modes operate on existing board lists
+/// @note       Both picker modes operate on existing board lists
 ///
 enum TodayListPickerMode: String, Identifiable
 {
@@ -47,6 +47,7 @@ enum TodayListPickerMode: String, Identifiable
     /// @details    Uses the enum raw value so SwiftUI can identify the active sheet
     ///
     /// @return     (String) picker-mode raw value
+    ///
     /// @post       No presentation or stored state is changed
     ///
     var id: String      /* Record or view identity */
@@ -61,6 +62,7 @@ enum TodayListPickerMode: String, Identifiable
     /// @details    Keeps the sheet heading aligned with the action being performed
     ///
     /// @return     (String) heading for choosing today's list or browsing Board lists
+    ///
     /// @post       No selection is changed
     ///
     var title: String           /* User-facing title             */
@@ -84,12 +86,18 @@ enum TodayListPickerMode: String, Identifiable
 ///
 enum TodayListSelection
 {
-    /// @fcn TodayListSelection.toolbarDay
-    /// @brief Resolve today's weekday in the supplied Week using its date-to-List mapping
-    /// @param[in] week Week whose List identities are available in the composer
-    /// @param[in] date Current local date used to choose a weekday
-    /// @param[in] calendar Planning calendar and timezone
-    /// @return Active matching List, or nil rather than silently choosing a different weekday
+    ///
+    /// @fcn        TodayListSelection.toolbarDay(in:on:calendar:)
+    /// @brief      Resolve today's weekday in the supplied Week using its date-to-List mapping
+    /// @details    Uses `calendar.component`, `PlanningDate.days` and `PlanningDate.key`
+    ///
+    /// @param[in]  week      Week whose List identities are available in the composer
+    /// @param[in]  date      Current local date used to choose a weekday
+    /// @param[in]  calendar  Planning calendar and timezone
+    ///
+    /// @return     (KanbanList?) Active matching List, or nil rather than silently choosing a
+    ///             different weekday
+    ///
     static func toolbarDay(in week: DatedPlanningWeek, on date: Date,
                            calendar: Calendar) -> KanbanList?
     {
@@ -131,7 +139,7 @@ enum TodayListSelection
 
 
     ///
-    /// @fcn        TodayListSelection.ensureCurrentDayList(in:date:calendar:)
+    /// @fcn        TodayListSelection.ensureCurrentDayList(lists:date:calendar:)
     /// @brief      Find today's active Week list or append a new blank weekday list
     /// @details    Preserves every supplied active and archived list, reserving a fresh ID across
     ///             both partitions when the real-world weekday has no active matching title
@@ -140,7 +148,8 @@ enum TodayListSelection
     /// @param[in]  date      Date whose local weekday is required
     /// @param[in]  calendar  Calendar and time zone used to determine the weekday
     ///
-    /// @return     Updated complete list snapshot and the active weekday list
+    /// @return     ((lists: [KanbanList], dayList: KanbanList)) Updated complete list snapshot and
+    ///             the active weekday list
     ///
     /// @post       Existing list and card records remain unchanged
     ///
@@ -174,9 +183,12 @@ enum TodayListSelection
     ///
     /// @fcn        TodayListSelection.weekdayTitle(for:calendar:)
     /// @brief      Resolve the canonical weekday title for a local calendar date
-    /// @details    Uses Calendar's weekday component so local time zone and midnight determine the day
+    /// @details    Uses Calendar's weekday component so local time zone and midnight determine the
+    ///             day
+    ///
     /// @param[in]  date      Date whose weekday title is needed
     /// @param[in]  calendar  Calendar and time zone used to determine the weekday
+    ///
     /// @return     (String) canonical weekday list title
     ///
     private static func weekdayTitle(for date: Date, calendar: Calendar) -> String
@@ -291,6 +303,13 @@ struct WorkspaceListReference: Hashable, Codable, Identifiable
     let ownerID: UUID           /* Record owner identifier     */
     let listID:  Int            /* Owner-local List identifier */
 
+    ///
+    /// @fcn        WorkspaceListReference.id
+    /// @brief      Identify WorkspaceListReference values
+    /// @details    Pairs the owner and list identifiers to distinguish lists in separate workspaces
+    ///
+    /// @return     (String) id
+    ///
     var id:      String         /* Record or view identity */
     {
             "\(ownerID):\(listID)"
@@ -309,11 +328,25 @@ struct WorkspaceListDestination: Identifiable
     let owner:     PersonalCollection           /* Owning collection or Week */
     let list:      KanbanList                   /* List under consideration  */
 
+    ///
+    /// @fcn        WorkspaceListDestination.reference
+    /// @brief      Resolve reference for WorkspaceListDestination
+    /// @details    Returns `WorkspaceListReference(ownerID: owner.id, listID: list.id)`
+    ///
+    /// @return     (WorkspaceListReference) reference
+    ///
     var reference: WorkspaceListReference       /* Qualified record reference */
     {
         WorkspaceListReference(ownerID: owner.id, listID: list.id)
     }
 
+    ///
+    /// @fcn        WorkspaceListDestination.id
+    /// @brief      Identify WorkspaceListDestination values
+    /// @details    Returns `reference.id`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         reference.id
@@ -332,6 +365,13 @@ struct WorkspaceLabelUsage: Identifiable
     let label:   KanbanLabel                    /* Resolved display label  */
     let matches: [PlanningSearchResult]         /* Matching source entries */
 
+    ///
+    /// @fcn        WorkspaceLabelUsage.id
+    /// @brief      Identify WorkspaceLabelUsage values
+    /// @details    Returns `label.id`
+    ///
+    /// @return     (String) id
+    ///
     var id:      String         /* Record or view identity */
     {
         label.id
@@ -349,9 +389,10 @@ struct WorkspaceLabelUsage: Identifiable
 enum WorkspaceBrowseIndex
 {
     ///
-    /// @fcn        WorkspaceBrowseIndex.owners
+    /// @fcn        WorkspaceBrowseIndex.owners(document:library:)
     /// @brief      Combine active calendar and Library owners for browsing
-    /// @details    Builds the common owner projection used by list and label pickers without persisting changes
+    /// @details    Builds the common owner projection used by list and label pickers without
+    ///             persisting changes
     ///
     /// @param[in]  document  Retained document containing the operation's current workspace records
     /// @param[in]  library   Personal owners to combine with calendar-backed weeks
@@ -375,9 +416,10 @@ enum WorkspaceBrowseIndex
 
 
     ///
-    /// @fcn        WorkspaceBrowseIndex.lists
+    /// @fcn        WorkspaceBrowseIndex.lists(in:)
     /// @brief      Build owner-qualified list destinations
-    /// @details    Projects browsable owner lists into references that retain both collection and list identity
+    /// @details    Projects browsable owner lists into references that retain both collection and
+    ///             list identity
     ///
     /// @param[in]  owners  Canonical collection owners participating in the operation
     ///
@@ -400,15 +442,16 @@ enum WorkspaceBrowseIndex
 
 
     ///
-    /// @fcn        WorkspaceBrowseIndex.labels
+    /// @fcn        WorkspaceBrowseIndex.labels(in:catalog:)
     /// @brief      Collect label usage across browsable workspace content
-    /// @details    Resolves card label IDs through the supplied catalog and retains owner context for each usage
-    ///             destination
+    /// @details    Resolves card label IDs through the supplied catalog and retains owner context
+    ///             for each usage destination
     ///
     /// @param[in]  owners   Canonical collection owners participating in the operation
     /// @param[in]  catalog  Catalog used to resolve the referenced display metadata
     ///
-    /// @return     ([WorkspaceLabelUsage]) resolved label-usage groups and their workspace destinations
+    /// @return     ([WorkspaceLabelUsage]) resolved label-usage groups and their workspace
+    ///             destinations
     ///
     static func labels(in owners: [PersonalCollection], catalog: LabelLibrary) -> [WorkspaceLabelUsage]
     {
@@ -461,6 +504,14 @@ struct WorkspacePinnedListView: View
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
 
+    ///
+    /// @fcn        WorkspacePinnedListView.body
+    /// @brief      Build the workspace pinned list view interface
+    /// @details    Includes “This list is archived or no longer available” and “Done” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) workspace pinned list view content
+    ///
     var body: some View         /* Workspace Pinned List layout */
     {
         let reference = navigatedReference ?? self.reference
@@ -526,14 +577,28 @@ struct WorkspacePinnedListView: View
         }
     }
 
-    /// @brief Exit to the original parent, including the screen that presented this session
+    ///
+    /// @fcn        WorkspacePinnedListView.exitSession
+    /// @brief      Exit to the original parent, including the screen that presented this session
+    /// @details    Uses `onExit` and `dismiss`
+    ///
+    /// @return     (Void) No return value
+    ///
     func exitSession()
     {
         if let onExit { onExit() }
         else { dismiss() }
     }
 
-    /// @brief Replace the visible owner without stacking another full-screen presentation
+    ///
+    /// @fcn        WorkspacePinnedListView.navigate(_:)
+    /// @brief      Replace the visible owner without stacking another full-screen presentation
+    /// @details    Requires `destination != current` before continuing
+    ///
+    /// @param[in]  destination  Destination (WorkspaceListReference)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func navigate(_ destination: WorkspaceListReference)
     {
         let current = navigatedReference ?? reference
@@ -567,14 +632,15 @@ struct PinnedListDayContent: View
 
 
     ///
-    /// @fcn        PinnedListDayContent.save
+    /// @fcn        PinnedListDayContent.save(_:)
     /// @brief      Save edits to a pinned list through its canonical owner
-    /// @details    Uses calendar-week or personal-collection access as appropriate and returns false when the owner
-    ///             cannot be saved
+    /// @details    Uses calendar-week or personal-collection access as appropriate and returns
+    ///             false when the owner cannot be saved
     ///
     /// @param[in]  collection  Personal collection supplying the owner context
     ///
-    /// @return     (Bool) true after the canonical owner accepts the edited collection; false otherwise
+    /// @return     (Bool) true after the canonical owner accepts the edited collection; false
+    ///             otherwise
     ///
     private func save(_ collection: PersonalCollection) -> Bool
     {
@@ -588,6 +654,14 @@ struct PinnedListDayContent: View
         return access?.saveLibrary(collection) == true
     }
 
+    ///
+    /// @fcn        PinnedListDayContent.body
+    /// @brief      Build the pinned list day content interface
+    /// @details    Composes `TodayListDetailView` and `OwnerImportanceControls` for
+    ///             PinnedListDayContent
+    ///
+    /// @return     (some View) pinned list day content content
+    ///
     var body: some View         /* Pinned List Day Content layout */
     {
         TodayListDetailView(
@@ -692,9 +766,12 @@ struct PinnedListDayContent: View
 }
 
 
+///
 /// Routes template browsing to the retained Library tab after Settings sheets have dismissed
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep destination selection in the workspace without persisting navigation as user data
+///
 private struct OpenTemplateLibraryKey: EnvironmentKey
 {
     static let defaultValue: (() -> Void)? = nil        /* Fallback environment callback */
@@ -705,7 +782,14 @@ private struct OpenTemplateLibraryKey: EnvironmentKey
 ///     Expose the action that opens Library with its Templates filter selected
 extension EnvironmentValues
 {
-    /// Optional workspace action for opening Library with its Templates filter selected
+    ///
+    /// @fcn        EnvironmentValues.openTemplateLibrary
+    /// @brief      Optional workspace action for opening Library with its Templates filter selected
+    /// @details    Uses `OpenTemplateLibraryKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     ((() -> Void)?) open template library when available
+    ///
     var openTemplateLibrary: (() -> Void)?      /* Open template library callback */
     {
         get

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CoverLibrary.swift
 // @brief      Offline illustration catalog and cover selection
 // @details    Provides bundled artwork discovery and previews alongside explicit attachment or
 //             library cover choices
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
 import ImageIO
@@ -34,6 +34,8 @@ enum CoverCategory: String, CaseIterable, Identifiable
     ///
     /// @fcn        CoverCategory.id
     /// @brief      Identify a category filter
+    /// @details    Returns `rawValue`
+    ///
     /// @return     (String) stable category label
     ///
     var id: String      /* Record or view identity */
@@ -46,6 +48,7 @@ enum CoverCategory: String, CaseIterable, Identifiable
     /// @fcn        CoverCategory.images
     /// @brief      Supply 50 ordered covers per category
     /// @details    Categories describe artwork only, not card ownership or semantics
+    ///
     /// @return     ([ExampleCoverImage]) explicit curated category membership
     ///
     var images: [ExampleCoverImage]     /* Decoded image values */
@@ -530,6 +533,8 @@ enum ExampleCoverImage: String, Codable, CaseIterable, Sendable
     ///
     /// @fcn        ExampleCoverImage.title
     /// @brief      Provide a readable artwork label without embedded image text
+    /// @details    Uses `rawValue.replacingOccurrences`
+    ///
     /// @return     (String) human-readable name
     ///
     var title: String           /* User-facing title */
@@ -552,6 +557,13 @@ enum ExampleCoverImage: String, Codable, CaseIterable, Sendable
         return tags
     }()
 
+    ///
+    /// @fcn        ExampleCoverImage.tags
+    /// @brief      Resolve tags for ExampleCoverImage
+    /// @details    Uses `rawValue.components`
+    ///
+    /// @return     ([String]) tags
+    ///
     var tags: [String]          /* Search or category tags */
     {
         Self.tagCatalog[rawValue] ?? rawValue.components(separatedBy: "-")
@@ -559,10 +571,10 @@ enum ExampleCoverImage: String, Codable, CaseIterable, Sendable
 
 
     ///
-    /// @fcn        ExampleCoverImage.search
+    /// @fcn        ExampleCoverImage.search(_:in:)
     /// @brief      Filter cover choices by album and search text
-    /// @details    Applies the optional album restriction and each cover's shared query matching rules without
-    ///             changing the catalog
+    /// @details    Applies the optional album restriction and each cover's shared query matching
+    ///             rules without changing the catalog
     ///
     /// @param[in]  query  User-entered search text
     /// @param[in]  album  Optional cover-category restriction
@@ -579,10 +591,10 @@ enum ExampleCoverImage: String, Codable, CaseIterable, Sendable
 
 
     ///
-    /// @fcn        ExampleCoverImage.matches
+    /// @fcn        ExampleCoverImage.matches(_:)
     /// @brief      Match a built-in cover against descriptive search text
-    /// @details    Uses the cover's searchable metadata and normalized query, allowing an empty query to retain the
-    ///             cover
+    /// @details    Uses the cover's searchable metadata and normalized query, allowing an empty
+    ///             query to retain the cover
     ///
     /// @param[in]  query  User-entered search text
     ///
@@ -622,6 +634,7 @@ enum ExampleCoverImage: String, Codable, CaseIterable, Sendable
     /// @fcn        ExampleCoverImage.url
     /// @brief      Resolve the immutable bundled illustration
     /// @details    Only known resource names can be resolved; no remote downloads occur
+    ///
     /// @return     (URL?) bundled PNG location
     ///
     var url: URL?       /* Resource location            */
@@ -648,10 +661,12 @@ struct CardCoverLibrary: View
     @Environment(\.dismiss) private var dismiss                 /* Cancel or close a successful selection           */
 
     ///
-    /// @fcn        CardCoverLibrary.body
-    /// @brief      Offer category browsing, named previews, and a non-destructive Cancel path
-    /// @details    No selection or attachment is created until a person taps an illustration
-    /// @return     (some View) adaptive offline library
+    /// @fcn        CardCoverLibrary.albumPicker
+    /// @brief      Select an album in the cover browser
+    /// @details    Binds the category selection to an album or to All Covers for an unrestricted
+    ///             search
+    ///
+    /// @return     (some View) album picker view
     ///
     private var albumPicker: some View          /* Album picker */
     {
@@ -671,6 +686,14 @@ struct CardCoverLibrary: View
         .accessibilityIdentifier("coverLibrary.album")
     }
 
+    ///
+    /// @fcn        CardCoverLibrary.searchField
+    /// @brief      Present search field in CardCoverLibrary
+    /// @details    Includes “Search covers”, “Search selected cover album” and “Clear cover search”
+    ///             in the rendered content
+    ///
+    /// @return     (some View) search field view
+    ///
     private var searchField: some View          /* Search field */
     {
         HStack(spacing: 6)
@@ -698,12 +721,26 @@ struct CardCoverLibrary: View
     }
 
 
+    ///
+    /// @fcn        CardCoverLibrary.filteredImages
+    /// @brief      Resolve filtered images for CardCoverLibrary
+    /// @details    Returns `ExampleCoverImage.search(query, in: category)`
+    ///
+    /// @return     ([ExampleCoverImage]) filtered images
+    ///
     private var filteredImages: [ExampleCoverImage]     /* Filtered images */
     {
         ExampleCoverImage.search(query, in: category)
     }
 
 
+    ///
+    /// @fcn        CardCoverLibrary.body
+    /// @brief      Offer category browsing, named previews, and a non-destructive Cancel path
+    /// @details    No selection or attachment is created until a person taps an illustration
+    ///
+    /// @return     (some View) adaptive offline library
+    ///
     var body: some View         /* Card Cover Library layout       */
     {                           /* Offline cover library interface */
         NavigationStack
@@ -827,7 +864,9 @@ struct CardCoverPreview: View
     ///
     /// @fcn        CardCoverPreview.body
     /// @brief      Render the selected cover without hiding the card's text identity
-    /// @details    Task identity/cancellation prevents a previous image from replacing a changed cover
+    /// @details    Task identity/cancellation prevents a previous image from replacing a changed
+    ///             cover
+    ///
     /// @return     (some View) decorative cropped image or visible unavailable notice
     ///
     var body: some View         /* Card Cover Preview layout        */
@@ -911,6 +950,7 @@ struct CardCoverPicker: View
     /// @fcn        CardCoverPicker.body
     /// @brief      Show recognizable photo choices and a clear Cancel path
     /// @details    Cancel does not mutate a card; choosing a row reuses its existing attachment
+    ///
     /// @return     (some View) navigable cover-photo chooser
     ///
     var body: some View         /* Card Cover Picker layout     */
@@ -968,16 +1008,25 @@ struct CardCoverPicker: View
     }
 }
 
-/// @section Purpose
+///
+/// Card header photo surface
+///
+/// @section    Purpose
 ///     Render a crop of an attached original without modifying the stored image
+///
 struct CardHeaderPhotoSurface: View
 {
     let attachment: KanbanAttachment
     let placement: CardHeaderPhoto
     @State private var image: UIImage?
 
-    /// @fcn CardHeaderPhotoSurface.body
-    /// @brief Decode off the main thread and position the image within its header crop
+    ///
+    /// @fcn        CardHeaderPhotoSurface.body
+    /// @brief      Decode off the main thread and position the image within its header crop
+    /// @details    Composes `GeometryReader`, `ZStack` and `Image` for CardHeaderPhotoSurface
+    ///
+    /// @return     (some View) card header photo surface content
+    ///
     var body: some View
     {
         GeometryReader { geometry in
@@ -1014,8 +1063,12 @@ struct CardHeaderPhotoSurface: View
     }
 }
 
-/// @section Purpose
+///
+/// Card header photo background
+///
+/// @section    Purpose
 ///     Keep title editing and toolbar controls above an independently tappable header image
+///
 struct CardHeaderPhotoBackground: ViewModifier
 {
     let photo: KanbanAttachment?
@@ -1023,6 +1076,15 @@ struct CardHeaderPhotoBackground: ViewModifier
     let raised: Bool
     let onView: () -> Void
 
+    ///
+    /// @fcn        CardHeaderPhotoBackground.body(content:)
+    /// @brief      Apply the card header photo background modifier
+    /// @details    Includes “View header image” in the rendered content
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) card header photo background content
+    ///
     func body(content: Content) -> some View
     {
         content.background
@@ -1045,8 +1107,12 @@ struct CardHeaderPhotoBackground: ViewModifier
     }
 }
 
-/// @section Purpose
+///
+/// Card header crop editor
+///
+/// @section    Purpose
 ///     Preview a header crop locally and save only when the user confirms the selection
+///
 struct CardHeaderCropEditor: View
 {
     let attachment: KanbanAttachment
@@ -1055,8 +1121,17 @@ struct CardHeaderCropEditor: View
     @State private var failed = false
     @Environment(\.dismiss) private var dismiss
 
-    /// @fcn CardHeaderCropEditor.init
-    /// @brief Begin an isolated draft of the existing header placement
+    ///
+    /// @fcn        CardHeaderCropEditor.init(attachment:placement:onSave:)
+    /// @brief      Begin an isolated draft of the existing header placement
+    /// @details    Sets `attachment` and `onSave` during construction
+    ///
+    /// @param[in]  attachment  Attachment (KanbanAttachment)
+    /// @param[in]  placement   Placement (CardHeaderPhoto)
+    /// @param[in]  onSave      Callback for on save
+    ///
+    /// @return     (CardHeaderCropEditor) Initialized instance
+    ///
     init(attachment: KanbanAttachment, placement: CardHeaderPhoto,
          onSave: @escaping (CardHeaderPhoto) -> Bool)
     {
@@ -1065,8 +1140,14 @@ struct CardHeaderCropEditor: View
         _draft = State(initialValue: placement)
     }
 
-    /// @fcn CardHeaderCropEditor.body
-    /// @brief Offer focal positioning and zoom without saving on every slider change
+    ///
+    /// @fcn        CardHeaderCropEditor.body
+    /// @brief      Offer focal positioning and zoom without saving on every slider change
+    /// @details    Includes “Header preview”, “Position” and “Horizontal position” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) card header crop editor content
+    ///
     var body: some View
     {
         NavigationStack
@@ -1116,21 +1197,45 @@ struct CardHeaderCropEditor: View
 }
 
 
-/// @section Purpose
+///
+/// Card header bounds
+///
+/// @section    Purpose
 ///     Resolve the title header's lower edge in the complete detail view's coordinates
+///
 struct CardHeaderBounds: PreferenceKey
 {
+    ///
+    /// @fcn        CardHeaderBounds.defaultValue
+    /// @brief      Resolve default value for CardHeaderBounds
+    /// @details    Returns `nil`
+    ///
+    /// @return     (Anchor<CGRect>?) default value when available
+    ///
     static var defaultValue: Anchor<CGRect>? { nil }
 
-    /// @fcn CardHeaderBounds.reduce
-    /// @brief Retain the visible title header anchor from the current editor
+    ///
+    /// @fcn        CardHeaderBounds.reduce(value:nextValue:)
+    /// @brief      Retain the visible title header anchor from the current editor
+    /// @details    Sets `value` before returning
+    ///
+    /// @param[in,out] value      Input value
+    /// @param[in]     nextValue  Callback for next value
+    ///
+    /// @return     (Void) No return value
+    ///
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?)
     {
         value = nextValue() ?? value
     }
 }
 
+///
 /// The expanded photo and its tap target belong to the same scrolling row.
+///
+/// @section    Purpose
+///     Let the enlarged photo scroll with the rest of the Card
+///
 struct ExpandedCardHeaderPhoto: View
 {
     let photo: KanbanAttachment
@@ -1138,6 +1243,14 @@ struct ExpandedCardHeaderPhoto: View
     @Binding var raised: Bool
     @Environment(\.verticalSizeClass) private var verticalSize
 
+    ///
+    /// @fcn        ExpandedCardHeaderPhoto.body
+    /// @brief      Build the expanded card header photo interface
+    /// @details    Composes `CardHeaderPhotoSurface`, `CardPhotoReviewButton` and `Image` for
+    ///             ExpandedCardHeaderPhoto
+    ///
+    /// @return     (some View) expanded card header photo content
+    ///
     var body: some View
     {
         CardHeaderPhotoSurface(attachment: photo, placement: placement)
@@ -1158,13 +1271,28 @@ struct ExpandedCardHeaderPhoto: View
     }
 }
 
+///
 /// Only the collapsed artwork extends behind the navigation controls and title.
+///
+/// @section    Purpose
+///     Fit the selected photo across the available header width
+///
 struct FullWidthCardHeaderPhoto: ViewModifier
 {
     let card: KanbanCard
     @Binding var raised: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    ///
+    /// @fcn        FullWidthCardHeaderPhoto.body(content:)
+    /// @brief      Apply the full width card header photo modifier
+    /// @details    Composes `GeometryReader`, `CardHeaderPhotoSurface` and `LinearGradient` for
+    ///             FullWidthCardHeaderPhoto
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) full width card header photo content
+    ///
     func body(content: Content) -> some View
     {
         let photo = card.headerAttachment
@@ -1197,7 +1325,12 @@ struct FullWidthCardHeaderPhoto: ViewModifier
 }
 
 
+///
 /// Header-specific entry point with wide offline artwork and independent photo/cover browsing
+///
+/// @section    Purpose
+///     Present available header images for selection
+///
 struct CardHeaderImageLibrary: View
 {
     let selectedImage: ExampleCoverImage?
@@ -1219,6 +1352,14 @@ struct CardHeaderImageLibrary: View
         .reflectionJournal, .writingNotes, .tidyHome, .calendarPlan
     ]
 
+    ///
+    /// @fcn        CardHeaderImageLibrary.body
+    /// @brief      Build the card header image library interface
+    /// @details    Includes “Plenact headers”, “Choose from Photos” and “Open Cover Image Library”
+    ///             in the rendered content
+    ///
+    /// @return     (some View) card header image library content
+    ///
     var body: some View
     {
         NavigationStack

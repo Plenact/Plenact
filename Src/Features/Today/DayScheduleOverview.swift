@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       DayScheduleOverview.swift
 // @brief      Read-only planned-time and Day schedule summaries
 // @details    Derives task duration and completion categories without treating planned task-hours
 //             as tracked elapsed time
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
@@ -20,15 +20,17 @@ import UniformTypeIdentifiers
 enum WeekDayHighlight
 {
     ///
-    /// @fcn        WeekDayHighlight.isToday
+    /// @fcn        WeekDayHighlight.isToday(_:now:calendar:)
     /// @brief      Determine whether an assigned list date is today
-    /// @details    Uses the supplied calendar's day comparison; an unassigned date never receives the highlight
+    /// @details    Uses the supplied calendar's day comparison; an unassigned date never receives
+    ///             the highlight
     ///
     /// @param[in]  assignedDate  Calendar date assigned to the list, or nil for an undated list
     /// @param[in]  now           Reference time used instead of an implicit clock read
     /// @param[in]  calendar      Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (Bool) true if the assigned date falls on the same local day as the reference time
+    /// @return     (Bool) true if the assigned date falls on the same local day as the reference
+    ///             time
     ///
     static func isToday(_ assignedDate: Date?, now: Date, calendar: Calendar) -> Bool
     {
@@ -44,16 +46,43 @@ enum WeekDayHighlight
 }
 
 
-/// @section Purpose
+///
+/// Day review language
+///
+/// @section    Purpose
 ///     Calendar-day language keeps the passage of time separate from task completion
+///
 struct DayReviewLanguage
 {
     let day: Date
     let now: Date
     let calendar: Calendar
 
+    ///
+    /// @fcn        DayReviewLanguage.isPast
+    /// @brief      Check whether DayReviewLanguage is past
+    /// @details    Evaluates `calendar.startOfDay(for: day) < calendar.startOfDay(for: now)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isPast: Bool { calendar.startOfDay(for: day) < calendar.startOfDay(for: now) }
+
+    ///
+    /// @fcn        DayReviewLanguage.isToday
+    /// @brief      Check whether DayReviewLanguage is today
+    /// @details    Evaluates `calendar.isDate(day, inSameDayAs: now)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isToday: Bool { calendar.isDate(day, inSameDayAs: now) }
+
+    ///
+    /// @fcn        DayReviewLanguage.weekday
+    /// @brief      Resolve weekday for DayReviewLanguage
+    /// @details    Uses `formatter.string`
+    ///
+    /// @return     (String) weekday
+    ///
     var weekday: String
     {
         let formatter = DateFormatter()
@@ -63,23 +92,44 @@ struct DayReviewLanguage
         formatter.dateFormat = "EEEE"
         return formatter.string(from: day)
     }
+
+    ///
+    /// @fcn        DayReviewLanguage.heading
+    /// @brief      Resolve heading for DayReviewLanguage
+    /// @details    Selects a retrospective, current or prospective heading based on the displayed
+    ///             day
+    ///
+    /// @return     (String) heading
+    ///
     var heading: String
     {
         isPast ? "\(weekday) at a glance"
             : (isToday ? "The day you’re shaping" : "Your day at a glance")
     }
+
+    ///
+    /// @fcn        DayReviewLanguage.planTitle
+    /// @brief      Resolve plan title for DayReviewLanguage
+    /// @details    Uses the weekday in past plans and a dedicated title for today
+    ///
+    /// @return     (String) plan title
+    ///
     var planTitle: String
     {
         isPast ? "View \(weekday)’s plan" : (isToday ? "Open today’s plan" : "Open day’s plan")
     }
-    /// @fcn        DayReviewLanguage.completion
+
+    ///
+    /// @fcn        DayReviewLanguage.completion(completed:total:)
     /// @brief      Describe task counts using past-day or current-day language without changing
     ///             completion state
+    /// @details    Uses past tense when reporting totals for a previous day
     ///
-    /// @param[in] completed Current completion state or completed-task count
-    /// @param[in] total Total number of tasks
+    /// @param[in]  completed  Current completion state or completed-task count
+    /// @param[in]  total      Total number of tasks
     ///
     /// @return     (String) Completion-count text appropriate to the represented day
+    ///
     func completion(completed: Int, total: Int) -> String
     {
         isPast ? "Completed \(completed) of \(total) tasks"
@@ -106,11 +156,26 @@ struct DayScheduleOverview: View
     let onOpenPlan: () -> Void
     @AppStorage(DailyPlanStore.key) private var planData = Data()       /* Plan data                        */
 
+    ///
+    /// @fcn        DayScheduleOverview.summary
+    /// @brief      Resolve summary for DayScheduleOverview
+    /// @details    Returns `DayTimeDistribution(cards: cards, labels: labels, day: day, calendar:
+    ///             calendar)`
+    ///
+    /// @return     (DayTimeDistribution) summary
+    ///
     private var summary: DayTimeDistribution    /* Aggregate operation results */
     {
         DayTimeDistribution(cards: cards, labels: labels, day: day, calendar: calendar)
     }
 
+    ///
+    /// @fcn        DayScheduleOverview.intention
+    /// @brief      Resolve intention for DayScheduleOverview
+    /// @details    Uses `DailyPlanStore.load` and `PlanningDate.key`
+    ///
+    /// @return     (String) intention
+    ///
     private var intention: String       /* Saved daily intention */
     {
         ((try? DailyPlanStore.load().plans[PlanningDate.key(day, calendar: calendar)]?.intention) ??
@@ -119,6 +184,14 @@ struct DayScheduleOverview: View
         .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    ///
+    /// @fcn        DayScheduleOverview.body
+    /// @brief      Build the day schedule overview interface
+    /// @details    Includes “Looking back”, “Planned time by tag, ” and “Outer ring · planned time
+    ///             completed” in the rendered content
+    ///
+    /// @return     (some View) day schedule overview content
+    ///
     var body: some View         /* Day Schedule Overview layout */
     {
         // Capture live content outside the clock; only the day context advances with time
@@ -303,10 +376,10 @@ struct DayScheduleOverview: View
 
 
     ///
-    /// @fcn        DayScheduleOverview.chart
+    /// @fcn        DayScheduleOverview.chart(_:)
     /// @brief      Draw planned tag distribution and completion arcs
-    /// @details    Uses segment shares of planned time for the main ring and completed planned time for the thin
-    ///             outer ring; the accompanying legend supplies accessible text
+    /// @details    Uses segment shares of planned time for the main ring and completed planned time
+    ///             for the thin outer ring; the accompanying legend supplies accessible text
     ///
     /// @param[in]  data  Encoded input or media bytes
     ///
@@ -359,12 +432,13 @@ struct DayScheduleOverview: View
 
 
     ///
-    /// @fcn        DayScheduleOverview.legend
+    /// @fcn        DayScheduleOverview.legend(_:language:)
     /// @brief      Summarize the leading planned-time categories
-    /// @details    Shows up to three tag totals, an additional-tag count, and an empty-state prompt when no timed
-    ///             work is available
+    /// @details    Shows up to three tag totals, an additional-tag count, and an empty-state prompt
+    ///             when no timed work is available
     ///
-    /// @param[in]  data  Encoded input or media bytes
+    /// @param[in]  data      Encoded input or media bytes
+    /// @param[in]  language  Language (DayReviewLanguage)
     ///
     /// @return     (some View) summarize the leading planned-time categories
     ///
@@ -436,6 +510,13 @@ struct DayTimeDistribution
     let untimedCount:   Int             /* Untimed count              */
     let hasOverlaps:    Bool            /* Overlaps availability      */
 
+    ///
+    /// @fcn        DayTimeDistribution.total
+    /// @brief      Resolve total for DayTimeDistribution
+    /// @details    Uses `segments.reduce`
+    ///
+    /// @return     (TimeInterval) total
+    ///
     var total:          TimeInterval    /* Total matching entries */
     {
         segments.reduce(0)
@@ -444,6 +525,13 @@ struct DayTimeDistribution
         }
     }
 
+    ///
+    /// @fcn        DayTimeDistribution.completedTime
+    /// @brief      Resolve completed time for DayTimeDistribution
+    /// @details    Uses `segments.reduce`
+    ///
+    /// @return     (TimeInterval) completed time
+    ///
     var completedTime: TimeInterval     /* Completed time */
     {
         segments.reduce(0)
@@ -454,10 +542,10 @@ struct DayTimeDistribution
 
 
     ///
-    /// @fcn        DayTimeDistribution.durationLabel
+    /// @fcn        DayTimeDistribution.durationLabel(_:)
     /// @brief      Format a duration as a compact hour-minute label
-    /// @details    Rounds seconds to the nearest minute and omits zero hour or minute components for compact chart
-    ///             totals and legend entries
+    /// @details    Rounds seconds to the nearest minute and omits zero hour or minute components
+    ///             for compact chart totals and legend entries
     ///
     /// @param[in]  seconds  Duration in seconds to round to a compact minute-based label
     ///
@@ -475,10 +563,11 @@ struct DayTimeDistribution
 
 
     ///
-    /// @fcn        DayTimeDistribution.init
+    /// @fcn        DayTimeDistribution.init(cards:labels:day:calendar:)
     /// @brief      Aggregate planned and completed time by tag for one day
-    /// @details    Uses timed task intervals clipped to the represented calendar day, divides multi-tag time equally,
-    ///             and records overlaps as additive planned time rather than actual tracked time
+    /// @details    Uses timed task intervals clipped to the represented calendar day, divides
+    ///             multi-tag time equally, and records overlaps as additive planned time rather
+    ///             than actual tracked time
     ///
     /// @param[in]  cards     Canonical card values in their current order
     /// @param[in]  labels    Label catalog used to resolve stored label IDs
@@ -506,15 +595,16 @@ struct DayTimeDistribution
 
 
         ///
-        /// @fcn        DayTimeDistribution.init.resolve
+        /// @fcn        DayTimeDistribution.init.resolve(_:kind:)
         /// @brief      Resolve one schedule endpoint for the represented day
-        /// @details    Anchors time-only values to the day and excludes date-only values from timed-duration
-        ///             calculations
+        /// @details    Anchors time-only values to the day and excludes date-only values from
+        ///             timed-duration calculations
         ///
         /// @param[in]  date  Represented date for the operation
         /// @param[in]  kind  Date, review, or collection kind selecting this operation's behavior
         ///
-        /// @return     (Date?) timed endpoint resolved for the represented day, or nil for an unusable endpoint
+        /// @return     (Date?) timed endpoint resolved for the represented day, or nil for an
+        ///             unusable endpoint
         ///
         func resolve(_ date: Date, kind: CardDateKind) -> Date?
         {
@@ -628,20 +718,26 @@ struct DayTimeDistribution
 }
 
 
-/// @section Purpose
+///
+/// Past day completion
+///
+/// @section    Purpose
 ///     Completion confirmation depends on the represented list day, never a task's start/end date
+///
 enum PastDayCompletion
 {
-    /// @fcn        PastDayCompletion.needsConfirmation
-    /// @brief      Require confirmation only for a new completion belonging to a previous local
-    ///             day
     ///
-    /// @param[in] day Represented local day
-    /// @param[in] completed Current completion state or completed-task count
-    /// @param[in] now Clock used for retention or local-day calculations
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @fcn        PastDayCompletion.needsConfirmation(day:completed:now:calendar:)
+    /// @brief      Require confirmation only for a new completion belonging to a previous local day
+    /// @details    Uses `DayReviewLanguage`
+    ///
+    /// @param[in]  day        Represented local day
+    /// @param[in]  completed  Current completion state or completed-task count
+    /// @param[in]  now        Clock used for retention or local-day calculations
+    /// @param[in]  calendar   Calendar and timezone used for date interpretation
     ///
     /// @return     (Bool) True only for a new completion on a previous local day
+    ///
     static func needsConfirmation(day: Date?, completed: Bool, now: Date,
                                   calendar: Calendar) -> Bool
     {
@@ -649,15 +745,18 @@ enum PastDayCompletion
         return DayReviewLanguage(day: day, now: now, calendar: calendar).isPast
     }
 
-    /// @fcn        PastDayCompletion.complete
+    ///
+    /// @fcn        PastDayCompletion.complete(_:in:representedDay:)
     /// @brief      Complete the still-matching unlocked item without undoing an intervening
     ///             completion
+    /// @details    Uses `lists.firstIndex`
     ///
-    /// @param[in] request Previously captured completion request
-    /// @param[in,out] lists Current destination Lists
-    /// @param[in] representedDay Day currently represented by the destination Lists
+    /// @param[in]     request         Previously captured completion request
+    /// @param[in,out] lists           Current destination Lists
+    /// @param[in]     representedDay  Day currently represented by the destination Lists
     ///
     /// @return     (Void) No return value
+    ///
     static func complete(_ request: PastDayCompletionRequest, in lists: inout [KanbanList],
                          representedDay: Date?)
     {
@@ -671,14 +770,17 @@ enum PastDayCompletion
         lists[owner].cards[index].isTitleChecked = true
     }
 
-    /// @fcn        PastDayCompletion.message
+    ///
+    /// @fcn        PastDayCompletion.message(day:calendar:)
     /// @brief      Format the represented day in the confirmation prompt using the planning
     ///             calendar
+    /// @details    Uses `formatter.string`
     ///
-    /// @param[in] day Represented local day
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @param[in]  day       Represented local day
+    /// @param[in]  calendar  Calendar and timezone used for date interpretation
     ///
     /// @return     (String) Localized-day confirmation text
+    ///
     static func message(day: Date, calendar: Calendar) -> String
     {
         let formatter = DateFormatter()
@@ -690,8 +792,12 @@ enum PastDayCompletion
     }
 }
 
-/// @section Purpose
+///
+/// Past day completion request
+///
+/// @section    Purpose
 ///     Retain the requested Card, owner-local List, and represented day until confirmation
+///
 struct PastDayCompletionRequest
 {
     let cardID: Int

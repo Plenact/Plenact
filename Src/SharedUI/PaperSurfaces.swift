@@ -1,25 +1,31 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PaperSurfaces.swift
 // @brief      Shared decorative Today paper and panel surfaces
 // @details    Keeps texture and readable panel backgrounds independent of content state and hit
 //             testing
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
 import SwiftUI
 
 
-/// @section Purpose
+///
+/// Card shelf edge fade
+///
+/// @section    Purpose
 ///     Softens the edges of a horizontal card shelf beyond its resting content margins
+///
 struct CardShelfEdgeFade: ViewModifier
 {
     static let edgeWidth: CGFloat = 16          /* Width of each fade */
 
+    ///
     /// @fcn        CardShelfEdgeFade.body(content:)
     /// @brief      Compose the decorated content and its interaction controls
-    /// @details    Builds the modifier surface from its current state and forwards actions to the owner
+    /// @details    Builds the modifier surface from its current state and forwards actions to the
+    ///             owner
     ///
     /// @param[in]  content  Original view receiving the modifier
     ///
@@ -64,10 +70,11 @@ struct TodayPaperBackground: View
     ///
     /// @fcn        TodayPaperBackground.body
     /// @brief      Fill the available surface with the shared Today paper texture
-    /// @details    Scales and clips the image to geometry, extends through safe areas,
-    ///             and excludes decoration from accessibility and hit testing
+    /// @details    Scales and clips the image to geometry, extends through safe areas, and excludes
+    ///             decoration from accessibility and hit testing
     ///
     /// @return     (some View) noninteractive full-surface background
+    ///
     /// @post       Rendering does not affect app or navigation state
     ///
     var body: some View         /* Today Paper Background layout                      */

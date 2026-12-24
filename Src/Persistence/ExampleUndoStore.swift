@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ExampleUndoStore.swift
 // @brief      Pre-example workspace restoration snapshots
 // @details    Keeps complete content and related personal selection state available for explicit
 //             recovery after demonstration loading
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -38,19 +38,19 @@ enum ExampleLoadUndoStore
 
 
     ///
-    /// @fcn        ExampleLoadUndoStore.save(lists:todayListID:to:)
+    /// @fcn        ExampleLoadUndoStore.save(lists:todayListID:week:savedCardIDs:importantCardIDs:importanceLevels:to:)
     /// @brief      Save a pre-example Board snapshot
     /// @details    Returns false when the snapshot cannot be encoded
     ///
     /// @param[in]  lists             Board lists to preserve
     /// @param[in]  todayListID       Selected Today list identity, if any
-    /// @param[in]  defaults          Defaults store to update
-    ///
-    /// @param[in]  week              Optional complete dated Week retained for example-load restoration
+    /// @param[in]  week              Optional complete dated Week retained for example-load
+    ///                               restoration
     /// @param[in]  savedCardIDs      Optional personal bookmark snapshot retained for Undo
     /// @param[in]  importantCardIDs  Optional legacy importance-presence snapshot retained for Undo
     /// @param[in]  importanceLevels  Optional exact zero-through-five importance levels retained
-    ///             for Undo
+    ///                               for Undo
+    /// @param[in]  defaults          Defaults store to update
     ///
     /// @return     (Bool) whether the encoded snapshot was saved
     ///

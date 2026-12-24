@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardEditors.swift
 // @brief      Explicit Card metadata editing drafts
 // @details    Edits titles, members, dates, layout, and action destinations through the owner's
 //             accepted save callbacks. Presents retained edit history as a read-only timeline
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -18,10 +18,8 @@ import UniformTypeIdentifiers
 /// @section    Purpose
 ///     Provide one interface for viewing, editing, adding, and removing users assigned to a card
 ///
-/// @details    Keeps draft edits local until Save, trims names, removes case-insensitive duplicates,
-///             and supports swipe-to-remove
-///
-/// @note       Member entries are stored as names or email strings; no separate user directory is required
+/// @note       Member entries are stored as names or email strings; no separate user directory is
+///             required
 ///
 struct CardMembersSheet: View
 {
@@ -38,6 +36,7 @@ struct CardMembersSheet: View
     /// @details    Trims outer whitespace/newlines without editing the input field
     ///
     /// @return     (String) normalized member draft, potentially empty
+    ///
     /// @post       Draft text and existing assignments remain unchanged
     ///
     private var trimmedMemberDraft: String                              /* Trimmed member draft             */
@@ -49,10 +48,11 @@ struct CardMembersSheet: View
     ///
     /// @fcn        CardMembersSheet.canAddMember
     /// @brief      Validate whether the manual-assignment draft can be added
-    /// @details    Requires a nonblank normalized draft that does not match any current display name
-    ///             by localized case-insensitive comparison, regardless of assignment kind
+    /// @details    Requires a nonblank normalized draft that does not match any current display
+    ///             name by localized case-insensitive comparison, regardless of assignment kind
     ///
     /// @return     (Bool) whether Add or implicit draft inclusion on Save is permitted
+    ///
     /// @post       No assignment is added by validation
     ///
     private var canAddMember: Bool      /* Add Member availability                     */
@@ -68,11 +68,15 @@ struct CardMembersSheet: View
     ///
     /// @fcn        CardMembersSheet.normalizedMembers
     /// @brief      Prepare the assignment snapshot for explicit Save
-    /// @details    Includes a valid pending manual draft, trims names, omits blanks, and deduplicates
-    ///             manual names separately from registered-user IDs (falling back to assignment UUID)
+    /// @details    Includes a valid pending manual draft, trims names, omits blanks, and
+    ///             deduplicates manual names separately from registered-user IDs (falling back to
+    ///             assignment UUID)
     ///
-    /// @return     ([CardAssignee]) normalized assignments preserving first-occurrence order and identity
-    /// @post       Local drafts remain unchanged; a valid unsubmitted name can be included in the result
+    /// @return     ([CardAssignee]) normalized assignments preserving first-occurrence order and
+    ///             identity
+    ///
+    /// @post       Local drafts remain unchanged; a valid unsubmitted name can be included in the
+    ///             result
     ///
     private var normalizedMembers: [CardAssignee]       /* Normalized members                           */
     {                                                   /* Deduplicated assignments prepared for saving */
@@ -112,12 +116,15 @@ struct CardMembersSheet: View
     ///
     /// @fcn        CardMembersSheet.init(members:memberColors:onSave:)
     /// @brief      Seed an isolated card-assignment editing draft
-    /// @details    Copies typed assignments into local State and retains display colors and submission action
+    /// @details    Copies typed assignments into local State and retains display colors and
+    ///             submission action
     ///
     /// @param[in]  members       Initial manual/registered assignments
     /// @param[in]  memberColors  Shared icon colors keyed by lowercased display name
     /// @param[in]  onSave        Callback receiving normalized assignments
+    ///
     /// @return     (CardMembersSheet) configured assignment editor
+    ///
     /// @post       No assignment normalization or parent update occurs during initialization
     ///
     init(members: [CardAssignee], memberColors: [String: Color], onSave: @escaping ([CardAssignee]) -> Void)
@@ -129,7 +136,7 @@ struct CardMembersSheet: View
 
 
     ///
-    /// @fcn        CardMembersSheet.addMember()
+    /// @fcn        CardMembersSheet.addMember
     /// @brief      Add the current member draft to the assigned-user list
     /// @details    Appends trimmed draft & clears input when non-empty & not already assigned
     ///
@@ -138,6 +145,7 @@ struct CardMembersSheet: View
     /// @pre        memberDraft contains the current text entered in the Add user field
     /// @post       A valid unique name is appended and memberDraft is cleared; invalid or duplicate
     ///             drafts are unchanged
+    ///
     /// @note       Duplicate detection is case-insensitive
     ///
     private func addMember()
@@ -157,10 +165,11 @@ struct CardMembersSheet: View
     ///
     /// @fcn        CardMembersSheet.body
     /// @brief      Present manual assignment editing and typed-member removal
-    /// @details    Registered display names are read-only; manual names are editable.
-    ///             Supports swipe removal, validated manual addition, and normalized Save/Cancel
+    /// @details    Registered display names are read-only; manual names are editable. Supports
+    ///             swipe removal, validated manual addition, and normalized Save/Cancel
     ///
     /// @return     (some View) member draft navigation list
+    ///
     /// @post       Save submits normalizedMembers, including a valid pending draft, then dismisses.
     ///             Cancel discards local changes without invoking onSave
     ///
@@ -290,6 +299,13 @@ struct CardLayoutEditor: View
     let onSave:        (CardSectionLayout) -> Bool      /* Persist the edited value       */
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
 
+    ///
+    /// @fcn        CardLayoutEditor.body
+    /// @brief      Build the card layout editor interface
+    /// @details    Includes “Cover image”, “Reset layout” and “Cancel” in the rendered content
+    ///
+    /// @return     (some View) card layout editor content
+    ///
     var body: some View         /* Card Layout Editor layout */
     {
         NavigationStack
@@ -382,9 +398,25 @@ struct CardLayoutEditor: View
 }
 
 
+///
 /// Changes a civil day while preserving the draft clock, including daylight-saving boundaries.
+///
+/// @section    Purpose
+///     Connect the schedule editor to its selected calendar day
+///
 enum CardScheduleDaySelection
 {
+    ///
+    /// @fcn        CardScheduleDaySelection.replacingDay(of:with:calendar:)
+    /// @brief      Resolve replacing day for CardScheduleDaySelection
+    /// @details    Requires `!calendar.isDate(date, inSameDayAs: selected)` before continuing
+    ///
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  selected  Selected (Date)
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Date) replacing day
+    ///
     static func replacingDay(of date: Date, with selected: Date, calendar: Calendar) -> Date
     {
         guard !calendar.isDate(date, inSameDayAs: selected) else { return date }
@@ -419,16 +451,47 @@ struct CardDateEditorSheet: View
     @State private var details: PlenactSchedule.Intent
     @State private var confirmsRemoval = false
     private var referenceDay: Date?
+
+    ///
+    /// @fcn        CardDateEditorSheet.templateMode
+    /// @brief      Check the template mode condition for CardDateEditorSheet
+    /// @details    Evaluates `referenceDay != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var templateMode: Bool { referenceDay != nil }
     private let saveSchedule: (PlenactSchedule, PlanItemReminder?) -> Bool
+
+    ///
+    /// @fcn        CardDateEditorSheet.flexible
+    /// @brief      Check the flexible condition for CardDateEditorSheet
+    /// @details    Evaluates `details.isFlexible`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var flexible: Bool { details.isFlexible }
     private let editsReminders: Bool
 
+    ///
+    /// @fcn        CardDateEditorSheet.validSchedule
+    /// @brief      Check the valid schedule condition for CardDateEditorSheet
+    /// @details    Uses `StartReminderRules.isValid`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var validSchedule: Bool
     {
         validDateRange && (!editsReminders
             || StartReminderRules.isValid(reminderDraft, kind: flexible ? .date : kind, owningDay: reminderDay, flexible: flexible))
     }
+
+    ///
+    /// @fcn        CardDateEditorSheet.validDateRange
+    /// @brief      Check the valid date range condition for CardDateEditorSheet
+    /// @details    Uses `kind.normalized` and `CardScheduleRules.isValid`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var validDateRange: Bool
     {
         if flexible { return true }
@@ -448,15 +511,25 @@ struct CardDateEditorSheet: View
 
 
     ///
-    /// @fcn        CardDateEditorSheet.init
+    /// @fcn        CardDateEditorSheet.init(title:date:kind:oppositeDate:oppositeKind:isStart:allowsPrecisionSelection:allowsRemoval:reminder:reminderDay:onSaveWithReminders:onSave:)
     /// @brief      Initialize an optional schedule-value editor
-    /// @details    Tracks whether a value already exists, seeds a missing value with the current time, and retains
-    ///             its precision and checked save callback
+    /// @details    Tracks whether a value already exists, seeds a missing value with the current
+    ///             time, and retains its precision and checked save callback
     ///
-    /// @param[in]  title   Display title or proposed title text
-    /// @param[in]  date    Represented date for the operation
-    /// @param[in]  kind    Date, review, or collection kind selecting this operation's behavior
-    /// @param[in]  onSave  Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  title                     Display title or proposed title text
+    /// @param[in]  date                      Represented date for the operation
+    /// @param[in]  kind                      Date, review, or collection kind selecting this
+    ///                                       operation's behavior
+    /// @param[in]  oppositeDate              Opposite date (Date?)
+    /// @param[in]  oppositeKind              Opposite kind (CardDateKind)
+    /// @param[in]  isStart                   Is start (Bool)
+    /// @param[in]  allowsPrecisionSelection  Allows precision selection (Bool)
+    /// @param[in]  allowsRemoval             Allows removal (Bool)
+    /// @param[in]  reminder                  Reminder (PlanItemReminder?)
+    /// @param[in]  reminderDay               Reminder day (Date?)
+    /// @param[in]  onSaveWithReminders       Callback for on save with reminders
+    /// @param[in]  onSave                    Save callback returning true only when the owner
+    ///                                       accepts the edited value
     ///
     /// @return     (CardDateEditorSheet) initialized instance
     ///
@@ -476,6 +549,30 @@ struct CardDateEditorSheet: View
                   })
     }
 
+    ///
+    /// @fcn        CardDateEditorSheet.init(title:date:kind:oppositeDate:oppositeKind:isStart:allowsPrecisionSelection:allowsRemoval:reminder:reminderDay:intent:templateAnchor:supportsIntent:allowsReminders:onSchedule:)
+    /// @brief      Initialize CardDateEditorSheet
+    /// @details    Sets `supportsIntent`, `reminderDay`, `allowsPrecisionSelection` and
+    ///             `allowsRemoval` during construction
+    ///
+    /// @param[in]  title                     Text to display as the title
+    /// @param[in]  date                      Date used for the operation
+    /// @param[in]  kind                      Kind (CardDateKind)
+    /// @param[in]  oppositeDate              Opposite date (Date?)
+    /// @param[in]  oppositeKind              Opposite kind (CardDateKind)
+    /// @param[in]  isStart                   Is start (Bool)
+    /// @param[in]  allowsPrecisionSelection  Allows precision selection (Bool)
+    /// @param[in]  allowsRemoval             Allows removal (Bool)
+    /// @param[in]  reminder                  Reminder (PlanItemReminder?)
+    /// @param[in]  reminderDay               Reminder day (Date?)
+    /// @param[in]  intent                    Intent (PlenactSchedule.Intent)
+    /// @param[in]  templateAnchor            Template anchor (Date?)
+    /// @param[in]  supportsIntent            Supports intent (Bool)
+    /// @param[in]  allowsReminders           Allows reminders (Bool)
+    /// @param[in]  onSchedule                Callback for on schedule
+    ///
+    /// @return     (CardDateEditorSheet) Initialized instance
+    ///
     init(title: String, date: Date?, kind: CardDateKind,
          oppositeDate: Date? = nil, oppositeKind: CardDateKind = .date, isStart: Bool = true,
          allowsPrecisionSelection: Bool = true, allowsRemoval: Bool = true,
@@ -501,6 +598,17 @@ struct CardDateEditorSheet: View
         _kind = State(initialValue: kind)
     }
 
+    ///
+    /// @fcn        CardDateEditorSheet.saveValue(_:_:)
+    /// @brief      Save value for CardDateEditorSheet
+    /// @details    Requires `schedule.intent.valid(date: schedule.date, kind: schedule.kind)`
+    ///             before continuing
+    ///
+    /// @param[in]  value      Input value
+    /// @param[in]  precision  Precision (CardDateKind)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func saveValue(_ value: Date?, _ precision: CardDateKind) -> Bool
     {
         var draft = reminderDraft
@@ -534,12 +642,35 @@ struct CardDateEditorSheet: View
         return saved
     }
 
+    ///
+    /// @fcn        CardDateEditorSheet.selectCalendarDay(_:)
+    /// @brief      Select calendar day
+    /// @details    Uses `CardScheduleDaySelection.replacingDay`
+    ///
+    /// @param[in]  selected  Selected (Date)
+    ///
+    /// @return     (Void) No return value
+    ///
     func selectCalendarDay(_ selected: Date) {
         date = CardScheduleDaySelection.replacingDay(of: date, with: selected, calendar: calendar)
     }
 
+    ///
+    /// @fcn        CardDateEditorSheet.cancelSelection
+    /// @brief      Cancel selection for CardDateEditorSheet
+    /// @details    Uses `dismiss()`
+    ///
+    /// @return     (Void) No return value
+    ///
     func cancelSelection() { dismiss() }
 
+    ///
+    /// @fcn        CardDateEditorSheet.confirmSelection
+    /// @brief      Handle confirm selection for CardDateEditorSheet
+    /// @details    Requires `validSchedule` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     func confirmSelection() {
         guard validSchedule else { return }
         if saveValue(kind.normalized(date, calendar: calendar), kind) { dismiss() }
@@ -550,6 +681,14 @@ struct CardDateEditorSheet: View
     var onCalendarReady: ((CardDateEditorSheet) -> Void)?
     #endif
 
+    ///
+    /// @fcn        CardDateEditorSheet.body
+    /// @brief      Build the card date editor sheet interface
+    /// @details    Includes “Set”, “Time” and “Choose the reminder time or day before saving” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) card date editor sheet content
+    ///
     var body: some View         /* Card Date Editor layout */
     {
         NavigationStack
@@ -690,15 +829,16 @@ struct ChecklistItemTypeEditor: View
 
 
     ///
-    /// @fcn        ChecklistItemTypeEditor.init
+    /// @fcn        ChecklistItemTypeEditor.init(item:initialType:candidates:onSave:)
     /// @brief      Seed checklist type editing without losing retained content
-    /// @details    Loads the selected type, retained linked-card identity, and retained URL into independent draft
-    ///             state and keeps the available card candidates
+    /// @details    Loads the selected type, retained linked-card identity, and retained URL into
+    ///             independent draft state and keeps the available card candidates
     ///
     /// @param[in]  item         Item supplied to this operation
     /// @param[in]  initialType  Checklist presentation initially selected in the editor
     /// @param[in]  candidates   Candidates supplied to this operation
-    /// @param[in]  onSave       Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  onSave       Save callback returning true only when the owner accepts the edited
+    ///                          value
     ///
     /// @return     (ChecklistItemTypeEditor) initialized instance
     ///
@@ -717,6 +857,13 @@ struct ChecklistItemTypeEditor: View
         _urlText = State(initialValue: item.retainedURL?.absoluteString ?? "")
     }
 
+    ///
+    /// @fcn        ChecklistItemTypeEditor.url
+    /// @brief      Resolve url for ChecklistItemTypeEditor
+    /// @details    Uses `urlText.trimmingCharacters` and `url.scheme?.lowercased`
+    ///
+    /// @return     (URL?) url when available
+    ///
     private var url: URL?       /* Resource location */
     {
         let text =                                                      /* Text being processed */
@@ -732,6 +879,14 @@ struct ChecklistItemTypeEditor: View
         return url
     }
 
+    ///
+    /// @fcn        ChecklistItemTypeEditor.body
+    /// @brief      Build the checklist item type editor interface
+    /// @details    Includes “Item type”, “Choose a card from this board” and “Card” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) checklist item type editor content
+    ///
     var body: some View         /* Checklist Item Type Editor layout */
     {
         NavigationStack
@@ -839,12 +994,14 @@ struct ChecklistItemTypeEditor: View
 }
 
 
+///
 /// Presents the full editor for a card's title, board subtitle, and detail description
 ///
 /// @section    Purpose
 ///     Collect card display text and submit the completed values through the supplied save callback
 ///
-/// @note   The parent card view owns persistence; cancel dismisses without invoking the callback
+/// @note       The parent card view owns persistence; cancel dismisses without invoking the
+///             callback
 ///
 struct CardInfoEditorSheet: View
 {
@@ -861,9 +1018,11 @@ struct CardInfoEditorSheet: View
     ///
     /// @fcn        CardInfoEditorSheet.trimmedTitle
     /// @brief      Return the title draft without surrounding whitespace
-    /// @details    Trims leading and trailing whitespace and newline characters before validation or saving
+    /// @details    Trims leading and trailing whitespace and newline characters before validation
+    ///             or saving
     ///
-    /// @return     (String) normalized title draft; may be empty when the input contains only whitespace
+    /// @return     (String) normalized title draft; may be empty when the input contains only
+    ///             whitespace
     ///
     /// @pre        title contains the current text-field value
     /// @post       The stored title draft is unchanged
@@ -909,7 +1068,8 @@ struct CardInfoEditorSheet: View
     /// @return     (some View) modal form for updating card display information
     ///
     /// @pre        Editor state has been initialized from the selected card
-    /// @post       Save invokes onSave with the edited values; Cancel dismisses without applying them
+    /// @post       Save invokes onSave with the edited values; Cancel dismisses without applying
+    ///             them
     ///
     var body: some View         /* Card Info Editor layout                    */
     {                           /* Card title, subtitle, and description form */
@@ -978,6 +1138,14 @@ struct CardPreviewDateEditor: ViewModifier
     let onUpdate: (KanbanCard) -> Void          /* Publish item edits       */
     @Environment(\.planningCalendarAccess) private var reminderAccess
     @Environment(\.cardMovementSource) private var reminderOwner
+
+    ///
+    /// @fcn        CardPreviewDateEditor.owningReminderDay
+    /// @brief      Resolve owning reminder day for CardPreviewDateEditor
+    /// @details    Requires a value from `reminderAccess` before continuing
+    ///
+    /// @return     (Date?) owning reminder day when available
+    ///
     private var owningReminderDay: Date?
     {
         guard let access = reminderAccess else { return nil }
@@ -992,11 +1160,12 @@ struct CardPreviewDateEditor: ViewModifier
     ///
     /// @fcn        CardPreviewDateEditor.body(content:)
     /// @brief      Present a date editor from the preview's existing date label
-    /// @details    Uses a plain button to consume date taps independently of row navigation.
-    ///             Save and Remove change only the selected schedule value and its precision;
-    ///             Cancel leaves the record unchanged. Rechecks the read-only lock on save
+    /// @details    Uses a plain button to consume date taps independently of row navigation. Save
+    ///             and Remove change only the selected schedule value and its precision; Cancel
+    ///             leaves the record unchanged. Rechecks the read-only lock on save
     ///
     /// @param[in]  content  Existing date label retaining its preview styling
+    ///
     /// @return     (some View) date control with a locally presented editor
     ///
     func body(content: Content) -> some View
@@ -1074,6 +1243,14 @@ struct CardEditHistorySheet: View
     @State private var showsClearFailure = false                /* Clear could not be saved        */
     @State private var showsUndoFailure = false                 /* Undo could not be applied       */
 
+    ///
+    /// @fcn        CardEditHistorySheet.body
+    /// @brief      Build the card edit history sheet interface
+    /// @details    Includes “Keywords & Metadata”, “Info” and “Completion reflections” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) card edit history sheet content
+    ///
     var body: some View
     {
         NavigationStack
@@ -1224,9 +1401,11 @@ struct CardEditHistorySheet: View
     }
 
 
+    ///
     /// @fcn        CardEditHistorySheet.revisionRow(_:)
     /// @brief      Build a revision entry with its timestamp, changed fields, and Undo action
-    /// @details    Shows the revision summary and details with controls for supported recoverable fields
+    /// @details    Shows the revision summary and details with controls for supported recoverable
+    ///             fields
     ///
     /// @param[in]  record  Revision record displayed or restored
     ///
@@ -1275,11 +1454,13 @@ struct CardEditHistorySheet: View
     }
 
 
+    ///
     /// @fcn        CardEditHistorySheet.applyUndo(_:replacingConflicts:)
     /// @brief      Apply revision Undo and present conflicts or failures
-    /// @details    Calls the revision callback and retains conflict information for explicit confirmation
+    /// @details    Calls the revision callback and retains conflict information for explicit
+    ///             confirmation
     ///
-    /// @param[in]  record  Revision record displayed or restored
+    /// @param[in]  record              Revision record displayed or restored
     /// @param[in]  replacingConflicts  Whether confirmed conflicting field values may be replaced
     ///
     /// @return     (Void) no return value
@@ -1301,11 +1482,12 @@ struct CardEditHistorySheet: View
     }
 
 
+    ///
     /// @fcn        CardEditHistorySheet.timestamp(_:fallback:)
     /// @brief      Format a revision timestamp or return its fallback label
     /// @details    Formats a known date using abbreviated date and short time styles
     ///
-    /// @param[in]  date  Date represented by this operation
+    /// @param[in]  date      Date represented by this operation
     /// @param[in]  fallback  Display text used when no timestamp is available
     ///
     /// @return     (String) result produced from the current inputs and state
@@ -1316,6 +1498,7 @@ struct CardEditHistorySheet: View
     }
 
 
+    ///
     /// @fcn        CardEditHistorySheet.fieldLabel(_:)
     /// @brief      Resolve the readable name of a revision field
     /// @details    Maps persisted revision field keys to labels shown in the history sheet
@@ -1342,6 +1525,7 @@ struct CardEditHistorySheet: View
     }
 
 
+    ///
     /// @fcn        CardEditHistorySheet.valueLabel(_:field:)
     /// @brief      Decode a stored revision field into a readable value
     /// @details    Decodes supported JSON field values for presentation and handles absent values
@@ -1379,8 +1563,12 @@ struct CardEditHistorySheet: View
 }
 
 
-/// @section Purpose
+///
+/// Five minute date picker
+///
+/// @section    Purpose
 ///     Native five-minute date/time picker with compact and wheel presentations
+///
 struct FiveMinuteDatePicker: UIViewRepresentable
 {
     @Binding var selection: Date
@@ -1391,19 +1579,26 @@ struct FiveMinuteDatePicker: UIViewRepresentable
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
 
+    ///
     /// @fcn        FiveMinuteDatePicker.makeCoordinator
     /// @brief      Bridge native date-picker changes into the current SwiftUI selection binding
+    /// @details    Returns `Coordinator(selection: $selection)`
     ///
     /// @return     (Coordinator) Coordinator retained for this native view bridge
+    ///
     func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
 
-    /// @fcn        FiveMinuteDatePicker.makeUIView
+    ///
+    /// @fcn        FiveMinuteDatePicker.makeUIView(context:)
     /// @brief      Create a native date picker with five-minute increments and the requested
     ///             presentation
+    /// @details    Uses `picker.addTarget`, `Coordinator.changed` and
+    ///             `picker.setContentHuggingPriority`
     ///
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator
+    /// @param[in]  context  SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (UIDatePicker) Configured native view
+    ///
     func makeUIView(context: Context) -> UIDatePicker
     {
         let picker = UIDatePicker()
@@ -1415,15 +1610,18 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         return picker
     }
 
-    /// @fcn        FiveMinuteDatePicker.sizeThatFits
+    ///
+    /// @fcn        FiveMinuteDatePicker.sizeThatFits(_:uiView:context:)
     /// @brief      Provide usable compact or wheel dimensions so native date controls do not
     ///             collapse
+    /// @details    Uses `uiView.systemLayoutSizeFitting`
     ///
-    /// @param[in] proposal Size proposed by the SwiftUI layout
-    /// @param[in] uiView Existing native view being measured or updated
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator
+    /// @param[in]  proposal  Size proposed by the SwiftUI layout
+    /// @param[in]  uiView    Existing native view being measured or updated
+    /// @param[in]  context   SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (CGSize?) Usable native picker dimensions for its presentation style
+    ///
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIDatePicker, context: Context) -> CGSize?
     {
         if style == .wheels
@@ -1436,14 +1634,16 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         return CGSize(width: max(220, fitting.width), height: max(36, fitting.height))
     }
 
-    /// @fcn        FiveMinuteDatePicker.updateUIView
-    /// @brief      Refresh date-picker context and selection without animating programmatic
-    ///             updates
     ///
-    /// @param[in] picker Native date picker supplying or receiving the current selection
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator
+    /// @fcn        FiveMinuteDatePicker.updateUIView(_:context:)
+    /// @brief      Refresh date-picker context and selection without animating programmatic updates
+    /// @details    Uses `picker.setDate`
+    ///
+    /// @param[in]  picker   Native date picker supplying or receiving the current selection
+    /// @param[in]  context  SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (Void) No return value
+    ///
     func updateUIView(_ picker: UIDatePicker, context: Context)
     {
         context.coordinator.selection = $selection
@@ -1454,31 +1654,48 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         if picker.date != selection { picker.setDate(selection, animated: false) }
     }
 
-    /// @section Purpose
+    ///
+    /// Coordinator for FiveMinuteDatePicker
+    ///
+    /// @section    Purpose
     ///     Forward native five-minute picker changes to the current SwiftUI date binding
+    ///
     final class Coordinator: NSObject
     {
         var selection: Binding<Date>
-        /// @fcn        FiveMinuteDatePicker.Coordinator.init
+
+        ///
+        /// @fcn        FiveMinuteDatePicker.Coordinator.init(selection:)
         /// @brief      Retain the selection binding for native date-picker callbacks
+        /// @details    Sets `selection` during construction
         ///
-        /// @param[in] selection SwiftUI date binding retained by the coordinator
+        /// @param[in]  selection  SwiftUI date binding retained by the coordinator
         ///
-        /// @return     (FiveMinuteDatePicker.Coordinator) Initialized Coordinator
+        /// @return     (Coordinator) Initialized Coordinator
+        ///
         init(selection: Binding<Date>) { self.selection = selection }
-        /// @fcn        FiveMinuteDatePicker.Coordinator.changed
-        /// @brief      Write the native picker's selected date into its SwiftUI binding
+
         ///
-        /// @param[in] picker Native date picker supplying or receiving the current selection
+        /// @fcn        FiveMinuteDatePicker.Coordinator.changed(_:)
+        /// @brief      Write the native picker's selected date into its SwiftUI binding
+        /// @details    Sets `selection.wrappedValue` before returning
+        ///
+        /// @param[in]  picker  Native date picker supplying or receiving the current selection
         ///
         /// @return     (Void) No return value
+        ///
         @objc func changed(_ picker: UIDatePicker) { selection.wrappedValue = picker.date }
     }
 }
 
 
-/// Shared schedule field for template drafts and time-only preferences.
-/// Save updates only the supplied binding; the owning screen retains its persistence action.
+///
+/// Shared schedule field for template drafts and time-only preferences. Save updates only the
+/// supplied binding; the owning screen retains its persistence action.
+///
+/// @section    Purpose
+///     Edit the date or time of one schedule endpoint
+///
 struct PlenactScheduleValueField: View
 {
     let title: String
@@ -1488,6 +1705,13 @@ struct PlenactScheduleValueField: View
     @State private var showsEditor = false
     @Environment(\.calendar) private var calendar
 
+    ///
+    /// @fcn        PlenactScheduleValueField.formattedValue
+    /// @brief      Resolve formatted value for PlenactScheduleValueField
+    /// @details    Uses `Date.FormatStyle` and `date.formatted`
+    ///
+    /// @return     (String) formatted value
+    ///
     private var formattedValue: String
     {
         var style = Date.FormatStyle(date: kind.includesDate ? .abbreviated : .omitted,
@@ -1498,6 +1722,13 @@ struct PlenactScheduleValueField: View
         return date.formatted(style)
     }
 
+    ///
+    /// @fcn        PlenactScheduleValueField.body
+    /// @brief      Build the Plenact schedule value field interface
+    /// @details    Composes `Button`, `HStack` and `Text` for PlenactScheduleValueField
+    ///
+    /// @return     (some View) Plenact schedule value field content
+    ///
     var body: some View
     {
         Button { showsEditor = true } label:
@@ -1529,11 +1760,24 @@ struct PlenactScheduleValueField: View
     }
 }
 
+///
+/// Flexible timing picker
+///
+/// @section    Purpose
+///     Choose how precisely to describe the timing of an activity
+///
 private struct FlexibleTimingPicker: View {
     @Binding var details: PlenactSchedule.Intent
     let referenceDay: Date?
     @Environment(\.calendar) private var calendar
 
+    ///
+    /// @fcn        FlexibleTimingPicker.body
+    /// @brief      Build the flexible timing picker interface
+    /// @details    Includes “Flexible” and “When” in the rendered content
+    ///
+    /// @return     (some View) flexible timing picker content
+    ///
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Toggle(isOn: Binding(get: { details.isFlexible }, set: { enabled in
@@ -1563,11 +1807,28 @@ private struct FlexibleTimingPicker: View {
     }
 }
 
+///
+/// Timing details
+///
+/// @section    Purpose
+///     Expose additional scheduling choices for the current endpoint
+///
 private struct TimingDetails: View {
     @Binding var details: PlenactSchedule.Intent
     let allowsPeriod: Bool
     let templateMode: Bool
 
+    ///
+    /// @fcn        TimingDetails.choice(_:_:empty:)
+    /// @brief      Present choice in TimingDetails
+    /// @details    Composes `HStack`, `Text` and `Spacer` for TimingDetails
+    ///
+    /// @param[in]  title      Text to display as the title
+    /// @param[in]  selection  Selection (Binding<T?>)
+    /// @param[in]  empty      Empty (String)
+    ///
+    /// @return     (some View) choice view
+    ///
     private func choice<T: RawRepresentable & CaseIterable & Hashable>(
         _ title: String, _ selection: Binding<T?>, empty: String = "Unspecified"
     ) -> some View where T.RawValue == String {
@@ -1582,6 +1843,14 @@ private struct TimingDetails: View {
             }.labelsHidden()
         }
     }
+
+    ///
+    /// @fcn        TimingDetails.body
+    /// @brief      Build the timing details interface
+    /// @details    Includes “Why this timing matters” and “Timing context” in the rendered content
+    ///
+    /// @return     (some View) timing details content
+    ///
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if allowsPeriod { choice("Time of day", $details.period, empty: "Anytime") }
@@ -1599,7 +1868,12 @@ private struct TimingDetails: View {
     }
 }
 
+///
 /// Edit both endpoints in a draft so moving a window past its original finish is one save.
+///
+/// @section    Purpose
+///     Open the editor for an expected arrival interval
+///
 struct ExpectedWindowButton: View {
     let start: Date
     let finish: Date?
@@ -1609,6 +1883,13 @@ struct ExpectedWindowButton: View {
     @State private var presenting = false
     @State private var saved = false
 
+    ///
+    /// @fcn        ExpectedWindowButton.body
+    /// @brief      Build the expected window button interface
+    /// @details    Composes `Button`, `Label` and `ExpectedWindowEditor` for ExpectedWindowButton
+    ///
+    /// @return     (some View) expected window button content
+    ///
     var body: some View {
         Button {
             saved = false
@@ -1627,6 +1908,12 @@ struct ExpectedWindowButton: View {
     }
 }
 
+///
+/// Expected window editor
+///
+/// @section    Purpose
+///     Edit the start and finish of the expected window together
+///
 struct ExpectedWindowEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var start: Date
@@ -1636,6 +1923,18 @@ struct ExpectedWindowEditor: View {
     let expected: Bool
     let save: (ExpectedWindow, Bool) -> Bool
 
+    ///
+    /// @fcn        ExpectedWindowEditor.init(start:finish:expected:save:)
+    /// @brief      Initialize ExpectedWindowEditor
+    /// @details    Sets `expected` and `save` during construction
+    ///
+    /// @param[in]  start     Start (Date)
+    /// @param[in]  finish    Finish (Date?)
+    /// @param[in]  expected  Expected (Bool)
+    /// @param[in]  save      Callback for save
+    ///
+    /// @return     (ExpectedWindowEditor) Initialized instance
+    ///
     init(start: Date, finish: Date?, expected: Bool, save: @escaping (ExpectedWindow, Bool) -> Bool) {
         let first = Calendar.current.dateInterval(of: .minute, for: start)?.start ?? start
         _start = State(initialValue: first)
@@ -1645,6 +1944,14 @@ struct ExpectedWindowEditor: View {
         self.save = save
     }
 
+    ///
+    /// @fcn        ExpectedWindowEditor.body
+    /// @brief      Build the expected window editor interface
+    /// @details    Includes “From”, “Until” and “Choose an end after the start.” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) expected window editor content
+    ///
     var body: some View {
         NavigationStack {
             Form {

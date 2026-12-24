@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardInteractionTests2.swift
 // @brief      Board Interaction regression tests2
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -22,6 +22,13 @@ import XCTest
 ///
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekShortcutPullRequiresDeliberateTravelAndRelease
+    /// @brief      Verify week shortcut pull requires deliberate travel and release
+    /// @details    Checks that `pull.isOpen` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testWeekShortcutPullRequiresDeliberateTravelAndRelease()
     {
@@ -55,6 +62,13 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(pull.isOpen)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekShortcutIdleFadeAndInterruption
+    /// @brief      Verify week shortcut idle fade and interruption
+    /// @details    Checks that `pull.isOpen` is true and `pull.isOpen` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testWeekShortcutIdleFadeAndInterruption() async
     {
@@ -84,11 +98,32 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(pull.isOpen)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekShortcutsFollowTodayAndBrewContents
+    /// @brief      Verify week shortcuts follow today and brew contents
+    /// @details    Checks `links` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testWeekShortcutsFollowTodayAndBrewContents() throws
     {
         var library = BrewSpace.includingDestination(QuickListNavigation.names.reversed().map {
             DefaultListTutorial.makeStarter(title: $0)
         })
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testWeekShortcutsFollowTodayAndBrewContents.links(_:_:)
+        /// @brief      Resolve links
+        /// @details    Returns `QuickListNavigation.weekShortcuts(isWeek: week, isToday: today, in:
+        ///             library)`
+        ///
+        /// @param[in]  week   Week (Bool)
+        /// @param[in]  today  Today (Bool)
+        ///
+        /// @return     ([WorkspaceListDestination]) links
+        ///
         func links(_ week: Bool = true, _ today: Bool = true) -> [WorkspaceListDestination] {
             QuickListNavigation.weekShortcuts(isWeek: week, isToday: today, in: library)
         }
@@ -108,12 +143,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayShortcutGridRendersTwoRowsWithoutOpeningOrEditing
-    /// @brief      Verify that today Shortcut Grid Renders Two Rows Without Opening Or Editing
-    /// @details    Exercises `(0..<6).map`, `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`.
-    ///             Uses the fixture and assertions below to verify today Shortcut Grid Renders Two Rows Without
-    ///             Opening Or Editing
+    /// @brief      Verify today shortcut grid renders two rows without opening or editing
+    /// @details    Exercises `(0..<6).map`, `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`. Uses the fixture and assertions below to verify today
+    ///             Shortcut Grid Renders Two Rows Without Opening Or Editing
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -178,12 +214,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayPlanRendersWithoutChangingStoredPlans
-    /// @brief      Verify that today Plan Renders Without Changing Stored Plans
+    /// @brief      Verify today plan renders without changing stored plans
     /// @details    Exercises `UserDefaults.standard.dictionaryRepresentation().filter`,
     ///             `UserDefaults.standard.dictionaryRepresentation`, `$0.key.hasPrefix`. Checks
-    ///             `XCTAssertEqual(NSDictionary(dictionary: before), NSDictionary(dictionary: after))`
+    ///             `XCTAssertEqual(NSDictionary(dictionary: before), NSDictionary(dictionary:
+    ///             after))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -243,12 +281,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLoadingScreenResourcesAndReducedMotionLayout
-    /// @brief      Verify that loading Screen Resources And Reduced Motion Layout
+    /// @brief      Verify loading screen resources and reduced motion layout
     /// @details    Exercises `Bundle.main.url`, `UIApplication.shared.connectedScenes.compactMap`,
     ///             `scene.windows.first`. Checks `XCTAssertNotNil(UIImage(named: "LaunchLogo"))`;
     ///             `XCTAssertNotNil(UIImage(named: "LaunchShadow"))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -336,12 +375,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekTodayHighlightRendersInPanoramicWithoutChangingCards
-    /// @brief      Verify that week Today Highlight Renders In Panoramic Without Changing Cards
+    /// @brief      Verify week today highlight renders in panoramic without changing cards
     /// @details    Exercises `DatedPlanningWeek.make`, `PlanningDate.key`,
     ///             `UIApplication.shared.connectedScenes.compactMap`. Checks
     ///             `XCTAssertEqual(access.document.weeks[0], week)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -438,12 +478,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTabletBoardRendersProportionalLists
-    /// @brief      Verify that tablet Board Renders Proportional Lists
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Uses the fixture and assertions below to verify tablet Board
-    ///             Renders Proportional Lists
+    /// @brief      Verify tablet board renders proportional lists
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Uses the fixture and
+    ///             assertions below to verify tablet Board Renders Proportional Lists
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -509,9 +550,10 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTabletStandardZoomPreservesProportionsAndNeighborPreviews
-    /// @brief      Verify that tablet Standard Zoom Preserves Proportions And Neighbor Previews
-    /// @details    Exercises `BoardPresentation.standard.columnWidth`, `BoardTabletSizing.scale`. Checks
-    ///             `XCTAssertGreaterThan(scale, 1)`; `XCTAssertEqual(preview, viewport * 0.05 + 13.5)`
+    /// @brief      Verify tablet standard zoom preserves proportions and neighbor previews
+    /// @details    Exercises `BoardPresentation.standard.columnWidth`, `BoardTabletSizing.scale`.
+    ///             Checks `XCTAssertGreaterThan(scale, 1)`; `XCTAssertEqual(preview, viewport *
+    ///             0.05 + 13.5)`
     ///
     /// @return     (Void) no return value
     ///
@@ -543,12 +585,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testBoardOptionsPopoverLayoutDoesNotInvokeDestructiveActions
-    /// @brief      Verify that board Options Popover Layout Does Not Invoke Destructive Actions
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Uses the fixture and assertions below to verify board Options Popover Layout
-    ///             Does Not Invoke Destructive Actions
+    /// @brief      Verify board options popover layout does not invoke destructive actions
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Uses the fixture and assertions
+    ///             below to verify board Options Popover Layout Does Not Invoke Destructive Actions
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -614,7 +657,7 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testBoardZoomPresetsResetAfterPinchingFromEitherMode
-    /// @brief      Verify that board Zoom Presets Reset After Pinching From Either Mode
+    /// @brief      Verify board zoom presets reset after pinching from either mode
     /// @details    Exercises `BoardPanoramicZoom.preset`, `BoardPanoramicZoom.scale`. Checks
     ///             `XCTAssertEqual(BoardPanoramicZoom.preset(panoramic: false), 1)`;
     ///             `XCTAssertEqual(BoardPanoramicZoom.preset(panoramic: true), 0.62)`
@@ -634,10 +677,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPanoramicPinchZoomClampsAndReversesAtBothLimits
-    /// @brief      Verify that panoramic Pinch Zoom Clamps And Reverses At Both Limits
+    /// @brief      Verify panoramic pinch zoom clamps and reverses at both limits
     /// @details    Exercises `BoardPanoramicZoom.scale`, `BoardPanoramicZoom.clamped`,
-    ///             `BoardPresentation.standard.columnWidth`. Checks `XCTAssertEqual(BoardPanoramicZoom.initial,
-    ///             0.62)`; `XCTAssertEqual(BoardPanoramicZoom.scale(start: 0.62, magnification: 1.5), 0.93)`
+    ///             `BoardPresentation.standard.columnWidth`. Checks
+    ///             `XCTAssertEqual(BoardPanoramicZoom.initial, 0.62)`;
+    ///             `XCTAssertEqual(BoardPanoramicZoom.scale(start: 0.62, magnification: 1.5),
+    ///             0.93)`
     ///
     /// @return     (Void) no return value
     ///
@@ -668,12 +713,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testHeaderSpacingCompactsOnlyWhenIntrinsicTextWouldClip
-    /// @brief      Verify that header Spacing Compacts Only When Intrinsic Text Would Clip
+    /// @brief      Verify header spacing compacts only when intrinsic text would clip
     /// @details    Exercises `WorkspaceHeaderSpacing.gap`. Checks
-    ///             `XCTAssertEqual(WorkspaceHeaderSpacing.gap(availableWidth: 360, titleIdealWidth: 100,
-    ///             controlsWidth: 176, gapCount: 4, regularSpacing: 12), 12)`;
-    ///             `XCTAssertEqual(WorkspaceHeaderSpacing.gap(availableWidth: 360, titleIdealWidth: 150,
-    ///             controlsWidth: 176, gapCount: 4, regularSpacing: 12), 0)`
+    ///             `XCTAssertEqual(WorkspaceHeaderSpacing.gap(availableWidth: 360, titleIdealWidth:
+    ///             100, controlsWidth: 176, gapCount: 4, regularSpacing: 12), 12)`;
+    ///             `XCTAssertEqual(WorkspaceHeaderSpacing.gap(availableWidth: 360, titleIdealWidth:
+    ///             150, controlsWidth: 176, gapCount: 4, regularSpacing: 12), 0)`
     ///
     /// @return     (Void) no return value
     ///
@@ -704,12 +749,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testAdaptiveHeaderRetainsControlTargetsAndGivesLongTextTheGapSpace
-    /// @brief      Verify that adaptive Header Retains Control Targets And Gives Long Text The Gap Space
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertEqual(try XCTUnwrap(frames[id]).width, 44)`;
-    ///             `XCTAssertEqual(try XCTUnwrap(frames[id]).height, 44)`
+    /// @brief      Verify adaptive header retains control targets and gives long text the gap space
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks `XCTAssertEqual(try
+    ///             XCTUnwrap(frames[id]).width, 44)`; `XCTAssertEqual(try
+    ///             XCTUnwrap(frames[id]).height, 44)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -740,11 +787,11 @@ extension PlenactBoardDocumentTests
         ]
         {
             ///
-            /// @fcn        PlenactBoardDocumentTests.testAdaptiveHeaderRetainsControlTargetsAndGivesLongTextTheGapSpace.control
+            /// @fcn        PlenactBoardDocumentTests.testAdaptiveHeaderRetainsControlTargetsAndGivesLongTextTheGapSpace.control(_:)
             /// @brief      Prepare control for the enclosing regression test
-            /// @details    Supplies the local fixture for adaptive Header Retains Control Targets And Gives Long Text
-            ///             The Gap Space. Uses `Color.blue.frame(width: 44, height: 44)
-            ///             .onGeometryChange`, `Color.blue.frame`, `$0.frame`
+            /// @details    Supplies the local fixture for adaptive Header Retains Control Targets
+            ///             And Gives Long Text The Gap Space. Uses `Color.blue.frame(width: 44,
+            ///             height: 44) .onGeometryChange`, `Color.blue.frame`, `$0.frame`
             ///
             /// @param[in]  id  Starting numeric card ID or owner-local content identity
             ///
@@ -813,12 +860,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSlideableHeaderTextScrollsOnlyOverflowAndRetainsReadingPosition
-    /// @brief      Verify that slideable Header Text Scrolls Only Overflow And Retains Reading Position
-    /// @details    Exercises `PlanPreferencesStore.save`, `UIApplication.shared.connectedScenes.compactMap`,
-    ///             `scene.windows.first`. Checks `XCTAssertTrue(scrolling.isScrollEnabled)`;
+    /// @brief      Verify slideable header text scrolls only overflow and retains reading position
+    /// @details    Exercises `PlanPreferencesStore.save`,
+    ///             `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`. Checks
+    ///             `XCTAssertTrue(scrolling.isScrollEnabled)`;
     ///             `XCTAssertTrue(overflow.contains(true))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -853,10 +902,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testSlideableHeaderTextScrollsOnlyOverflowAndRetainsReadingPosition.scrolls
+        /// @fcn        PlenactBoardDocumentTests.testSlideableHeaderTextScrollsOnlyOverflowAndRetainsReadingPosition.scrolls(_:)
         /// @brief      Find scrolls in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UIScrollView. Returns all collected matches in
-        ///             hierarchy order
+        /// @details    Recursively inspects native subviews for UIScrollView. Returns all collected
+        ///             matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -923,12 +972,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLongListAndBoardHeadersExposeIndependentNativeReaders
-    /// @brief      Verify that long List And Board Headers Expose Independent Native Readers
-    /// @details    Exercises `PlanPreferencesStore.save`, `UIApplication.shared.connectedScenes.compactMap`,
-    ///             `scene.windows.first`. Checks `XCTAssertGreaterThanOrEqual(readers.count, 2)`;
+    /// @brief      Verify long list and board headers expose independent native readers
+    /// @details    Exercises `PlanPreferencesStore.save`,
+    ///             `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`. Checks
+    ///             `XCTAssertGreaterThanOrEqual(readers.count, 2)`;
     ///             `XCTAssertTrue(reader.isScrollEnabled)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -963,10 +1014,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testLongListAndBoardHeadersExposeIndependentNativeReaders.scrolls
+        /// @fcn        PlenactBoardDocumentTests.testLongListAndBoardHeadersExposeIndependentNativeReaders.scrolls(_:)
         /// @brief      Find scrolls in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UIScrollView. Returns all collected matches in
-        ///             hierarchy order
+        /// @details    Recursively inspects native subviews for UIScrollView. Returns all collected
+        ///             matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -1088,11 +1139,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testHostedMixedDisplayFormatsAndPicturePlaceholdersDoNotMutateRecords
-    /// @brief      Verify that hosted Mixed Display Formats And Picture Placeholders Do Not Mutate Records
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertEqual(item, original)`
+    /// @brief      Verify hosted mixed display formats and picture placeholders do not mutate
+    ///             records
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks `XCTAssertEqual(item,
+    ///             original)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1292,12 +1346,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testHostedListEditorPrefillsWithoutMutatingRecords
-    /// @brief      Verify that hosted List Editor Prefills Without Mutating Records
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertTrue(fields(in: controller.view).contains { $0.text ==
-    ///             list.title })`
+    /// @brief      Verify hosted list editor prefills without mutating records
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks `XCTAssertTrue(fields(in:
+    ///             controller.view).contains { $0.text == list.title })`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1326,10 +1381,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testHostedListEditorPrefillsWithoutMutatingRecords.fields
+        /// @fcn        PlenactBoardDocumentTests.testHostedListEditorPrefillsWithoutMutatingRecords.fields(in:)
         /// @brief      Find fields in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UITextField. Returns all collected matches in
-        ///             hierarchy order
+        /// @details    Recursively inspects native subviews for UITextField. Returns all collected
+        ///             matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -1349,10 +1404,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testHostedListEditorPrefillsWithoutMutatingRecords.textViews
+        /// @fcn        PlenactBoardDocumentTests.testHostedListEditorPrefillsWithoutMutatingRecords.textViews(in:)
         /// @brief      Find text views in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UITextView. Returns all collected matches in
-        ///             hierarchy order
+        /// @details    Recursively inspects native subviews for UITextView. Returns all collected
+        ///             matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -1403,12 +1458,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSharedKeyboardAttachesToPlainFieldsAndRendersNarrowAndWide
-    /// @brief      Verify that shared Keyboard Attaches To Plain Fields And Renders Narrow And Wide
+    /// @brief      Verify shared keyboard attaches to plain fields and renders narrow and wide
     /// @details    Exercises `PlenactKeyboard.shared.install`, `NotificationCenter.default.post`,
-    ///             `UIApplication.shared.connectedScenes.compactMap`. Checks `XCTAssertTrue(field.inputAccessoryView
-    ///             is PlenactKeyboardToolbar)`; `XCTAssertEqual(field.keyboardType, .emailAddress)`
+    ///             `UIApplication.shared.connectedScenes.compactMap`. Checks
+    ///             `XCTAssertTrue(field.inputAccessoryView is PlenactKeyboardToolbar)`;
+    ///             `XCTAssertEqual(field.keyboardType, .emailAddress)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1498,10 +1555,12 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionListWidthReachesTheHostedCardContainer()
-    /// @brief      Verify the real personal collection adapter widens Standard list and card containers
+    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionListWidthReachesTheHostedCardContainer
+    /// @brief      Verify the real personal collection adapter widens Standard list and card
+    ///             containers
     /// @details    Hosts List and Board collections with isolated presentation preferences and
-    ///             compares native card-container widths in portrait and landscape without mutations
+    ///             compares native card-container widths in portrait and landscape without
+    ///             mutations
     ///
     /// @return     (Void) records assertion failures for container width or content changes
     ///
@@ -1667,7 +1726,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testRenderedCardsFitContentWithoutQuarterScreenHeights()
+    /// @fcn        PlenactBoardDocumentTests.testRenderedCardsFitContentWithoutQuarterScreenHeights
     /// @brief      Measure compact summaries and accessibility growth
     /// @details    Hosts both presets and rejects layout callbacks that would mutate the card
     ///
@@ -1735,7 +1794,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBoardRelayoutAndPresetChangesDoNotMutateRetainedContent()
+    /// @fcn        PlenactBoardDocumentTests.testBoardRelayoutAndPresetChangesDoNotMutateRetainedContent
     /// @brief      Retain the requested list and content through Board re-layout
     /// @details    Varies viewport/preset and compares active lists, archives, bookmarks, and
     ///             visible ID
@@ -1885,6 +1944,15 @@ extension PlenactBoardDocumentTests
     }
 
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCurrentWeekWithoutDisplayedKeyHidesOnlyPastCapture
+    /// @brief      Verify current week without displayed key hides only past capture
+    /// @details    Checks `footer.frame.height` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCurrentWeekWithoutDisplayedKeyHidesOnlyPastCapture() async throws
     {
@@ -1894,6 +1962,16 @@ extension PlenactBoardDocumentTests
         defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
         let calendar = Calendar.current
         let now = Date.now
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testCurrentWeekWithoutDisplayedKeyHidesOnlyPastCapture.rows(_:)
+        /// @brief      Resolve rows
+        /// @details    Uses `list.numberOfItems` and `view.subviews.lazy.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UICollectionView?) rows when available
+        ///
         func rows(_ view: UIView) -> UICollectionView? {
             if let list = view as? UICollectionView, list.numberOfSections > 0,
                (3...4).contains(list.numberOfItems(inSection: 0)) { return list }
@@ -1933,6 +2011,15 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testListCountDefaultsAndIndependentPreferences
+    /// @brief      Verify list count defaults and independent preferences
+    /// @details    Checks that `counts.boards` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testListCountDefaultsAndIndependentPreferences() throws
     {
@@ -1951,6 +2038,13 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(saved.visible(isWeek: false))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekHeaderShortcutsFollowFilterAndActualZoom
+    /// @brief      Verify week header shortcuts follow filter and actual zoom
+    /// @details    Checks that `board.showsZoom` is true and `board.resetsCurrentPreset` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testWeekHeaderShortcutsFollowFilterAndActualZoom()
     {
         for panoramic in [false, true]
@@ -1972,6 +2066,14 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekHeaderRecognizesCurrentAndNavigatedWeeksWithoutIncludingPersonalBoards
+    /// @brief      Verify week header recognizes current and navigated weeks without including
+    ///             personal boards
+    /// @details    Checks `ContentView.isWeekBoard` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testWeekHeaderRecognizesCurrentAndNavigatedWeeksWithoutIncludingPersonalBoards()
     {
@@ -1981,10 +2083,10 @@ extension PlenactBoardDocumentTests
     }
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBoardHeaderSwipeAreaFillsAvailableWidth()
+    /// @fcn        PlenactBoardDocumentTests.testBoardHeaderSwipeAreaFillsAvailableWidth
     /// @brief      Keep short Board titles from shrinking the header swipe target
-    /// @details    Measures the actual header title region at several available widths, with
-    ///             and without a Library back action, and checks its minimum touch height
+    /// @details    Measures the actual header title region at several available widths, with and
+    ///             without a Library back action, and checks its minimum touch height
     ///
     /// @return     (Void) records assertion failures for a narrow swipe target
     ///
@@ -2059,8 +2161,9 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBoardHeaderSwipeMapsDeliberateHorizontalGesturesToBoundaries()
-    /// @brief      Recognize intentional horizontal header swipes without capturing vertical movement
+    /// @fcn        PlenactBoardDocumentTests.testBoardHeaderSwipeMapsDeliberateHorizontalGesturesToBoundaries
+    /// @brief      Recognize intentional horizontal header swipes without capturing vertical
+    ///             movement
     /// @details    Checks left/right direction, minimum travel, vertical-dominant drags, and
     ///             nonfinite gesture values
     ///
@@ -2082,7 +2185,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardDropGeometryUsesMidpointsAndRejectsOutsideViewport()
+    /// @fcn        PlenactBoardDocumentTests.testCardDropGeometryUsesMidpointsAndRejectsOutsideViewport
     /// @brief      Verify insertion targeting across row midpoints and viewport boundaries
     /// @details    Uses synthetic offset frames to check empty lists, gaps, nonfinite coordinates,
     ///             missing measurements, and unmeasured trailing rows without moving records
@@ -2156,7 +2259,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testWholeCardDragSourcesAndInsertionMarkersKeepNativeListRowIdentityAndLayout()
+    /// @fcn        PlenactBoardDocumentTests.testWholeCardDragSourcesAndInsertionMarkersKeepNativeListRowIdentityAndLayout
     /// @brief      Verify hosted card rows install native drag and one shared list receiver
     /// @details    Checks row count, enabled drag sources, receiver identity, collection
     ///             delegation, and bounds across presentation presets and accessibility text sizes.
@@ -2219,11 +2322,12 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        testWholeCardDragSourcesAndInsertionMarkersKeepNativeListRowIdentityAndLayout.importanceMarker(in:)
+        /// @fcn        PlenactBoardDocumentTests.testWholeCardDragSourcesAndInsertionMarkersKeepNativeListRowIdentityAndLayout.importanceMarker(in:outcome:)
         /// @brief      Locate a rendered star control's native geometry marker
         /// @details    Searches public view descendants inside the real hosted List cell
         ///
-        /// @param[in]  view  Card content subtree to inspect
+        /// @param[in]  view     Card content subtree to inspect
+        /// @param[in]  outcome  Outcome (Bool)
         ///
         /// @return     (ImportanceInteractionRegion.Marker?) first star marker
         ///
@@ -2496,20 +2600,27 @@ extension PlenactBoardDocumentTests
 }
 
 
-/// @section Purpose
+///
+/// Empty picture deletion fixture
+///
+/// @section    Purpose
 ///     Own synthetic Day Cards and bookmarks for empty-Picture deletion and Undo tests
+///
 @MainActor
 private final class EmptyPictureDeletionFixture: ObservableObject
 {
     @Published var lists: [KanbanList]
     @Published var bookmarks: Set<Int> = [901]
 
-    /// @fcn        EmptyPictureDeletionFixture.init
-    /// @brief      Create an empty Picture fixture with an optional neighboring Card
     ///
-    /// @param[in] neighbor Whether to include a second Card beside the empty Picture
+    /// @fcn        EmptyPictureDeletionFixture.init(neighbor:)
+    /// @brief      Create an empty Picture fixture with an optional neighboring Card
+    /// @details    Sets `picture`, `picture.displayFormat` and `cards` before returning
+    ///
+    /// @param[in]  neighbor  Whether to include a second Card beside the empty Picture
     ///
     /// @return     (EmptyPictureDeletionFixture) Initialized EmptyPictureDeletionFixture
+    ///
     init(neighbor: Bool)
     {
         var picture = KanbanCard(id: 901, word: "Empty picture", listTitle: "Test day",
@@ -2521,12 +2632,15 @@ private final class EmptyPictureDeletionFixture: ObservableObject
         lists = [KanbanList(id: 9, title: "Test day", cards: cards)]
     }
 
-    /// @fcn        EmptyPictureDeletionFixture.delete
-    /// @brief      Delete the fixture Card and bookmark from its synthetic Day List
     ///
-    /// @param[in] id Fixture or owner identifier selected by the operation
+    /// @fcn        EmptyPictureDeletionFixture.delete(_:)
+    /// @brief      Delete the fixture Card and bookmark from its synthetic Day List
+    /// @details    Uses `BoardContentDeletion.card` and `lists.flatMap`
+    ///
+    /// @param[in]  id  Fixture or owner identifier selected by the operation
     ///
     /// @return     (Bool) True after the synthetic Card has been deleted
+    ///
     func delete(_ id: Int) -> Bool
     {
         BoardContentDeletion.card(id, in: &lists, savedCardIDs: &bookmarks)
@@ -2534,14 +2648,26 @@ private final class EmptyPictureDeletionFixture: ObservableObject
     }
 }
 
-/// @section Purpose
+///
+/// Empty picture deletion day host
+///
+/// @section    Purpose
 ///     Host the synthetic Day List with its owner identity and checked deletion callback
+///
 @MainActor
 private struct EmptyPictureDeletionDayHost: View
 {
     @ObservedObject var fixture: EmptyPictureDeletionFixture
     let owner: UUID
 
+    ///
+    /// @fcn        EmptyPictureDeletionDayHost.body
+    /// @brief      Build the empty picture deletion day host interface
+    /// @details    Composes `NavigationStack` and `TodayListDetailView` for
+    ///             EmptyPictureDeletionDayHost
+    ///
+    /// @return     (some View) empty picture deletion day host content
+    ///
     var body: some View
     {
         NavigationStack
@@ -2560,12 +2686,16 @@ private struct EmptyPictureDeletionDayHost: View
 ///     Cover hosted empty-Picture deletion and Undo without blocking the Day interface
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testHostedDayEmptyPictureAnimatedDeletionAndUndoRemainResponsive
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testHostedDayEmptyPictureAnimatedDeletionAndUndoRemainResponsive
     /// @brief      Verify hosted empty-Picture deletion and Undo remain responsive with and without
     ///             a neighbor
+    /// @details    Checks that `card.coverAttachment` is nil and `deletion.media.isEmpty` is true
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Template loading or transactional persistence fails
+    ///
     @MainActor
     func testHostedDayEmptyPictureAnimatedDeletionAndUndoRemainResponsive() async throws
     {

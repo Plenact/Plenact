@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ListGuidance.swift
 // @brief      Temporary read-only built-in List guidance
 // @details    Presents measured session-only guide content, header toggling, and coordinated
 //             capture-row placement outside retained Card records. Header retraction slides and
 //             collapses the guide together using the same timing as its entrance
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -52,16 +52,20 @@ struct SessionListGuidance: View
 
 
     ///
-    /// @fcn        SessionListGuidance.init(list:labels:onReveal:)
+    /// @fcn        SessionListGuidance.init(list:labels:onReveal:toggleRequest:onPresentationChange:onVisibilityChange:interactionRequest:idleRetreatDelay:)
     /// @brief      Capture eligibility at the start of this List visit
     /// @details    State retains the entry snapshot across content edits and child presentations
     ///
     /// @param[in]  list                  List opened by the user
     /// @param[in]  labels                Shared labels used by the reading view
     /// @param[in]  onReveal              Layout notification when guidance becomes visible
-    /// @param[in]  toggleRequest         Header tap sequence; changes toggle guidance independently of entry emptiness
-    ///
-    /// @param[in]  onPresentationChange  Reveals capture with the initial guide; capture stays available on retraction
+    /// @param[in]  toggleRequest         Header tap sequence; changes toggle guidance independently
+    ///                                   of entry emptiness
+    /// @param[in]  onPresentationChange  Reveals capture with the initial guide; capture stays
+    ///                                   available on retraction
+    /// @param[in]  onVisibilityChange    Callback for on visibility change
+    /// @param[in]  interactionRequest    Interaction request (Int)
+    /// @param[in]  idleRetreatDelay      Idle retreat delay (Duration)
     ///
     /// @return     (SessionListGuidance) transient visit-scoped guidance
     ///
@@ -93,13 +97,27 @@ struct SessionListGuidance: View
     }
 
 
+    ///
+    /// @fcn        SessionListGuidance.cancelIdleRetreat
+    /// @brief      Cancel idle retreat
+    /// @details    Sets `hasInteracted` and `idleRetreatAllowed` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     private func cancelIdleRetreat()
     {
         hasInteracted = true
         idleRetreatAllowed = false
     }
 
-    /// Retract the guide and its reserved space together while keeping capture available
+    ///
+    /// @fcn        SessionListGuidance.dismissGuidance
+    /// @brief      Retract the guide and its reserved space together while keeping capture
+    ///             available
+    /// @details    Requires `isVisible` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     private func dismissGuidance()
     {
         guard isVisible else { return }
@@ -111,6 +129,14 @@ struct SessionListGuidance: View
         }
     }
 
+    ///
+    /// @fcn        SessionListGuidance.body
+    /// @brief      Build the session list guidance interface
+    /// @details    Includes “Read guide”, “Dismiss information” and “About this List” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) session list guidance content
+    ///
     var body: some View         /* Session List Guidance layout */
     {
         VStack(spacing: 0)
@@ -300,20 +326,38 @@ struct SessionListGuidance: View
 }
 
 
-/// @section Purpose
+///
+/// Session list guidance fade
+///
+/// @section    Purpose
 ///     Blends the toolbar fade into a tapered glow as the built-in guide appears. Animating the
 ///     masks themselves keeps both edges soft throughout the card's slide
+///
 struct SessionListGuidanceFade: View, Animatable
 {
     var tint: Color
     var progress: CGFloat
 
+    ///
+    /// @fcn        SessionListGuidanceFade.animatableData
+    /// @brief      Resolve animatable data for SessionListGuidanceFade
+    /// @details    Sets `progress` before returning
+    ///
+    /// @return     (CGFloat) animatable data
+    ///
     var animatableData: CGFloat
     {
         get { progress }
         set { progress = newValue }
     }
 
+    ///
+    /// @fcn        SessionListGuidanceFade.body
+    /// @brief      Build the session list guidance fade interface
+    /// @details    Composes `Rectangle`, `Color` and `LinearGradient` for SessionListGuidanceFade
+    ///
+    /// @return     (some View) session list guidance fade content
+    ///
     var body: some View
     {
         let reveal = min(max(progress, 0), 1)

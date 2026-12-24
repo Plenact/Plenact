@@ -1,16 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LegacyWorkspaceExport.swift
 // @brief      Read-only iOS snapshot with exact preference and original-media preservation
 // @details    Supports User Data Model 1.0 base and working 1.1; native backup formats 1/2.
-//             Preserves legacy storage without conversion, restoration, network access or fallback data
-// --------------------------------------------------------------------------------------------------
+//             Preserves legacy storage without conversion, restoration, network access or fallback
+//             data
+//
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import Foundation
 
 
+///
 /// Private source backup and human-review metadata, distinct from portable Model 1.0 data
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Preserve current source bytes before any future conversion or cloud write
+///
 struct LegacyWorkspaceBackup
 {
     let files:       FileWrapper        /* Frozen directory ready for the Files exporter */
@@ -20,9 +25,12 @@ struct LegacyWorkspaceBackup
 }
 
 
+///
 /// Captures only reviewed local stores and owned media while the main actor prevents UI edits
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Establish a recoverable native snapshot boundary without mutating saved content
+///
 @MainActor
 enum LegacyWorkspaceExport
 {
@@ -35,16 +43,24 @@ enum LegacyWorkspaceExport
     static let maximumBytes = 256 * 1024 * 1024         /* Explicit in-memory export ceiling; never truncate */
 
 
+    ///
     /// Explicit capture failures leave source stores and files untouched
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Explain why a consistent, bounded source backup could not be prepared
+    ///
     enum Failure: LocalizedError
     {
         case unsafeFile, changedSource, tooLarge, missingDomain
 
-        /// @fcn Failure.errorDescription
-        /// @brief Present an actionable local backup error
-        /// @return A description containing no source values or private paths
+        ///
+        /// @fcn        LegacyWorkspaceExport.Failure.errorDescription
+        /// @brief      Present an actionable local backup error
+        /// @details    Maps each case to its error description, including `unsafeFile`,
+        ///             `changedSource` and `tooLarge`
+        ///
+        /// @return     (String?) A description containing no source values or private paths
+        ///
         var errorDescription: String?           /* Readable failure explanation */
         {
             switch self
@@ -64,22 +80,32 @@ enum LegacyWorkspaceExport
     }
 
 
-    /// @fcn LegacyWorkspaceExport.digest
-    /// @brief Hash exact bytes rather than decoded media or reconstructed values
-    /// @param[in] data Original file bytes
-    /// @return Lowercase SHA-256 hexadecimal digest
+    ///
+    /// @fcn        LegacyWorkspaceExport.digest(_:)
+    /// @brief      Hash exact bytes rather than decoded media or reconstructed values
+    /// @details    Uses `SHA256.hash`
+    ///
+    /// @param[in]  data  Original file bytes
+    ///
+    /// @return     (String) Lowercase SHA-256 hexadecimal digest
+    ///
     private static func digest(_ data: Data) -> String
     {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
 
-    /// @fcn LegacyWorkspaceExport.inventory
-    /// @brief Enumerate only regular files beneath reviewed media roots
-    /// @details Rejects symlinks in every path component and nonregular media entries
-    /// @param[in] root App container or isolated test container
-    /// @return Relative file paths and exact original bytes
-    /// @throws Unsafe paths, unreadable files or the explicit size ceiling
+    ///
+    /// @fcn        LegacyWorkspaceExport.inventory(root:)
+    /// @brief      Enumerate only regular files beneath reviewed media roots
+    /// @details    Rejects symlinks in every path component and nonregular media entries
+    ///
+    /// @param[in]  root  App container or isolated test container
+    ///
+    /// @return     ([String: Data]) Relative file paths and exact original bytes
+    ///
+    /// @throws     Unsafe paths, unreadable files or the explicit size ceiling
+    ///
     private static func inventory(root: URL) throws -> [String: Data]
     {
         let manager                = FileManager.default        /* File access stays within the supplied source container     */
@@ -156,11 +182,19 @@ enum LegacyWorkspaceExport
     }
 
 
-    /// @fcn LegacyWorkspaceExport.regularFiles
-    /// @brief Walk owned media with throwing enumeration rather than swallowing directory errors
-    /// @param[in] directory Reviewed non-symlink directory
-    /// @return Complete regular-file URLs
-    /// @throws Unreadable directories, symlinks and special files
+    ///
+    /// @fcn        LegacyWorkspaceExport.regularFiles(in:)
+    /// @brief      Walk owned media with throwing enumeration rather than swallowing directory
+    ///             errors
+    /// @details    Uses `FileManager.default.contentsOfDirectory`,
+    ///             `FileManager.default.attributesOfItem` and `files.append`
+    ///
+    /// @param[in]  directory  Reviewed non-symlink directory
+    ///
+    /// @return     ([URL]) Complete regular-file URLs
+    ///
+    /// @throws     Unreadable directories, symlinks and special files
+    ///
     private static func regularFiles(in directory: URL) throws -> [URL]
     {
         var files: [URL] = []           /* Files used by this operation */
@@ -184,12 +218,17 @@ enum LegacyWorkspaceExport
     }
 
 
-    /// @fcn LegacyWorkspaceExport.insert
-    /// @brief Insert a reviewed relative path into the export's in-memory directory tree
-    /// @param[in] data Exact output bytes
-    /// @param[in] path Fixed or enumerated safe relative path
-    /// @param[in] directory Destination directory wrapper
-    /// @return Void; adds the leaf without writing the source container
+    ///
+    /// @fcn        LegacyWorkspaceExport.insert(_:path:directory:)
+    /// @brief      Insert a reviewed relative path into the export's in-memory directory tree
+    /// @details    Uses `path.split`, `parts.dropLast` and `parent.addFileWrapper`
+    ///
+    /// @param[in]  data       Exact output bytes
+    /// @param[in]  path       Fixed or enumerated safe relative path
+    /// @param[in]  directory  Destination directory wrapper
+    ///
+    /// @return     (Void) Void; adds the leaf without writing the source container
+    ///
     private static func insert(_ data: Data, path: String, directory: FileWrapper)
     {
         let parts  = path.split(separator: "/").map(String.init)        /* Parsed value components */
@@ -221,16 +260,23 @@ enum LegacyWorkspaceExport
     }
 
 
-    /// @fcn LegacyWorkspaceExport.capture
-    /// @brief Freeze saved stores and media after pending Board writes finish
-    /// @details Main-actor execution prevents UI writes during capture. Double-reading preferences
-    ///          and media detects overlapping background imports; a mismatch aborts the whole export.
-    ///          Missing stores stay absent and corrupt bytes remain available for recovery
-    /// @param[in] defaults App preferences or an isolated test suite
-    /// @param[in] domain Explicit persistent-domain name; registered defaults are excluded
-    /// @param[in] root App container or isolated test media container
-    /// @return Preserved source backup plus decoder/recovery review results
-    /// @throws Source changes, unsafe media, invalid plist or bounded-memory failures
+    ///
+    /// @fcn        LegacyWorkspaceExport.capture(defaults:domain:root:)
+    /// @brief      Freeze saved stores and media after pending Board writes finish
+    /// @details    Main-actor execution prevents UI writes during capture. Double-reading
+    ///             preferences and media detects overlapping background imports; a mismatch aborts
+    ///             the whole export. Missing stores stay absent and corrupt bytes remain available
+    ///             for recovery
+    ///
+    /// @param[in]  defaults  App preferences or an isolated test suite
+    /// @param[in]  domain    Explicit persistent-domain name; registered defaults are excluded
+    /// @param[in]  root      App container or isolated test media container
+    ///
+    /// @return     (LegacyWorkspaceBackup) Preserved source backup plus decoder/recovery review
+    ///             results
+    ///
+    /// @throws     Source changes, unsafe media, invalid plist or bounded-memory failures
+    ///
     static func capture(defaults: UserDefaults, domain: String, root: URL) throws -> LegacyWorkspaceBackup
     {
         KanbanBoardPersistence.waitForPendingSaves()

@@ -1,23 +1,33 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationCalendarTemplates.swift
 // @brief      Owner-qualified calendar and reusable-template metadata conversion
 // @details    Supported User Data Model versions: 1.0. Local migration preview only. Preserves
 //             explicit source mappings and ordering without generating Weeks, routines or accounts
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Converts calendar indexes, dated Weeks and template libraries after owned content is mapped
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Preserve the scheduling structure around content without inferring mappings from titles
+///
 @MainActor
 enum MigrationCalendarTemplates
 {
-    /// @fcn MigrationCalendarTemplates.date
-    /// @brief Validate an exact Gregorian source day without device timezone normalization
-    /// @param[in] key Original yyyy-MM-dd source key
-    /// @return Gregorian UTC-noon value used only for civil-date arithmetic
-    /// @throws Malformed, normalized or unsupported source date errors
+    ///
+    /// @fcn        MigrationCalendarTemplates.date(_:)
+    /// @brief      Validate an exact Gregorian source day without device timezone normalization
+    /// @details    Uses `key.range`, `MigrationContentValues.Failure.invalid` and `key.split`
+    ///
+    /// @param[in]  key  Original yyyy-MM-dd source key
+    ///
+    /// @return     (Date) Gregorian UTC-noon value used only for civil-date arithmetic
+    ///
+    /// @throws     Malformed, normalized or unsupported source date errors
+    ///
     static func date(_ key: String) throws -> Date
     {
         guard key.range(of: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", options: .regularExpression) != nil else
@@ -47,15 +57,22 @@ enum MigrationCalendarTemplates
     }
 
 
-    /// @fcn MigrationCalendarTemplates.listTarget
-    /// @brief Resolve an explicit source List mapping within its actual converted owner
-    /// @param[in] id Original numeric List identity
-    /// @param[in] collection Original owner content
-    /// @param[in] scope Stable original owner namespace
-    /// @param[in] context Existing conversion mappings
-    /// @param[in] active Whether archived Lists must be rejected for a live day mapping
-    /// @return Existing canonical List UUID
-    /// @throws Missing or archived mapping errors
+    ///
+    /// @fcn        MigrationCalendarTemplates.listTarget(_:collection:scope:context:active:)
+    /// @brief      Resolve an explicit source List mapping within its actual converted owner
+    /// @details    Uses `collection.lists.first`, `MigrationContentValues.Failure.invalid` and
+    ///             `context.id`
+    ///
+    /// @param[in]  id          Original numeric List identity
+    /// @param[in]  collection  Original owner content
+    /// @param[in]  scope       Stable original owner namespace
+    /// @param[in]  context     Existing conversion mappings
+    /// @param[in]  active      Whether archived Lists must be rejected for a live day mapping
+    ///
+    /// @return     (String) Existing canonical List UUID
+    ///
+    /// @throws     Missing or archived mapping errors
+    ///
     private static func listTarget(
         _ id:       Int,
         collection: PersonalCollection,
@@ -71,14 +88,25 @@ enum MigrationCalendarTemplates
     }
 
 
-    /// @fcn MigrationCalendarTemplates.convert
-    /// @brief Convert actual saved calendar/template metadata using established content identities
-    /// @details No loaders, timezone fallback, default-template selection or account allocation runs
-    /// @param[in] values Frozen source preferences already guarded by the content census
-    /// @param[in] context Candidate content mappings; caller discards the entire slice on failure
-    /// @param[in] originalTimeZoneID User-confirmed original live-calendar zone
-    /// @return Canonical calendar_week, calendar_index, planning_template and template_library records
-    /// @throws Invalid civil dates, mappings, source provenance or ambiguous checklist ownership
+    ///
+    /// @fcn        MigrationCalendarTemplates.convert(values:context:originalTimeZoneID:)
+    /// @brief      Convert actual saved calendar/template metadata using established content
+    ///             identities
+    /// @details    No loaders, timezone fallback, default-template selection or account allocation
+    ///             runs
+    ///
+    /// @param[in]  values              Frozen source preferences already guarded by the content
+    ///                                 census
+    /// @param[in]  context             Candidate content mappings; caller discards the entire slice
+    ///                                 on failure
+    /// @param[in]  originalTimeZoneID  User-confirmed original live-calendar zone
+    ///
+    /// @return     ([[String: Any]]) Canonical calendar_week, calendar_index, planning_template and
+    ///             template_library records
+    ///
+    /// @throws     Invalid civil dates, mappings, source provenance or ambiguous checklist
+    ///             ownership
+    ///
     static func convert(values: [String: Any], context: MigrationContentValues, originalTimeZoneID: String) throws -> [[String: Any]]
     {
         var records: [[String: Any]] = []       /* Records being processed   */

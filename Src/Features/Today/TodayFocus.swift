@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayFocus.swift
 // @brief      Derived Focus entries, filtering, and direct detail access
 // @details    Combines configured selection sources and section context while preserving personal
 //             importance and caller-specific return routes. Gives item taps a soft selection glow,
 //             icon-based completion, and guarded in-place editing of visible schedule values
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -22,17 +22,18 @@ import SwiftUI
 struct TodayFocusFilterColor
 {
     ///
-    /// @fcn        TodayFocusFilterColor.rgb
+    /// @fcn        TodayFocusFilterColor.rgb(upNext:important:bookmarked:dark:)
     /// @brief      Choose the distinct RGB color for a Focus-filter combination
-    /// @details    Uses the selected-filter bit combination and light or dark palette; returns nil for the unfiltered
-    ///             All state
+    /// @details    Uses the selected-filter bit combination and light or dark palette; returns nil
+    ///             for the unfiltered All state
     ///
     /// @param[in]  upNext      Whether the Up Next filter is selected
     /// @param[in]  important   Importance selections or the Important filter state
     /// @param[in]  bookmarked  Whether the Bookmarked filter is selected
     /// @param[in]  dark        Whether to use the dark-appearance palette
     ///
-    /// @return     ((red: Double, green: Double, blue: Double)?) selected combination color, or nil for All
+    /// @return     (( red: Double, green: Double, blue: Double )?) selected combination color, or
+    ///             nil for All
     ///
     static func rgb(upNext: Bool, important: Bool, bookmarked: Bool, dark: Bool = false) -> (
         red: Double, green: Double, blue: Double
@@ -63,10 +64,10 @@ struct TodayFocusFilterColor
 
 
     ///
-    /// @fcn        TodayFocusFilterColor.color
+    /// @fcn        TodayFocusFilterColor.color(upNext:important:bookmarked:dark:)
     /// @brief      Resolve the Focus combination color for display
-    /// @details    Converts the shared RGB selection into a SwiftUI color and uses the unfiltered fallback when no
-    ///             specific filter is active
+    /// @details    Converts the shared RGB selection into a SwiftUI color and uses the unfiltered
+    ///             fallback when no specific filter is active
     ///
     /// @param[in]  upNext      Whether the Up Next filter is selected
     /// @param[in]  important   Importance selections or the Important filter state
@@ -106,8 +107,12 @@ struct TodayFocusSection: View
     var visibleItemCount:  Int = 4              /* Visible item count                                     */
     let chronological:     Bool                 /* Time-ordered entries                                   */
 
-    /// @section Purpose
+    ///
+    /// Completing row for TodayFocusSection
+    ///
+    /// @section    Purpose
     ///     Retain the Focus row, original position, and token while its completion animates
+    ///
     private struct CompletingRow
     {
         let entry: TodayFocusEntry
@@ -117,9 +122,14 @@ struct TodayFocusSection: View
     @State private var completingRows: [Int: CompletingRow] = [:]
     @State private var collapsingRowIDs: Set<Int> = []
 
+    ///
     /// @fcn        TodayFocusSection.completionWorkKey
     /// @brief      Restart section-owned animation work when the saved completion reaches Focus
-    /// @return     (String) pending identities with their canonical completion and visibility states
+    /// @details    Uses `completingRows.keys.sorted`, `cards.first` and `entries.contains`
+    ///
+    /// @return     (String) pending identities with their canonical completion and visibility
+    ///             states
+    ///
     private var completionWorkKey: String
     {
         completingRows.keys.sorted().map
@@ -132,9 +142,13 @@ struct TodayFocusSection: View
         }.joined(separator: "|")
     }
 
+    ///
     /// @fcn        TodayFocusSection.displayEntries
     /// @brief      Retain completed rows at their former slots until their departure finishes
+    /// @details    Uses `completingRows.values.sorted`, `displayed.contains` and `cards.first`
+    ///
     /// @return     ([TodayFocusEntry]) live entries with temporary completion previews
+    ///
     private var displayEntries: [TodayFocusEntry]
     {
         var displayed = entries
@@ -148,9 +162,15 @@ struct TodayFocusSection: View
         return displayed.filter { completingRows[$0.card.id] != nil || !CompletedCardDisplay.hides($0.card, enabled: hidesCompletedCards) }
     }
 
+    ///
     /// @fcn        TodayFocusSection.toggleCompletion(_:)
     /// @brief      Save completion immediately while retaining the outgoing row for its animation
+    /// @details    Requires `completingRows[entry.card.id] == nil` before continuing
+    ///
     /// @param[in]  entry  Focus entry whose completion control was tapped
+    ///
+    /// @return     (Void) No return value
+    ///
     private func toggleCompletion(_ entry: TodayFocusEntry)
     {
         guard completingRows[entry.card.id] == nil else { return }
@@ -161,6 +181,13 @@ struct TodayFocusSection: View
         onToggleCard(entry.card.id)
     }
 
+    ///
+    /// @fcn        TodayFocusSection.openCards
+    /// @brief      Open cards for TodayFocusSection
+    /// @details    Returns `displayEntries.map(\.card)`
+    ///
+    /// @return     ([KanbanCard]) open cards
+    ///
     private var openCards: [KanbanCard]         /* Open cards */
     {
         displayEntries.map(\.card)
@@ -196,6 +223,13 @@ struct TodayFocusSection: View
     var onOpenTodayWeek: (() -> Void)? = nil
 
 
+    ///
+    /// @fcn        TodayFocusSection.focusNavigationLinks
+    /// @brief      Present focus navigation links in TodayFocusSection
+    /// @details    Includes “Day view” and “Week view” in the rendered content
+    ///
+    /// @return     (some View) focus navigation links view
+    ///
     @ViewBuilder
     private var focusNavigationLinks: some View
     {
@@ -244,13 +278,15 @@ struct TodayFocusSection: View
 
 
     ///
-    /// @fcn        TodayFocusSection.focusDateControl
+    /// @fcn        TodayFocusSection.focusDateControl(_:card:isStart:)
     /// @brief      Open a Focus date independently of Card navigation
     /// @details    Preserves the surrounding label styling, consumes the date tap, and leaves
     ///             locked items display-only. The section owns the editor across row reordering
-    /// @param[in]  label   Visible date or time text
-    /// @param[in]  card    Item whose selected date will be edited
-    /// @param[in]  isStart Whether to edit its start rather than due date
+    ///
+    /// @param[in]  label    Visible date or time text
+    /// @param[in]  card     Item whose selected date will be edited
+    /// @param[in]  isStart  Whether to edit its start rather than due date
+    ///
     /// @return     (some View) an accessible in-place schedule control
     ///
     private func focusDateControl(_ label: String, card: KanbanCard, isStart: Bool) -> some View
@@ -286,6 +322,13 @@ struct TodayFocusSection: View
     }
 
 
+    ///
+    /// @fcn        TodayFocusSection.isPad
+    /// @brief      Check whether TodayFocusSection is pad
+    /// @details    Evaluates `UIDevice.current.userInterfaceIdiom == .pad`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isPad: Bool     /* Pad state */
     {
         UIDevice.current.userInterfaceIdiom == .pad
@@ -296,6 +339,13 @@ struct TodayFocusSection: View
     @ScaledMetric(relativeTo: .body) private var phoneTaskSize:  CGFloat = 18           /* Phone task size  */
     @ScaledMetric(relativeTo: .body) private var padTaskSize:    CGFloat = 20           /* Pad task size    */
 
+    ///
+    /// @fcn        TodayFocusSection.rowHeight
+    /// @brief      Resolve row height for TodayFocusSection
+    /// @details    Returns `isPad ? padRowHeight : phoneRowHeight`
+    ///
+    /// @return     (CGFloat) row height
+    ///
     private var rowHeight:                                       CGFloat        /* Row height */
     {
         isPad ? padRowHeight : phoneRowHeight
@@ -309,6 +359,13 @@ struct TodayFocusSection: View
     @State private var showsSelectionContext = true                             /* Selection Context visibility */
     @State private var contextRevision       = UUID()                           /* Context revision             */
 
+    ///
+    /// @fcn        TodayFocusSection.filterColor
+    /// @brief      Filter color for TodayFocusSection
+    /// @details    Uses `TodayFocusFilterColor.color`
+    ///
+    /// @return     (Color) filter color
+    ///
     private var filterColor: Color      /* Filter color */
     {
         TodayFocusFilterColor.color(
@@ -330,14 +387,15 @@ struct TodayFocusSection: View
 
 
     ///
-    /// @fcn        TodayFocusSection.beginsGroup
+    /// @fcn        TodayFocusSection.beginsGroup(_:)
     /// @brief      Check whether an entry begins a visible Focus section
-    /// @details    Requires section grouping and a known entry; the first entry or a change from the preceding
-    ///             section ID begins a group
+    /// @details    Requires section grouping and a known entry; the first entry or a change from
+    ///             the preceding section ID begins a group
     ///
     /// @param[in]  entry  Focus entry carrying its card and section context
     ///
-    /// @return     (Bool) true for the first visible entry or a changed section when grouping is enabled
+    /// @return     (Bool) true for the first visible entry or a changed section when grouping is
+    ///             enabled
     ///
     private func beginsGroup(_ entry: TodayFocusEntry) -> Bool
     {
@@ -353,11 +411,25 @@ struct TodayFocusSection: View
     }
 
 
+    ///
+    /// @fcn        TodayFocusSection.rowCapacity
+    /// @brief      Resolve row capacity for TodayFocusSection
+    /// @details    Uses `max` and `contains`
+    ///
+    /// @return     (Int) row capacity
+    ///
     private var rowCapacity: Int        /* Row capacity */
     {
         visibleItemCount == 0 ? max(displayEntries.count, 1) : ((1 ... 12).contains(visibleItemCount) ? visibleItemCount : 4)
     }
 
+    ///
+    /// @fcn        TodayFocusSection.visibleHeadingCount
+    /// @brief      Resolve visible heading count for TodayFocusSection
+    /// @details    Uses `displayEntries.filter` and `collapsingRowIDs.contains`
+    ///
+    /// @return     (Int) visible heading count
+    ///
     private var visibleHeadingCount: Int        /* Visible heading count */
     {
         displayEntries.filter { !collapsingRowIDs.contains($0.card.id) }.prefix(rowCapacity).filter
@@ -366,22 +438,51 @@ struct TodayFocusSection: View
         } .count
     }
 
+    ///
+    /// @fcn        TodayFocusSection.rowsHeight
+    /// @brief      Resolve rows height for TodayFocusSection
+    /// @details    Uses `displayEntries.filter` and `collapsingRowIDs.contains`
+    ///
+    /// @return     (CGFloat) rows height
+    ///
     private var rowsHeight: CGFloat     /* Rows height */
     {
         rowHeight * CGFloat(min(displayEntries.filter { !collapsingRowIDs.contains($0.card.id) }.count, rowCapacity)) + headingHeight * CGFloat(visibleHeadingCount)
     }
 
+    ///
+    /// @fcn        TodayFocusSection.listingCapacity
+    /// @brief      Resolve listing capacity for TodayFocusSection
+    /// @details    Returns `rowHeight * CGFloat(rowCapacity) + headingHeight *
+    ///             CGFloat(visibleHeadingCount) + 3 / displayScale`
+    ///
+    /// @return     (CGFloat) listing capacity
+    ///
     private var listingCapacity: CGFloat        /* Listing capacity */
     {
         rowHeight * CGFloat(rowCapacity) + headingHeight * CGFloat(visibleHeadingCount) + 3 / displayScale
     }
 
+    ///
+    /// @fcn        TodayFocusSection.listingHeight
+    /// @brief      Resolve listing height for TodayFocusSection
+    /// @details    Returns `measuredListingHeight ?? rowsHeight`
+    ///
+    /// @return     (CGFloat) listing height
+    ///
     private var listingHeight: CGFloat          /* Listing height */
     {
         measuredListingHeight ?? rowsHeight
     }
 
 
+    ///
+    /// @fcn        TodayFocusSection.filterLabel
+    /// @brief      Filter label for TodayFocusSection
+    /// @details    Uses `selected.joined`
+    ///
+    /// @return     (String?) filter label when available
+    ///
     private var filterLabel: String?    /* Filter label */
     {
         let selected = [        /* Current selection */
@@ -401,6 +502,14 @@ struct TodayFocusSection: View
     }
 
 
+    ///
+    /// @fcn        TodayFocusSection.focusTitle
+    /// @brief      Present focus title in TodayFocusSection
+    /// @details    Includes “Today's Focus”, “All items” and “Close Focus filters” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) focus title view
+    ///
     private var focusTitle: some View           /* Focus title */
     {
         Button
@@ -521,6 +630,7 @@ struct TodayFocusSection: View
     /// @brief      Keep time and whole-day progress tied to time-aware Focus selections
     /// @details    All items is represented by no active filter flags; Up Next also enables
     ///             schedule information when combined with other selection sources
+    ///
     /// @return     (Bool) whether time and whole-list progress belong in this Focus presentation
     ///
     private var showsSchedule: Bool     /* Schedule visibility */
@@ -530,6 +640,13 @@ struct TodayFocusSection: View
     }
 
 
+    ///
+    /// @fcn        TodayFocusSection.completionButton
+    /// @brief      Present completion button in TodayFocusSection
+    /// @details    Composes `Button`, `Text` and `Rectangle` for TodayFocusSection
+    ///
+    /// @return     (some View) completion button view
+    ///
     private var completionButton: some View     /* Completion button */
     {
         let completedCount = cards.filter(\.isTitleChecked).count       /* Completed count */
@@ -553,6 +670,13 @@ struct TodayFocusSection: View
     }
 
 
+    ///
+    /// @fcn        TodayFocusSection.focusRows
+    /// @brief      Present focus rows in TodayFocusSection
+    /// @details    Composes `List`, `ForEach` and `VStack` for TodayFocusSection
+    ///
+    /// @return     (some View) focus rows view
+    ///
     private var focusRows: some View    /* Focus rows */
     {
         List
@@ -772,10 +896,11 @@ struct TodayFocusSection: View
     ///
     /// @fcn        TodayFocusSection.body
     /// @brief      Summarize the current weekday list and preview unfinished cards
-    /// @details    Displays title-completion progress, distinct empty/all-complete states,
-    ///             quick completion controls, and an action to open today's list
+    /// @details    Displays title-completion progress, distinct empty/all-complete states, quick
+    ///             completion controls, and an action to open today's list
     ///
     /// @return     (some View) raised Today focus panel
+    ///
     /// @pre        cards and openCards describe the supplied list and exclude section dividers
     /// @post       Completion and navigation are delegated to supplied callbacks
     ///
@@ -1144,14 +1269,15 @@ struct TodayFocusCardDetailView: View
 
 
     ///
-    /// @fcn        TodayFocusCardDetailView.keyboardNavigation
+    /// @fcn        TodayFocusCardDetailView.keyboardNavigation(for:)
     /// @brief      Build keyboard navigation among current Focus entries
-    /// @details    Resolves previous and next candidates from the live Focus context before changing the detail
-    ///             selection
+    /// @details    Resolves previous and next candidates from the live Focus context before
+    ///             changing the detail selection
     ///
     /// @param[in]  card  Card or note being inspected or changed
     ///
-    /// @return     (CardKeyboardNavigation) available previous and next actions scoped to the current Focus entries
+    /// @return     (CardKeyboardNavigation) available previous and next actions scoped to the
+    ///             current Focus entries
     ///
     private func keyboardNavigation(for card: KanbanCard) -> CardKeyboardNavigation
     {
@@ -1169,6 +1295,14 @@ struct TodayFocusCardDetailView: View
             })
     }
 
+    ///
+    /// @fcn        TodayFocusCardDetailView.body
+    /// @brief      Build the today focus card detail view interface
+    /// @details    Composes `NavigationStack`, `CardDetailView` and `BoardAppearance` for
+    ///             TodayFocusCardDetailView
+    ///
+    /// @return     (some View) today focus card detail view content
+    ///
     var body: some View         /* Today Focus Card Detail layout */
     {
         let card = keyboardCard ?? self.card    /* Card under consideration */
@@ -1247,13 +1381,16 @@ struct TodayFocusCardDetailView: View
 enum TodayFocusDateUpdate
 {
     ///
-    /// @fcn        TodayFocusDateUpdate.apply
+    /// @fcn        TodayFocusDateUpdate.apply(_:isStart:to:)
     /// @brief      Merge a selected start or due value into the current Card
     /// @details    Rejects deleted, replaced, archived-list, and locked records. Unrelated content
-    ///             and the other date remain current even when the editor began with an old snapshot
-    /// @param[in]  edited   Snapshot carrying the edited date and precision
-    /// @param[in]  isStart  Whether the edited value is the start date rather than the due date
-    /// @param[in,out] lists Live active workspace lists receiving the accepted edit
+    ///             and the other date remain current even when the editor began with an old
+    ///             snapshot
+    ///
+    /// @param[in]     edited   Snapshot carrying the edited date and precision
+    /// @param[in]     isStart  Whether the edited value is the start date rather than the due date
+    /// @param[in,out] lists    Live active workspace lists receiving the accepted edit
+    ///
     /// @return     (Bool) true when the current record accepts the schedule update
     ///
     static func apply(_ edited: KanbanCard, isStart: Bool, to lists: inout [KanbanList]) -> Bool
@@ -1303,9 +1440,9 @@ enum TodayFocusDateUpdate
 /// Gives Focus items a compact visual identity and completion state
 ///
 /// @section    Purpose
-///     Uses picture previews or custom icons when configured, otherwise the item's standard
-///     type symbol. A small completion badge preserves that identity when checked; the row
-///     supplies the completion button separately from title navigation and trailing actions
+///     Uses picture previews or custom icons when configured, otherwise the item's standard type
+///     symbol. A small completion badge preserves that identity when checked; the row supplies the
+///     completion button separately from title navigation and trailing actions
 ///
 private struct TodayFocusItemMark: View
 {
@@ -1319,6 +1456,7 @@ private struct TodayFocusItemMark: View
     /// @details    Matches picture-mode List previews and honors custom icon colors. Completed
     ///             items retain their artwork with a check badge. The enclosing button owns the
     ///             accessible completion label and action
+    ///
     /// @return     (some View) a consistently sized mark subordinate to the item title
     ///
     var body: some View         /* Today Focus Item Mark layout */
@@ -1366,8 +1504,8 @@ private struct TodayFocusItemMark: View
 /// Gives Today Focus item selection a brief warm visual response
 ///
 /// @section    Purpose
-///     Combines native press state with a short accepted-selection highlight so feedback is
-///     visible before navigation. The owner cancels pending navigation when its rows disappear
+///     Combines native press state with a short accepted-selection highlight so feedback is visible
+///     before navigation. The owner cancels pending navigation when its rows disappear
 ///
 private struct TodayFocusSelectionStyle: ButtonStyle
 {
@@ -1382,7 +1520,9 @@ private struct TodayFocusSelectionStyle: ButtonStyle
     ///             Alpha-based shadows follow the rendered glyphs, leaving row space transparent.
     ///             Reduce Motion uses an immediate gold glyph tint without an animated glow.
     ///             Decorative layers do not intercept touches or add accessibility elements
+    ///
     /// @param[in]  configuration  Native button label and current pressed state
+    ///
     /// @return     (some View) original item label with transient selection feedback
     ///
     func makeBody(configuration: Configuration) -> some View
@@ -1412,13 +1552,30 @@ private struct TodayFocusSelectionStyle: ButtonStyle
 }
 
 
-/// @section Purpose
+///
+/// Today focus celebration
+///
+/// @section    Purpose
 ///     Recognize a user-confirmed final Focus completion and retain one celebration per local day
+///
 enum TodayFocusCelebration
 {
     static let key = "Plenact.TodayFocus.CelebratedDay.v1"
 
-    /// @brief Recognize a final check-off without consuming the once-per-day celebration
+    ///
+    /// @fcn        TodayFocusCelebration.isEligible(before:after:changedID:date:now:calendar:)
+    /// @brief      Recognize a final check-off without consuming the once-per-day celebration
+    /// @details    Uses `before.filter`, `after.filter` and `calendar.isDate`
+    ///
+    /// @param[in]  before     Before ([KanbanCard])
+    /// @param[in]  after      After ([KanbanCard])
+    /// @param[in]  changedID  Changed ID (Int)
+    /// @param[in]  date       Date used for the operation
+    /// @param[in]  now        Reference time for comparisons
+    /// @param[in]  calendar   Calendar used for local date calculations
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isEligible(before: [KanbanCard], after: [KanbanCard], changedID: Int,
                            date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool
     {
@@ -1431,16 +1588,21 @@ enum TodayFocusCelebration
             && current.contains(where: { $0.id == changedID })
     }
 
-    /// @fcn TodayFocusCelebration.claim
-    /// @brief Celebrate only an accepted last-item completion in today's nonempty List
-    /// @param[in] before List items before the user's completion action
-    /// @param[in] after Canonical saved items after the action
-    /// @param[in] changedID Identity the user checked
-    /// @param[in] date Represented Focus date
-    /// @param[in] now Current instant, injectable for local-day checks
-    /// @param[in] calendar Calendar defining the user's local day
-    /// @param[in] defaults Preferences retaining the last celebrated day
-    /// @return True once per day after a genuine transition to all items completed
+    ///
+    /// @fcn        TodayFocusCelebration.claim(before:after:changedID:date:now:calendar:defaults:)
+    /// @brief      Celebrate only an accepted last-item completion in today's nonempty List
+    /// @details    Requires `defaults.string(forKey: key) != day` before continuing
+    ///
+    /// @param[in]  before     List items before the user's completion action
+    /// @param[in]  after      Canonical saved items after the action
+    /// @param[in]  changedID  Identity the user checked
+    /// @param[in]  date       Represented Focus date
+    /// @param[in]  now        Current instant, injectable for local-day checks
+    /// @param[in]  calendar   Calendar defining the user's local day
+    /// @param[in]  defaults   Preferences retaining the last celebrated day
+    ///
+    /// @return     (Bool) True once per day after a genuine transition to all items completed
+    ///
     static func claim(before: [KanbanCard], after: [KanbanCard], changedID: Int,
                       date: Date, now: Date = .now, calendar: Calendar = .current,
                       defaults: UserDefaults = .standard) -> Bool
@@ -1454,10 +1616,22 @@ enum TodayFocusCelebration
     }
 }
 
-/// @section Purpose
+///
+/// Today focus celebration view
+///
+/// @section    Purpose
 ///     Offer a brief, quiet acknowledgement of completing Today's Focus without blocking the app
+///
 struct TodayFocusCelebrationView: View
 {
+    ///
+    /// @fcn        TodayFocusCelebrationView.body
+    /// @brief      Build the today focus celebration view interface
+    /// @details    Includes “You made room for what mattered” and “Today’s Focus is complete” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) today focus celebration view content
+    ///
     var body: some View
     {
         VStack(spacing: 12)
@@ -1487,7 +1661,12 @@ struct TodayFocusCelebrationView: View
 }
 
 
+///
 /// A final accepted check-off waits for both feedback surfaces to close before celebration
+///
+/// @section    Purpose
+///     Wait for editing and undo interactions to finish before celebrating completion
+///
 struct DeferredFocusCelebration: Identifiable
 {
     let id = UUID()
@@ -1496,7 +1675,22 @@ struct DeferredFocusCelebration: Identifiable
     let changedID: Int
     let date: Date
 
-    /// @brief Revalidate live completion and ownership before consuming the daily celebration
+    ///
+    /// @fcn        DeferredFocusCelebration.claim(after:currentListID:noticeIsVisible:editorIsPresented:now:calendar:defaults:)
+    /// @brief      Revalidate live completion and ownership before consuming the daily celebration
+    /// @details    Requires `!noticeIsVisible, !editorIsPresented, currentListID == listID` before
+    ///             continuing
+    ///
+    /// @param[in]  after              After ([KanbanCard])
+    /// @param[in]  currentListID      Current list ID (Int?)
+    /// @param[in]  noticeIsVisible    Notice is visible (Bool)
+    /// @param[in]  editorIsPresented  Editor is presented (Bool)
+    /// @param[in]  now                Reference time for comparisons
+    /// @param[in]  calendar           Calendar used for local date calculations
+    /// @param[in]  defaults           Preference store to read or update
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func claim(after: [KanbanCard], currentListID: Int?, noticeIsVisible: Bool,
                editorIsPresented: Bool, now: Date = .now, calendar: Calendar = .current,
                defaults: UserDefaults = .standard) -> Bool
@@ -1508,7 +1702,12 @@ struct DeferredFocusCelebration: Identifiable
 }
 
 
+///
 /// Keep the row mounted so a revealed Delete action can slide closed before navigation.
+///
+/// @section    Purpose
+///     Expose the delete action during a swipe in Today's Focus
+///
 struct SlidingFocusDeleteAction<ID: Equatable>: ViewModifier
 {
     let cardID: ID
@@ -1523,14 +1722,47 @@ struct SlidingFocusDeleteAction<ID: Equatable>: ViewModifier
     @GestureState private var drag: CGFloat = 0
     @ScaledMetric(relativeTo: .body) private var actionWidth: CGFloat = 82
 
+    ///
+    /// @fcn        SlidingFocusDeleteAction.isOpen
+    /// @brief      Check whether SlidingFocusDeleteAction is open
+    /// @details    Evaluates `exposedID == cardID`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isOpen: Bool { exposedID == cardID }
+
+    ///
+    /// @fcn        SlidingFocusDeleteAction.offset
+    /// @brief      Resolve offset for SlidingFocusDeleteAction
+    /// @details    Returns `min(0, max(-actionWidth, (isOpen ? -actionWidth : 0) + drag))`
+    ///
+    /// @return     (CGFloat) offset
+    ///
     private var offset: CGFloat { min(0, max(-actionWidth, (isOpen ? -actionWidth : 0) + drag)) }
 
+    ///
+    /// @fcn        SlidingFocusDeleteAction.body(content:)
+    /// @brief      Apply the sliding focus delete action modifier
+    /// @details    Uses `sliding`
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) sliding focus delete action content
+    ///
     func body(content: Content) -> some View
     {
         if enabled { sliding(content) } else { content }
     }
 
+    ///
+    /// @fcn        SlidingFocusDeleteAction.sliding(_:)
+    /// @brief      Present sliding in SlidingFocusDeleteAction
+    /// @details    Includes “Delete” in the rendered content
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) sliding view
+    ///
     private func sliding(_ content: Content) -> some View {
         content
             .offset(x: offset)
@@ -1586,6 +1818,13 @@ struct SlidingFocusDeleteAction<ID: Equatable>: ViewModifier
         .onDisappear { if isOpen { exposedID = nil } }
     }
 
+    ///
+    /// @fcn        SlidingFocusDeleteAction.close
+    /// @brief      Close the swipe action
+    /// @details    Requires `isOpen` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     private func close()
     {
         guard isOpen else { return }
@@ -1594,22 +1833,51 @@ struct SlidingFocusDeleteAction<ID: Equatable>: ViewModifier
 }
 
 
+///
 /// A horizontal swipe's release must not activate an underlying row Button.
+///
+/// @section    Purpose
+///     Prevent a finishing swipe from also opening the row
+///
 struct FocusSwipeTapGuard
 {
     private var blockedUntil: ContinuousClock.Instant?
 
+    ///
+    /// @fcn        FocusSwipeTapGuard.recordSwipe(at:)
+    /// @brief      Record swipe for FocusSwipeTapGuard
+    /// @details    Uses `instant.advanced`
+    ///
+    /// @param[in]  instant  Instant (ContinuousClock.Instant)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func recordSwipe(at instant: ContinuousClock.Instant = .now)
     {
         blockedUntil = instant.advanced(by: .milliseconds(250))
     }
 
+    ///
+    /// @fcn        FocusSwipeTapGuard.allowsTap(at:)
+    /// @brief      Check whether FocusSwipeTapGuard allows tap
+    /// @details    Uses `blockedUntil.map`
+    ///
+    /// @param[in]  instant  Instant (ContinuousClock.Instant)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func allowsTap(at instant: ContinuousClock.Instant = .now) -> Bool
     {
         blockedUntil.map { instant >= $0 } ?? true
     }
 }
 
+///
+/// Expected focus control
+///
+/// @section    Purpose
+///     Show the expected window for an item in Today's Focus
+///
 private struct ExpectedFocusControl: View {
     let window: ExpectedWindow
     let card: KanbanCard
@@ -1617,6 +1885,14 @@ private struct ExpectedFocusControl: View {
     let open: () -> Void
     @State private var leftOpen = false
 
+    ///
+    /// @fcn        ExpectedFocusControl.body
+    /// @brief      Build the expected focus control interface
+    /// @details    Includes “Mark received”, “Open to reschedule” and “Leave open” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) expected focus control content
+    ///
     var body: some View {
         TimelineView(.explicit([Date.now, window.start, window.finish].sorted())) { context in
             let phase = window.phase(at: context.date)

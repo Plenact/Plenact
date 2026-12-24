@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlenactDemoAccountSection.swift
 // @brief      Explicit shared-demo authentication, directory, and sample Board controls
 // @details    Provides login, member provisioning, assignments, and optimistic shared Board writes
@@ -6,7 +6,7 @@
 //             initialization separate from the device's local profile, planning owners, and
 //             ordinary Board edits
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -321,7 +321,7 @@ struct PlenactDemoAccountSection: View
 
 
     ///
-    /// @fcn        PlenactDemoAccountSection.signIn()
+    /// @fcn        PlenactDemoAccountSection.signIn
     /// @brief      Authenticate the entered shared-demo account
     /// @details    Exchanges the entered credentials for a Keychain-backed session, then refreshes
     ///             the remote directory and Board state
@@ -360,7 +360,7 @@ struct PlenactDemoAccountSection: View
 
 
     ///
-    /// @fcn        PlenactDemoAccountSection.refreshRemoteState()
+    /// @fcn        PlenactDemoAccountSection.refreshRemoteState
     /// @brief      Fetch the latest shared-demo directory and Board snapshot
     /// @details    Updates only remote view state and handles unseeded or expired-session responses
     ///
@@ -424,7 +424,7 @@ struct PlenactDemoAccountSection: View
 
 
     ///
-    /// @fcn        PlenactDemoAccountSection.initializeSampleBoard()
+    /// @fcn        PlenactDemoAccountSection.initializeSampleBoard
     /// @brief      Initialize the shared demo Board using synthetic SampleData
     /// @details    Publishes the approved seed only from the editor's revision-zero state and then
     ///             refreshes remote state
@@ -891,7 +891,7 @@ struct PlenactDemoAccountSection: View
 
 
     ///
-    /// @fcn        PlenactDemoAccountSection.saveSharedBoard()
+    /// @fcn        PlenactDemoAccountSection.saveSharedBoard
     /// @brief      Save the editor's shared-demo Board draft against its fetched revision
     /// @details    Writes only a valid remote draft and marks revision conflicts for reload
     ///
@@ -946,7 +946,7 @@ struct PlenactDemoAccountSection: View
 
 
     ///
-    /// @fcn        PlenactDemoAccountSection.createMember()
+    /// @fcn        PlenactDemoAccountSection.createMember
     /// @brief      Create a shared-demo member account through the editor-only invite flow
     /// @details    Submits the entered credentials and refreshes the directory on success
     ///

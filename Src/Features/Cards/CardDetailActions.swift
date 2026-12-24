@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardDetailActions.swift
 // @brief      Owner-scoped Card editing and attachment operations
 // @details    Applies explicit editor actions through complete working snapshots while respecting
 //             editing locks, callbacks, and attachment retention
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -20,16 +20,18 @@ import UniformTypeIdentifiers
 extension CardDetailView
 {
     ///
-    /// @fcn        CardDetailView.richTextFocusBinding
+    /// @fcn        CardDetailView.richTextFocusBinding(for:)
     /// @brief      Bridge one rich-text field into shared editor focus
-    /// @details    Clears native header focus when a rich editor becomes active and clears only the matching
-    ///             rich-text selection on blur
+    /// @details    Clears native header focus when a rich editor becomes active and clears only the
+    ///             matching rich-text selection on blur
     ///
     /// @param[in]  field  Selected editable field or field key path
     ///
-    /// @return     (Binding<Bool>) binding that coordinates this rich-text field with the native header editor focus
+    /// @return     (Binding<Bool>) binding that coordinates this rich-text field with the native
+    ///             header editor focus
     ///
-    /// @note       UIKit focus uses ordinary state; SwiftUI FocusState only tracks native text fields
+    /// @note       UIKit focus uses ordinary state; SwiftUI FocusState only tracks native text
+    ///             fields
     ///
     func richTextFocusBinding(for field: EditableField) -> Binding<Bool>
     {
@@ -55,9 +57,17 @@ extension CardDetailView
     }
 
 
-    /// @fcn CardDetailView.hideNoteDetailsForWriting(_:)
-    /// @brief Lower Note information when returning to title, subtitle, or body editing
-    /// @return Keeps writing focus and draft text intact; other fields and Cards are unchanged
+    ///
+    /// @fcn        CardDetailView.hideNoteDetailsForWriting(_:)
+    /// @brief      Lower Note information when returning to title, subtitle, or body editing
+    /// @details    Requires `presentation == .note, field == .title || field == .subtitle || field
+    ///             == .description` before continuing
+    ///
+    /// @param[in]  field  Field (EditableField)
+    ///
+    /// @return     (Void) Keeps writing focus and draft text intact; other fields and Cards are
+    ///             unchanged
+    ///
     func hideNoteDetailsForWriting(_ field: EditableField)
     {
         guard presentation == .note,
@@ -68,7 +78,8 @@ extension CardDetailView
     ///
     /// @fcn        CardDetailView.dismissEditing
     /// @brief      End header and rich-text editing together
-    /// @details    Clears rich-text focus, native field focus, and the active header-field editing mode
+    /// @details    Clears rich-text focus, native field focus, and the active header-field editing
+    ///             mode
     ///
     /// @return     (Void) no return value
     ///
@@ -102,8 +113,16 @@ extension CardDetailView
     }
 
 
-    /// @fcn CardDetailView.saveHeaderPhoto
-    /// @brief Commit header and optional cover together, restoring drafts on save failure
+    ///
+    /// @fcn        CardDetailView.saveHeaderPhoto(_:useAsCover:)
+    /// @brief      Commit header and optional cover together, restoring drafts on save failure
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
+    ///
+    /// @param[in]  placement   Placement (CardHeaderPhoto?)
+    /// @param[in]  useAsCover  Use as cover (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @discardableResult
     func saveHeaderPhoto(_ placement: CardHeaderPhoto?, useAsCover: Bool = false) -> Bool
     {
@@ -136,7 +155,17 @@ extension CardDetailView
         }
     }
 
-    /// Import one Photos selection and commit its header placement together with ownership
+    ///
+    /// @fcn        CardDetailView.importHeaderPhoto(_:_:)
+    /// @brief      Import one Photos selection and commit its header placement together with
+    ///             ownership
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
+    ///
+    /// @param[in]  data           Input bytes
+    /// @param[in]  fileExtension  File extension (String)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func importHeaderPhoto(_ data: Data, _ fileExtension: String) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
@@ -164,8 +193,15 @@ extension CardDetailView
         }
     }
 
-    /// @fcn CardDetailView.useLibraryHeader
-    /// @brief Attach or reuse library artwork without replacing the independent cover
+    ///
+    /// @fcn        CardDetailView.useLibraryHeader(_:)
+    /// @brief      Attach or reuse library artwork without replacing the independent cover
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
+    ///
+    /// @param[in]  image  Image (ExampleCoverImage)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func useLibraryHeader(_ image: ExampleCoverImage) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
@@ -431,15 +467,16 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.updatePhotoCaption
+    /// @fcn        CardDetailView.updatePhotoCaption(_:_:)
     /// @brief      Save a photo caption through the card's checked update
-    /// @details    Edits a working card snapshot, publishes attachment state only after sync accepts it, and reports
-    ///             validation or save failures
+    /// @details    Edits a working card snapshot, publishes attachment state only after sync
+    ///             accepts it, and reports validation or save failures
     ///
     /// @param[in]  id       Stable draft or objective identity
     /// @param[in]  caption  Proposed photo caption text
     ///
-    /// @return     (Bool) true only after the edited attachment caption is accepted by card synchronization
+    /// @return     (Bool) true only after the edited attachment caption is accepted by card
+    ///             synchronization
     ///
     func updatePhotoCaption(_ id: UUID, _ caption: String) -> Bool
     {
@@ -468,14 +505,15 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.reorderGalleryPhotos
+    /// @fcn        CardDetailView.reorderGalleryPhotos(_:)
     /// @brief      Save a validated photo-gallery order
-    /// @details    Reorders a working snapshot and updates local attachments only after checked card synchronization
-    ///             succeeds
+    /// @details    Reorders a working snapshot and updates local attachments only after checked
+    ///             card synchronization succeeds
     ///
     /// @param[in]  ids  Photo identities in their requested display order
     ///
-    /// @return     (Bool) true only after validated gallery ordering is accepted by card synchronization
+    /// @return     (Bool) true only after validated gallery ordering is accepted by card
+    ///             synchronization
     ///
     func reorderGalleryPhotos(_ ids: [UUID]) -> Bool
     {
@@ -514,9 +552,10 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.selectedCoverPreview
+    /// @fcn        CardDetailView.selectedCoverPreview(_:)
     /// @brief      Build the selected cover's accessible preview button
-    /// @details    Opens the attachment preview on tap and supplies the photo caption as the accessibility value
+    /// @details    Opens the attachment preview on tap and supplies the photo caption as the
+    ///             accessibility value
     ///
     /// @param[in]  cover  Currently selected cover attachment
     ///
@@ -555,13 +594,14 @@ extension CardDetailView
     ///
     /// @param[in]  photoItems      PhotosPicker items selected for the current card
     /// @param[in]  coverRequestID  Explicit cover import identity; nil means ordinary attachment
-    ///             import
+    ///                             import
     ///
     /// @return     (Void) updates the card with successfully imported photo and video attachments
     ///
     /// @pre        photoItems were selected from the PhotosPicker for this card
     /// @post       The selection is cleared; saved attachment records are synchronized to board
     ///             state
+    ///
     /// @note       Successful imports are retained even if another selected item fails to load or
     ///             save
     ///
@@ -666,16 +706,18 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.addDrawingAttachment
+    /// @fcn        CardDetailView.addDrawingAttachment(_:)
     /// @brief      Import and save an editable drawing on this card
-    /// @details    Rejects deleted or moved cards and restores the previous attachment state if media import or card
-    ///             synchronization fails
+    /// @details    Rejects deleted or moved cards and restores the previous attachment state if
+    ///             media import or card synchronization fails
     ///
     /// @param[in]  draft  Editable value proposed for persistence
     ///
-    /// @return     (Bool) true when the imported drawing is retained by the owner; false on rejection or failure
+    /// @return     (Bool) true when the imported drawing is retained by the owner; false on
+    ///             rejection or failure
     ///
-    /// @note       Attach both the preview and editable strokes, publishing only after the owner accepts the update
+    /// @note       Attach both the preview and editable strokes, publishing only after the owner
+    ///             accepts the update
     ///
     func addDrawingAttachment(_ draft: DrawingCaptureDraft) -> Bool
     {
@@ -736,7 +778,7 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.addClipboardAttachment()
+    /// @fcn        CardDetailView.addClipboardAttachment
     /// @brief      Import copied images or a web address from the system clipboard
     /// @details    Prefers a clipboard URL over string content and validates with the
     ///             attachment-store helper
@@ -883,7 +925,7 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.syncCardState(title:*/:*/:*/:*/:*/:*/:*/:*/:*/:)
+    /// @fcn        CardDetailView.syncCardState(title:subtitle:members:labelIDs:attachments:titleChecked:startDate:dueDate:clearStartDate:clearDueDate:editingLocked:)
     /// @brief      Push the current card state back to the parent board
     /// @details    Combines explicit overrides with working text, checklists, comments,
     ///             assignments, labels, attachments, dates, and activity dismissal state. Preserves
@@ -892,7 +934,7 @@ extension CardDetailView
     ///
     /// @param[in]  title           Optional title override; nil uses current titleText
     /// @param[in]  subtitle        Optional subtitle override; nil resolves current/default
-    ///             subtitle state
+    ///                             subtitle state
     /// @param[in]  members         Optional assignment override; nil uses local members
     /// @param[in]  labelIDs        Optional label-ID override; nil uses local selection
     /// @param[in]  attachments     Optional attachment override; nil uses local records
@@ -901,15 +943,16 @@ extension CardDetailView
     /// @param[in]  dueDate         Optional updated due date for the card
     /// @param[in]  clearStartDate  Whether to remove the card's start date
     /// @param[in]  clearDueDate    Whether to remove the card's due date
-    ///
     /// @param[in]  editingLocked   Optional explicit editing-lock value used for lock or unlock
-    ///             snapshots
+    ///                             snapshots
     ///
-    /// @return     (Bool) false when locking, deletion, or a rejected relocated-Note update prevents submission
+    /// @return     (Bool) false when locking, deletion, or a rejected relocated-Note update
+    ///             prevents submission
     ///
     /// @post       Explicit overrides do not modify local State; nil callbacks perform no parent
     ///             update. Confirmed deletion suppresses all snapshots, including dismissal and
     ///             delayed edits
+    ///
     /// @note       Date removal requires the corresponding clear flag; nil dates retain working
     ///             values. The unchanged generated subtitle remains nil when no original override
     ///             existed
@@ -988,10 +1031,11 @@ extension CardDetailView
     }
 
 
-    /// Route an already prepared edit through the active owner
+    ///
     /// @fcn        CardDetailView.saveFocusTitle(_:)
     /// @brief      Normalize and save the optional Today's Focus title
-    /// @details    Trims whitespace, stores an empty override as nil, and records the accepted change
+    /// @details    Route an already prepared edit through the active owner Trims whitespace, stores
+    ///             an empty override as nil, and records the accepted change
     ///
     /// @param[in]  title  User-entered title to normalize and save
     ///
@@ -1006,6 +1050,16 @@ extension CardDetailView
         return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
     }
 
+    ///
+    /// @fcn        CardDetailView.saveMetadata(_:)
+    /// @brief      Save metadata for CardDetailView
+    /// @details    Requires `!isEditingLocked, !hasDeletedCard, !hasMovedCard,
+    ///             !requiresCompletedEditConfirmation` before continuing
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func saveMetadata(_ value: CardMetadata?) -> Bool {
         guard !isEditingLocked, !hasDeletedCard, !hasMovedCard, !requiresCompletedEditConfirmation else { return false }
         var updated = workingCardSnapshot
@@ -1013,9 +1067,11 @@ extension CardDetailView
         return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
     }
 
+    ///
     /// @fcn        CardDetailView.saveEditedSnapshot(_:)
     /// @brief      Save a complete edit through the item's current owner
-    /// @details    Routes edits through the relocated or original owner before updating local history state
+    /// @details    Routes edits through the relocated or original owner before updating local
+    ///             history state
     ///
     /// @param[in]  updatedCard  Complete proposed item snapshot
     ///
@@ -1082,6 +1138,16 @@ extension CardDetailView
     }
 
 
+    ///
+    /// @fcn        CardDetailView.saveOutcome(_:note:)
+    /// @brief      Save outcome for CardDetailView
+    /// @details    Requires `!isEditingLocked, !hasDeletedCard, !hasMovedCard` before continuing
+    ///
+    /// @param[in]  outcome  Outcome (CardOutcome)
+    /// @param[in]  note     Note (String?)
+    ///
+    /// @return     (Void) No return value
+    ///
     func saveOutcome(_ outcome: CardOutcome, note: String?)
     {
         guard !isEditingLocked, !hasDeletedCard, !hasMovedCard else { return }
@@ -1093,6 +1159,16 @@ extension CardDetailView
         } else { DatabaseActivity.shared.report("Could not save the outcome. Please try again") }
     }
 
+    ///
+    /// @fcn        CardDetailView.saveMissedNote(_:)
+    /// @brief      Save missed note
+    /// @details    Requires `!isEditingLocked, !hasDeletedCard, !hasMovedCard, !titleChecked`
+    ///             before continuing
+    ///
+    /// @param[in]  note  Note (String?)
+    ///
+    /// @return     (Void) No return value
+    ///
     func saveMissedNote(_ note: String?)
     {
         guard !isEditingLocked, !hasDeletedCard, !hasMovedCard, !titleChecked else { return }
@@ -1103,7 +1179,15 @@ extension CardDetailView
         { DatabaseActivity.shared.report("Could not save the missed status. Please try again") }
     }
 
-    /// Keep activation as an explicit checked content edit, including its history.
+    ///
+    /// @fcn        CardDetailView.setInactive(_:)
+    /// @brief      Keep activation as an explicit checked content edit, including its history
+    /// @details    Requires `!isEditingLocked, !hasDeletedCard, !hasMovedCard` before continuing
+    ///
+    /// @param[in]  inactive  Inactive (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
     func setInactive(_ inactive: Bool)
     {
         if requiresCompletedEditConfirmation { requestCompletedEdit { setInactive(inactive) }; return }
@@ -1114,9 +1198,11 @@ extension CardDetailView
         { DatabaseActivity.shared.report("The item’s active status could not be saved. Please try again") }
     }
 
-    /// @fcn        CardDetailView.clearRevisionHistory()
+    ///
+    /// @fcn        CardDetailView.clearRevisionHistory
     /// @brief      Save the removal of earlier item revisions
-    /// @details    Requires an editable retained item with revisions and saves the cleared history snapshot
+    /// @details    Requires an editable retained item with revisions and saves the cleared history
+    ///             snapshot
     ///
     /// @return     (Bool) whether the operation or eligibility check succeeds
     ///
@@ -1131,14 +1217,17 @@ extension CardDetailView
     }
 
 
+    ///
     /// @fcn        CardDetailView.undoRevision(_:replacingConflicts:)
     /// @brief      Restore selected revision fields and synchronize the editor state
-    /// @details    Applies the revision with conflict handling and restores the editor’s working fields
+    /// @details    Applies the revision with conflict handling and restores the editor’s working
+    ///             fields
     ///
-    /// @param[in]  revision  Revision supplied to this operation
+    /// @param[in]  revision            Revision supplied to this operation
     /// @param[in]  replacingConflicts  Whether confirmed conflicting field values may be replaced
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func undoRevision(_ revision: CardEditRecord, replacingConflicts: Bool) throws
@@ -1171,11 +1260,12 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.setEditingLocked
+    /// @fcn        CardDetailView.setEditingLocked(_:)
     /// @brief      Save an explicit lock change while retaining the complete working content
-    /// @details    Ends editing before saving the current draft and lock flag together. A failed checked callback
-    ///             for a relocated Note leaves the prior lock state in place. Clearing media selections prevents pending imports from
-    ///             modifying the locked presentation; unlocking is allowed by the normal content-update guard
+    /// @details    Ends editing before saving the current draft and lock flag together. A failed
+    ///             checked callback for a relocated Note leaves the prior lock state in place.
+    ///             Clearing media selections prevents pending imports from modifying the locked
+    ///             presentation; unlocking is allowed by the normal content-update guard
     ///
     /// @param[in]  locked  Requested content-editing lock state
     ///
@@ -1211,10 +1301,11 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.toggleReaction
+    /// @fcn        CardDetailView.toggleReaction(_:)
     /// @brief      Toggle the current author's reaction only while editing is unlocked
-    /// @details    Validates the emoji before creating an author identity and restores the prior reactions if the
-    ///             owner rejects synchronization. Locked items never create a reaction identity or submit changes
+    /// @details    Validates the emoji before creating an author identity and restores the prior
+    ///             reactions if the owner rejects synchronization. Locked items never create a
+    ///             reaction identity or submit changes
     ///
     /// @param[in]  emoji  Proposed single emoji reaction
     ///
@@ -1250,7 +1341,7 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.deleteCard()
+    /// @fcn        CardDetailView.deleteCard
     /// @brief      Permanently delete the card after explicit confirmation
     /// @details    Blocks snapshot synchronization before clearing focus or invoking the caller, so
     ///             dismissal and delayed editor callbacks cannot recreate the deleted card
@@ -1303,25 +1394,27 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.toggleCardTitle()
-    /// @brief      Toggle the checked state of the card's title
-    /// @details    Flips the boolean value representing whether the card's main title checkbox is
-    ///             selected and synchronizes this change with the parent board
+    /// @fcn        CardDetailView.completionDay
+    /// @brief      Resolve the day associated with completion
+    /// @details    Uses the listed date until relocation supplies a new day
     ///
-    /// @return     (Void) flips local completion and emits the new snapshot
-    ///
-    /// @post       Other working card fields are preserved
+    /// @return     (Date?) completion day when available
     ///
     private var completionDay: Date?
     {
         relocatedCard == nil ? listedOnDate : relocatedCard?.day
     }
 
+    ///
     /// @fcn        CardDetailView.toggleCardTitle
     /// @brief      Toggle editable completion, requesting confirmation before completing a past-day
     ///             item
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
     ///
     /// @return     (Void) No return value
+    ///
+    /// @post       Other working Card fields are preserved
+    ///
     func toggleCardTitle()
     {
         if requiresCompletedEditConfirmation { requestCompletedEdit { toggleCardTitle() }; return }
@@ -1339,13 +1432,16 @@ extension CardDetailView
         if !syncCardState(titleChecked: titleChecked) { titleChecked = previous }
     }
 
-    /// @fcn        CardDetailView.confirmPastDayCompletion
+    ///
+    /// @fcn        CardDetailView.confirmPastDayCompletion(_:)
     /// @brief      Complete the still-matching past-day Card after confirmation without toggling it
     ///             back
+    /// @details    Sets `pastDayCompletion` and `titleChecked` before returning
     ///
-    /// @param[in] request Previously captured completion request
+    /// @param[in]  request  Previously captured completion request
     ///
     /// @return     (Void) No return value
+    ///
     func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -1357,7 +1453,7 @@ extension CardDetailView
     }
 
     ///
-    /// @fcn        CardDetailView.toggleSavedCard()
+    /// @fcn        CardDetailView.toggleSavedCard
     /// @brief      Toggle the card's device-local bookmark membership
     /// @details    Inserts or removes the stable card ID in the caller-supplied bookmark binding
     ///
@@ -1413,7 +1509,7 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.postComment()
+    /// @fcn        CardDetailView.postComment
     /// @brief      Post a comment to the current card
     /// @details    Ignores empty drafts, appends a timestamped comment, and syncs it to the board
     ///
@@ -1421,6 +1517,7 @@ extension CardDetailView
     ///
     /// @post       Blank input leaves state unchanged; the optional callback receives the updated
     ///             card
+    ///
     /// @note       This main-card composer currently uses the fixed Justin Reina author name,
     ///             rather than currentUserName used by generated activity and Action Detail
     ///             comments
@@ -1515,18 +1612,23 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.saveDate
+    /// @fcn        CardDetailView.saveDate(_:kind:for:reminderOverride:intent:)
     /// @brief      Save or clear one card schedule endpoint
-    /// @details    Normalizes the chosen precision, explicitly signals a cleared endpoint, and restores both dates
-    ///             and kinds if card synchronization rejects the change
+    /// @details    Normalizes the chosen precision, explicitly signals a cleared endpoint, and
+    ///             restores both dates and kinds if card synchronization rejects the change
     ///
-    /// @param[in]  value  Optional schedule value; nil explicitly clears the endpoint
-    /// @param[in]  kind   Date, review, or collection kind selecting this operation's behavior
-    /// @param[in]  field  Selected editable field or field key path
+    /// @param[in]  value             Optional schedule value; nil explicitly clears the endpoint
+    /// @param[in]  kind              Date, review, or collection kind selecting this operation's
+    ///                               behavior
+    /// @param[in]  field             Selected editable field or field key path
+    /// @param[in]  reminderOverride  Reminder override (PlanItemReminder??)
+    /// @param[in]  intent            Intent (PlenactSchedule.Intent)
     ///
-    /// @return     (Bool) true when date and kind save together; false after restoring the original selection
+    /// @return     (Bool) true when date and kind save together; false after restoring the original
+    ///             selection
     ///
-    /// @note       Commit date value and kind together; failed persistence retains the original selection
+    /// @note       Commit date value and kind together; failed persistence retains the original
+    ///             selection
     ///
     func saveDate(_ value: Date?, kind: CardDateKind, for field: DateField, reminderOverride: PlanItemReminder?? = nil, intent: PlenactSchedule.Intent = .init()) -> Bool
     {
@@ -1591,7 +1693,7 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.moveCardMenu(@ViewBuilder:)
+    /// @fcn        CardDetailView.moveCardMenu(label:)
     /// @brief      Build the shared active-list destination menu
     /// @details    Lists supplied destinations and disables the menu when none exist. Selection
     ///             invokes the optional move callback before dismissing detail
@@ -1661,6 +1763,13 @@ extension CardDetailView
         bindMoveUndo(ownerID: collectionID, card: moved, restore: restore)
     }
 
+    ///
+    /// @fcn        CardDetailView.editorBeforeMove
+    /// @brief      Resolve editor before move for CardDetailView
+    /// @details    Uses `textSaves.cancel`
+    ///
+    /// @return     (() -> Void) editor before move
+    ///
     private func editorBeforeMove() -> () -> Void
     {
         let original = (relocatedCard, recordID, currentListTitle, currentPersonalCollectionID,
@@ -1672,6 +1781,17 @@ extension CardDetailView
         }
     }
 
+    ///
+    /// @fcn        CardDetailView.bindMoveUndo(ownerID:card:restore:)
+    /// @brief      Bind move undo
+    /// @details    Uses `TransferConfirmationPresenter.shared.bindEditor`
+    ///
+    /// @param[in]  ownerID  Owner ID (UUID)
+    /// @param[in]  card     Card to process
+    /// @param[in]  restore  Callback for restore
+    ///
+    /// @return     (Void) No return value
+    ///
     private func bindMoveUndo(ownerID: UUID, card: KanbanCard, restore: @escaping () -> Void)
     {
         let expected = workingCardSnapshot
@@ -1680,6 +1800,13 @@ extension CardDetailView
     }
 
 
+    ///
+    /// @fcn        CardDetailView.currentImportanceLevel
+    /// @brief      Resolve current importance level for CardDetailView
+    /// @details    Uses `LibraryImportanceSelection.level` and `libraryImportance?.level`
+    ///
+    /// @return     (Int) current importance level
+    ///
     var currentImportanceLevel: Int
     {
         if let relocatedCard
@@ -1692,10 +1819,11 @@ extension CardDetailView
     }
 
 
+    ///
     /// @fcn        CardDetailView.adjustCurrentImportance(by:)
     /// @brief      Adjust importance in the item's current owning collection
-    /// @details    Uses the relocated owner when present and otherwise delegates to the current importance
-    ///             controls
+    /// @details    Uses the relocated owner when present and otherwise delegates to the current
+    ///             importance controls
     ///
     /// @param[in]  direction  Direction supplied to this operation
     ///
@@ -1716,10 +1844,12 @@ extension CardDetailView
     }
 
 
-    /// Adopt the saved destination without closing the Card or Note editor
+    ///
     /// @fcn        CardDetailView.followMovedCard(_:)
     /// @brief      Retarget the open editor to the moved Card and its destination
-    /// @details    Refreshes the working identity, List title, and saved snapshot from the accepted move result
+    /// @details    Adopt the saved destination without closing the Card or Note editor Refreshes
+    ///             the working identity, List title, and saved snapshot from the accepted move
+    ///             result
     ///
     /// @param[in]  result  Result supplied to this operation
     ///
@@ -1746,10 +1876,11 @@ extension CardDetailView
     }
 
 
+    ///
     /// @fcn        CardDetailView.saveRelocatedChange(_:)
     /// @brief      Save a mutation against the relocated Card's active owner
-    /// @details    Requires a current relocation result and workspace access before saving the supplied
-    ///             mutation
+    /// @details    Requires a current relocation result and workspace access before saving the
+    ///             supplied mutation
     ///
     /// @param[in]  change  Mutation or stored field change to apply
     ///
@@ -1962,14 +2093,15 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.renameChecklist(with:to:)
+    /// @fcn        CardDetailView.renameChecklist(with:to:subtitle:)
     /// @brief      Rename a checklist on the current card
     /// @details    Trims the proposed title, preserves the checklist's items and completion state,
     ///             and syncs the card
     ///
     /// @param[in]  checklistID  Stable identifier of the checklist to rename
     /// @param[in]  title        Proposed checklist title
-    /// @param[in]  subtitle     Proposed context; nil preserves the existing value, empty text clears it
+    /// @param[in]  subtitle     Proposed context; nil preserves the existing value, empty text
+    ///                          clears it
     ///
     /// @return     (Void) updates the checklist and parent card when the title is non-empty
     ///
@@ -2118,13 +2250,14 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.addItem(to:)
+    /// @fcn        CardDetailView.addItem(to:text:)
     /// @brief      Append a new item to a checklist
-    /// @details    Appends one action per nonblank line while preserving existing records and completion states
+    /// @details    Appends one action per nonblank line while preserving existing records and
+    ///             completion states
     ///
     /// @param[in]  checklistID  Identifier of the checklist receiving the new item
-    ///
-    /// @param[in]  text         Submitted checklist action writing, including supported multiline input
+    /// @param[in]  text         Submitted checklist action writing, including supported multiline
+    ///                          input
     ///
     /// @return     (Void) updates the matching checklist and submits the card snapshot
     ///
@@ -2236,6 +2369,7 @@ extension CardDetailView
     /// @return     (Void) updates the item title and submits the card snapshot
     ///
     /// @post       The edited text is displayed in the checklist row
+    ///
     /// @note       Missing checklists or out-of-range indices leave state unchanged; text is not
     ///             trimmed
     ///
@@ -2291,6 +2425,7 @@ extension CardDetailView
     /// @return     (Void) removes the record and submits the card snapshot
     ///
     /// @post       The selected item is removed from the checklist
+    ///
     /// @note       Missing checklists or out-of-range indices leave state unchanged
     ///
     func deleteItem(in checklistID: UUID, at itemIndex: Int)
@@ -2410,12 +2545,13 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.checklistBlock(for:)
+    /// @fcn        CardDetailView.checklistBlock(for:workspace:)
     /// @brief      Build a checklist block wired to card checklist actions
     /// @details    Connects row actions to checklist state handlers and supplies the one-time
     ///             first-item focus request
     ///
     /// @param[in]  checklist  Checklist data and identity used to configure the block
+    /// @param[in]  workspace  Workspace (StepWorkspace?)
     ///
     /// @return     (some View) identified checklist block with edit, completion, add, delete, and
     ///             rename actions
@@ -2576,9 +2712,10 @@ extension CardDetailView
     /// @fcn        CardDetailView.saveDisplayAppearance(_:format:)
     /// @brief      Save display and decoration together while retaining the complete record
     /// @details    Rejected updates restore the local draft and keep Appearance open
+    ///
     /// @param[in]  updated  Proposed appearance overrides, or nil to restore inherited styling
     /// @param[in]  format   Explicit Card, Note, or picture preview format to retain with the
-    ///             appearance
+    ///                      appearance
     ///
     /// @return     (Bool) whether the canonical update accepted the snapshot
     ///
@@ -2659,7 +2796,7 @@ extension CardDetailView
 
 
     ///
-    /// @fcn        CardDetailView.addMenu
+    /// @fcn        CardDetailView.addMenu(using:)
     /// @brief      Build the card or note's contextual Add menu
     /// @details    Provides reaction, cover, checklist, date, and comment actions while excluding
     ///             presentation-specific actions for dividers
@@ -2775,16 +2912,19 @@ extension CardDetailView
 ///     Commit pasted Note images and their owned media together before updating the editor
 extension CardDetailView
 {
-    /// @fcn        CardDetailView.insertInlineImages
+    ///
+    /// @fcn        CardDetailView.insertInlineImages(_:into:at:)
     /// @brief      Save inline image placement and owned attachments before publishing the changed
     ///             description
+    /// @details    Requires a value from `image.pngData()` before continuing
     ///
-    /// @param[in] images Clipboard images to retain as owned Card or Note media
-    /// @param[in] body Original attributed description
-    /// @param[in] range Cursor or replacement range in the original attributed body
+    /// @param[in]  images  Clipboard images to retain as owned Card or Note media
+    /// @param[in]  body    Original attributed description
+    /// @param[in]  range   Cursor or replacement range in the original attributed body
     ///
     /// @return     (NSAttributedString?) Updated attributed body, or nil if image insertion cannot
     ///             be committed
+    ///
     func insertInlineImages(_ images: [UIImage], into body: NSAttributedString, at range: NSRange) -> NSAttributedString?
     {
         guard !requiresCompletedEditConfirmation, !hasDeletedCard, !hasMovedCard, !isEditingLocked,
@@ -2836,7 +2976,16 @@ extension CardDetailView
 ///     Coordinate deferred text persistence with explicit Card-editor lifecycle boundaries
 extension CardDetailView
 {
-    /// Promote multiline writing only during the new Note editing session
+    ///
+    /// @fcn        CardDetailView.splitNewNoteWriting(_:fromTitle:)
+    /// @brief      Promote multiline writing only during the new Note editing session
+    /// @details    Uses `titleText.trimmingCharacters` and `NoteCreationText.split`
+    ///
+    /// @param[in]  text       Text to process
+    /// @param[in]  fromTitle  From title (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
     func splitNewNoteWriting(_ text: String, fromTitle: Bool)
     {
         guard focusesNewNoteTitle, presentation == .note, !isEditingLocked,
@@ -2849,22 +2998,27 @@ extension CardDetailView
         focusedField = .description
     }
 
+    ///
     /// @fcn        CardDetailView.scheduleTextSave
-    /// @brief      Schedule a checked Card text save only while the item remains editable and
-    ///             owned
+    /// @brief      Schedule a checked Card text save only while the item remains editable and owned
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
     ///
     /// @return     (Void) No return value
+    ///
     func scheduleTextSave()
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
         textSaves.schedule { syncCardState() }
     }
 
+    ///
     /// @fcn        CardDetailView.flushTextEdits
     /// @brief      Flush pending writing and save dirty editor state before accepting a lifecycle
     ///             boundary
+    /// @details    Uses `textSaves.cancel`
     ///
     /// @return     (Bool) True when the editor can accept the requested persistence boundary
+    ///
     @discardableResult
     func flushTextEdits() -> Bool
     {
@@ -2889,8 +3043,18 @@ extension CardDetailView
 
 extension CardDetailView
 {
-    /// @brief Save one optional reflection through the existing owner and failure-aware save path
-    /// @return False retains the sheet and draft for retry without reporting success
+    ///
+    /// @fcn        CardDetailView.saveCompletionReflection(_:_:_:)
+    /// @brief      Save one optional reflection through the existing owner and failure-aware save
+    ///             path
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
+    ///
+    /// @param[in]  eventID  Event ID (UUID?)
+    /// @param[in]  rating   Rating (Int?)
+    /// @param[in]  text     Text to process
+    ///
+    /// @return     (Bool) False retains the sheet and draft for retry without reporting success
+    ///
     func saveCompletionReflection(_ eventID: UUID?, _ rating: Int?, _ text: String) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
@@ -2904,7 +3068,17 @@ extension CardDetailView
 
 extension CardDetailView
 {
-    /// @brief Hide a completion Activity entry only after its owner accepts the visibility update
+    ///
+    /// @fcn        CardDetailView.hideCompletionActivity(_:)
+    /// @brief      Hide a completion Activity entry only after its owner accepts the visibility
+    ///             update
+    /// @details    Requires `updated.setCompletionActivityHidden(entryID, hidden: true)` before
+    ///             continuing
+    ///
+    /// @param[in]  entryID  Entry ID (String)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @discardableResult
     func hideCompletionActivity(_ entryID: String) -> Bool
     {
@@ -2913,7 +3087,15 @@ extension CardDetailView
         return saveCompletionActivityVisibility(updated)
     }
 
-    /// @brief Restore hidden completion rows without exposing unrelated dismissed generated entries
+    ///
+    /// @fcn        CardDetailView.restoreCompletionActivity
+    /// @brief      Restore hidden completion rows without exposing unrelated dismissed generated
+    ///             entries
+    /// @details    Uses `updated.completionActivity.map` and
+    ///             `updated.dismissedActivityIDs.subtract`
+    ///
+    /// @return     (Void) No return value
+    ///
     func restoreCompletionActivity()
     {
         var updated = workingCardSnapshot
@@ -2922,7 +3104,15 @@ extension CardDetailView
         _ = saveCompletionActivityVisibility(updated)
     }
 
-    /// @brief Preserve both live editor state and persisted visibility across later autosaves
+    ///
+    /// @fcn        CardDetailView.saveCompletionActivityVisibility(_:)
+    /// @brief      Preserve both live editor state and persisted visibility across later autosaves
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
+    ///
+    /// @param[in]  updated  Updated (KanbanCard)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func saveCompletionActivityVisibility(_ updated: KanbanCard) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
@@ -2939,6 +3129,15 @@ extension CardDetailView
 
 extension CardDetailView
 {
+    ///
+    /// @fcn        CardDetailView.deleteEarlierCompletion(_:)
+    /// @brief      Delete earlier completion
+    /// @details    Requires `!hasDeletedCard, !hasMovedCard, !isEditingLocked` before continuing
+    ///
+    /// @param[in]  event  Event (ItemCompletionEvent)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func deleteEarlierCompletion(_ event: ItemCompletionEvent) -> Bool
     {
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return false }
@@ -2951,6 +3150,13 @@ extension CardDetailView
 
 extension CardDetailView
 {
+    ///
+    /// @fcn        CardDetailView.stepWorkspace
+    /// @brief      Resolve step workspace for CardDetailView
+    /// @details    Uses `access.document.weeks.first` and `access.stepGraph`
+    ///
+    /// @return     (StepWorkspace?) step workspace when available
+    ///
     var stepWorkspace: StepWorkspace?
     {
         guard let access = checklistTypePlanningAccess,
@@ -2961,7 +3167,17 @@ extension CardDetailView
         return graph.targets[graph.parentID] == nil ? nil : graph
     }
 
-    /// Commit the parent link and its new child together in one checked owner save.
+    ///
+    /// @fcn        CardDetailView.createStepCard(_:checklistID:itemID:)
+    /// @brief      Commit the parent link and its new child together in one checked owner save
+    /// @details    Requires `access.saveWeek(current)` before continuing
+    ///
+    /// @param[in]  name         Name to use
+    /// @param[in]  checklistID  Checklist ID (UUID)
+    /// @param[in]  itemID       Item ID (UUID?)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func createStepCard(_ name: String, checklistID: UUID, itemID: UUID?) -> Bool
     {
         if requiresCompletedEditConfirmation
@@ -3002,9 +3218,33 @@ extension CardDetailView
     }
 }
 
+///
+/// Step card creation
+///
+/// @section    Purpose
+///     Create a Card that can be referenced by a linked step
+///
 @MainActor
 enum StepCardCreation
 {
+    ///
+    /// @fcn        StepCardCreation.append(_:to:list:parent:checklist:replacing:root:)
+    /// @brief      Append the new Card for the checklist step
+    /// @details    Uses `name.trimmingCharacters`, `KanbanList.reservedCardMaximum` and
+    ///             `title.contains`
+    ///
+    /// @param[in]     name       Name to use
+    /// @param[in,out] owner      Owner (inout PersonalCollection)
+    /// @param[in]     list       List containing the affected items
+    /// @param[in]     parent     Parent (Int)
+    /// @param[in]     checklist  Checklist (Int)
+    /// @param[in]     replacing  Replacing (UUID?)
+    /// @param[in]     root       Root (URL)
+    ///
+    /// @return     (KanbanCard) append
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func append(_ name: String, to owner: inout PersonalCollection, list: Int, parent: Int,
                        checklist: Int, replacing: UUID?,
                        root: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) throws -> KanbanCard
@@ -3033,18 +3273,47 @@ enum StepCardCreation
 
 extension CardDetailView
 {
+    ///
+    /// @fcn        CardDetailView.presentDescriptionLink(_:)
+    /// @brief      Present description link
+    /// @details    Requires `!isEditingLocked, !requiresCompletedEditConfirmation, !hasMovedCard,
+    ///             !hasDeletedCard` before continuing
+    ///
+    /// @param[in]  selection  Selection (DescriptionLink)
+    ///
+    /// @return     (Void) No return value
+    ///
     func presentDescriptionLink(_ selection: DescriptionLink) {
         guard !isEditingLocked, !requiresCompletedEditConfirmation, !hasMovedCard, !hasDeletedCard else { return }
         dismissEditing()
         editingLink = selection
     }
 
+    ///
+    /// @fcn        CardDetailView.openDescriptionLink(_:)
+    /// @brief      Open description link
+    /// @details    Uses `DescriptionLink.itemID`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (Void) No return value
+    ///
     func openDescriptionLink(_ value: String) {
         guard let id = DescriptionLink.itemID(value), let target = stepWorkspace?.targets[id],
               !target.card.isSectionDivider, flushTextEdits() else { missingLink = true; return }
         linkedDestination = DescriptionLinkDestination(target)
     }
 
+    ///
+    /// @fcn        CardDetailView.saveDescriptionLink(_:_:)
+    /// @brief      Save description link
+    /// @details    Requires `access.saveWeek(week)` before continuing
+    ///
+    /// @param[in]  selection  Selection (DescriptionLink)
+    /// @param[in]  choice     Choice (DescriptionLinkChoice)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func saveDescriptionLink(_ selection: DescriptionLink, _ choice: DescriptionLinkChoice) -> Bool {
         guard !isEditingLocked, !requiresCompletedEditConfirmation, !hasMovedCard, !hasDeletedCard,
               flushTextEdits() else { return false }
@@ -3084,9 +3353,32 @@ extension CardDetailView
     }
 }
 
+///
+/// Description link creation
+///
+/// @section    Purpose
+///     Create a destination item for text selected in a description
+///
 @MainActor
 enum DescriptionLinkCreation
 {
+    ///
+    /// @fcn        DescriptionLinkCreation.append(_:selection:to:list:parent:root:)
+    /// @brief      Add the item referenced by the description link
+    /// @details    Requires `!original.isEditingLocked, !original.isSectionDivider` before
+    ///             continuing
+    ///
+    /// @param[in]     name       Name to use
+    /// @param[in]     selection  Selection (DescriptionLink)
+    /// @param[in,out] owner      Owner (inout PersonalCollection)
+    /// @param[in]     list       List containing the affected items
+    /// @param[in]     parent     Parent (Int)
+    /// @param[in]     root       Root (URL)
+    ///
+    /// @return     (KanbanCard) append
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func append(_ name: String, selection: DescriptionLink, to owner: inout PersonalCollection,
                        list: Int, parent: Int,
                        root: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) throws -> KanbanCard {
@@ -3113,6 +3405,17 @@ enum DescriptionLinkCreation
 }
 
 extension CardDetailView {
+    ///
+    /// @fcn        CardDetailView.saveExpectedWindow(_:enabled:)
+    /// @brief      Save expected window
+    /// @details    Requires `!isEditingLocked, !requiresCompletedEditConfirmation` before
+    ///             continuing
+    ///
+    /// @param[in]  window   Window (ExpectedWindow)
+    /// @param[in]  enabled  Enabled (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func saveExpectedWindow(_ window: ExpectedWindow, enabled: Bool) -> Bool {
         guard !isEditingLocked, !requiresCompletedEditConfirmation else { return false }
         let previous = (dueDate, dueDateKind, finishIntent)

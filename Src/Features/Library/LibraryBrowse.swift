@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LibraryBrowse.swift
 // @brief      Derived Library filters and owner-qualified browsing
-// @details    Builds upcoming previews and label matches without duplicating canonical Card
-//             records or taking persistence ownership
+// @details    Builds upcoming previews and label matches without duplicating canonical Card records
+//             or taking persistence ownership
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -22,11 +22,26 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
 {
     case all = "All", lists = "Lists", boards = "Boards", labels = "Labels", examples = "Examples", templates =
             "Templates", help = "Help"
+
+    ///
+    /// @fcn        LibraryBrowseFilter.id
+    /// @brief      Identify LibraryBrowseFilter values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        LibraryBrowseFilter.searchPrompt
+    /// @brief      Search prompt for LibraryBrowseFilter
+    /// @details    Maps each case to its search prompt, including `all`, `lists` and `boards`
+    ///
+    /// @return     (String) search prompt
+    ///
     var searchPrompt: String    /* Search prompt */
     {
         switch self
@@ -48,6 +63,13 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        LibraryBrowseFilter.symbol
+    /// @brief      Resolve symbol for LibraryBrowseFilter
+    /// @details    Maps each case to its symbol, including `all`, `lists` and `boards`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String          /* Selected symbol name */
     {
         switch self
@@ -75,6 +97,13 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        LibraryBrowseFilter.accent
+    /// @brief      Resolve accent for LibraryBrowseFilter
+    /// @details    Maps each case to its accent, including `all`, `lists` and `boards`
+    ///
+    /// @return     (Color) accent
+    ///
     var accent: Color           /* Selected accent color */
     {
         switch self
@@ -102,11 +131,25 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        LibraryBrowseFilter.browsesCollections
+    /// @brief      Check the browses collections condition for LibraryBrowseFilter
+    /// @details    Evaluates `self == .all || self == .lists || self == .boards`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var browsesCollections: Bool        /* Browses collections */
     {
         self == .all || self == .lists || self == .boards
     }
 
+    ///
+    /// @fcn        LibraryBrowseFilter.searchHint
+    /// @brief      Search hint for LibraryBrowseFilter
+    /// @details    Maps each case to its search hint, including `templates`, `examples` and `help`
+    ///
+    /// @return     (String) search hint
+    ///
     var searchHint: String      /* Search hint */
     {
         switch self
@@ -124,6 +167,14 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        LibraryBrowseFilter.searchContext
+    /// @brief      Search context for LibraryBrowseFilter
+    /// @details    Maps each case to its search context, including `templates`, `examples` and
+    ///             `help`
+    ///
+    /// @return     (String) search context
+    ///
     var searchContext: String           /* Search context */
     {
         switch self
@@ -143,10 +194,10 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
 
 
     ///
-    /// @fcn        LibraryBrowseFilter.includes
+    /// @fcn        LibraryBrowseFilter.includes(_:)
     /// @brief      Check whether an active collection belongs in this Library filter
-    /// @details    Requires a collection-browsing filter and matches list or board kind unless the All filter is
-    ///             selected
+    /// @details    Requires a collection-browsing filter and matches list or board kind unless the
+    ///             All filter is selected
     ///
     /// @param[in]  collection  Personal collection supplying the owner context
     ///
@@ -160,11 +211,23 @@ enum LibraryBrowseFilter: String, CaseIterable, Identifiable
 }
 
 
+///
 /// Distinguish a passed start from an overdue finish independently of shelf ordering.
+///
+/// @section    Purpose
+///     Describe the schedule state of an item on the Library shelf
+///
 enum LibraryPlateScheduleStatus
 {
     case upcoming, started, overdue, important
 
+    ///
+    /// @fcn        LibraryPlateScheduleStatus.symbol
+    /// @brief      Resolve symbol for LibraryPlateScheduleStatus
+    /// @details    Maps each case to its symbol, including `overdue`, `important` and `upcoming`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String
     {
         switch self
@@ -194,15 +257,39 @@ struct LibraryPlateItem: Identifiable
 
     var scheduleStatus: LibraryPlateScheduleStatus = .upcoming
 
+    ///
+    /// @fcn        LibraryPlateItem.canToggleCompletion
+    /// @brief      Check whether LibraryPlateItem can toggle completion
+    /// @details    Checks the presentation, edit lock and active-plan status before allowing
+    ///             completion
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var canToggleCompletion: Bool {
         card.presentation == .card && !card.isEditingLocked && !card.isOutsideActivePlan && !card.isSectionDivider
     }
 
+    ///
+    /// @fcn        LibraryPlateItem.target(weekKey:)
+    /// @brief      Resolve target for LibraryPlateItem
+    /// @details    Uses `PlanningSearchResult`
+    ///
+    /// @param[in]  weekKey  Week key (String?)
+    ///
+    /// @return     (PlanningSearchResult) target
+    ///
     func target(weekKey: String?) -> PlanningSearchResult {
         PlanningSearchResult(weekKey: weekKey, collectionID: collection.id, collectionTitle: collection.title,
                              listID: list.id, listTitle: list.title, card: card)
     }
 
+    ///
+    /// @fcn        LibraryPlateItem.id
+    /// @brief      Identify LibraryPlateItem values
+    /// @details    Combines the collection UUID with the Card identifier
+    ///
+    /// @return     (String) id
+    ///
     var id:         String      /* Record or view identity */
     {
             "\(collection.id.uuidString).\(card.id)"
@@ -220,7 +307,7 @@ struct LibraryPlateItem: Identifiable
 enum LibraryPlateSelection
 {
     ///
-    /// @fcn        LibraryPlateSelection.items
+    /// @fcn        LibraryPlateSelection.items(in:weeks:important:now:calendar:limit:)
     /// @brief      Rank unfinished content by its earlier assigned start or end date
     /// @details    Chooses the earlier start/end falling on the current local day. Only when no
     ///             incomplete items qualify today does undated Important content become eligible.
@@ -265,6 +352,17 @@ enum LibraryPlateSelection
             for list in collection.lists where !list.isArchived
             {
                 lazy var day = dayKeys[collection.id]?[list.id].flatMap { PlanningDate.date($0, calendar: calendar) }
+
+                ///
+                /// @fcn        LibraryPlateSelection.items.assigned(_:_:)
+                /// @brief      Resolve assigned for items
+                /// @details    Uses `PlanReminderPlanner.timedDate`
+                ///
+                /// @param[in]  date  Date used for the operation
+                /// @param[in]  kind  Kind (CardDateKind)
+                ///
+                /// @return     (Date?) assigned when available
+                ///
                 func assigned(_ date: Date?, _ kind: CardDateKind) -> Date?
                 {
                     guard let date, !kind.includesDate else { return date }
@@ -387,6 +485,14 @@ struct LibraryItemOpenedKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.libraryItemOpened
+    /// @brief      Resolve library item opened for EnvironmentValues
+    /// @details    Uses `LibraryItemOpenedKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     ((Int) -> Void) library item opened
+    ///
     var libraryItemOpened: (Int) -> Void        /* Library item opened callback */
     {
         get
@@ -415,6 +521,13 @@ struct LibraryPlateTile: View
     @ScaledMetric(relativeTo: .body) private var tileWidth:  CGFloat = 132              /* Tile width               */
     @ScaledMetric(relativeTo: .body) private var tileHeight: CGFloat = 165              /* Tile height              */
 
+    ///
+    /// @fcn        LibraryPlateTile.body
+    /// @brief      Build the library plate tile interface
+    /// @details    Composes `VStack`, `HStack` and `Image` for LibraryPlateTile
+    ///
+    /// @return     (some View) library plate tile content
+    ///
     var body: some View         /* Library Plate layout */
     {
         VStack(alignment: .leading, spacing: 8)
@@ -479,6 +592,14 @@ struct LibraryLabelMatchesView: View
 
     @State private var openedCard: PlanningSearchResult?        /* Opened card                    */
 
+    ///
+    /// @fcn        LibraryLabelMatchesView.matches
+    /// @brief      Resolve matches for LibraryLabelMatchesView
+    /// @details    Uses `WorkspaceBrowseIndex.owners`, `WorkspaceBrowseIndex.labels` and
+    ///             `LabelLibraryStore.load`
+    ///
+    /// @return     ([PlanningSearchResult]) matches
+    ///
     private var matches: [PlanningSearchResult]         /* Matching source entries */
     {
         let owners =                                                                                    /* Qualified record owners */
@@ -501,6 +622,14 @@ struct LibraryLabelMatchesView: View
         }
     }
 
+    ///
+    /// @fcn        LibraryLabelMatchesView.body
+    /// @brief      Build the library label matches view interface
+    /// @details    Includes “No active cards or notes match this label” and “Done” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) library label matches view content
+    ///
     var body: some View         /* Library Label Matches layout */
     {
         NavigationStack
@@ -591,35 +720,51 @@ struct LibraryLabelMatchesView: View
 }
 
 
-/// @section Purpose
+///
+/// Library plate swipe
+///
+/// @section    Purpose
 ///     Upward intent is locked at gesture recognition so horizontal browsing never becomes Delete
+///
 enum LibraryPlateSwipe
 {
-    /// @fcn        LibraryPlateSwipe.isUpward
+    ///
+    /// @fcn        LibraryPlateSwipe.isUpward(_:)
     /// @brief      Recognize upward intent only when vertical movement clearly exceeds horizontal
     ///             movement
+    /// @details    Evaluates `translation.height < 0 && -translation.height >
+    ///             abs(translation.width) * 1.5`
     ///
-    /// @param[in] translation Gesture translation measured in points
+    /// @param[in]  translation  Gesture translation measured in points
     ///
     /// @return     (Bool) True when the translation expresses predominantly upward movement
+    ///
     static func isUpward(_ translation: CGSize) -> Bool
     {
         translation.height < 0 && -translation.height > abs(translation.width) * 1.5
     }
-    /// @fcn        LibraryPlateSwipe.commits
-    /// @brief      Require upward intent and at least 64 points of travel before committing Delete
+
     ///
-    /// @param[in] translation Gesture translation measured in points
+    /// @fcn        LibraryPlateSwipe.commits(_:)
+    /// @brief      Require upward intent and at least 64 points of travel before committing Delete
+    /// @details    Evaluates `isUpward(translation) && translation.height <= -64`
+    ///
+    /// @param[in]  translation  Gesture translation measured in points
     ///
     /// @return     (Bool) True when upward movement reaches the deletion threshold
+    ///
     static func commits(_ translation: CGSize) -> Bool
     {
         isUpward(translation) && translation.height <= -64
     }
 }
 
-/// @section Purpose
+///
+/// Library plate swipe button
+///
+/// @section    Purpose
 ///     Keep tap, hold and upward deletion mutually exclusive while allowing horizontal scrolling
+///
 struct LibraryPlateSwipeButton: View
 {
     let item: LibraryPlateItem
@@ -631,6 +776,13 @@ struct LibraryPlateSwipeButton: View
     @State private var lift: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    ///
+    /// @fcn        LibraryPlateSwipeButton.body
+    /// @brief      Build the library plate swipe button interface
+    /// @details    Includes “Delete” in the rendered content
+    ///
+    /// @return     (some View) library plate swipe button content
+    ///
     var body: some View
     {
         LibraryPlateTile(item: item)
@@ -687,19 +839,26 @@ struct LibraryPlateSwipeButton: View
     }
 }
 
-/// @section Purpose
+///
+/// Library plate lifecycle
+///
+/// @section    Purpose
 ///     Validates owner-qualified shelf references against the latest source before deleting
+///
 enum LibraryPlateLifecycle
 {
-    /// @fcn        LibraryPlateLifecycle.deleting
+    ///
+    /// @fcn        LibraryPlateLifecycle.deleting(_:from:)
     /// @brief      Build a deletion snapshot from a matching active owner and unlocked, non-divider
     ///             item
+    /// @details    Uses `owner.lists.first`, `list.cards.first` and `next.permanentlyDeleteCard`
     ///
-    /// @param[in] item Owner-qualified Coming Soon item
-    /// @param[in] owner Current collection snapshot
+    /// @param[in]  item   Owner-qualified Coming Soon item
+    /// @param[in]  owner  Current collection snapshot
     ///
     /// @return     (PersonalCollection?) Updated owner snapshot, or nil when deletion is no longer
     ///             eligible
+    ///
     static func deleting(_ item: LibraryPlateItem, from owner: PersonalCollection) -> PersonalCollection?
     {
         guard owner.id == item.collection.id, owner.isActive,
@@ -714,14 +873,43 @@ enum LibraryPlateLifecycle
 }
 
 
+///
 /// Measure the real scroll content, including Dynamic Type, without adding a scroll item.
+///
+/// @section    Purpose
+///     Track the visible bounds of a Coming Soon tile
+///
 struct ComingSoonTileBounds: PreferenceKey {
+    ///
+    /// @fcn        ComingSoonTileBounds.defaultValue
+    /// @brief      Resolve default value for ComingSoonTileBounds
+    /// @details    Returns `nil`
+    ///
+    /// @return     (Anchor<CGRect>?) default value when available
+    ///
     static var defaultValue: Anchor<CGRect>? { nil }
+
+    ///
+    /// @fcn        ComingSoonTileBounds.reduce(value:nextValue:)
+    /// @brief      Handle reduce for ComingSoonTileBounds
+    /// @details    Sets `value` before returning
+    ///
+    /// @param[in,out] value      Input value
+    /// @param[in]     nextValue  Callback for next value
+    ///
+    /// @return     (Void) No return value
+    ///
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
         value = nextValue() ?? value
     }
 }
 
+///
+/// Coming soon dust
+///
+/// @section    Purpose
+///     Provide the particle effect for Coming Soon
+///
 struct ComingSoonDust: View {
     let tile: Anchor<CGRect>
     @Environment(\.layoutDirection) private var direction
@@ -731,6 +919,17 @@ struct ComingSoonDust: View {
 
     static let sweepDuration = 6.5 / 0.75
 
+    ///
+    /// @fcn        ComingSoonDust.space(beside:in:rtl:)
+    /// @brief      Resolve space for ComingSoonDust
+    /// @details    Requires `right - left >= 78, size.height >= 72` before continuing
+    ///
+    /// @param[in]  tile  Tile (CGRect)
+    /// @param[in]  size  Available dimensions
+    /// @param[in]  rtl   Rtl (Bool)
+    ///
+    /// @return     (CGRect?) space when available
+    ///
     static func space(beside tile: CGRect, in size: CGSize, rtl: Bool) -> CGRect? {
         let edge = CardShelfEdgeFade.edgeWidth
         let gap: CGFloat = 4
@@ -741,6 +940,14 @@ struct ComingSoonDust: View {
         return CGRect(x: rtl ? right - width : left, y: 0, width: width, height: size.height)
     }
 
+    ///
+    /// @fcn        ComingSoonDust.body
+    /// @brief      Build the coming soon dust interface
+    /// @details    Composes `GeometryReader`, `TimelineView` and `ComingSoonDustDrawing` for
+    ///             ComingSoonDust
+    ///
+    /// @return     (some View) coming soon dust content
+    ///
     var body: some View {
         GeometryReader { proxy in
             let rtl = direction == .rightToLeft
@@ -757,12 +964,28 @@ struct ComingSoonDust: View {
     }
 }
 
+///
 /// Keep phase continuous across sweeps. Each particle wraps at zero opacity.
+///
+/// @section    Purpose
+///     Draw individual particles within the available tile area
+///
 struct ComingSoonDustDrawing: View {
     let progress: Double
 
     // Double the horizontal travel without stretching the dots and stars.
     // Ease the outer tail into the shelf margin on narrow phones.
+
+    ///
+    /// @fcn        ComingSoonDustDrawing.horizontal(_:halfWidth:)
+    /// @brief      Resolve horizontal for ComingSoonDustDrawing
+    /// @details    Requires `distance > linear` before continuing
+    ///
+    /// @param[in]  x          X (CGFloat)
+    /// @param[in]  halfWidth  Half width (CGFloat)
+    ///
+    /// @return     (CGFloat) horizontal
+    ///
     static func horizontal(_ x: CGFloat, halfWidth: CGFloat) -> CGFloat {
         let limit = max(1, halfWidth - 7)
         let linear = limit * 0.8
@@ -775,6 +998,13 @@ struct ComingSoonDustDrawing: View {
 
     @Environment(\.colorScheme) private var scheme
 
+    ///
+    /// @fcn        ComingSoonDustDrawing.body
+    /// @brief      Build the coming soon dust drawing interface
+    /// @details    Composes `Color`, `Canvas` and `CGFloat` for ComingSoonDustDrawing
+    ///
+    /// @return     (some View) coming soon dust drawing content
+    ///
     var body: some View {
         let phase = progress
         let ink = scheme == .dark ? Color(red: 1, green: 0.84, blue: 0.57)
@@ -782,6 +1012,16 @@ struct ComingSoonDustDrawing: View {
         return Canvas { context, size in
             let scale = min(min(size.width, 208) / 168, size.height / 140)
             guard scale > 0 else { return }
+
+            ///
+            /// @fcn        ComingSoonDustDrawing.body.horizontal(_:)
+            /// @brief      Resolve horizontal for body
+            /// @details    Returns `Self.horizontal(x, halfWidth: size.width / (2 * scale))`
+            ///
+            /// @param[in]  x  X (CGFloat)
+            ///
+            /// @return     (CGFloat) horizontal
+            ///
             func horizontal(_ x: CGFloat) -> CGFloat {
                 Self.horizontal(x, halfWidth: size.width / (2 * scale))
             }
@@ -789,6 +1029,16 @@ struct ComingSoonDustDrawing: View {
             context.scaleBy(x: scale, y: scale)
 
             // A rising curl with a long, tapering tail.
+
+            ///
+            /// @fcn        ComingSoonDustDrawing.body.point(_:)
+            /// @brief      Resolve point for body
+            /// @details    Sets `radius` and `angle` before returning
+            ///
+            /// @param[in]  t  T (Double)
+            ///
+            /// @return     (CGPoint) point
+            ///
             func point(_ t: Double) -> CGPoint {
                 let radius = 58 - 51 * t
                 let angle = 2.23 - t * 8.1 + 0.22 * sin(phase * 2 * .pi)

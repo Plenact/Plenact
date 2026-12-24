@@ -1,9 +1,31 @@
+// -------------------------------------------------------------------------------------------------
+// @file       PerformanceEndurance.swift
+// @brief      Repeated workspace rendering
+// @details    Tracks frames during repeated presentation of Today and Week
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 @testable import Plenact
 
+///
+/// Performance endurance tests
+///
+/// @section    Purpose
+///     Exercise performance endurance with `testRepeatedTodayWeekRendering`
+///
 @MainActor
 final class PerformanceEnduranceTests: XCTestCase {
+    ///
+    /// @fcn        PerformanceEnduranceTests.testRepeatedTodayWeekRendering
+    /// @brief      Verify repeated today week rendering
+    /// @details    Checks that `monitor.previous` is present
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRepeatedTodayWeekRendering() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
@@ -95,11 +117,27 @@ final class PerformanceEnduranceTests: XCTestCase {
     }
 }
 
+///
+/// Frame monitor
+///
+/// @section    Purpose
+///     Observe frame timing during repeated presentation
+///
 @MainActor
 private final class FrameMonitor: NSObject {
     var previous: CFTimeInterval?
     var samples = 0
     var longest: CFTimeInterval = 0
+
+    ///
+    /// @fcn        FrameMonitor.tick(_:)
+    /// @brief      Handle tick for FrameMonitor
+    /// @details    Sets `longest` and `previous` before returning
+    ///
+    /// @param[in]  link  Link (CADisplayLink)
+    ///
+    /// @return     (Void) No return value
+    ///
     @objc func tick(_ link: CADisplayLink) {
         if let previous {
             longest = max(longest, link.timestamp - previous)

@@ -1,21 +1,47 @@
-// --------------------------------------------------------------------------------------------------
-// @file ProfilePlanningContextFields.swift
-// @brief A quiet profile context editor and shared doorway to Personal reflections
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       ProfilePlanningContextFields.swift
+// @brief      A quiet profile context editor and shared doorway to Personal reflections
+// @details    Collects the circumstances and constraints that shape the current planning context
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
+///
+/// Profile planning context fields
+///
+/// @section    Purpose
+///     Edit the circumstances that affect the user's current plans
+///
 struct ProfilePlanningContextFields: View
 {
     @Binding var context: String
     @State private var expanded: Bool
     @State private var showsReflections = false
 
+    ///
+    /// @fcn        ProfilePlanningContextFields.init(context:initiallyExpanded:)
+    /// @brief      Initialize ProfilePlanningContextFields
+    /// @details    Uses `State`
+    ///
+    /// @param[in]  context            Context supplied by the caller
+    /// @param[in]  initiallyExpanded  Initially expanded (Bool)
+    ///
+    /// @return     (ProfilePlanningContextFields) Initialized instance
+    ///
     init(context: Binding<String>, initiallyExpanded: Bool = false)
     {
         _context = context
         _expanded = State(initialValue: initiallyExpanded)
     }
 
+    ///
+    /// @fcn        ProfilePlanningContextFields.body
+    /// @brief      Build the profile planning context fields interface
+    /// @details    Includes “What is shaping your days right now?”, “Planning context” and “Save
+    ///             keeps this context in your profile” in the rendered content
+    ///
+    /// @return     (some View) profile planning context fields content
+    ///
     var body: some View
     {
         DisclosureGroup(isExpanded: $expanded)

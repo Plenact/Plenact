@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardActions.swift
 // @brief      Board, focused List, and reusable workspace presentation
 // @details    Composes standard, panoramic, and gallery Boards alongside focused Day and personal
@@ -6,7 +6,7 @@
 //             item capture, temporary List guidance, section movement, appearance, archives, and
 //             configurable corner Back navigation
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -21,15 +21,17 @@ import UniformTypeIdentifiers
 extension ContentView
 {
     ///
-    /// @fcn        ContentView.saveBoardAppearance
+    /// @fcn        ContentView.saveBoardAppearance(_:applyToAll:)
     /// @brief      Save board styling and optionally restore list inheritance
-    /// @details    Uses the supplied appearance binding or the checked current-week encoding path; reports failures
-    ///             and returns false when the change cannot be saved
+    /// @details    Uses the supplied appearance binding or the checked current-week encoding path;
+    ///             reports failures and returns false when the change cannot be saved
     ///
     /// @param[in]  appearance  Optional or explicit appearance overrides supplied by the caller
-    /// @param[in]  applyToAll  Whether list surface and text overrides should inherit the board settings
+    /// @param[in]  applyToAll  Whether list surface and text overrides should inherit the board
+    ///                         settings
     ///
-    /// @return     (Bool) true after the appearance change is accepted; false if storage is invalid or saving fails
+    /// @return     (Bool) true after the appearance change is accepted; false if storage is invalid
+    ///             or saving fails
     ///
     func saveBoardAppearance(_ appearance: BoardAppearance, applyToAll: Bool) -> Bool
     {
@@ -74,7 +76,8 @@ extension ContentView
     ///
     /// @fcn        ContentView.refreshActiveDragGeometry
     /// @brief      Invalidate geometry while a card or list drag is active
-    /// @details    Advances the revision only when a drag exists, avoiding unnecessary geometry refreshes at rest
+    /// @details    Advances the revision only when a drag exists, avoiding unnecessary geometry
+    ///             refreshes at rest
     ///
     /// @return     (Void) no return value
     ///
@@ -90,8 +93,8 @@ extension ContentView
     ///
     /// @fcn        ContentView.persistViewport
     /// @brief      Save the board's current presentation and zoom state
-    /// @details    Copies zoom, panorama, gallery, presentation, and visible-list values into owner-scoped memory
-    ///             before flushing
+    /// @details    Copies zoom, panorama, gallery, presentation, and visible-list values into
+    ///             owner-scoped memory before flushing
     ///
     /// @return     (Void) no return value
     ///
@@ -110,8 +113,8 @@ extension ContentView
     ///
     /// @fcn        ContentView.resetBoardZoom
     /// @brief      Reset zoom to the current mode's baseline
-    /// @details    Ignores requests during dragging and disables the transition animation when Reduce Motion is
-    ///             enabled
+    /// @details    Ignores requests during dragging and disables the transition animation when
+    ///             Reduce Motion is enabled
     ///
     /// @return     (Void) no return value
     ///
@@ -130,12 +133,13 @@ extension ContentView
 
 
     ///
-    /// @fcn        ContentView.adjustBoardZoom
+    /// @fcn        ContentView.adjustBoardZoom(_:)
     /// @brief      Adjust zoom through accessibility controls
-    /// @details    Applies a bounded fifteen percent step outside gallery mode and ignores requests during an active
-    ///             drag
+    /// @details    Applies a bounded fifteen percent step outside gallery mode and ignores requests
+    ///             during an active drag
     ///
-    /// @param[in]  direction  Accessibility adjustment direction selecting a zoom increment or decrement
+    /// @param[in]  direction  Accessibility adjustment direction selecting a zoom increment or
+    ///                        decrement
     ///
     /// @return     (Void) no return value
     ///
@@ -165,8 +169,8 @@ extension ContentView
     ///
     /// @fcn        ContentView.toggleBoardZoom
     /// @brief      Toggle between panoramic and standard board modes
-    /// @details    Resets zoom to the new mode's preset and respects Reduce Motion; active drags prevent mode
-    ///             changes
+    /// @details    Resets zoom to the new mode's preset and respects Reduce Motion; active drags
+    ///             prevent mode changes
     ///
     /// @return     (Void) no return value
     ///
@@ -245,8 +249,8 @@ extension ContentView
     ///
     /// @fcn        ContentView.requestBoundaryJump(_:)
     /// @brief      Request an animated jump to one end of the active Board
-    /// @details    Stores the requested edge and increments a revision so repeated taps to the
-    ///             same edge trigger a fresh scroll request
+    /// @details    Stores the requested edge and increments a revision so repeated taps to the same
+    ///             edge trigger a fresh scroll request
     ///
     /// @param[in]  boundary  First or last active list to reveal
     ///
@@ -276,6 +280,7 @@ extension ContentView
     /// @post       Registered-user identities/display names are not renamed, beyond whitespace
     ///             trimming; archived content is untouched. Blank proposals leave all state
     ///             unchanged
+    ///
     /// @note       An empty proposed name is ignored; if the new name already has a color, that
     ///             color is retained
     ///
@@ -377,7 +382,7 @@ extension ContentView
     ///             preserving historical comments
     ///
     /// @param[in]  memberName  Member name to remove; comparison ignores surrounding whitespace and
-    ///             case
+    ///                         case
     ///
     /// @return     (Void) updates the board and member color state
     ///
@@ -467,9 +472,10 @@ extension ContentView
     ///
     /// @fcn        ContentView.addList
     /// @brief      Append a uniquely named empty list to the board
-    /// @details    Allocates an ID beyond active and archived lists, avoids case-insensitive title collisions, and
-    ///             makes the new list the visible target. Focuses its inline column title and selects the generated
-    ///             name so typing replaces it without presenting a separate editor
+    /// @details    Allocates an ID beyond active and archived lists, avoids case-insensitive title
+    ///             collisions, and makes the new list the visible target. Focuses its inline column
+    ///             title and selects the generated name so typing replaces it without presenting a
+    ///             separate editor
     ///
     /// @return     (Void) no return value
     ///
@@ -522,7 +528,7 @@ extension ContentView
     ///             reveal of the first created item
     ///
     /// @param[in]  capture  Complete destination-scoped creation submission with writing, media,
-    ///             and scheduling
+    ///                      and scheduling
     ///
     /// @return     (Bool) true when new content was saved and published
     ///
@@ -651,7 +657,7 @@ extension ContentView
 
 
     ///
-    /// @fcn        ContentView.commitDeletion(_:bookmarks:)
+    /// @fcn        ContentView.commitDeletion(_:bookmarks:action:)
     /// @brief      Delegate archive/delete snapshots to the owner's save-first boundary
     /// @details    Production callers persist the complete snapshot before publishing state
     ///
@@ -696,10 +702,10 @@ extension ContentView
 
 
     ///
-    /// @fcn        ContentView.moveCard
+    /// @fcn        ContentView.moveCard(in:cardID:toIndex:)
     /// @brief      Reorder a card or an entire named section
-    /// @details    Uses the canonical section-aware ordering helper, reveals the moved card's section, and animates
-    ///             only a changed order
+    /// @details    Uses the canonical section-aware ordering helper, reveals the moved card's
+    ///             section, and animates only a changed order
     ///
     /// @param[in]  listID            Numeric list identity within its owner
     /// @param[in]  cardID            Numeric card identity within its owner
@@ -804,7 +810,7 @@ extension ContentView
     ///
     /// @param[in]  listID  Stable identifier of the list to move
     /// @param[in]  offset  Number of positions to move; negative moves earlier and positive moves
-    ///             later
+    ///                     later
     ///
     /// @return     (Void) reorders the board when the destination index is valid
     ///
@@ -1255,13 +1261,16 @@ extension ContentView
     }
 
 
-    /// @fcn        ContentView.confirmPastDayCompletion
+    ///
+    /// @fcn        ContentView.confirmPastDayCompletion(_:)
     /// @brief      Clear the pending prompt and apply completion only to the still-matching
     ///             past-day item
+    /// @details    Uses `request.listID.flatMap`, `lists.first` and `PastDayCompletion.complete`
     ///
-    /// @param[in] request Previously captured completion request
+    /// @param[in]  request  Previously captured completion request
     ///
     /// @return     (Void) No return value
+    ///
     func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -1326,10 +1335,10 @@ extension ContentView
 
 
     ///
-    /// @fcn        ContentView.updateCard
+    /// @fcn        ContentView.updateCard(_:)
     /// @brief      Replace the matching active card with its edited value
-    /// @details    Searches lists by card identity, updates the first match, and prunes attachments after
-    ///             replacement
+    /// @details    Searches lists by card identity, updates the first match, and prunes attachments
+    ///             after replacement
     ///
     /// @param[in]  updatedCard  Edited card value to publish at its existing identity
     ///
@@ -1373,7 +1382,7 @@ extension ContentView
 
 
     ///
-    /// @fcn        ContentView.pruneUnreferencedAttachments()
+    /// @fcn        ContentView.pruneUnreferencedAttachments
     /// @brief      Remove stored photo files that are no longer assigned to any card
     /// @details    Collects filenames from active/archived lists and cards plus the caller's
     ///             retained snapshots, then asks the attachment store to remove files outside that
@@ -1384,6 +1393,7 @@ extension ContentView
     /// @pre        lists reflects the current board state after a card or list mutation
     /// @post       Files referenced by cards remain available; unreferenced files are removed when
     ///             possible
+    ///
     /// @note       File-system cleanup failures are ignored by CardAttachmentStore
     ///
     func pruneUnreferencedAttachments()
@@ -1429,6 +1439,7 @@ extension ContentView
     /// @pre        cardID exists in a board list and destinationListID identifies another list
     /// @post       The card is removed from its source list and appears at the end of the
     ///             destination list with its existing card data preserved
+    ///
     /// @note       The operation leaves board state unchanged if the card or destination is
     ///             missing, or if the destination is the card's current list
     ///
@@ -1599,6 +1610,14 @@ extension ContentView
             return false
         }
     }
+
+    ///
+    /// @fcn        ContentView.moveOwnerID
+    /// @brief      Move owner ID
+    /// @details    Requires a value from `planningCalendarAccess?.document` before continuing
+    ///
+    /// @return     (UUID?) move owner ID when available
+    ///
     var moveOwnerID: UUID?
     {
         if let personalCollectionID { return personalCollectionID }
@@ -1606,6 +1625,17 @@ extension ContentView
         return doc.weeks.first { $0.startKey == doc.currentWeekKey }?.id
     }
 
+    ///
+    /// @fcn        ContentView.dayReschedule(_:listID:proposed:)
+    /// @brief      Resolve day reschedule for ContentView
+    /// @details    Uses `document.week`, `PlanPreferencesStore.load` and `lists.first`
+    ///
+    /// @param[in]  cardID    Card ID (Int)
+    /// @param[in]  listID    List ID (Int)
+    /// @param[in]  proposed  Proposed ([KanbanCard])
+    ///
+    /// @return     (DayDropReschedule?) day reschedule when available
+    ///
     private func dayReschedule(_ cardID: Int, listID: Int, proposed: [KanbanCard]) -> DayDropReschedule?
     {
         guard let day = dayDate(for: listID), let document = planningCalendarAccess?.document,
@@ -1625,6 +1655,12 @@ extension ContentView
 }
 
 
+///
+/// Board list move presentation
+///
+/// @section    Purpose
+///     Collect the destination and commit a list move
+///
 struct BoardListMovePresentation: ViewModifier
 {
     @Binding var pending: BoardListMove?
@@ -1633,6 +1669,15 @@ struct BoardListMovePresentation: ViewModifier
     @Environment(\.planningCalendarAccess) private var access
     @State private var failure: String?
 
+    ///
+    /// @fcn        BoardListMovePresentation.body(content:)
+    /// @brief      Apply the board list move presentation modifier
+    /// @details    Includes “Cancel” in the rendered content
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) board list move presentation content
+    ///
     func body(content: Content) -> some View
     {
         content
@@ -1659,6 +1704,16 @@ struct BoardListMovePresentation: ViewModifier
             }
     }
 
+    ///
+    /// @fcn        BoardListMovePresentation.commit(_:_:)
+    /// @brief      Apply the selected list move
+    /// @details    Uses `PlanPreferencesStore.load`, `move.applying` and `move.day`
+    ///
+    /// @param[in]  move      Move (BoardListMove)
+    /// @param[in]  schedule  Schedule (KanbanCard?)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func commit(_ move: BoardListMove, _ schedule: KanbanCard?) -> Bool
     {
         failure = "This item or its List changed. Cancel and try the move again."
@@ -1694,6 +1749,12 @@ struct BoardListMovePresentation: ViewModifier
     }
 }
 
+///
+/// Board schedule move
+///
+/// @section    Purpose
+///     Carry the scheduling choice through a move between lists
+///
 private struct BoardScheduleMove: View
 {
     let move: BoardListMove
@@ -1704,6 +1765,17 @@ private struct BoardScheduleMove: View
     @State private var editing = false
     @State private var draft: KanbanCard
 
+    ///
+    /// @fcn        BoardScheduleMove.init(move:failure:submit:)
+    /// @brief      Initialize BoardScheduleMove
+    /// @details    Sets `move` and `submit` during construction
+    ///
+    /// @param[in]  move     Move (BoardListMove)
+    /// @param[in]  failure  Failure (Binding<String?>)
+    /// @param[in]  submit   Callback for submit
+    ///
+    /// @return     (BoardScheduleMove) Initialized instance
+    ///
     init(move: BoardListMove, failure: Binding<String?>, submit: @escaping (KanbanCard?) -> Void)
     {
         self.move = move
@@ -1712,6 +1784,14 @@ private struct BoardScheduleMove: View
         _draft = State(initialValue: move.shifted ?? move.original)
     }
 
+    ///
+    /// @fcn        BoardScheduleMove.body
+    /// @brief      Build the board schedule move interface
+    /// @details    Includes “This item will stay complete.”, “New schedule” and “Check that Finish
+    ///             follows Start.” in the rendered content
+    ///
+    /// @return     (some View) board schedule move content
+    ///
     var body: some View
     {
         NavigationStack {
@@ -1801,5 +1881,12 @@ private struct BoardScheduleMove: View
         .presentationDetents([.large])
     }
 
+    ///
+    /// @fcn        BoardScheduleMove.valid
+    /// @brief      Check the valid condition for BoardScheduleMove
+    /// @details    Evaluates `CardScheduleRules.isValid(draft, calendar: move.calendar)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var valid: Bool { CardScheduleRules.isValid(draft, calendar: move.calendar) }
 }

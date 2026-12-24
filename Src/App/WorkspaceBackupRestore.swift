@@ -1,9 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       WorkspaceBackupRestore.swift
 // @brief      Root-owned Simulator source-recovery orchestration
 // @details    Model 1.0 preparation only. Uses existing journal/reload boundaries after navigation
 //             teardown; the user selects and confirms the backup before any destination changes
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftUI
 
@@ -13,9 +14,14 @@ import SwiftUI
 ///     Prevent editor autosaves from racing a confirmed test restore
 extension AppRootView
 {
-    /// @fcn AppRootView.performNativeSourceRestore
-    /// @brief Install or undo a reviewed native backup, then reload all root workspace state
-    /// @return Void with recovery or completion feedback
+    ///
+    /// @fcn        AppRootView.performNativeSourceRestore
+    /// @brief      Install or undo a reviewed native backup, then reload all root workspace state
+    /// @details    Uses `KanbanBoardPersistence.waitForPendingSaves`, `FullMonthExampleStore.live`
+    ///             and `store.undoNativeSource`
+    ///
+    /// @return     (Void) Void with recovery or completion feedback
+    ///
     @MainActor
     func performNativeSourceRestore()
     {

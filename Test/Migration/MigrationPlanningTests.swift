@@ -1,27 +1,41 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationPlanningTests.swift
 // @brief      Historical daily/check-in/review migration and safe-reference acceptance
 // @details    Supported User Data Model versions: 1.0. Synthetic plans, content and temporary
 //             journals only; no actual review action, notification or owner workspace is changed
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import XCTest
 import SwiftUI
 @testable import Plenact
 
 
-/// Tests immutable planning snapshots, exact creation-qualified references and source-only conversion
-/// @section Purpose
-///     Prove deleted/reused Card IDs cannot rewrite historical writing or resolve to unrelated content
+///
+/// Tests immutable planning snapshots, exact creation-qualified references and source-only
+/// conversion
+///
+/// @section    Purpose
+///     Prove deleted/reused Card IDs cannot rewrite historical writing or resolve to unrelated
+///     content
+///
 @MainActor
 final class MigrationPlanningTests: XCTestCase
 {
-    /// @fcn MigrationPlanningTests.fixture
-    /// @brief Capture rich planning history plus one live Card with deliberately different current text
-    /// @param[in] edit Optional source mutation before capture
-    /// @param[in] body Assertions receiving frozen source and an isolated journal path
-    /// @return Void after removing synthetic source state
-    /// @throws Fixture encoding, source capture or assertion-support errors
+    ///
+    /// @fcn        MigrationPlanningTests.fixture(edit:_:)
+    /// @brief      Capture rich planning history plus one live Card with deliberately different
+    ///             current text
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  edit  Optional source mutation before capture
+    /// @param[in]  body  Assertions receiving frozen source and an isolated journal path
+    ///
+    /// @return     (Void) Void after removing synthetic source state
+    ///
+    /// @throws     Fixture encoding, source capture or assertion-support errors
+    ///
     private func fixture(
         edit:   ((inout [String: Any]) throws       -> Void)? = nil,
         _ body: (LegacyWorkspaceBackup, URL) throws -> Void) throws
@@ -52,12 +66,19 @@ final class MigrationPlanningTests: XCTestCase
         let week    =                                                   /* Synthetic week fixture */
             DatedPlanningWeek.make(for: instant, lists: [KanbanList(id: 1, title: "Day", cards: [card])], calendar: calendar)
 
-        /// @fcn MigrationPlanningTests.priority
-        /// @brief Construct original priority bytes without consulting current workspace projections
-        /// @param[in] owner Original owner identity
-        /// @param[in] created Original source creation discriminator
-        /// @return Decoded native historical priority
-        /// @throws Synthetic encoding/decoding errors
+        ///
+        /// @fcn        MigrationPlanningTests.fixture.priority(owner:created:)
+        /// @brief      Construct original priority bytes without consulting current workspace
+        ///             projections
+        /// @details    Uses `JSONSerialization.data`
+        ///
+        /// @param[in]  owner    Original owner identity
+        /// @param[in]  created  Original source creation discriminator
+        ///
+        /// @return     (DailyPlanPriority) Decoded native historical priority
+        ///
+        /// @throws     Synthetic encoding/decoding errors
+        ///
         func priority(owner: UUID, created: Date) throws -> DailyPlanPriority
         {
             let raw: [String: Any] =                                                            /* Unprocessed source value */
@@ -154,11 +175,17 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.records
-    /// @brief Read the actual emitted canonical record files
-    /// @param[in] preview Prepared migration evidence
-    /// @return Parsed records in emitted order
-    /// @throws Missing or malformed output errors
+    ///
+    /// @fcn        MigrationPlanningTests.records(_:)
+    /// @brief      Read the actual emitted canonical record files
+    /// @details    Uses `files.sorted` and `JSONSerialization.jsonObject`
+    ///
+    /// @param[in]  preview  Prepared migration evidence
+    ///
+    /// @return     ([[String: Any]]) Parsed records in emitted order
+    ///
+    /// @throws     Missing or malformed output errors
+    ///
     private func records(_ preview: MigrationPreview) throws -> [[String: Any]]
     {
         let files =     /* Files used by this operation */
@@ -170,10 +197,17 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testHistoryReferencesAndStableRetry
-    /// @brief Preserve historical writing/nulls, creation-qualified links, objective snapshots and reminder intent
-    /// @return Void after source preservation and emitted-record checks
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationPlanningTests.testHistoryReferencesAndStableRetry
+    /// @brief      Preserve historical writing/nulls, creation-qualified links, objective snapshots
+    ///             and reminder intent
+    /// @details    Checks `priorities.first`, `history.first` and `daily.contains` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after source preservation and emitted-record checks
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testHistoryReferencesAndStableRetry() throws
     {
         try fixture { backup, url in
@@ -285,10 +319,16 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testAbsentAndExplicitlyEmptyStoresStayDistinct
-    /// @brief Preserve source presence without fabricating daily plans, reviews or reminder defaults
-    /// @return Void after zero-record and converted-store evidence checks
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationPlanningTests.testAbsentAndExplicitlyEmptyStoresStayDistinct
+    /// @brief      Preserve source presence without fabricating daily plans, reviews or reminder
+    ///             defaults
+    /// @details    Checks `preview.planningRecordCount` and `evidence` against the expected outcome
+    ///
+    /// @return     (Void) Void after zero-record and converted-store evidence checks
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testAbsentAndExplicitlyEmptyStoresStayDistinct() throws
     {
         for empty in [false, true]
@@ -322,10 +362,17 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testMalformedPlanningDoesNotReplaceHistory
-    /// @brief Reject future fields/versions, invalid counts/dates/progress and unsupported review actions
-    /// @return Void after visible blockers with original data and valid content preserved
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationPlanningTests.testMalformedPlanningDoesNotReplaceHistory
+    /// @brief      Reject future fields/versions, invalid counts/dates/progress and unsupported
+    ///             review actions
+    /// @details    Checks that `preview.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after visible blockers with original data and valid content
+    ///             preserved
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testMalformedPlanningDoesNotReplaceHistory() throws
     {
         for variant in 0..<7
@@ -410,10 +457,16 @@ final class MigrationPlanningTests: XCTestCase
         }
     }
 
-    /// @fcn MigrationPlanningTests.testExplicitEmptyHistoryDoesNotBecomeLegacyProjection
-    /// @brief Preserve null-versus-empty check-in history even when a legacy check-in is present
-    /// @return Void after exact empty-array and legacy-value checks
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationPlanningTests.testExplicitEmptyHistoryDoesNotBecomeLegacyProjection
+    /// @brief      Preserve null-versus-empty check-in history even when a legacy check-in is
+    ///             present
+    /// @details    Checks `preview.planningRecordCount` and `payload` against the expected outcome
+    ///
+    /// @return     (Void) Void after exact empty-array and legacy-value checks
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testExplicitEmptyHistoryDoesNotBecomeLegacyProjection() throws
     {
         try fixture(edit: { values in
@@ -451,10 +504,17 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testInvalidReviewRangesAndDuplicateHistoryFailClosed
-    /// @brief Reject invalid weekly context, reversed periods and duplicated check-in/objective identities
-    /// @return Void after explicit blockers without partial planning records
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationPlanningTests.testInvalidReviewRangesAndDuplicateHistoryFailClosed
+    /// @brief      Reject invalid weekly context, reversed periods and duplicated
+    ///             check-in/objective identities
+    /// @details    Checks `preview.planningRecordCount` and `preview.planningReviewCount` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after explicit blockers without partial planning records
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testInvalidReviewRangesAndDuplicateHistoryFailClosed() throws
     {
         for variant in 0..<4
@@ -524,10 +584,17 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testEditablePlanningReconstruction
-    /// @brief Rebuild saved native plans/reviews while retaining unavailable links and authored historical values
-    /// @return Void after history, decisions, objectives and reminder intent assertions
-    /// @throws Fixture or reconstruction failures
+    ///
+    /// @fcn        MigrationPlanningTests.testEditablePlanningReconstruction
+    /// @brief      Rebuild saved native plans/reviews while retaining unavailable links and
+    ///             authored historical values
+    /// @details    Checks `native.daily.plans.count`, `full.intention` and
+    ///             `full.priorities.first?.title` against the expected outcome
+    ///
+    /// @return     (Void) Void after history, decisions, objectives and reminder intent assertions
+    ///
+    /// @throws     Fixture or reconstruction failures
+    ///
     func testEditablePlanningReconstruction() throws
     {
         try fixture { backup, url in
@@ -593,11 +660,19 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.portableFixture
-    /// @brief Provide rich synthetic history whose initial references pass complete package review
-    /// @param[in] body Assertions receiving an isolated frozen backup and journal path
-    /// @return Void after synthetic cleanup
-    /// @throws Fixture preparation or assertion-support failures
+    ///
+    /// @fcn        MigrationPlanningTests.portableFixture(_:)
+    /// @brief      Provide rich synthetic history whose initial references pass complete package
+    ///             review
+    /// @details    Uses `document.plans.values.first`, `MigrationContentValues.object` and
+    ///             `object.mapValues`
+    ///
+    /// @param[in]  body  Assertions receiving an isolated frozen backup and journal path
+    ///
+    /// @return     (Void) Void after synthetic cleanup
+    ///
+    /// @throws     Fixture preparation or assertion-support failures
+    ///
     private func portableFixture(_ body: (LegacyWorkspaceBackup, URL) throws -> Void) throws
     {
         try fixture(edit: { values in
@@ -613,10 +688,17 @@ final class MigrationPlanningTests: XCTestCase
 
             reference["sourceCreatedAt"] = floor(priority.sourceCreatedAt!.timeIntervalSinceReferenceDate)
 
-            /// @fcn MigrationPlanningTests.bindDailyFixture
-            /// @brief Make initial package references resolvable without relaxing package review gates
-            /// @param[in] value Synthetic planning subtree
-            /// @return Subtree with explicit live source identity and original authored writing
+            ///
+            /// @fcn        MigrationPlanningTests.portableFixture.bind(_:)
+            /// @brief      Make initial package references resolvable without relaxing package
+            ///             review gates
+            /// @details    Uses `object.mapValues`
+            ///
+            /// @param[in]  value  Synthetic planning subtree
+            ///
+            /// @return     (Any) Subtree with explicit live source identity and original authored
+            ///             writing
+            ///
             func bind(_ value: Any) -> Any
             {
                 if var object = value as? [String: Any]
@@ -632,10 +714,16 @@ final class MigrationPlanningTests: XCTestCase
                 }
                 return (value as? [Any]).map { $0.map(bind) } ?? value
             }
-            /// @fcn MigrationPlanningTests.exactCardDate
-            /// @brief Use exactly representable creation seconds in this package fixture
-            /// @param[in] value Synthetic content subtree
-            /// @return Content with unchanged identity and integral creation precision
+
+            ///
+            /// @fcn        MigrationPlanningTests.portableFixture.exact(_:)
+            /// @brief      Use exactly representable creation seconds in this package fixture
+            /// @details    Uses `object.mapValues`
+            ///
+            /// @param[in]  value  Synthetic content subtree
+            ///
+            /// @return     (Any) Content with unchanged identity and integral creation precision
+            ///
             func exact(_ value: Any) -> Any
             {
                 if var object = value as? [String: Any]
@@ -661,10 +749,16 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testDailyTimestampComparisonPrecision
-    /// @brief Normalize only declared daily timestamps while detecting millisecond and content differences
-    /// @return Void after comparison-scope and boundary assertions
-    /// @throws Synthetic JSON serialization or comparison errors
+    ///
+    /// @fcn        MigrationPlanningTests.testDailyTimestampComparisonPrecision
+    /// @brief      Normalize only declared daily timestamps while detecting millisecond and content
+    ///             differences
+    /// @details    Checks `NSDictionary` against the expected outcome
+    ///
+    /// @return     (Void) Void after comparison-scope and boundary assertions
+    ///
+    /// @throws     Synthetic JSON serialization or comparison errors
+    ///
     func testDailyTimestampComparisonPrecision() throws
     {
         let source   =                                                                  /* Source value for this operation */
@@ -707,11 +801,16 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testEveningReflectionFieldsAcceptFocusAndTyping
-    /// @brief Verify native reflection controls accept focus and update the review binding
-    /// @details Hosts only a synthetic review on the automated Simulator, preserving the prior window
-    /// @return Void after restoring the test window and removing the synthetic editor
-    /// @throws Missing scene, control or binding errors
+    ///
+    /// @fcn        MigrationPlanningTests.testEveningReflectionFieldsAcceptFocusAndTyping
+    /// @brief      Verify native reflection controls accept focus and update the review binding
+    /// @details    Hosts only a synthetic review on the automated Simulator, preserving the prior
+    ///             window
+    ///
+    /// @return     (Void) Void after restoring the test window and removing the synthetic editor
+    ///
+    /// @throws     Missing scene, control or binding errors
+    ///
     func testEveningReflectionFieldsAcceptFocusAndTyping() async throws
     {
         let scene    =                                                  /* Owning window scene    */
@@ -749,15 +848,27 @@ final class MigrationPlanningTests: XCTestCase
         host.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(400))
 
-        /// @fcn MigrationPlanningTests.reflectionDescendants
-        /// @brief Inspect public native controls without private SwiftUI class assumptions
-        /// @param[in] view Hosted synthetic subtree
-        /// @return Native descendant views
+        ///
+        /// @fcn        MigrationPlanningTests.testEveningReflectionFieldsAcceptFocusAndTyping.descendants(_:)
+        /// @brief      Inspect public native controls without private SwiftUI class assumptions
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  Hosted synthetic subtree
+        ///
+        /// @return     ([UIView]) Native descendant views
+        ///
         func descendants(_ view: UIView) -> [UIView]
         {
             [view] + view.subviews.flatMap(descendants)
         }
 
+        ///
+        /// @fcn        MigrationPlanningTests.testEveningReflectionFieldsAcceptFocusAndTyping.fields
+        /// @brief      Resolve fields
+        /// @details    Uses `descendants` and `convert`
+        ///
+        /// @return     ([UITextView]) fields
+        ///
         func fields() -> [UITextView] {
             descendants(host.view).compactMap { $0 as? UITextView }.sorted {
                 $0.convert($0.bounds, to: window).minY < $1.convert($1.bounds, to: window).minY
@@ -791,11 +902,16 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testNestedEveningReflectionFieldsAcceptFocusAndTyping
-    /// @brief Verify native reflection controls accept focus and update the review binding
-    /// @details Hosts only a synthetic review on the automated Simulator, preserving the prior window
-    /// @return Void after restoring the test window and removing the synthetic editor
-    /// @throws Missing scene, control or binding errors
+    ///
+    /// @fcn        MigrationPlanningTests.testNestedEveningReflectionFieldsAcceptFocusAndTyping
+    /// @brief      Verify native reflection controls accept focus and update the review binding
+    /// @details    Hosts only a synthetic review on the automated Simulator, preserving the prior
+    ///             window
+    ///
+    /// @return     (Void) Void after restoring the test window and removing the synthetic editor
+    ///
+    /// @throws     Missing scene, control or binding errors
+    ///
     func testNestedEveningReflectionFieldsAcceptFocusAndTyping() async throws
     {
         let scene    =                                                  /* Owning window scene    */
@@ -844,10 +960,15 @@ final class MigrationPlanningTests: XCTestCase
         host.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(1500))
 
-        /// @fcn MigrationPlanningTests.reflectionDescendants
-        /// @brief Inspect public native controls without private SwiftUI class assumptions
-        /// @param[in] view Hosted synthetic subtree
-        /// @return Native descendant views
+        ///
+        /// @fcn        MigrationPlanningTests.testNestedEveningReflectionFieldsAcceptFocusAndTyping.descendants(_:)
+        /// @brief      Inspect public native controls without private SwiftUI class assumptions
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  Hosted synthetic subtree
+        ///
+        /// @return     ([UIView]) Native descendant views
+        ///
         func descendants(_ view: UIView) -> [UIView]
         {
             [view] + view.subviews.flatMap(descendants)
@@ -885,12 +1006,18 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testWeeklyReviewEditedExport
-    /// @brief Reconcile weekly reflection writing and history without executing recorded decisions
-    /// @details Covers new/retained identities, real-save precision, clearing, strict validation,
-    ///          unchanged other stores, frozen evidence and fresh installation/re-export
-    /// @return Void after isolated fixture cleanup
-    /// @throws Fixture, conversion or installation failures
+    ///
+    /// @fcn        MigrationPlanningTests.testWeeklyReviewEditedExport
+    /// @brief      Reconcile weekly reflection writing and history without executing recorded
+    ///             decisions
+    /// @details    Covers new/retained identities, real-save precision, clearing, strict
+    ///             validation, unchanged other stores, frozen evidence and fresh
+    ///             installation/re-export
+    ///
+    /// @return     (Void) Void after isolated fixture cleanup
+    ///
+    /// @throws     Fixture, conversion or installation failures
+    ///
     func testWeeklyReviewEditedExport() throws
     {
         try portableFixture { backup, url in
@@ -1095,12 +1222,18 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testPeriodicReviewEditedExport
-    /// @brief Reconcile periodic reflections and independent objective snapshots without executing recorded decisions
-    /// @details Covers new/retained identities, real-save precision, clearing, strict validation,
-    ///          unchanged other stores, frozen evidence and fresh installation/re-export
-    /// @return Void after isolated fixture cleanup
-    /// @throws Fixture, conversion or installation failures
+    ///
+    /// @fcn        MigrationPlanningTests.testPeriodicReviewEditedExport
+    /// @brief      Reconcile periodic reflections and independent objective snapshots without
+    ///             executing recorded decisions
+    /// @details    Covers new/retained identities, real-save precision, clearing, strict
+    ///             validation, unchanged other stores, frozen evidence and fresh
+    ///             installation/re-export
+    ///
+    /// @return     (Void) Void after isolated fixture cleanup
+    ///
+    /// @throws     Fixture, conversion or installation failures
+    ///
     func testPeriodicReviewEditedExport() throws
     {
         try portableFixture { backup, url in
@@ -1340,12 +1473,18 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testEveningReviewEditedExport
-    /// @brief Retain reflection writing, achievements and decision history without replaying actions
-    /// @details Exercises creation, existing edits, submillisecond timestamps, clearing, strict nested
-    ///          validation, source immutability and fresh installation with identical re-export
-    /// @return Void after synthetic state cleanup
-    /// @throws Fixture, package, capture or installation errors
+    ///
+    /// @fcn        MigrationPlanningTests.testEveningReviewEditedExport
+    /// @brief      Retain reflection writing, achievements and decision history without replaying
+    ///             actions
+    /// @details    Exercises creation, existing edits, submillisecond timestamps, clearing, strict
+    ///             nested validation, source immutability and fresh installation with identical
+    ///             re-export
+    ///
+    /// @return     (Void) Void after synthetic state cleanup
+    ///
+    /// @throws     Fixture, package, capture or installation errors
+    ///
     func testEveningReviewEditedExport() throws
     {
         try portableFixture { backup, url in
@@ -1550,12 +1689,18 @@ final class MigrationPlanningTests: XCTestCase
     }
 
 
-    /// @fcn MigrationPlanningTests.testDailyPlanEditedExport
-    /// @brief Preserve daily writing, historical references and new check-ins through verified export
-    /// @details Uses isolated rich history with explicit references and new dates, plus rejected provenance,
-    ///          malformed sources, frozen-source checks and fresh installation/re-export
-    /// @return Void after synthetic state cleanup
-    /// @throws Fixture, conversion, installation or assertion-support failures
+    ///
+    /// @fcn        MigrationPlanningTests.testDailyPlanEditedExport
+    /// @brief      Preserve daily writing, historical references and new check-ins through verified
+    ///             export
+    /// @details    Uses isolated rich history with explicit references and new dates, plus rejected
+    ///             provenance, malformed sources, frozen-source checks and fresh
+    ///             installation/re-export
+    ///
+    /// @return     (Void) Void after synthetic state cleanup
+    ///
+    /// @throws     Fixture, conversion, installation or assertion-support failures
+    ///
     func testDailyPlanEditedExport() throws
     {
         try portableFixture { backup, url in
@@ -1822,12 +1967,18 @@ final class MigrationPlanningTests: XCTestCase
 @MainActor
 extension MigrationStudioTests
 {
-    /// @fcn MigrationStudioTests.testReviewRhythmEditedExport
-    /// @brief Verify newly saved and retained rhythm preferences through complete isolated export
-    /// @details Checks all seven choices, identity, unchanged history, source immutability, strict
-    ///          rejection and fresh installation/re-export without invoking notification scheduling
-    /// @return Void after temporary synthetic stores and files are removed
-    /// @throws Fixture, package, capture or installation failures
+    ///
+    /// @fcn        MigrationStudioTests.testReviewRhythmEditedExport
+    /// @brief      Verify newly saved and retained rhythm preferences through complete isolated
+    ///             export
+    /// @details    Checks all seven choices, identity, unchanged history, source immutability,
+    ///             strict rejection and fresh installation/re-export without invoking notification
+    ///             scheduling
+    ///
+    /// @return     (Void) Void after temporary synthetic stores and files are removed
+    ///
+    /// @throws     Fixture, package, capture or installation failures
+    ///
     func testReviewRhythmEditedExport() throws
     {
         for existing in [false, true]

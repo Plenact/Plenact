@@ -1,25 +1,82 @@
-// --------------------------------------------------------------------------------------------------
-// @file LibrarySavedFilterTests.swift
-// @brief Query membership, owner identity, checked definitions and native editor rendering
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       LibrarySavedFilterTests.swift
+// @brief      Query membership, owner identity, checked definitions and native editor rendering
+// @details    Exercises label matching, visible moves and ordering in filtered lists
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import XCTest
 import SwiftUI
 
+///
+/// Library saved filter tests
+///
+/// @section    Purpose
+///     Exercise library saved filter with `testBrewFiltersKeepListOrderAndMapVisibleMoves` and
+///     `testAnyEveryAndKindsRespectStableLabels`
+///
 @MainActor
 final class LibrarySavedFilterTests: XCTestCase
 {
+    ///
+    /// @fcn        LibrarySavedFilterTests.filter
+    /// @brief      Filter for LibrarySavedFilterTests
+    /// @details    Sets `f`, `f.name` and `f.labelIDs` before returning
+    ///
+    /// @return     (LibrarySavedFilter) filter
+    ///
     private func filter() -> LibrarySavedFilter
     { var f = LibrarySavedFilter(); f.name = "Plenact"; f.labelIDs = ["plenact"]; return f }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.card(_:labels:note:)
+    /// @brief      Resolve card for LibrarySavedFilterTests
+    /// @details    Uses `KanbanCard`
+    ///
+    /// @param[in]  id      Identifier of the target
+    /// @param[in]  labels  Labels ([String])
+    /// @param[in]  note    Note (Bool)
+    ///
+    /// @return     (KanbanCard) card
+    ///
     private func card(_ id: Int = 1, labels: [String] = ["plenact"], note: Bool = false) -> KanbanCard
     { KanbanCard(id: id, word: "A useful idea", listTitle: "Ideas", labelIDs: labels, presentation: note ? .note : .card) }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.owner(_:)
+    /// @brief      Resolve owner for LibrarySavedFilterTests
+    /// @details    Sets `result` and `result.lists` before returning
+    ///
+    /// @param[in]  cards  Cards ([KanbanCard])
+    ///
+    /// @return     (PersonalCollection) owner
+    ///
     private func owner(_ cards: [KanbanCard]) -> PersonalCollection
     {
         var result = PersonalCollection(title: "Development", kind: .board, icon: .project, color: .teal)
         result.lists = [KanbanList(id: 1, title: "Ideas", cards: cards)]
         return result
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.defaults
+    /// @brief      Resolve defaults for LibrarySavedFilterTests
+    /// @details    Uses `UserDefaults` and `UUID`
+    ///
+    /// @return     (UserDefaults) defaults
+    ///
     private func defaults() -> UserDefaults { UserDefaults(suiteName: "Plenact.SavedFilterTests." + UUID().uuidString)! }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testBrewFiltersKeepListOrderAndMapVisibleMoves
+    /// @brief      Verify brew filters keep list order and map visible moves
+    /// @details    Checks `labels.count`, `library.brewMatches` and `rows.map` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testBrewFiltersKeepListOrderAndMapVisibleMoves() throws
     {
         let library = LabelLibrary.starter
@@ -44,6 +101,13 @@ final class LibrarySavedFilterTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        LibrarySavedFilterTests.testAnyEveryAndKindsRespectStableLabels
+    /// @brief      Verify any every and kinds respect stable labels
+    /// @details    Checks `f.includes` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testAnyEveryAndKindsRespectStableLabels()
     {
         var f = filter(); f.labelIDs.append("bug")
@@ -58,6 +122,14 @@ final class LibrarySavedFilterTests: XCTestCase
         f.kind = .cards
         XCTAssertFalse(f.includes(card(labels: ["plenact", "bug"], note: true), availableLabelIDs: available))
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testMissingLabelsNeverBroadenEveryRuleOrMatchStaleAssignments
+    /// @brief      Verify missing labels never broaden every rule or match stale assignments
+    /// @details    Checks `f.includes` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testMissingLabelsNeverBroadenEveryRuleOrMatchStaleAssignments()
     {
         var f = filter(); f.labelIDs = ["plenact", "removed"]
@@ -70,6 +142,14 @@ final class LibrarySavedFilterTests: XCTestCase
         f.labelIDs = []
         XCTAssertFalse(f.includes(stale, availableLabelIDs: ["plenact"]))
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testResultsRetainOwnersAndExcludeArchivesAndDividers
+    /// @brief      Verify results retain owners and exclude archives and dividers
+    /// @details    Checks `results.count` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testResultsRetainOwnersAndExcludeArchivesAndDividers()
     {
         let f = filter(); let a = owner([card()]); let b = owner([card()])
@@ -81,6 +161,14 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertEqual(Set(results.map(\.collectionID)), [a.id, b.id])
         XCTAssertEqual(Set(results.map(\.id)).count, 2)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testQueryNarrowingAndLiveMembershipDoNotChangeSource
+    /// @brief      Verify query narrowing and live membership do not change source
+    /// @details    Checks `f.results` and `source` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testQueryNarrowingAndLiveMembershipDoNotChangeSource()
     {
         let f = filter(); var source = owner([card(), card(2, labels: ["other"], note: true)])
@@ -93,6 +181,17 @@ final class LibrarySavedFilterTests: XCTestCase
         source.lists[0].cards[0].labelIDs = []
         XCTAssertEqual(f.results(in: [source], availableLabelIDs: ["plenact"]).count, 1)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testDefinitionsRoundTripOrderAndRemovalWithoutSourceChanges
+    /// @brief      Verify definitions round trip order and removal without source changes
+    /// @details    Checks `d.object`, `saved` and `LibrarySavedFilterStore.load` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDefinitionsRoundTripOrderAndRemovalWithoutSourceChanges() throws
     {
         let d = defaults(); let original = try LibrarySavedFilterStore.load(from: d)
@@ -108,6 +207,17 @@ final class LibrarySavedFilterTests: XCTestCase
         try LibrarySavedFilterStore.save(removed, replacing: reordered, to: d)
         XCTAssertEqual(try LibrarySavedFilterStore.load(from: d).filters, [next.filters[0]])
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testInvalidDuplicateAndFutureDefinitionsAreRejectedWithoutOverwriting
+    /// @brief      Verify invalid duplicate and future definitions are rejected without overwriting
+    /// @details    Checks `LibrarySavedFilterStore.save`, `d.data` and
+    ///             `LibrarySavedFilterStore.load` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testInvalidDuplicateAndFutureDefinitionsAreRejectedWithoutOverwriting() throws
     {
         let d = defaults(); let empty = try LibrarySavedFilterStore.load(from: d)
@@ -126,9 +236,31 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertThrowsError(try LibrarySavedFilterStore.load(from: d))
         XCTAssertEqual(d.data(forKey: LibrarySavedFilterStore.key), future)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.result(_:index:)
+    /// @brief      Resolve result for LibrarySavedFilterTests
+    /// @details    Builds a search result for the test owner without assigning a Week key
+    ///
+    /// @param[in]  owner  Owner (PersonalCollection)
+    /// @param[in]  index  Position in the collection
+    ///
+    /// @return     (PlanningSearchResult) result
+    ///
     private func result(_ owner: PersonalCollection, index: Int = 0) -> PlanningSearchResult
     { .init(weekKey: nil, collectionID: owner.id, collectionTitle: owner.title, listID: owner.lists[0].id,
             listTitle: owner.lists[0].title, card: owner.lists[0].cards[index]) }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testCompletionPreservesOwnerAndRecordsCompleteAndReopen
+    /// @brief      Verify completion preserves owner and records complete and reopen
+    /// @details    Checks `checked.lists`, `again` and `reopened.lists` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCompletionPreservesOwnerAndRecordsCompleteAndReopen() throws
     {
         let original = owner([card(), card(2, note: true)])
@@ -143,6 +275,14 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertNotNil(reopened.lists[0].cards[0].completionEvents?.last?.reopenedAt)
         XCTAssertFalse(original.lists[0].cards[0].isTitleChecked)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testCompletionRejectsLockedNotesArchivedAndReusedIdentity
+    /// @brief      Verify completion rejects locked notes archived and reused identity
+    /// @details    Checks `LibrarySavedFilterCompletion.updatedOwner` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testCompletionRejectsLockedNotesArchivedAndReusedIdentity()
     {
         let original = owner([card()]); let source = result(original)
@@ -156,6 +296,16 @@ final class LibrarySavedFilterTests: XCTestCase
         changed = original; changed.lists[0].isArchived = true
         XCTAssertNil(LibrarySavedFilterCompletion.updatedOwner(for: source, in: changed, completed: true))
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testCompletionUsesCheckedLibrarySaveAndSharedReflection
+    /// @brief      Verify completion uses checked library save and shared reflection
+    /// @details    Checks that `state.completionSuggestion` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCompletionUsesCheckedLibrarySaveAndSharedReflection() throws
     {
         let original = owner([card()]); let source = result(original)
@@ -181,6 +331,16 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertFalse(savedOwner.lists[0].cards[0].isTitleChecked)
         XCTAssertNil(state.completionSuggestion)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testDatedCompletionConfirmsPastDayAndSavesOnlyItsWeek
+    /// @brief      Verify dated completion confirms past day and saves only its week
+    /// @details    Checks that `state.pastCompletion` is present
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDatedCompletionConfirmsPastDayAndSavesOnlyItsWeek() throws
     {
         var week = DatedPlanningWeek.make(for: Date().addingTimeInterval(-7 * 86400), calendar: .current)
@@ -203,6 +363,16 @@ final class LibrarySavedFilterTests: XCTestCase
         state.toggleCompletion(source, access: access, confirmsPastDay: true)
         XCTAssertEqual(saves, 1, "A stale confirmation must not undo or repeat completion")
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testFilteredCardAndNoteDeletionUseSharedUndoAndRestoreBookmarks
+    /// @brief      Verify filtered card and note deletion use shared undo and restore bookmarks
+    /// @details    Checks that `history.deletions.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFilteredCardAndNoteDeletionUseSharedUndoAndRestoreBookmarks() throws
     {
         for note in [false, true]
@@ -227,6 +397,17 @@ final class LibrarySavedFilterTests: XCTestCase
             XCTAssertTrue(history.deletions.isEmpty)
         }
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testFilteredDeletionRejectsStaleLockedAndArchivedTargetsAndFailedSave
+    /// @brief      Verify filtered deletion rejects stale locked and archived targets and failed
+    ///             save
+    /// @details    Checks that `history.deletions.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFilteredDeletionRejectsStaleLockedAndArchivedTargetsAndFailedSave() throws
     {
         let original = owner([card()]); let source = result(original)
@@ -244,6 +425,17 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertTrue(history.deletions.isEmpty, "A rejected save must not offer an Undo for a deletion that never happened")
         XCTAssertEqual(original.lists[0].cards.count, 1)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testResultPresentationIsRetainedOutsideLazyListRows
+    /// @brief      Verify result presentation is retained outside lazy list rows
+    /// @details    Checks that `controller.presentedViewController` is present and
+    ///             `controller.presentedViewController` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testResultPresentationIsRetainedOutsideLazyListRows() async throws
     {
         let state = LibrarySavedFilterState()
@@ -267,6 +459,17 @@ final class LibrarySavedFilterTests: XCTestCase
         { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertNil(controller.presentedViewController)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterTests.testNativeMenuManagerAndEditorRenderWithoutWrites
+    /// @brief      Verify native menu manager and editor render without writes
+    /// @details    Checks `writes`, `UserDefaults.standard.data` and `LabelLibraryStore.load`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNativeMenuManagerAndEditorRenderWithoutWrites() async throws
     {
         let labelsBefore = LabelLibraryStore.load()
@@ -298,6 +501,17 @@ final class LibrarySavedFilterTests: XCTestCase
 
 extension LibrarySavedFilterTests
 {
+    ///
+    /// @fcn        LibrarySavedFilterTests.testFilterLabelCreationKeepsExistingCatalogAndCreatesReusableIdentity
+    /// @brief      Verify filter label creation keeps existing catalog and creates reusable
+    ///             identity
+    /// @details    Checks `created.name`, `created.categoryID` and `created.color` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFilterLabelCreationKeepsExistingCatalogAndCreatesReusableIdentity() throws
     {
         var catalog = LabelLibrary.starter
@@ -318,6 +532,16 @@ extension LibrarySavedFilterTests
         XCTAssertTrue(query.includes(item, availableLabelIDs: Set(catalog.labels.map(\.id))))
     }
 
+    ///
+    /// @fcn        LibrarySavedFilterTests.testFilterLabelCreationReusesCaseInsensitiveNameWithoutChangingColorOrIdentity
+    /// @brief      Verify filter label creation reuses case insensitive name without changing color
+    ///             or identity
+    /// @details    Checks `selected` and `catalog` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFilterLabelCreationReusesCaseInsensitiveNameWithoutChangingColorOrIdentity() throws
     {
         var catalog = LabelLibrary.starter
@@ -329,6 +553,17 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(catalog, baseline)
     }
 
+    ///
+    /// @fcn        LibrarySavedFilterTests.testFilterLabelCreationValidatesBeforeChangingCatalogAndSupportsEmptyCatalog
+    /// @brief      Verify filter label creation validates before changing catalog and supports
+    ///             empty catalog
+    /// @details    Checks `LibraryFilterLabelCreation.create`, `catalog` and
+    ///             `empty.categories.first?.name` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFilterLabelCreationValidatesBeforeChangingCatalogAndSupportsEmptyCatalog() throws
     {
         var catalog = LabelLibrary.starter
@@ -348,6 +583,16 @@ extension LibrarySavedFilterTests
 
 extension LibrarySavedFilterTests
 {
+    ///
+    /// @fcn        LibrarySavedFilterTests.testSublabelsKeepIndependentIdentityAndGroupWithoutDuplicates
+    /// @brief      Verify sublabels keep independent identity and group without duplicates
+    /// @details    Checks `children.map`, `catalog.sublabel` and `restored` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSublabelsKeepIndependentIdentityAndGroupWithoutDuplicates() throws
     {
         var catalog = LabelLibrary.starter
@@ -372,6 +617,14 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(usages.first { $0.id == children[0].id }?.matches.map(\.card.id), [1])
         let membership = LabelMembership(restored)
         var query = filter()
+
+        ///
+        /// @fcn        LibrarySavedFilterTests.testSublabelsKeepIndependentIdentityAndGroupWithoutDuplicates.ids
+        /// @brief      Resolve ids
+        /// @details    Uses `query.results`
+        ///
+        /// @return     ([Int]) ids
+        ///
         func ids() -> [Int] {
             query.results(in: owners, availableLabelIDs: membership.ids, parents: membership.parents).map(\.card.id)
         }
@@ -386,6 +639,17 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(cards[0].labelIDs, assigned)
     }
 
+    ///
+    /// @fcn        LibrarySavedFilterTests.testSublabelsLeaveLegacyDottedNamesIndependentAndRejectInvalidParents
+    /// @brief      Verify sublabels leave legacy dotted names independent and reject invalid
+    ///             parents
+    /// @details    Checks `LabelMembership`, `catalog.sublabel` and `catalog` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSublabelsLeaveLegacyDottedNamesIndependentAndRejectInvalidParents() throws
     {
         let data = Data(#"{"categories":[{"id":"x","name":"Work"}],"labels":[{"id":"p","name":"Plenact","categoryID":"x","color":"blue"},{"id":"i","name":"Plenact.Idea","categoryID":"x","color":"red"}]}"#.utf8)
@@ -404,6 +668,16 @@ extension LibrarySavedFilterTests
 
 extension LibrarySavedFilterTests
 {
+    ///
+    /// @fcn        LibrarySavedFilterTests.testComingSoonHoldCompletesLiveCardAndUndoReturnsItToShelf
+    /// @brief      Verify coming soon hold completes live card and undo returns it to shelf
+    /// @details    Checks that `tile.canToggleCompletion` is true and `state.completionSuggestion`
+    ///             is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testComingSoonHoldCompletesLiveCardAndUndoReturnsItToShelf() throws
     {
         let now = Date()
@@ -418,6 +692,14 @@ extension LibrarySavedFilterTests
             openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
             saveLibrary: { live = $0; saves += 1; return true },
             resolveStepLibrary: { $0 == live.id ? live : nil })
+
+        ///
+        /// @fcn        LibrarySavedFilterTests.testComingSoonHoldCompletesLiveCardAndUndoReturnsItToShelf.shelf
+        /// @brief      Resolve shelf
+        /// @details    Returns `LibraryPlateSelection.items(in: [live], important: [], now: now)`
+        ///
+        /// @return     ([LibraryPlateItem]) shelf
+        ///
         func shelf() -> [LibraryPlateItem] { LibraryPlateSelection.items(in: [live], important: [], now: now) }
         let tile = try XCTUnwrap(shelf().first)
         XCTAssertTrue(tile.canToggleCompletion)
@@ -440,6 +722,13 @@ extension LibrarySavedFilterTests
         XCTAssertTrue(shelf().isEmpty)
     }
 
+    ///
+    /// @fcn        LibrarySavedFilterTests.testComingSoonHoldExcludesNotesLockedAndInactiveCards
+    /// @brief      Verify coming soon hold excludes notes locked and inactive cards
+    /// @details    Checks that `tile.canToggleCompletion` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testComingSoonHoldExcludesNotesLockedAndInactiveCards()
     {
         var locked = card(2)
@@ -457,6 +746,16 @@ extension LibrarySavedFilterTests
 
 extension LibrarySavedFilterTests
 {
+    ///
+    /// @fcn        LibrarySavedFilterTests.testCustomLabelAndSublabelColorsRoundTrip
+    /// @brief      Verify custom label and sublabel colors round trip
+    /// @details    Checks `encoder.encode`, `decoder.decode` and `KanbanLabelColor` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCustomLabelAndSublabelColorsRoundTrip() throws
     {
         let encoder = JSONEncoder()
@@ -483,6 +782,15 @@ extension LibrarySavedFilterTests
 
 extension LibrarySavedFilterTests
 {
+    ///
+    /// @fcn        LibrarySavedFilterTests.testCardLabelRowsCollapseIndependentlyAndCountHiddenSelections
+    /// @brief      Verify card label rows collapse independently and count hidden selections
+    /// @details    Checks that `expanded.hiddenSelections.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCardLabelRowsCollapseIndependentlyAndCountHiddenSelections() throws
     {
         var catalog = LabelLibrary.starter

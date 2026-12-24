@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PreviewText.swift
 // @brief      Measured overflowing preview text presentation
 // @details    Reveals long writing within stable row dimensions and suspends unnecessary animation
 //             for visibility or accessibility
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -24,12 +24,14 @@ struct PreviewTextWidthKey: PreferenceKey
 
 
     ///
-    /// @fcn        PreviewTextWidthKey.reduce
+    /// @fcn        PreviewTextWidthKey.reduce(value:nextValue:)
     /// @brief      Accept the latest measured preview text width
-    /// @details    Replaces the accumulated preference with the next measurement from the view hierarchy
+    /// @details    Replaces the accumulated preference with the next measurement from the view
+    ///             hierarchy
     ///
-    /// @param[in,out]  value      Accumulated preference value replaced by the next child measurement
-    /// @param[in]      nextValue  Closure supplying the next child preference value
+    /// @param[in,out] value      Accumulated preference value replaced by the next child
+    ///                           measurement
+    /// @param[in]     nextValue  Closure supplying the next child preference value
     ///
     /// @return     (Void) no return value
     ///
@@ -52,12 +54,13 @@ struct PreviewViewportWidthKey: PreferenceKey
 
 
     ///
-    /// @fcn        PreviewViewportWidthKey.reduce
+    /// @fcn        PreviewViewportWidthKey.reduce(value:nextValue:)
     /// @brief      Accept the latest measured preview viewport width
     /// @details    Uses the next child preference as the current available reading width
     ///
-    /// @param[in,out]  value      Accumulated preference value replaced by the next child measurement
-    /// @param[in]      nextValue  Closure supplying the next child preference value
+    /// @param[in,out] value      Accumulated preference value replaced by the next child
+    ///                           measurement
+    /// @param[in]     nextValue  Closure supplying the next child preference value
     ///
     /// @return     (Void) no return value
     ///
@@ -81,10 +84,10 @@ struct PreviewVisibility: ViewModifier
 
 
     ///
-    /// @fcn        PreviewVisibility.body
+    /// @fcn        PreviewVisibility.body(content:)
     /// @brief      Track whether an animated preview is visible
-    /// @details    Uses scroll visibility where supported and falls back to appearance callbacks on older supported
-    ///             systems
+    /// @details    Uses scroll visibility where supported and falls back to appearance callbacks on
+    ///             older supported systems
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -147,8 +150,12 @@ struct GentleCollectionPreview: View
     @State private var opacity:       Double  = 1                               /* Surface opacity           */
     @State private var visible                = false                           /* Current visibility state  */
 
-    /// @section Purpose
+    ///
+    /// Loop for GentleCollectionPreview
+    ///
+    /// @section    Purpose
     ///     Identify the text, travel distance, and activity state of a scrolling preview loop
+    ///
     private struct Loop: Hashable
     {
         let text:     String            /* Text being processed              */
@@ -156,6 +163,13 @@ struct GentleCollectionPreview: View
         let active:   Bool              /* Active operation state            */
     }
 
+    ///
+    /// @fcn        GentleCollectionPreview.loop
+    /// @brief      Resolve loop for GentleCollectionPreview
+    /// @details    Uses `Loop` and `max`
+    ///
+    /// @return     (Loop) loop
+    ///
     private var loop: Loop      /* Current retry iteration */
     {
         Loop(
@@ -163,6 +177,13 @@ struct GentleCollectionPreview: View
             active: scrolls && !reduceMotion && !typeSize.isAccessibilitySize && visible && viewportWidth > 0)
     }
 
+    ///
+    /// @fcn        GentleCollectionPreview.body
+    /// @brief      Build the gentle collection preview interface
+    /// @details    Composes `Group`, `Text` and `GeometryReader` for GentleCollectionPreview
+    ///
+    /// @return     (some View) gentle collection preview content
+    ///
     var body: some View         /* Gentle Collection Preview layout */
     {
         Group

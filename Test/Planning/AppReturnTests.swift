@@ -1,23 +1,28 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AppReturnTests.swift
 // @brief      Monotonic background-return policy, editor protection and native viewport resets
 // @details    Uses synthetic clocks, isolated defaults and an automated-Simulator window only
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import XCTest
 @testable import Plenact
 
 
+///
 /// Verifies that timeout navigation never replaces open work or changes shared records
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Exercise five-minute boundaries without real waiting and scroll resets against native views
+///
 @MainActor
 final class AppReturnTests: XCTestCase
 {
-    /// Manual completion follows visual order, not weekday mappings or today's date
-    /// @fcn        AppReturnTests.testManualWeekOpeningUsesLeftmostActiveList()
+    ///
+    /// @fcn        AppReturnTests.testManualWeekOpeningUsesLeftmostActiveList
     /// @brief      Verify manual week opening uses leftmost active list
     /// @details    Manual completion follows visual order, not weekday mappings or today's date
+    ///             Manual completion follows visual order, not weekday mappings or today's date
     ///
     /// @return     (Void) no return value
     ///
@@ -44,10 +49,12 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// Ordinary additive edits and day templates must not trigger Week completion navigation
-    /// @fcn        AppReturnTests.testManualWeekCompletionScope()
+    ///
+    /// @fcn        AppReturnTests.testManualWeekCompletionScope
     /// @brief      Verify manual week completion scope
-    /// @details    Ordinary additive edits and day templates must not trigger Week completion navigation
+    /// @details    Ordinary additive edits and day templates must not trigger Week completion
+    ///             navigation Ordinary additive edits and day templates must not trigger Week
+    ///             completion navigation
     ///
     /// @return     (Void) no return value
     ///
@@ -69,12 +76,15 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// A destination not yet mounted reads the new top position without resetting another owner
-    /// @fcn        AppReturnTests.testManualWeekOpeningResetsOnlyItsViewport()
+    ///
+    /// @fcn        AppReturnTests.testManualWeekOpeningResetsOnlyItsViewport
     /// @brief      Verify manual week opening resets only its viewport
-    /// @details    A destination not yet mounted reads the new top position without resetting another owner
+    /// @details    A destination not yet mounted reads the new top position without resetting
+    ///             another owner A destination not yet mounted reads the new top position without
+    ///             resetting another owner
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testManualWeekOpeningResetsOnlyItsViewport() throws
@@ -117,10 +127,11 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// Measure root navigation value sizes without mounting or importing a workspace
-    /// @fcn        AppReturnTests.testRootNavigationValueSize()
+    ///
+    /// @fcn        AppReturnTests.testRootNavigationValueSize
     /// @brief      Verify root navigation value size
     /// @details    Measure root navigation value sizes without mounting or importing a workspace
+    ///             Measure root navigation value sizes without mounting or importing a workspace
     ///
     /// @return     (Void) no return value
     ///
@@ -138,10 +149,12 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// Start the quick-add preview after reveal, then return once at 1.5 seconds unless cancelled
-    /// @fcn        AppReturnTests.testTodayQuickAddPreviewWaitsForRevealAndReturnsAfterIdle()
+    ///
+    /// @fcn        AppReturnTests.testTodayQuickAddPreviewWaitsForRevealAndReturnsAfterIdle
     /// @brief      Verify today quick add preview waits for reveal and returns after idle
-    /// @details    Start the quick-add preview after reveal, then return once at 1.5 seconds unless cancelled
+    /// @details    Start the quick-add preview after reveal, then return once at 1.5 seconds unless
+    ///             cancelled Start the quick-add preview after reveal, then return once at 1.5
+    ///             seconds unless cancelled
     ///
     /// @return     (Void) no return value
     ///
@@ -174,10 +187,11 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// Verify visible-time boundaries, permanent cancellation and stale timer rejection
-    /// @fcn        AppReturnTests.testDailyOverviewDeadlineAndCancellation()
+    ///
+    /// @fcn        AppReturnTests.testDailyOverviewDeadlineAndCancellation
     /// @brief      Verify daily overview deadline and cancellation
     /// @details    Verify visible-time boundaries, permanent cancellation and stale timer rejection
+    ///             Verify visible-time boundaries, permanent cancellation and stale timer rejection
     ///
     /// @return     (Void) no return value
     ///
@@ -209,10 +223,11 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// Observe typing only in the owning scene, then detach without affecting controls
-    /// @fcn        AppReturnTests.testDailyOverviewObservesOnlyItsOwnWindow()
+    ///
+    /// @fcn        AppReturnTests.testDailyOverviewObservesOnlyItsOwnWindow
     /// @brief      Verify daily overview observes only its own window
     /// @details    Observe typing only in the owning scene, then detach without affecting controls
+    ///             Observe typing only in the owning scene, then detach without affecting controls
     ///
     /// @return     (Void) no return value
     ///
@@ -258,10 +273,11 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// Reduce Motion switches directly and cancellation removes transient visuals
-    /// @fcn        AppReturnTests.testDailyOverviewFadeRespectsReduceMotion()
+    ///
+    /// @fcn        AppReturnTests.testDailyOverviewFadeRespectsReduceMotion
     /// @brief      Verify daily overview fade respects reduce motion
     /// @details    Reduce Motion switches directly and cancellation removes transient visuals
+    ///             Reduce Motion switches directly and cancellation removes transient visuals
     ///
     /// @return     (Void) no return value
     ///
@@ -281,9 +297,13 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testFreshActivationAndShortReturnPreserveContext
-    /// @brief A new process and a short Home-screen interval issue no browsing reset
-    /// @throws None
+    ///
+    /// @fcn        AppReturnTests.testFreshActivationAndShortReturnPreserveContext
+    /// @brief      A new process and a short Home-screen interval issue no browsing reset
+    /// @details    Checks `session.becameActive` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testFreshActivationAndShortReturnPreserveContext()
     {
         let now     = ContinuousClock.now       /* Current reference instant */
@@ -300,9 +320,14 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testTimeoutIsConsumedOnceAndDuplicateDepartureDoesNotExtendIt
-    /// @brief The five-minute boundary resets exactly once; repeated lifecycle events keep the first timestamp
-    /// @throws None
+    ///
+    /// @fcn        AppReturnTests.testTimeoutIsConsumedOnceAndDuplicateDepartureDoesNotExtendIt
+    /// @brief      The five-minute boundary resets exactly once; repeated lifecycle events keep the
+    ///             first timestamp
+    /// @details    Checks `session.becameActive` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testTimeoutIsConsumedOnceAndDuplicateDepartureDoesNotExtendIt()
     {
         let now     = ContinuousClock.now       /* Current reference instant */
@@ -323,9 +348,14 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testOpenWorkOverridesTimeoutAtEitherLifecycleBoundary
-    /// @brief An open item/editor before or after suspension prevents reset, including long absences
-    /// @throws None
+    ///
+    /// @fcn        AppReturnTests.testOpenWorkOverridesTimeoutAtEitherLifecycleBoundary
+    /// @brief      An open item/editor before or after suspension prevents reset, including long
+    ///             absences
+    /// @details    Checks `session.becameActive` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testOpenWorkOverridesTimeoutAtEitherLifecycleBoundary()
     {
         let now = ContinuousClock.now           /* Current reference instant */
@@ -346,9 +376,13 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testTimedReturnPreservesWeekAndTodayButStillResetsOtherTabs
-    /// @brief Background timeouts never turn ordinary Week returns into explicit navigation
-    /// @details Checks the five-minute boundary and longer intervals without real waiting
+    ///
+    /// @fcn        AppReturnTests.testTimedReturnPreservesWeekAndTodayButStillResetsOtherTabs
+    /// @brief      Background timeouts never turn ordinary Week returns into explicit navigation
+    /// @details    Checks the five-minute boundary and longer intervals without real waiting
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testTimedReturnPreservesWeekAndTodayButStillResetsOtherTabs()
     {
         let now = ContinuousClock.now
@@ -369,9 +403,16 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testWeekResetUsesStoredFirstDayBeforeUndatedOrReorderedLists
-    /// @brief Respect Monday/Sunday boundaries and available dated Lists without changing content
-    /// @throws Missing fixture date or day mapping
+    ///
+    /// @fcn        AppReturnTests.testWeekResetUsesStoredFirstDayBeforeUndatedOrReorderedLists
+    /// @brief      Respect Monday/Sunday boundaries and available dated Lists without changing
+    ///             content
+    /// @details    Checks `AppReturnSession.firstListID` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Missing fixture date or day mapping
+    ///
     func testWeekResetUsesStoredFirstDayBeforeUndatedOrReorderedLists() throws
     {
         let date = Date(timeIntervalSince1970: 1793620800)      /* Date used by this operation */
@@ -402,9 +443,17 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testDailyOpeningIsOncePerLocalDayAcrossNewStoreInstances
-    /// @brief First eligible opening claims the day; later launches on that day retain normal startup behavior
-    /// @throws Isolated preference or date fixture failure
+    ///
+    /// @fcn        AppReturnTests.testDailyOpeningIsOncePerLocalDayAcrossNewStoreInstances
+    /// @brief      First eligible opening claims the day; later launches on that day retain normal
+    ///             startup behavior
+    /// @details    Checks `AppDailyOpening.claim`, `reopened.string` and `reopened.data` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference or date fixture failure
+    ///
     func testDailyOpeningIsOncePerLocalDayAcrossNewStoreInstances() throws
     {
         let domain   =                                          /* Lookup or storage namespace */
@@ -436,9 +485,16 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testDailyOpeningChangesAtLocalMidnightNotUTCMidnight
-    /// @brief Use the phone's local calendar day and permit exactly one opening after midnight
-    /// @throws Isolated preference or date fixture failure
+    ///
+    /// @fcn        AppReturnTests.testDailyOpeningChangesAtLocalMidnightNotUTCMidnight
+    /// @brief      Use the phone's local calendar day and permit exactly one opening after midnight
+    /// @details    Checks `AppDailyOpening.claim` and `defaults.string` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference or date fixture failure
+    ///
     func testDailyOpeningChangesAtLocalMidnightNotUTCMidnight() throws
     {
         let domain   =                                          /* Lookup or storage namespace */
@@ -466,9 +522,17 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testProtectedOrUnavailableMorningIsDeferredWithoutClaimingTheDay
-    /// @brief Open work and missing target Lists prevent daily navigation without consuming its later opportunity
-    /// @throws Isolated preference failure
+    ///
+    /// @fcn        AppReturnTests.testProtectedOrUnavailableMorningIsDeferredWithoutClaimingTheDay
+    /// @brief      Open work and missing target Lists prevent daily navigation without consuming
+    ///             its later opportunity
+    /// @details    Checks `AppDailyOpening.claim` and `defaults.object` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference failure
+    ///
     func testProtectedOrUnavailableMorningIsDeferredWithoutClaimingTheDay() throws
     {
         let domain   =                                          /* Lookup or storage namespace */
@@ -491,9 +555,15 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testRepeatedDSTHourDoesNotCreateAnotherDailyOpening
-    /// @brief Repeated local clock times during fall-back remain one calendar day
-    /// @throws Isolated preference or date fixture failure
+    ///
+    /// @fcn        AppReturnTests.testRepeatedDSTHourDoesNotCreateAnotherDailyOpening
+    /// @brief      Repeated local clock times during fall-back remain one calendar day
+    /// @details    Checks `AppDailyOpening.claim` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference or date fixture failure
+    ///
     func testRepeatedDSTHourDoesNotCreateAnotherDailyOpening() throws
     {
         let domain   =                                          /* Lookup or storage namespace */
@@ -519,9 +589,16 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testViewportResetPreservesOtherOwnersAndPresentation
-    /// @brief Reset offsets without touching zoom, presentation, another Board or shared user data
-    /// @throws Isolated preference setup failure
+    ///
+    /// @fcn        AppReturnTests.testViewportResetPreservesOtherOwnersAndPresentation
+    /// @brief      Reset offsets without touching zoom, presentation, another Board or shared user
+    ///             data
+    /// @details    Checks that `restored.state.panoramic` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference setup failure
+    ///
     func testViewportResetPreservesOtherOwnersAndPresentation() throws
     {
         let domain   =                                          /* Lookup or storage namespace */
@@ -569,9 +646,16 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testResetRepositionsMountedNativeScrollViews
-    /// @brief A reset updates real mounted scrollers, not only their retained offset dictionaries
-    /// @throws Scene, scroll-discovery or isolated-storage failure
+    ///
+    /// @fcn        AppReturnTests.testResetRepositionsMountedNativeScrollViews
+    /// @brief      A reset updates real mounted scrollers, not only their retained offset
+    ///             dictionaries
+    /// @details    Checks `offset` and `memory.state.offsets` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Scene, scroll-discovery or isolated-storage failure
+    ///
     func testResetRepositionsMountedNativeScrollViews() async throws
     {
         let domain   =                                                  /* Lookup or storage namespace */
@@ -594,7 +678,9 @@ final class AppReturnTests: XCTestCase
 
             memory.record(470, for: "position")
             memory.flush()
-            /// @fcn        AppReturnTests.screen(_:)
+
+            ///
+            /// @fcn        AppReturnTests.testResetRepositionsMountedNativeScrollViews.screen(_:)
             /// @brief      Build the hosted screen used by the navigation regression test
             /// @details    Build the hosted screen used by the navigation regression test
             ///
@@ -627,7 +713,9 @@ final class AppReturnTests: XCTestCase
             }
             try await Task.sleep(for: .milliseconds(300))
             host.view.layoutIfNeeded()
-            /// @fcn        AppReturnTests.find(_:)
+
+            ///
+            /// @fcn        AppReturnTests.testResetRepositionsMountedNativeScrollViews.find(_:)
             /// @brief      Find the eligible scroll view in the hosted view hierarchy
             /// @details    Find the eligible scroll view in the hosted view hierarchy
             ///
@@ -647,7 +735,8 @@ final class AppReturnTests: XCTestCase
 
             let scroll = try XCTUnwrap(find(host.view))         /* Native scroll view */
 
-            /// @fcn        AppReturnTests.offset()
+            ///
+            /// @fcn        AppReturnTests.testResetRepositionsMountedNativeScrollViews.offset
             /// @brief      Read the inset-normalized scroll offset on the selected axis
             /// @details    Read the inset-normalized scroll offset on the selected axis
             ///
@@ -672,9 +761,16 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testWeekReturnResetsTheActualBoardToFirstListTop
-    /// @brief Retain both axes on ordinary Week return; honor explicit opening resets afterward
-    /// @throws Scene, native scroll discovery or fixture failure
+    ///
+    /// @fcn        AppReturnTests.testWeekReturnResetsTheActualBoardToFirstListTop
+    /// @brief      Retain both axes on ordinary Week return; honor explicit opening resets
+    ///             afterward
+    /// @details    Checks that `resetsWeek` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Scene, native scroll discovery or fixture failure
+    ///
     func testWeekReturnResetsTheActualBoardToFirstListTop() async throws
     {
         let domain   =                                                          /* Lookup or storage namespace */
@@ -715,12 +811,14 @@ final class AppReturnTests: XCTestCase
             defaults.removePersistentDomain(forName: domain)
             previous?.makeKeyAndVisible()
         }
-        /// @fcn        AppReturnTests.screen(_:target:)
+
+        ///
+        /// @fcn        AppReturnTests.testWeekReturnResetsTheActualBoardToFirstListTop.screen(_:target:)
         /// @brief      Build the hosted screen used by the navigation regression test
         /// @details    Build the hosted screen used by the navigation regression test
         ///
         /// @param[in]  request  Request supplied to this operation
-        /// @param[in]  target  Target supplied to this operation
+        /// @param[in]  target   Target supplied to this operation
         ///
         /// @return     (some View) view displaying the current content and controls
         ///
@@ -731,7 +829,9 @@ final class AppReturnTests: XCTestCase
                 .environment(\.appReturnResetRequest, request)
                 .environment(\.appReturnTargetListID, target)
         }
-        /// @fcn        AppReturnTests.scrolls(_:)
+
+        ///
+        /// @fcn        AppReturnTests.testWeekReturnResetsTheActualBoardToFirstListTop.scrolls(_:)
         /// @brief      Collect native scroll views from the hosted view hierarchy
         /// @details    Collect native scroll views from the hosted view hierarchy
         ///
@@ -803,9 +903,16 @@ final class AppReturnTests: XCTestCase
     }
 
 
-    /// @fcn AppReturnTests.testSceneWindowProbeRecognizesPresentedEditors
-    /// @brief The return guard sees modal editors and releases its weak window after teardown
-    /// @throws Scene or presentation failure
+    ///
+    /// @fcn        AppReturnTests.testSceneWindowProbeRecognizesPresentedEditors
+    /// @brief      The return guard sees modal editors and releases its weak window after teardown
+    /// @details    Checks that `reference.hasPresentation` is false and `reference.hasPresentation`
+    ///             is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Scene or presentation failure
+    ///
     func testSceneWindowProbeRecognizesPresentedEditors() async throws
     {
         let scene     =                                                 /* Owning window scene        */
@@ -857,9 +964,16 @@ final class AppReturnTests: XCTestCase
 ///     Cover workspace return and navigation behavior with isolated fixtures
 extension AppReturnTests
 {
-    /// @fcn AppReturnTests.testLongAbsenceOverridesDailyWeekOnlyBeyondEightHours
-    /// @brief Verify the strict threshold, persisted departure, and once-only daily override
-    /// @return Void; isolated preferences are removed after the test
+    ///
+    /// @fcn        AppReturnTests.testLongAbsenceOverridesDailyWeekOnlyBeyondEightHours
+    /// @brief      Verify the strict threshold, persisted departure, and once-only daily override
+    /// @details    Checks `AppDailyOpening.consumeLongAbsence`, `reopened.object` and
+    ///             `AppDailyOpening.claim` against the expected outcome
+    ///
+    /// @return     (Void) Void; isolated preferences are removed after the test
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLongAbsenceOverridesDailyWeekOnlyBeyondEightHours() throws
     {
         let domain = "Plenact.LongAbsenceTests." + UUID().uuidString            /* Isolated preference domain */
@@ -892,9 +1006,16 @@ extension AppReturnTests
     }
 
 
-    /// @fcn AppReturnTests.testLongAbsencePreservesOpenWorkAndHandlesMissingOrFutureDates
-    /// @brief Reject navigation for protected work and absent or future departure evidence
-    /// @return Void; no workspace preferences are used
+    ///
+    /// @fcn        AppReturnTests.testLongAbsencePreservesOpenWorkAndHandlesMissingOrFutureDates
+    /// @brief      Reject navigation for protected work and absent or future departure evidence
+    /// @details    Checks `AppDailyOpening.consumeLongAbsence` and `defaults.object` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void; no workspace preferences are used
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLongAbsencePreservesOpenWorkAndHandlesMissingOrFutureDates() throws
     {
         let domain = "Plenact.LongAbsenceTests." + UUID().uuidString            /* Isolated preference domain */
@@ -918,6 +1039,16 @@ extension AppReturnTests
 
 extension AppReturnTests
 {
+    ///
+    /// @fcn        AppReturnTests.testReadyLaunchOverlayFinishesAfterRecreation
+    /// @brief      Verify ready launch overlay finishes after recreation
+    /// @details    Exercises `UIHostingController`, `PlenactLaunchFadeOverlay` and
+    ///             `PlenactLaunchProgress` in the test fixture
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testReadyLaunchOverlayFinishesAfterRecreation() async throws
     {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -943,8 +1074,28 @@ extension AppReturnTests
 
 extension AppReturnTests
 {
+    ///
+    /// @fcn        AppReturnTests.testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition
+    /// @brief      Verify list swipe reset recreates native rows and preserves scroll position
+    /// @details    Checks `nativeList`, `first` and `second.contentOffset.y` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition() async throws
     {
+        ///
+        /// @fcn        AppReturnTests.testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition.screen(_:)
+        /// @brief      Present screen in
+        ///             testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition
+        /// @details    Includes “Delete” in the rendered content
+        ///
+        /// @param[in]  phase  Phase (ScenePhase)
+        ///
+        /// @return     (some View) screen view
+        ///
         func screen(_ phase: ScenePhase) -> some View
         {
             List(0 ..< 80, id: \.self) { index in
@@ -953,6 +1104,16 @@ extension AppReturnTests
             .modifier(ResetListSwipeActions())
             .environment(\.scenePhase, phase)
         }
+
+        ///
+        /// @fcn        AppReturnTests.testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition.nativeList(in:)
+        /// @brief      Resolve native list
+        /// @details    Uses `view.subviews.lazy.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UIScrollView?) native list when available
+        ///
         func nativeList(in view: UIView) -> UIScrollView?
         {
             if let scroll = view as? UIScrollView, scroll is UICollectionView || scroll is UITableView
@@ -995,6 +1156,15 @@ extension AppReturnTests
 
 extension AppReturnTests
 {
+    ///
+    /// @fcn        AppReturnTests.testSwipeCleanupIsRequestedBeforeOnlyLatestNavigationRuns
+    /// @brief      Verify swipe cleanup is requested before only latest navigation runs
+    /// @details    Checks that `visited.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSwipeCleanupIsRequestedBeforeOnlyLatestNavigationRuns() async throws
     {
         var resets = 0
@@ -1015,17 +1185,48 @@ extension AppReturnTests
 
 extension AppReturnTests
 {
+    ///
+    /// @fcn        AppReturnTests.testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList
+    /// @brief      Verify focus delete slides closed without deleting or rebuilding list
+    /// @details    Checks that `model.exposed` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList() async throws
     {
         try XCTSkipIf(UIAccessibility.isReduceMotionEnabled, "Slide motion is intentionally disabled by accessibility settings")
+
+        ///
+        /// Model for testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList
+        ///
+        /// @section    Purpose
+        ///     Track swipe exposure and count deletions during the gesture test
+        ///
         final class Model: ObservableObject
         {
             @Published var exposed: Int? = 1
             var deletions = 0
         }
+
+        ///
+        /// Fixture for testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList
+        ///
+        /// @section    Purpose
+        ///     Host the focus row while observing changes in the shared test model
+        ///
         struct Fixture: View
         {
             @ObservedObject var model: Model
+
+            ///
+            /// @fcn        AppReturnTests.testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList.Fixture.body
+            /// @brief      Build the fixture interface
+            /// @details    Includes “Synthetic Focus item” in the rendered content
+            ///
+            /// @return     (some View) fixture content
+            ///
             var body: some View
             {
                 List
@@ -1038,6 +1239,18 @@ extension AppReturnTests
                 .environment(\.scenePhase, .active)
             }
         }
+
+        ///
+        /// @fcn        AppReturnTests.testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList.redPixels(_:)
+        /// @brief      Resolve red pixels
+        /// @details    Uses `context.draw`
+        ///
+        /// @param[in]  image  Image (UIImage)
+        ///
+        /// @return     (Int) red pixels
+        ///
+        /// @throws     Propagates errors from the throwing calls in redPixels
+        ///
         func redPixels(_ image: UIImage) throws -> Int
         {
             let cg = try XCTUnwrap(image.cgImage)
@@ -1060,6 +1273,19 @@ extension AppReturnTests
         window.makeKeyAndVisible()
         defer { window.isHidden = true; window.rootViewController = nil }
         try await Task.sleep(for: .milliseconds(250))
+
+        ///
+        /// @fcn        AppReturnTests.testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList.snapshot(_:)
+        /// @brief      Resolve snapshot
+        /// @details    Uses `window.drawHierarchy`, `image.pngData` and
+        ///             `FileManager.default.temporaryDirectory.appendingPathComponent`
+        ///
+        /// @param[in]  name  Name to use
+        ///
+        /// @return     (Int) snapshot
+        ///
+        /// @throws     Propagates errors from the throwing calls in snapshot
+        ///
         func snapshot(_ name: String) throws -> Int
         {
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
@@ -1106,6 +1332,13 @@ extension AppReturnTests
 
 extension AppReturnTests
 {
+    ///
+    /// @fcn        AppReturnTests.testFocusSwipeReleaseCannotActivateCardCompletionOrDateTap
+    /// @brief      Verify focus swipe release cannot activate card completion or date tap
+    /// @details    Checks `guardState.allowsTap` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testFocusSwipeReleaseCannotActivateCardCompletionOrDateTap()
     {
         let start = ContinuousClock.now

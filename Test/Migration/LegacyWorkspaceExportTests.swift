@@ -1,25 +1,36 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LegacyWorkspaceExportTests.swift
 // @brief      Native migration-preparation backup regression coverage
-// @details    Supports User Data Model 1.0 preparation and source backup format 1 only.
-//             All tests use isolated preferences and temporary synthetic media; no user data is read
-// --------------------------------------------------------------------------------------------------
+// @details    Supports User Data Model 1.0 preparation and source backup format 1 only. All tests
+//             use isolated preferences and temporary synthetic media; no user data is read
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import Foundation
 import XCTest
 
 
+///
 /// Verifies exact source preservation before portable migration is implemented
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Exercise corruption, absence, media safety, native decoding and immutable export boundaries
+///
 @MainActor
 final class LegacyWorkspaceExportTests: XCTestCase
 {
-    /// @fcn LegacyWorkspaceExportTests.fixture
-    /// @brief Run an isolated capture scenario and remove only its owned temporary fixtures
-    /// @param[in] body Assertions receiving a fresh preferences suite, domain and container
-    /// @return Void after test cleanup
-    /// @throws Fixture setup or assertion-support errors
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.fixture(_:)
+    /// @brief      Run an isolated capture scenario and remove only its owned temporary fixtures
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  body  Assertions receiving a fresh preferences suite, domain and container
+    ///
+    /// @return     (Void) Void after test cleanup
+    ///
+    /// @throws     Fixture setup or assertion-support errors
+    ///
     private func fixture(_ body: (UserDefaults, String, URL) throws -> Void) throws
     {
         let domain   = "Plenact.ExportTests." + UUID().uuidString                               /* Lookup or storage namespace */
@@ -38,12 +49,16 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn        testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials
     /// @brief      Verify the export includes reviewed history and settings while excluding
     ///             credential preferences
+    /// @details    Checks `preferences` and `defaults.string` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testUserDataExportIncludesHistoryAndSettingsButExcludesCredentials() throws
     {
         try fixture { defaults, domain, root in
@@ -63,12 +78,17 @@ final class LegacyWorkspaceExportTests: XCTestCase
         }
     }
 
+    ///
     /// @fcn        LegacyWorkspaceExportTests.testUserDataArchiveCreatesZIPAndReportsFailure
     /// @brief      Verify ZIP creation and failure reporting without removing the original backup
     ///             directory
+    /// @details    Checks `archive.range`, `UserDataExportArchive.create` and
+    ///             `FileManager.default.fileExists` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testUserDataArchiveCreatesZIPAndReportsFailure() throws
     {
         try fixture { defaults, domain, root in
@@ -90,12 +110,18 @@ final class LegacyWorkspaceExportTests: XCTestCase
         }
     }
 
-    /// @fcn LegacyWorkspaceExportTests.bytes
-    /// @brief Resolve a known relative path inside an in-memory backup
-    /// @param[in] path Expected backup entry
-    /// @param[in] wrapper Complete directory tree
-    /// @return Original regular-file bytes
-    /// @throws An XCTest unwrap failure for a missing entry
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.bytes(_:in:)
+    /// @brief      Resolve a known relative path inside an in-memory backup
+    /// @details    Uses `path.split`
+    ///
+    /// @param[in]  path     Expected backup entry
+    /// @param[in]  wrapper  Complete directory tree
+    ///
+    /// @return     (Data) Original regular-file bytes
+    ///
+    /// @throws     An XCTest unwrap failure for a missing entry
+    ///
     private func bytes(_ path: String, in wrapper: FileWrapper) throws -> Data
     {
         var entry = wrapper     /* Entry being processed */
@@ -108,10 +134,17 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn LegacyWorkspaceExportTests.testAbsentStoresDoNotBecomeExamples
-    /// @brief Keep absent stores absent, excluding registered defaults and unrelated preferences
-    /// @return Void after verifying an explicitly incomplete portable-conversion report
-    /// @throws Fixture or plist errors
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testAbsentStoresDoNotBecomeExamples
+    /// @brief      Keep absent stores absent, excluding registered defaults and unrelated
+    ///             preferences
+    /// @details    Checks `defaults.data`, `values?.count` and `backup.storeCount` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after verifying an explicitly incomplete portable-conversion report
+    ///
+    /// @throws     Fixture or plist errors
+    ///
     func testAbsentStoresDoNotBecomeExamples() throws
     {
         try fixture { defaults, domain, root in
@@ -144,10 +177,16 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn LegacyWorkspaceExportTests.testCorruptBytesAndRecoveryArePreserved
-    /// @brief Preserve undecodable data and report recovery without executing either store
-    /// @return Void after exact source-byte and review-code comparisons
-    /// @throws Fixture or serialization errors
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testCorruptBytesAndRecoveryArePreserved
+    /// @brief      Preserve undecodable data and report recovery without executing either store
+    /// @details    Checks `values`, `backup.reviewCodes.contains` and `NSDictionary` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after exact source-byte and review-code comparisons
+    ///
+    /// @throws     Fixture or serialization errors
+    ///
     func testCorruptBytesAndRecoveryArePreserved() throws
     {
         try fixture { defaults, domain, root in
@@ -175,10 +214,16 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn LegacyWorkspaceExportTests.testUnknownKeysAreNotSilentlyExported
-    /// @brief Surface unknown app storage without guessing that its contents are safe
-    /// @return Void after checking review status and source retention
-    /// @throws Fixture or capture errors
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testUnknownKeysAreNotSilentlyExported
+    /// @brief      Surface unknown app storage without guessing that its contents are safe
+    /// @details    Checks `backup.storeCount`, `backup.reviewCodes` and `defaults.string` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after checking review status and source retention
+    ///
+    /// @throws     Fixture or capture errors
+    ///
     func testUnknownKeysAreNotSilentlyExported() throws
     {
         try fixture { defaults, domain, root in
@@ -194,10 +239,15 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn LegacyWorkspaceExportTests.testEveryMediaAreaPreservesOriginals
-    /// @brief Include unreferenced original files in all owned areas with exact source bytes
-    /// @return Void after comparing each preserved file
-    /// @throws Fixture, media I/O or capture errors
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testEveryMediaAreaPreservesOriginals
+    /// @brief      Include unreferenced original files in all owned areas with exact source bytes
+    /// @details    Checks `backup.mediaCount` and `bytes` against the expected outcome
+    ///
+    /// @return     (Void) Void after comparing each preserved file
+    ///
+    /// @throws     Fixture, media I/O or capture errors
+    ///
     func testEveryMediaAreaPreservesOriginals() throws
     {
         try fixture { defaults, domain, root in
@@ -221,10 +271,16 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn LegacyWorkspaceExportTests.testSymlinkMediaRejectsWholeCapture
-    /// @brief Reject even an internal symlink rather than exporting an incomplete successful backup
-    /// @return Void after checking the original linked file remains untouched
-    /// @throws Fixture or filesystem errors
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testSymlinkMediaRejectsWholeCapture
+    /// @brief      Reject even an internal symlink rather than exporting an incomplete successful
+    ///             backup
+    /// @details    Checks `LegacyWorkspaceExport.capture` and `Data` against the expected outcome
+    ///
+    /// @return     (Void) Void after checking the original linked file remains untouched
+    ///
+    /// @throws     Fixture or filesystem errors
+    ///
     func testSymlinkMediaRejectsWholeCapture() throws
     {
         try fixture { defaults, domain, root in
@@ -245,10 +301,16 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn LegacyWorkspaceExportTests.testNativeDecodersRejectFutureVersionAndWrongType
-    /// @brief Distinguish valid source, unsupported documents and incorrectly stored native types
-    /// @return Void after checking stable review codes
-    /// @throws Native fixture encoding errors
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testNativeDecodersRejectFutureVersionAndWrongType
+    /// @brief      Distinguish valid source, unsupported documents and incorrectly stored native
+    ///             types
+    /// @details    Checks `LegacyStoreValidation.check` against the expected outcome
+    ///
+    /// @return     (Void) Void after checking stable review codes
+    ///
+    /// @throws     Native fixture encoding errors
+    ///
     func testNativeDecodersRejectFutureVersionAndWrongType() throws
     {
         XCTAssertNil(LegacyStoreValidation.check(key: "Plenact.Board.v1", value: Data("[]".utf8)))
@@ -264,9 +326,14 @@ final class LegacyWorkspaceExportTests: XCTestCase
     }
 
 
-    /// @fcn LegacyWorkspaceExportTests.testMissingAndUnsafeMediaReferencesRequireReview
-    /// @brief Never represent a missing original as an empty asset or accept a path as a filename
-    /// @return Void after checking reference diagnostics
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testMissingAndUnsafeMediaReferencesRequireReview
+    /// @brief      Never represent a missing original as an empty asset or accept a path as a
+    ///             filename
+    /// @details    Checks `LegacyStoreValidation.mediaIssues` against the expected outcome
+    ///
+    /// @return     (Void) Void after checking reference diagnostics
+    ///
     func testMissingAndUnsafeMediaReferencesRequireReview()
     {
         XCTAssertEqual(LegacyStoreValidation.mediaIssues(["fileName": "missing.bin"], store: "test", files: []), [
@@ -283,8 +350,17 @@ final class LegacyWorkspaceExportTests: XCTestCase
 ///     Keep new header placement metadata and attached originals in the native backup
 extension LegacyWorkspaceExportTests
 {
-    /// @fcn LegacyWorkspaceExportTests.testHeaderPhotoNativeBackupPreservesOriginalBytes
-    /// @brief Native export retains the complete board bytes containing independent header crops
+    ///
+    /// @fcn        LegacyWorkspaceExportTests.testHeaderPhotoNativeBackupPreservesOriginalBytes
+    /// @brief      Native export retains the complete board bytes containing independent header
+    ///             crops
+    /// @details    Checks `preferences` and `backup.reviewCodes.contains` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testHeaderPhotoNativeBackupPreservesOriginalBytes() throws
     {
         try fixture { defaults, domain, root in

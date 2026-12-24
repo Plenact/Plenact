@@ -1,9 +1,25 @@
+// -------------------------------------------------------------------------------------------------
+// @file       Fix04PortableReminderTests.swift
+// @brief      Portable reminder tests
+// @details    Verifies reminder and inactivity edits through portable export and reconstruction
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 @testable import Plenact
 
 @MainActor
 extension MigrationStudioTests {
+    ///
+    /// @fcn        MigrationStudioTests.testReminderAndInactiveEditedRoundTrip
+    /// @brief      Verify reminder and inactive edited round trip
+    /// @details    Checks `before.map`, `live.weeks` and `cards.map` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testReminderAndInactiveEditedRoundTrip() throws {
         var alarm = PlanItemReminder(mode: .alarm, leadMinutes: 10, followUpMinutes: 30)
         alarm.startReminderMinutes = [0, 15]
@@ -18,6 +34,19 @@ extension MigrationStudioTests {
             library.templates[1].collection.lists[0].cards[0].isInactive = true
             values[PlanningRoutineStore.key] = try JSONEncoder().encode(library)
         }) { backup, url in
+
+            ///
+            /// @fcn        MigrationStudioTests.testReminderAndInactiveEditedRoundTrip.read(_:)
+            /// @brief      Read
+            /// @details    Uses `PortableWorkspaceCandidate.prepare` and
+            ///             `PortablePackageReview.review`
+            ///
+            /// @param[in]  folder  Folder (FileWrapper)
+            ///
+            /// @return     (PortableWorkspaceCandidate) read
+            ///
+            /// @throws     Propagates errors from the throwing calls in read
+            ///
             @MainActor func read(_ folder: FileWrapper) throws -> PortableWorkspaceCandidate {
                 let files = try XCTUnwrap(folder.fileWrappers?["PortableTestPackage"])
                 return try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: files))
@@ -70,6 +99,13 @@ extension MigrationStudioTests {
         }
     }
 
+    ///
+    /// @fcn        MigrationStudioTests.testUnknownReminderMetadataRejected
+    /// @brief      Verify unknown reminder metadata rejected
+    /// @details    Checks `MigrationContentGuard.check` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testUnknownReminderMetadataRejected() {
         let card: [String: Any] = ["checklists": [], "planReminder": ["mode": "alarm", "unknown": "value"]]
         XCTAssertThrowsError(try MigrationContentGuard.check(card, type: "KanbanCard")) { error in
@@ -80,6 +116,15 @@ extension MigrationStudioTests {
 }
 
 extension MigrationContentTests {
+    ///
+    /// @fcn        MigrationContentTests.testPortableReminderShapeAndLegacyOmissions
+    /// @brief      Verify portable reminder shape and legacy omissions
+    /// @details    Checks `read` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testPortableReminderShapeAndLegacyOmissions() throws {
         try fixture { backup, url in
             let zone = "America/Chicago"
@@ -90,6 +135,16 @@ extension MigrationContentTests {
                 ($0["payload"] as? [String: Any])?["title"] as? String == "Linked Note"
             })
             var payload = try XCTUnwrap(note["payload"] as? [String: Any])
+
+            ///
+            /// @fcn        MigrationContentTests.testPortableReminderShapeAndLegacyOmissions.read
+            /// @brief      Read
+            /// @details    Uses `adapter.card`
+            ///
+            /// @return     (KanbanCard) read
+            ///
+            /// @throws     Propagates errors from the throwing calls in read
+            ///
             @MainActor func read() throws -> KanbanCard {
                 note["payload"] = payload
                 return try adapter.card(note, listTitle: "Monday", timeZoneID: zone, civilDate: nil)

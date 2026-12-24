@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardInteractions.swift
 // @brief      Native Board drag, drop, and swipe routing
 // @details    Coordinates native row interactions, insertion boundaries, and the reserved
 //             Board-paging swipe region without replacing canonical content identities
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -21,14 +21,15 @@ import UniformTypeIdentifiers
 enum BoardListSwipePriority
 {
     ///
-    /// @fcn        BoardListSwipePriority.install
+    /// @fcn        BoardListSwipePriority.install(for:)
     /// @brief      Prioritize native list row gestures over board paging
-    /// @details    Finds a horizontal ancestor and makes its pan wait for the inner list's other pan gestures;
-    ///             returns the number of dependencies installed
+    /// @details    Finds a horizontal ancestor and makes its pan wait for the inner list's other
+    ///             pan gestures; returns the number of dependencies installed
     ///
     /// @param[in]  list  List supplying the current content and metadata
     ///
-    /// @return     (Int) number of native row-pan gestures given priority over horizontal board paging
+    /// @return     (Int) number of native row-pan gestures given priority over horizontal board
+    ///             paging
     ///
     @discardableResult
     static func install(for list: UIScrollView) -> Int
@@ -110,13 +111,16 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
         NSHashTable<BoardCardSwipeZone.Marker>.weakObjects()
     private let observedRowPans = NSHashTable<UIPanGestureRecognizer>.weakObjects()
 
-    /// @fcn        BoardCardSwipeGate.observeNativeRowPan
+    ///
+    /// @fcn        BoardCardSwipeGate.observeNativeRowPan(_:)
     /// @brief      Report a predominantly leftward native row pan without replacing its recognizer
     ///             delegate
+    /// @details    Requires `pan.state == .began || pan.state == .ended` before continuing
     ///
-    /// @param[in] pan Observed native pan recognizer
+    /// @param[in]  pan  Observed native pan recognizer
     ///
     /// @return     (Void) No return value
+    ///
     @objc func observeNativeRowPan(_ pan: UIPanGestureRecognizer)
     {
         guard pan.state == .began || pan.state == .ended else { return }
@@ -326,7 +330,7 @@ struct BoardCardSwipeZone: UIViewRepresentable
 
 
         ///
-        /// @fcn        BoardCardSwipeZone.Marker.didMoveToWindow()
+        /// @fcn        BoardCardSwipeZone.Marker.didMoveToWindow
         /// @brief      Register the Card region after its native List hierarchy is mounted
         /// @details    Defers discovery so enclosing scroll views have completed their layout
         ///
@@ -338,11 +342,14 @@ struct BoardCardSwipeZone: UIViewRepresentable
             registerWhenReady()
         }
 
+        ///
         /// @fcn        BoardCardSwipeZone.Marker.registerWhenReady
         /// @brief      Retry swipe-marker registration briefly while its attached view hierarchy is
         ///             becoming ready
+        /// @details    Requires `window != nil` before continuing
         ///
         /// @return     (Void) No return value
+        ///
         func registerWhenReady()
         {
             registrationTask?.cancel()
@@ -496,7 +503,7 @@ struct BoardCardDragSource: UIViewRepresentable
 
 
         ///
-        /// @fcn        BoardCardDragSource.Probe.didMoveToWindow()
+        /// @fcn        BoardCardDragSource.Probe.didMoveToWindow
         /// @brief      Install the card drag source after the probe enters a window
         /// @details    Calls the superclass lifecycle hook, then asks the coordinator to locate the
         ///             enclosing card cell
@@ -534,7 +541,7 @@ struct BoardCardDragSource: UIViewRepresentable
         ///
         /// @param[in]  source  SwiftUI drag source whose token and callbacks are coordinated
         ///
-        /// @return     (BoardCardDragSource.Coordinator) initialized delegate coordinator
+        /// @return     (Coordinator) initialized delegate coordinator
         ///
         init(_ source: BoardCardDragSource)
         {
@@ -605,6 +612,17 @@ struct BoardCardDragSource: UIViewRepresentable
         }
 
 
+        ///
+        /// @fcn        BoardCardDragSource.Coordinator.configurePickup(_:in:)
+        /// @brief      Configure pickup for Coordinator
+        /// @details    Uses `scroll.panGestureRecognizer.require` and
+        ///             `scroll.alwaysBounceHorizontal`
+        ///
+        /// @param[in]  hold  Hold (UILongPressGestureRecognizer)
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (Void) No return value
+        ///
         private func configurePickup(_ hold: UILongPressGestureRecognizer, in view: UIView)
         {
             hold.minimumPressDuration = 0.22
@@ -623,6 +641,7 @@ struct BoardCardDragSource: UIViewRepresentable
         }
 
 
+        ///
         /// @fcn        BoardCardDragSource.Coordinator.begin(at:)
         /// @brief      Begin a local card session and construct its token-only provider
         /// @details    Marks the source active and reports the starting point. Registers only the
@@ -662,7 +681,7 @@ struct BoardCardDragSource: UIViewRepresentable
 
 
         ///
-        /// @fcn        BoardCardDragSource.Coordinator.finish()
+        /// @fcn        BoardCardDragSource.Coordinator.finish
         /// @brief      End an active native drag session exactly once
         /// @details    Ignores repeated completion, reports session termination, and removes the
         ///             interaction if its source probe was detached
@@ -714,12 +733,14 @@ struct BoardCardDragSource: UIViewRepresentable
         /// @fcn        BoardCardDragSource.Coordinator.dragInteraction(_:itemsForBeginning:)
         /// @brief      Create a native drag item for an attached card source
         /// @details    Requires the interaction window and a start outside importance controls,
-        ///             then begins the token-only session and retains the coordinator in localObject
+        ///             then begins the token-only session and retains the coordinator in
+        ///             localObject
         ///
         /// @param[in]  interaction  Native interaction delivering this delegate callback
         /// @param[in]  session      Native drag or drop session delivering the callback
         ///
-        /// @return     ([UIDragItem]) local drag item, or empty without a window or over an importance control
+        /// @return     ([UIDragItem]) local drag item, or empty without a window or over an
+        ///             importance control
         ///
         func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem]
         {
@@ -776,7 +797,7 @@ struct BoardCardDragSource: UIViewRepresentable
         /// @param[in]  interaction  Native interaction delivering this delegate callback
         /// @param[in]  session      Native drag or drop session delivering the callback
         /// @param[in]  operation    Final native drop operation; cleanup is independent of its
-        ///             value
+        ///                          value
         ///
         /// @return     (Void) ends the active source session at most once
         ///
@@ -830,7 +851,7 @@ struct BoardCardDragSource: UIViewRepresentable
 
 
     ///
-    /// @fcn        BoardCardDragSource.makeCoordinator()
+    /// @fcn        BoardCardDragSource.makeCoordinator
     /// @brief      Create the native card-drag coordinator
     /// @details    Captures this representable so UIKit callbacks can forward session lifecycle and
     ///             location updates
@@ -941,7 +962,7 @@ struct BoardCardDropSurface: UIViewRepresentable
         ///
         /// @param[in]  receiver  Coordinator that handles this native drop interaction
         ///
-        /// @return     (BoardCardDropSurface.RetainedInteraction) configured interaction
+        /// @return     (RetainedInteraction) configured interaction
         ///
         init(receiver: Coordinator)
         {
@@ -964,7 +985,7 @@ struct BoardCardDropSurface: UIViewRepresentable
 
 
         ///
-        /// @fcn        BoardCardDropSurface.Probe.didMoveToWindow()
+        /// @fcn        BoardCardDropSurface.Probe.didMoveToWindow
         /// @brief      Install the list drop receiver after the probe enters a window
         /// @details    Calls the superclass lifecycle hook, then asks the coordinator to locate the
         ///             enclosing collection view
@@ -1002,7 +1023,7 @@ struct BoardCardDropSurface: UIViewRepresentable
         ///
         /// @param[in]  surface  SwiftUI drop surface whose token and callbacks are coordinated
         ///
-        /// @return     (BoardCardDropSurface.Coordinator) initialized delegate coordinator
+        /// @return     (Coordinator) initialized delegate coordinator
         ///
         init(_ surface: BoardCardDropSurface)
         {
@@ -1225,7 +1246,7 @@ struct BoardCardDropSurface: UIViewRepresentable
         /// @param[in]  collectionView        List collection view delivering the drop callback
         /// @param[in]  session               Native drag or drop session delivering the callback
         /// @param[in]  destinationIndexPath  UIKit destination hint; canonical targeting uses
-        ///             pointer geometry instead
+        ///                                   pointer geometry instead
         ///
         /// @return     (UICollectionViewDropProposal) move proposal for an accepted session,
         ///             otherwise a forbidden proposal
@@ -1257,7 +1278,7 @@ struct BoardCardDropSurface: UIViewRepresentable
         ///
         /// @param[in]  collectionView  List collection view delivering the drop callback
         /// @param[in]  coordinator     Coordinator associated with the native session or
-        ///             representable
+        ///                             representable
         ///
         /// @return     (Void) attempts canonical movement for the validated native items
         ///
@@ -1278,7 +1299,7 @@ struct BoardCardDropSurface: UIViewRepresentable
 
 
     ///
-    /// @fcn        BoardCardDropSurface.makeCoordinator()
+    /// @fcn        BoardCardDropSurface.makeCoordinator
     /// @brief      Create the native list-drop coordinator
     /// @details    Captures this surface so collection and interaction delegates share its current
     ///             token and callbacks
@@ -1385,8 +1406,12 @@ struct BoardListCenterPreferenceKey: PreferenceKey
 }
 
 
-/// @section Purpose
+///
+/// Board swipe dismissal generation key
+///
+/// @section    Purpose
 ///     Provide a List-local native swipe reset generation through the view environment
+///
 private struct BoardSwipeDismissalGenerationKey: EnvironmentKey
 {
     static let defaultValue = 0
@@ -1396,6 +1421,14 @@ private struct BoardSwipeDismissalGenerationKey: EnvironmentKey
 ///     Pass the current List's native swipe reset generation into its row subtree
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.boardSwipeDismissalGeneration
+    /// @brief      Resolve board swipe dismissal generation for EnvironmentValues
+    /// @details    Uses `BoardSwipeDismissalGenerationKey` as the environment key for reading and
+    ///             writing this value
+    ///
+    /// @return     (Int) board swipe dismissal generation
+    ///
     var boardSwipeDismissalGeneration: Int
     {
         get { self[BoardSwipeDismissalGenerationKey.self] }
@@ -1404,23 +1437,38 @@ extension EnvironmentValues
 }
 
 
-/// @section Purpose
+///
+/// Board swipe dismissal state
+///
+/// @section    Purpose
 ///     Retains swipe cleanup requests without changing the destination List's native identity
+///
 struct BoardSwipeDismissalState
 {
     private(set) var generations: [Int: Int] = [:]
     private(set) var pending: Set<Int> = []
     private(set) var potentiallyExposed: Set<Int> = []
 
-    /// @fcn        BoardSwipeDismissalState.exposed
-    /// @brief      Mark a List as potentially containing an exposed native Delete action
     ///
-    /// @param[in] listID Owner-local List identifier
+    /// @fcn        BoardSwipeDismissalState.exposed(_:)
+    /// @brief      Mark a List as potentially containing an exposed native Delete action
+    /// @details    Uses `potentiallyExposed.insert(listID)`
+    ///
+    /// @param[in]  listID  Owner-local List identifier
     ///
     /// @return     (Void) No return value
+    ///
     mutating func exposed(_ listID: Int) { potentiallyExposed.insert(listID) }
 
-    /// Clear exposed actions when leaving the Board or interrupting the app, without waiting for paging.
+    ///
+    /// @fcn        BoardSwipeDismissalState.resetAll
+    /// @brief      Clear exposed actions when leaving the Board or interrupting the app, without
+    ///             waiting for paging
+    /// @details    Uses `potentiallyExposed.union`, `potentiallyExposed.removeAll` and
+    ///             `pending.removeAll`
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func resetAll()
     {
         for listID in potentiallyExposed.union(pending)
@@ -1429,22 +1477,27 @@ struct BoardSwipeDismissalState
         pending.removeAll()
     }
 
-    /// @fcn        BoardSwipeDismissalState.generation
-    /// @brief      Read the List-specific reset generation without changing its native identity
     ///
-    /// @param[in] listID Owner-local List identifier
+    /// @fcn        BoardSwipeDismissalState.generation(for:)
+    /// @brief      Read the List-specific reset generation without changing its native identity
+    /// @details    Returns `generations[listID, default: 0]`
+    ///
+    /// @param[in]  listID  Owner-local List identifier
     ///
     /// @return     (Int) Current reset generation for the specified List
+    ///
     func generation(for listID: Int) -> Int { generations[listID, default: 0] }
 
-    /// @fcn        BoardSwipeDismissalState.left
-    /// @brief      Queue cleanup for a departed List only when it may have an exposed Delete
-    ///             action
     ///
-    /// @param[in] listID Owner-local List identifier
-    /// @param[in] destination Newly selected owner-local List identifier
+    /// @fcn        BoardSwipeDismissalState.left(_:for:)
+    /// @brief      Queue cleanup for a departed List only when it may have an exposed Delete action
+    /// @details    Uses `potentiallyExposed.contains` and `pending.insert`
+    ///
+    /// @param[in]  listID       Owner-local List identifier
+    /// @param[in]  destination  Newly selected owner-local List identifier
     ///
     /// @return     (Void) No return value
+    ///
     mutating func left(_ listID: Int?, for destination: Int)
     {
         guard let listID, listID != destination,
@@ -1452,12 +1505,15 @@ struct BoardSwipeDismissalState
         pending.insert(listID)
     }
 
-    /// @fcn        BoardSwipeDismissalState.settle
-    /// @brief      Advance queued cleanup generations after horizontal scrolling has fully settled
     ///
-    /// @param[in] isScrolling Whether dragging, tracking, or deceleration is still active
+    /// @fcn        BoardSwipeDismissalState.settle(isScrolling:)
+    /// @brief      Advance queued cleanup generations after horizontal scrolling has fully settled
+    /// @details    Requires `!isScrolling` before continuing
+    ///
+    /// @param[in]  isScrolling  Whether dragging, tracking, or deceleration is still active
     ///
     /// @return     (Void) No return value
+    ///
     mutating func settle(isScrolling: Bool)
     {
         guard !isScrolling else { return }
@@ -1471,8 +1527,12 @@ struct BoardSwipeDismissalState
 }
 
 
-/// @section Purpose
+///
+/// Board row swipe observed key
+///
+/// @section    Purpose
 ///     Expose the callback that records a potentially revealed native row Delete action
+///
 private struct BoardRowSwipeObservedKey: EnvironmentKey
 {
     static let defaultValue: () -> Void = {}
@@ -1482,6 +1542,14 @@ private struct BoardRowSwipeObservedKey: EnvironmentKey
 ///     Pass native row-swipe observations from Cards back to their Board owner
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.boardRowSwipeObserved
+    /// @brief      Resolve board row swipe observed for EnvironmentValues
+    /// @details    Uses `BoardRowSwipeObservedKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (() -> Void) board row swipe observed
+    ///
     var boardRowSwipeObserved: () -> Void
     {
         get { self[BoardRowSwipeObservedKey.self] }

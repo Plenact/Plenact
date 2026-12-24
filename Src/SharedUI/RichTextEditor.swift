@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       RichTextEditor.swift
 // @brief      Rich-text serialization and native editing bridge
 // @details    Preserves attributed runs and plain-text access while coordinating focus and
 //             selection through the active editor bindings
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -55,14 +55,15 @@ enum PlanRichText
 
 
     ///
-    /// @fcn        PlanRichText.runs
+    /// @fcn        PlanRichText.runs(_:)
     /// @brief      Decode Plenact's optional rich-text run representation
-    /// @details    Requires the stored prefix and valid base64 JSON; ordinary text or invalid encoded data returns
-    ///             nil
+    /// @details    Requires the stored prefix and valid base64 JSON; ordinary text or invalid
+    ///             encoded data returns nil
     ///
     /// @param[in]  value  Stored or user-entered text to decode, inspect, or display
     ///
-    /// @return     ([Run]?) decoded formatting runs, or nil for ordinary text or an invalid encoded representation
+    /// @return     ([Run]?) decoded formatting runs, or nil for ordinary text or an invalid encoded
+    ///             representation
     ///
     static func runs(_ value: String) -> [Run]?
     {
@@ -76,13 +77,15 @@ enum PlanRichText
 
 
     ///
-    /// @fcn        PlanRichText.plain
+    /// @fcn        PlanRichText.plain(_:)
     /// @brief      Return the plain text represented by a stored rich-text value
-    /// @details    Concatenates decoded runs when present and otherwise returns the original value unchanged
+    /// @details    Concatenates decoded runs when present and otherwise returns the original value
+    ///             unchanged
     ///
     /// @param[in]  value  Stored or user-entered text to decode, inspect, or display
     ///
-    /// @return     (String) concatenated run text, or the original value when no rich-text representation decodes
+    /// @return     (String) concatenated run text, or the original value when no rich-text
+    ///             representation decodes
     ///
     static func plain(_ value: String) -> String
     {
@@ -91,14 +94,15 @@ enum PlanRichText
 
 
     ///
-    /// @fcn        PlanRichText.attributed
+    /// @fcn        PlanRichText.attributed(_:)
     /// @brief      Build UIKit attributed text from the stored representation
-    /// @details    Applies supported font traits, bounded sizes, and named colors while retaining metadata needed for
-    ///             later round-trip encoding
+    /// @details    Applies supported font traits, bounded sizes, and named colors while retaining
+    ///             metadata needed for later round-trip encoding
     ///
     /// @param[in]  value  Stored or user-entered text to decode, inspect, or display
     ///
-    /// @return     (NSAttributedString) UIKit text carrying supported formatting and round-trip metadata
+    /// @return     (NSAttributedString) UIKit text carrying supported formatting and round-trip
+    ///             metadata
     ///
     static func attributed(_ value: String) -> NSAttributedString
     {
@@ -175,14 +179,15 @@ enum PlanRichText
 
 
     ///
-    /// @fcn        PlanRichText.encode
+    /// @fcn        PlanRichText.encode(_:)
     /// @brief      Encode supported attributed formatting for persistence
-    /// @details    Enumerates attribute runs and uses sorted-key base64 JSON only when formatting exists; plain text
-    ///             and failed encoding fall back to the original string
+    /// @details    Enumerates attribute runs and uses sorted-key base64 JSON only when formatting
+    ///             exists; plain text and failed encoding fall back to the original string
     ///
     /// @param[in]  value  Attributed content whose supported formatting should be encoded
     ///
-    /// @return     (String) prefixed base64 run JSON when formatting is present, otherwise the plain string
+    /// @return     (String) prefixed base64 run JSON when formatting is present, otherwise the
+    ///             plain string
     ///
     static func encode(_ value: NSAttributedString) -> String
     {
@@ -232,14 +237,15 @@ enum PlanRichText
 
 
     ///
-    /// @fcn        PlanRichText.display
+    /// @fcn        PlanRichText.display(_:)
     /// @brief      Build SwiftUI attributed text from persisted rich-text runs
-    /// @details    Applies supported family, size, bold, italic, and named colors, with plain-text fallback when no
-    ///             runs decode
+    /// @details    Applies supported family, size, bold, italic, and named colors, with plain-text
+    ///             fallback when no runs decode
     ///
     /// @param[in]  value  Stored or user-entered text to decode, inspect, or display
     ///
-    /// @return     (AttributedString) SwiftUI attributed text with the supported persisted run styling
+    /// @return     (AttributedString) SwiftUI attributed text with the supported persisted run
+    ///             styling
     ///
     static func display(_ value: String) -> AttributedString
     {
@@ -320,8 +326,8 @@ struct RichTextEditor: UIViewRepresentable
     ///
     /// @fcn        RichTextEditor.makeCoordinator
     /// @brief      Create the native bridge coordinator
-    /// @details    Creates the coordinator retained by SwiftUI for RichTextEditor so its delegate or observation
-    ///             state can span view updates
+    /// @details    Creates the coordinator retained by SwiftUI for RichTextEditor so its delegate
+    ///             or observation state can span view updates
     ///
     /// @return     (Coordinator) retained native bridge coordinator
     ///
@@ -332,15 +338,15 @@ struct RichTextEditor: UIViewRepresentable
 
 
     ///
-    /// @fcn        RichTextEditor.makeUIView
+    /// @fcn        RichTextEditor.makeUIView(context:)
     /// @brief      Create the native rich-text editor and keyboard controls
-    /// @details    Configures dynamic type, the placeholder, delegate, supported formatting toolbar, and initial
-    ///             attributed content
+    /// @details    Configures dynamic type, the placeholder, delegate, supported formatting
+    ///             toolbar, and initial attributed content
     ///
     /// @param[in]  context  Framework-supplied update context and coordinator access
     ///
-    /// @return     (UITextView) native rich-text view configured with its delegate, placeholder, and formatting
-    ///             accessory
+    /// @return     (UITextView) native rich-text view configured with its delegate, placeholder,
+    ///             and formatting accessory
     ///
     func makeUIView(context: Context) -> UITextView
     {
@@ -408,10 +414,11 @@ struct RichTextEditor: UIViewRepresentable
 
 
     ///
-    /// @fcn        RichTextEditor.updateUIView
+    /// @fcn        RichTextEditor.updateUIView(_:context:)
     /// @brief      Synchronize retained rich-text content without losing selection
-    /// @details    Refreshes the coordinator's parent, replaces only changed attributed content, clamps the insertion
-    ///             position, and defers UIKit focus reconciliation until after the SwiftUI update
+    /// @details    Refreshes the coordinator's parent, replaces only changed attributed content,
+    ///             clamps the insertion position, and defers UIKit focus reconciliation until after
+    ///             the SwiftUI update
     ///
     /// @param[in]  view     Native view inspected or synchronized by the operation
     /// @param[in]  context  Framework-supplied update context and coordinator access
@@ -444,16 +451,17 @@ struct RichTextEditor: UIViewRepresentable
 
 
     ///
-    /// @fcn        RichTextEditor.sizeThatFits
+    /// @fcn        RichTextEditor.sizeThatFits(_:uiView:context:)
     /// @brief      Measure the rich editor using its proposed width
-    /// @details    Returns nil without a width proposal and otherwise fits native text height above the configured
-    ///             minimum
+    /// @details    Returns nil without a width proposal and otherwise fits native text height above
+    ///             the configured minimum
     ///
     /// @param[in]  proposal  Parent layout proposal, including an optional available width
     /// @param[in]  uiView    Native editor whose fitting size is being measured
     /// @param[in]  context   Framework-supplied update context and coordinator access
     ///
-    /// @return     (CGSize?) proposed width and fitted text height, or nil when the proposal has no width
+    /// @return     (CGSize?) proposed width and fitted text height, or nil when the proposal has no
+    ///             width
     ///
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize?
     {
@@ -486,12 +494,13 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.init
+        /// @fcn        RichTextEditor.Coordinator.init(_:)
         /// @brief      Retain the rich-text representable for native delegate callbacks
-        /// @details    Stores the parent value that supplies the text and optional focus bindings; later
-        ///             representable updates refresh that value
+        /// @details    Stores the parent value that supplies the text and optional focus bindings;
+        ///             later representable updates refresh that value
         ///
-        /// @param[in]  parent  Representable value supplying the delegate's current bindings and callbacks
+        /// @param[in]  parent  Representable value supplying the delegate's current bindings and
+        ///                     callbacks
         ///
         /// @return     (Coordinator) initialized instance
         ///
@@ -502,10 +511,10 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.scheduleFocusUpdate
+        /// @fcn        RichTextEditor.Coordinator.scheduleFocusUpdate(_:)
         /// @brief      Reconcile requested editor focus after the current view update
-        /// @details    Coalesces main-queue work, rereads the latest binding, requires an attached view, and
-        ///             suppresses delegate feedback during programmatic focus changes
+        /// @details    Coalesces main-queue work, rereads the latest binding, requires an attached
+        ///             view, and suppresses delegate feedback during programmatic focus changes
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -559,6 +568,17 @@ struct RichTextEditor: UIViewRepresentable
         }
 
 
+        ///
+        /// @fcn        RichTextEditor.Coordinator.textView(_:editMenuForTextIn:suggestedActions:)
+        /// @brief      Resolve text view for Coordinator
+        /// @details    Sets `onLink`, `selection` and `link` before returning
+        ///
+        /// @param[in]  textView          Text view (UITextView)
+        /// @param[in]  range             Range (NSRange)
+        /// @param[in]  suggestedActions  Suggested actions ([UIMenuElement])
+        ///
+        /// @return     (UIMenu?) text view when available
+        ///
         func textView(_ textView: UITextView, editMenuForTextIn range: NSRange,
                       suggestedActions: [UIMenuElement]) -> UIMenu? {
             guard let onLink = parent.onLink,
@@ -569,6 +589,16 @@ struct RichTextEditor: UIViewRepresentable
             return UIMenu(children: [link] + suggestedActions)
         }
 
+        ///
+        /// @fcn        RichTextEditor.Coordinator.textViewDidChangeSelection(_:)
+        /// @brief      Handle text view did change selection for Coordinator
+        /// @details    Uses `textView.textStorage.attribute`, `attributes.removeValue` and
+        ///             `NSAttributedString.Key`
+        ///
+        /// @param[in]  textView  Text view (UITextView)
+        ///
+        /// @return     (Void) No return value
+        ///
         func textViewDidChangeSelection(_ textView: UITextView) {
             guard parent.onLink != nil, textView.selectedRange.length == 0,
                   textView.typingAttributes[DescriptionLink.key] != nil else { return }
@@ -585,10 +615,10 @@ struct RichTextEditor: UIViewRepresentable
         }
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.textViewDidChange
+        /// @fcn        RichTextEditor.Coordinator.textViewDidChange(_:)
         /// @brief      Publish native rich-text edits back to the binding
-        /// @details    Encodes supported formatting, updates placeholder visibility, and refreshes the shared
-        ///             keyboard controls
+        /// @details    Encodes supported formatting, updates placeholder visibility, and refreshes
+        ///             the shared keyboard controls
         ///
         /// @param[in]  textView  Native rich-text editor delivering the delegate callback
         ///
@@ -608,10 +638,10 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.textViewDidBeginEditing
+        /// @fcn        RichTextEditor.Coordinator.textViewDidBeginEditing(_:)
         /// @brief      Reflect user-driven rich-editor focus in SwiftUI
-        /// @details    Sets the parent focus binding only when the change was not initiated by the coordinator's
-        ///             focus reconciliation
+        /// @details    Sets the parent focus binding only when the change was not initiated by the
+        ///             coordinator's focus reconciliation
         ///
         /// @param[in]  textView  Native rich-text editor delivering the delegate callback
         ///
@@ -627,10 +657,10 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.textViewDidEndEditing
+        /// @fcn        RichTextEditor.Coordinator.textViewDidEndEditing(_:)
         /// @brief      Reflect user-driven rich-editor blur in SwiftUI
-        /// @details    Clears the parent focus binding while avoiding a feedback loop from programmatic focus
-        ///             changes
+        /// @details    Clears the parent focus binding while avoiding a feedback loop from
+        ///             programmatic focus changes
         ///
         /// @param[in]  textView  Native rich-text editor delivering the delegate callback
         ///
@@ -646,10 +676,10 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.restore
+        /// @fcn        RichTextEditor.Coordinator.restore(_:selection:typing:)
         /// @brief      Restore attributed text, selection, and typing attributes
-        /// @details    Registers the inverse state with Undo, clamps the restored selection to valid bounds, and
-        ///             republishes the resulting text change
+        /// @details    Registers the inverse state with Undo, clamps the restored selection to
+        ///             valid bounds, and republishes the resulting text change
         ///
         /// @param[in]  text       Attributed or plain text to restore or display
         /// @param[in]  selection  Text selection or resolved navigation selection to retain
@@ -685,12 +715,14 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.apply
+        /// @fcn        RichTextEditor.Coordinator.apply(_:)
         /// @brief      Apply a formatting transform with Undo support
-        /// @details    Registers the previous content and selection, transforms typing attributes for an insertion
-        ///             point, or rewrites selected attributed runs while preserving selection
+        /// @details    Registers the previous content and selection, transforms typing attributes
+        ///             for an insertion point, or rewrites selected attributed runs while
+        ///             preserving selection
         ///
-        /// @param[in]  change  Transform from the current attributed-text attributes to their edited values
+        /// @param[in]  change  Transform from the current attributed-text attributes to their
+        ///                     edited values
         ///
         /// @return     (Void) no return value
         ///
@@ -736,12 +768,13 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.toggle
+        /// @fcn        RichTextEditor.Coordinator.toggle(_:)
         /// @brief      Toggle one font trait for the current editing context
-        /// @details    Derives the requested trait state from the caret or selection and applies it through the
-        ///             shared undoable attribute transform
+        /// @details    Derives the requested trait state from the caret or selection and applies it
+        ///             through the shared undoable attribute transform
         ///
-        /// @param[in]  trait  UIFont symbolic trait to toggle in the current selection or typing attributes
+        /// @param[in]  trait  UIFont symbolic trait to toggle in the current selection or typing
+        ///                    attributes
         ///
         /// @return     (Void) no return value
         ///
@@ -787,10 +820,10 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.font
+        /// @fcn        RichTextEditor.Coordinator.font(name:size:)
         /// @brief      Apply a font family or size without discarding traits
-        /// @details    Keeps existing symbolic traits and unspecified settings while retaining Plenact font metadata
-        ///             for persistence
+        /// @details    Keeps existing symbolic traits and unspecified settings while retaining
+        ///             Plenact font metadata for persistence
         ///
         /// @param[in]  name  Requested font family; nil retains the current family
         /// @param[in]  size  Requested font size; nil retains the current size
@@ -840,10 +873,10 @@ struct RichTextEditor: UIViewRepresentable
 
 
         ///
-        /// @fcn        RichTextEditor.Coordinator.color
+        /// @fcn        RichTextEditor.Coordinator.color(_:)
         /// @brief      Apply a named rich-text foreground color
-        /// @details    Uses the shared color catalog and removes explicit stored color metadata when the Default
-        ///             color is selected
+        /// @details    Uses the shared color catalog and removes explicit stored color metadata
+        ///             when the Default color is selected
         ///
         /// @param[in]  name  Named rich-text color; Default clears the explicit color override
         ///
@@ -870,14 +903,25 @@ struct RichTextEditor: UIViewRepresentable
 }
 
 
-/// @section Purpose
+///
+/// Plan inline image attachment
+///
+/// @section    Purpose
 ///     A stable body reference to media owned by a Card or Note
+///
 final class PlanInlineImageAttachment: NSTextAttachment
 {
     let fileName: String
     let fraction: Double?
     let alignment: String?
 
+    ///
+    /// @fcn        PlanInlineImageAttachment.richValue
+    /// @brief      Resolve rich value for PlanInlineImageAttachment
+    /// @details    Uses `value.addAttribute`
+    ///
+    /// @return     (NSAttributedString) rich value
+    ///
     var richValue: NSAttributedString
     {
         let value = NSMutableAttributedString(attachment: self)
@@ -890,13 +934,18 @@ final class PlanInlineImageAttachment: NSTextAttachment
         return value
     }
 
-    /// @fcn        PlanInlineImageAttachment.init
+    ///
+    /// @fcn        PlanInlineImageAttachment.init(fileName:fraction:alignment:)
     /// @brief      Load an owned inline image by safe filename, using a placeholder when the
     ///             original is unavailable
+    /// @details    Sets `fileName`, `fraction` and `alignment` during construction
     ///
-    /// @param[in] fileName Owned image filename without directory components
+    /// @param[in]  fileName   Owned image filename without directory components
+    /// @param[in]  fraction   Fraction (Double?)
+    /// @param[in]  alignment  Alignment (String?)
     ///
     /// @return     (PlanInlineImageAttachment) Initialized PlanInlineImageAttachment
+    ///
     init(fileName: String, fraction: Double? = nil, alignment: String? = nil)
     {
         self.fileName = fileName
@@ -912,12 +961,15 @@ final class PlanInlineImageAttachment: NSTextAttachment
         fit(width: 280)
     }
 
-    /// @fcn        PlanInlineImageAttachment.init
-    /// @brief      Decode the retained image filename and inherited text-attachment state
     ///
-    /// @param[in] coder Archive coder retaining image-attachment state
+    /// @fcn        PlanInlineImageAttachment.init(coder:)
+    /// @brief      Decode the retained image filename and inherited text-attachment state
+    /// @details    Uses `coder.decodeObject`, `coder.containsValue` and `coder.decodeDouble`
+    ///
+    /// @param[in]  coder  Archive coder retaining image-attachment state
     ///
     /// @return     (PlanInlineImageAttachment?) Initialized PlanInlineImageAttachment
+    ///
     required init?(coder: NSCoder)
     {
         fileName = coder.decodeObject(forKey: "PlenactImageFileName") as? String ?? ""
@@ -926,13 +978,15 @@ final class PlanInlineImageAttachment: NSTextAttachment
         super.init(coder: coder)
     }
 
-    /// @fcn        PlanInlineImageAttachment.encode
-    /// @brief      Archive the original image filename alongside the inherited text-attachment
-    ///             data
     ///
-    /// @param[in] coder Archive coder retaining image-attachment state
+    /// @fcn        PlanInlineImageAttachment.encode(with:)
+    /// @brief      Archive the original image filename alongside the inherited text-attachment data
+    /// @details    Uses `super.encode` and `coder.encode`
+    ///
+    /// @param[in]  coder  Archive coder retaining image-attachment state
     ///
     /// @return     (Void) No return value
+    ///
     override func encode(with coder: NSCoder)
     {
         super.encode(with: coder)
@@ -941,12 +995,15 @@ final class PlanInlineImageAttachment: NSTextAttachment
         if let alignment { coder.encode(alignment, forKey: "alignment") }
     }
 
-    /// @fcn        PlanInlineImageAttachment.fit
-    /// @brief      Fit the inline image to the available width while preserving its aspect ratio
     ///
-    /// @param[in] width Available image width in points
+    /// @fcn        PlanInlineImageAttachment.fit(width:)
+    /// @brief      Fit the inline image to the available width while preserving its aspect ratio
+    /// @details    Uses `fraction.map`
+    ///
+    /// @param[in]  width  Available image width in points
     ///
     /// @return     (Void) No return value
+    ///
     func fit(width: CGFloat)
     {
         guard let image, image.size.width > 0 else { return }
@@ -955,22 +1012,29 @@ final class PlanInlineImageAttachment: NSTextAttachment
     }
 }
 
-/// @section Purpose
+///
+/// Plan rich text view
+///
+/// @section    Purpose
 ///     Uses the system Paste command; clipboard bytes are read only after the user requests Paste
+///
 final class PlanRichTextView: UITextView
 {
     private var pendingPhoto: (body: String, selection: NSRange)?
     var imagePasteboard: UIPasteboard = .general
     var pasteImages: (([UIImage], NSAttributedString, NSRange) -> NSAttributedString?)?
 
-    /// @fcn        PlanRichTextView.canPerformAction
+    ///
+    /// @fcn        PlanRichTextView.canPerformAction(_:withSender:)
     /// @brief      Offer image Paste for an editable image-capable editor, deferring other actions
     ///             to UIKit
+    /// @details    Uses `imagePasteboard.hasImages` and `super.canPerformAction`
     ///
-    /// @param[in] action Action attributed to the event or requested by UIKit
-    /// @param[in] sender UIKit action sender, when supplied
+    /// @param[in]  action  Action attributed to the event or requested by UIKit
+    /// @param[in]  sender  UIKit action sender, when supplied
     ///
     /// @return     (Bool) True when UIKit or the image-paste capability can perform this action
+    ///
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool
     {
         if action == #selector(paste(_:)), pasteImages != nil, isEditable, imagePasteboard.hasImages
@@ -978,13 +1042,16 @@ final class PlanRichTextView: UITextView
         return super.canPerformAction(action, withSender: sender)
     }
 
-    /// @fcn        PlanRichTextView.paste
+    ///
+    /// @fcn        PlanRichTextView.paste(_:)
     /// @brief      Insert clipboard images through the checked callback and keep text unchanged on
     ///             rejection
+    /// @details    Uses `super.paste` and `imagePasteboard.image.map`
     ///
-    /// @param[in] sender UIKit action sender, when supplied
+    /// @param[in]  sender  UIKit action sender, when supplied
     ///
     /// @return     (Void) No return value
+    ///
     override func paste(_ sender: Any?)
     {
         guard isEditable, pasteImages != nil, imagePasteboard.hasImages else
@@ -995,6 +1062,15 @@ final class PlanRichTextView: UITextView
         insertPhotos(imagePasteboard.images ?? imagePasteboard.image.map { [$0] } ?? [])
     }
 
+    ///
+    /// @fcn        PlanRichTextView.insertPhotos(_:)
+    /// @brief      Insert photos for PlanRichTextView
+    /// @details    Uses `undoManager?.setActionName`
+    ///
+    /// @param[in]  images  Images ([UIImage])
+    ///
+    /// @return     (Void) No return value
+    ///
     func insertPhotos(_ images: [UIImage])
     {
         guard isEditable, let pasteImages, !images.isEmpty else { return }
@@ -1006,14 +1082,18 @@ final class PlanRichTextView: UITextView
         undoManager?.setActionName("Paste image")
     }
 
-    /// @fcn        PlanRichTextView.replaceBody
+    ///
+    /// @fcn        PlanRichTextView.replaceBody(_:selection:)
     /// @brief      Replace attributed content and selection while registering the previous body for
     ///             Undo
+    /// @details    Uses `undoManager?.registerUndo`, `target.replaceBody` and
+    ///             `textStorage.setAttributedString`
     ///
-    /// @param[in] value Replacement attributed body
-    /// @param[in] selection Cursor or selection range to restore with the replacement body
+    /// @param[in]  value      Replacement attributed body
+    /// @param[in]  selection  Cursor or selection range to restore with the replacement body
     ///
     /// @return     (Void) No return value
+    ///
     private func replaceBody(_ value: NSAttributedString, selection: NSRange)
     {
         let old = NSAttributedString(attributedString: attributedText)
@@ -1031,10 +1111,13 @@ final class PlanRichTextView: UITextView
         invalidateIntrinsicContentSize()
     }
 
+    ///
     /// @fcn        PlanRichTextView.layoutSubviews
     /// @brief      Resize owned inline image attachments to the current text-container width
+    /// @details    Requires `width > 1` before continuing
     ///
     /// @return     (Void) No return value
+    ///
     override func layoutSubviews()
     {
         super.layoutSubviews()
@@ -1060,6 +1143,13 @@ final class PlanRichTextView: UITextView
 
 extension PlanRichTextView: PHPickerViewControllerDelegate
 {
+    ///
+    /// @fcn        PlanRichTextView.photoPresenter
+    /// @brief      Resolve photo presenter for PlanRichTextView
+    /// @details    Uses `presenter?.presentedViewController`
+    ///
+    /// @return     (UIViewController?) photo presenter when available
+    ///
     private var photoPresenter: UIViewController?
     {
         var presenter = window?.rootViewController
@@ -1069,6 +1159,13 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         return presenter
     }
 
+    ///
+    /// @fcn        PlanRichTextView.chooseInlinePhoto
+    /// @brief      Choose inline photo
+    /// @details    Uses `PlanRichText.encode` and `presenter.present`
+    ///
+    /// @return     (Void) No return value
+    ///
     func chooseInlinePhoto()
     {
         guard isEditable, pasteImages != nil, let presenter = photoPresenter else { return }
@@ -1080,6 +1177,16 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         presenter.present(picker, animated: true)
     }
 
+    ///
+    /// @fcn        PlanRichTextView.picker(_:didFinishPicking:)
+    /// @brief      Handle picker for PlanRichTextView
+    /// @details    Uses `picker.dismiss`, `provider.loadObject` and `PlanRichText.encode`
+    ///
+    /// @param[in]  picker   Picker (PHPickerViewController)
+    /// @param[in]  results  Results ([PHPickerResult])
+    ///
+    /// @return     (Void) No return value
+    ///
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult])
     {
         let target = pendingPhoto
@@ -1110,6 +1217,13 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         }
     }
 
+    ///
+    /// @fcn        PlanRichTextView.enableWritingTaps
+    /// @brief      Handle enable writing taps for PlanRichTextView
+    /// @details    Sets `tap`, `tap.cancelsTouchesInView` and `tap.delegate` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func enableWritingTaps()
     {
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleWritingTap(_:)))
@@ -1118,6 +1232,15 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         addGestureRecognizer(tap)
     }
 
+    ///
+    /// @fcn        PlanRichTextView.characterIndex(at:)
+    /// @brief      Resolve character index for PlanRichTextView
+    /// @details    Requires `textStorage.length > 0` before continuing
+    ///
+    /// @param[in]  point  Point (CGPoint)
+    ///
+    /// @return     (Int?) character index when available
+    ///
     func characterIndex(at point: CGPoint) -> Int?
     {
         guard textStorage.length > 0 else { return nil }
@@ -1131,6 +1254,15 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         return index
     }
 
+    ///
+    /// @fcn        PlanRichTextView.photoIndex(at:)
+    /// @brief      Resolve photo index for PlanRichTextView
+    /// @details    Uses `textStorage.attribute`
+    ///
+    /// @param[in]  point  Point (CGPoint)
+    ///
+    /// @return     (Int?) photo index when available
+    ///
     func photoIndex(at point: CGPoint) -> Int? {
         guard pasteImages != nil, let index = characterIndex(at: point),
               textStorage.attribute(.attachment, at: index, effectiveRange: nil) is PlanInlineImageAttachment
@@ -1138,6 +1270,15 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         return index
     }
 
+    ///
+    /// @fcn        PlanRichTextView.handleWritingTap(_:)
+    /// @brief      Handle writing tap
+    /// @details    Requires `isEditable, isUserInteractionEnabled` before continuing
+    ///
+    /// @param[in]  tap  Tap (UITapGestureRecognizer)
+    ///
+    /// @return     (Void) No return value
+    ///
     @objc private func handleWritingTap(_ tap: UITapGestureRecognizer)
     {
         guard isEditable, isUserInteractionEnabled else { return }
@@ -1162,6 +1303,15 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         }
     }
 
+    ///
+    /// @fcn        PlanRichTextView.editPhoto(at:)
+    /// @brief      Handle edit photo for PlanRichTextView
+    /// @details    Uses `textStorage.attribute`, `PlanRichText.encode` and `presenter.present`
+    ///
+    /// @param[in]  index  Position in the collection
+    ///
+    /// @return     (Void) No return value
+    ///
     func editPhoto(at index: Int)
     {
         guard index >= 0, index < textStorage.length, let presenter = photoPresenter,
@@ -1176,6 +1326,19 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         presenter.present(UIHostingController(rootView: panel), animated: true)
     }
 
+    ///
+    /// @fcn        PlanRichTextView.updatePhoto(at:fraction:alignment:remove:)
+    /// @brief      Update photo for PlanRichTextView
+    /// @details    Requires `fraction != old.fraction || alignment != old.alignment` before
+    ///             continuing
+    ///
+    /// @param[in]  index      Position in the collection
+    /// @param[in]  fraction   Fraction (Double?)
+    /// @param[in]  alignment  Alignment (String?)
+    /// @param[in]  remove     Remove (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
     func updatePhoto(at index: Int, fraction: Double?, alignment: String?, remove: Bool = false)
     {
         guard isEditable, pasteImages != nil, index >= 0, index < textStorage.length,
@@ -1200,6 +1363,12 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
     }
 }
 
+///
+/// Inline photo panel
+///
+/// @section    Purpose
+///     Present photos within the current content
+///
 private struct InlinePhotoPanel: View
 {
     let image: UIImage
@@ -1211,6 +1380,13 @@ private struct InlinePhotoPanel: View
     private let presets = [20, 35, 60, 85, 100]
     private let names = ["Thumbnail", "Small", "Medium", "Large", "Full width"]
 
+    ///
+    /// @fcn        InlinePhotoPanel.body
+    /// @brief      Build the inline photo panel interface
+    /// @details    Includes “View full photo”, “Photo size” and “Width” in the rendered content
+    ///
+    /// @return     (some View) inline photo panel content
+    ///
     var body: some View
     {
         NavigationStack {
@@ -1275,6 +1451,16 @@ private struct InlinePhotoPanel: View
 
 extension RichTextEditor.Coordinator
 {
+    ///
+    /// @fcn        RichTextEditor.Coordinator.gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)
+    /// @brief      Check the gesture recognizer condition for Coordinator
+    /// @details    Evaluates `true`
+    ///
+    /// @param[in]  gestureRecognizer       Gesture recognizer (UIGestureRecognizer)
+    /// @param[in]  otherGestureRecognizer  Other gesture recognizer (UIGestureRecognizer)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
     {
@@ -1283,7 +1469,12 @@ extension RichTextEditor.Coordinator
 }
 
 
+///
 /// A short-lived UTF-16 selection. Reject a stale draft instead of linking different words.
+///
+/// @section    Purpose
+///     Create and resolve item links embedded in descriptions
+///
 struct DescriptionLink: Identifiable
 {
     static let key = NSAttributedString.Key("PlenactDescriptionLink")
@@ -1291,13 +1482,42 @@ struct DescriptionLink: Identifiable
     let body: NSAttributedString
     let range: NSRange
     let destination: String?
+
+    ///
+    /// @fcn        DescriptionLink.label
+    /// @brief      Resolve label for DescriptionLink
+    /// @details    Returns `(body.string as NSString).substring(with: range)`
+    ///
+    /// @return     (String) label
+    ///
     var label: String { (body.string as NSString).substring(with: range) }
 
+    ///
+    /// @fcn        DescriptionLink.item(_:_:)
+    /// @brief      Resolve item for DescriptionLink
+    /// @details    Builds a Plenact Card URL from the owner UUID and item identifier
+    ///
+    /// @param[in]  owner  Owner (UUID)
+    /// @param[in]  id     Identifier of the target
+    ///
+    /// @return     (String) item
+    ///
     static func item(_ owner: UUID, _ id: Int) -> String {
         "plenact-item://card/\(owner.uuidString)/\(id)"
     }
 
-    /// Only rewrite links whose owner and target are both part of this copy.
+    ///
+    /// @fcn        DescriptionLink.remap(_:from:to:ids:)
+    /// @brief      Only rewrite links whose owner and target are both part of this copy
+    /// @details    Uses `body.hasPrefix`, `body.dropFirst` and `JSONSerialization.jsonObject`
+    ///
+    /// @param[in]  body         Body (String?)
+    /// @param[in]  source       Source (UUID)
+    /// @param[in]  destination  Destination (UUID)
+    /// @param[in]  ids          Ids ([Int: Int])
+    ///
+    /// @return     (String?) remap when available
+    ///
     static func remap(_ body: String?, from source: UUID, to destination: UUID, ids: [Int: Int]) -> String? {
         guard let body, body.hasPrefix(PlanRichText.prefix),
               let data = Data(base64Encoded: String(body.dropFirst(PlanRichText.prefix.count))),
@@ -1313,11 +1533,29 @@ struct DescriptionLink: Identifiable
         return PlanRichText.prefix + bytes.base64EncodedString()
     }
 
+    ///
+    /// @fcn        DescriptionLink.targetNumber(_:)
+    /// @brief      Resolve target number for DescriptionLink
+    /// @details    Uses `value.split`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (Int?) target number when available
+    ///
     static func targetNumber(_ value: String) -> Int? {
         guard itemID(value) != nil, let number = value.split(separator: "/").last else { return nil }
         return Int(number)
     }
 
+    ///
+    /// @fcn        DescriptionLink.itemID(_:)
+    /// @brief      Resolve item ID for DescriptionLink
+    /// @details    Uses `value.split`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (String?) item ID when available
+    ///
     static func itemID(_ value: String) -> String? {
         let parts = value.split(separator: "/")
         guard parts.count == 4, let owner = UUID(uuidString: String(parts[2])),
@@ -1325,12 +1563,31 @@ struct DescriptionLink: Identifiable
         return "\(owner):\(id)"
     }
 
+    ///
+    /// @fcn        DescriptionLink.valid(_:)
+    /// @brief      Resolve valid for DescriptionLink
+    /// @details    Uses `CardAttachmentStore.webURL`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (String?) valid when available
+    ///
     static func valid(_ value: String?) -> String? {
         guard let value else { return nil }
         if itemID(value) != nil { return value }
         return CardAttachmentStore.webURL(from: value)?.absoluteString
     }
 
+    ///
+    /// @fcn        DescriptionLink.init(body:range:)
+    /// @brief      Initialize DescriptionLink
+    /// @details    Sets `body` and `range` during construction
+    ///
+    /// @param[in]  body   Body (NSAttributedString)
+    /// @param[in]  range  Range (NSRange)
+    ///
+    /// @return     (DescriptionLink?) Initialized instance or nil if initialization fails
+    ///
     init?(body: NSAttributedString, range: NSRange) {
         guard range.length > 0, let slice = Range(range, in: body.string),
               !body.string[slice].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -1340,6 +1597,16 @@ struct DescriptionLink: Identifiable
         destination = body.attribute(Self.key, at: range.location, effectiveRange: nil) as? String
     }
 
+    ///
+    /// @fcn        DescriptionLink.at(_:in:)
+    /// @brief      Resolve at for DescriptionLink
+    /// @details    Uses `body.attribute`
+    ///
+    /// @param[in]  index  Position in the collection
+    /// @param[in]  body   Body (NSAttributedString)
+    ///
+    /// @return     (Self?) at when available
+    ///
     static func at(_ index: Int, in body: NSAttributedString) -> Self? {
         var range = NSRange()
         guard index >= 0, index < body.length,
@@ -1348,6 +1615,17 @@ struct DescriptionLink: Identifiable
         return Self(body: body, range: range)
     }
 
+    ///
+    /// @fcn        DescriptionLink.replacing(in:with:)
+    /// @brief      Resolve replacing for DescriptionLink
+    /// @details    Requires `PlanRichText.encode(PlanRichText.attributed(current)) ==
+    ///             PlanRichText.encode(body)` before continuing
+    ///
+    /// @param[in]  current  Current (String)
+    /// @param[in]  value    Input value
+    ///
+    /// @return     (String?) replacing when available
+    ///
     func replacing(in current: String, with value: String?) -> String? {
         guard PlanRichText.encode(PlanRichText.attributed(current)) == PlanRichText.encode(body) else { return nil }
         let copy = NSMutableAttributedString(attributedString: body)

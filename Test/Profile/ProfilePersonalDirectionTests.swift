@@ -1,14 +1,34 @@
-// --------------------------------------------------------------------------------------------------
-// @file ProfilePersonalDirectionTests.swift
-// @brief Legacy decoding, authored profile preservation and native optional-field presentation
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       ProfilePersonalDirectionTests.swift
+// @brief      Legacy decoding, authored profile preservation and native optional-field presentation
+// @details    Checks legacy decoding, normalization and preservation of direction fields during
+//             updates
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import XCTest
 import SwiftUI
 
+///
+/// Profile personal direction tests
+///
+/// @section    Purpose
+///     Exercise profile personal direction with
+///     `testLegacyProfileOmitsOptionalDirectionAndDecodesUnchanged` and
+///     `testValuesNormalizeWithoutDroppingCustomInputOrAuthoredMeaning`
+///
 @MainActor
 final class ProfilePersonalDirectionTests: XCTestCase
 {
+    ///
+    /// @fcn        ProfilePersonalDirectionTests.testLegacyProfileOmitsOptionalDirectionAndDecodesUnchanged
+    /// @brief      Verify legacy profile omits optional direction and decodes unchanged
+    /// @details    Checks `raw` and `JSONDecoder` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLegacyProfileOmitsOptionalDirectionAndDecodesUnchanged() throws
     {
         let original = LocalProfile(displayName: "Jordan", email: "jordan@example.test", context: "A busy season")
@@ -17,6 +37,15 @@ final class ProfilePersonalDirectionTests: XCTestCase
         XCTAssertNil(raw["personalDirection"])
         XCTAssertEqual(try JSONDecoder().decode(LocalProfile.self, from: data), original)
     }
+
+    ///
+    /// @fcn        ProfilePersonalDirectionTests.testValuesNormalizeWithoutDroppingCustomInputOrAuthoredMeaning
+    /// @brief      Verify values normalize without dropping custom input or authored meaning
+    /// @details    Checks `result.values`, `result.becoming` and `result.reminder` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testValuesNormalizeWithoutDroppingCustomInputOrAuthoredMeaning()
     {
         let draft = ProfilePersonalDirection(values: [" Connection ", "connection", "", "Faith"],
@@ -27,6 +56,16 @@ final class ProfilePersonalDirectionTests: XCTestCase
         XCTAssertEqual(result.reminder, "One useful step is enough")
         XCTAssertEqual(result.normalized(), result)
     }
+
+    ///
+    /// @fcn        ProfilePersonalDirectionTests.testProfileSaveReloadAndPreferenceUpdateKeepDirection
+    /// @brief      Verify profile save reload and preference update keep direction
+    /// @details    Checks that `empty.personalDirection` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testProfileSaveReloadAndPreferenceUpdateKeepDirection() throws
     {
         let name = "Plenact.ProfileDirectionTests." + UUID().uuidString
@@ -43,12 +82,32 @@ final class ProfilePersonalDirectionTests: XCTestCase
         let empty = LocalProfile(displayName: "Jordan", personalDirection: .init(values: [" "], becoming: "  "))
         XCTAssertNil(empty.personalDirection)
     }
+
+    ///
+    /// @fcn        ProfilePersonalDirectionTests.testPartialDirectionFieldsDecodeWithDefaults
+    /// @brief      Verify partial direction fields decode with defaults
+    /// @details    Checks that `result.values.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testPartialDirectionFieldsDecodeWithDefaults() throws
     {
         let data = Data(#"{"reminder":"Keep going"}"#.utf8)
         let result = try JSONDecoder().decode(ProfilePersonalDirection.self, from: data)
         XCTAssertEqual(result.reminder, "Keep going"); XCTAssertTrue(result.values.isEmpty); XCTAssertEqual(result.becoming, "")
     }
+
+    ///
+    /// @fcn        ProfilePersonalDirectionTests.testOptionalProfileControlsRenderWithoutSaving
+    /// @brief      Verify optional profile controls render without saving
+    /// @details    Checks `UserDefaults.standard.data` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testOptionalProfileControlsRenderWithoutSaving() async throws
     {
         let before = UserDefaults.standard.data(forKey: LocalProfileStore.storageKey)

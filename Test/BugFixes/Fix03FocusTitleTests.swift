@@ -1,8 +1,24 @@
+// -------------------------------------------------------------------------------------------------
+// @file       Fix03FocusTitleTests.swift
+// @brief      Portable reconstruction of Note content and schedules
+// @details    Checks portable reconstruction of expected Notes, rich descriptions and timing
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 @testable import Plenact
 
 extension MigrationContentTests {
+    ///
+    /// @fcn        MigrationContentTests.testExpectedNoteSurvivesPortableReconstruction
+    /// @brief      Verify expected note survives portable reconstruction
+    /// @details    Checks `restored.expectedWindow` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testExpectedNoteSurvivesPortableReconstruction() throws {
         let start = Date(timeIntervalSince1970: 1792843200)
         let finish = start.addingTimeInterval(7200)
@@ -27,6 +43,15 @@ extension MigrationContentTests {
         }
     }
 
+    ///
+    /// @fcn        MigrationContentTests.testPortableRichDescriptionAndTimingSurviveReconstruction
+    /// @brief      Verify portable rich description and timing survive reconstruction
+    /// @details    Checks that `note.todayFocusTitle` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testPortableRichDescriptionAndTimingSurviveReconstruction() throws {
         let origin = RoutineOrigin(templateID: UUID(), activityID: 42, revisionID: UUID(),
             routineName: "Sample", activityName: "Write", day: "2026-10-19", start: .init(), finish: .init())
@@ -126,10 +151,15 @@ extension MigrationContentTests {
         }
     }
 
-    /// @fcn MigrationContentTests.testPortableContentRejectsUnknownFieldsAndMissingFiles
-    /// @brief Keep unsupported content from silently entering the native editor
-    /// @return Void after fail-closed assertions
-    /// @throws Fixture or preview errors
+    ///
+    /// @fcn        MigrationContentTests.testPortableContentRejectsUnknownFieldsAndMissingFiles
+    /// @brief      Keep unsupported content from silently entering the native editor
+    /// @details    Checks `adapter.card` and `adapter.date` against the expected outcome
+    ///
+    /// @return     (Void) Void after fail-closed assertions
+    ///
+    /// @throws     Fixture or preview errors
+    ///
     func testPortableContentRejectsUnknownFieldsAndMissingFiles() throws
     {
         try fixture { backup, url in
@@ -173,6 +203,15 @@ extension MigrationContentTests {
 
 @MainActor
 extension MigrationStudioTests {
+    ///
+    /// @fcn        MigrationStudioTests.testFocusTitleSurvivesEditedExportAndClearingRestoresFallback
+    /// @brief      Verify focus title survives edited export and clearing restores fallback
+    /// @details    Checks `before`, `cards.map` and `cards` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFocusTitleSurvivesEditedExportAndClearingRestoresFallback() throws {
         try retainedTemplateFixture(edit: { values in
             var library = try JSONDecoder().decode(PlanningRoutineLibrary.self,
@@ -181,6 +220,19 @@ extension MigrationStudioTests {
             library.templates[1].collection.lists[0].cards[0].todayFocusTitle = "Clear me"
             values[PlanningRoutineStore.key] = try JSONEncoder().encode(library)
         }) { backup, url in
+
+            ///
+            /// @fcn        MigrationStudioTests.testFocusTitleSurvivesEditedExportAndClearingRestoresFallback.read(_:)
+            /// @brief      Read
+            /// @details    Uses `PortableWorkspaceCandidate.prepare` and
+            ///             `PortablePackageReview.review`
+            ///
+            /// @param[in]  folder  Folder (FileWrapper)
+            ///
+            /// @return     (PortableWorkspaceCandidate) read
+            ///
+            /// @throws     Propagates errors from the throwing calls in read
+            ///
             @MainActor func read(_ folder: FileWrapper) throws -> PortableWorkspaceCandidate {
                 let files = try XCTUnwrap(folder.fileWrappers?["PortableTestPackage"])
                 return try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: files))
@@ -215,10 +267,33 @@ extension MigrationStudioTests {
         }
     }
 
+    ///
+    /// @fcn        MigrationStudioTests.testEditedTemplateRichLinkAndScheduleReopen
+    /// @brief      Verify edited template rich link and schedule reopen
+    /// @details    Checks `MigrationBackupReader.file`, `PlanRichText.runs` and
+    ///             `result.startSchedule.intent.when?.expression` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testEditedTemplateRichLinkAndScheduleReopen() throws {
         try retainedTemplateFixture { backup, url in
             let preview = try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
             let package = try MigrationTestPackage.prepare(preview)
+
+            ///
+            /// @fcn        MigrationStudioTests.testEditedTemplateRichLinkAndScheduleReopen.read(_:)
+            /// @brief      Read
+            /// @details    Uses `PortableWorkspaceCandidate.prepare` and
+            ///             `PortablePackageReview.review`
+            ///
+            /// @param[in]  folder  Folder (FileWrapper)
+            ///
+            /// @return     (PortableWorkspaceCandidate) read
+            ///
+            /// @throws     Propagates errors from the throwing calls in read
+            ///
             @MainActor func read(_ folder: FileWrapper) throws -> PortableWorkspaceCandidate {
                 let files = try XCTUnwrap(folder.fileWrappers?["PortableTestPackage"])
                 return try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: files))

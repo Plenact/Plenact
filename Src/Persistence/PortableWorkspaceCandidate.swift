@@ -1,15 +1,23 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableWorkspaceCandidate.swift
-// @brief      Complete native-store candidate assembled from portable records and verified originals
-// @details    Supported User Data Model versions: 1.0 base and working 1.1 appearance. Candidate format 1.
-//             Retains canonical evidence and numeric aliases; stages privately without activating app stores
-// --------------------------------------------------------------------------------------------------
+// @brief      Complete native-store candidate assembled from portable records and verified
+//             originals
+// @details    Supported User Data Model versions: 1.0 base and working 1.1 appearance. Candidate
+//             format 1. Retains canonical evidence and numeric aliases; stages privately without
+//             activating app stores
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
-/// Holds one coordinated native projection and its canonical source of truth for guarded installation
-/// @section Purpose
-///     Keep store reconstruction, media verification and provenance retention in one candidate boundary
+///
+/// Holds one coordinated native projection and its canonical source of truth for guarded
+/// installation
+///
+/// @section    Purpose
+///     Keep store reconstruction, media verification and provenance retention in one candidate
+///     boundary
+///
 @MainActor
 struct PortableWorkspaceCandidate
 {
@@ -21,13 +29,23 @@ struct PortableWorkspaceCandidate
     let timeZoneID:   String                    /* Time zone ID              */
 
 
-    /// @fcn PortableWorkspaceCandidate.prepare
-    /// @brief Reconstruct every supported native store from one reviewed portable package
-    /// @param[in] package Frozen reviewed package; source backup members are never consulted
-    /// @param[in] retainedAliases Existing identity map when rebuilding a candidate
-    /// @param[in] mediaFilenames Export comparison only; normal import retains collision-safe canonical filenames
-    /// @return Coordinated candidate without mutating active preferences or files
-    /// @throws Unsupported ownership, schema shape, runtime context or model reconstruction
+    ///
+    /// @fcn        PortableWorkspaceCandidate.prepare(_:retainedAliases:mediaFilenames:)
+    /// @brief      Reconstruct every supported native store from one reviewed portable package
+    /// @details    Requires a value from `FileWrapper(serializedRepresentation: package.snapshot)`
+    ///             before continuing
+    ///
+    /// @param[in]  package          Frozen reviewed package; source backup members are never
+    ///                              consulted
+    /// @param[in]  retainedAliases  Existing identity map when rebuilding a candidate
+    /// @param[in]  mediaFilenames   Export comparison only; normal import retains collision-safe
+    ///                              canonical filenames
+    ///
+    /// @return     (PortableWorkspaceCandidate) Coordinated candidate without mutating active
+    ///             preferences or files
+    ///
+    /// @throws     Unsupported ownership, schema shape, runtime context or model reconstruction
+    ///
     static func prepare(_ package: ReviewedPortablePackage, retainedAliases: [String: Int] = [:], mediaFilenames: [String: String] = [:]) throws -> PortableWorkspaceCandidate
     {
         guard let files = FileWrapper(serializedRepresentation: package.snapshot) else
@@ -185,11 +203,19 @@ struct PortableWorkspaceCandidate
             try adapter.planningDocuments()
         var values: [String: Any] = [:]                                                         /* Values being processed       */
 
-        /// @fcn PortableWorkspaceCandidate.put
-        /// @brief Encode a fully reconstructed native store without invoking its loader or save side effects
-        /// @param[in] key Existing native persistent-store key
-        /// @param[in] value Reconstructed Codable value
-        /// @return Void after adding encoded bytes to the candidate only
+        ///
+        /// @fcn        PortableWorkspaceCandidate.prepare.put(_:_:)
+        /// @brief      Encode a fully reconstructed native store without invoking its loader or
+        ///             save side effects
+        /// @details    Uses `JSONEncoder` and `encode`
+        ///
+        /// @param[in]  key    Existing native persistent-store key
+        /// @param[in]  value  Reconstructed Codable value
+        ///
+        /// @return     (Void) Void after adding encoded bytes to the candidate only
+        ///
+        /// @throws     Propagates errors from the throwing calls in put
+        ///
         func put<T: Encodable>(_ key: String, _ value: T) throws
         {
             values[key] = try JSONEncoder().encode(value)
@@ -273,11 +299,18 @@ struct PortableWorkspaceCandidate
     }
 
 
-    /// @fcn PortableWorkspaceCandidate.stage
-    /// @brief Stage all native stores, originals and immutable canonical evidence in one fresh candidate directory
-    /// @param[in] root New private candidate directory; no active application path is replaced
-    /// @return Void after exact stored-byte verification
-    /// @throws Existing destination, serialization, file-placement or readback failure
+    ///
+    /// @fcn        PortableWorkspaceCandidate.stage(at:)
+    /// @brief      Stage all native stores, originals and immutable canonical evidence in one fresh
+    ///             candidate directory
+    /// @details    Requires `try Data(contentsOf: target) == data` before continuing
+    ///
+    /// @param[in]  root  New private candidate directory; no active application path is replaced
+    ///
+    /// @return     (Void) Void after exact stored-byte verification
+    ///
+    /// @throws     Existing destination, serialization, file-placement or readback failure
+    ///
     func stage(at root: URL) throws
     {
         try media.stage(at: root)
@@ -326,14 +359,23 @@ struct PortableWorkspaceCandidate
 ///     Keep view teardown, backup retention and activation authorization outside pure reconstruction
 extension PortableWorkspaceCandidate
 {
-    /// @fcn PortableWorkspaceCandidate.install
-    /// @brief Replace reviewed managed stores/media from a verified staging directory in the Simulator
-    /// @param[in] staging Fully staged candidate
-    /// @param[in] root Destination app or isolated test container
-    /// @param[in] defaults Explicit destination defaults
-    /// @param[in] domain Explicit persistent-domain name
-    /// @return Void after exact preference/media/evidence verification
-    /// @throws Unsupported environment/context, invalid staging or persistence errors; caller must roll back
+    ///
+    /// @fcn        PortableWorkspaceCandidate.install(from:root:defaults:domain:)
+    /// @brief      Replace reviewed managed stores/media from a verified staging directory in the
+    ///             Simulator
+    /// @details    Requires `try PortableRuntimeEvidence.capture(root: root) == evidence` before
+    ///             continuing
+    ///
+    /// @param[in]  staging   Fully staged candidate
+    /// @param[in]  root      Destination app or isolated test container
+    /// @param[in]  defaults  Explicit destination defaults
+    /// @param[in]  domain    Explicit persistent-domain name
+    ///
+    /// @return     (Void) Void after exact preference/media/evidence verification
+    ///
+    /// @throws     Unsupported environment/context, invalid staging or persistence errors; caller
+    ///             must roll back
+    ///
     func install(from staging: URL, root: URL, defaults: UserDefaults, domain: String) throws
     {
         #if targetEnvironment(simulator)

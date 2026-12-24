@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardDetailSections.swift
 // @brief      Reusable Card detail sections and controls
 // @details    Keeps shared metadata rows, action tiles, date labels, and collapse controls
 //             consistent between reading and editing surfaces
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -21,6 +21,13 @@ struct NoteCreationDateLabel: View
 {
     let createdAt: Date         /* Original Note creation time shown in the metadata row */
 
+    ///
+    /// @fcn        NoteCreationDateLabel.body
+    /// @brief      Build the note creation date label interface
+    /// @details    Includes “Created” in the rendered content
+    ///
+    /// @return     (some View) note creation date label content
+    ///
     var body: some View                 /* Note Creation Date Label layout  */
     {                                   /* Formatted Note creation metadata */
         ViewThatFits(in: .horizontal)
@@ -54,8 +61,8 @@ struct NoteToolbarButtonStyle: ButtonStyle
     ///
     /// @fcn        NoteToolbarButtonStyle.makeBody(configuration:)
     /// @brief      Apply accessible sizing and pressed-state styling to a toolbar button
-    /// @details    Preserves the label's shape as its content target and reduces opacity while
-    ///             the button is pressed
+    /// @details    Preserves the label's shape as its content target and reduces opacity while the
+    ///             button is pressed
     ///
     /// @param[in]  configuration  Current button label and interaction state
     ///
@@ -81,7 +88,8 @@ struct NoteToolbarButtonStyle: ButtonStyle
 /// @section    Purpose
 ///     Provide a consistent heading, content area, spacing, and divider for card detail sections
 ///
-/// @note   The generic content keeps this component reusable for text, controls, metadata, and activity
+/// @note       The generic content keeps this component reusable for text, controls, metadata, and
+///             activity
 ///
 struct DetailSection<Content: View>: View
 {
@@ -97,19 +105,21 @@ struct DetailSection<Content: View>: View
 
 
     ///
-    /// @fcn        DetailSection.init(title:trailing:trailingAction:content:)
+    /// @fcn        DetailSection.init(title:collapsible:showsBackground:expansionRequest:trailing:trailingAction:content:)
     /// @brief      Initialize a detail section
-    /// @details    Stores the section title, optional trailing symbol/action, and view-builder content
+    /// @details    Stores the section title, optional trailing symbol/action, and view-builder
+    ///             content
     ///
-    /// @param[in]  title           Display title for the section
-    /// @param[in]  trailing        Optional SF Symbol name shown at the trailing edge
-    /// @param[in]  trailingAction  Optional action invoked by the trailing symbol
-    /// @param[in]  content         Content rendered below the section heading
-    ///
-    /// @param[in]  collapsible     Whether the section heading exposes its local collapse control
-    /// @param[in]  showsBackground Whether to draw a solid surface behind the section
+    /// @param[in]  title             Display title for the section
+    /// @param[in]  collapsible       Whether the section heading exposes its local collapse control
+    /// @param[in]  showsBackground   Whether to draw a solid surface behind the section
+    /// @param[in]  expansionRequest  Expansion request (Int)
+    /// @param[in]  trailing          Optional SF Symbol name shown at the trailing edge
+    /// @param[in]  trailingAction    Optional action invoked by the trailing symbol
+    /// @param[in]  content           Content rendered below the section heading
     ///
     /// @return     (DetailSection) configured detail section
+    ///
     /// @post       Content and trailing action are retained without being invoked
     ///
     init(
@@ -135,11 +145,13 @@ struct DetailSection<Content: View>: View
     ///
     /// @fcn        DetailSection.body
     /// @brief      Build the detail section presentation
-    /// @details    Renders the heading, optional trailing symbol/action, supplied content, and divider
+    /// @details    Renders the heading, optional trailing symbol/action, supplied content, and
+    ///             divider
     ///
     /// @return     (some View) rendered detail section
-    /// @post       Tapping an actionable trailing symbol invokes trailingAction;
-    ///             a symbol without an action remains decorative
+    ///
+    /// @post       Tapping an actionable trailing symbol invokes trailingAction; a symbol without
+    ///             an action remains decorative
     ///
     var body: some View         /* Detail layout                         */
     {                           /* Detail subsection heading and content */
@@ -236,6 +248,7 @@ struct ActionTile: View
     /// @details    Renders the action label and symbol as a plain, consistently sized button
     ///
     /// @return     (some View) rendered action tile
+    ///
     /// @post       Tapping delegates to action; rendering itself performs no mutation
     ///
     var body: some View         /* Action layout                 */
@@ -278,6 +291,7 @@ struct DetailRow: View
     /// @details    Aligns the supplied icon, title, and trailing value within the detail section
     ///
     /// @return     (some View) rendered metadata row
+    ///
     /// @post       The row has no mutation or navigation behavior
     ///
     var body: some View         /* Detail layout                            */
@@ -314,6 +328,13 @@ struct SectionCollapseButton: View
     let title:                String    /* User-facing title */
     @Binding var isCollapsed: Bool      /* Collapsed state   */
 
+    ///
+    /// @fcn        SectionCollapseButton.body
+    /// @brief      Build the section collapse button interface
+    /// @details    Composes `Button`, `Image` and `Rectangle` for SectionCollapseButton
+    ///
+    /// @return     (some View) section collapse button content
+    ///
     var body:                 some View         /* Section Collapse Button layout */
     {
         Button
@@ -334,13 +355,25 @@ struct SectionCollapseButton: View
 }
 
 
+///
 /// Always-visible label access shared by Card and Note headings
+///
+/// @section    Purpose
+///     Display assigned labels alongside the Card heading
+///
 struct CardHeaderLabels: View
 {
     let labels: [KanbanLabel]
     let canEdit: Bool
     let onEdit: () -> Void
 
+    ///
+    /// @fcn        CardHeaderLabels.body
+    /// @brief      Build the card header labels interface
+    /// @details    Includes “Label: ” in the rendered content
+    ///
+    /// @return     (some View) card header labels content
+    ///
     var body: some View
     {
         HeaderLabelFlowLayout(spacing: 6)
@@ -371,11 +404,26 @@ struct CardHeaderLabels: View
     }
 }
 
+///
 /// Wrap labels within the available width, including long names and larger text sizes
+///
+/// @section    Purpose
+///     Wrap header labels to fit the available width
+///
 struct HeaderLabelFlowLayout: Layout
 {
     var spacing: CGFloat = 6
 
+    ///
+    /// @fcn        HeaderLabelFlowLayout.arrangement(width:subviews:)
+    /// @brief      Resolve arrangement for HeaderLabelFlowLayout
+    /// @details    Uses `view.sizeThatFits` and `frames.append`
+    ///
+    /// @param[in]  width     Width (CGFloat)
+    /// @param[in]  subviews  Subviews (Subviews)
+    ///
+    /// @return     ((CGSize, [CGRect])) arrangement
+    ///
     private func arrangement(width: CGFloat, subviews: Subviews) -> (CGSize, [CGRect])
     {
         let width = max(1, width)
@@ -400,6 +448,17 @@ struct HeaderLabelFlowLayout: Layout
         return (CGSize(width: width, height: y + rowHeight), frames)
     }
 
+    ///
+    /// @fcn        HeaderLabelFlowLayout.sizeThatFits(proposal:subviews:cache:)
+    /// @brief      Resolve size that fits for HeaderLabelFlowLayout
+    /// @details    Uses `subviews.reduce`
+    ///
+    /// @param[in]     proposal  Proposal (ProposedViewSize)
+    /// @param[in]     subviews  Subviews (Subviews)
+    /// @param[in,out] cache     Cache (inout ())
+    ///
+    /// @return     (CGSize) size that fits
+    ///
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
     {
         let width = proposal.width ?? subviews.reduce(CGFloat.zero) {
@@ -408,6 +467,18 @@ struct HeaderLabelFlowLayout: Layout
         return arrangement(width: width, subviews: subviews).0
     }
 
+    ///
+    /// @fcn        HeaderLabelFlowLayout.placeSubviews(in:proposal:subviews:cache:)
+    /// @brief      Handle place subviews for HeaderLabelFlowLayout
+    /// @details    Uses `frames.enumerated`
+    ///
+    /// @param[in]     bounds    Bounds (CGRect)
+    /// @param[in]     proposal  Proposal (ProposedViewSize)
+    /// @param[in]     subviews  Subviews (Subviews)
+    /// @param[in,out] cache     Cache (inout ())
+    ///
+    /// @return     (Void) No return value
+    ///
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
     {
         let frames = arrangement(width: bounds.width, subviews: subviews).1

@@ -1,16 +1,20 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortablePackageReview.swift
 // @brief      Read-only Simulator review of portable package records and exact original files
 // @details    Supported User Data Model versions: 1.0 base and working 1.1; test package format 1.
 //             Reads only portable members, never restores Preferences.plist or changes a workspace
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import CoreFoundation
 import Foundation
 
 
+///
 /// Human-readable counts from a frozen portable test package, without import authorization
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Distinguish verified portable-file review from source recovery and workspace installation
+///
 struct ReviewedPortablePackage
 {
     let recordCount: Int        /* Record count                                     */
@@ -21,22 +25,33 @@ struct ReviewedPortablePackage
 }
 
 
+///
 /// Checks integrity and core workspace relationships without executing any saved action
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Establish a read-only review boundary before a future portable importer is allowed to write
+///
 @MainActor
 enum PortablePackageReview
 {
+    ///
     /// Review failures retain both the selected package and the current application workspace
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Reject unsupported versions, inconsistent metadata and corrupted original bytes
+    ///
     enum Failure: LocalizedError
     {
         case invalid, integrity, relationships
 
-        /// @fcn Failure.errorDescription
-        /// @brief Explain review failure without private source values
-        /// @return Bounded review guidance
+        ///
+        /// @fcn        PortablePackageReview.Failure.errorDescription
+        /// @brief      Explain review failure without private source values
+        /// @details    Maps each case to its error description, including `invalid`, `integrity`
+        ///             and `relationships`
+        ///
+        /// @return     (String?) Bounded review guidance
+        ///
         var errorDescription: String?           /* Readable failure explanation */
         {
             switch self
@@ -64,11 +79,16 @@ enum PortablePackageReview
     }
 
 
-    /// @fcn PortablePackageReview.integer
-    /// @brief Require a JSON integer without accepting a Boolean as its numeric equivalent
-    /// @param[in] value Parsed JSON value
-    /// @param[in] expected Required integer
-    /// @return Whether the value has the expected numeric type and value
+    ///
+    /// @fcn        PortablePackageReview.integer(_:equals:)
+    /// @brief      Require a JSON integer without accepting a Boolean as its numeric equivalent
+    /// @details    Sets `number` before returning
+    ///
+    /// @param[in]  value     Parsed JSON value
+    /// @param[in]  expected  Required integer
+    ///
+    /// @return     (Bool) Whether the value has the expected numeric type and value
+    ///
     private static func integer(_ value: Any?, equals expected: Int) -> Bool
     {
         guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else
@@ -79,10 +99,15 @@ enum PortablePackageReview
     }
 
 
-    /// @fcn PortablePackageReview.isFalse
-    /// @brief Require an explicit JSON false rather than a numeric zero
-    /// @param[in] value Parsed JSON value
-    /// @return Whether the value is exactly false
+    ///
+    /// @fcn        PortablePackageReview.isFalse(_:)
+    /// @brief      Require an explicit JSON false rather than a numeric zero
+    /// @details    Sets `number` before returning
+    ///
+    /// @param[in]  value  Parsed JSON value
+    ///
+    /// @return     (Bool) Whether the value is exactly false
+    ///
     private static func isFalse(_ value: Any?) -> Bool
     {
         guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else
@@ -93,12 +118,18 @@ enum PortablePackageReview
     }
 
 
-    /// @fcn PortablePackageReview.object
-    /// @brief Decode an exact portable JSON object from a frozen directory
-    /// @param[in] path Relative regular-file path
-    /// @param[in] files Frozen directory
-    /// @return Parsed dictionary
-    /// @throws Missing, unsafe or malformed JSON errors
+    ///
+    /// @fcn        PortablePackageReview.object(_:files:)
+    /// @brief      Decode an exact portable JSON object from a frozen directory
+    /// @details    Uses `JSONSerialization.jsonObject` and `MigrationBackupReader.file`
+    ///
+    /// @param[in]  path   Relative regular-file path
+    /// @param[in]  files  Frozen directory
+    ///
+    /// @return     ([String: Any]) Parsed dictionary
+    ///
+    /// @throws     Missing, unsafe or malformed JSON errors
+    ///
     private static func object(_ path: String, files: FileWrapper) throws -> [String: Any]
     {
         guard let value = try JSONSerialization.jsonObject(with: MigrationBackupReader.file(path, in: files)) as? [String: Any] else
@@ -109,11 +140,20 @@ enum PortablePackageReview
     }
 
 
-    /// @fcn PortablePackageReview.review
-    /// @brief Read only portable members from a user-selected folder without using its native source backup
-    /// @param[in] url Saved export root or PortableTestPackage directory
-    /// @return Integrity and core-reference review counts; not an import receipt or full schema certificate
-    /// @throws Bounded read, unsupported format, corruption or reference errors
+    ///
+    /// @fcn        PortablePackageReview.review(at:)
+    /// @brief      Read only portable members from a user-selected folder without using its native
+    ///             source backup
+    /// @details    Uses `url.appendingPathComponent`, `FileManager.default.fileExists` and
+    ///             `LocalBackupRestore.readTree`
+    ///
+    /// @param[in]  url  Saved export root or PortableTestPackage directory
+    ///
+    /// @return     (ReviewedPortablePackage) Integrity and core-reference review counts; not an
+    ///             import receipt or full schema certificate
+    ///
+    /// @throws     Bounded read, unsupported format, corruption or reference errors
+    ///
     static func review(at url: URL) throws -> ReviewedPortablePackage
     {
         let nested    =                                                                 /* Owned nested content         */
@@ -128,11 +168,18 @@ enum PortablePackageReview
     }
 
 
-    /// @fcn PortablePackageReview.review
-    /// @brief Verify a frozen package inventory and original bytes before displaying review counts
-    /// @param[in] files PortableTestPackage members only
-    /// @return Read-only counts
-    /// @throws Unsupported or inconsistent package evidence
+    ///
+    /// @fcn        PortablePackageReview.review(files:)
+    /// @brief      Verify a frozen package inventory and original bytes before displaying review
+    ///             counts
+    /// @details    Requires `declared == actual` before continuing
+    ///
+    /// @param[in]  files  PortableTestPackage members only
+    ///
+    /// @return     (ReviewedPortablePackage) Read-only counts
+    ///
+    /// @throws     Unsupported or inconsistent package evidence
+    ///
     static func review(files: FileWrapper) throws -> ReviewedPortablePackage
     {
         guard files.isDirectory, Set(files.fileWrappers?.keys.map { $0 } ?? []) == ["Manifest.json",
@@ -346,11 +393,17 @@ enum PortablePackageReview
     }
 
 
-    /// @fcn PortablePackageReview.references
-    /// @brief Check parent membership, selections and exact reusable-artwork membership
-    /// @param[in] records Unique workspace records
-    /// @return Void when core record relationships agree
-    /// @throws Invalid core references
+    ///
+    /// @fcn        PortablePackageReview.references(records:)
+    /// @brief      Check parent membership, selections and exact reusable-artwork membership
+    /// @details    Uses `records.map`, `records.contains` and `targets.allSatisfy`
+    ///
+    /// @param[in]  records  Unique workspace records
+    ///
+    /// @return     (Void) Void when core record relationships agree
+    ///
+    /// @throws     Invalid core references
+    ///
     private static func references(records: [[String: Any]]) throws
     {
         let byID =                                                                      /* By ID */

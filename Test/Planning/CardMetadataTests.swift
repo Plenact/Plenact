@@ -1,13 +1,33 @@
+// -------------------------------------------------------------------------------------------------
+// @file       CardMetadataTests.swift
+// @brief      Card metadata tests
+// @details    Checks query scope, dates and compatibility with missing history
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 import CoreLocation
 @testable import Plenact
 
+///
+/// Card metadata tests
+///
+/// @section    Purpose
+///     Exercise card metadata with `testSearchAndScopeIsolation` and `testDatesAndMissingHistory`
+///
 @MainActor
 final class CardMetadataTests: XCTestCase {
     private let author = CardHistoryAuthor(id: UUID(), name: "Alex Smith")
     private let now = Date(timeIntervalSince1970: 1797969600)
 
+    ///
+    /// @fcn        CardMetadataTests.sample
+    /// @brief      Sample for CardMetadataTests
+    /// @details    Uses `card.recordCreation` and `card.recordingEdits`
+    ///
+    /// @return     (KanbanCard) sample
+    ///
     private func sample() -> KanbanCard {
         var card = KanbanCard(id: 2, word: "Coffee", listTitle: "Tuesday", checklists: [], createdAt: now)
         card.recordCreation(.createdHere, author: author)
@@ -18,10 +38,28 @@ final class CardMetadataTests: XCTestCase {
         return card.recordingEdits(from: original, at: now, author: author)
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testSearchAndScopeIsolation
+    /// @brief      Verify search and scope isolation
+    /// @details    Checks `matches` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testSearchAndScopeIsolation() {
         var card = sample()
         for kind in [ItemPresentation.card, .note] {
             card.presentation = kind
+
+            ///
+            /// @fcn        CardMetadataTests.testSearchAndScopeIsolation.matches(_:_:)
+            /// @brief      Check whether testSearchAndScopeIsolation matches
+            /// @details    Uses `TodaySearchIndex.results`
+            ///
+            /// @param[in]  query  Search text to match
+            /// @param[in]  scope  Scope (TodaySearchScope)
+            ///
+            /// @return     (Bool) Whether the condition holds
+            ///
             func matches(_ query: String, _ scope: TodaySearchScope = .all) -> Bool {
                 TodaySearchIndex.results(query: query, scope: scope,
                     lists: [KanbanList(id: 1, title: "Tuesday", cards: [card])], library: .starter).count == 1
@@ -39,6 +77,13 @@ final class CardMetadataTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testDatesAndMissingHistory
+    /// @brief      Verify dates and missing history
+    /// @details    Checks `MetadataQuery` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testDatesAndMissingHistory() {
         let calendar = Calendar(identifier: .gregorian)
         let day = PlanningDate.key(now, calendar: calendar)
@@ -52,6 +97,15 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(MetadataQuery("https://example.com").text, "https://example.com")
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testHistoryUndoClearCopyAndMove
+    /// @brief      Verify history undo clear copy and move
+    /// @details    Checks that `copy.metadata?.creationPlace` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testHistoryUndoClearCopyAndMove() throws {
         let card = sample()
         let moved = card.replacingLocation(id: 3, listTitle: "New")
@@ -71,6 +125,15 @@ final class CardMetadataTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testCompletionCarrierAndMetadataCoexist
+    /// @brief      Verify completion carrier and metadata coexist
+    /// @details    Checks `JSONDecoder` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCompletionCarrierAndMetadataCoexist() throws {
         var card = sample()
         card.isTitleChecked = true
@@ -82,6 +145,16 @@ final class CardMetadataTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testMergeRemoveAndLock
+    /// @brief      Verify merge remove and lock
+    /// @details    Checks `CardMetadata.unique`, `KeywordCatalog.replace` and `lists` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMergeRemoveAndLock() throws {
         XCTAssertEqual(CardMetadata.unique([" café ", "Cafe", "", "test"]), ["café", "test"])
         let card = sample()
@@ -96,6 +169,13 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(lists[0].cards[0].metadata, card.metadata)
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testNewNoteRetainsIntentionalMetadataButIgnoresAutomaticPlace
+    /// @brief      Verify new note retains intentional metadata but ignores automatic place
+    /// @details    Checks `NewNoteSession.hasContent` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testNewNoteRetainsIntentionalMetadataButIgnoresAutomaticPlace() {
         var note = KanbanCard(id: 1, word: "", listTitle: "Today", checklists: [], presentation: .note)
         note.metadata = CardMetadata(creationPlace: "Oshkosh")
@@ -104,6 +184,17 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertTrue(NewNoteSession.hasContent(note))
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testAccountEditorsPreserveTheOtherSectionWhenClearingValues
+    /// @brief      Verify account editors preserve the other section when clearing values
+    /// @details    Checks `MetadataEditor.Scope.keywords.result`,
+    ///             `MetadataEditor.Scope.metadata.result` and
+    ///             `MetadataEditor.Scope.combined.result` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testAccountEditorsPreserveTheOtherSectionWhenClearingValues() throws {
         let original = try XCTUnwrap(sample().metadata)
         let cleared = CardMetadata(id: original.id)
@@ -117,15 +208,47 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertNil(MetadataEditor.Scope.combined.result(draft: cleared, entry: "", existing: original))
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testSecondaryScreensRenderWithoutSaving
+    /// @brief      Verify secondary screens render without saving
+    /// @details    Checks that `saved` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSecondaryScreensRenderWithoutSaving() async throws {
         let card = sample()
         var saved = false
+
+        ///
+        /// @fcn        CardMetadataTests.testSecondaryScreensRenderWithoutSaving.accountScreen(_:width:height:)
+        /// @brief      Present account screen in testSecondaryScreensRenderWithoutSaving
+        /// @details    Composes `AccountSettingsView` for testSecondaryScreensRenderWithoutSaving
+        ///
+        /// @param[in]  size    Available dimensions
+        /// @param[in]  width   Width (CGFloat)
+        /// @param[in]  height  Height (CGFloat)
+        ///
+        /// @return     (some View) account screen view
+        ///
         func accountScreen(_ size: DynamicTypeSize, width: CGFloat, height: CGFloat = 667) -> some View {
             AccountSettingsView(profile: nil, lists: [], onSave: { _ in saved = true }, onRemove: { saved = true })
                 .environment(\.openFirstRunSetup, { saved = true })
                 .environment(\.dynamicTypeSize, size)
                 .frame(width: width, height: height)
         }
+
+        ///
+        /// @fcn        CardMetadataTests.testSecondaryScreensRenderWithoutSaving.iconScreen(_:)
+        /// @brief      Present icon screen in testSecondaryScreensRenderWithoutSaving
+        /// @details    Composes `NavigationStack` and `ProfileAvatarIconPicker` for
+        ///             testSecondaryScreensRenderWithoutSaving
+        ///
+        /// @param[in]  photo  Photo (Data?)
+        ///
+        /// @return     (some View) icon screen view
+        ///
         func iconScreen(_ photo: Data?) -> some View {
             NavigationStack {
                 ProfileAvatarIconPicker(selection: .constant(.initials), avatarColor: .constant(.teal),
@@ -169,6 +292,13 @@ final class CardMetadataTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testCatalogCountsEachItemOnceAndIgnoresUnrelatedEdits
+    /// @brief      Verify catalog counts each item once and ignores unrelated edits
+    /// @details    Checks `catalog.words` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testCatalogCountsEachItemOnceAndIgnoresUnrelatedEdits() {
         let first = sample()
         var later = first
@@ -180,6 +310,16 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(catalog.words["cafe"]?.latest, now)
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testAccountMetadataUsesLiveOwnerAndProtectsOtherItems
+    /// @brief      Verify account metadata uses live owner and protects other items
+    /// @details    Checks `access.saveItemMetadata`, `personal.lists` and `week.collection.lists`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testAccountMetadataUsesLiveOwnerAndProtectsOtherItems() throws {
         let calendar = Calendar(identifier: .gregorian)
         var week = DatedPlanningWeek.make(for: now, calendar: calendar)
@@ -226,6 +366,14 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertFalse(access.saveItemMetadata(value, for: first))
     }
 
+    ///
+    /// @fcn        CardMetadataTests.testCreationPrivacy
+    /// @brief      Verify creation privacy
+    /// @details    Checks `CreationPrecision.off.coordinates`, `CreationPrecision.city.coordinates`
+    ///             and `CreationPrecision.approximate.coordinates` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testCreationPrivacy() {
         let coordinate = CLLocationCoordinate2D(latitude: 44.12345, longitude: -88.54321)
         XCTAssertNil(CreationPrecision.off.coordinates(coordinate))
@@ -236,6 +384,15 @@ final class CardMetadataTests: XCTestCase {
 }
 
 extension MigrationContentTests {
+    ///
+    /// @fcn        MigrationContentTests.testMetadataSurvivesPortableNoteReconstruction
+    /// @brief      Verify metadata survives portable note reconstruction
+    /// @details    Checks `restored.metadata` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMetadataSurvivesPortableNoteReconstruction() throws {
         let metadata = CardMetadata(keywords: ["Estuary"], fields: [.init(name: "Trip", value: "Coast")])
         try fixture(edit: { values in

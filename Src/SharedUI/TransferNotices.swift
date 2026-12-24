@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TransferNotices.swift
 // @brief      Transient content-transfer confirmations and guarded Undo
 // @details    Hosts visible notices across presentations while limiting touch interception to the
 //             interactive notice panel
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -33,6 +33,13 @@ struct TransferConfirmation: Equatable
     let destination: String             /* Destination for the operation */
     var action:      Action = .moved    /* Requested user operation      */
 
+    ///
+    /// @fcn        TransferConfirmation.message
+    /// @brief      Resolve message for TransferConfirmation
+    /// @details    Names the transferred item and destination and distinguishes a move from a copy
+    ///
+    /// @return     (String) message
+    ///
     var message:     String     /* User-facing status message */
     {
                 "\(action == .moved ? "Moved" : "Copied") ‘\(title)’ to \(destination)."
@@ -44,8 +51,8 @@ struct TransferConfirmation: Equatable
 /// Presents transfer confirmations above active editors
 ///
 /// @section    Purpose
-///     Restricts hit testing to actionable banners and the Undo panel so unrelated
-///     workspace touches continue to reach their views
+///     Restricts hit testing to actionable banners and the Undo panel so unrelated workspace
+///     touches continue to reach their views
 ///
 @MainActor
 final class TransferConfirmationPresenter
@@ -55,7 +62,19 @@ final class TransferConfirmationPresenter
     private var activeTarget: MovedItemTarget?
     private var undoAction: (() -> Bool)?
 
-    /// A still-open editor must follow the restored identity, including on a second move.
+    ///
+    /// @fcn        TransferConfirmationPresenter.bindEditor(ownerID:card:canRestore:didRestore:)
+    /// @brief      A still-open editor must follow the restored identity, including on a second
+    ///             move
+    /// @details    Requires `canRestore(), restore()` before continuing
+    ///
+    /// @param[in]  ownerID     Owner ID (UUID)
+    /// @param[in]  card        Card to process
+    /// @param[in]  canRestore  Callback for can restore
+    /// @param[in]  didRestore  Callback for did restore
+    ///
+    /// @return     (Void) No return value
+    ///
     func bindEditor(ownerID: UUID, card: KanbanCard, canRestore: @escaping () -> Bool,
                     didRestore: @escaping () -> Void)
     {
@@ -68,6 +87,15 @@ final class TransferConfirmationPresenter
         }
     }
 
+    ///
+    /// @fcn        TransferConfirmationPresenter.visibleDock(in:)
+    /// @brief      Resolve visible dock for TransferConfirmationPresenter
+    /// @details    Sets `anchor` before returning
+    ///
+    /// @param[in]  window  Window (UIWindow?)
+    ///
+    /// @return     (WorkspaceNoticeDock?) visible dock when available
+    ///
     private func visibleDock(in window: UIWindow?) -> WorkspaceNoticeDock?
     {
         guard let window, let anchor = listPresenter, anchor.workspaceWindow === window else { return nil }
@@ -84,8 +112,8 @@ final class TransferConfirmationPresenter
     ///
     /// @fcn        TransferConfirmationPresenter.dismiss
     /// @brief      Remove the current transfer feedback presentation
-    /// @details    Cancels its maintenance task and clears the retained overlay, hosting controller, and any
-    ///             transient feedback window
+    /// @details    Cancels its maintenance task and clears the retained overlay, hosting
+    ///             controller, and any transient feedback window
     ///
     /// @return     (Void) no return value
     ///
@@ -106,18 +134,20 @@ final class TransferConfirmationPresenter
 
 
     ///
-    /// @fcn        TransferConfirmationPresenter.showUndo
+    /// @fcn        TransferConfirmationPresenter.showUndo(_:undo:)
     /// @brief      Show a persistent section-transfer Undo notice
-    /// @details    Hosts the notice in the existing key window and keeps it above later presentations; Undo uses the
-    ///             supplied checked callback and can report a failed restoration
+    /// @details    Hosts the notice in the existing key window and keeps it above later
+    ///             presentations; Undo uses the supplied checked callback and can report a failed
+    ///             restoration
     ///
     /// @param[in]  confirmation  Transfer message and action metadata to present
-    /// @param[in]  undo          Checked restoration callback; false keeps feedback available for a failed Undo
+    /// @param[in]  undo          Checked restoration callback; false keeps feedback available for a
+    ///                           failed Undo
     ///
     /// @return     (Void) no return value
     ///
-    /// @note       Unlike the transient confirmation, this remains available across navigation until used or
-    ///             dismissed
+    /// @note       Unlike the transient confirmation, this remains available across navigation
+    ///             until used or dismissed
     ///
     func showUndo(_ confirmation: TransferConfirmation, undo: @escaping () -> Bool)
     {
@@ -219,12 +249,14 @@ final class TransferConfirmationPresenter
 
 
     ///
-    /// @fcn        TransferConfirmationPresenter.show
+    /// @fcn        TransferConfirmationPresenter.show(_:target:undo:)
     /// @brief      Show a short-lived transfer confirmation
-    /// @details    Replaces previous feedback with a temporary presentation that dismisses after its display
-    ///             interval
+    /// @details    Replaces previous feedback with a temporary presentation that dismisses after
+    ///             its display interval
     ///
     /// @param[in]  confirmation  Transfer message and action metadata to present
+    /// @param[in]  target        Target (MovedItemTarget?)
+    /// @param[in]  undo          Callback for undo
     ///
     /// @return     (Void) no return value
     ///
@@ -234,7 +266,18 @@ final class TransferConfirmationPresenter
              undo: confirmation.action == .moved ? undo : nil)
     }
 
-    /// Show the same accessible success notice for other checked workspace actions.
+    ///
+    /// @fcn        TransferConfirmationPresenter.show(message:target:undo:)
+    /// @brief      Show the same accessible success notice for other checked workspace actions
+    /// @details    Uses `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`
+    ///             and `target.map`
+    ///
+    /// @param[in]  message  Message (String)
+    /// @param[in]  target   Target (MovedItemTarget?)
+    /// @param[in]  undo     Callback for undo
+    ///
+    /// @return     (Void) No return value
+    ///
     func show(message: String, target: MovedItemTarget? = nil, undo: (() -> Bool)? = nil)
     {
         guard
@@ -321,15 +364,16 @@ final class TransferUndoOverlay: UIView
 
 
     ///
-    /// @fcn        TransferUndoOverlay.hitTest
+    /// @fcn        TransferUndoOverlay.hitTest(_:with:)
     /// @brief      Restrict the Undo overlay to its hosted notice panel
-    /// @details    Returns a normal child hit only inside the retained panel rectangle; touches outside pass through
-    ///             to the existing application window
+    /// @details    Returns a normal child hit only inside the retained panel rectangle; touches
+    ///             outside pass through to the existing application window
     ///
     /// @param[in]  point  Touch or drop location in the operation's coordinate space
     /// @param[in]  event  Optional UIKit event accompanying hit testing
     ///
-    /// @return     (UIView?) hit-tested notice subview, or nil to pass touches outside the notice through
+    /// @return     (UIView?) hit-tested notice subview, or nil to pass touches outside the notice
+    ///             through
     ///
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView?
     {
@@ -347,14 +391,20 @@ final class TransferUndoOverlay: UIView
 /// Hosts a non-key transfer confirmation window
 ///
 /// @section    Purpose
-///     Restricts touches to the actionable notice without intercepting
-///     underlying interactions
+///     Restricts touches to the actionable notice without intercepting underlying interactions
 ///
 final class TransferConfirmationWindow: UIWindow
 {
     var dock: WorkspaceNoticeDock?
     var touchRegion:           CGRect = .zero           /* Touch region */
 
+    ///
+    /// @fcn        TransferConfirmationWindow.canBecomeKey
+    /// @brief      Check whether TransferConfirmationWindow can become key
+    /// @details    Evaluates `false`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     override var canBecomeKey: Bool     /* Become Key availability */
     {
         false
@@ -362,7 +412,7 @@ final class TransferConfirmationWindow: UIWindow
 
 
     ///
-    /// @fcn        TransferConfirmationWindow.hitTest
+    /// @fcn        TransferConfirmationWindow.hitTest(_:with:)
     /// @brief      Allow taps only inside an actionable confirmation
     /// @details    Returns nil so underlying application content continues receiving touches
     ///
@@ -394,6 +444,16 @@ struct TransferConfirmationToast: View
 {
     let message: String                                                         /* User-facing status message */
     var dock: WorkspaceNoticeDock? = nil
+
+    ///
+    /// @fcn        TransferConfirmationToast.duration(hasUndo:)
+    /// @brief      Resolve duration for TransferConfirmationToast
+    /// @details    Returns `.seconds(hasUndo ? 6 : 3)`
+    ///
+    /// @param[in]  hasUndo  Has undo (Bool)
+    ///
+    /// @return     (Duration) duration
+    ///
     static func duration(hasUndo: Bool) -> Duration { .seconds(hasUndo ? 6 : 3) }
 
     var open: (() -> Void)? = nil
@@ -403,6 +463,13 @@ struct TransferConfirmationToast: View
     @State private var visible = false                                          /* Current visibility state   */
     @Environment(\.accessibilityReduceMotion) private var reduceMotion          /* Reduced-motion preference  */
 
+    ///
+    /// @fcn        TransferConfirmationToast.body
+    /// @brief      Build the transfer confirmation toast interface
+    /// @details    Includes “Undo” and “Undo move” in the rendered content
+    ///
+    /// @return     (some View) transfer confirmation toast content
+    ///
     var body: some View         /* Transfer Confirmation Toast layout */
     {
         VStack
@@ -469,6 +536,13 @@ struct TransferConfirmationToast: View
         }
     }
 
+    ///
+    /// @fcn        TransferConfirmationToast.panel
+    /// @brief      Present panel in TransferConfirmationToast
+    /// @details    Composes `HStack`, `Image` and `Text` for TransferConfirmationToast
+    ///
+    /// @return     (some View) panel view
+    ///
     private var panel: some View
     {
         HStack(alignment: .top, spacing: 12)
@@ -503,6 +577,13 @@ struct SectionUndoToast: View
     let onFrame: (CGRect) -> Void               /* Frame callback             */
     @State private var failed = false           /* Rejected operation result  */
 
+    ///
+    /// @fcn        SectionUndoToast.body
+    /// @brief      Build the section undo toast interface
+    /// @details    Includes “Undo” and “Dismiss move confirmation” in the rendered content
+    ///
+    /// @return     (some View) section undo toast content
+    ///
     var body: some View         /* Section Undo Toast layout */
     {
         VStack
@@ -548,8 +629,13 @@ struct SectionUndoToast: View
     }
 }
 
+///
 /// Only the saved identity travels with a notice. Review decisions store the owner and item
 /// identity but not the list ID, so resolve their current list when the banner is tapped.
+///
+/// @section    Purpose
+///     Locate an item in its destination after a move
+///
 struct MovedItemTarget: Equatable
 {
     let ownerID: UUID
@@ -557,6 +643,17 @@ struct MovedItemTarget: Equatable
     let cardID: Int
     let createdAt: Date?
 
+    ///
+    /// @fcn        MovedItemTarget.init(ownerID:listID:card:)
+    /// @brief      Initialize MovedItemTarget
+    /// @details    Sets `ownerID` and `listID` during construction
+    ///
+    /// @param[in]  ownerID  Owner ID (UUID)
+    /// @param[in]  listID   List ID (Int)
+    /// @param[in]  card     Card to process
+    ///
+    /// @return     (MovedItemTarget) Initialized instance
+    ///
     init(ownerID: UUID, listID: Int, card: KanbanCard)
     {
         self.ownerID = ownerID
@@ -565,6 +662,15 @@ struct MovedItemTarget: Equatable
         createdAt = card.createdAt
     }
 
+    ///
+    /// @fcn        MovedItemTarget.init(_:)
+    /// @brief      Initialize MovedItemTarget
+    /// @details    Uses `decision.action`
+    ///
+    /// @param[in]  decision  Decision (DailyReviewDecision?)
+    ///
+    /// @return     (MovedItemTarget?) Initialized instance or nil if initialization fails
+    ///
     init?(_ decision: DailyReviewDecision?)
     {
         guard let decision else { return nil }
@@ -579,11 +685,30 @@ struct MovedItemTarget: Equatable
         createdAt = decision.result.sourceCreatedAt
     }
 
+    ///
+    /// @fcn        MovedItemTarget.matches(_:)
+    /// @brief      Check whether MovedItemTarget matches
+    /// @details    Evaluates `card.id == cardID && card.createdAt == createdAt &&
+    ///             !card.isSectionDivider`
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func matches(_ card: KanbanCard) -> Bool
     {
         card.id == cardID && card.createdAt == createdAt && !card.isSectionDivider
     }
 
+    ///
+    /// @fcn        MovedItemTarget.resolve(in:)
+    /// @brief      Resolve for MovedItemTarget
+    /// @details    Requires `owners.count == 1` before continuing
+    ///
+    /// @param[in]  access  Access (PlanningCalendarAccess)
+    ///
+    /// @return     (WorkspaceListReference?) resolve when available
+    ///
     func resolve(in access: PlanningCalendarAccess) -> WorkspaceListReference?
     {
         let weeks = access.document.weeks.filter { $0.id == ownerID }.map(\.collection)
@@ -600,14 +725,25 @@ extension EnvironmentValues
     @Entry var movedItemReveal: MovedItemTarget? = nil
 }
 
-/// A move can originate inside a sheet or a full-screen editor. Present the normal List
-/// above that screen without dismissing drafts, and keep its workspace environment live.
+///
+/// A move can originate inside a sheet or a full-screen editor. Present the normal List above that
+/// screen without dismissing drafts, and keep its workspace environment live.
+///
+/// @section    Purpose
+///     Bridge the native control and its updates to SwiftUI
+///
 struct MovedItemListPresenter: UIViewRepresentable
 {
     @Environment(\.planningCalendarAccess) private var access
     @Environment(\.cardMovementAccess) private var movement
     @Environment(\.workspaceNoticeDock) private var dock
 
+    ///
+    /// Destination for MovedItemListPresenter
+    ///
+    /// @section    Purpose
+    ///     Identify the list to reveal when a move notice is tapped
+    ///
     struct Destination: View
     {
         let reference: WorkspaceListReference
@@ -615,6 +751,13 @@ struct MovedItemListPresenter: UIViewRepresentable
         var access: PlanningCalendarAccess
         var movement: CardMovementAccess
 
+        ///
+        /// @fcn        MovedItemListPresenter.Destination.body
+        /// @brief      Build the destination interface
+        /// @details    Composes `WorkspacePinnedListView` for Destination
+        ///
+        /// @return     (some View) destination content
+        ///
         var body: some View
         {
             WorkspacePinnedListView(reference: reference, returnDestinationTitle: "previous view")
@@ -624,6 +767,12 @@ struct MovedItemListPresenter: UIViewRepresentable
         }
     }
 
+    ///
+    /// Anchor for MovedItemListPresenter
+    ///
+    /// @section    Purpose
+    ///     Connect the move notice to the current presentation window
+    ///
     final class Anchor: UIView
     {
         // UIKit can temporarily detach the root view while a full-screen editor is open.
@@ -632,6 +781,13 @@ struct MovedItemListPresenter: UIViewRepresentable
         var access: PlanningCalendarAccess?
         var movement = CardMovementAccess()
 
+        ///
+        /// @fcn        MovedItemListPresenter.Anchor.didMoveToWindow
+        /// @brief      Handle did move to window for Anchor
+        /// @details    Uses `super.didMoveToWindow`
+        ///
+        /// @return     (Void) No return value
+        ///
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
@@ -642,6 +798,16 @@ struct MovedItemListPresenter: UIViewRepresentable
             }
         }
 
+        ///
+        /// @fcn        MovedItemListPresenter.Anchor.open(_:)
+        /// @brief      Open for Anchor
+        /// @details    Requires a value from `workspaceWindow?.rootViewController` before
+        ///             continuing
+        ///
+        /// @param[in]  target  Target (MovedItemTarget)
+        ///
+        /// @return     (Void) No return value
+        ///
         func open(_ target: MovedItemTarget)
         {
             guard var parent = workspaceWindow?.rootViewController else { return }
@@ -664,7 +830,27 @@ struct MovedItemListPresenter: UIViewRepresentable
         }
     }
 
+    ///
+    /// @fcn        MovedItemListPresenter.makeUIView(context:)
+    /// @brief      Make the native view for MovedItemListPresenter
+    /// @details    Returns `Anchor()`
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Anchor) make UI view
+    ///
     func makeUIView(context: Context) -> Anchor { Anchor() }
+
+    ///
+    /// @fcn        MovedItemListPresenter.updateUIView(_:context:)
+    /// @brief      Update the native view for MovedItemListPresenter
+    /// @details    Sets `view.access`, `view.movement` and `view.dock` before returning
+    ///
+    /// @param[in]  view     View (Anchor)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ view: Anchor, context: Context)
     {
         view.access = access

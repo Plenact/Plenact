@@ -1,9 +1,17 @@
-// --------------------------------------------------------------------------------------------------
-// @file PersonalReflectionViews.swift
-// @brief A quiet invitation, writing space, question collection and editable response history
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PersonalReflectionViews.swift
+// @brief      A quiet invitation, writing space, question collection and editable response history
+// @details    Connects the daily prompt to the editor, response history and reflection settings
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
+///
+/// Personal reflection panel
+///
+/// @section    Purpose
+///     Offer a question and entry points to writing, history and settings
+///
 struct PersonalReflectionPanel: View
 {
     @Environment(\.scenePhase) private var scenePhase
@@ -12,7 +20,32 @@ struct PersonalReflectionPanel: View
     @State private var message: String?
     @State private var destination: Destination?
     @State private var writingQuestion = PersonalReflectionQuestion.all[0]
-    private enum Destination: String, Identifiable { case write, history, settings; var id: String { rawValue } }
+
+    ///
+    /// Destination for PersonalReflectionPanel
+    ///
+    /// @section    Purpose
+    ///     Choose which reflection screen to present
+    ///
+    private enum Destination: String, Identifiable { case write, history, settings;
+        ///
+        /// @fcn        PersonalReflectionPanel.Destination.id
+        /// @brief      Identify Destination values
+        /// @details    Returns `rawValue`
+        ///
+        /// @return     (String) id
+        ///
+        var id: String { rawValue } }
+
+    ///
+    /// @fcn        PersonalReflectionPanel.body
+    /// @brief      Build the personal reflection panel interface
+    /// @details    Includes “A question to sit with”, “A sentence is enough. You can also come back
+    ///             later” and “A little room to return to your own thoughts” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) personal reflection panel content
+    ///
     var body: some View
     {
         VStack(alignment: .leading, spacing: 12)
@@ -68,6 +101,14 @@ struct PersonalReflectionPanel: View
             }
         }
     }
+
+    ///
+    /// @fcn        PersonalReflectionPanel.invitationActions
+    /// @brief      Present invitation actions in PersonalReflectionPanel
+    /// @details    Includes “Reflect”, “Another question” and “Not now” in the rendered content
+    ///
+    /// @return     (some View) invitation actions view
+    ///
     @ViewBuilder private var invitationActions: some View
     {
         Button("Reflect") {
@@ -77,12 +118,30 @@ struct PersonalReflectionPanel: View
         Button("Another question") { change { PersonalReflectionStore.chooseAnother(&$0, at: now) } }
         Button("Not now") { change { $0.dismissedDay = PersonalReflectionStore.dayKey(now) } }
     }
+
+    ///
+    /// @fcn        PersonalReflectionPanel.reload
+    /// @brief      Refresh the current reflection invitation
+    /// @details    Uses `PersonalReflectionStore.load`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reload()
     {
         now = .now
         do { document = try PersonalReflectionStore.load(); message = nil }
         catch { document = nil; message = error.localizedDescription }
     }
+
+    ///
+    /// @fcn        PersonalReflectionPanel.change(_:)
+    /// @brief      Apply a change to the reflection document
+    /// @details    Uses `PersonalReflectionStore.load` and `PersonalReflectionStore.save`
+    ///
+    /// @param[in]  update  Edit the reflection document before saving
+    ///
+    /// @return     (Void) No return value
+    ///
     private func change(_ update: (inout PersonalReflectionDocument) -> Void)
     {
         do
@@ -96,6 +155,12 @@ struct PersonalReflectionPanel: View
     }
 }
 
+///
+/// Personal reflection editor
+///
+/// @section    Purpose
+///     Edit an answer while tracking changes against its original text
+///
 struct PersonalReflectionEditor: View
 {
     @Environment(\.dismiss) private var dismiss
@@ -104,6 +169,17 @@ struct PersonalReflectionEditor: View
     @State private var entry: PersonalReflectionEntry
     @State private var error: String?
     @State private var confirmsDiscard = false
+
+    ///
+    /// @fcn        PersonalReflectionEditor.init(question:entry:)
+    /// @brief      Initialize PersonalReflectionEditor
+    /// @details    Sets `question` during construction
+    ///
+    /// @param[in]  question  Question (PersonalReflectionQuestion)
+    /// @param[in]  entry     Entry (PersonalReflectionEntry?)
+    ///
+    /// @return     (PersonalReflectionEditor) Initialized instance
+    ///
     init(question: PersonalReflectionQuestion, entry: PersonalReflectionEntry? = nil)
     {
         self.question = question
@@ -111,7 +187,24 @@ struct PersonalReflectionEditor: View
         _entry = State(initialValue: entry ?? PersonalReflectionEntry(id: UUID(), questionID: question.id,
             question: question.text, topic: question.topic, createdAt: .now, updatedAt: .now, response: ""))
     }
+
+    ///
+    /// @fcn        PersonalReflectionEditor.dirty
+    /// @brief      Check the dirty condition for PersonalReflectionEditor
+    /// @details    Compares the response to the saved baseline or an empty response for new writing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var dirty: Bool { entry.response != (baseline?.response ?? "") }
+
+    ///
+    /// @fcn        PersonalReflectionEditor.body
+    /// @brief      Build the personal reflection editor interface
+    /// @details    Includes “A sentence is enough. There is no right answer”, “Your reflection” and
+    ///             “Close” in the rendered content
+    ///
+    /// @return     (some View) personal reflection editor content
+    ///
     var body: some View
     {
         NavigationStack
@@ -148,6 +241,16 @@ struct PersonalReflectionEditor: View
         .confirmationDialog("Discard unsaved reflection?", isPresented: $confirmsDiscard, titleVisibility: .visible)
         { Button("Discard changes", role: .destructive) { dismiss() }; Button("Keep writing", role: .cancel) {} }
     }
+
+    ///
+    /// @fcn        PersonalReflectionEditor.save(feedback:)
+    /// @brief      Save the response to the selected question
+    /// @details    Uses `PersonalReflectionStore.saveEntry`
+    ///
+    /// @param[in]  feedback  Feedback (PersonalReflectionEntry.Feedback?)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func save(feedback: PersonalReflectionEntry.Feedback?)
     {
         do
@@ -161,6 +264,12 @@ struct PersonalReflectionEditor: View
     }
 }
 
+///
+/// Personal reflection history
+///
+/// @section    Purpose
+///     Review or remove previous answers
+///
 struct PersonalReflectionHistory: View
 {
     @Environment(\.dismiss) private var dismiss
@@ -170,6 +279,15 @@ struct PersonalReflectionHistory: View
     @State private var selected: PersonalReflectionEntry?
     @State private var question: PersonalReflectionQuestion?
     @State private var deletion: PersonalReflectionEntry?
+
+    ///
+    /// @fcn        PersonalReflectionHistory.body
+    /// @brief      Build the personal reflection history interface
+    /// @details    Includes “Your reflections”, “Your saved words will have a place here” and
+    ///             “Delete” in the rendered content
+    ///
+    /// @return     (some View) personal reflection history content
+    ///
     var body: some View
     {
         NavigationStack
@@ -225,11 +343,27 @@ struct PersonalReflectionHistory: View
             } message: { Text("This removes your saved response and feedback. This cannot be undone") }
         }
     }
+
+    ///
+    /// @fcn        PersonalReflectionHistory.reload
+    /// @brief      Refresh the list of previous responses
+    /// @details    Uses `PersonalReflectionStore.load`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reload()
     {
         do { document = try PersonalReflectionStore.load(); loaded = true; error = nil }
         catch { loaded = false; self.error = error.localizedDescription }
     }
+
+    ///
+    /// @fcn        PersonalReflectionHistory.remove
+    /// @brief      Remove a response from reflection history
+    /// @details    Uses `PersonalReflectionStore.deleteEntry`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func remove()
     {
         guard let deletion else { return }
@@ -242,12 +376,25 @@ struct PersonalReflectionHistory: View
     }
 }
 
+///
 /// Feedback is independent of writing so a saved answer needs no extra completion screen
+///
+/// @section    Purpose
+///     Collect feedback about the reflection
+///
 struct PersonalReflectionFeedback: View
 {
     let entry: PersonalReflectionEntry
     let onSaved: () -> Void
     @State private var error: String?
+
+    ///
+    /// @fcn        PersonalReflectionFeedback.body
+    /// @brief      Build the personal reflection feedback interface
+    /// @details    Composes `VStack`, `Menu` and `ForEach` for PersonalReflectionFeedback
+    ///
+    /// @return     (some View) personal reflection feedback content
+    ///
     var body: some View
     {
         VStack(alignment: .leading, spacing: 5)
@@ -275,9 +422,23 @@ struct PersonalReflectionFeedback: View
     }
 }
 
+///
+/// Personal reflection settings link
+///
+/// @section    Purpose
+///     Open preferences from the reflection surface
+///
 struct PersonalReflectionSettingsLink: View
 {
     @State private var showsSettings = false
+
+    ///
+    /// @fcn        PersonalReflectionSettingsLink.body
+    /// @brief      Build the personal reflection settings link interface
+    /// @details    Includes “Personal reflections” in the rendered content
+    ///
+    /// @return     (some View) personal reflection settings link content
+    ///
     var body: some View
     {
         Button("Personal reflections", systemImage: "leaf") { showsSettings = true }
@@ -285,12 +446,27 @@ struct PersonalReflectionSettingsLink: View
     }
 }
 
+///
+/// Personal reflection settings
+///
+/// @section    Purpose
+///     Adjust how reflection invitations appear
+///
 struct PersonalReflectionSettings: View
 {
     @Environment(\.dismiss) private var dismiss
     @State private var baseline: PersonalReflectionDocument?
     @State private var enabled = true
     @State private var error: String?
+
+    ///
+    /// @fcn        PersonalReflectionSettings.body
+    /// @brief      Build the personal reflection settings interface
+    /// @details    Includes “Weekly reflection invitation”, “Personal reflections” and “Cancel” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) personal reflection settings content
+    ///
     var body: some View
     {
         NavigationStack
@@ -316,6 +492,14 @@ struct PersonalReflectionSettings: View
             }
         }
     }
+
+    ///
+    /// @fcn        PersonalReflectionSettings.save
+    /// @brief      Save the reflection preferences
+    /// @details    Uses `PersonalReflectionStore.load` and `PersonalReflectionStore.save`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func save()
     {
         guard let baseline else { return }

@@ -1,13 +1,38 @@
+// -------------------------------------------------------------------------------------------------
+// @file       SavedPlacesTests.swift
+// @brief      Saved places tests
+// @details    Verifies legacy profiles and the identity and order of named addresses
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 @testable import Plenact
 
+///
+/// Saved places tests
+///
+/// @section    Purpose
+///     Exercise saved places with `testLegacyProfileOmitsPlacesAndStillDecodes` and
+///     `testNamedAddressValidationAndNormalizationKeepIdentity`
+///
 @MainActor
 final class SavedPlacesTests: XCTestCase
 {
     private let home = SavedPlace(name: "Home", address: "12 Example Street, Exampleville")
     private let work = SavedPlace(name: "Work", address: "40 Sample Avenue, Exampleville")
 
+    ///
+    /// @fcn        SavedPlacesTests.isolated(_:)
+    /// @brief      Handle isolated for SavedPlacesTests
+    /// @details    Uses `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  body  Callback for body
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in isolated
+    ///
     private func isolated(_ body: (UserDefaults, String) throws -> Void) throws
     {
         let domain = "Plenact.SavedPlaces.Tests." + UUID().uuidString
@@ -16,6 +41,15 @@ final class SavedPlacesTests: XCTestCase
         try body(defaults, domain)
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testLegacyProfileOmitsPlacesAndStillDecodes
+    /// @brief      Verify legacy profile omits places and still decodes
+    /// @details    Checks `raw`, `JSONDecoder` and `LocalProfile` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLegacyProfileOmitsPlacesAndStillDecodes() throws
     {
         let profile = LocalProfile(displayName: "Jordan")
@@ -26,6 +60,15 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertNil(LocalProfile(displayName: "Jordan", savedPlaces: []).savedPlaces)
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testNamedAddressValidationAndNormalizationKeepIdentity
+    /// @brief      Verify named address validation and normalization keep identity
+    /// @details    Checks that `place.isValid` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNamedAddressValidationAndNormalizationKeepIdentity() throws
     {
         let place = SavedPlace(name: " Home ", address: "  12 Café Street\nExampleville & District  ")
@@ -40,6 +83,16 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertTrue(query.contains { $0.value == place.normalized.address })
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testProfileSaveReloadRetainsOrderEditsAndOtherProfileFields
+    /// @brief      Verify profile save reload retains order edits and other profile fields
+    /// @details    Checks `LocalProfileStore.load`, `loaded.savedPlaces?.map` and
+    ///             `loaded.savedPlaces?.last?.id` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testProfileSaveReloadRetainsOrderEditsAndOtherProfileFields() throws
     {
         try isolated { defaults, _ in
@@ -63,6 +116,17 @@ final class SavedPlacesTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testSelectingPlaceCopiesAddressForCardsAndNotesAndDeduplicatesOptions
+    /// @brief      Verify selecting place copies address for cards and notes and deduplicates
+    ///             options
+    /// @details    Checks `selection.active`, `selection.options` and `item.location` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSelectingPlaceCopiesAddressForCardsAndNotesAndDeduplicatesOptions() throws
     {
         var source = home
@@ -83,6 +147,15 @@ final class SavedPlacesTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testDeletingSavedPlaceDoesNotChangeExistingItemOrWorkspace
+    /// @brief      Verify deleting saved place does not change existing item or workspace
+    /// @details    Checks `LocalProfileStore.load` and `defaults.data` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDeletingSavedPlaceDoesNotChangeExistingItemOrWorkspace() throws
     {
         try isolated { defaults, _ in
@@ -99,6 +172,15 @@ final class SavedPlacesTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testNativeBackupKeepsNamedAddressesInProfileBytes
+    /// @brief      Verify native backup keeps named addresses in profile bytes
+    /// @details    Checks `values` and `JSONDecoder` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNativeBackupKeepsNamedAddressesInProfileBytes() throws
     {
         try isolated { defaults, domain in
@@ -116,6 +198,15 @@ final class SavedPlacesTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testSavedPlacesAndLocationPickerRenderWithoutSavingOrOpeningMaps
+    /// @brief      Verify saved places and location picker render without saving or opening maps
+    /// @details    Checks `UserDefaults.standard.data` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSavedPlacesAndLocationPickerRenderWithoutSavingOrOpeningMaps() async throws
     {
         let before = UserDefaults.standard.data(forKey: LocalProfileStore.storageKey)
@@ -149,6 +240,13 @@ final class SavedPlacesTests: XCTestCase
         }
     }
     #if DEBUG
+    ///
+    /// @fcn        SavedPlacesTests.developmentDefaults
+    /// @brief      Resolve development defaults for SavedPlacesTests
+    /// @details    Supplies a versioned example profile and synthetic saved addresses
+    ///
+    /// @return     (DevelopmentSavedPlaces.Configuration) development defaults
+    ///
     private var developmentDefaults: DevelopmentSavedPlaces.Configuration
     {
         .init(version: 1, profileName: "Example User", places: [
@@ -157,6 +255,16 @@ final class SavedPlacesTests: XCTestCase
         ])
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testDevelopmentDefaultsOnlySeedNewMatchingProfiles
+    /// @brief      Verify development defaults only seed new matching profiles
+    /// @details    Checks `seeded.savedPlaces?.map`, `seeded.id` and `seeded.createdAt` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDevelopmentDefaultsOnlySeedNewMatchingProfiles() throws
     {
         let original = LocalProfile(displayName: " example   USER ", email: "example@example.test",
@@ -174,6 +282,15 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: another, isNew: true), another)
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testDevelopmentDefaultsNeverOverwriteEditedOrClearedPlaces
+    /// @brief      Verify development defaults never overwrite edited or cleared places
+    /// @details    Checks `DevelopmentSavedPlaces.applying` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDevelopmentDefaultsNeverOverwriteEditedOrClearedPlaces() throws
     {
         var profile = LocalProfile(displayName: "Example User")
@@ -184,6 +301,15 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: profile, isNew: false), profile)
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testInvalidDevelopmentDefaultsLeaveProfileUntouched
+    /// @brief      Verify invalid development defaults leave profile untouched
+    /// @details    Checks `DevelopmentSavedPlaces.applying` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testInvalidDevelopmentDefaultsLeaveProfileUntouched() throws
     {
         let profile = LocalProfile(displayName: "Example User")
@@ -198,6 +324,16 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(DevelopmentSavedPlaces.applying(invalid, to: profile, isNew: true), profile)
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testOptionalBundledDevelopmentConfigurationAppliesWithoutSaving
+    /// @brief      Verify optional bundled development configuration applies without saving
+    /// @details    Checks `seeded.savedPlaces?.count`, `card.location` and `verified` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Reports `XCTSkip`
+    ///
     func testOptionalBundledDevelopmentConfigurationAppliesWithoutSaving() throws
     {
         guard let url = Bundle.main.url(forResource: "PlenactDevelopmentPlaces", withExtension: "json")
@@ -235,6 +371,14 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(UserDefaults.standard.data(forKey: LocalProfileStore.storageKey), before)
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.routineDevelopmentDefaults
+    /// @brief      Resolve routine development defaults for SavedPlacesTests
+    /// @details    Sets `configuration`, `configuration.profileAliases` and
+    ///             `configuration.templatePlaces` before returning
+    ///
+    /// @return     (DevelopmentSavedPlaces.Configuration) routine development defaults
+    ///
     private var routineDevelopmentDefaults: DevelopmentSavedPlaces.Configuration
     {
         var configuration = developmentDefaults
@@ -244,6 +388,13 @@ final class SavedPlacesTests: XCTestCase
         return configuration
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.routineDevelopmentProfile
+    /// @brief      Resolve routine development profile for SavedPlacesTests
+    /// @details    Uses `LocalProfile` and `SavedPlace`
+    ///
+    /// @return     (LocalProfile) routine development profile
+    ///
     private var routineDevelopmentProfile: LocalProfile
     {
         LocalProfile(displayName: "Example", savedPlaces: [home,
@@ -251,6 +402,15 @@ final class SavedPlacesTests: XCTestCase
             SavedPlace(name: "Gym", address: "30 Sample Fitness Street, Exampleville")])
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testDevelopmentAliasReceivesNewProfileDefaults
+    /// @brief      Verify development alias receives new profile defaults
+    /// @details    Checks `result.savedPlaces?.map` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDevelopmentAliasReceivesNewProfileDefaults() throws
     {
         let profile = LocalProfile(displayName: " EXAMPLE ")
@@ -258,6 +418,16 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(result.savedPlaces?.map(\.name), ["Home", "Work"])
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testJmrDevelopmentLocationsFillEveryMatchingCardWithoutChangingTemplate
+    /// @brief      Verify jmr development locations fill every matching card without changing
+    ///             template
+    /// @details    Checks that `item.locationOptions` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testJmrDevelopmentLocationsFillEveryMatchingCardWithoutChangingTemplate() throws
     {
         let source = PlanningRoutineLibrary.jmr
@@ -297,6 +467,17 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(existing.collection.lists[0].cards[0].location, "A retained personal address")
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testDevelopmentRoutineLocationsSkipOtherProfilesTemplatesAndAuthoredPlaces
+    /// @brief      Verify development routine locations skip other profiles templates and authored
+    ///             places
+    /// @details    Checks `DevelopmentSavedPlaces.applyingLocations` and `updated.collection.lists`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDevelopmentRoutineLocationsSkipOtherProfilesTemplatesAndAuthoredPlaces() throws
     {
         let source = PlanningRoutineLibrary.jmr
@@ -323,6 +504,16 @@ final class SavedPlacesTests: XCTestCase
 
 extension SavedPlacesTests
 {
+    ///
+    /// @fcn        SavedPlacesTests.testDirectPlacesSaveMergesUnrelatedProfileEdits
+    /// @brief      Verify direct places save merges unrelated profile edits
+    /// @details    Checks `defaults.data`, `saved.displayName` and `saved.savedPlaces` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDirectPlacesSaveMergesUnrelatedProfileEdits() throws
     {
         try isolated { defaults, _ in
@@ -344,6 +535,16 @@ extension SavedPlacesTests
         }
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testDirectPlacesSaveRejectsChangedPlacesOrRemovedProfile
+    /// @brief      Verify direct places save rejects changed places or removed profile
+    /// @details    Checks `SavedPlacesProfileUpdate.save`, `defaults.data` and
+    ///             `LocalProfileStore.load` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDirectPlacesSaveRejectsChangedPlacesOrRemovedProfile() throws
     {
         try isolated { defaults, _ in
@@ -360,6 +561,15 @@ extension SavedPlacesTests
         }
     }
 
+    ///
+    /// @fcn        SavedPlacesTests.testDirectPlacesCanClearWithoutChangingExistingItemLocation
+    /// @brief      Verify direct places can clear without changing existing item location
+    /// @details    Checks `LocalProfileStore.load` and `item.location` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDirectPlacesCanClearWithoutChangingExistingItemLocation() throws
     {
         try isolated { defaults, _ in

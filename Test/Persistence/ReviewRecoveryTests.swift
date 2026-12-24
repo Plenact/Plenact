@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ReviewRecoveryTests.swift
 // @brief      Review Recovery regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,15 +24,16 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testSectionMoveJournalRestoresImportanceAndSupportsLegacyRecovery
-    /// @brief      Verify that section Move Journal Restores Importance And Supports Legacy Recovery
+    /// @brief      Verify section move journal restores importance and supports legacy recovery
     /// @details    Exercises `DailyReviewTransaction.perform`, `PropertyListSerialization.data`,
     ///             `DailyReviewTransaction.recover`. Checks `XCTAssertEqual(defaults.data(forKey:
     ///             LibraryImportanceSelection.key), before)`; `XCTAssertEqual(defaults.data(forKey:
     ///             "Plenact.Board.v1"), Data("board".utf8))`
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     @MainActor
     func testSectionMoveJournalRestoresImportanceAndSupportsLegacyRecovery() throws
@@ -75,12 +76,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeeklyReviewCalendarBoundariesPersistenceAndRecovery
-    /// @brief      Verify that weekly Review Calendar Boundaries Persistence And Recovery
-    /// @details    Exercises `DailyPlanStore.Document`, `PlanningDate.date`, `review.dailyPlans(in: days).map`.
-    ///             Checks `XCTAssertEqual(review.startKey, "2026-10-12")`; `XCTAssertEqual(review.dailyPlans(in:
-    ///             days).map(\.id), ["2026-10-12", "2026-10-18"])`
+    /// @brief      Verify weekly review calendar boundaries persistence and recovery
+    /// @details    Exercises `DailyPlanStore.Document`, `PlanningDate.date`, `review.dailyPlans(in:
+    ///             days).map`. Checks `XCTAssertEqual(review.startKey, "2026-10-12")`;
+    ///             `XCTAssertEqual(review.dailyPlans(in: days).map(\.id), ["2026-10-12",
+    ///             "2026-10-18"])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -148,14 +151,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testEveningReviewTransactionRecoversInterruptedAndFailedWrites
-    /// @brief      Verify that evening Review Transaction Recovers Interrupted And Failed Writes
+    /// @brief      Verify evening review transaction recovers interrupted and failed writes
     /// @details    Exercises `DailyReviewTransaction.perform`, `DailyReviewTransaction.begin`,
-    ///             `DailyReviewTransaction.recover`. Checks `XCTAssertEqual(defaults.data(forKey: key),
-    ///             Data(key.utf8))`; `XCTAssertNil(defaults.object(forKey: DailyPlanStore.key))`
+    ///             `DailyReviewTransaction.recover`. Checks `XCTAssertEqual(defaults.data(forKey:
+    ///             key), Data(key.utf8))`; `XCTAssertNil(defaults.object(forKey:
+    ///             DailyPlanStore.key))`
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `Forced.failure`. Errors from throwing dependencies propagate unless
-    ///             handled within this operation
+    ///
+    /// @throws     Explicit failures include `Forced.failure`. Errors from throwing dependencies
+    ///             propagate unless handled within this operation
     ///
     @MainActor
     func testEveningReviewTransactionRecoversInterruptedAndFailedWrites() throws
@@ -229,12 +234,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFullMonthBackupRejectsCorruptionAndRecoversInterruptedSwitch
-    /// @brief      Verify that full Month Backup Rejects Corruption And Recovers Interrupted Switch
-    /// @details    Exercises `folder.appendingPathComponent`, `store.documents.appendingPathComponent`,
-    ///             `Data([1]).write`. Checks `XCTAssertEqual(defaults.string(forKey: "Plenact.Protected"), "user
-    ///             data")`; `XCTAssertEqual(try Data(contentsOf: file), Data([1]))`
+    /// @brief      Verify full month backup rejects corruption and recovers interrupted switch
+    /// @details    Exercises `folder.appendingPathComponent`,
+    ///             `store.documents.appendingPathComponent`, `Data([1]).write`. Checks
+    ///             `XCTAssertEqual(defaults.string(forKey: "Plenact.Protected"), "user data")`;
+    ///             `XCTAssertEqual(try Data(contentsOf: file), Data([1]))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFullMonthBackupRejectsCorruptionAndRecoversInterruptedSwitch() throws

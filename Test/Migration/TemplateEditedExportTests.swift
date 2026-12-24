@@ -1,9 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TemplateEditedExportTests.swift
-// @brief      Isolated retained-template item creation/deletion, durable identity and recovery coverage
+// @brief      Isolated retained-template item creation/deletion, durable identity and recovery
+//             coverage
 // @details    Uses synthetic stores and temporary containers. Personal workspaces are never read.
 //             Supported User Data Model versions: 1.0 records within working 1.1 packages
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import Foundation
 import XCTest
@@ -15,10 +17,15 @@ import XCTest
 @MainActor
 extension MigrationStudioTests
 {
-    /// @fcn MigrationStudioTests.testRetainedTemplateItemCreationEditedExport
-    /// @brief Add Card/Note draft items without changing retained content or the live Week
-    /// @return Void after isolated defaults/container cleanup
-    /// @throws Fixture, identity, export or reconstruction failures
+    ///
+    /// @fcn        MigrationStudioTests.testRetainedTemplateItemCreationEditedExport
+    /// @brief      Add Card/Note draft items without changing retained content or the live Week
+    /// @details    Checks `defaults.data`, `cardID` and `noteID` against the expected outcome
+    ///
+    /// @return     (Void) Void after isolated defaults/container cleanup
+    ///
+    /// @throws     Fixture, identity, export or reconstruction failures
+    ///
     func testRetainedTemplateItemCreationEditedExport() throws
     {
         try retainedTemplateFixture { backup, url in
@@ -231,11 +238,17 @@ extension MigrationStudioTests
         }
     }
 
-    /// @fcn MigrationStudioTests.testRetainedTemplateItemDeletionEditedExport
-    /// @brief Preserve a deleted template Card in the local overlay while keeping live content unchanged
-    /// @details Also rejects deletion when retained example-focus metadata still requires the target
-    /// @return Void after isolated defaults and temporary-container cleanup
-    /// @throws Fixture, reconstruction, export or evidence failures
+    ///
+    /// @fcn        MigrationStudioTests.testRetainedTemplateItemDeletionEditedExport
+    /// @brief      Preserve a deleted template Card in the local overlay while keeping live content
+    ///             unchanged
+    /// @details    Also rejects deletion when retained example-focus metadata still requires the
+    ///             target
+    ///
+    /// @return     (Void) Void after isolated defaults and temporary-container cleanup
+    ///
+    /// @throws     Fixture, reconstruction, export or evidence failures
+    ///
     func testRetainedTemplateItemDeletionEditedExport() throws
     {
         try retainedTemplateFixture { backup, url in
@@ -417,30 +430,50 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testTemplateApplicationEditedExport
-    /// @brief Commit two additive previews with copied links/bookmarks and independent portable identities
-    /// @return Void after isolated defaults and synthetic container cleanup
-    /// @throws Fixture, preview, reservation, persistence or export errors
+    ///
+    /// @fcn        MigrationStudioTests.testTemplateApplicationEditedExport
+    /// @brief      Commit two additive previews with copied links/bookmarks and independent
+    ///             portable identities
+    /// @details    Uses `try templateApplicationFixture(mode: .add)`
+    ///
+    /// @return     (Void) Void after isolated defaults and synthetic container cleanup
+    ///
+    /// @throws     Fixture, preview, reservation, persistence or export errors
+    ///
     func testTemplateApplicationEditedExport() throws
     {
         try templateApplicationFixture(mode: .add)
     }
 
 
-    /// @fcn MigrationStudioTests.testTemplateReplacementEditedExport
-    /// @brief Replace active dated items while preserving archives, undated work and retained deletion evidence
-    /// @return Void after isolated fixture cleanup
-    /// @throws Application, reservation, persistence or export failures
+    ///
+    /// @fcn        MigrationStudioTests.testTemplateReplacementEditedExport
+    /// @brief      Replace active dated items while preserving archives, undated work and retained
+    ///             deletion evidence
+    /// @details    Uses `try templateApplicationFixture(mode: .replace)`
+    ///
+    /// @return     (Void) Void after isolated fixture cleanup
+    ///
+    /// @throws     Application, reservation, persistence or export failures
+    ///
     func testTemplateReplacementEditedExport() throws
     {
         try templateApplicationFixture(mode: .replace)
     }
 
 
-    /// @fcn MigrationStudioTests.testRolloverReplacementReconcilesUnretainedImportance
-    /// @brief Replace a newly generated Week before its first export and retain valid owner selections
-    /// @return Void after isolated fixture cleanup
-    /// @throws Synthetic installation, checked save or portable reconciliation errors
+    ///
+    /// @fcn        MigrationStudioTests.testRolloverReplacementReconcilesUnretainedImportance
+    /// @brief      Replace a newly generated Week before its first export and retain valid owner
+    ///             selections
+    /// @details    Checks `week.collection.lists.flatMap`, `PortableEditedExport.prepare` and
+    ///             `PortableTemplateApplication.importanceForSavedWeek` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Void after isolated fixture cleanup
+    ///
+    /// @throws     Synthetic installation, checked save or portable reconciliation errors
+    ///
     func testRolloverReplacementReconcilesUnretainedImportance() throws
     {
         try retainedTemplateFixture { backup, url in
@@ -633,32 +666,51 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testDayTemplateApplicationEditedExport
-    /// @brief Add a Day template twice while retaining all other dated Lists and their selections
-    /// @return Void after isolated fixture cleanup
-    /// @throws Synthetic application, export or recovery errors
+    ///
+    /// @fcn        MigrationStudioTests.testDayTemplateApplicationEditedExport
+    /// @brief      Add a Day template twice while retaining all other dated Lists and their
+    ///             selections
+    /// @details    Uses `try templateApplicationFixture(mode: .add, day: true)`
+    ///
+    /// @return     (Void) Void after isolated fixture cleanup
+    ///
+    /// @throws     Synthetic application, export or recovery errors
+    ///
     func testDayTemplateApplicationEditedExport() throws
     {
         try templateApplicationFixture(mode: .add, day: true)
     }
 
 
-    /// @fcn MigrationStudioTests.testDayTemplateReplacementEditedExport
-    /// @brief Replace Tuesday only, preserving Monday, archives, undated work and retained deletion evidence
-    /// @return Void after isolated fixture cleanup
-    /// @throws Synthetic application, export or recovery errors
+    ///
+    /// @fcn        MigrationStudioTests.testDayTemplateReplacementEditedExport
+    /// @brief      Replace Tuesday only, preserving Monday, archives, undated work and retained
+    ///             deletion evidence
+    /// @details    Uses `try templateApplicationFixture(mode: .replace, day: true)`
+    ///
+    /// @return     (Void) Void after isolated fixture cleanup
+    ///
+    /// @throws     Synthetic application, export or recovery errors
+    ///
     func testDayTemplateReplacementEditedExport() throws
     {
         try templateApplicationFixture(mode: .replace, day: true)
     }
 
 
-    /// @fcn MigrationStudioTests.templateApplicationFixture
-    /// @brief Exercise production application/commit and complete export recovery for one explicit mode
-    /// @param[in] mode Additive or replacement operation under test
-    /// @param[in] day Select a Tuesday Day-template boundary instead of the full Week
-    /// @return Void after isolated cleanup
-    /// @throws Synthetic setup, application or verification failures
+    ///
+    /// @fcn        MigrationStudioTests.templateApplicationFixture(mode:day:)
+    /// @brief      Exercise production application/commit and complete export recovery for one
+    ///             explicit mode
+    /// @details    Requires `mode == .replace || day` before continuing
+    ///
+    /// @param[in]  mode  Additive or replacement operation under test
+    /// @param[in]  day   Select a Tuesday Day-template boundary instead of the full Week
+    ///
+    /// @return     (Void) Void after isolated cleanup
+    ///
+    /// @throws     Synthetic setup, application or verification failures
+    ///
     private func templateApplicationFixture(mode: PlanningTemplateApplication.Mode, day: Bool = false) throws
     {
         try retainedTemplateFixture(edit: { values in
@@ -1086,10 +1138,16 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testImportanceComparisonKeepsIdentityAndUnknownValues
-    /// @brief Ignore selection array order without discarding duplicates, levels or unknown fields
-    /// @return Void after pure synthetic JSON comparisons
-    /// @throws JSON encoding or normalization failures
+    ///
+    /// @fcn        MigrationStudioTests.testImportanceComparisonKeepsIdentityAndUnknownValues
+    /// @brief      Ignore selection array order without discarding duplicates, levels or unknown
+    ///             fields
+    /// @details    Checks `NSDictionary` against the expected outcome
+    ///
+    /// @return     (Void) Void after pure synthetic JSON comparisons
+    ///
+    /// @throws     JSON encoding or normalization failures
+    ///
     func testImportanceComparisonKeepsIdentityAndUnknownValues() throws
     {
         let key                   = LibraryImportanceSelection.key      /* Lookup or persistence key   */

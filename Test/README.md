@@ -7,6 +7,51 @@ Start with the [test operations and Support playbook](../Doc/Testing/README.md):
 Run `python3 Test/Runner/run_tests.py schedule_relocation` for the focused simulator checks.
 See [Scheduling](Scheduling/README.md) for the scenario matrix, stress workload and evidence.
 
+## Python documentation
+
+Run `python3 Test/Runner/python_headers.py` from the repository root with Python
+3.9 or later and Git. The checker reads tracked and new non-ignored Python
+sources without importing them. Run its fixtures with
+`python3 -m unittest discover -s Test/Runner -p 'test_python_headers.py'`.
+Developer support, production and performance runs write `python-header-tests.log`
+and `python-headers.log` before the Swift checks.
+
+Use [the checker](Runner/python_headers.py) as a working example. Keep a shebang
+first when present, followed by the file banner, module description and imports.
+For existing files the creation date records the earliest available Git history.
+Use four spaces and aim for 100 columns. Use exactly 100 columns for file and
+section dividers (`# ` followed by 98 equals signs). Use `@class` for classes and
+`@fcn` for functions and methods. Include the class name, its base or kind in
+parentheses and an `@section Purpose` group. Place the header immediately above
+the first decorator or definition. Start each border at the declaration indentation
+and fill through column 100 with hash signs. Prefix fields with a hash and a
+space. Use a single indented hash for each empty separator line.
+Separate the summary, class purpose, inputs and result with one blank line.
+Document each input in signature order except the implicit method receiver.
+Keep the result type in sync with the Python annotation. Review the prose and
+type choices manually when behavior changes.
+
+## Swift documentation
+
+Run `python3 Test/Runner/swift_headers.py` from the project root on macOS with
+Xcode selected. This checks the working tree, including new Swift files visible
+to Git. Ignored build products are excluded. No simulator or third-party
+packages are required.
+
+Developer support, production and performance runs check the scanner fixtures
+and source headers before creating a simulator. Plan-only and focused profiles
+skip this step. See `header-tests.log`, `swift-headers.log` and
+`swift-headers.json` in the numbered results folder. Exit 1 indicates header
+issues and exit 2 indicates a tooling failure in the standalone check.
+
+Follow [the Swift template](../Doc/Style/style.swift). The checker matches file
+names, type summaries and purpose sections, and the signatures of functions,
+initializers and member properties with accessors or observers. Use external
+labels in `@fcn`, internal names in `@param`, and `[in,out]` only when the
+parameter itself is inout. Keep one empty comment line between groups.
+Only `Src/App.swift` carries author and revision fields. Review the accuracy
+of the prose when behavior changes without a change in signature.
+
 ## Performance and integrity
 
 Run \`python3 Test/Performance/run.py quick\` from the project root. See the

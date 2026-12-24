@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardDocumentTests.swift
 // @brief      Board Document regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,7 +24,7 @@ import XCTest
 final class PlenactBoardDocumentTests: XCTestCase
 {
     ///
-    /// @fcn        PlenactBoardDocumentTests.routineCalendar
+    /// @fcn        PlenactBoardDocumentTests.routineCalendar(firstWeekday:)
     /// @brief      Prepare routine calendar for the enclosing regression test
     /// @details    Supplies the local fixture for plenactBoardDocumentTests
     ///
@@ -44,10 +44,10 @@ final class PlenactBoardDocumentTests: XCTestCase
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.findDetailNavigation
+    /// @fcn        PlenactBoardDocumentTests.findDetailNavigation(in:)
     /// @brief      Find a navigation controller containing a pushed detail view
-    /// @details    Searches the supplied controller, its presented controller, and child controllers recursively;
-    ///             returns nil when no detail navigation stack exists
+    /// @details    Searches the supplied controller, its presented controller, and child
+    ///             controllers recursively; returns nil when no detail navigation stack exists
     ///
     /// @param[in]  controller  Native controller supplied to the lifecycle callback
     ///
@@ -81,8 +81,8 @@ final class PlenactBoardDocumentTests: XCTestCase
     ///
     /// @fcn        PlenactBoardDocumentTests.planningTestCalendar
     /// @brief      Create the fixed calendar used by planning regression tests
-    /// @details    Uses a Gregorian calendar in America/Chicago with Sunday as the first weekday so date and
-    ///             daylight-saving assertions are reproducible
+    /// @details    Uses a Gregorian calendar in America/Chicago with Sunday as the first weekday so
+    ///             date and daylight-saving assertions are reproducible
     ///
     /// @return     (Calendar) result described by this operation's contract
     ///
@@ -100,8 +100,8 @@ final class PlenactBoardDocumentTests: XCTestCase
     ///
     /// @fcn        PlenactBoardDocumentTests.drawingFixture
     /// @brief      Create a small deterministic PencilKit drawing fixture
-    /// @details    Builds three blue pen control points on one stroke for drawing persistence, preview, and export
-    ///             tests
+    /// @details    Builds three blue pen control points on one stroke for drawing persistence,
+    ///             preview, and export tests
     ///
     /// @return     (PKDrawing) result described by this operation's contract
     ///
@@ -162,7 +162,7 @@ final class PlenactBoardDocumentTests: XCTestCase
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.ActivityTestURLProtocol.startLoading()
+        /// @fcn        PlenactBoardDocumentTests.ActivityTestURLProtocol.startLoading
         /// @brief      Deliver the response selected by the synthetic hostname
         /// @details    Checks activity before/after yielding; returns empty users or a transport
         ///             error
@@ -217,7 +217,7 @@ final class PlenactBoardDocumentTests: XCTestCase
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.ActivityTestURLProtocol.stopLoading()
+        /// @fcn        PlenactBoardDocumentTests.ActivityTestURLProtocol.stopLoading
         /// @brief      Provide the required URLProtocol cancellation hook
         /// @details    This fixture performs no resource cleanup and does not cancel its spawned
         ///             task

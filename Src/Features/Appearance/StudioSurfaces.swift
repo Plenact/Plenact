@@ -1,16 +1,20 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       StudioSurfaces.swift
 // @brief      Shared material rendering and independently retained personal artwork
 // @details    Draws lightweight textures and canvases, renders credited online photographs, and
 //             keeps imported images outside attachment pruning and individual Card lifecycles
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit
 
 
+///
 /// Resolves an ancestor's default Card and Note material
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Lets per-item surfaces override List and Board defaults without rewriting descendants
+///
 private struct StudioCardSurfaceKey: EnvironmentKey
 {
     static let defaultValue: StudioSurface? = nil       /* Fallback environment value */
@@ -23,6 +27,14 @@ private struct StudioCardSurfaceKey: EnvironmentKey
 ///     Shares presentation metadata across navigation and sheet boundaries
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.studioCardSurface
+    /// @brief      Resolve studio card surface for EnvironmentValues
+    /// @details    Uses `StudioCardSurfaceKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     (StudioSurface?) studio card surface when available
+    ///
     var studioCardSurface: StudioSurface?       /* Studio card surface */
     {
         get
@@ -39,19 +51,26 @@ extension EnvironmentValues
 
 
 
+///
 /// Owns immutable imported artwork independently of attachments
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Reuses bounded image preparation and never deletes art because one item stops using it
+///
 enum StudioArtworkStore
 {
     private static let cache = NSCache<NSString, UIImage>()     /* Reusable lookup results */
 
 
-    /// @fcn StudioArtworkStore.directory()
-    /// @brief Resolve the dedicated artwork directory
-    /// @details Creates local application-support storage only when needed
-    /// @return (URL) artwork storage directory
-    /// @throws Filesystem errors propagate to the importing editor
+    ///
+    /// @fcn        StudioArtworkStore.directory
+    /// @brief      Resolve the dedicated artwork directory
+    /// @details    Creates local application-support storage only when needed
+    ///
+    /// @return     (URL) artwork storage directory
+    ///
+    /// @throws     Filesystem errors propagate to the importing editor
+    ///
     static func directory() throws -> URL
     {
         let root =                                                                              /* Workspace or view root */
@@ -66,12 +85,18 @@ enum StudioArtworkStore
 
 
 
-    /// @fcn StudioArtworkStore.importImage(_:)
-    /// @brief Store one orientation-corrected, bounded user image
-    /// @details Uses immutable filenames and atomic writes; callers can reuse the returned reference
-    /// @param[in] data Encoded image bytes supplied by Photos or Files
-    /// @return (String) safe local filename
-    /// @throws Image preparation or filesystem errors propagate without updating appearance
+    ///
+    /// @fcn        StudioArtworkStore.importImage(_:)
+    /// @brief      Store one orientation-corrected, bounded user image
+    /// @details    Uses immutable filenames and atomic writes; callers can reuse the returned
+    ///             reference
+    ///
+    /// @param[in]  data  Encoded image bytes supplied by Photos or Files
+    ///
+    /// @return     (String) safe local filename
+    ///
+    /// @throws     Image preparation or filesystem errors propagate without updating appearance
+    ///
     static func importImage(_ data: Data) throws -> String
     {
         let prepared =                                                  /* Prepared operation input */
@@ -84,11 +109,15 @@ enum StudioArtworkStore
 
 
 
-    /// @fcn StudioArtworkStore.image(_:)
-    /// @brief Read a valid locally owned artwork reference
-    /// @details Rejects path traversal and caches decoded images across preview reuse
-    /// @param[in] name Optional stored filename
-    /// @return (UIImage?) image when available, otherwise nil for a readable fallback
+    ///
+    /// @fcn        StudioArtworkStore.image(_:)
+    /// @brief      Read a valid locally owned artwork reference
+    /// @details    Rejects path traversal and caches decoded images across preview reuse
+    ///
+    /// @param[in]  name  Optional stored filename
+    ///
+    /// @return     (UIImage?) image when available, otherwise nil for a readable fallback
+    ///
     static func image(_ name: String?) -> UIImage?
     {
         guard let name, name == URL(fileURLWithPath: name).lastPathComponent,
@@ -114,10 +143,13 @@ enum StudioArtworkStore
 
 
 
+///
 /// Provides bundled photographs through the existing portable local-artwork representation
-/// @section Purpose
-///     Copies a selected image into owned artwork storage before publishing its reference
-///     Keeps the device-local Note rotation separate from saved appearance and shared content
+///
+/// @section    Purpose
+///     Copies a selected image into owned artwork storage before publishing its reference Keeps the
+///     device-local Note rotation separate from saved appearance and shared content
+///
 enum CardBackgroundPortfolio
 {
     static let rotationKey = "Plenact.NoteBackground.Next.v1"                                           /* Next device-local selection                                     */
@@ -126,6 +158,7 @@ enum CardBackgroundPortfolio
          "Spring blossoms", "Wildflower meadow", "Evening coast", "Autumn glow", "Lavender fields",
          "Rainy window", "Twilight clouds", "Winter slopes", "Sunlit shadows", "Bamboo calm"]
 
+    ///
     /// @fcn        CardBackgroundPortfolio.assetName(at:)
     /// @brief      Resolve the bundled background asset name at an index
     /// @details    Resolve the bundled background asset name at an index
@@ -139,15 +172,17 @@ enum CardBackgroundPortfolio
         String(format: "CardBackground%02d", index + 1)
     }
 
-    /// Materialize an immutable local photo so backups and portable exports include its bytes
+    ///
     /// @fcn        CardBackgroundPortfolio.surface(at:directory:)
     /// @brief      Prepare a portable photo surface from a bundled background image
-    /// @details    Validates the portfolio index and prepares its stored photo representation
+    /// @details    Materialize an immutable local photo so backups and portable exports include its
+    ///             bytes Validates the portfolio index and prepares its stored photo representation
     ///
-    /// @param[in]  index  Zero-based index into the background portfolio
+    /// @param[in]  index      Zero-based index into the background portfolio
     /// @param[in]  directory  Optional destination directory for generated media
     ///
     /// @return     (StudioSurface) result produced from the current inputs and state
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     static func surface(at index: Int, directory: URL? = nil) throws -> StudioSurface
@@ -162,15 +197,18 @@ enum CardBackgroundPortfolio
     }
 
 
-    /// Advance only after a usable photo has been prepared; a saved Note keeps its chosen photo
+    ///
     /// @fcn        CardBackgroundPortfolio.nextSurface(defaults:directory:)
     /// @brief      Select the next background and advance the saved rotation
-    /// @details    Reads the saved rotation index, prepares the surface, and advances the next selection
+    /// @details    Advance only after a usable photo has been prepared; a saved Note keeps its
+    ///             chosen photo Reads the saved rotation index, prepares the surface, and advances
+    ///             the next selection
     ///
-    /// @param[in]  defaults  Preferences domain supplying the saved values
+    /// @param[in]  defaults   Preferences domain supplying the saved values
     /// @param[in]  directory  Optional destination directory for generated media
     ///
     /// @return     (StudioSurface) result produced from the current inputs and state
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     static func nextSurface(defaults: UserDefaults = .standard, directory: URL? = nil) throws -> StudioSurface
@@ -184,9 +222,12 @@ enum CardBackgroundPortfolio
 }
 
 
+///
 /// Original paper and pattern artwork, selected explicitly without changing Note photo rotation
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Reuse the portable local-photo representation for a second bundled collection
+///
 enum PaperBackgroundPortfolio
 {
     static let titles = ["Cotton paper", "White canvas", "Soft folds", "Sky birds", "Blush dots",
@@ -194,11 +235,32 @@ enum PaperBackgroundPortfolio
         "Watercolor tide", "Sage village", "Lemon lines", "Blue grid", "Slate weave", "Warm cork",
         "Dusk linen", "Warm stone", "Charcoal cloth"]
 
+    ///
+    /// @fcn        PaperBackgroundPortfolio.assetName(at:)
+    /// @brief      Resolve asset name for PaperBackgroundPortfolio
+    /// @details    Uses `String`
+    ///
+    /// @param[in]  index  Position in the collection
+    ///
+    /// @return     (String) asset name
+    ///
     static func assetName(at index: Int) -> String
     {
         String(format: "PaperBackground%02d", index + 1)
     }
 
+    ///
+    /// @fcn        PaperBackgroundPortfolio.surface(at:directory:)
+    /// @brief      Resolve surface for PaperBackgroundPortfolio
+    /// @details    Requires `titles.indices.contains(index)` before continuing
+    ///
+    /// @param[in]  index      Position in the collection
+    /// @param[in]  directory  Directory (URL?)
+    ///
+    /// @return     (StudioSurface) surface
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func surface(at index: Int, directory: URL? = nil) throws -> StudioSurface
     {
         guard titles.indices.contains(index) else { throw CocoaError(.fileReadInvalidFileName) }
@@ -207,18 +269,44 @@ enum PaperBackgroundPortfolio
     }
 }
 
+///
 /// Supplied geometric wallpapers, available for individual items and new-item defaults
+///
+/// @section    Purpose
+///     Supply rendered designs for use as workspace backgrounds
+///
 enum RenderedBackgroundPortfolio
 {
     static let titles = ["Prism dusk", "Golden facets", "Spectrum folds", "Twilight mosaic",
         "Color blocks", "Midnight facets", "Neon tunnel", "Pastel facets", "Peach lattice",
         "Prism lights", "Golden angles"]
 
+    ///
+    /// @fcn        RenderedBackgroundPortfolio.assetName(at:)
+    /// @brief      Resolve asset name for RenderedBackgroundPortfolio
+    /// @details    Uses `String`
+    ///
+    /// @param[in]  index  Position in the collection
+    ///
+    /// @return     (String) asset name
+    ///
     static func assetName(at index: Int) -> String
     {
         String(format: "RenderedBackground%02d", index + 1)
     }
 
+    ///
+    /// @fcn        RenderedBackgroundPortfolio.surface(at:directory:)
+    /// @brief      Resolve surface for RenderedBackgroundPortfolio
+    /// @details    Requires `titles.indices.contains(index)` before continuing
+    ///
+    /// @param[in]  index      Position in the collection
+    /// @param[in]  directory  Directory (URL?)
+    ///
+    /// @return     (StudioSurface) surface
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func surface(at index: Int, directory: URL? = nil) throws -> StudioSurface
     {
         guard titles.indices.contains(index) else { throw CocoaError(.fileReadInvalidFileName) }
@@ -227,9 +315,28 @@ enum RenderedBackgroundPortfolio
     }
 }
 
+///
 /// Store one immutable copy through the same ownership and backup path as imported artwork
+///
+/// @section    Purpose
+///     Locate the built-in artwork for a selected background
+///
 private enum BundledBackgroundArtwork
 {
+    ///
+    /// @fcn        BundledBackgroundArtwork.surface(asset:readability:directory:)
+    /// @brief      Resolve surface for BundledBackgroundArtwork
+    /// @details    Requires a value from `UIImage(named: asset)?.jpegData(compressionQuality:
+    ///             0.86)` before continuing
+    ///
+    /// @param[in]  asset        Asset (String)
+    /// @param[in]  readability  Readability (Double)
+    /// @param[in]  directory    Directory (URL?)
+    ///
+    /// @return     (StudioSurface) surface
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func surface(asset: String, readability: Double, directory: URL?) throws -> StudioSurface
     {
         let name = asset + ".jpg"
@@ -248,20 +355,28 @@ private enum BundledBackgroundArtwork
 }
 
 
+///
 /// Draws a single material consistently across all supported surfaces
-/// @section Purpose
-///     Uses procedural textures instead of large repeated bitmaps and keeps content readable over artwork
+///
+/// @section    Purpose
+///     Uses procedural textures instead of large repeated bitmaps and keeps content readable over
+///     artwork
+///
 struct StudioSurfaceView: View
 {
     let surface: StudioSurface                          /* Artwork surface definition       */
     @Environment(\.colorScheme) private var scheme      /* Current light or dark appearance */
 
 
-    /// @fcn StudioSurfaceView.color(_:)
-    /// @brief Decode a six-digit user palette color
-    /// @details Falls back to a neutral color when persisted color text is malformed
-    /// @param[in] hex RGB color representation
-    /// @return (Color) opaque display color
+    ///
+    /// @fcn        StudioSurfaceView.color(_:)
+    /// @brief      Decode a six-digit user palette color
+    /// @details    Falls back to a neutral color when persisted color text is malformed
+    ///
+    /// @param[in]  hex  RGB color representation
+    ///
+    /// @return     (Color) opaque display color
+    ///
     static func color(_ hex: String) -> Color
     {
         guard hex.count == 6, let value = UInt32(hex, radix: 16) else
@@ -275,17 +390,14 @@ struct StudioSurfaceView: View
 
 
 
-    /// @fcn StudioSurfaceView.body
-    /// @brief Render the selected material with bounded framing and a readability wash
-    /// @details Artwork is decorative; remote photographs retain a visible linked credit
-    /// @return (some View) opaque background with accessible provider attribution where required
     ///
     /// @fcn        StudioSurfaceView.body
-    /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @brief      Render the selected material with bounded framing and a readability wash
+    /// @details    Artwork is decorative; remote photographs retain a visible linked credit;
+    ///             decorative art stays below controls
     ///
-    /// @return     (some View) accessible surface controls or resolved workspace background
+    /// @return     (some View) opaque background with accessible provider attribution where
+    ///             required
     ///
     var body: some View         /* Studio Surface layout */
     {
@@ -320,11 +432,15 @@ struct StudioSurfaceView: View
 
 
 
-    /// @fcn StudioSurfaceView.artwork(size:)
-    /// @brief Draw a photo, gradient, canvas, or repeating texture
-    /// @details Applies per-use zoom and vertical framing while preserving the original image
-    /// @param[in] size Available background bounds
-    /// @return (some View) selected artwork or neutral fallback
+    ///
+    /// @fcn        StudioSurfaceView.artwork(size:)
+    /// @brief      Draw a photo, gradient, canvas, or repeating texture
+    /// @details    Applies per-use zoom and vertical framing while preserving the original image
+    ///
+    /// @param[in]  size  Available background bounds
+    ///
+    /// @return     (some View) selected artwork or neutral fallback
+    ///
     @ViewBuilder
     private func artwork(size: CGSize) -> some View
     {
@@ -433,9 +549,12 @@ struct StudioSurfaceView: View
 
 
 
+///
 /// Resolves a Card or Note surface through owner defaults and saved global creation choices
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keeps preview visibility independent of the full detail background
+///
 struct StudioItemBackground: View
 {
     let appearance: ItemAppearance?                             /* Resolved appearance choices     */
@@ -446,8 +565,8 @@ struct StudioItemBackground: View
     ///
     /// @fcn        StudioItemBackground.body
     /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @details    Keeps editing state within its owning view and preserves existing behavior when
+    ///             no material override is configured. Decorative art stays below controls
     ///
     /// @return     (some View) accessible surface controls or resolved workspace background
     ///

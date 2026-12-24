@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PeriodicReview.swift
 // @brief      Custom-period reflection, objectives, and review persistence
 // @details    Defines dated review periods and objective status or progress, derives intersecting
@@ -6,7 +6,7 @@
 //             drafts with explicit saves and completion rather than changing workspace content
 //             during browsing
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -20,6 +20,14 @@ import SwiftUI
 enum ObjectiveStatus: String, Codable, CaseIterable, Identifiable
 {
     case active = "Active", achieved = "Achieved", paused = "Paused", released = "Let go"
+
+    ///
+    /// @fcn        ObjectiveStatus.id
+    /// @brief      Identify ObjectiveStatus values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                                                              /* Record or view identity */
     {
         rawValue
@@ -71,10 +79,10 @@ struct PeriodicReviewRecord: Codable, Equatable, Identifiable
 
 
     ///
-    /// @fcn        PeriodicReviewRecord.init
+    /// @fcn        PeriodicReviewRecord.init(title:start:end:calendar:previous:)
     /// @brief      Initialize a custom review period and prior context
-    /// @details    Stores the requested title and calendar-day bounds and carries the supplied previous review into
-    ///             the new review's setup
+    /// @details    Stores the requested title and calendar-day bounds and carries the supplied
+    ///             previous review into the new review's setup
     ///
     /// @param[in]  title     Display title or proposed title text
     /// @param[in]  start     First date included in the proposed review period
@@ -105,13 +113,14 @@ struct PeriodicReviewRecord: Codable, Equatable, Identifiable
 
 
     ///
-    /// @fcn        PeriodicReviewRecord.weeks
+    /// @fcn        PeriodicReviewRecord.weeks(in:)
     /// @brief      Find weekly reviews intersecting this review period
     /// @details    Filters retained weekly records using the custom review's date range
     ///
     /// @param[in]  document  Retained document containing the operation's current workspace records
     ///
-    /// @return     ([WeeklyReviewRecord]) retained weekly review records intersecting the represented period
+    /// @return     ([WeeklyReviewRecord]) retained weekly review records intersecting the
+    ///             represented period
     ///
     func weeks(in document: WeeklyReviewStore.Document) -> [WeeklyReviewRecord]
     {
@@ -160,15 +169,17 @@ enum PeriodicReviewStore
 
 
     ///
-    /// @fcn        PeriodicReviewStore.validate
+    /// @fcn        PeriodicReviewStore.validate(_:)
     /// @brief      Check a periodic review's persisted invariants
-    /// @details    Rejects unsupported or invalid record content before it can be accepted into the review store
+    /// @details    Rejects unsupported or invalid record content before it can be accepted into the
+    ///             review store
     ///
     /// @param[in]  record  Retained review record to inspect or load
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `DailyPlanStore.Failure.corrupt`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `DailyPlanStore.Failure.corrupt`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     static func validate(_ record: PeriodicReviewRecord) throws
     {
@@ -206,15 +217,19 @@ enum PeriodicReviewStore
 
 
     ///
-    /// @fcn        PeriodicReviewStore.load
+    /// @fcn        PeriodicReviewStore.load(from:)
     /// @brief      Read and validate the periodic-review document
-    /// @details    Uses an empty document for missing storage and surfaces decoding or record validation failures
+    /// @details    Uses an empty document for missing storage and surfaces decoding or record
+    ///             validation failures
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (Document) validated periodic-review document, or an empty document for absent storage
-    /// @throws     Explicit failures include `DailyPlanStore.Failure.corrupt`, `DailyPlanStore.Failure.unsupported`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     (Document) validated periodic-review document, or an empty document for absent
+    ///             storage
+    ///
+    /// @throws     Explicit failures include `DailyPlanStore.Failure.corrupt`,
+    ///             `DailyPlanStore.Failure.unsupported`. Errors from throwing dependencies
+    ///             propagate unless handled within this operation
     ///
     static func load(from defaults: UserDefaults = .standard) throws -> Document
     {
@@ -249,15 +264,16 @@ enum PeriodicReviewStore
 
 
     ///
-    /// @fcn        PeriodicReviewStore.previous
+    /// @fcn        PeriodicReviewStore.previous(before:in:)
     /// @brief      Find the most recent review preceding a period
-    /// @details    Searches the supplied document by its period keys and returns nil when no earlier review
-    ///             qualifies
+    /// @details    Searches the supplied document by its period keys and returns nil when no
+    ///             earlier review qualifies
     ///
     /// @param[in]  startKey  Local period-start key used for comparison
     /// @param[in]  document  Retained document containing the operation's current workspace records
     ///
-    /// @return     (PeriodicReviewRecord?) most recent qualifying earlier review, or nil when none exists
+    /// @return     (PeriodicReviewRecord?) most recent qualifying earlier review, or nil when none
+    ///             exists
     ///
     static func previous(before startKey: String, in document: Document) -> PeriodicReviewRecord?
     {
@@ -278,17 +294,21 @@ enum PeriodicReviewStore
 
 
     ///
-    /// @fcn        PeriodicReviewStore.save
+    /// @fcn        PeriodicReviewStore.save(_:replacing:to:)
     /// @brief      Persist a periodic-review draft with conflict detection
-    /// @details    Checks the expected baseline and validates the record before encoding the updated document
+    /// @details    Checks the expected baseline and validates the record before encoding the
+    ///             updated document
     ///
     /// @param[in]  draft     Editable value proposed for persistence
     /// @param[in]  baseline  Expected retained value used to detect a conflicting edit
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (PeriodicReviewRecord) saved periodic-review record after validation and baseline checks
-    /// @throws     Explicit failures include `DailyPlanStore.Failure.conflict`, `DailyPlanStore.Failure.write`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     (PeriodicReviewRecord) saved periodic-review record after validation and
+    ///             baseline checks
+    ///
+    /// @throws     Explicit failures include `DailyPlanStore.Failure.conflict`,
+    ///             `DailyPlanStore.Failure.write`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
     ///
     static func save(
         _ draft:            PeriodicReviewRecord,
@@ -352,15 +372,18 @@ struct PeriodicReviewView: View
 
 
     ///
-    /// @fcn        PeriodicReviewView.init
+    /// @fcn        PeriodicReviewView.init(date:calendar:defaults:initialReviewID:)
     /// @brief      Seed custom review setup and optional existing-review selection
-    /// @details    Retains calendar, preferences, and the requested review identity while initializing the proposed
-    ///             range from the month's start through the reference date
+    /// @details    Retains calendar, preferences, and the requested review identity while
+    ///             initializing the proposed range from the month's start through the reference
+    ///             date
     ///
     /// @param[in]  date             Represented date for the operation
-    /// @param[in]  calendar         Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in]  calendar         Calendar supplying local-day, time-zone, and week-boundary
+    ///                              rules
     /// @param[in]  defaults         Preferences store used for this operation
-    /// @param[in]  initialReviewID  Optional retained review identity to open instead of starting a new period
+    /// @param[in]  initialReviewID  Optional retained review identity to open instead of starting a
+    ///                              new period
     ///
     /// @return     (PeriodicReviewView) initialized instance
     ///
@@ -373,11 +396,26 @@ struct PeriodicReviewView: View
         _end = State(initialValue: date)
     }
 
+    ///
+    /// @fcn        PeriodicReviewView.dirty
+    /// @brief      Check the dirty condition for PeriodicReviewView
+    /// @details    Evaluates `draft != baseline || !objectiveTitle.isEmpty || (draft == nil &&
+    ///             !title.isEmpty)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var dirty: Bool     /* Unsaved-change flag */
     {
         draft != baseline || !objectiveTitle.isEmpty || (draft == nil && !title.isEmpty)
     }
 
+    ///
+    /// @fcn        PeriodicReviewView.sources
+    /// @brief      Resolve sources for PeriodicReviewView
+    /// @details    Returns `access?.searchableItems ?? []`
+    ///
+    /// @return     ([PlanningSearchResult]) sources
+    ///
     private var sources: [PlanningSearchResult]         /* Source records or files */
     {
         access?.searchableItems ?? []
@@ -387,7 +425,8 @@ struct PeriodicReviewView: View
     ///
     /// @fcn        PeriodicReviewView.load
     /// @brief      Restore the selected periodic review or initial setup
-    /// @details    Loads retained review data and sets the working draft and baseline used by the editor
+    /// @details    Loads retained review data and sets the working draft and baseline used by the
+    ///             editor
     ///
     /// @return     (Void) no return value
     ///
@@ -435,7 +474,7 @@ struct PeriodicReviewView: View
 
 
     ///
-    /// @fcn        PeriodicReviewView.text
+    /// @fcn        PeriodicReviewView.text(_:)
     /// @brief      Bind a periodic-review text field
     /// @details    Provides a read-write binding into the draft using the supplied key path
     ///
@@ -458,7 +497,8 @@ struct PeriodicReviewView: View
     ///
     /// @fcn        PeriodicReviewView.addObjective
     /// @brief      Append an editable objective to the review
-    /// @details    Creates a new objective in the working draft for the user to describe before saving
+    /// @details    Creates a new objective in the working draft for the user to describe before
+    ///             saving
     ///
     /// @return     (Void) no return value
     ///
@@ -479,10 +519,10 @@ struct PeriodicReviewView: View
 
 
     ///
-    /// @fcn        PeriodicReviewView.save
+    /// @fcn        PeriodicReviewView.save(advance:)
     /// @brief      Save periodic review progress and optionally advance
-    /// @details    Uses the checked store path and retains the current draft with error feedback when persistence is
-    ///             rejected
+    /// @details    Uses the checked store path and retains the current draft with error feedback
+    ///             when persistence is rejected
     ///
     /// @param[in]  advance  Whether an accepted save should advance the guided review flow
     ///
@@ -525,14 +565,15 @@ struct PeriodicReviewView: View
 
 
     ///
-    /// @fcn        PeriodicReviewView.objective
+    /// @fcn        PeriodicReviewView.objective(_:)
     /// @brief      Bind an objective by its stable identity
-    /// @details    Looks up the objective within the editable draft so changes are applied to the intended record
+    /// @details    Looks up the objective within the editable draft so changes are applied to the
+    ///             intended record
     ///
     /// @param[in]  id  Stable draft or objective identity
     ///
-    /// @return     (Binding<ReviewObjective>) read-write binding to the draft objective with the requested stable
-    ///             identity
+    /// @return     (Binding<ReviewObjective>) read-write binding to the draft objective with the
+    ///             requested stable identity
     ///
     private func objective(_ id: UUID) -> Binding<ReviewObjective>
     {
@@ -558,6 +599,13 @@ struct PeriodicReviewView: View
             })
     }
 
+    ///
+    /// @fcn        PeriodicReviewView.savedCheckpoints
+    /// @brief      Present saved checkpoints in PeriodicReviewView
+    /// @details    Composes `Menu`, `ForEach` and `Button` for PeriodicReviewView
+    ///
+    /// @return     (some View) saved checkpoints view
+    ///
     @ViewBuilder private var savedCheckpoints: some View        /* Saved checkpoints */
     {
         if !document.records.isEmpty
@@ -580,6 +628,14 @@ struct PeriodicReviewView: View
         }
     }
 
+    ///
+    /// @fcn        PeriodicReviewView.body
+    /// @brief      Build the periodic review view interface
+    /// @details    Includes “Try again”, “New checkpoint” and “Week starting ” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) periodic review view content
+    ///
     var body: some View         /* Periodic Review layout */
     {
         NavigationStack

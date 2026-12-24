@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AttachmentStore.swift
 // @brief      Retained attachment metadata and local media files
-// @details    Validates links and stores imported media separately from owner JSON while
-//             preserving attachment identities and safe file boundaries
+// @details    Validates links and stores imported media separately from owner JSON while preserving
+//             attachment identities and safe file boundaries
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
 import UniformTypeIdentifiers
@@ -49,6 +49,13 @@ struct KanbanAttachment: Identifiable, Hashable, Codable, Sendable
     let exampleImage:    ExampleCoverImage?             /* Immutable original example illustration, never user media */
     var drawingFileName: String? = nil                  /* Editable PencilKit strokes, absent in legacy photos       */
 
+    ///
+    /// @fcn        KanbanAttachment.storedFileNames
+    /// @brief      Resolve stored file names for KanbanAttachment
+    /// @details    Includes the main attachment and any separate drawing file
+    ///
+    /// @return     ([String]) stored file names
+    ///
     var storedFileNames: [String]       /* Stored file names */
     {
         [fileName, drawingFileName].compactMap
@@ -77,7 +84,7 @@ struct KanbanAttachment: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanAttachment.init(id:fileName:url:mediaKind:addedAt:)
+    /// @fcn        KanbanAttachment.init(id:fileName:url:mediaKind:addedAt:exampleImage:caption:)
     /// @brief      Create attachment metadata for local media or a remote link
     /// @details    Stores the supplied stable identity, location metadata, and creation date
     ///
@@ -87,9 +94,8 @@ struct KanbanAttachment: Identifiable, Hashable, Codable, Sendable
     /// @param[in]  mediaKind     Explicit photo, video, or link content type
     /// @param[in]  addedAt       Attachment creation time
     /// @param[in]  exampleImage  Optional bundled illustration for synthetic examples
-    ///
     /// @param[in]  caption       Optional retained photo caption, absent for attachments without
-    ///             authored writing
+    ///                           authored writing
     ///
     /// @return     (KanbanAttachment) configured attachment metadata
     ///
@@ -132,6 +138,7 @@ enum CardAttachmentStore
     private static let undoMediaLock = NSLock()
     private static var undoMedia: [UUID: Set<String>] = [:]
 
+    ///
     /// @fcn        CardAttachmentStore.retainForUndo(_:token:)
     /// @brief      Protect attachment filenames while a deletion can be undone
     /// @details    Stores the token-owned filename set under the shared media lock
@@ -148,6 +155,7 @@ enum CardAttachmentStore
         undoMedia[token] = files
     }
 
+    ///
     /// @fcn        CardAttachmentStore.releaseUndoMedia(token:)
     /// @brief      Release attachment protection for a completed Undo session
     /// @details    Removes the token-owned filename set under the shared media lock
@@ -454,7 +462,17 @@ enum CardAttachmentStore
 
 
     ///
-    /// Copy the staged file without loading a large video into the app heap.
+    /// @fcn        CardAttachmentStore.importSharedFile(_:)
+    /// @brief      Copy the staged file without loading a large video into the app heap
+    /// @details    Uses `SharedCapture.supported`, `type.conforms` and
+    ///             `FileManager.default.copyItem`
+    ///
+    /// @param[in]  file  File (URL)
+    ///
+    /// @return     (KanbanAttachment) import shared file
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func importSharedFile(_ file: URL) throws -> KanbanAttachment {
         guard let type = UTType(filenameExtension: file.pathExtension), SharedCapture.supported(type)
         else { throw CocoaError(.fileReadCorruptFile) }
@@ -469,7 +487,8 @@ enum CardAttachmentStore
         return attachment
     }
 
-    /// @fcn        CardAttachmentStore.attachmentsDirectory()
+    ///
+    /// @fcn        CardAttachmentStore.attachmentsDirectory
     /// @brief      Return the app's photo attachment directory
     /// @details    Resolves Documents/CardAttachments and creates the directory if it does not
     ///             already exist

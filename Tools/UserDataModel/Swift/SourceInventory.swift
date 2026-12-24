@@ -1,24 +1,34 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       SourceInventory.swift
 // @brief      Audit actual Swift Codable declarations and preference-key string segments
 // @details    Supported User Data Model versions: 1.0 source mapping; Version 0 reference.
 //             Build-time inventory only. Uses SwiftSyntax rather than parsing model bodies by regex
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftParser
 import SwiftSyntax
 
-/// @section Purpose
+///
+/// Inventory
+///
+/// @section    Purpose
 ///     Traverses source syntax without executing app code or reading user data
+///
 final class Inventory: SyntaxVisitor
 {
     var models: [[String: Any]] = []    /* Models lookup entries       */
     var keys: Set<String>       = []    /* Keys used by this operation */
 
-    /// @fcn Inventory.owner
-    /// @brief Qualify nested source types independently of similarly named store documents
-    /// @param[in] node Current declaration
-    /// @return Qualified enclosing type path
+    ///
+    /// @fcn        Inventory.owner(_:)
+    /// @brief      Qualify nested source types independently of similarly named store documents
+    /// @details    Uses `current.as`, `names.insert` and `names.joined`
+    ///
+    /// @param[in]  node  Current declaration
+    ///
+    /// @return     (String) Qualified enclosing type path
+    ///
     func owner(_ node: some SyntaxProtocol) -> String
     {
         var names: [String] = []                /* Names used by this operation */
@@ -40,13 +50,19 @@ final class Inventory: SyntaxVisitor
         return names.joined(separator: ".")
     }
 
-    /// @fcn Inventory.collect
-    /// @brief Record direct stored members of an explicitly Codable source declaration
-    /// @param[in] name Declaration name
-    /// @param[in] parent Qualified enclosing type
-    /// @param[in] inheritance Explicit protocol inheritance
-    /// @param[in] members Direct member declarations
-    /// @return Void; appends a source-inventory entry when applicable
+    ///
+    /// @fcn        Inventory.collect(name:parent:inheritance:members:)
+    /// @brief      Record direct stored members of an explicitly Codable source declaration
+    /// @details    Uses `inheritance?.inheritedTypes.map`, `protocols.contains` and
+    ///             `member.decl.as`
+    ///
+    /// @param[in]  name         Declaration name
+    /// @param[in]  parent       Qualified enclosing type
+    /// @param[in]  inheritance  Explicit protocol inheritance
+    /// @param[in]  members      Direct member declarations
+    ///
+    /// @return     (Void) Void; appends a source-inventory entry when applicable
+    ///
     func collect(name: String, parent: String, inheritance: InheritanceClauseSyntax?, members: MemberBlockItemListSyntax)
     {
         let protocols =                                                                 /* Mapped protocols values */
@@ -96,30 +112,46 @@ final class Inventory: SyntaxVisitor
                        "fields": fields, "cases": cases])
     }
 
-    /// @fcn Inventory.visit
-    /// @brief Inspect Codable structs and continue into nested declarations
-    /// @param[in] node Struct declaration
-    /// @return Continue traversing children
+    ///
+    /// @fcn        Inventory.visit(_:)
+    /// @brief      Inspect Codable structs and continue into nested declarations
+    /// @details    Uses `collect` and `owner`
+    ///
+    /// @param[in]  node  Struct declaration
+    ///
+    /// @return     (SyntaxVisitorContinueKind) Continue traversing children
+    ///
     override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind
     {
         collect(name: node.name.text, parent: owner(node), inheritance: node.inheritanceClause, members: node.memberBlock.members)
         return .visitChildren
     }
 
-    /// @fcn Inventory.visit
-    /// @brief Inspect Codable enums and continue into nested declarations
-    /// @param[in] node Enum declaration
-    /// @return Continue traversing children
+    ///
+    /// @fcn        Inventory.visit(_:)
+    /// @brief      Inspect Codable enums and continue into nested declarations
+    /// @details    Uses `collect` and `owner`
+    ///
+    /// @param[in]  node  Enum declaration
+    ///
+    /// @return     (SyntaxVisitorContinueKind) Continue traversing children
+    ///
     override func visit(_ node: EnumDeclSyntax) -> SyntaxVisitorContinueKind
     {
         collect(name: node.name.text, parent: owner(node), inheritance: node.inheritanceClause, members: node.memberBlock.members)
         return .visitChildren
     }
 
-    /// @fcn Inventory.visit
-    /// @brief Record Plenact literal key segments while excluding comments and interpolation code
-    /// @param[in] node String segment
-    /// @return Continue traversing children
+    ///
+    /// @fcn        Inventory.visit(_:)
+    /// @brief      Record Plenact literal key segments while excluding comments and interpolation
+    ///             code
+    /// @details    Uses `value.hasPrefix` and `keys.insert`
+    ///
+    /// @param[in]  node  String segment
+    ///
+    /// @return     (SyntaxVisitorContinueKind) Continue traversing children
+    ///
     override func visit(_ node: StringSegmentSyntax) -> SyntaxVisitorContinueKind
     {
         let value = node.content.text           /* Value being processed */

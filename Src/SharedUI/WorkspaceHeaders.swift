@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       WorkspaceHeaders.swift
 // @brief      Adaptive workspace headings and manual overflow reading
 // @details    Keeps title measurement, control spacing, and visible reading cues consistent while
 //             retaining native touch regions
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -21,6 +21,13 @@ struct WorkspaceHeaderIcon: View
 {
     let systemName: String      /* System name */
 
+    ///
+    /// @fcn        WorkspaceHeaderIcon.body
+    /// @brief      Build the workspace header icon interface
+    /// @details    Composes `Image` and `Rectangle` for WorkspaceHeaderIcon
+    ///
+    /// @return     (some View) workspace header icon content
+    ///
     var body:       some View           /* Workspace Header Icon layout */
     {
         Image(systemName: systemName)
@@ -44,10 +51,10 @@ struct DayHeaderAccessibility: ViewModifier
 
 
     ///
-    /// @fcn        DayHeaderAccessibility.body
+    /// @fcn        DayHeaderAccessibility.body(content:)
     /// @brief      Expose an actionable day header to accessibility
-    /// @details    Adds a button label and action when navigation exists; otherwise returns the content without
-    ///             additional traits
+    /// @details    Adds a button label and action when navigation exists; otherwise returns the
+    ///             content without additional traits
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -89,6 +96,13 @@ struct SlideableHeaderText: View
     @AppStorage(PlanPreferencesStore.key) private var preferencesData =         /* Preferences data */
         Data()
 
+    ///
+    /// @fcn        SlideableHeaderText.allowsScrolling
+    /// @brief      Check whether SlideableHeaderText allows scrolling
+    /// @details    Uses `JSONDecoder` and `decode`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var allowsScrolling: Bool           /* Allows scrolling */
     {
         (try? JSONDecoder().decode(LocalProfilePreferences.self, from: preferencesData))?.scrollsOverflowingTitles
@@ -102,12 +116,26 @@ struct SlideableHeaderText: View
     @State private var textWidth:     CGFloat = 0                       /* Text width        */
     @State private var viewportWidth: CGFloat = 0                       /* Viewport width    */
 
+    ///
+    /// @fcn        SlideableHeaderText.overflows
+    /// @brief      Check whether SlideableHeaderText overflows
+    /// @details    Evaluates `textWidth > viewportWidth + 1`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var overflows:            Bool      /* Overflows state flag */
     {
         textWidth > viewportWidth + 1
     }
 
 
+    ///
+    /// @fcn        SlideableHeaderText.showsLeadingCue
+    /// @brief      Check whether SlideableHeaderText shows leading cue
+    /// @details    Requires `overflows` before continuing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsLeadingCue: Bool           /* Leading Cue visibility */
     {
         guard overflows else
@@ -119,6 +147,13 @@ struct SlideableHeaderText: View
     }
 
 
+    ///
+    /// @fcn        SlideableHeaderText.showsTrailingCue
+    /// @brief      Check whether SlideableHeaderText shows trailing cue
+    /// @details    Requires `overflows` before continuing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsTrailingCue: Bool          /* Trailing Cue visibility */
     {
         guard overflows else
@@ -130,6 +165,13 @@ struct SlideableHeaderText: View
     }
 
 
+    ///
+    /// @fcn        SlideableHeaderText.scrollingSurface
+    /// @brief      Present scrolling surface in SlideableHeaderText
+    /// @details    Composes `Text`, `GeometryReader` and `ScrollView` for SlideableHeaderText
+    ///
+    /// @return     (some View) scrolling surface view
+    ///
     private var scrollingSurface: some View     /* Scrolling surface */
     {
         Text(text.isEmpty ? " " : text)
@@ -234,6 +276,13 @@ struct SlideableHeaderText: View
     }
 
 
+    ///
+    /// @fcn        SlideableHeaderText.readingSurface
+    /// @brief      Present reading surface in SlideableHeaderText
+    /// @details    Composes `Text` and `Rectangle` for SlideableHeaderText
+    ///
+    /// @return     (some View) reading surface view
+    ///
     @ViewBuilder private var readingSurface: some View          /* Reading surface */
     {
         if allowsScrolling
@@ -252,6 +301,13 @@ struct SlideableHeaderText: View
     }
 
 
+    ///
+    /// @fcn        SlideableHeaderText.body
+    /// @brief      Build the slideable header text interface
+    /// @details    Composes `Group` for SlideableHeaderText
+    ///
+    /// @return     (some View) slideable header text content
+    ///
     var body: some View         /* Slideable Header Text layout */
     {
         Group
@@ -311,10 +367,10 @@ struct WorkspaceHeaderTitleKey: LayoutValueKey
 enum WorkspaceHeaderSpacing
 {
     ///
-    /// @fcn        WorkspaceHeaderSpacing.gap
+    /// @fcn        WorkspaceHeaderSpacing.gap(availableWidth:titleIdealWidth:controlsWidth:gapCount:regularSpacing:)
     /// @brief      Choose compact spacing only when header text would clip
-    /// @details    Subtracts control widths and regular gaps, then returns zero if the ideal title exceeds the
-    ///             remaining space by more than one point
+    /// @details    Subtracts control widths and regular gaps, then returns zero if the ideal title
+    ///             exceeds the remaining space by more than one point
     ///
     /// @param[in]  availableWidth   Total width available to the header in points
     /// @param[in]  titleIdealWidth  Intrinsic width required by the title and subtitle
@@ -354,16 +410,16 @@ struct AdaptiveWorkspaceHeaderLayout: Layout
 
 
     ///
-    /// @fcn        AdaptiveWorkspaceHeaderLayout.arrangement
+    /// @fcn        AdaptiveWorkspaceHeaderLayout.arrangement(width:subviews:)
     /// @brief      Measure a header with adaptive control spacing
-    /// @details    Reserves intrinsic control sizes, detects the marked title child, and gives that child the
-    ///             remaining width after the chosen gaps
+    /// @details    Reserves intrinsic control sizes, detects the marked title child, and gives that
+    ///             child the remaining width after the chosen gaps
     ///
     /// @param[in]  width     Available horizontal extent in points
     /// @param[in]  subviews  Layout children to measure or position
     ///
-    /// @return     ((sizes: [CGSize], gap: CGFloat, width: CGFloat)) child sizes, selected gap, and total width used
-    ///             by measurement and placement
+    /// @return     ((sizes: [CGSize], gap: CGFloat, width: CGFloat)) child sizes, selected gap, and
+    ///             total width used by measurement and placement
     ///
     private func arrangement(width: CGFloat?, subviews: Subviews) -> (sizes: [CGSize], gap: CGFloat, width: CGFloat)
     {
@@ -413,13 +469,15 @@ struct AdaptiveWorkspaceHeaderLayout: Layout
 
 
     ///
-    /// @fcn        AdaptiveWorkspaceHeaderLayout.sizeThatFits
+    /// @fcn        AdaptiveWorkspaceHeaderLayout.sizeThatFits(proposal:subviews:cache:)
     /// @brief      Measure the adaptive header's required size
-    /// @details    Uses the proposed width and the tallest arranged child without modifying the layout cache
+    /// @details    Uses the proposed width and the tallest arranged child without modifying the
+    ///             layout cache
     ///
-    /// @param[in]      proposal  Parent layout proposal, including an optional available width
-    /// @param[in]      subviews  Layout children to measure or position
-    /// @param[in,out]  cache     Framework layout cache; this implementation does not retain measurements in it
+    /// @param[in]     proposal  Parent layout proposal, including an optional available width
+    /// @param[in]     subviews  Layout children to measure or position
+    /// @param[in,out] cache     Framework layout cache; this implementation does not retain
+    ///                          measurements in it
     ///
     /// @return     (CGSize) arranged header width and maximum child height
     ///
@@ -433,15 +491,16 @@ struct AdaptiveWorkspaceHeaderLayout: Layout
 
 
     ///
-    /// @fcn        AdaptiveWorkspaceHeaderLayout.placeSubviews
+    /// @fcn        AdaptiveWorkspaceHeaderLayout.placeSubviews(in:proposal:subviews:cache:)
     /// @brief      Position header children in the current reading direction
-    /// @details    Uses the shared measurement result and reverses horizontal placement for right-to-left layouts
-    ///             while centering children vertically
+    /// @details    Uses the shared measurement result and reverses horizontal placement for
+    ///             right-to-left layouts while centering children vertically
     ///
-    /// @param[in]      bounds    Assigned layout rectangle in which children should be placed
-    /// @param[in]      proposal  Parent layout proposal, including an optional available width
-    /// @param[in]      subviews  Layout children to measure or position
-    /// @param[in,out]  cache     Framework layout cache; this implementation does not retain measurements in it
+    /// @param[in]     bounds    Assigned layout rectangle in which children should be placed
+    /// @param[in]     proposal  Parent layout proposal, including an optional available width
+    /// @param[in]     subviews  Layout children to measure or position
+    /// @param[in,out] cache     Framework layout cache; this implementation does not retain
+    ///                          measurements in it
     ///
     /// @return     (Void) no return value
     ///
@@ -469,22 +528,29 @@ struct AdaptiveWorkspaceHeaderLayout: Layout
 }
 
 
-/// @section Purpose
+///
+/// Creation title autofocus
+///
+/// @section    Purpose
 ///     Requests the title keyboard once, after a creation form has entered its presentation.
 ///     Changing destinations or returning from a picker must not repeatedly steal writing focus
+///
 struct CreationTitleAutofocus: ViewModifier
 {
     @FocusState.Binding var focused: Bool
     var enabled = true
     @State private var requested = false
 
-    /// @fcn        CreationTitleAutofocus.body
+    ///
+    /// @fcn        CreationTitleAutofocus.body(content:)
     /// @brief      Focus a creation title once after a short delay, canceling the request if its
     ///             task ends
+    /// @details    Requires `enabled, !requested` before continuing
     ///
-    /// @param[in] content View receiving delayed creation-title focus
+    /// @param[in]  content  View receiving delayed creation-title focus
     ///
     /// @return     (some View) Content with a one-shot delayed title-focus request
+    ///
     func body(content: Content) -> some View
     {
         content.task(id: enabled)
@@ -504,6 +570,12 @@ struct CreationTitleAutofocus: ViewModifier
 
 // MARK: - Completed item visibility
 
+///
+/// Workspace completion filter
+///
+/// @section    Purpose
+///     Apply the user's completed-item visibility choice
+///
 struct WorkspaceCompletionFilter
 {
     let hidden: Bool
@@ -515,7 +587,12 @@ extension EnvironmentValues
     @Entry var workspaceCompletionFilter: WorkspaceCompletionFilter? = nil
 }
 
+///
 /// Resolve an optional per-view choice against the global default without editing the workspace.
+///
+/// @section    Purpose
+///     Distinguish the workspaces affected by a visibility choice
+///
 struct CompletionFilterScope<Content: View>: View
 {
     @AppStorage(CompletedCardDisplay.hideCardsKey) private var defaultHidden = false
@@ -527,6 +604,17 @@ struct CompletionFilterScope<Content: View>: View
     private let content: (Bool) -> Content
     private let key: String
 
+    ///
+    /// @fcn        CompletionFilterScope.init(key:lists:content:)
+    /// @brief      Initialize CompletionFilterScope
+    /// @details    Sets `key`, `lists` and `content` during construction
+    ///
+    /// @param[in]  key      Lookup key
+    /// @param[in]  lists    Callback for lists
+    /// @param[in]  content  Callback for content
+    ///
+    /// @return     (CompletionFilterScope) Initialized instance
+    ///
     init(key: String, lists: @escaping () -> [KanbanList], @ViewBuilder content: @escaping (Bool) -> Content)
     {
         self.key = key
@@ -535,8 +623,22 @@ struct CompletionFilterScope<Content: View>: View
         self.content = content
     }
 
+    ///
+    /// @fcn        CompletionFilterScope.hidden
+    /// @brief      Check the hidden condition for CompletionFilterScope
+    /// @details    Evaluates `localHidden ?? defaultHidden`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var hidden: Bool { localHidden ?? defaultHidden }
 
+    ///
+    /// @fcn        CompletionFilterScope.toggle
+    /// @brief      Toggle for CompletionFilterScope
+    /// @details    Uses `list.cards.lazy.filter` and `UIAccessibility.post`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func toggle()
     {
         let next = !hidden
@@ -555,6 +657,14 @@ struct CompletionFilterScope<Content: View>: View
         UIAccessibility.post(notification: .announcement, argument: message)
     }
 
+    ///
+    /// @fcn        CompletionFilterScope.body
+    /// @brief      Build the completion filter scope interface
+    /// @details    Composes `WorkspaceCompletionFilter`, `Text` and `Capsule` for
+    ///             CompletionFilterScope
+    ///
+    /// @return     (some View) completion filter scope content
+    ///
     var body: some View
     {
         content(hidden)
@@ -581,11 +691,24 @@ struct CompletionFilterScope<Content: View>: View
     }
 }
 
+///
+/// Completion filter button
+///
+/// @section    Purpose
+///     Toggle the visibility of completed items
+///
 struct CompletionFilterButton: View
 {
     var inMenu = false
     @Environment(\.workspaceCompletionFilter) private var filter
 
+    ///
+    /// @fcn        CompletionFilterButton.body
+    /// @brief      Build the completion filter button interface
+    /// @details    Composes `Button` and `WorkspaceHeaderIcon` for CompletionFilterButton
+    ///
+    /// @return     (some View) completion filter button content
+    ///
     var body: some View
     {
         if let filter
@@ -611,10 +734,24 @@ struct CompletionFilterButton: View
     }
 }
 
+///
+/// Completed list message
+///
+/// @section    Purpose
+///     Explain the state of a list with completed content
+///
 struct CompletedListMessage: View
 {
     @Environment(\.workspaceCompletionFilter) private var filter
 
+    ///
+    /// @fcn        CompletedListMessage.body
+    /// @brief      Build the completed list message interface
+    /// @details    Includes “You’ve made room.”, “Everything here is complete.” and “Show completed
+    ///             items” in the rendered content
+    ///
+    /// @return     (some View) completed list message content
+    ///
     var body: some View
     {
         if let filter, filter.hidden

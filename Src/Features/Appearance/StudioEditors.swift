@@ -1,17 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       StudioEditors.swift
 // @brief      Native material editor, personal artwork library, and live previews
-// @details    Keeps edits local until Done, supports Photos and Files imports, and saves reusable looks
-//             without coupling artwork lifetime to the items displaying it
-// --------------------------------------------------------------------------------------------------
+// @details    Keeps edits local until Done, supports Photos and Files imports, and saves reusable
+//             looks without coupling artwork lifetime to the items displaying it
+//
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
 
+///
 /// Opens the same background editor from any owner appearance form
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keeps per-owner editing inside the caller's existing checked Save and Cancel transaction
+///
 struct StudioSurfaceSettings: View
 {
     @Binding var surface: StudioSurface?                                        /* Artwork surface definition  */
@@ -24,8 +28,8 @@ struct StudioSurfaceSettings: View
     ///
     /// @fcn        StudioSurfaceSettings.body
     /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @details    Keeps editing state within its owning view and preserves existing behavior when
+    ///             no material override is configured. Decorative art stays below controls
     ///
     /// @return     (some View) accessible surface controls or resolved workspace background
     ///
@@ -58,9 +62,13 @@ struct StudioSurfaceSettings: View
 
 
 
+///
 /// Edits one reusable surface with live readable content
-/// @section Purpose
-///     Provides consistent color, texture, photo, and online-image controls for all surface destinations
+///
+/// @section    Purpose
+///     Provides consistent color, texture, photo, and online-image controls for all surface
+///     destinations
+///
 struct StudioSurfaceEditor: View
 {
     let header:                         Binding<ItemAccent?>?                   /* Resolved header appearance  */
@@ -87,15 +95,20 @@ struct StudioSurfaceEditor: View
     @AppStorage(StudioSettings.libraryKey) private var libraryData = Data()     /* Library data                   */
 
 
-    /// @fcn StudioSurfaceEditor.init(surface:header:italic:titleColor:textColor:)
-    /// @brief Capture a local surface draft and optional look settings
-    /// @details Child cancellation preserves the owner draft, while Done passes the chosen material back
-    /// @param[in] surface Optional owner material binding
-    /// @param[in] header Optional owner header-color draft
-    /// @param[in] italic Optional subtitle-style draft
-    /// @param[in] titleColor Optional preview title-color draft
-    /// @param[in] textColor Optional supporting-text color draft
-    /// @return (StudioSurfaceEditor) initialized local editor
+    ///
+    /// @fcn        StudioSurfaceEditor.init(surface:header:italic:titleColor:textColor:)
+    /// @brief      Capture a local surface draft and optional look settings
+    /// @details    Child cancellation preserves the owner draft, while Done passes the chosen
+    ///             material back
+    ///
+    /// @param[in]  surface     Optional owner material binding
+    /// @param[in]  header      Optional owner header-color draft
+    /// @param[in]  italic      Optional subtitle-style draft
+    /// @param[in]  titleColor  Optional preview title-color draft
+    /// @param[in]  textColor   Optional supporting-text color draft
+    ///
+    /// @return     (StudioSurfaceEditor) initialized local editor
+    ///
     init(
         surface:    Binding<StudioSurface?>,
         header:     Binding<ItemAccent?>?           = nil,
@@ -117,6 +130,15 @@ struct StudioSurfaceEditor: View
 
 
 
+    ///
+    /// @fcn        StudioSurfaceEditor.colorBinding(_:)
+    /// @brief      Resolve color binding for StudioSurfaceEditor
+    /// @details    Uses `StudioSurfaceView.color`
+    ///
+    /// @param[in]  path  Path (WritableKeyPath<StudioSurface, String>)
+    ///
+    /// @return     (Binding<ProfileColor>) color binding
+    ///
     private func colorBinding(_ path: WritableKeyPath<StudioSurface, String>) -> Binding<ProfileColor>
     {
         Binding(get: {
@@ -127,11 +149,16 @@ struct StudioSurfaceEditor: View
     }
 
 
-    /// @fcn StudioSurfaceEditor.importImage(_:)
-    /// @brief Retain a personal image in the reusable library
-    /// @details Enforces an input-size bound and stores one immutable artwork reference for future uses
-    /// @param[in] data User-selected encoded image
-    /// @return (Void) updates the draft after successful storage, otherwise presents an error
+    ///
+    /// @fcn        StudioSurfaceEditor.importImage(_:)
+    /// @brief      Retain a personal image in the reusable library
+    /// @details    Enforces an input-size bound and stores one immutable artwork reference for
+    ///             future uses
+    ///
+    /// @param[in]  data  User-selected encoded image
+    ///
+    /// @return     (Void) updates the draft after successful storage, otherwise presents an error
+    ///
     private func importImage(_ data: Data)
     {
         do
@@ -158,13 +185,19 @@ struct StudioSurfaceEditor: View
 
 
 
-    /// @fcn StudioSurfaceEditor.saveArtwork(name:surface:)
-    /// @brief Save a named reusable look without copying its image
-    /// @details Encodes the complete library before replacing preferences and preserves optional header styling
-    /// @param[in] name User-visible library name
-    /// @param[in] surface Material to retain
-    /// @return (Void) replaces the encoded library after successful encoding
-    /// @throws Encoding or malformed-library errors are presented by the caller
+    ///
+    /// @fcn        StudioSurfaceEditor.saveArtwork(name:surface:)
+    /// @brief      Save a named reusable look without copying its image
+    /// @details    Encodes the complete library before replacing preferences and preserves optional
+    ///             header styling
+    ///
+    /// @param[in]  name     User-visible library name
+    /// @param[in]  surface  Material to retain
+    ///
+    /// @return     (Void) replaces the encoded library after successful encoding
+    ///
+    /// @throws     Encoding or malformed-library errors are presented by the caller
+    ///
     private func saveArtwork(name: String, surface: StudioSurface) throws
     {
         var saved =     /* Saved state under review */
@@ -180,10 +213,14 @@ struct StudioSurfaceEditor: View
     }
 
 
-    /// @fcn StudioSurfaceEditor.applySurface()
-    /// @brief Commit a captured look only after required provider selection tracking succeeds
-    /// @details Preserves the owner draft on failed or cancelled requests and counts favorite reuse
-    /// @return (Void) starts a cancellable, checked application of the selected artwork
+    ///
+    /// @fcn        StudioSurfaceEditor.applySurface
+    /// @brief      Commit a captured look only after required provider selection tracking succeeds
+    /// @details    Preserves the owner draft on failed or cancelled requests and counts favorite
+    ///             reuse
+    ///
+    /// @return     (Void) starts a cancellable, checked application of the selected artwork
+    ///
     private func applySurface()
     {
         let chosen           = draft                    /* Explicit user selection */
@@ -235,7 +272,17 @@ struct StudioSurfaceEditor: View
 
 
 
-    /// Share selection, preview and failure handling across bundled artwork collections
+    ///
+    /// @fcn        StudioSurfaceEditor.backgroundGrid(titles:assetName:surface:)
+    /// @brief      Share selection, preview and failure handling across bundled artwork collections
+    /// @details    Includes “Use ” in the rendered content
+    ///
+    /// @param[in]  titles     Titles ([String])
+    /// @param[in]  assetName  Callback for asset name
+    /// @param[in]  surface    Callback for surface
+    ///
+    /// @return     (some View) background grid view
+    ///
     private func backgroundGrid(titles: [String], assetName: @escaping (Int) -> String,
                                 surface: @escaping (Int) throws -> StudioSurface) -> some View
     {
@@ -300,8 +347,8 @@ struct StudioSurfaceEditor: View
     ///
     /// @fcn        StudioSurfaceEditor.body
     /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @details    Keeps editing state within its owning view and preserves existing behavior when
+    ///             no material override is configured. Decorative art stays below controls
     ///
     /// @return     (some View) accessible surface controls or resolved workspace background
     ///
@@ -605,9 +652,12 @@ struct StudioSurfaceEditor: View
 
 
 
+///
 /// Browses named artwork without deleting files referenced by existing content
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Reuses looks, permits renaming, and removes favorites while retaining underlying image files
+///
 struct StudioLibraryView: View
 {
     var onSelect: ((StudioArtwork) -> Void)?                = nil       /* Handle the selected value      */
@@ -618,16 +668,26 @@ struct StudioLibraryView: View
     @State private var error:    String?                /* Reported operation failure */
     @State private var renaming: StudioArtwork?         /* Item with an edited name   */
 
+    ///
+    /// @fcn        StudioLibraryView.artworks
+    /// @brief      Resolve artworks for StudioLibraryView
+    /// @details    Returns `(try? JSONDecoder().decode([StudioArtwork].self, from: data)) ?? []`
+    ///
+    /// @return     ([StudioArtwork]) artworks
+    ///
     private var artworks: [StudioArtwork]       /* Reusable saved artwork */
     {
         (try? JSONDecoder().decode([StudioArtwork].self, from: data)) ?? []
     }
 
 
-    /// @fcn StudioLibraryView.saveRename()
-    /// @brief Update one saved look name without replacing its artwork reference
-    /// @details Ignores empty names and presents encoding failures without losing the library
-    /// @return (Void) commits the renamed library entry when valid
+    ///
+    /// @fcn        StudioLibraryView.saveRename
+    /// @brief      Update one saved look name without replacing its artwork reference
+    /// @details    Ignores empty names and presents encoding failures without losing the library
+    ///
+    /// @return     (Void) commits the renamed library entry when valid
+    ///
     private func saveRename()
     {
         guard let id = renaming?.id else
@@ -671,8 +731,8 @@ struct StudioLibraryView: View
     ///
     /// @fcn        StudioLibraryView.body
     /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @details    Keeps editing state within its owning view and preserves existing behavior when
+    ///             no material override is configured. Decorative art stays below controls
     ///
     /// @return     (some View) accessible surface controls or resolved workspace background
     ///

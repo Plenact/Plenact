@@ -1,25 +1,39 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableStructuralEdits.swift
-// @brief      Reserved identities and owner-aware structural reconciliation for editable portable workspaces
-// @details    Supported User Data Model versions: 1.0 retained records and working 1.1 local deletions.
-//             New native identities are reserved before Board creation; no server identity is manufactured
-// --------------------------------------------------------------------------------------------------
+// @brief      Reserved identities and owner-aware structural reconciliation for editable portable
+//             workspaces
+// @details    Supported User Data Model versions: 1.0 retained records and working 1.1 local
+//             deletions. New native identities are reserved before Board creation; no server
+//             identity is manufactured
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Reserves private aliases independently of whether a creation or subsequent Files export succeeds
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Prevent number reuse and identity changes after cancellation, restart or repeated export
+///
 @MainActor
 enum PortableCreationIdentity
 {
-    /// @fcn PortableCreationIdentity.reserve
-    /// @brief Reserve collision-free numeric aliases and UUIDs only when portable runtime evidence exists
-    /// @param[in] proposed Existing native allocator's proposed first number
-    /// @param[in] count Number of sequential item identities required
-    /// @param[in] root App container or isolated synthetic container
-    /// @return First reserved native number, or unchanged proposed number for a nonportable workspace
-    /// @throws Invalid evidence, exhausted identity space or failed atomic reservation
+    ///
+    /// @fcn        PortableCreationIdentity.reserve(proposed:count:root:)
+    /// @brief      Reserve collision-free numeric aliases and UUIDs only when portable runtime
+    ///             evidence exists
+    /// @details    Requires `!evidence.isEmpty` before continuing
+    ///
+    /// @param[in]  proposed  Existing native allocator's proposed first number
+    /// @param[in]  count     Number of sequential item identities required
+    /// @param[in]  root      App container or isolated synthetic container
+    ///
+    /// @return     (Int) First reserved native number, or unchanged proposed number for a
+    ///             nonportable workspace
+    ///
+    /// @throws     Invalid evidence, exhausted identity space or failed atomic reservation
+    ///
     static func reserve(
         proposed: Int,
         count:    Int = 1,
@@ -78,9 +92,14 @@ enum PortableCreationIdentity
 }
 
 
-/// Reconciles current native ownership/order against retained canonical records without matching titles
-/// @section Purpose
-///     Keep existing identities and unknown authored canonical values while adding explicitly reserved records
+///
+/// Reconciles current native ownership/order against retained canonical records without matching
+/// titles
+///
+/// @section    Purpose
+///     Keep existing identities and unknown authored canonical values while adding explicitly
+///     reserved records
+///
 @MainActor
 enum PortableStructuralEdits
 {
@@ -110,11 +129,17 @@ enum PortableStructuralEdits
     ]
 
 
-    /// @fcn PortableStructuralEdits.collections
-    /// @brief Gather canonical owner UUIDs from native calendar, personal and template stores
-    /// @param[in] values Frozen native stores
-    /// @return Unique owner-qualified collection snapshots
-    /// @throws Duplicate owner projections or malformed stores
+    ///
+    /// @fcn        PortableStructuralEdits.collections(_:)
+    /// @brief      Gather canonical owner UUIDs from native calendar, personal and template stores
+    /// @details    Requires `result[id] == nil` before continuing
+    ///
+    /// @param[in]  values  Frozen native stores
+    ///
+    /// @return     ([String: PersonalCollection]) Unique owner-qualified collection snapshots
+    ///
+    /// @throws     Duplicate owner projections or malformed stores
+    ///
     private static func collections(_ values: [String: Any]) throws -> [String: PersonalCollection]
     {
         var result: [String: PersonalCollection] = [:]          /* Accumulated output value */
@@ -147,19 +172,26 @@ enum PortableStructuralEdits
     }
 
 
-    /// @fcn PortableStructuralEdits.context
-    /// @brief Seed explicit identities and references for native Card conversion
-    /// @param[in] workspace Retained canonical workspace UUID
-    /// @param[in] zone Retained timezone
-    /// @param[in] owner Current canonical owner
-    /// @param[in] target Retained or newly reserved Card UUID
-    /// @param[in] card Frozen native Card, or nil when converting List metadata
-    /// @param[in] base Complete retained workspace
-    /// @param[in] media Existing verified media placement
-    /// @param[in] cardTargets Complete current owner-qualified Card identity map
-    /// @param[in] values Frozen native stores including checklist week overrides
-    /// @return Ephemeral conversion context; never saves a migration journal
-    /// @throws Invalid source values or reference seeding
+    ///
+    /// @fcn        PortableStructuralEdits.context(workspace:zone:owner:target:card:base:media:cardTargets:values:)
+    /// @brief      Seed explicit identities and references for native Card conversion
+    /// @details    Requires a value from `media.filenames[id]` before continuing
+    ///
+    /// @param[in]  workspace    Retained canonical workspace UUID
+    /// @param[in]  zone         Retained timezone
+    /// @param[in]  owner        Current canonical owner
+    /// @param[in]  target       Retained or newly reserved Card UUID
+    /// @param[in]  card         Frozen native Card, or nil when converting List metadata
+    /// @param[in]  base         Complete retained workspace
+    /// @param[in]  media        Existing verified media placement
+    /// @param[in]  cardTargets  Complete current owner-qualified Card identity map
+    /// @param[in]  values       Frozen native stores including checklist week overrides
+    ///
+    /// @return     (MigrationContentValues) Ephemeral conversion context; never saves a migration
+    ///             journal
+    ///
+    /// @throws     Invalid source values or reference seeding
+    ///
     private static func context(
         workspace:   String,
         zone:        String,
@@ -178,14 +210,19 @@ enum PortableStructuralEdits
 
         var entries: [[String: Any]] = []       /* Entries being processed */
 
-        /// @fcn PortableStructuralEdits.seed
-        /// @brief Preserve a known source identity instead of allocating a replacement
-        /// @param[in] kind Migration identity family
-        /// @param[in] owner Explicit source scope
-        /// @param[in] legacy Original token
-        /// @param[in] id Existing canonical target
-        /// @param[in] discriminator Optional file digest
-        /// @return Void after appending one ephemeral mapping
+        ///
+        /// @fcn        PortableStructuralEdits.context.seed(_:owner:legacy:id:discriminator:)
+        /// @brief      Preserve a known source identity instead of allocating a replacement
+        /// @details    Uses `entries.append`
+        ///
+        /// @param[in]  kind           Migration identity family
+        /// @param[in]  owner          Explicit source scope
+        /// @param[in]  legacy         Original token
+        /// @param[in]  id             Existing canonical target
+        /// @param[in]  discriminator  Optional file digest
+        ///
+        /// @return     (Void) Void after appending one ephemeral mapping
+        ///
         func seed(_ kind: String, owner: String, legacy: String, id: String, discriminator: String? = nil)
         {
             var source: [String: Any] =                                         /* Source value for this operation */
@@ -221,10 +258,16 @@ enum PortableStructuralEdits
 
         var nestedSources = Set<String>()       /* Nested sources */
 
-        /// @fcn PortableStructuralEdits.seedNested
-        /// @brief Preserve actual newly authored nested UUIDs in their supported identity families
-        /// @param[in] value New Card subtree, excluding opaque encoded history values
-        /// @return Void after seeding deterministic native nested identities
+        ///
+        /// @fcn        PortableStructuralEdits.context.seedNested(_:)
+        /// @brief      Preserve actual newly authored nested UUIDs in their supported identity
+        ///             families
+        /// @details    Uses `nestedSources.insert` and `object.values`
+        ///
+        /// @param[in]  value  New Card subtree, excluding opaque encoded history values
+        ///
+        /// @return     (Void) Void after seeding deterministic native nested identities
+        ///
         func seedNested(_ value: Any)
         {
             if let object = value as? [String: Any]
@@ -325,15 +368,24 @@ enum PortableStructuralEdits
     }
 
 
-    /// @fcn PortableStructuralEdits.rollovers
-    /// @brief Convert newly retained dated Weeks with owner-qualified identities before structural comparison
-    /// @details Operates on the frozen export candidate only; live stores and runtime evidence are unchanged
-    /// @param[in] assembly Retained canonical assembly
-    /// @param[in] current Frozen native stores
-    /// @param[in] aliases Retained global editor aliases
-    /// @param[in] baseline Original reconstructed workspace
-    /// @return Expanded assembly, normalized comparison stores and stable aliases
-    /// @throws Invalid dates, ambiguous references, unsupported metadata or conflicting retained identities
+    ///
+    /// @fcn        PortableStructuralEdits.rollovers(assembly:current:aliases:baseline:)
+    /// @brief      Convert newly retained dated Weeks with owner-qualified identities before
+    ///             structural comparison
+    /// @details    Operates on the frozen export candidate only; live stores and runtime evidence
+    ///             are unchanged
+    ///
+    /// @param[in]  assembly  Retained canonical assembly
+    /// @param[in]  current   Frozen native stores
+    /// @param[in]  aliases   Retained global editor aliases
+    /// @param[in]  baseline  Original reconstructed workspace
+    ///
+    /// @return     ((assembly: [String: Any], current: [String: Any], aliases: [String: Int]))
+    ///             Expanded assembly, normalized comparison stores and stable aliases
+    ///
+    /// @throws     Invalid dates, ambiguous references, unsupported metadata or conflicting
+    ///             retained identities
+    ///
     static func rollovers(
         assembly: [String: Any],
         current:  [String: Any],
@@ -515,11 +567,19 @@ enum PortableStructuralEdits
 
             // Only editor aliases are normalized; all authored native values remain in the comparison.
             // Nested links use the same owner-qualified Card aliases as the copied Cards themselves
-            /// @fcn PortableStructuralEdits.rollovers.references
-            /// @brief Translate verified same-Week links in the frozen comparison without touching history bytes
-            /// @param[in] value Newly converted native Card subtree
-            /// @return Equivalent subtree with canonical reconstruction aliases
-            /// @throws A reference missing from the explicitly converted owner mapping
+
+            ///
+            /// @fcn        PortableStructuralEdits.rollovers.references(_:)
+            /// @brief      Translate verified same-Week links in the frozen comparison without
+            ///             touching history bytes
+            /// @details    Requires a value from `cardMap[number]` before continuing
+            ///
+            /// @param[in]  value  Newly converted native Card subtree
+            ///
+            /// @return     (Any) Equivalent subtree with canonical reconstruction aliases
+            ///
+            /// @throws     A reference missing from the explicitly converted owner mapping
+            ///
             func references(_ value: Any) throws -> Any
             {
                 if var object = value as? [String: Any]
@@ -706,16 +766,23 @@ enum PortableStructuralEdits
     }
 
 
-    /// @fcn PortableStructuralEdits.removeTemplates
-    /// @brief Remove exclusively owned template content from a complete local snapshot
-    /// @details Retains original files and exact native recovery evidence. Surviving references,
-    ///          transferred aliases and pending Card deletion intent stop export rather than guessing
-    /// @param[in] assembly Verified retained assembly
-    /// @param[in] current Frozen source stores
-    /// @param[in] aliases Retained numeric identities
-    /// @param[in] baseline Reconstructed imported workspace
-    /// @return Pruned assembly; live source and runtime evidence remain unchanged
-    /// @throws Unsupported ownership, references or malformed library identity
+    ///
+    /// @fcn        PortableStructuralEdits.removeTemplates(assembly:current:aliases:baseline:)
+    /// @brief      Remove exclusively owned template content from a complete local snapshot
+    /// @details    Retains original files and exact native recovery evidence. Surviving references,
+    ///             transferred aliases and pending Card deletion intent stop export rather than
+    ///             guessing
+    ///
+    /// @param[in]  assembly  Verified retained assembly
+    /// @param[in]  current   Frozen source stores
+    /// @param[in]  aliases   Retained numeric identities
+    /// @param[in]  baseline  Reconstructed imported workspace
+    ///
+    /// @return     ([String: Any]) Pruned assembly; live source and runtime evidence remain
+    ///             unchanged
+    ///
+    /// @throws     Unsupported ownership, references or malformed library identity
+    ///
     static func removeTemplates(
         assembly: [String: Any],
         current:  [String: Any],
@@ -774,7 +841,9 @@ enum PortableStructuralEdits
                 deleted.insert(record["id"] as! String)
             }
         }
-        /// @fcn        PortableStructuralEdits.collectNestedIDs(_:)
+
+        ///
+        /// @fcn        PortableStructuralEdits.removeTemplates.collectNestedIDs(_:)
         /// @brief      Collect nested record identities from dictionaries and arrays
         /// @details    Walks nested dictionaries and arrays to include embedded identities
         ///
@@ -868,9 +937,11 @@ enum PortableStructuralEdits
             !deleted.contains(($0["payload"] as! [String: Any])["card_id"] as! String)
         }
 
-        /// @fcn        PortableStructuralEdits.referencesDeleted(_:field:)
+        ///
+        /// @fcn        PortableStructuralEdits.removeTemplates.referencesDeleted(_:field:)
         /// @brief      Detect references to deleted records in nested content
-        /// @details    Recurses through nested values and checks identity references against the deleted set
+        /// @details    Recurses through nested values and checks identity references against the
+        ///             deleted set
         ///
         /// @param[in]  value  Value inspected, merged, or formatted
         /// @param[in]  field  Stored field name used to select its representation
@@ -906,16 +977,25 @@ enum PortableStructuralEdits
     }
 
 
-    /// @fcn PortableStructuralEdits.newTemplates
-    /// @brief Convert newly authored templates with independent owner-qualified portable identities
-    /// @details Normalizes only frozen comparison identities; live stores, originals and runtime stay
-    ///          unchanged. Retained removals are reconciled first; unknown/external references fail closed
-    /// @param[in] assembly Verified content baseline
-    /// @param[in] current Frozen source stores
-    /// @param[in] aliases Retained numeric aliases
-    /// @param[in] baseline Reconstructed imported workspace
-    /// @return Expanded assembly, comparison stores and aliases
-    /// @throws Invalid identities, unresolved references, malformed content or unsupported lifecycle
+    ///
+    /// @fcn        PortableStructuralEdits.newTemplates(assembly:current:aliases:baseline:)
+    /// @brief      Convert newly authored templates with independent owner-qualified portable
+    ///             identities
+    /// @details    Normalizes only frozen comparison identities; live stores, originals and runtime
+    ///             stay unchanged. Retained removals are reconciled first; unknown/external
+    ///             references fail closed
+    ///
+    /// @param[in]  assembly  Verified content baseline
+    /// @param[in]  current   Frozen source stores
+    /// @param[in]  aliases   Retained numeric aliases
+    /// @param[in]  baseline  Reconstructed imported workspace
+    ///
+    /// @return     ((assembly: [String: Any], current: [String: Any], aliases: [String: Int]))
+    ///             Expanded assembly, comparison stores and aliases
+    ///
+    /// @throws     Invalid identities, unresolved references, malformed content or unsupported
+    ///             lifecycle
+    ///
     static func newTemplates(
         assembly: [String: Any],
         current:  [String: Any],
@@ -1097,11 +1177,20 @@ enum PortableStructuralEdits
                 }
             }
 
-            /// @fcn PortableStructuralEdits.normalizeTemplateCard
-            /// @brief Translate declared nested identities and same-owner links in frozen Card values
-            /// @param[in] value Raw Card subtree
-            /// @param[in] target Explicit owning canonical Card
-            /// @return Identity-normalized comparison subtree; opaque history remains unchanged
+            ///
+            /// @fcn        PortableStructuralEdits.newTemplates.normalize(_:target:)
+            /// @brief      Translate declared nested identities and same-owner links in frozen Card
+            ///             values
+            /// @details    Requires `matches.count <= 1` before continuing
+            ///
+            /// @param[in]  value   Raw Card subtree
+            /// @param[in]  target  Explicit owning canonical Card
+            ///
+            /// @return     (Any) Identity-normalized comparison subtree; opaque history remains
+            ///             unchanged
+            ///
+            /// @throws     Reports `PortableEditedExport.Failure.unsupported`
+            ///
             func normalize(_ value: Any, target: String) throws -> Any
             {
                 if var object = value as? [String: Any]
@@ -1261,14 +1350,22 @@ enum PortableStructuralEdits
     }
 
 
-    /// @fcn PortableStructuralEdits.personalization
-    /// @brief Reconcile authored profile and Studio values using retained identities and verified media
-    /// @param[in,out] base Retained base-model records
-    /// @param[in,out] export Working composition including appearance/library metadata
-    /// @param[in] current Frozen native stores
-    /// @param[in] baseline Reconstructed import baseline
-    /// @return Void; mutations affect only the export candidate
-    /// @throws Unknown fields, missing originals, identity changes or incompatible metadata
+    ///
+    /// @fcn        PortableStructuralEdits.personalization(base:export:current:baseline:)
+    /// @brief      Reconcile authored profile and Studio values using retained identities and
+    ///             verified media
+    /// @details    Requires `Set(baseline.media.filenames.values).count ==
+    ///             baseline.media.filenames.count` before continuing
+    ///
+    /// @param[in,out] base      Retained base-model records
+    /// @param[in,out] export    Working composition including appearance/library metadata
+    /// @param[in]     current   Frozen native stores
+    /// @param[in]     baseline  Reconstructed import baseline
+    ///
+    /// @return     (Void) Void; mutations affect only the export candidate
+    ///
+    /// @throws     Unknown fields, missing originals, identity changes or incompatible metadata
+    ///
     private static func personalization(
         base:     inout [String: Any],
         export:   inout [String: Any],
@@ -1487,14 +1584,23 @@ enum PortableStructuralEdits
     }
 
 
-    /// @fcn PortableStructuralEdits.apply
-    /// @brief Reconcile List/Card creation and same-owner movement/order into the retained assembly
-    /// @param[in] assembly Original canonical assembly
-    /// @param[in] current Frozen native stores
-    /// @param[in] aliases Durable reserved numeric aliases
-    /// @param[in] baseline Reconstructed original native values and verified media
-    /// @return Canonical assembly with structural edits, leaving existing Card content for field reconciliation
-    /// @throws Unreserved/colliding identities, missing owners, List deletion or unsupported new content
+    ///
+    /// @fcn        PortableStructuralEdits.apply(assembly:current:aliases:baseline:)
+    /// @brief      Reconcile List/Card creation and same-owner movement/order into the retained
+    ///             assembly
+    /// @details    Uses `collections.compactMap`, `aliases.map` and `lists.map`
+    ///
+    /// @param[in]  assembly  Original canonical assembly
+    /// @param[in]  current   Frozen native stores
+    /// @param[in]  aliases   Durable reserved numeric aliases
+    /// @param[in]  baseline  Reconstructed original native values and verified media
+    ///
+    /// @return     ([String: Any]) Canonical assembly with structural edits, leaving existing Card
+    ///             content for field reconciliation
+    ///
+    /// @throws     Unreserved/colliding identities, missing owners, List deletion or unsupported
+    ///             new content
+    ///
     static func apply(
         assembly: [String: Any],
         current:  [String: Any],

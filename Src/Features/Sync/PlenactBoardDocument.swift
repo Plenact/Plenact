@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlenactBoardDocument.swift
 // @brief      Versioned Board payload and shared-demo response contracts
 // @details    Defines the app-owned Board JSON shape, validation, and snapshot decoding for
 //             explicit shared-demo exchange. Keeps server revision and actor provenance in response
 //             envelopes rather than embedding them in canonical local Card content
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -18,7 +18,7 @@ import Foundation
 /// @section    Purpose
 ///     Define the app-owned JSON contract independently from database table layout
 ///
-/// @note   Server revision, actor, storage time, and origin are response/envelope metadata
+/// @note       Server revision, actor, storage time, and origin are response/envelope metadata
 ///
 struct PlenactBoardDocument: Codable, Equatable
 {
@@ -48,7 +48,8 @@ struct PlenactBoardDocument: Codable, Equatable
     ///
     /// @fcn        PlenactBoardDocument.init(boardKey:lists:labelLibrary:)
     /// @brief      Create a versioned snapshot from current Plenact Board data
-    /// @details    Bundles the complete list/card state and reusable labels under one shared Board key
+    /// @details    Bundles the complete list/card state and reusable labels under one shared Board
+    ///             key
     ///
     /// @param[in]  boardKey      Stable logical identifier for the shared demo Board
     /// @param[in]  lists         Current Board lists and nested cards
@@ -70,8 +71,9 @@ struct PlenactBoardDocument: Codable, Equatable
     ///
     /// @fcn        PlenactBoardDocument.validationMessage
     /// @brief      Validate stable identifiers and assignment content before synchronization
-    /// @details    Rejects duplicate list/card IDs and malformed typed assignees; missing linked-card
-    ///             targets remain allowed so the UI can display an unavailable reference
+    /// @details    Rejects duplicate list/card IDs and malformed typed assignees; missing
+    ///             linked-card targets remain allowed so the UI can display an unavailable
+    ///             reference
     ///
     /// @return     (String?) validation message or nil when the document is structurally valid
     ///

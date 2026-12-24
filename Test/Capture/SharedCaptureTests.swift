@@ -1,8 +1,33 @@
+// -------------------------------------------------------------------------------------------------
+// @file       SharedCaptureTests.swift
+// @brief      Shared capture tests
+// @details    Checks extension activation rules, supported files and independent copies during
+//             retry
+//
+// -------------------------------------------------------------------------------------------------
+
 @testable import Plenact
 import XCTest
 import UniformTypeIdentifiers
 
+///
+/// Shared capture tests
+///
+/// @section    Purpose
+///     Exercise shared capture with `testBothActionsAreEmbeddedAndMatchSingleSupportedFiles` and
+///     `testSharedFileRetryAndCommitKeepIndependentCopies`
+///
 final class SharedCaptureTests: XCTestCase {
+    ///
+    /// @fcn        SharedCaptureTests.testBothActionsAreEmbeddedAndMatchSingleSupportedFiles
+    /// @brief      Verify both actions are embedded and match single supported files
+    /// @details    Checks `bundle.object`, `bundle.bundleIdentifier` and `info` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testBothActionsAreEmbeddedAndMatchSingleSupportedFiles() throws {
         let plugins = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
         for kind in ["Card", "Note"] {
@@ -13,6 +38,17 @@ final class SharedCaptureTests: XCTestCase {
             XCTAssertEqual(info["NSExtensionPointIdentifier"] as? String, "com.apple.ui-services")
             let attributes = try XCTUnwrap(info["NSExtensionAttributes"] as? [String: Any])
             let predicate = NSPredicate(format: try XCTUnwrap(attributes["NSExtensionActivationRule"] as? String))
+
+            ///
+            /// @fcn        SharedCaptureTests.testBothActionsAreEmbeddedAndMatchSingleSupportedFiles.accepts(_:)
+            /// @brief      Check the accepts condition for
+            ///             testBothActionsAreEmbeddedAndMatchSingleSupportedFiles
+            /// @details    Uses `predicate.evaluate` and `identifiers.map`
+            ///
+            /// @param[in]  identifiers  Identifiers ([String])
+            ///
+            /// @return     (Bool) Whether the condition holds
+            ///
             func accepts(_ identifiers: [String]) -> Bool {
                 predicate.evaluate(with: ["extensionItems": [["attachments": identifiers.map {
                     ["registeredTypeIdentifiers": [$0]]
@@ -28,6 +64,16 @@ final class SharedCaptureTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        SharedCaptureTests.testSharedFileRetryAndCommitKeepIndependentCopies
+    /// @brief      Verify shared file retry and commit keep independent copies
+    /// @details    Checks `SharedCapture.pending`, `item.file.lastPathComponent` and `draft.save`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor func testSharedFileRetryAndCommitKeepIndependentCopies() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -65,6 +111,15 @@ final class SharedCaptureTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        SharedCaptureTests.testProviderCopiesBeforeItsTemporaryFileExpires
+    /// @brief      Verify provider copies before its temporary file expires
+    /// @details    Checks that `copied` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testProviderCopiesBeforeItsTemporaryFileExpires() async throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -91,6 +146,15 @@ final class SharedCaptureTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), bytes)
     }
 
+    ///
+    /// @fcn        SharedCaptureTests.testQueueKeepsIdenticallyNamedSharesSeparate
+    /// @brief      Verify queue keeps identically named shares separate
+    /// @details    Checks `SharedCapture.pending` and `Data` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testQueueKeepsIdenticallyNamedSharesSeparate() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -109,6 +173,16 @@ final class SharedCaptureTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: second.file), Data([2]))
     }
 
+    ///
+    /// @fcn        SharedCaptureTests.testInvalidFilesAndUnfinishedTransfersStayOutOfInbox
+    /// @brief      Verify invalid files and unfinished transfers stay out of inbox
+    /// @details    Checks `SharedCapture.stage`, `SharedCapture.supported` and
+    ///             `SharedCapture.pending` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testInvalidFilesAndUnfinishedTransfersStayOutOfInbox() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)

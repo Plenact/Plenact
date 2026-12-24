@@ -1,15 +1,45 @@
-// --------------------------------------------------------------------------------------------------
-// @file PlanReminderModels.swift
-// @brief Saved reminder choices and deterministic owner-qualified scheduled activity planning
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PlanReminderModels.swift
+// @brief      Saved reminder choices and deterministic owner-qualified scheduled activity planning
+// @details    Defines item preferences, reminder targets and the events used for scheduling
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
+///
+/// Plan item reminder
+///
+/// @section    Purpose
+///     Store the reminder choices specific to an item
+///
 struct PlanItemReminder: Codable, Hashable, Sendable
 {
+    ///
+    /// Mode for PlanItemReminder
+    ///
+    /// @section    Purpose
+    ///     Select the reminder behavior for an item
+    ///
     enum Mode: String, Codable, CaseIterable, Identifiable, Sendable
     {
         case automatic, off, notification, alarm
+
+        ///
+        /// @fcn        PlanItemReminder.Mode.id
+        /// @brief      Identify Mode values
+        /// @details    Returns `rawValue`
+        ///
+        /// @return     (String) id
+        ///
         var id: String { rawValue }
+
+        ///
+        /// @fcn        PlanItemReminder.Mode.title
+        /// @brief      Resolve title for Mode
+        /// @details    Maps each case to its title, including `automatic`, `off` and `notification`
+        ///
+        /// @return     (String) title
+        ///
         var title: String
         {
             switch self
@@ -21,6 +51,15 @@ struct PlanItemReminder: Codable, Hashable, Sendable
             }
         }
     }
+
+    ///
+    /// @fcn        PlanItemReminder.clearStartTiming
+    /// @brief      Clear start timing
+    /// @details    Sets `startReminderMinutes`, `dateOnlyTimeMinutes` and `timeOnlyDay` before
+    ///             returning
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func clearStartTiming() {
         startReminderMinutes = nil
         dateOnlyTimeMinutes = nil
@@ -34,11 +73,42 @@ struct PlanItemReminder: Codable, Hashable, Sendable
     var dateOnlyTimeMinutes: Int? = nil
     var timeOnlyDay: Date? = nil
 
+    ///
+    /// @fcn        PlanItemReminder.init(mode:leadMinutes:followUpMinutes:)
+    /// @brief      Initialize PlanItemReminder
+    /// @details    Sets `mode`, `leadMinutes` and `followUpMinutes` during construction
+    ///
+    /// @param[in]  mode             Mode (Mode)
+    /// @param[in]  leadMinutes      Lead minutes (Int?)
+    /// @param[in]  followUpMinutes  Follow up minutes (Int?)
+    ///
+    /// @return     (PlanItemReminder) Initialized instance
+    ///
     init(mode: Mode = .automatic, leadMinutes: Int? = nil, followUpMinutes: Int? = nil)
     {
         self.mode = mode; self.leadMinutes = leadMinutes; self.followUpMinutes = followUpMinutes
     }
+
+    ///
+    /// Coding keys for PlanItemReminder
+    ///
+    /// @section    Purpose
+    ///     Map PlanItemReminder properties to their persisted field names
+    ///
     private enum CodingKeys: String, CodingKey { case mode, leadMinutes, followUpMinutes, startReminderMinutes, dateOnlyTimeMinutes, timeOnlyDay }
+
+    ///
+    /// @fcn        PlanItemReminder.init(from:)
+    /// @brief      Initialize PlanItemReminder from the decoder
+    /// @details    Reads the encoded representation and reconstructs PlanItemReminder from its
+    ///             stored values
+    ///
+    /// @param[in]  decoder  Decoder positioned at the stored value
+    ///
+    /// @return     (PlanItemReminder) Initialized instance
+    ///
+    /// @throws     Reports `DecodingError.dataCorruptedError`
+    ///
     init(from decoder: Decoder) throws
     {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -62,6 +132,12 @@ struct PlanItemReminder: Codable, Hashable, Sendable
     }
 }
 
+///
+/// Plan reminder preferences
+///
+/// @section    Purpose
+///     Provide shared defaults for scheduling and delivering reminders
+///
 struct PlanReminderPreferences: Codable, Equatable
 {
     static let key = "Plenact.PlanReminders.v1"
@@ -71,9 +147,36 @@ struct PlanReminderPreferences: Codable, Equatable
     var defaultAlarm = false
     var includesNotes = true
 
+    ///
+    /// @fcn        PlanReminderPreferences.init
+    /// @brief      Initialize PlanReminderPreferences
+    /// @details    Keeps the default reminder preferences declared on the stored properties
+    ///
+    /// @return     (PlanReminderPreferences) Initialized instance
+    ///
     init() { }
+
+    ///
+    /// Coding keys for PlanReminderPreferences
+    ///
+    /// @section    Purpose
+    ///     Map PlanReminderPreferences properties to their persisted field names
+    ///
     private enum CodingKeys: String, CodingKey
     { case enabled, leadMinutes, followUpMinutes, defaultAlarm, includesNotes }
+
+    ///
+    /// @fcn        PlanReminderPreferences.init(from:)
+    /// @brief      Initialize PlanReminderPreferences from the decoder
+    /// @details    Reads the encoded representation and reconstructs PlanReminderPreferences from
+    ///             its stored values
+    ///
+    /// @param[in]  decoder  Decoder positioned at the stored value
+    ///
+    /// @return     (PlanReminderPreferences) Initialized instance
+    ///
+    /// @throws     Reports `DecodingError.dataCorruptedError`
+    ///
     init(from decoder: Decoder) throws
     {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -89,12 +192,35 @@ struct PlanReminderPreferences: Codable, Equatable
         }
     }
 
+    ///
+    /// @fcn        PlanReminderPreferences.load(from:)
+    /// @brief      Read reminder preferences
+    /// @details    Requires a value from `defaults.data(forKey: key)` before continuing
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Self) load
+    ///
+    /// @throws     Propagates errors from the throwing calls in load
+    ///
     static func load(from defaults: UserDefaults = .standard) throws -> Self
     {
         guard let data = defaults.data(forKey: key) else { return Self() }
         return try JSONDecoder().decode(Self.self, from: data)
     }
 
+    ///
+    /// @fcn        PlanReminderPreferences.save(to:)
+    /// @brief      Store reminder preferences
+    /// @details    Uses `Self.leadChoices.contains`, `Self.followUpChoices.contains` and
+    ///             `defaults.data`
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     func save(to defaults: UserDefaults = .standard) throws
     {
         guard Self.leadChoices.contains(leadMinutes), Self.followUpChoices.contains(followUpMinutes)
@@ -111,21 +237,57 @@ struct PlanReminderPreferences: Codable, Equatable
     static let followUpChoices = [0, 15, 30, 60, 120]
 }
 
+///
+/// Plan reminder target
+///
+/// @section    Purpose
+///     Distinguish items by owner, Card identifier and creation time
+///
 struct PlanReminderTarget: Codable, Hashable, Sendable
 {
     let ownerID: UUID
     let cardID: Int
     let createdAt: Date?
+
+    ///
+    /// @fcn        PlanReminderTarget.key
+    /// @brief      Resolve key for PlanReminderTarget
+    /// @details    Qualifies the Card identifier with its owner and creation time when available
+    ///
+    /// @return     (String) key
+    ///
     var key: String { "\(ownerID.uuidString):\(cardID):\(createdAt?.timeIntervalSinceReferenceDate.description ?? "legacy")" }
 
+    ///
+    /// @fcn        PlanReminderTarget.matches(_:)
+    /// @brief      Check whether PlanReminderTarget matches
+    /// @details    Evaluates `item.collectionID == ownerID && item.card.id == cardID &&
+    ///             item.card.createdAt == createdAt`
+    ///
+    /// @param[in]  item  Item (PlanningSearchResult)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func matches(_ item: PlanningSearchResult) -> Bool
     {
         item.collectionID == ownerID && item.card.id == cardID && item.card.createdAt == createdAt
     }
 }
 
+///
+/// Plan reminder event
+///
+/// @section    Purpose
+///     Associate a reminder phase and target with a delivery time
+///
 struct PlanReminderEvent: Codable, Equatable
 {
+    ///
+    /// Phase for PlanReminderEvent
+    ///
+    /// @section    Purpose
+    ///     Identify which part of the reminder sequence is due
+    ///
     enum Phase: String, Codable { case upcoming, scheduled, followUp, snoozed }
     let target: PlanReminderTarget
     let date: Date
@@ -136,17 +298,47 @@ struct PlanReminderEvent: Codable, Equatable
     let usesAlarm: Bool
     var finishDate: Date? = nil
     var reminderOffsetMinutes: Int? = nil
+
+    ///
+    /// @fcn        PlanReminderEvent.id
+    /// @brief      Identify PlanReminderEvent values
+    /// @details    Uses `reminderOffsetMinutes.map`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { "plan.item.\(target.key).\(Int(anchor.timeIntervalSince1970 * 1000)).\(finishDate?.timeIntervalSince1970.description ?? "none").\(phase.rawValue)" + (reminderOffsetMinutes.map { ".before.\($0)" } ?? "") }
 }
 
+///
+/// Plan reminder item
+///
+/// @section    Purpose
+///     Provide the item state needed to evaluate reminder eligibility
+///
 struct PlanReminderItem
 {
     let source: PlanningSearchResult
     let day: Date?
 }
 
+///
+/// Plan reminder planner
+///
+/// @section    Purpose
+///     Derive reminder events from item schedules and user preferences
+///
 enum PlanReminderPlanner
 {
+    ///
+    /// @fcn        PlanReminderPlanner.items(document:library:)
+    /// @brief      Resolve items for PlanReminderPlanner
+    /// @details    Uses `week.collection.isActive`, `list.isArchived` and `week.dayListIDs.first`
+    ///
+    /// @param[in]  document  Document (PlanningCalendarDocument?)
+    /// @param[in]  library   Library ([PersonalCollection])
+    ///
+    /// @return     ([PlanReminderItem]) items
+    ///
     static func items(document: PlanningCalendarDocument?, library: [PersonalCollection]) -> [PlanReminderItem]
     {
         var result: [PlanReminderItem] = []
@@ -179,6 +371,18 @@ enum PlanReminderPlanner
         return result
     }
 
+    ///
+    /// @fcn        PlanReminderPlanner.timedDate(_:kind:day:calendar:)
+    /// @brief      Resolve timed date for PlanReminderPlanner
+    /// @details    Uses `calendar.dateComponents` and `calendar.date`
+    ///
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  kind      Kind (CardDateKind)
+    /// @param[in]  day       Planning day to use
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Date?) timed date when available
+    ///
     static func timedDate(_ date: Date?, kind: CardDateKind, day: Date?, calendar: Calendar) -> Date?
     {
         guard let date, kind.includesTime else { return nil }
@@ -190,6 +394,18 @@ enum PlanReminderPlanner
                              second: parts.second ?? 0, of: day)
     }
 
+    ///
+    /// @fcn        PlanReminderPlanner.events(items:preferences:now:calendar:)
+    /// @brief      Resolve events for PlanReminderPlanner
+    /// @details    Requires `preferences.enabled` before continuing
+    ///
+    /// @param[in]  items        Items ([PlanReminderItem])
+    /// @param[in]  preferences  Preferences (PlanReminderPreferences)
+    /// @param[in]  now          Reference time for comparisons
+    /// @param[in]  calendar     Calendar used for local date calculations
+    ///
+    /// @return     ([PlanReminderEvent]) events
+    ///
     static func events(items: [PlanReminderItem], preferences: PlanReminderPreferences,
                        now: Date = .now, calendar: Calendar = .current) -> [PlanReminderEvent]
     {
@@ -215,6 +431,21 @@ enum PlanReminderPlanner
             let alarm = override.mode == .alarm || (override.mode == .automatic && preferences.defaultAlarm)
             let title = card.word.trimmingCharacters(in: .whitespacesAndNewlines)
             let name = title.isEmpty ? (card.presentation == .note ? "Your Note" : "Your next step") : title
+
+            ///
+            /// @fcn        PlanReminderPlanner.events.append(_:_:_:alarm:offset:)
+            /// @brief      Append for events
+            /// @details    Requires `date > now, date.timeIntervalSince1970.isFinite` before
+            ///             continuing
+            ///
+            /// @param[in]  phase   Phase (PlanReminderEvent.Phase)
+            /// @param[in]  date    Date used for the operation
+            /// @param[in]  body    Body (String)
+            /// @param[in]  alarm   Alarm (Bool)
+            /// @param[in]  offset  Offset (Int?)
+            ///
+            /// @return     (Void) No return value
+            ///
             func append(_ phase: PlanReminderEvent.Phase, _ date: Date, _ body: String, alarm: Bool = false, offset: Int? = nil)
             {
                 guard date > now, date.timeIntervalSince1970.isFinite else { return }
@@ -254,9 +485,27 @@ enum PlanReminderPlanner
     }
 }
 
+///
 /// Resolve explicit Start reminders without inventing a clock or a calendar day.
+///
+/// @section    Purpose
+///     Evaluate start reminders against the available schedule
+///
 enum StartReminderRules
 {
+    ///
+    /// @fcn        StartReminderRules.anchor(date:kind:reminder:owningDay:calendar:)
+    /// @brief      Resolve anchor for StartReminderRules
+    /// @details    Uses `calendar.date` and `PlanReminderPlanner.timedDate`
+    ///
+    /// @param[in]  date       Date used for the operation
+    /// @param[in]  kind       Kind (CardDateKind)
+    /// @param[in]  reminder   Reminder (PlanItemReminder)
+    /// @param[in]  owningDay  Owning day (Date?)
+    /// @param[in]  calendar   Calendar used for local date calculations
+    ///
+    /// @return     (Date?) anchor when available
+    ///
     static func anchor(date: Date?, kind: CardDateKind, reminder: PlanItemReminder,
                        owningDay: Date?, calendar: Calendar) -> Date?
     {
@@ -272,6 +521,19 @@ enum StartReminderRules
                 day: owningDay ?? reminder.timeOnlyDay, calendar: calendar)
         }
     }
+
+    ///
+    /// @fcn        StartReminderRules.isValid(_:kind:owningDay:flexible:)
+    /// @brief      Check whether StartReminderRules is valid
+    /// @details    Uses `offsets.allSatisfy` and `reminder.dateOnlyTimeMinutes.map`
+    ///
+    /// @param[in]  reminder   Reminder (PlanItemReminder?)
+    /// @param[in]  kind       Kind (CardDateKind)
+    /// @param[in]  owningDay  Owning day (Date?)
+    /// @param[in]  flexible   Flexible (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isValid(_ reminder: PlanItemReminder?, kind: CardDateKind, owningDay: Date?, flexible: Bool = false) -> Bool
     {
         guard let reminder, let offsets = reminder.startReminderMinutes, !offsets.isEmpty, reminder.mode != .off else { return true }

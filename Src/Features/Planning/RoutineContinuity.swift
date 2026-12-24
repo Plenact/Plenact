@@ -1,7 +1,19 @@
+// -------------------------------------------------------------------------------------------------
+// @file       RoutineContinuity.swift
+// @brief      Continuity between a routine and its dated activities
+// @details    Tracks routine origins and responses so earlier activity can inform later suggestions
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 
-/// Immutable provenance on a dated activity. The source ID is local to this template,
-/// never a live Card reference. Initial templates can predate the first revision.
+///
+/// Immutable provenance on a dated activity. The source ID is local to this template, never a live
+/// Card reference. Initial templates can predate the first revision.
+///
+/// @section    Purpose
+///     Identify the routine activity from which a dated item originated
+///
 struct RoutineOrigin: Codable, Hashable, Sendable {
     let templateID: UUID
     let activityID: Int
@@ -13,14 +25,37 @@ struct RoutineOrigin: Codable, Hashable, Sendable {
     let finish: PlenactSchedule
 }
 
+///
+/// Routine origin section
+///
+/// @section    Purpose
+///     Show how a dated activity relates to its routine
+///
 struct RoutineOriginSection: View {
     let origin: RoutineOrigin
     let card: KanbanCard
 
+    ///
+    /// @fcn        RoutineOriginSection.label(_:)
+    /// @brief      Resolve label for RoutineOriginSection
+    /// @details    Uses `value.date.map` and `value.kind.label`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (String) label
+    ///
     private func label(_ value: PlenactSchedule) -> String {
         value.intent.when?.expression.title ?? value.date.map { value.kind.label(for: $0) } ?? "Flexible"
     }
 
+    ///
+    /// @fcn        RoutineOriginSection.body
+    /// @brief      Build the routine origin section interface
+    /// @details    Includes “From your routine” and “Changes to this plan leave your routine
+    ///             intact.” in the rendered content
+    ///
+    /// @return     (some View) routine origin section content
+    ///
     var body: some View {
         Section("From your routine") {
             LabeledContent("Routine", value: origin.routineName)
@@ -35,15 +70,32 @@ struct RoutineOriginSection: View {
     }
 }
 
+///
+/// Routine response
+///
+/// @section    Purpose
+///     Record a decision about a suggested routine adjustment
+///
 struct RoutineResponse: Codable, Equatable {
+    ///
+    /// Choice for RoutineResponse
+    ///
+    /// @section    Purpose
+    ///     Represent the available responses to a suggestion
+    ///
     enum Choice: String, Codable { case keep, later }
     let templateID: UUID
     let activityID: Int
     let choice: Choice
 }
 
-/// A local observation, never a write. Require the same change in at least three
-/// distinct weeks, with one unambiguous live occurrence per source day.
+///
+/// A local observation, never a write. Require the same change in at least three distinct weeks,
+/// with one unambiguous live occurrence per source day.
+///
+/// @section    Purpose
+///     Explain a recurring pattern and propose an adjustment to the routine
+///
 struct RoutineSuggestion: Identifiable {
     let templateID: UUID
     let sourceID: Int
@@ -53,8 +105,23 @@ struct RoutineSuggestion: Identifiable {
     let to: String
     let count: Int
     let minutes: Int?
+
+    ///
+    /// @fcn        RoutineSuggestion.id
+    /// @brief      Identify RoutineSuggestion values
+    /// @details    Returns `activity.id`
+    ///
+    /// @return     (Int) id
+    ///
     var id: Int { activity.id }
 
+    ///
+    /// @fcn        RoutineSuggestion.proposedTime
+    /// @brief      Resolve proposed time for RoutineSuggestion
+    /// @details    Uses `parts.date?.formatted`
+    ///
+    /// @return     (String?) proposed time when available
+    ///
     private var proposedTime: String? {
         guard let minutes else { return nil }
         var parts = DateComponents()
@@ -68,11 +135,25 @@ struct RoutineSuggestion: Identifiable {
         return parts.date?.formatted(date: .omitted, time: .shortened)
     }
 
+    ///
+    /// @fcn        RoutineSuggestion.proposal
+    /// @brief      Resolve proposal for RoutineSuggestion
+    /// @details    Includes the proposed start time when the suggestion concerns timing
+    ///
+    /// @return     (String) proposal
+    ///
     var proposal: String {
         if let proposedTime { return "Start \(activity.word) at \(proposedTime) on \(from)" }
         return "Move \(activity.word) from \(from) to \(to)"
     }
 
+    ///
+    /// @fcn        RoutineSuggestion.observation
+    /// @brief      Resolve observation for RoutineSuggestion
+    /// @details    Relates the suggested change to the number of recent weeks showing the pattern
+    ///
+    /// @return     (String) observation
+    ///
     var observation: String {
         if let proposedTime {
             return "In \(count) recent weeks, you moved the start of \(activity.word) to \(proposedTime) on \(from). Would that time suit you better?"
@@ -80,6 +161,16 @@ struct RoutineSuggestion: Identifiable {
         return "In \(count) recent weeks, \(activity.word) moved from \(from) to \(to). Would \(to) give you more room?"
     }
 
+    ///
+    /// @fcn        RoutineSuggestion.preview(in:)
+    /// @brief      Resolve preview for RoutineSuggestion
+    /// @details    Requires `source != target, template.routineMatches(activity, on:
+    ///             target).isEmpty` before continuing
+    ///
+    /// @param[in]  template  Template (PlanningRoutineTemplate)
+    ///
+    /// @return     (PlanningRoutineTemplate?) preview when available
+    ///
     func preview(in template: PlanningRoutineTemplate) -> PlanningRoutineTemplate? {
         guard template.id == templateID,
               let source = template.collection.lists.firstIndex(where: { $0.id == sourceID }),
@@ -105,28 +196,69 @@ struct RoutineSuggestion: Identifiable {
     }
 }
 
+///
+/// Routine look back
+///
+/// @section    Purpose
+///     Review earlier activity for recurring changes to the plan
+///
 struct RoutineLookBack {
     var planned = 0
     var completed = 0
     var adjusted = 0
     var suggestion: RoutineSuggestion?
 
+    ///
+    /// Observation for RoutineLookBack
+    ///
+    /// @section    Purpose
+    ///     Record how a dated activity differed from its routine
+    ///
     private struct Observation {
         let origin: RoutineOrigin
         let card: KanbanCard
         let day: String
     }
 
+    ///
+    /// Change for RoutineLookBack
+    ///
+    /// @section    Purpose
+    ///     Describe a possible adjustment inferred from the observations
+    ///
     private struct Change: Hashable {
         let day: Int
         let minutes: Int?
     }
 
+    ///
+    /// @fcn        RoutineLookBack.clock(_:calendar:)
+    /// @brief      Resolve clock for RoutineLookBack
+    /// @details    Uses `calendar.component`
+    ///
+    /// @param[in]  schedule  Schedule (PlenactSchedule)
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Int?) clock when available
+    ///
     private static func clock(_ schedule: PlenactSchedule, calendar: Calendar) -> Int? {
         guard schedule.kind.includesTime, let date = schedule.date else { return nil }
         return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 
+    ///
+    /// @fcn        RoutineLookBack.read(_:week:library:calendar:now:)
+    /// @brief      Read past activity for the routine review
+    /// @details    Uses `library.templates.first`, `PlanningDate.date` and `calendar.date`
+    ///
+    /// @param[in]  document  Document (PlanningCalendarDocument)
+    /// @param[in]  week      Week (String)
+    /// @param[in]  library   Library (PlanningRoutineLibrary)
+    /// @param[in]  calendar  Calendar used for local date calculations
+    /// @param[in]  now       Reference time for comparisons
+    ///
+    /// @return     (Self) read
+    ///
     static func read(_ document: PlanningCalendarDocument, week: String, library: PlanningRoutineLibrary,
                      calendar: Calendar, now: Date = .now) -> Self {
         var result = Self()
@@ -201,6 +333,12 @@ struct RoutineLookBack {
 }
 
 
+///
+/// Routine reflection
+///
+/// @section    Purpose
+///     Present patterns from previous weeks for the user to consider
+///
 struct RoutineReflection: View {
     let document: PlanningCalendarDocument
     let week: String
@@ -210,6 +348,13 @@ struct RoutineReflection: View {
     @State private var report = RoutineLookBack()
     @State private var preview: RoutineSuggestion?
 
+    ///
+    /// @fcn        RoutineReflection.refresh
+    /// @brief      Refresh for RoutineReflection
+    /// @details    Uses `PlanningRoutineStore.load` and `RoutineLookBack.read`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func refresh() {
         guard let library = try? PlanningRoutineStore.load(from: defaults) else {
             report = RoutineLookBack()
@@ -218,6 +363,14 @@ struct RoutineReflection: View {
         report = RoutineLookBack.read(document, week: week, library: library, calendar: calendar)
     }
 
+    ///
+    /// @fcn        RoutineReflection.body
+    /// @brief      Build the routine reflection interface
+    /// @details    Includes “Revisit suggestion”, “Preview adjustment” and “Keep my routine” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) routine reflection content
+    ///
     var body: some View {
         Section {
             if report.planned > 0 {

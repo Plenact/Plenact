@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CreatedContentReveal.swift
 // @brief      One-shot navigation to newly committed items
-// @details    Retains owner-local identity and creation time until mounted rows can reveal
-//             accepted content after layout settles
+// @details    Retains owner-local identity and creation time until mounted rows can reveal accepted
+//             content after layout settles
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -26,9 +26,10 @@ struct CreatedContentTarget: Identifiable, Equatable
 
 
     ///
-    /// @fcn        CreatedContentTarget.matches
+    /// @fcn        CreatedContentTarget.matches(_:)
     /// @brief      Match a reveal request to its destination list
-    /// @details    Checks list ID, card ID, and creation timestamp together to avoid matching a reused numeric ID
+    /// @details    Checks list ID, card ID, and creation timestamp together to avoid matching a
+    ///             reused numeric ID
     ///
     /// @param[in]  list  List supplying the current content and metadata
     ///
@@ -59,10 +60,10 @@ final class CreatedContentReveal: ObservableObject
 
 
     ///
-    /// @fcn        CreatedContentReveal.request
+    /// @fcn        CreatedContentReveal.request(listID:card:)
     /// @brief      Queue a newly created card for scrolling into view
-    /// @details    Stores its list, ID, and creation timestamp; cards without a timestamp do not replace the current
-    ///             request
+    /// @details    Stores its list, ID, and creation timestamp; cards without a timestamp do not
+    ///             replace the current request
     ///
     /// @param[in]  listID  Numeric list identity within its owner
     /// @param[in]  card    Card or note being inspected or changed
@@ -81,9 +82,10 @@ final class CreatedContentReveal: ObservableObject
 
 
     ///
-    /// @fcn        CreatedContentReveal.complete
+    /// @fcn        CreatedContentReveal.complete(_:)
     /// @brief      Consume the reveal request that just finished
-    /// @details    Clears the pending target only if its identity still matches, preserving a newer request
+    /// @details    Clears the pending target only if its identity still matches, preserving a newer
+    ///             request
     ///
     /// @param[in]  request  Request supplied to this operation
     ///
@@ -113,6 +115,13 @@ struct RevealCreatedContent: ViewModifier
     @ObservedObject private var reveal  = CreatedContentReveal.shared           /* Reveal operation value    */
     @Environment(\.accessibilityReduceMotion) private var reduceMotion          /* Reduced-motion preference */
 
+    ///
+    /// @fcn        RevealCreatedContent.request
+    /// @brief      Resolve request for RevealCreatedContent
+    /// @details    Uses `reveal.target.flatMap` and `lists.contains`
+    ///
+    /// @return     (CreatedContentTarget?) request when available
+    ///
     private var request: CreatedContentTarget?          /* Pending lookup request */
     {
         reveal.target.flatMap
@@ -124,9 +133,10 @@ struct RevealCreatedContent: ViewModifier
 
 
     ///
-    /// @fcn        RevealCreatedContent.body
+    /// @fcn        RevealCreatedContent.body(content:)
     /// @brief      Attach scrolling support for newly created content
-    /// @details    Reuses an existing scroll proxy when supplied; otherwise installs its own ScrollViewReader
+    /// @details    Reuses an existing scroll proxy when supplied; otherwise installs its own
+    ///             ScrollViewReader
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -151,10 +161,10 @@ struct RevealCreatedContent: ViewModifier
 
 
     ///
-    /// @fcn        RevealCreatedContent.revealing
+    /// @fcn        RevealCreatedContent.revealing(_:using:)
     /// @brief      Scroll to a pending creation after layout settles
-    /// @details    Checks cancellation and request identity around delayed scrolling, respects Reduce Motion, and
-    ///             consumes only the completed request
+    /// @details    Checks cancellation and request identity around delayed scrolling, respects
+    ///             Reduce Motion, and consumes only the completed request
     ///
     /// @param[in]  content  View content to decorate with this modifier
     /// @param[in]  proxy    Scroll proxy for the enclosing content reader

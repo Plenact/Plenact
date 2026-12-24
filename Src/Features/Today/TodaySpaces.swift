@@ -1,18 +1,38 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodaySpaces.swift
 // @brief      Connected preparation, daily action, and reflection spaces
-// @details    Keeps each screen mounted and gives horizontal navigation deliberate side gestures
-//             so content editing, vertical scrolling, and Card gestures retain their existing roles
-// --------------------------------------------------------------------------------------------------
+// @details    Keeps each screen mounted and gives horizontal navigation deliberate side gestures so
+//             content editing, vertical scrolling, and Card gestures retain their existing roles
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
-/// @section Purpose
+///
+/// Today space
+///
+/// @section    Purpose
 ///     Name the three freely accessible spaces surrounding the existing Today experience
+///
 enum TodaySpace: Int, CaseIterable, Identifiable
 {
     case pre, today, post
 
+    ///
+    /// @fcn        TodaySpace.id
+    /// @brief      Identify TodaySpace values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (Int) id
+    ///
     var id: Int { rawValue }
+
+    ///
+    /// @fcn        TodaySpace.title
+    /// @brief      Resolve title for TodaySpace
+    /// @details    Maps each case to its title, including `pre`, `today` and `post`
+    ///
+    /// @return     (String) title
+    ///
     var title: String
     {
         switch self
@@ -22,6 +42,14 @@ enum TodaySpace: Int, CaseIterable, Identifiable
         case .post: "Post · Check in & reflect"
         }
     }
+
+    ///
+    /// @fcn        TodaySpace.symbol
+    /// @brief      Resolve symbol for TodaySpace
+    /// @details    Maps each case to its symbol, including `pre`, `today` and `post`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String
     {
         switch self
@@ -32,7 +60,20 @@ enum TodaySpace: Int, CaseIterable, Identifiable
         }
     }
 
-    /// @brief Let the starting side choose Pre/Post, accepting inward or outward horizontal motion
+    ///
+    /// @fcn        TodaySpace.destination(from:startX:width:translation:keyboardVisible:)
+    /// @brief      Let the starting side choose Pre/Post, accepting inward or outward horizontal
+    ///             motion
+    /// @details    Uses `abs` and `Self`
+    ///
+    /// @param[in]  space            Space (Self)
+    /// @param[in]  startX           Start X (CGFloat)
+    /// @param[in]  width            Width (CGFloat)
+    /// @param[in]  translation      Translation (CGSize)
+    /// @param[in]  keyboardVisible  Keyboard visible (Bool)
+    ///
+    /// @return     (Self?) destination when available
+    ///
     static func destination(
         from space: Self, startX: CGFloat, width: CGFloat,
         translation: CGSize, keyboardVisible: Bool
@@ -53,6 +94,12 @@ enum TodaySpace: Int, CaseIterable, Identifiable
     }
 }
 
+///
+/// Today return delay
+///
+/// @section    Purpose
+///     Represent the selectable delay for returning to Today
+///
 enum TodayReturnDelay: Int, CaseIterable
 {
     case off = 0, four = 4, six = 6, eight = 8, ten = 10
@@ -60,13 +107,29 @@ enum TodayReturnDelay: Int, CaseIterable
     static let initial = Self.six
 }
 
+///
 /// Only a fresh, untouched visit from Today can return automatically.
+///
+/// @section    Purpose
+///     Coordinate the idle timer and cancellation when the user interacts
+///
 struct TodayIdleReturn
 {
     private(set) var visit: UUID?
     private(set) var glowing = false
     private(set) var returnedFrom: TodaySpace?
 
+    ///
+    /// @fcn        TodayIdleReturn.enter(from:to:allowed:)
+    /// @brief      Handle enter for TodayIdleReturn
+    /// @details    Requires `next != .today` before continuing
+    ///
+    /// @param[in]  old      Old (TodaySpace)
+    /// @param[in]  next     Next (TodaySpace)
+    /// @param[in]  allowed  Allowed (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func enter(from old: TodaySpace, to next: TodaySpace, allowed: Bool)
     {
         cancel()
@@ -76,17 +139,43 @@ struct TodayIdleReturn
         if old == .today && allowed && !reopened { visit = UUID() }
     }
 
+    ///
+    /// @fcn        TodayIdleReturn.cancel
+    /// @brief      Cancel the pending return to Today
+    /// @details    Sets `visit` and `glowing` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func cancel()
     {
         visit = nil
         glowing = false
     }
 
+    ///
+    /// @fcn        TodayIdleReturn.brighten(_:)
+    /// @brief      Handle brighten for TodayIdleReturn
+    /// @details    Sets `glowing` before returning
+    ///
+    /// @param[in]  id  Identifier of the target
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func brighten(_ id: UUID)
     {
         if visit == id { glowing = true }
     }
 
+    ///
+    /// @fcn        TodayIdleReturn.finish(_:from:)
+    /// @brief      Complete the pending return to Today
+    /// @details    Requires `visit == id, glowing, space != .today` before continuing
+    ///
+    /// @param[in]  id     Identifier of the target
+    /// @param[in]  space  Space (TodaySpace)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     mutating func finish(_ id: UUID, from space: TodaySpace) -> Bool
     {
         guard visit == id, glowing, space != .today else { return false }
@@ -102,8 +191,12 @@ extension EnvironmentValues
     @Entry var perspectiveSunTarget: PerspectiveSunTarget?
 }
 
-/// @section Purpose
+///
+/// Today space navigation
+///
+/// @section    Purpose
 ///     Make preparation and reflection discoverable without requiring a hidden swipe gesture
+///
 struct TodaySpaceNavigation: View
 {
     @Environment(\.dynamicTypeSize) private var textSize
@@ -111,6 +204,13 @@ struct TodaySpaceNavigation: View
     @Environment(\.todayReturnGlow) private var returnGlow
     @Binding var selection: TodaySpace
 
+    ///
+    /// @fcn        TodaySpaceNavigation.body
+    /// @brief      Build the today space navigation interface
+    /// @details    Composes `HStack`, `ForEach` and `Button` for TodaySpaceNavigation
+    ///
+    /// @return     (some View) today space navigation content
+    ///
     var body: some View
     {
         HStack(spacing: 8)
@@ -158,8 +258,12 @@ struct TodaySpaceNavigation: View
     }
 }
 
-/// @section Purpose
+///
+/// Today spaces view
+///
+/// @section    Purpose
 ///     Retain all three screens and their scroll positions while one shared Plan owns editing state
+///
 struct TodaySpacesView: View
 {
     @Binding var selection: TodaySpace
@@ -179,12 +283,26 @@ struct TodaySpacesView: View
     @State private var openingShortcut = false
     var planBusy = false
 
+    ///
+    /// @fcn        TodaySpacesView.mayReturn
+    /// @brief      Check whether TodaySpacesView may return
+    /// @details    Requires an active workspace and scene with no keyboard or busy planning flow
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var mayReturn: Bool
     {
         workspaceIsActive && scenePhase == .active && !keyboardVisible && !planBusy
             && !reduceMotion && !voiceOver && delay != .off
     }
 
+    ///
+    /// @fcn        TodaySpacesView.body
+    /// @brief      Build the today spaces view interface
+    /// @details    Composes `GeometryReader`, `ZStack` and `Rectangle` for TodaySpacesView
+    ///
+    /// @return     (some View) today spaces view content
+    ///
     var body: some View
     {
         GeometryReader
@@ -250,13 +368,31 @@ struct TodaySpacesView: View
         }
     }
 
+    ///
+    /// @fcn        TodaySpacesView.cancelReturn
+    /// @brief      Cancel return for TodaySpacesView
+    /// @details    Requires `idle.visit != nil` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     private func cancelReturn()
     {
         guard idle.visit != nil else { return }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { idle.cancel() }
     }
 
-    /// @brief Keep Today stationary beneath the side panels while retaining each screen's state
+    ///
+    /// @fcn        TodaySpacesView.page(_:space:width:)
+    /// @brief      Keep Today stationary beneath the side panels while retaining each screen's
+    ///             state
+    /// @details    Uses `frame`, `offset` and `opacity`
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    /// @param[in]  space    Space (TodaySpace)
+    /// @param[in]  width    Width (CGFloat)
+    ///
+    /// @return     (some View) page view
+    ///
     private func page(_ content: AnyView, space: TodaySpace, width: CGFloat) -> some View
     {
         content
@@ -271,8 +407,12 @@ struct TodaySpacesView: View
 }
 
 
-/// @section Purpose
+///
+/// Today preparation request key
+///
+/// @section    Purpose
 ///     Route the toolbar's preparation shortcut into the existing shared Today session
+///
 struct TodayPreparationRequestKey: EnvironmentKey
 {
     static let defaultValue = 0
@@ -280,6 +420,14 @@ struct TodayPreparationRequestKey: EnvironmentKey
 
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.todayPreparationRequest
+    /// @brief      Resolve today preparation request for EnvironmentValues
+    /// @details    Uses `TodayPreparationRequestKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (Int) today preparation request
+    ///
     var todayPreparationRequest: Int
     {
         get { self[TodayPreparationRequestKey.self] }
@@ -288,8 +436,12 @@ extension EnvironmentValues
 }
 
 
-/// @section Purpose
+///
+/// Today space swipe bridge
+///
+/// @section    Purpose
 ///     Observe native touch delivery without relying on a parent SwiftUI drag finishing first
+///
 struct TodaySpaceSwipeBridge: UIViewRepresentable
 {
     @Binding var selection: TodaySpace
@@ -298,10 +450,24 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
     var sunTarget: PerspectiveSunTarget? = nil
     var onTouch: () -> Void = {}
 
-    /// @brief Keep one coordinator and recognizer for this mounted workspace
+    ///
+    /// @fcn        TodaySpaceSwipeBridge.makeCoordinator
+    /// @brief      Keep one coordinator and recognizer for this mounted workspace
+    /// @details    Returns `Coordinator(parent: self)`
+    ///
+    /// @return     (Coordinator) make coordinator
+    ///
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
-    /// @brief Mount a noninteractive marker covering only this workspace's viewport
+    ///
+    /// @fcn        TodaySpaceSwipeBridge.makeUIView(context:)
+    /// @brief      Mount a noninteractive marker covering only this workspace's viewport
+    /// @details    Uses `coordinator?.attach`
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Marker) make UI view
+    ///
     func makeUIView(context: Context) -> Marker
     {
         let view = Marker()
@@ -313,27 +479,55 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         return view
     }
 
-    /// @brief Refresh routing and keyboard state without publishing state during layout
+    ///
+    /// @fcn        TodaySpaceSwipeBridge.updateUIView(_:context:)
+    /// @brief      Refresh routing and keyboard state without publishing state during layout
+    /// @details    Uses `context.coordinator.attach`
+    ///
+    /// @param[in]  view     View (Marker)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ view: Marker, context: Context)
     {
         context.coordinator.parent = self
         context.coordinator.attach(to: view)
     }
 
-    /// @brief Remove the window recognizer when the workspace is dismantled
+    ///
+    /// @fcn        TodaySpaceSwipeBridge.dismantleUIView(_:coordinator:)
+    /// @brief      Remove the window recognizer when the workspace is dismantled
+    /// @details    Uses `coordinator.detach`
+    ///
+    /// @param[in]  view         View (Marker)
+    /// @param[in]  coordinator  Coordinator (Coordinator)
+    ///
+    /// @return     (Void) No return value
+    ///
     static func dismantleUIView(_ view: Marker, coordinator: Coordinator)
     {
         view.onWindowChange = nil
         coordinator.detach()
     }
 
-    /// @section Purpose
+    ///
+    /// Marker for TodaySpaceSwipeBridge
+    ///
+    /// @section    Purpose
     ///     Follow window attachment and detachment as Today is mounted or replaced
+    ///
     final class Marker: UIView
     {
         var onWindowChange: ((Marker) -> Void)?
 
-        /// @brief Notify the coordinator when native gesture registration can change
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Marker.didMoveToWindow
+        /// @brief      Notify the coordinator when native gesture registration can change
+        /// @details    Uses `super.didMoveToWindow() onWindowChange?(self)`
+        ///
+        /// @return     (Void) No return value
+        ///
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
@@ -341,8 +535,12 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         }
     }
 
-    /// @section Purpose
+    ///
+    /// Coordinator for TodaySpaceSwipeBridge
+    ///
+    /// @section    Purpose
     ///     Route horizontal native pans only within the visible Today viewport and active tab
+    ///
     final class Coordinator: NSObject, UIGestureRecognizerDelegate
     {
         var parent: TodaySpaceSwipeBridge
@@ -350,10 +548,26 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         private(set) var pan: UIPanGestureRecognizer?
         private var start: CGPoint = .zero
 
-        /// @brief Retain current bindings without capturing an obsolete page selection
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.init(parent:)
+        /// @brief      Retain current bindings without capturing an obsolete page selection
+        /// @details    Sets `parent` during construction
+        ///
+        /// @param[in]  parent  Parent (TodaySpaceSwipeBridge)
+        ///
+        /// @return     (Coordinator) Initialized instance
+        ///
         init(parent: TodaySpaceSwipeBridge) { self.parent = parent }
 
-        /// @brief Register once on the owning window so nested SwiftUI scroll gestures coexist
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.attach(to:)
+        /// @brief      Register once on the owning window so nested SwiftUI scroll gestures coexist
+        /// @details    Uses `window.addGestureRecognizer`
+        ///
+        /// @param[in]  marker  Marker (Marker)
+        ///
+        /// @return     (Void) No return value
+        ///
         func attach(to marker: Marker)
         {
             self.marker = marker
@@ -370,14 +584,29 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             pan = recognizer
         }
 
-        /// @brief Unregister without replacing any native scroll or row-action delegates
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.detach
+        /// @brief      Unregister without replacing any native scroll or row-action delegates
+        /// @details    Uses `pan.view?.removeGestureRecognizer`
+        ///
+        /// @return     (Void) No return value
+        ///
         func detach()
         {
             if let pan { pan.view?.removeGestureRecognizer(pan) }
             pan = nil
         }
 
-        /// @brief Reject other tabs, presented sheets, keyboard editing, and unrelated windows
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.gestureRecognizer(_:shouldReceive:)
+        /// @brief      Reject other tabs, presented sheets, keyboard editing, and unrelated windows
+        /// @details    Uses `parent.onTouch` and `touch.location`
+        ///
+        /// @param[in]  gestureRecognizer  Gesture recognizer (UIGestureRecognizer)
+        /// @param[in]  touch              Touch (UITouch)
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldReceive touch: UITouch) -> Bool
         {
@@ -408,6 +637,16 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         }
 
         // Decide once at touch-down. The sun may move away before the pan ends.
+
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.acceptsStart(at:)
+        /// @brief      Check whether Coordinator accepts start
+        /// @details    Uses `marker.bounds.contains` and `parent.sunTarget?.contains`
+        ///
+        /// @param[in]  point  Point (CGPoint)
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func acceptsStart(at point: CGPoint) -> Bool
         {
             guard let marker, marker.bounds.contains(point) else { return false }
@@ -419,7 +658,15 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             return true
         }
 
-        /// @brief Decide direction early while retaining the full distance check at release
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.gestureRecognizerShouldBegin(_:)
+        /// @brief      Decide direction early while retaining the full distance check at release
+        /// @details    Requires `abs(delta.x) > abs(delta.y) * 1.5` before continuing
+        ///
+        /// @param[in]  gestureRecognizer  Gesture recognizer (UIGestureRecognizer)
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
         {
             guard parent.isActive, !parent.keyboardVisible,
@@ -434,14 +681,33 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
                 translation: direction, keyboardVisible: parent.keyboardVisible) != nil
         }
 
-        /// @brief Observe alongside scrolling and existing content gestures rather than canceling them
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)
+        /// @brief      Observe alongside scrolling and existing content gestures rather than
+        ///             canceling them
+        /// @details    Evaluates `true`
+        ///
+        /// @param[in]  gestureRecognizer       Gesture recognizer (UIGestureRecognizer)
+        /// @param[in]  otherGestureRecognizer  Other gesture recognizer (UIGestureRecognizer)
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
         {
             true
         }
 
-        /// @brief Use touch positions because a pan's terminal translation may already be reset
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.complete(at:)
+        /// @brief      Use touch positions because a pan's terminal translation may already be
+        ///             reset
+        /// @details    Uses `TodaySpace.destination`
+        ///
+        /// @param[in]  location  Location (CGPoint)
+        ///
+        /// @return     (Void) No return value
+        ///
         func complete(at location: CGPoint)
         {
             guard parent.isActive, !parent.keyboardVisible, let marker else { return }
@@ -452,14 +718,31 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             parent.selection = destination
         }
 
-        /// @brief Route once at release, preserving the full start-to-finish touch displacement
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.handlePan(_:)
+        /// @brief      Route once at release, preserving the full start-to-finish touch
+        ///             displacement
+        /// @details    Uses `pan.location`
+        ///
+        /// @param[in]  pan  Pan (UIPanGestureRecognizer)
+        ///
+        /// @return     (Void) No return value
+        ///
         @objc func handlePan(_ pan: UIPanGestureRecognizer)
         {
             guard pan.state == .ended, let marker else { return }
             complete(at: pan.location(in: marker))
         }
 
-        /// @brief Keep gestures behind modal editors inactive throughout their presentation
+        ///
+        /// @fcn        TodaySpaceSwipeBridge.Coordinator.hasPresentation(_:)
+        /// @brief      Keep gestures behind modal editors inactive throughout their presentation
+        /// @details    Uses `presented.isBeingDismissed` and `controller.children.contains`
+        ///
+        /// @param[in]  controller  Controller (UIViewController?)
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         private func hasPresentation(_ controller: UIViewController?) -> Bool
         {
             guard let controller else { return false }
@@ -470,8 +753,12 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
     }
 }
 
-/// @section Purpose
+///
+/// Today workspace active key
+///
+/// @section    Purpose
 ///     Prevent a retained Today page from handling gestures while another main tab is selected
+///
 struct TodayWorkspaceActiveKey: EnvironmentKey
 {
     static let defaultValue = true
@@ -479,6 +766,14 @@ struct TodayWorkspaceActiveKey: EnvironmentKey
 
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.todayWorkspaceIsActive
+    /// @brief      Check whether the today workspace is active
+    /// @details    Uses `TodayWorkspaceActiveKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var todayWorkspaceIsActive: Bool
     {
         get { self[TodayWorkspaceActiveKey.self] }

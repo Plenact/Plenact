@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AppearanceEditors.swift
 // @brief      Draft appearance and List surface controls
-// @details    Edits colors, icons, backgrounds, preview choices, and inline capture styling
-//             through owner-accepted saves
+// @details    Edits colors, icons, backgrounds, preview choices, and inline capture styling through
+//             owner-accepted saves
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
 import ImageIO
@@ -38,20 +38,26 @@ struct ItemAppearanceSheet: View
 
 
     ///
-    /// @fcn        ItemAppearanceSheet.init
+    /// @fcn        ItemAppearanceSheet.init(title:appearance:onOpenCover:onOpenLayout:showsListBackground:displayFormat:onSaveDisplay:inheritedAddItemTextColor:onSave:)
     /// @brief      Initialize editable appearance and optional display controls
-    /// @details    Seeds local draft state from the supplied appearance and display format and retains the checked
-    ///             save and auxiliary-editor callbacks
+    /// @details    Seeds local draft state from the supplied appearance and display format and
+    ///             retains the checked save and auxiliary-editor callbacks
     ///
     /// @param[in]  title                      Display title or proposed title text
-    /// @param[in]  appearance                 Optional or explicit appearance overrides supplied by the caller
+    /// @param[in]  appearance                 Optional or explicit appearance overrides supplied by
+    ///                                        the caller
     /// @param[in]  onOpenCover                Optional action for opening the cover editor
     /// @param[in]  onOpenLayout               Optional action for opening the section-layout editor
-    /// @param[in]  showsListBackground        Whether list-background controls are available in this appearance editor
-    /// @param[in]  displayFormat              Optional item display format to edit with its appearance
-    /// @param[in]  onSaveDisplay              Optional checked save callback for appearance and item display format
-    /// @param[in]  inheritedAddItemTextColor  Resolved Board color used when this List has no override
-    /// @param[in]  onSave                     Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  showsListBackground        Whether list-background controls are available in
+    ///                                        this appearance editor
+    /// @param[in]  displayFormat              Optional item display format to edit with its
+    ///                                        appearance
+    /// @param[in]  onSaveDisplay              Optional checked save callback for appearance and
+    ///                                        item display format
+    /// @param[in]  inheritedAddItemTextColor  Resolved Board color used when this List has no
+    ///                                        override
+    /// @param[in]  onSave                     Save callback returning true only when the owner
+    ///                                        accepts the edited value
     ///
     /// @return     (ItemAppearanceSheet) initialized instance
     ///
@@ -79,6 +85,14 @@ struct ItemAppearanceSheet: View
     }
 
 
+    ///
+    /// @fcn        ItemAppearanceSheet.body
+    /// @brief      Build the item appearance sheet interface
+    /// @details    Includes “Display as”, “Checklists” and “Show completed count” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) item appearance sheet content
+    ///
     var body: some View         /* Item Appearance layout */
     {
         NavigationStack
@@ -525,23 +539,30 @@ struct BoardAppearanceSheet: View
 
 
     ///
-    /// @fcn        BoardAppearanceSheet.init
+    /// @fcn        BoardAppearanceSheet.init(appearance:presentation:onSavePresentation:allowsCollectionBackground:defaultCollectionBackground:listSurface:listHeaderIcon:onSaveListSurface:onSave:)
     /// @brief      Seed board appearance and optional list-surface editing
-    /// @details    Builds independent draft values for presentation, surface opacity, icon visibility, icon color,
-    ///             and inherited defaults before retaining the save callbacks
+    /// @details    Builds independent draft values for presentation, surface opacity, icon
+    ///             visibility, icon color, and inherited defaults before retaining the save
+    ///             callbacks
     ///
-    /// @param[in]  appearance                   Optional or explicit appearance overrides supplied by the caller
-    /// @param[in]  presentation                 Card, note, or board presentation selected by the caller
-    /// @param[in]  onSavePresentation           Optional callback for committing the chosen board presentation
-    /// @param[in]  allowsCollectionBackground   Whether the editor should offer collection-level background controls
-    /// @param[in]  defaultCollectionBackground  Built-in collection background used when no explicit override is
-    ///                                          selected
-    /// @param[in]  listSurface                  Optional list whose surface and header settings are being edited
-    /// @param[in]  listHeaderIcon               Inherited icon used when the list has no explicit header choice
-    /// @param[in]  onSaveListSurface            Optional callback for saving list opacity, header visibility, icon,
-    ///                                          and icon color
-    /// @param[in]  onSave                       Save callback returning true only when the owner accepts the edited
-    ///                                          value
+    /// @param[in]  appearance                   Optional or explicit appearance overrides supplied
+    ///                                          by the caller
+    /// @param[in]  presentation                 Card, note, or board presentation selected by the
+    ///                                          caller
+    /// @param[in]  onSavePresentation           Optional callback for committing the chosen board
+    ///                                          presentation
+    /// @param[in]  allowsCollectionBackground   Whether the editor should offer collection-level
+    ///                                          background controls
+    /// @param[in]  defaultCollectionBackground  Built-in collection background used when no
+    ///                                          explicit override is selected
+    /// @param[in]  listSurface                  Optional list whose surface and header settings are
+    ///                                          being edited
+    /// @param[in]  listHeaderIcon               Inherited icon used when the list has no explicit
+    ///                                          header choice
+    /// @param[in]  onSaveListSurface            Optional callback for saving list opacity, header
+    ///                                          visibility, icon, and icon color
+    /// @param[in]  onSave                       Save callback returning true only when the owner
+    ///                                          accepts the edited value
     ///
     /// @return     (BoardAppearanceSheet) initialized instance
     ///
@@ -574,6 +595,14 @@ struct BoardAppearanceSheet: View
     }
 
 
+    ///
+    /// @fcn        BoardAppearanceSheet.body
+    /// @brief      Build the board appearance sheet interface
+    /// @details    Includes “List header”, “Show icon in title bar” and “Header icon” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) board appearance sheet content
+    ///
     var body: some View         /* Board Appearance layout */
     {
         NavigationStack
@@ -861,6 +890,13 @@ struct BoardAppearanceSheet: View
     }
 
 
+    ///
+    /// @fcn        BoardAppearanceSheet.collectionBackgroundSection
+    /// @brief      Present collection background section in BoardAppearanceSheet
+    /// @details    Includes “Background”, “Default” and “Your photo” in the rendered content
+    ///
+    /// @return     (some View) collection background section view
+    ///
     private var collectionBackgroundSection: some View          /* Collection background section */
     {
         Section("Background")
@@ -947,8 +983,8 @@ struct BoardAppearanceSheet: View
     ///
     /// @fcn        BoardAppearanceSheet.saveAppearance
     /// @brief      Commit the edited board and list appearance settings
-    /// @details    Uses the provided save callbacks and dismisses only through the editor's accepted save flow,
-    ///             retaining failed edits for correction
+    /// @details    Uses the provided save callbacks and dismisses only through the editor's
+    ///             accepted save flow, retaining failed edits for correction
     ///
     /// @return     (Void) no return value
     ///
@@ -1014,6 +1050,13 @@ struct AddItemTextColorSection: View
     @Binding var selection: ProfileColor?       /* Current selection state */
     var defaultColor:       Color = .primary    /* Default color           */
 
+    ///
+    /// @fcn        AddItemTextColorSection.body
+    /// @brief      Build the add item text color section interface
+    /// @details    Includes “Add Card field” and “Use default color” in the rendered content
+    ///
+    /// @return     (some View) add item text color section content
+    ///
     var body: some View         /* Add Item Text Color layout */
     {
         Section("Add Card field")
@@ -1054,9 +1097,10 @@ struct PreviewTextColorsSection: View
 
 
     ///
-    /// @fcn        PreviewTextColorsSection.picker
+    /// @fcn        PreviewTextColorsSection.picker(_:selection:)
     /// @brief      Build a preview text-color override picker
-    /// @details    Binds the optional color choice so users can select an explicit color or retain inherited styling
+    /// @details    Binds the optional color choice so users can select an explicit color or retain
+    ///             inherited styling
     ///
     /// @param[in]  title      Display title or proposed title text
     /// @param[in]  selection  Text selection or resolved navigation selection to retain
@@ -1076,6 +1120,14 @@ struct PreviewTextColorsSection: View
         }
     }
 
+    ///
+    /// @fcn        PreviewTextColorsSection.body
+    /// @brief      Build the preview text colors section interface
+    /// @details    Includes “Preview text colors”, “Card or note title” and “Subtitle or note
+    ///             preview” in the rendered content
+    ///
+    /// @return     (some View) preview text colors section content
+    ///
     var body: some View         /* Preview Text Colors layout */
     {
         Section("Preview text colors")
@@ -1106,6 +1158,14 @@ struct ListSurfaceOpacityPicker: View
     var tint:             KanbanListTint = .neutral     /* Resolved display tint */
     @Binding var opacity: Double                        /* Surface opacity       */
 
+    ///
+    /// @fcn        ListSurfaceOpacityPicker.body
+    /// @brief      Build the list surface opacity picker interface
+    /// @details    Includes “Background opacity”, “List background opacity” and “Transparent” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) list surface opacity picker content
+    ///
     var body:             some View     /* List Surface Opacity Picker layout */
     {
         VStack(alignment: .leading, spacing: 12)
@@ -1170,6 +1230,14 @@ struct ListIconColorPicker: View
         ("Charcoal", .charcoal), ("Yellow", .lemon), ("Sky", .sky)
     ]
 
+    ///
+    /// @fcn        ListIconColorPicker.body
+    /// @brief      Build the list icon color picker interface
+    /// @details    Includes “Fixed”, “Icon color, fixed for this List” and “Use default icon color”
+    ///             in the rendered content
+    ///
+    /// @return     (some View) list icon color picker content
+    ///
     var body: some View         /* List Icon Color Picker layout */
     {
         if let fixedColor
@@ -1199,8 +1267,12 @@ struct ListIconColorPicker: View
 }
 
 
-/// @section Purpose
+///
+/// Emoji icon picker
+///
+/// @section    Purpose
 ///     Choose a single emoji for a card icon without changing the card until Appearance is saved
+///
 struct EmojiIconPicker: View
 {
     let onChoose: (String) throws -> Void
@@ -1213,9 +1285,16 @@ struct EmojiIconPicker: View
         "✨", "🎯", "💡", "🎉", "✅", "🌙", "😴", "💪", "🌈", "🧹", "🧺", "📞", "🗓️", "🫶"
     ]
 
-    /// @fcn EmojiIconPicker.choose
-    /// @brief Accept one emoji and close only after its icon has been prepared successfully
-    /// @param[in] input Emoji selected from the grid or entered with the keyboard
+    ///
+    /// @fcn        EmojiIconPicker.choose(_:)
+    /// @brief      Accept one emoji and close only after its icon has been prepared successfully
+    /// @details    Requires a value from `ItemEmojiReaction.validatedEmoji(input)` before
+    ///             continuing
+    ///
+    /// @param[in]  input  Emoji selected from the grid or entered with the keyboard
+    ///
+    /// @return     (Void) No return value
+    ///
     private func choose(_ input: String)
     {
         guard let emoji = ItemEmojiReaction.validatedEmoji(input) else { return }
@@ -1227,6 +1306,14 @@ struct EmojiIconPicker: View
         catch { message = "Could not prepare this emoji icon. Please try again" }
     }
 
+    ///
+    /// @fcn        EmojiIconPicker.body
+    /// @brief      Build the emoji icon picker interface
+    /// @details    Includes “Choose an emoji”, “Type or paste one emoji” and “Use emoji” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) emoji icon picker content
+    ///
     var body: some View
     {
         NavigationStack
@@ -1272,8 +1359,12 @@ struct EmojiIconPicker: View
 }
 
 
-/// @section Purpose
+///
+/// Item icon picker
+///
+/// @section    Purpose
 ///     Share standard, custom-image, and emoji icon choices between Appearance and New Card
+///
 struct ItemIconPicker: View
 {
     @Binding var selection: ItemAppearance
@@ -1286,22 +1377,34 @@ struct ItemIconPicker: View
     @State private var customIconError: String?
 
 
-    /// @fcn ItemIconPicker.init
-    /// @brief Bind only the icon choices to the owner's existing appearance draft
-    /// @param[in] selection Appearance retaining icon and unrelated visual preferences
-    /// @param[in] title Section heading for the containing form
+    ///
+    /// @fcn        ItemIconPicker.init(selection:title:)
+    /// @brief      Bind only the icon choices to the owner's existing appearance draft
+    /// @details    Sets `title` during construction
+    ///
+    /// @param[in]  selection  Appearance retaining icon and unrelated visual preferences
+    /// @param[in]  title      Section heading for the containing form
+    ///
+    /// @return     (ItemIconPicker) Initialized instance
+    ///
     init(selection: Binding<ItemAppearance>, title: String = "Leading icon")
     {
         _selection = selection
         self.title = title
     }
 
-    /// @fcn ItemIconPicker.addCustomIcon
-    /// @brief Save an imported icon and select it in the appearance draft
-    /// @param[in] data Imported image bytes
-    /// @param[in] title Library display name
-    /// @return (Void) updates the reusable library and draft
-    /// @throws Image import or persistence failure
+    ///
+    /// @fcn        ItemIconPicker.addCustomIcon(_:title:)
+    /// @brief      Save an imported icon and select it in the appearance draft
+    /// @details    Uses `CustomItemIconLibrary.importImage` and `CustomItemIconLibrary.imported`
+    ///
+    /// @param[in]  data   Imported image bytes
+    /// @param[in]  title  Library display name
+    ///
+    /// @return     (Void) updates the reusable library and draft
+    ///
+    /// @throws     Image import or persistence failure
+    ///
     private func addCustomIcon(_ data: Data, title: String) throws
     {
         let icon = try CustomItemIconLibrary.importImage(data, title: title)
@@ -1310,6 +1413,15 @@ struct ItemIconPicker: View
         selection.icon = nil
     }
 
+    ///
+    /// @fcn        ItemIconPicker.customIconLabel(_:)
+    /// @brief      Present custom icon label in ItemIconPicker
+    /// @details    Composes `Label`, `Text` and `UIImage` for ItemIconPicker
+    ///
+    /// @param[in]  icon  Icon (CustomItemIcon)
+    ///
+    /// @return     (some View) custom icon label view
+    ///
     private func customIconLabel(_ icon: CustomItemIcon) -> some View
     {
         Label {
@@ -1322,6 +1434,14 @@ struct ItemIconPicker: View
         }
     }
 
+    ///
+    /// @fcn        ItemIconPicker.body
+    /// @brief      Build the item icon picker interface
+    /// @details    Includes “None”, “Emoji…” and “Add an icon from Photos or Files to reuse it
+    ///             here.” in the rendered content
+    ///
+    /// @return     (some View) item icon picker content
+    ///
     var body: some View
     {
         Section(title)
@@ -1444,11 +1564,24 @@ struct ItemIconPicker: View
     }
 }
 
+///
+/// Item banner settings
+///
+/// @section    Purpose
+///     Keep title banner choices together for display and editing
+///
 private struct ItemBannerSettings: View
 {
     let title: String
     @Binding var draft: ItemAppearance
 
+    ///
+    /// @fcn        ItemBannerSettings.body
+    /// @brief      Build the item banner settings interface
+    /// @details    Includes “Title banner”, “Color” and “None” in the rendered content
+    ///
+    /// @return     (some View) item banner settings content
+    ///
     var body: some View
     {
         Section("Title banner")

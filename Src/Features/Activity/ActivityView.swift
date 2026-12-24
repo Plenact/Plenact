@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ActivityView.swift
 // @brief      Recent, bookmarked, and focused Activity presentation
 // @details    Resolves retained references against live owners and opens direct item destinations
 //             that return to their calling Activity surface
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -37,12 +37,41 @@ enum SavedActivityResult: Identifiable
 {
     case week(SavedCardResult)
     case personal(PersonalCollectionBookmarkedCard)
+
+    ///
+    /// @fcn        SavedActivityResult.card
+    /// @brief      Resolve card for SavedActivityResult
+    /// @details    Maps each case to its card, including `week` and `personal`
+    ///
+    /// @return     (KanbanCard) card
+    ///
     var card: KanbanCard { switch self { case .week(let value): value.card; case .personal(let value): value.card } }
+
+    ///
+    /// @fcn        SavedActivityResult.ownerID
+    /// @brief      Resolve owner ID for SavedActivityResult
+    /// @details    Uses `personal`
+    ///
+    /// @return     (UUID?) owner ID when available
+    ///
     var ownerID: UUID? { if case .personal(let value) = self { return value.collectionID }; return nil }
+
+    ///
+    /// @fcn        SavedActivityResult.id
+    /// @brief      Identify SavedActivityResult values
+    /// @details    Maps each case to its id, including `week` and `personal`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { switch self { case .week(let value): "week/\(value.listID)/\(value.card.id)"; case .personal(let value): "personal/" + value.id } }
 }
 
+///
 /// Retain the exact source shown when Delete was requested. IDs can repeat across owners.
+///
+/// @section    Purpose
+///     Retain the item and its original location for recovery from Activity
+///
 struct ActivityItemDeletion {
     let ownerID: UUID
     let isWeek: Bool
@@ -50,6 +79,15 @@ struct ActivityItemDeletion {
     let card: KanbanCard
     let location: String
 
+    ///
+    /// @fcn        ActivityItemDeletion.matches(_:)
+    /// @brief      Check whether ActivityItemDeletion matches
+    /// @details    Uses `owner.lists.first` and `list.cards.first`
+    ///
+    /// @param[in]  owner  Owner (PersonalCollection)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func matches(_ owner: PersonalCollection) -> Bool {
         guard owner.id == ownerID, owner.isActive, !card.isEditingLocked, !card.isSectionDivider,
               let list = owner.lists.first(where: { $0.id == listID && !$0.isArchived }),
@@ -57,6 +95,15 @@ struct ActivityItemDeletion {
         return true
     }
 
+    ///
+    /// @fcn        ActivityItemDeletion.updatedOwner(_:)
+    /// @brief      Resolve updated owner for ActivityItemDeletion
+    /// @details    Requires `matches(owner)` before continuing
+    ///
+    /// @param[in]  owner  Owner (PersonalCollection)
+    ///
+    /// @return     (PersonalCollection?) updated owner when available
+    ///
     func updatedOwner(_ owner: PersonalCollection) -> PersonalCollection? {
         guard matches(owner) else { return nil }
         var updated = owner
@@ -67,6 +114,15 @@ struct ActivityItemDeletion {
 
 
 extension ListSwipeUndo.Deletion {
+    ///
+    /// @fcn        ListSwipeUndo.Deletion.restoredActivityOwner(_:)
+    /// @brief      Resolve restored activity owner for Deletion
+    /// @details    Sets `result`, `updated` and `updated.lists` before returning
+    ///
+    /// @param[in]  owner  Owner (PersonalCollection)
+    ///
+    /// @return     (PersonalCollection?) restored activity owner when available
+    ///
     func restoredActivityOwner(_ owner: PersonalCollection) -> PersonalCollection? {
         guard owner.id == ownerID, owner.isActive,
               let result = restoring(in: owner.lists, bookmarks: owner.savedCardIDs) else { return nil }
@@ -77,6 +133,12 @@ extension ListSwipeUndo.Deletion {
     }
 }
 
+///
+/// Saved card result
+///
+/// @section    Purpose
+///     Associate a saved Card with its location for opening from Activity
+///
 struct SavedCardResult: Identifiable
 {
     let card:      KanbanCard           /* Saved card data           */
@@ -89,6 +151,7 @@ struct SavedCardResult: Identifiable
     /// @details    Reuses the card's stable identity in the Week snapshot
     ///
     /// @return     (Int) card identity
+    ///
     /// @pre        Card IDs are unique within the displayed Week Board
     /// @post       Bookmark membership and card content remain unchanged
     ///
@@ -109,11 +172,26 @@ struct SavedCardResult: Identifiable
 enum ActivityFocus: String, CaseIterable, Identifiable
 {
     case dueSoon = "Due soon", stillOpen = "Still open", saved = "Saved", labels = "By label"
+
+    ///
+    /// @fcn        ActivityFocus.id
+    /// @brief      Identify ActivityFocus values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        ActivityFocus.symbol
+    /// @brief      Resolve symbol for ActivityFocus
+    /// @details    Maps each case to its symbol, including `saved`, `dueSoon` and `stillOpen`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String          /* Selected symbol name */
     {
         switch self
@@ -134,12 +212,35 @@ enum ActivityFocus: String, CaseIterable, Identifiable
 }
 
 
+///
+/// Activity preview
+///
+/// @section    Purpose
+///     Limit the initial Activity rows while keeping the rest available on demand
+///
 enum ActivityPreview: Int, CaseIterable
 {
     case three = 3, five = 5, seven = 7, ten = 10, all = 0
     static let key = "Plenact.ActivityPreviewCount"
+
+    ///
+    /// @fcn        ActivityPreview.title
+    /// @brief      Resolve title for ActivityPreview
+    /// @details    Uses `String`
+    ///
+    /// @return     (String) title
+    ///
     var title: String { self == .all ? "All" : String(rawValue) }
 
+    ///
+    /// @fcn        ActivityPreview.visible(_:)
+    /// @brief      Resolve visible for ActivityPreview
+    /// @details    Returns `self == .all ? total : min(total, rawValue)`
+    ///
+    /// @param[in]  total  Total (Int)
+    ///
+    /// @return     (Int) visible
+    ///
     func visible(_ total: Int) -> Int
     {
         self == .all ? total : min(total, rawValue)
@@ -155,6 +256,18 @@ enum ActivityPreview: Int, CaseIterable
 ///
 enum ActivityFocusSelection
 {
+    ///
+    /// @fcn        ActivityFocusSelection.dueGroup(_:now:calendar:includingCompleted:)
+    /// @brief      Resolve due group for ActivityFocusSelection
+    /// @details    Uses `calendar.startOfDay` and `calendar.date`
+    ///
+    /// @param[in]  card                Card to process
+    /// @param[in]  now                 Reference time for comparisons
+    /// @param[in]  calendar            Calendar used for local date calculations
+    /// @param[in]  includingCompleted  Including completed (Bool)
+    ///
+    /// @return     (ActivityFocus?) due group when available
+    ///
     static func dueGroup(_ card: KanbanCard, now: Date, calendar: Calendar,
                          includingCompleted: Bool = false) -> ActivityFocus?
     {
@@ -168,21 +281,34 @@ enum ActivityFocusSelection
         return .dueSoon
     }
 
+    ///
+    /// @fcn        ActivityFocusSelection.isDueSoon(_:now:calendar:)
+    /// @brief      Check whether ActivityFocusSelection is due soon
+    /// @details    Evaluates `dueGroup(card, now: now, calendar: calendar) == .dueSoon`
+    ///
+    /// @param[in]  card      Card to process
+    /// @param[in]  now       Reference time for comparisons
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isDueSoon(_ card: KanbanCard, now: Date = .now, calendar: Calendar = .current) -> Bool
     {
         dueGroup(card, now: now, calendar: calendar) == .dueSoon
     }
 
     ///
-    /// @fcn        ActivityFocusSelection.dueReason
+    /// @fcn        ActivityFocusSelection.dueReason(_:now:calendar:)
     /// @brief      Describe a card's due status for Activity
-    /// @details    Compares its due date with the reference time and local day to produce the contextual reason text
+    /// @details    Compares its due date with the reference time and local day to produce the
+    ///             contextual reason text
     ///
     /// @param[in]  card      Card or note being inspected or changed
     /// @param[in]  now       Reference time used instead of an implicit clock read
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (String) still-open, due-today, or due text; an empty string when no due date exists
+    /// @return     (String) still-open, due-today, or due text; an empty string when no due date
+    ///             exists
     ///
     static func dueReason(_ card: KanbanCard, now: Date = .now, calendar: Calendar = .current) -> String
     {
@@ -206,16 +332,25 @@ enum ActivityFocusSelection
 }
 
 
-/// @section Purpose
+///
+/// Activity card completion
+///
+/// @section    Purpose
 ///     Updates only the completion field of a live, editable Activity item
+///
 enum ActivityCardCompletion
 {
+    ///
     /// @fcn        ActivityCardCompletion.updatedList(_:cardID:checked:)
     /// @brief      Prepare a completion edit without replacing unrelated card content
+    /// @details    Uses `list.cards.firstIndex`
+    ///
     /// @param[in]  list     Current owner list
     /// @param[in]  cardID   Owner-local card identity
     /// @param[in]  checked  Requested completion state
+    ///
     /// @return     (KanbanList?) edited list, or nil for missing, archived, or locked content
+    ///
     static func updatedList(_ list: KanbanList, cardID: Int, checked: Bool) -> KanbanList?
     {
         guard !list.isArchived,
@@ -237,11 +372,26 @@ enum ActivityCardCompletion
 enum ToolbarRevisitDestination: String, CaseIterable, Identifiable
 {
     case recent, bookmarked, archived
+
+    ///
+    /// @fcn        ToolbarRevisitDestination.id
+    /// @brief      Identify ToolbarRevisitDestination values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        ToolbarRevisitDestination.title
+    /// @brief      Resolve title for ToolbarRevisitDestination
+    /// @details    Maps each case to its title, including `recent`, `bookmarked` and `archived`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -257,6 +407,13 @@ enum ToolbarRevisitDestination: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        ToolbarRevisitDestination.symbol
+    /// @brief      Resolve symbol for ToolbarRevisitDestination
+    /// @details    Maps each case to its symbol, including `recent`, `bookmarked` and `archived`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String          /* Selected symbol name */
     {
         switch self
@@ -272,6 +429,13 @@ enum ToolbarRevisitDestination: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        ToolbarRevisitDestination.detail
+    /// @brief      Resolve detail for ToolbarRevisitDestination
+    /// @details    Maps each case to its detail, including `recent`, `bookmarked` and `archived`
+    ///
+    /// @return     (String) detail
+    ///
     var detail: String          /* Owned action detail */
     {
         switch self
@@ -298,6 +462,13 @@ struct ToolbarRevisitMenu: View
 {
     let onChoose: (ToolbarRevisitDestination) -> Void           /* Choose callback */
 
+    ///
+    /// @fcn        ToolbarRevisitMenu.body
+    /// @brief      Build the toolbar revisit menu interface
+    /// @details    Includes “Revisit” in the rendered content
+    ///
+    /// @return     (some View) toolbar revisit menu content
+    ///
     var body:     some View     /* Toolbar Revisit Menu layout */
     {
         VStack(alignment: .leading, spacing: 4)
@@ -353,16 +524,39 @@ struct SavedCardsView: View
     var revisitDestination: Binding<ToolbarRevisitDestination?> =       /* Revisit destination */
         .constant(nil)
 
+    ///
+    /// @fcn        SavedCardsView.revisit
+    /// @brief      Resolve revisit for SavedCardsView
+    /// @details    Returns `revisitDestination.wrappedValue`
+    ///
+    /// @return     (ToolbarRevisitDestination?) revisit when available
+    ///
     private var revisit:    ToolbarRevisitDestination?          /* Requested Activity destination */
     {
         revisitDestination.wrappedValue
     }
 
     @AppStorage(ActivitySavedOrderStore.key) private var savedOrderData = Data()
+
+    ///
+    /// @fcn        SavedCardsView.currentWeekID
+    /// @brief      Resolve current week ID for SavedCardsView
+    /// @details    Uses `planningDocument?.weeks.first`
+    ///
+    /// @return     (UUID?) current week ID when available
+    ///
     private var currentWeekID: UUID? {
         planningDocument?.weeks.first { $0.startKey == planningDocument?.currentWeekKey }?.id
     }
 
+    ///
+    /// @fcn        SavedCardsView.orderedSavedItems
+    /// @brief      Resolve ordered saved items for SavedCardsView
+    /// @details    Uses `ActivitySavedOrderStore.newestFirst`, `savedCards.map` and
+    ///             `personalSavedCards.map`
+    ///
+    /// @return     ([SavedActivityResult]) ordered saved items
+    ///
     private var orderedSavedItems: [SavedActivityResult]
     {
         let weekID = currentWeekID
@@ -390,6 +584,13 @@ struct SavedCardsView: View
     @State private var showingAll = false
     @State private var now = Date.now
 
+    ///
+    /// @fcn        SavedCardsView.limit
+    /// @brief      Resolve limit for SavedCardsView
+    /// @details    Returns `showingAll || revisit != nil ? .all : preview`
+    ///
+    /// @return     (ActivityPreview) limit
+    ///
     private var limit: ActivityPreview { showingAll || revisit != nil ? .all : preview }
 
     @State private var historicalTarget: ActivityRecentResult?          /* Historical target   */
@@ -397,12 +598,26 @@ struct SavedCardsView: View
     @State private var focusLabelLibrary             =                  /* Focus label library */
         LabelLibraryStore.load()
 
+    ///
+    /// @fcn        SavedCardsView.focusCalendar
+    /// @brief      Resolve focus calendar for SavedCardsView
+    /// @details    Returns `planningDocument?.calendar ?? .current`
+    ///
+    /// @return     (Calendar) focus calendar
+    ///
     private var focusCalendar: Calendar         /* Focus calendar */
     {
         planningDocument?.calendar ?? .current
     }
 
 
+    ///
+    /// @fcn        SavedCardsView.availableFocusItems
+    /// @brief      Resolve available focus items for SavedCardsView
+    /// @details    Uses `list.isArchived`, `card.isSectionDivider` and `items.append`
+    ///
+    /// @return     ([ActivityRecentResult]) available focus items
+    ///
     private var availableFocusItems: [ActivityRecentResult]     /* Available focus items */
     {
         var items: [ActivityRecentResult] = []          /* Items being processed */
@@ -444,6 +659,13 @@ struct SavedCardsView: View
         return items
     }
 
+    ///
+    /// @fcn        SavedCardsView.availableFocusLabels
+    /// @brief      Resolve available focus labels for SavedCardsView
+    /// @details    Uses `availableFocusItems.flatMap`, `assigned.union` and `assigned.compactMap`
+    ///
+    /// @return     ([KanbanLabel]) available focus labels
+    ///
     private var availableFocusLabels: [KanbanLabel]     /* Available focus labels */
     {
         let assigned = Set(availableFocusItems.flatMap          /* Mapped assigned values */
@@ -463,6 +685,13 @@ struct SavedCardsView: View
         }
     }
 
+    ///
+    /// @fcn        SavedCardsView.selectedFocusLabel
+    /// @brief      Resolve selected focus label for SavedCardsView
+    /// @details    Uses `availableFocusLabels.first`
+    ///
+    /// @return     (KanbanLabel?) selected focus label when available
+    ///
     private var selectedFocusLabel: KanbanLabel?        /* Selected focus label */
     {
         availableFocusLabels.first
@@ -471,6 +700,16 @@ struct SavedCardsView: View
         }
     }
 
+    ///
+    /// @fcn        SavedCardsView.focusedItems(_:)
+    /// @brief      Resolve focused items for SavedCardsView
+    /// @details    Uses `items.filter`, `ActivityFocusSelection.dueGroup` and
+    ///             `pendingCompletions.contains`
+    ///
+    /// @param[in]  items  Items ([ActivityRecentResult])
+    ///
+    /// @return     ([ActivityRecentResult]) focused items
+    ///
     private func focusedItems(_ items: [ActivityRecentResult]) -> [ActivityRecentResult]
     {
         switch focus
@@ -495,6 +734,16 @@ struct SavedCardsView: View
         }
     }
 
+    ///
+    /// @fcn        SavedCardsView.moreButton(_:action:)
+    /// @brief      Present more button in SavedCardsView
+    /// @details    Composes `Button`, `HStack` and `Text` for SavedCardsView
+    ///
+    /// @param[in]  remaining  Remaining (Int)
+    /// @param[in]  action     Callback for action
+    ///
+    /// @return     (some View) more button view
+    ///
     private func moreButton(_ remaining: Int, action: @escaping () -> Void) -> some View
     {
         Button(action: action) {
@@ -508,6 +757,13 @@ struct SavedCardsView: View
         .buttonStyle(.plain)
     }
 
+    ///
+    /// @fcn        SavedCardsView.focusHeading
+    /// @brief      Present focus heading in SavedCardsView
+    /// @details    Includes “Show items” and “Activity view: ” in the rendered content
+    ///
+    /// @return     (some View) focus heading view
+    ///
     private var focusHeading: some View         /* Focus heading */
     {
         Menu
@@ -534,10 +790,15 @@ struct SavedCardsView: View
         .accessibilityLabel("Activity view: " + focus.rawValue)
     }
 
+    ///
     /// @fcn        SavedCardsView.browserCollapsePrompt(_:)
     /// @brief      Make the browser's introduction a full-width collapse target
+    /// @details    Includes “Collapse ” in the rendered content
+    ///
     /// @param[in]  text  Description of the selected Activity section
+    ///
     /// @return     (some View) accessible introductory button
+    ///
     private func browserCollapsePrompt(_ text: String) -> some View
     {
         Button
@@ -557,6 +818,13 @@ struct SavedCardsView: View
         .accessibilityIdentifier("activity.browser.collapse")
     }
 
+    ///
+    /// @fcn        SavedCardsView.expandBrowser
+    /// @brief      Present expand browser in SavedCardsView
+    /// @details    Includes “Expand ” in the rendered content
+    ///
+    /// @return     (some View) expand browser view
+    ///
     @ViewBuilder
     private var expandBrowser: some View
     {
@@ -575,6 +843,15 @@ struct SavedCardsView: View
         .accessibilityIdentifier("activity.browser.expand")
     }
 
+    ///
+    /// @fcn        SavedCardsView.activitySwipe(_:)
+    /// @brief      Present activity swipe in SavedCardsView
+    /// @details    Composes `SlidingFocusDeleteAction` for SavedCardsView
+    ///
+    /// @param[in]  target  Target (ActivityItemDeletion?)
+    ///
+    /// @return     (some ViewModifier) activity swipe view
+    ///
     private func activitySwipe(_ target: ActivityItemDeletion?) -> some ViewModifier {
         SlidingFocusDeleteAction(cardID: target.map { "\($0.ownerID)/\($0.listID)/\($0.card.id)" } ?? "",
             exposedID: $exposedActivityItem, enabled: target?.card.isEditingLocked == false,
@@ -582,6 +859,13 @@ struct SavedCardsView: View
             onDelete: { deletingCard = target })
     }
 
+    ///
+    /// @fcn        SavedCardsView.acceptsRowTap
+    /// @brief      Check whether SavedCardsView accepts row tap
+    /// @details    Requires `swipeGuard.allowsTap()` before continuing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func acceptsRowTap() -> Bool {
         guard swipeGuard.allowsTap() else { return false }
         guard exposedActivityItem == nil else {
@@ -591,6 +875,15 @@ struct SavedCardsView: View
         return true
     }
 
+    ///
+    /// @fcn        SavedCardsView.focusContent(_:)
+    /// @brief      Present focus content in SavedCardsView
+    /// @details    Includes “Choose a label” in the rendered content
+    ///
+    /// @param[in]  focusedItems  Focused items ([ActivityRecentResult])
+    ///
+    /// @return     (some View) focus content view
+    ///
     private func focusContent(_ focusedItems: [ActivityRecentResult]) -> some View         /* Focus content */
     {
         Group
@@ -741,6 +1034,15 @@ struct SavedCardsView: View
     }
 
 
+    ///
+    /// @fcn        SavedCardsView.deleteItem(_:)
+    /// @brief      Delete item for SavedCardsView
+    /// @details    Uses `planningDocument?.weeks.first`, `collections.first` and `target.matches`
+    ///
+    /// @param[in]  target  Target (ActivityItemDeletion)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func deleteItem(_ target: ActivityItemDeletion) {
         let source: [KanbanList]
         let bookmarks: Set<Int>
@@ -767,15 +1069,32 @@ struct SavedCardsView: View
         }
     }
 
-    /// @fcn        SavedCardsView.saveCompletion(_:checked:)
+    ///
+    /// @fcn        SavedCardsView.saveCompletion(_:checked:outcome:note:)
     /// @brief      Save completion through the item's current, owner-qualified workspace
+    /// @details    Requires a value from `completionAccess` before continuing
+    ///
     /// @param[in]  result   Live Activity item and its owner
     /// @param[in]  checked  Requested completion state
+    /// @param[in]  outcome  Outcome (CardOutcome?)
+    /// @param[in]  note     Note (String?)
+    ///
     /// @return     (Bool) whether the canonical owner accepted and persisted the edit
+    ///
     private func saveCompletion(_ result: ActivityRecentResult, checked: Bool,
                                 outcome: CardOutcome? = nil, note: String? = nil) -> Bool
     {
         guard let access = completionAccess else { return false }
+
+        ///
+        /// @fcn        SavedCardsView.saveCompletion.applyingChange(to:)
+        /// @brief      Resolve applying change for saveCompletion
+        /// @details    Uses `ActivityCardCompletion.updatedList` and `list.cards.firstIndex`
+        ///
+        /// @param[in]  list  List containing the affected items
+        ///
+        /// @return     (KanbanList?) applying change when available
+        ///
         func applyingChange(to list: KanbanList) -> KanbanList? {
             guard let outcome else {
                 return ActivityCardCompletion.updatedList(list, cardID: result.card.id, checked: checked)
@@ -817,9 +1136,15 @@ struct SavedCardsView: View
         return access.saveLibrary(collection)
     }
 
+    ///
     /// @fcn        SavedCardsView.undoCompletion(_:)
     /// @brief      Restore only the live completion state and remove its pending notice
+    /// @details    Uses `availableFocusItems.first` and `pendingCompletions.removeAll`
+    ///
     /// @param[in]  item  Owner-qualified identity of the completed card
+    ///
+    /// @return     (Void) No return value
+    ///
     private func undoCompletion(_ item: LibraryRecentItem)
     {
         guard let result = availableFocusItems.first(where: { $0.id == item.id }),
@@ -830,9 +1155,14 @@ struct SavedCardsView: View
         }
     }
 
+    ///
     /// @fcn        SavedCardsView.completionNotice
     /// @brief      Keep the completion Undo action clear of the workspace toolbar
+    /// @details    Includes “Card checked off”, “Undo” and “Undo checked off” in the rendered
+    ///             content
+    ///
     /// @return     (some View) transient completion notice, including newest-first Undo
+    ///
     @ViewBuilder private var completionNotice: some View
     {
         if let pending = pendingCompletions.last
@@ -873,6 +1203,13 @@ struct SavedCardsView: View
         let week:      DatedPlanningWeek?       /* Dated Week under consideration */
         let isCurrent: Bool                     /* Current state                  */
 
+        ///
+        /// @fcn        SavedCardsView.ActivityRecentResult.id
+        /// @brief      Identify ActivityRecentResult values
+        /// @details    Returns `item.id`
+        ///
+        /// @return     (String) id
+        ///
         var id:        String           /* Record or view identity */
         {
             item.id
@@ -881,10 +1218,10 @@ struct SavedCardsView: View
 
 
     ///
-    /// @fcn        SavedCardsView.matches
+    /// @fcn        SavedCardsView.matches(_:_:)
     /// @brief      Match saved content against the current search text
-    /// @details    Searches the supplied title and location so users can find items by either content or owner
-    ///             context
+    /// @details    Searches the supplied title and location so users can find items by either
+    ///             content or owner context
     ///
     /// @param[in]  title     Display title or proposed title text
     /// @param[in]  location  Human-readable owner and list location used for matching
@@ -897,6 +1234,13 @@ struct SavedCardsView: View
         || (title + " " + location).localizedStandardContains(query.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
+    ///
+    /// @fcn        SavedCardsView.recents
+    /// @brief      Resolve recents for SavedCardsView
+    /// @details    Uses `ActivityRecentStore.load`, `items.compactMap` and `collections.first`
+    ///
+    /// @return     ([ActivityRecentResult]) recents
+    ///
     private var recents: [ActivityRecentResult]         /* Recently accessed items */
     {
         let items =             /* Items being processed */
@@ -970,9 +1314,10 @@ struct SavedCardsView: View
 
 
     ///
-    /// @fcn        SavedCardsView.openRecent
+    /// @fcn        SavedCardsView.openRecent(_:)
     /// @brief      Navigate to an owner-qualified recent Activity item
-    /// @details    Resolves the retained item against available workspace content and opens its current destination
+    /// @details    Resolves the retained item against available workspace content and opens its
+    ///             current destination
     ///
     /// @param[in]  result  Resolved search or Activity match to render or open
     ///
@@ -984,6 +1329,13 @@ struct SavedCardsView: View
         historicalTarget = result
     }
 
+    ///
+    /// @fcn        SavedCardsView.recentSection
+    /// @brief      Present recent section in SavedCardsView
+    /// @details    Includes “Recent” and “Recent card size” in the rendered content
+    ///
+    /// @return     (some View) recent section view
+    ///
     private var recentSection: some View        /* Recent section */
     {
         let results = recents
@@ -1064,6 +1416,15 @@ struct SavedCardsView: View
     }
 
 
+    ///
+    /// @fcn        SavedCardsView.recentShelfContent(_:)
+    /// @brief      Present recent shelf content in SavedCardsView
+    /// @details    Composes `Text`, `ScrollView` and `HStack` for SavedCardsView
+    ///
+    /// @param[in]  recents  Recents ([ActivityRecentResult])
+    ///
+    /// @return     (some View) recent shelf content view
+    ///
     @ViewBuilder
     private func recentShelfContent(_ recents: [ActivityRecentResult]) -> some View           /* Recent cards or empty state */
     {
@@ -1144,10 +1505,11 @@ struct SavedCardsView: View
     ///
     /// @fcn        SavedCardsView.savedCards
     /// @brief      Resolve bookmarks against available active cards
-    /// @details    Traverses supplied lists in order, includes bookmarked non-divider cards,
-    ///             and retains containing-list provenance; stale bookmark IDs produce no rows
+    /// @details    Traverses supplied lists in order, includes bookmarked non-divider cards, and
+    ///             retains containing-list provenance; stale bookmark IDs produce no rows
     ///
     /// @return     ([SavedCardResult]) currently available bookmarked cards
+    ///
     /// @pre        The caller supplies active Week lists
     /// @post       Stale bookmark IDs are not removed from the stored set
     ///
@@ -1172,12 +1534,11 @@ struct SavedCardsView: View
 
 
     ///
-    /// @fcn        SavedCardsView.personalSavedCards
-    /// @brief      Resolve active personal bookmarks without merging their local ID spaces
-    /// @details    PersonalCollection supplies collection/list provenance and filters archived or
-    ///             divider content before these results are rendered
+    /// @fcn        SavedCardsView.archivedCollections
+    /// @brief      Find archived collections matching the current search
+    /// @details    Filters the archive by collection title without changing the stored order
     ///
-    /// @return     ([PersonalCollectionBookmarkedCard]) available personal bookmark rows
+    /// @return     ([PersonalCollection]) archived collections
     ///
     private var archivedCollections: [PersonalCollection]       /* Archived collections */
     {
@@ -1187,6 +1548,14 @@ struct SavedCardsView: View
         }
     }
 
+    ///
+    /// @fcn        SavedCardsView.personalSavedCards
+    /// @brief      Resolve active personal bookmarks without merging their local ID spaces
+    /// @details    PersonalCollection supplies collection/list provenance and filters archived or
+    ///             divider content before these results are rendered
+    ///
+    /// @return     ([PersonalCollectionBookmarkedCard]) available personal bookmark rows
+    ///
     private var personalSavedCards: [PersonalCollectionBookmarkedCard]          /* Personal saved cards                */
     {                                                                           /* Active personal bookmarks for Saved */
         collections.filter(\.isActive).flatMap(\.bookmarkedCards).filter
@@ -1201,8 +1570,11 @@ struct SavedCardsView: View
     ///
     /// @fcn        SavedCardsView.activityHeader
     /// @brief      Present Activity controls and the independent horizontal Recent carousel
+    /// @details    Includes “Activity”, “Search Activity” and “Show cover previews” in the rendered
+    ///             content
     ///
-    /// @return     (some View) Activity heading, optional search, revisit controls, and Recent cards
+    /// @return     (some View) Activity heading, optional search, revisit controls, and Recent
+    ///             cards
     ///
     private var activityHeader: some View       /* Activity header */
     {
@@ -1293,10 +1665,13 @@ struct SavedCardsView: View
 
 
     ///
-    /// @fcn        SavedCardsView.activityBrowserContents
+    /// @fcn        SavedCardsView.activityBrowserContents(_:saved:)
     /// @brief      Present the selected Activity browser rows and archived collection actions
     /// @details    Keeps existing owner-qualified opening and lifecycle callbacks inside a common
     ///             bounded scroll viewport for Saved, Due soon, By label, and archive destinations
+    ///
+    /// @param[in]  items  Items ([ActivityRecentResult])
+    /// @param[in]  saved  Saved ([SavedActivityResult])
     ///
     /// @return     (some View) selected browser content without its own outer scrolling surface
     ///
@@ -1542,6 +1917,14 @@ struct SavedCardsView: View
 
 
     // One vertical list keeps row gestures available in both preview and full views.
+
+    ///
+    /// @fcn        SavedCardsView.browserPanel
+    /// @brief      Present browser panel in SavedCardsView
+    /// @details    Includes “Still open” in the rendered content
+    ///
+    /// @return     (some View) browser panel view
+    ///
     private var browserPanel: some View
     {
         let candidates = revisit == nil && focus != .saved
@@ -1606,6 +1989,13 @@ struct SavedCardsView: View
         .id(focus)
     }
 
+    ///
+    /// @fcn        SavedCardsView.body
+    /// @brief      Build the saved cards view interface
+    /// @details    Includes “Clear recent history”, “Cancel” and “OK” in the rendered content
+    ///
+    /// @return     (some View) saved cards view content
+    ///
     var body: some View         /* Activity and saved-item browser                  */
     {                           /* Saved-card directory and navigation destinations */
         ZStack

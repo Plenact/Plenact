@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlenactAPIClient.swift
 // @brief      HTTPS transport and Keychain sessions for the shared demo API
 // @details    Defines authentication, directory, Board snapshot, and assignment payloads with
@@ -6,7 +6,7 @@
 //             explicit authenticated requests for synthetic shared-demo content; local workspace
 //             records are not uploaded implicitly
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import Security
 
@@ -15,7 +15,8 @@ import Security
 /// Represents a registered account in the shared demo directory
 ///
 /// @section    Purpose
-///     Keep stable server identity and approved display fields together for assignment and access checks
+///     Keep stable server identity and approved display fields together for assignment and access
+///     checks
 ///
 struct PlenactRemoteUser: Codable, Equatable, Identifiable
 {
@@ -322,7 +323,7 @@ enum PlenactSessionStore
 
 
     ///
-    /// @fcn        PlenactSessionStore.load()
+    /// @fcn        PlenactSessionStore.load
     /// @brief      Load the previously authenticated remote session from Keychain
     /// @details    Reads the app-specific generic-password item and decodes its session payload
     ///
@@ -407,7 +408,7 @@ enum PlenactSessionStore
 
 
     ///
-    /// @fcn        PlenactSessionStore.remove()
+    /// @fcn        PlenactSessionStore.remove
     /// @brief      Remove the stored remote session from Keychain
     /// @details    Deletes only the app-specific session item
     ///
@@ -816,7 +817,7 @@ struct PlenactAPIClient
     /// @param[in]  cardID            Stable target card ID
     /// @param[in]  action            Assignment operation, either assign or unassign
     /// @param[in]  userID            Optional editor-selected account ID; members are scoped to
-    ///             self
+    ///                               self
     ///
     /// @return     (PlenactAssignmentResponse) resulting revision and mutation status
     ///

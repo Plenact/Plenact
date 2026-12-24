@@ -1,26 +1,39 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationStudioTests.swift
 // @brief      Studio surface, reusable artwork and global Week-default preservation tests
-// @details    Supported User Data Model versions: 1.0 base and working 1.1. Synthetic stores/files only; no source
-//             workspace, image downloads, authenticated account or synchronization is modified
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0 base and working 1.1. Synthetic stores/files
+//             only; no source workspace, image downloads, authenticated account or synchronization
+//             is modified
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import XCTest
 @testable import Plenact
 
 
+///
 /// Verifies exact appearance metadata, shared original files and explicit canonical mapping gaps
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Preserve authored personalization without turning global defaults into per-Week overrides
+///
 @MainActor
 final class MigrationStudioTests: XCTestCase
 {
-    /// @fcn MigrationStudioTests.fixture
-    /// @brief Capture synthetic materials and originals for Studio and planning-export regressions
-    /// @param[in] edit Optional raw source mutation before capture
-    /// @param[in] body Assertions receiving frozen source and an isolated journal path
-    /// @return Void after removing only synthetic files and preferences
-    /// @throws Fixture, capture or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.fixture(edit:_:)
+    /// @brief      Capture synthetic materials and originals for Studio and planning-export
+    ///             regressions
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  edit  Optional raw source mutation before capture
+    /// @param[in]  body  Assertions receiving frozen source and an isolated journal path
+    ///
+    /// @return     (Void) Void after removing only synthetic files and preferences
+    ///
+    /// @throws     Fixture, capture or assertion-support errors
+    ///
     func fixture(
         edit:   ((inout [String: Any]) throws       -> Void)? = nil,
         _ body: (LegacyWorkspaceBackup, URL) throws -> Void) throws
@@ -86,11 +99,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.document
-    /// @brief Read actual emitted local Studio evidence
-    /// @param[in] preview Prepared source conversion
-    /// @return Parsed Studio-preview document
-    /// @throws Missing or malformed output errors
+    ///
+    /// @fcn        MigrationStudioTests.document(_:)
+    /// @brief      Read actual emitted local Studio evidence
+    /// @details    Uses `JSONSerialization.jsonObject` and `MigrationBackupReader.file`
+    ///
+    /// @param[in]  preview  Prepared source conversion
+    ///
+    /// @return     ([String: Any]) Parsed Studio-preview document
+    ///
+    /// @throws     Missing or malformed output errors
+    ///
     private func document(_ preview: MigrationPreview) throws -> [String: Any]
     {
         try XCTUnwrap(JSONSerialization.jsonObject(with:
@@ -98,10 +117,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testExactSurfacesArtworkSharedFilesAndRetry
-    /// @brief Retain material/framing/credit/style metadata, authored palette order and stable identities
-    /// @return Void after exact output, original-file and retry assertions
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.testExactSurfacesArtworkSharedFilesAndRetry
+    /// @brief      Retain material/framing/credit/style metadata, authored palette order and stable
+    ///             identities
+    /// @details    Checks `preview.studioPreparedCount`, `preview.artworkCount` and
+    ///             `preview.appearanceReviewCount` against the expected outcome
+    ///
+    /// @return     (Void) Void after exact output, original-file and retry assertions
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testExactSurfacesArtworkSharedFilesAndRetry() throws
     {
         try fixture { backup, url in
@@ -205,10 +231,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testGlobalWeekAppearanceDoesNotBecomePerCollectionOverride
-    /// @brief Preserve the global default in its own 1.1 record rather than rewriting Week content
-    /// @return Void after versioned mapping, explicit false and full appearance assertions
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.testGlobalWeekAppearanceDoesNotBecomePerCollectionOverride
+    /// @brief      Preserve the global default in its own 1.1 record rather than rewriting Week
+    ///             content
+    /// @details    Checks that `issues.isEmpty` is true
+    ///
+    /// @return     (Void) Void after versioned mapping, explicit false and full appearance
+    ///             assertions
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testGlobalWeekAppearanceDoesNotBecomePerCollectionOverride() throws
     {
         try fixture { backup, url in
@@ -244,10 +277,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testAbsentStoresNeverInventSavedLooks
-    /// @brief Leave absent Studio/global stores absent while retaining independent original files
-    /// @return Void after zero-conversion and nullable evidence assertions
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.testAbsentStoresNeverInventSavedLooks
+    /// @brief      Leave absent Studio/global stores absent while retaining independent original
+    ///             files
+    /// @details    Checks `preview.studioPreparedCount`, `preview.artworkCount` and `doc` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after zero-conversion and nullable evidence assertions
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testAbsentStoresNeverInventSavedLooks() throws
     {
         try fixture(edit: {
@@ -269,10 +309,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testInvalidStudioEvidenceBlocksOnlyItsOwnSlice
-    /// @brief Refuse unknown fields/destinations, malformed colors, invalid framing and duplicate artwork
-    /// @return Void after safe review without a partially emitted appearance slice
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.testInvalidStudioEvidenceBlocksOnlyItsOwnSlice
+    /// @brief      Refuse unknown fields/destinations, malformed colors, invalid framing and
+    ///             duplicate artwork
+    /// @details    Checks `preview.studioPreparedCount`, `preview.artworkCount` and
+    ///             `preview.appearanceReviewCount` against the expected outcome
+    ///
+    /// @return     (Void) Void after safe review without a partially emitted appearance slice
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testInvalidStudioEvidenceBlocksOnlyItsOwnSlice() throws
     {
         for variant in 0..<6
@@ -339,10 +386,17 @@ final class MigrationStudioTests: XCTestCase
         }
     }
 
-    /// @fcn MigrationStudioTests.testAppearanceLibraryRetainsExactSourceOrderAndIndependentIds
-    /// @brief Compare the new ordered record with original artwork IDs and retained base mappings
-    /// @return Void after exact source-sequence and version-namespace checks
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.testAppearanceLibraryRetainsExactSourceOrderAndIndependentIds
+    /// @brief      Compare the new ordered record with original artwork IDs and retained base
+    ///             mappings
+    /// @details    Checks `ordered`, `library` and `journal.formatVersion` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Void after exact source-sequence and version-namespace checks
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testAppearanceLibraryRetainsExactSourceOrderAndIndependentIds() throws
     {
         try fixture { backup, url in
@@ -392,10 +446,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testJournalUpgradePreservesMappingsAndNeverDowngradesAfterNestedAllocation
-    /// @brief Upgrade existing source identities to format 3 without resetting or relabeling them
-    /// @return Void after exact identity, retry and incompatible-reader assertions
-    /// @throws Journal encode/decode or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.testJournalUpgradePreservesMappingsAndNeverDowngradesAfterNestedAllocation
+    /// @brief      Upgrade existing source identities to format 3 without resetting or relabeling
+    ///             them
+    /// @details    Checks `upgraded.formatVersion`, `upgraded.resolve` and
+    ///             `upgraded.previewWorkspaceID` against the expected outcome
+    ///
+    /// @return     (Void) Void after exact identity, retry and incompatible-reader assertions
+    ///
+    /// @throws     Journal encode/decode or assertion-support errors
+    ///
     func testJournalUpgradePreservesMappingsAndNeverDowngradesAfterNestedAllocation() throws
     {
         var original   = MigrationIdentityJournal()                     /* Baseline before changes         */
@@ -427,10 +488,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testExplicitEmptyLibraryIsDistinctFromMissingModel11Record
-    /// @brief Retain saved empty ordering while allocating no appearance record for absent sources
-    /// @return Void after presence, empty-array and versioned-record count checks
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationStudioTests.testExplicitEmptyLibraryIsDistinctFromMissingModel11Record
+    /// @brief      Retain saved empty ordering while allocating no appearance record for absent
+    ///             sources
+    /// @details    Checks `preview.appearanceModelRecordCount` and `appearance` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after presence, empty-array and versioned-record count checks
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testExplicitEmptyLibraryIsDistinctFromMissingModel11Record() throws
     {
         for present in [false, true]
@@ -466,10 +534,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testCombinedPortableTestPackage
-    /// @brief Assemble one native source with calendar content, selections, profile, planning and artwork
-    /// @return Void after preserved-source, stable-retry and export-evidence assertions
-    /// @throws Fixture, mapping, package or serialization errors
+    ///
+    /// @fcn        MigrationStudioTests.testCombinedPortableTestPackage
+    /// @brief      Assemble one native source with calendar content, selections, profile, planning
+    ///             and artwork
+    /// @details    Checks `MigrationBackupReader.file`, `reviewed.cardCount` and
+    ///             `reviewed.mediaCount` against the expected outcome
+    ///
+    /// @return     (Void) Void after preserved-source, stable-retry and export-evidence assertions
+    ///
+    /// @throws     Fixture, mapping, package or serialization errors
+    ///
     func testCombinedPortableTestPackage() throws
     {
         try fixture(edit: { values in
@@ -682,10 +757,15 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testPortablePackageRejectsSourceReview
-    /// @brief Block unclassified saved data instead of claiming complete source coverage
-    /// @return Void after fail-closed preparation
-    /// @throws Fixture or preview errors
+    ///
+    /// @fcn        MigrationStudioTests.testPortablePackageRejectsSourceReview
+    /// @brief      Block unclassified saved data instead of claiming complete source coverage
+    /// @details    Checks `MigrationTestPackage.prepare` against the expected outcome
+    ///
+    /// @return     (Void) Void after fail-closed preparation
+    ///
+    /// @throws     Fixture or preview errors
+    ///
     func testPortablePackageRejectsSourceReview() throws
     {
         try fixture(edit: { values in
@@ -703,10 +783,15 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testPortableUndoRejectsCorruptPreviousGeneration
-    /// @brief Verify rollback failure leaves the active portable test copy selected
-    /// @return Void after corruption rejection and unchanged activation assertions
-    /// @throws Fixture, installation or filesystem errors
+    ///
+    /// @fcn        MigrationStudioTests.testPortableUndoRejectsCorruptPreviousGeneration
+    /// @brief      Verify rollback failure leaves the active portable test copy selected
+    /// @details    Checks `store.undo`, `Data` and `store.active` against the expected outcome
+    ///
+    /// @return     (Void) Void after corruption rejection and unchanged activation assertions
+    ///
+    /// @throws     Fixture, installation or filesystem errors
+    ///
     func testPortableUndoRejectsCorruptPreviousGeneration() throws
     {
         try fixture { backup, url in
@@ -743,10 +828,16 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testEditableStudioReconstruction
-    /// @brief Project canonical Studio settings, ordered artwork and global Week defaults into native models
-    /// @return Void after exact look, palette, surface and ownership assertions
-    /// @throws Fixture or reconstruction errors
+    ///
+    /// @fcn        MigrationStudioTests.testEditableStudioReconstruction
+    /// @brief      Project canonical Studio settings, ordered artwork and global Week defaults into
+    ///             native models
+    /// @details    Checks `settings`, `looks.map` and `week` against the expected outcome
+    ///
+    /// @return     (Void) Void after exact look, palette, surface and ownership assertions
+    ///
+    /// @throws     Fixture or reconstruction errors
+    ///
     func testEditableStudioReconstruction() throws
     {
         try fixture { backup, url in
@@ -805,10 +896,17 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testVerifiedNativeMediaStaging
-    /// @brief Stage exact portable originals with collision-free names and reject corruption or overwrite
-    /// @return Void after staged-byte, inventory and original-source preservation checks
-    /// @throws Fixture, package, media-plan or filesystem failures
+    ///
+    /// @fcn        MigrationStudioTests.testVerifiedNativeMediaStaging
+    /// @brief      Stage exact portable originals with collision-free names and reject corruption
+    ///             or overwrite
+    /// @details    Checks `plan.filenames.count`, `plan.files.count` and `Data` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after staged-byte, inventory and original-source preservation checks
+    ///
+    /// @throws     Fixture, package, media-plan or filesystem failures
+    ///
     func testVerifiedNativeMediaStaging() throws
     {
         try fixture { backup, url in
@@ -849,10 +947,18 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testProtectedEditableWorkspaceActivationAndRecovery
-    /// @brief Prove coordinated installation, format-two backup, full undo and failed-activation rollback
-    /// @return Void after exact preference, file and canonical evidence assertions in isolated containers
-    /// @throws Fixture, staging, backup or transaction failures
+    ///
+    /// @fcn        MigrationStudioTests.testProtectedEditableWorkspaceActivationAndRecovery
+    /// @brief      Prove coordinated installation, format-two backup, full undo and
+    ///             failed-activation rollback
+    /// @details    Checks that `transaction.hasPortableImportBackup` is true and
+    ///             `clearedLists.first?.cards.first?.descriptionOverride` is nil
+    ///
+    /// @return     (Void) Void after exact preference, file and canonical evidence assertions in
+    ///             isolated containers
+    ///
+    /// @throws     Fixture, staging, backup or transaction failures
+    ///
     func testProtectedEditableWorkspaceActivationAndRecovery() throws
     {
         try fixture(edit: { values in
@@ -2230,9 +2336,16 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testEditedExportIgnoresOnlyNativeSetOrdering
-    /// @brief Verify independently encoded sets compare equally while authored order and duplicates remain meaningful
-    /// @return Void after normalization regression checks
+    ///
+    /// @fcn        MigrationStudioTests.testEditedExportIgnoresOnlyNativeSetOrdering
+    /// @brief      Verify independently encoded sets compare equally while authored order and
+    ///             duplicates remain meaningful
+    /// @details    Checks `NSDictionary` against the expected outcome
+    ///
+    /// @return     (Void) Void after normalization regression checks
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testEditedExportIgnoresOnlyNativeSetOrdering() throws
     {
         let first     =                                                                 /* First comparison value        */
@@ -2272,9 +2385,16 @@ final class MigrationStudioTests: XCTestCase
     }
 
 
-    /// @fcn MigrationStudioTests.testEditedScheduleUsesPinnedTimeZoneAndPrecision
-    /// @brief Cover date/time precision, explicit clearing and both repeated-hour occurrences
-    /// @return Void after tagged scheduling assertions
+    ///
+    /// @fcn        MigrationStudioTests.testEditedScheduleUsesPinnedTimeZoneAndPrecision
+    /// @brief      Cover date/time precision, explicit clearing and both repeated-hour occurrences
+    /// @details    Checks `timed`, `PortableEditedExport.schedule` and `repeated` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after tagged scheduling assertions
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testEditedScheduleUsesPinnedTimeZoneAndPrecision() throws
     {
         let instant =                                                                   /* Reference timestamp      */

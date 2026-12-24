@@ -1,9 +1,23 @@
+# ==================================================================================================
+#  Justin Reina | publication_gate.py
+#  Purpose : Validate and package the immutable Plenact User Data Model 1.0 specification.
+#  License : Proprietary unless otherwise specified in the repository
+#  Author  : Justin Reina, Firmware/Embedded & Systems Engineering
+#  Created : 2026-10-24
+#  Last Rev: 2026-12-24
+# ==================================================================================================
 """Validate and package the immutable Plenact User Data Model 1.0 specification.
 
 Supported User Data Model versions: 1.0. Documentation/schema publication only.
 Never deploys API routes, reads live app data or uploads a user workspace.
 """
 
+from __future__ import annotations
+
+# ==================================================================================================
+# Imports & Globals
+# ==================================================================================================
+from typing import Any
 import argparse
 import hashlib
 import json
@@ -15,35 +29,76 @@ from openapi_spec_validator import validate as validate_openapi
 from validate_contract import CONTRACTS, ROOT, ContractError, load_json, run_fixtures
 
 
+# ==================================================================================================
+# Constants & Types
+# ==================================================================================================
+
 TAG = "user-data-model-v1.0"
 DOCUMENTS = ROOT / "Doc/Strategy/Architecture/User-Data-Model"
 TOOLS = ROOT / "Tools/UserDataModel"
 ALLOWED = {".md", ".json", ".py", ".swift", ".cs", ".csproj", ".cjs", ".yaml", ".txt", ".sql"}
 
 
-def included_files():
-    """Select specification/tool/fixture files while excluding caches, dependencies and private captures."""
+# ==================================================================================================
+# Core Domain
+# ==================================================================================================
+
+
+####################################################################################################
+# @fcn        included_files
+# @brief      Select specification/tool/fixture files while excluding caches, dependencies and
+#             private captures.
+# @details    Failure codes include publication_symlink.
+#
+# @return     (list[Path])
+####################################################################################################
+def included_files() -> list[Path]:
+
     files = []
     for root in (DOCUMENTS, TOOLS):
         for path in sorted(root.rglob("*")):
             relative = path.relative_to(ROOT)
-            if any(part in {"node_modules", "__pycache__", "bin", "obj", ".pnpm"} for part in relative.parts):
+            if any(
+                part in {"node_modules", "__pycache__", "bin", "obj", ".pnpm"}
+                for part in relative.parts
+            ):
                 continue
             if path.is_symlink():
                 raise ContractError("publication_symlink")
-            if path.is_file() and (path.suffix in ALLOWED or ("Fixtures/AssetBytes/" in path.as_posix() and path.suffix in {".png", ".bin"})):
+            if path.is_file() and (
+                path.suffix in ALLOWED
+                or ("Fixtures/AssetBytes/" in path.as_posix() and path.suffix in {".png", ".bin"})
+            ):
                 files.append(path)
     return files
 
 
-def verify_source_snapshot(check_hashes=True):
-    """Check the frozen source baseline before first publication, without reading stored user data."""
+####################################################################################################
+# @fcn        verify_source_snapshot
+# @brief      Check the frozen source baseline before first publication, without reading stored
+#             user data.
+# @details    Failure codes include unclassified_source_model, duplicate_source_field,
+#             unknown_source_target.
+#
+# @param[in]  check_hashes  Require the recorded source digests to match.
+#
+# @return     (tuple[int, int])
+####################################################################################################
+def verify_source_snapshot(check_hashes: bool = True) -> tuple[int, int]:
+
     audit = load_json(DOCUMENTS / "Source-Coverage.json")
     if check_hashes:
         for relative, expected in audit["source_files"].items():
             if hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() != expected:
                 raise ContractError("source_snapshot_changed")
-    allowed = {"synchronized", "device_local", "recovery_local", "legacy_storage_wrapper", "version_0_transport", "credentials_or_version_0_auth"}
+    allowed = {
+        "synchronized",
+        "device_local",
+        "recovery_local",
+        "legacy_storage_wrapper",
+        "version_0_transport",
+        "credentials_or_version_0_auth",
+    }
     for model in audit["models"]:
         if model["scope"] not in allowed or not model["target"]:
             raise ContractError("unclassified_source_model")
@@ -60,12 +115,24 @@ def verify_source_snapshot(check_hashes=True):
         node = load_json(path)
         for segment in pointer.strip("/").split("/"):
             node = node[segment.replace("~1", "/").replace("~0", "~")]
-        def properties(value):
+
+        ############################################################################################
+        # @fcn        properties
+        # @brief      Collect declared property names from a schema.
+        # @details    Follow nested schema branches to include fields defined outside the root.
+        #
+        # @param[in]  value  Input to inspect or transform.
+        #
+        # @return     (set[str])
+        ############################################################################################
+        def properties(value: Any) -> set[str]:
+
             found = set(value.get("properties", {}))
             for keyword in ("oneOf", "anyOf", "allOf"):
                 for variant in value.get(keyword, []):
                     found |= properties(variant)
             return found
+
         fields = properties(node)
         for field in model["fields"]:
             wire = field["target"]
@@ -76,8 +143,16 @@ def verify_source_snapshot(check_hashes=True):
     return len(audit["models"]), sum(len(m["fields"]) for m in audit["models"])
 
 
-def validate_links():
-    """Resolve local Markdown links in the repository before packaging them for publication."""
+####################################################################################################
+# @fcn        validate_links
+# @brief      Resolve local Markdown links in the repository before packaging them for
+#             publication.
+# @details    Failure codes include missing_document_version.
+#
+# @return     (None)
+####################################################################################################
+def validate_links() -> None:
+
     for path in DOCUMENTS.rglob("*.md"):
         text = path.read_text()
         if "**Supported User Data Model versions:**" not in text:
@@ -90,11 +165,22 @@ def validate_links():
                 raise AssertionError(f"Broken document link: {path.name}: {target}")
 
 
-def check():
-    """Validate all schemas, semantic examples, API structure and publication metadata."""
+####################################################################################################
+# @fcn        check
+# @brief      Validate all schemas, semantic examples, API structure and publication metadata.
+# @details    Failure codes include invalid_frozen_registry, record_registry_mismatch,
+#             draft_schema_in_release.
+#
+# @return     (tuple[int, int])
+####################################################################################################
+def check() -> tuple[int, int]:
+
     schemas, fixtures = run_fixtures()
     registry = load_json(CONTRACTS / "registry.json")
-    resources = {p.name.replace(".schema.json", ""): load_json(p)["$id"] for p in CONTRACTS.glob("*.schema.json")}
+    resources = {
+        p.name.replace(".schema.json", ""): load_json(p)["$id"]
+        for p in CONTRACTS.glob("*.schema.json")
+    }
     if registry["resources"] != resources or registry["specification_status"] != "final":
         raise ContractError("invalid_frozen_registry")
     actual_types = {}
@@ -109,21 +195,37 @@ def check():
         raise ContractError("record_registry_mismatch")
     api = load_json(CONTRACTS / "openapi.json")
     validate_openapi(api)
-    def bundled_schema(value):
+
+    ################################################################################################
+    # @fcn        bundled_schema
+    # @brief      Resolve schema references for the publication bundle.
+    # @details    Recurse through arrays and mappings while preserving scalar values.
+    #
+    # @param[in]  value  Input to inspect or transform.
+    #
+    # @return     (Any)
+    ################################################################################################
+    def bundled_schema(value: Any) -> Any:
+
         if isinstance(value, dict):
             result = {}
             for key, child in value.items():
                 if key in {"$id", "$schema", "$comment"}:
                     continue
                 if key == "$ref" and child.startswith("urn:plenact:user-data:1.0:"):
-                    name, *fragment = child[len("urn:plenact:user-data:1.0:"):].split("#", 1)
-                    result[key] = "#/components/schemas/" + name.replace("-", "_") + (fragment[0] if fragment else "")
+                    name, *fragment = child[len("urn:plenact:user-data:1.0:") :].split("#", 1)
+                    result[key] = (
+                        "#/components/schemas/"
+                        + name.replace("-", "_")
+                        + (fragment[0] if fragment else "")
+                    )
                 else:
                     result[key] = bundled_schema(child)
             return result
         if isinstance(value, list):
             return [bundled_schema(child) for child in value]
         return value
+
     for path in CONTRACTS.glob("*.schema.json"):
         key = path.name.replace(".schema.json", "").replace("-", "_")
         if api["components"]["schemas"].get(key) != bundled_schema(load_json(path)):
@@ -133,14 +235,28 @@ def check():
         raw = (CONTRACTS / "Fixtures" / pair["request"]).read_bytes()
         request = json.loads(raw)
         receipt = load_json(CONTRACTS / "Fixtures" / pair["receipt"])
-        if hashlib.sha256(raw).hexdigest() != receipt["request_sha256"] or request["transaction_id"] != receipt["transaction_id"]:
+        if (
+            hashlib.sha256(raw).hexdigest() != receipt["request_sha256"]
+            or request["transaction_id"] != receipt["transaction_id"]
+        ):
             raise ContractError("receipt_request_mismatch")
     validate_links()
     return schemas, fixtures
 
 
-def package(output):
-    """Build a deterministic documentation/schema ZIP with exact hashes and source links pinned to its tag."""
+####################################################################################################
+# @fcn        package
+# @brief      Build a deterministic documentation/schema ZIP with exact hashes and source links
+#             pinned to its tag.
+# @details    Failure codes include publication_output_exists,
+#             publication_link_outside_repository.
+#
+# @param[in]  output  Destination for the generated artifacts.
+#
+# @return     (str) Archive digest.
+####################################################################################################
+def package(output: Path) -> str:
+
     output = Path(output)
     if output.exists():
         raise ContractError("publication_output_exists")
@@ -153,7 +269,18 @@ def package(output):
         data = path.read_bytes()
         if path.suffix == ".md":
             text = data.decode()
-            def rewrite(match):
+
+            ########################################################################################
+            # @fcn        rewrite
+            # @brief      Adjust Markdown links for the packaged document layout.
+            # @details    Keep external links intact and adjust local paths for the archive.
+            #
+            # @param[in]  match  Link matched in the source text.
+            #
+            # @return     (str)
+            ########################################################################################
+            def rewrite(match: re.Match) -> str:
+
                 target = match.group(1)
                 if "://" in target or target.startswith("#"):
                     return match.group(0)
@@ -169,12 +296,20 @@ def package(output):
                 if fragment:
                     url += "#" + fragment[0]
                 return "](" + url + ")"
+
             data = re.sub(r"\]\(([^)]+)\)", rewrite, text).encode()
         entries[name] = data
-    manifest = {"user_data_model_version": "1.0", "protocol_version": "1.0", "status": "final_specification",
-                "git_tag": TAG, "clients": ["ios", "web", "windows"],
-                "implementation_status": "specification and conformance tools; applications/API not integrated",
-                "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(entries.items())}}
+    manifest = {
+        "user_data_model_version": "1.0",
+        "protocol_version": "1.0",
+        "status": "final_specification",
+        "git_tag": TAG,
+        "clients": ["ios", "web", "windows"],
+        "implementation_status": "specification and conformance tools; applications/API not integrated",
+        "sha256": {
+            name: hashlib.sha256(data).hexdigest() for name, data in sorted(entries.items())
+        },
+    }
     entries["MODEL-MANIFEST.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
     with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, data in sorted(entries.items()):
@@ -186,11 +321,24 @@ def package(output):
     return hashlib.sha256(output.read_bytes()).hexdigest()
 
 
-def verify_package(path):
-    """Verify every bundled byte against the manifest and reject unknown/path-traversing entries."""
+####################################################################################################
+# @fcn        verify_package
+# @brief      Verify every bundled byte against the manifest and reject unknown/path-traversing
+#             entries.
+# @details    Failure codes include invalid_package_paths, package_manifest_mismatch,
+#             package_integrity_mismatch.
+#
+# @param[in]  path  File or directory being checked.
+#
+# @return     (int)
+####################################################################################################
+def verify_package(path: Path) -> int:
+
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
-        if len(names) != len(set(names)) or any(n.startswith("/") or ".." in Path(n).parts for n in names):
+        if len(names) != len(set(names)) or any(
+            n.startswith("/") or ".." in Path(n).parts for n in names
+        ):
             raise ContractError("invalid_package_paths")
         manifest = json.loads(archive.read("MODEL-MANIFEST.json"))
         if set(names) != set(manifest["sha256"]) | {"MODEL-MANIFEST.json"}:
@@ -201,8 +349,21 @@ def verify_package(path):
     return len(names)
 
 
-def main():
-    """Run publication checks, optional source audit, or produce a new immutable release package."""
+# ==================================================================================================
+# CLI (argparse)
+# ==================================================================================================
+
+
+####################################################################################################
+# @fcn        main
+# @brief      Run publication checks, optional source audit, or produce a new immutable release
+#             package.
+# @details    Validate and package the immutable Plenact User Data Model 1.0 specification.
+#
+# @return     (None)
+####################################################################################################
+def main() -> None:
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-source", action="store_true")
     parser.add_argument("--package", type=Path)
@@ -218,6 +379,10 @@ def main():
     if args.package:
         print("Package SHA-256:", package(args.package))
 
+
+# ==================================================================================================
+# Entry Point
+# ==================================================================================================
 
 if __name__ == "__main__":
     main()

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       KanbanList.swift
 // @brief      Canonical List records and item construction
-// @details    Keeps active and archived content together and applies destination defaults only
-//             when constructing new items. Retains per-Card field history at the content-update boundary
+// @details    Keeps active and archived content together and applies destination defaults only when
+//             constructing new items. Retains per-Card field history at the content-update boundary
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -27,7 +27,14 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     // Store numbers only. Legacy lists start with no reservations.
     var retiredCardIDs: Set<Int> = []
 
-    /// Records accepted content edits at the shared owner boundary, including nested value edits
+    ///
+    /// @fcn        KanbanList.cards
+    /// @brief      Records accepted content edits at the shared owner boundary, including nested
+    ///             value edits
+    /// @details    Uses `oldValue.map`, `cards.indices` and `old.checklists.map`
+    ///
+    /// @return     ([KanbanCard]) cards
+    ///
     var cards: [KanbanCard]     /* Card records under consideration */
     {
         didSet
@@ -67,6 +74,13 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     var archivedCards:      [KanbanCard]        /* Cards retained in this list's archive     */
     var isArchived:         Bool = false        /* Whether this list is in the board archive */
 
+    ///
+    /// @fcn        KanbanList.singleListViewMode
+    /// @brief      Resolve single list view mode for KanbanList
+    /// @details    Returns `appearance?.listViewMode ?? .cards`
+    ///
+    /// @return     (SingleListViewMode) single list view mode
+    ///
     var singleListViewMode: SingleListViewMode          /* Single list view mode */
     {
         appearance?.listViewMode ?? .cards
@@ -74,9 +88,10 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.setSingleListViewMode
+    /// @fcn        KanbanList.setSingleListViewMode(_:)
     /// @brief      Change a list's single-list presentation mode
-    /// @details    Stores the selected mode in the list appearance, preserving the other appearance fields
+    /// @details    Stores the selected mode in the list appearance, preserving the other appearance
+    ///             fields
     ///
     /// @param[in]  mode  Mode supplied to this operation
     ///
@@ -92,15 +107,15 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.defaultHeaderIcon
+    /// @fcn        KanbanList.defaultHeaderIcon(for:)
     /// @brief      Choose the standard icon associated with a list title
-    /// @details    Recognizes Plenact's special list names and returns nil for an ordinary title without a fixed
-    ///             default
+    /// @details    Recognizes Plenact's special list names and returns nil for an ordinary title
+    ///             without a fixed default
     ///
     /// @param[in]  title  Display title or proposed title text
     ///
-    /// @return     (PersonalCollectionIcon?) fixed special-list icon, or nil when no recognized special-list default
-    ///             exists
+    /// @return     (PersonalCollectionIcon?) fixed special-list icon, or nil when no recognized
+    ///             special-list default exists
     ///
     static func defaultHeaderIcon(for title: String) -> PersonalCollectionIcon?
     {
@@ -121,10 +136,10 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.fixedIconColor
+    /// @fcn        KanbanList.fixedIconColor(for:)
     /// @brief      Resolve the fixed icon color for a special list
-    /// @details    Maps recognized special-list titles to their established colors; ordinary titles have no fixed
-    ///             color
+    /// @details    Maps recognized special-list titles to their established colors; ordinary titles
+    ///             have no fixed color
     ///
     /// @param[in]  title  Display title or proposed title text
     ///
@@ -149,13 +164,14 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.fixedHeaderIconColor
+    /// @fcn        KanbanList.fixedHeaderIconColor(for:)
     /// @brief      Resolve the special list header's fixed icon color
     /// @details    Uses the title-based fixed-color rules for header presentation
     ///
     /// @param[in]  title  Display title or proposed title text
     ///
-    /// @return     (ProfileColor?) fixed special-list header color, or nil when no fixed color applies
+    /// @return     (ProfileColor?) fixed special-list header color, or nil when no fixed color
+    ///             applies
     ///
     static func fixedHeaderIconColor(for title: String) -> ProfileColor?
     {
@@ -165,25 +181,40 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.resolvedIconColor
+    /// @fcn        KanbanList.resolvedIconColor(collectionColor:)
     /// @brief      Resolve the displayed list icon color
-    /// @details    Combines fixed special-list styling with appearance and collection-level color choices
+    /// @details    Combines fixed special-list styling with appearance and collection-level color
+    ///             choices
     ///
     /// @param[in]  collectionColor  Optional inherited collection icon color
     ///
-    /// @return     (ProfileColor?) effective fixed, list, or inherited collection icon color, when available
+    /// @return     (ProfileColor?) effective fixed, list, or inherited collection icon color, when
+    ///             available
     ///
     func resolvedIconColor(collectionColor: ProfileColor? = nil) -> ProfileColor?
     {
         Self.fixedIconColor(for: title) ?? appearance?.iconColor ?? collectionColor
     }
 
+    ///
+    /// @fcn        KanbanList.hasFixedHeaderIcon
+    /// @brief      Check whether KanbanList has fixed header icon
+    /// @details    Evaluates `Self.defaultHeaderIcon(for: title) != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var hasFixedHeaderIcon: Bool        /* Fixed Header Icon availability */
     {
         Self.defaultHeaderIcon(for: title) != nil
     }
 
-    /// The three built-in shortcut Lists always retain their header identity
+    ///
+    /// @fcn        KanbanList.showsIconInHeader
+    /// @brief      The three built-in shortcut Lists always retain their header identity
+    /// @details    Evaluates `hasFixedHeaderIcon || appearance?.showsIconInHeader == true`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var showsIconInHeader: Bool         /* Icon In Header visibility */
     {
         hasFixedHeaderIcon || appearance?.showsIconInHeader == true
@@ -191,15 +222,16 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.headerAppearance
+    /// @fcn        KanbanList.headerAppearance(collectionIcon:collectionColor:)
     /// @brief      Build the effective icon appearance for the list header
-    /// @details    Combines list overrides, collection icon defaults, and special-list styling without changing
-    ///             stored appearance
+    /// @details    Combines list overrides, collection icon defaults, and special-list styling
+    ///             without changing stored appearance
     ///
     /// @param[in]  collectionIcon   Optional inherited collection icon choice
     /// @param[in]  collectionColor  Optional inherited collection icon color
     ///
-    /// @return     (ItemAppearance?) resolved list-header appearance using available list and collection defaults
+    /// @return     (ItemAppearance?) resolved list-header appearance using available list and
+    ///             collection defaults
     ///
     func headerAppearance(collectionIcon: PersonalCollectionIcon? = nil, collectionColor: ProfileColor? = nil)
     -> ItemAppearance?
@@ -218,7 +250,13 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Today focuses the first actionable Card in saved order without moving records
+    ///
+    /// @fcn        KanbanList.firstUncheckedTaskID
+    /// @brief      Today focuses the first actionable Card in saved order without moving records
+    /// @details    Requires `!isArchived` before continuing
+    ///
+    /// @return     (Int?) first unchecked task ID when available
+    ///
     var firstUncheckedTaskID: Int?      /* First unchecked task ID */
     {
         guard !isArchived else
@@ -237,7 +275,13 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     private var defaultItemPresentation:        /* Default item presentation                                 */
     ItemPresentation?                           /* Optional persisted default kind for newly created records */
 
-    /// Applies only at creation; changing this preference never converts retained items
+    ///
+    /// @fcn        KanbanList.newItemPresentation
+    /// @brief      Applies only at creation; changing this preference never converts retained items
+    /// @details    Sets `defaultItemPresentation` before returning
+    ///
+    /// @return     (ItemPresentation) new item presentation
+    ///
     var newItemPresentation: ItemPresentation           /* New item presentation                                 */
     {                                                   /* Effective creation kind with the legacy Card fallback */
         get
@@ -253,19 +297,22 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.makeItem(id:title:description:)
+    /// @fcn        KanbanList.makeItem(id:title:description:subtitle:createdAt:presentationOverride:actions:creationPreferences:origin:)
     /// @brief      Create an item using this list's default interface
     /// @details    Notes start with an empty body and no seeded checklists. Dividers remain Cards.
     ///             Existing Card creation keeps its established checklist defaults
+    ///
     /// @param[in]  id                    Caller-allocated stable identity
     /// @param[in]  title                 Validated item title
     /// @param[in]  description           Optional supplied body
+    /// @param[in]  subtitle              Supporting preview subtitle supplied by the creation draft
     /// @param[in]  createdAt             Creation time captured once for this new item
     /// @param[in]  presentationOverride  Explicit template kind; nil preserves the List default
-    /// @param[in]  actions               Template actions; nil preserves ordinary Card checklist defaults
-    /// @param[in]  subtitle              Supporting preview subtitle supplied by the creation draft
-    /// @param[in]  creationPreferences   Creation-only appearance and scheduling preferences applied
-    ///             to new items
+    /// @param[in]  actions               Template actions; nil preserves ordinary Card checklist
+    ///                                   defaults
+    /// @param[in]  creationPreferences   Creation-only appearance and scheduling preferences
+    ///                                   applied to new items
+    /// @param[in]  origin                Origin (CardHistoryOrigin)
     ///
     /// @return     (KanbanCard) new record without modifying the list
     ///
@@ -335,6 +382,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     /// @details    Preserves active cards before archived cards in the combined snapshot
     ///
     /// @return     ([KanbanCard]) all cards retained by the list
+    ///
     /// @post       The list's active and archived collections are unchanged
     ///
     var allCards: [KanbanCard]          /* All cards */
@@ -344,7 +392,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.init(id:title:cards:archivedCards:newItemPresentation:)
+    /// @fcn        KanbanList.init(id:title:cards:archivedCards:newItemPresentation:creationPreferences:)
     /// @brief      Initialize a board list and its retained cards
     /// @details    Creates the list with active cards and an optional archived-card snapshot
     ///
@@ -353,8 +401,10 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     /// @param[in]  cards                Active cards in the list
     /// @param[in]  archivedCards        Cards retained in this list's archive
     /// @param[in]  newItemPresentation  Interface for newly created items only
+    /// @param[in]  creationPreferences  Creation preferences (LocalProfilePreferences)
     ///
     /// @return     (KanbanList) configured board list
+    ///
     /// @post       The list is active; archive status defaults to false
     ///
     init(
@@ -466,7 +516,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.archiveCompletedCards()
+    /// @fcn        KanbanList.archiveCompletedCards
     /// @brief      Move checked non-divider cards into the list archive
     /// @details    Leaves section dividers and unchecked cards in the active collection
     ///
@@ -546,9 +596,11 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
     ///
     /// @fcn        KanbanList.subtitle
     /// @brief      Provide supporting copy for the list header
-    /// @details    Uses saved supporting copy, then built-in List descriptions, then the legacy identity-based subtitle
+    /// @details    Uses saved supporting copy, then built-in List descriptions, then the legacy
+    ///             identity-based subtitle
     ///
     /// @return     (String) supporting text shown beneath the list title
+    ///
     /// @post       No list state is modified
     ///
     var subtitle: String        /* Supporting item text                */
@@ -582,18 +634,21 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanList.edit
+    /// @fcn        KanbanList.edit(title:subtitle:)
     /// @brief      Validate and update editable list metadata
-    /// @details    Rejects a blank proposed title before assigning the title and optional subtitle override
+    /// @details    Rejects a blank proposed title before assigning the title and optional subtitle
+    ///             override
     ///
     /// @param[in]  proposedTitle  Proposed list title, validated before assignment
     /// @param[in]  subtitle       Supporting subtitle text
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
     ///
-    /// @note       Updates display metadata without replacing retained records or changing their identities
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
+    ///
+    /// @note       Updates display metadata without replacing retained records or changing their
+    ///             identities
     ///
     mutating func edit(title proposedTitle: String, subtitle: String?) throws
     {
@@ -632,20 +687,23 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
 extension KanbanList
 {
     ///
-    /// @fcn        KanbanList.makeItems
+    /// @fcn        KanbanList.makeItems(startingAt:titles:description:subtitle:presentation:actions:creationPreferences:origin:)
     /// @brief      Create a Card batch or one first-line-titled Note from multiline input
-    /// @details    Allocates sequential IDs, interprets divider syntax, and applies supplied content, actions,
-    ///             presentation, and creation preferences to the generated items
+    /// @details    Allocates sequential IDs, interprets divider syntax, and applies supplied
+    ///             content, actions, presentation, and creation preferences to the generated items
     ///
     /// @param[in]  id                   Starting numeric card ID or owner-local content identity
     /// @param[in]  titles               Multiline item-title input
     /// @param[in]  description          Optional description applied to the generated items
     /// @param[in]  subtitle             Supporting subtitle text
     /// @param[in]  presentation         Card, note, or board presentation selected by the caller
-    /// @param[in]  actions              Action lines or contextual keyboard actions supplied by the caller
+    /// @param[in]  actions              Action lines or contextual keyboard actions supplied by the
+    ///                                  caller
     /// @param[in]  creationPreferences  User defaults to apply only to newly created items
+    /// @param[in]  origin               Origin (CardHistoryOrigin)
     ///
-    /// @return     ([KanbanCard]) newly allocated Card lines or one Note retaining subsequent lines as its body
+    /// @return     ([KanbanCard]) newly allocated Card lines or one Note retaining subsequent lines
+    ///             as its body
     ///
     func makeItems(
         startingAt id:       Int,
@@ -686,25 +744,70 @@ extension KanbanList
 
 
 extension KanbanList {
-    /// Keep dangling Description and checklist links from being silently reassigned
-    /// when the highest numbered target is permanently deleted.
+    ///
+    /// @fcn        KanbanList.reservedCardMaximum(_:)
+    /// @brief      Keep dangling Description and checklist links from being silently reassigned
+    ///             when the highest numbered target is permanently deleted
+    /// @details    Sets `maximum` before returning
+    ///
+    /// @param[in]  lists  Lists ([KanbanList])
+    ///
+    /// @return     (Int) reserved card maximum
+    ///
     static func reservedCardMaximum(_ lists: [KanbanList]) -> Int {
         var maximum = -1
         visitReservedCardIDs(lists) { maximum = max(maximum, $0) }
         return maximum
     }
 
-    /// Moves can bring in any number, including a gap below the highest live ID.
+    ///
+    /// @fcn        KanbanList.reservedCardIDs(_:)
+    /// @brief      Moves can bring in any number, including a gap below the highest live ID
+    /// @details    Uses `ids.insert`
+    ///
+    /// @param[in]  lists  Lists ([KanbanList])
+    ///
+    /// @return     (Set<Int>) reserved card I ds
+    ///
     static func reservedCardIDs(_ lists: [KanbanList]) -> Set<Int> {
         var ids = Set<Int>()
         visitReservedCardIDs(lists) { ids.insert($0) }
         return ids
     }
 
+    ///
+    /// @fcn        KanbanList.visitReservedCardIDs(_:visit:)
+    /// @brief      Handle visit reserved card I ds for KanbanList
+    /// @details    Uses `checklist.items`, `item.retainedCardID` and `item.content`
+    ///
+    /// @param[in]  lists  Lists ([KanbanList])
+    /// @param[in]  visit  Callback for visit
+    ///
+    /// @return     (Void) No return value
+    ///
     private static func visitReservedCardIDs(_ lists: [KanbanList], visit: (Int) -> Void) {
+        ///
+        /// @fcn        KanbanList.visitReservedCardIDs.include(_:)
+        /// @brief      Handle include for visitReservedCardIDs
+        /// @details    Uses `visit`
+        ///
+        /// @param[in]  id  Identifier of the target
+        ///
+        /// @return     (Void) No return value
+        ///
         func include(_ id: Int) {
             if id < Int.max - 10000 { visit(id) }
         }
+
+        ///
+        /// @fcn        KanbanList.visitReservedCardIDs.scan(_:)
+        /// @brief      Handle scan for visitReservedCardIDs
+        /// @details    Uses `checklist.items`, `item.retainedCardID` and `item.content`
+        ///
+        /// @param[in]  checklists  Checklists ([KanbanChecklist])
+        ///
+        /// @return     (Void) No return value
+        ///
         func scan(_ checklists: [KanbanChecklist]) {
             for checklist in checklists {
                 for item in checklist.items {

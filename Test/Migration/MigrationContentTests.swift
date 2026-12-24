@@ -1,27 +1,39 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationContentTests.swift
 // @brief      Synthetic canonical content conversion, ownership and date regression coverage
-// @details    Supported User Data Model versions: 1.0; private journal formats 1/2.
-//             No personal backup is read or imported. Native JSON output is attached for independent checks
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0; private journal formats 1/2. No personal
+//             backup is read or imported. Native JSON output is attached for independent checks
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import Foundation
 import XCTest
 import SwiftUI
 
 
+///
 /// Exercises real native content models and frozen backups without fallback/example loaders
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Prove explicit content mapping, repeatable IDs, rejection boundaries and source preservation
+///
 @MainActor
 final class MigrationContentTests: XCTestCase
 {
-    /// @fcn MigrationContentTests.fixture
-    /// @brief Build a frozen synthetic Week and run assertions in an isolated preferences/container scope
-    /// @param[in] edit Optional raw source transformation for malformed/legacy cases
-    /// @param[in] body Assertions receiving the backup and private journal location
-    /// @return Void after private test cleanup
-    /// @throws Source setup/capture/assertion-support errors
+    ///
+    /// @fcn        MigrationContentTests.fixture(edit:_:)
+    /// @brief      Build a frozen synthetic Week and run assertions in an isolated
+    ///             preferences/container scope
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  edit  Optional raw source transformation for malformed/legacy cases
+    /// @param[in]  body  Assertions receiving the backup and private journal location
+    ///
+    /// @return     (Void) Void after private test cleanup
+    ///
+    /// @throws     Source setup/capture/assertion-support errors
+    ///
     func fixture(
         edit:   ((inout [String: Any]) throws       -> Void)? = nil,
         _ body: (LegacyWorkspaceBackup, URL) throws -> Void) throws
@@ -145,11 +157,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.documents
-    /// @brief Decode the actual emitted record files for assertions/independent attachments
-    /// @param[in] preview Prepared output
-    /// @return Complete canonical record array
-    /// @throws Missing or invalid JSON files
+    ///
+    /// @fcn        MigrationContentTests.documents(_:)
+    /// @brief      Decode the actual emitted record files for assertions/independent attachments
+    /// @details    Uses `JSONSerialization.jsonObject`
+    ///
+    /// @param[in]  preview  Prepared output
+    ///
+    /// @return     ([[String: Any]]) Complete canonical record array
+    ///
+    /// @throws     Missing or invalid JSON files
+    ///
     func documents(_ preview: MigrationPreview) throws -> [[String: Any]]
     {
         let root =                                                                                      /* Synthetic workspace root */
@@ -161,10 +179,18 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testCompleteContentSlicePreservesOriginalsAndRetries
-    /// @brief Convert complex live/template content, preserve source bytes and attach actual native output
-    /// @return Void after exact writing, archive, ownership, media/history and retry comparisons
-    /// @throws Fixture/conversion/assertion-support errors
+    ///
+    /// @fcn        MigrationContentTests.testCompleteContentSlicePreservesOriginalsAndRetries
+    /// @brief      Convert complex live/template content, preserve source bytes and attach actual
+    ///             native output
+    /// @details    Checks `preview.contentRecordCount`, `exact` and `payload` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Void after exact writing, archive, ownership, media/history and retry
+    ///             comparisons
+    ///
+    /// @throws     Fixture/conversion/assertion-support errors
+    ///
     func testCompleteContentSlicePreservesOriginalsAndRetries() throws
     {
         try fixture { backup, url in
@@ -250,10 +276,16 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testTimezoneConfirmationIsRequiredForContent
-    /// @brief Preserve metadata preview while explicitly blocking unconfirmed content dates
-    /// @return Void after blocker and retained-source assertions
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationContentTests.testTimezoneConfirmationIsRequiredForContent
+    /// @brief      Preserve metadata preview while explicitly blocking unconfirmed content dates
+    /// @details    Checks `preview.blockedContentReason` and `preview.contentRecordCount` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after blocker and retained-source assertions
+    ///
+    /// @throws     Fixture errors
+    ///
     func testTimezoneConfirmationIsRequiredForContent() throws
     {
         try fixture { backup, url in
@@ -267,10 +299,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testProjectionDivergenceBlocksContentAtomically
-    /// @brief Do not choose one conflicting Board/Week snapshot or allocate partial content identities
-    /// @return Void after explicit block
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationContentTests.testProjectionDivergenceBlocksContentAtomically
+    /// @brief      Do not choose one conflicting Board/Week snapshot or allocate partial content
+    ///             identities
+    /// @details    Checks `preview.blockedContentReason`, `preview.contentRecordCount` and
+    ///             `journal.entries.contains` against the expected outcome
+    ///
+    /// @return     (Void) Void after explicit block
+    ///
+    /// @throws     Fixture errors
+    ///
     func testProjectionDivergenceBlocksContentAtomically() throws
     {
         try fixture(edit: { values in
@@ -294,10 +333,15 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testFutureStoredCardFieldCannotDisappearDuringDecoding
-    /// @brief Reject unknown source fields before the compatible decoder can discard them
-    /// @return Void after explicit unsupported-field report
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationContentTests.testFutureStoredCardFieldCannotDisappearDuringDecoding
+    /// @brief      Reject unknown source fields before the compatible decoder can discard them
+    /// @details    Checks `preview.blockedContentReason` against the expected outcome
+    ///
+    /// @return     (Void) Void after explicit unsupported-field report
+    ///
+    /// @throws     Fixture errors
+    ///
     func testFutureStoredCardFieldCannotDisappearDuringDecoding() throws
     {
         try fixture(edit: { values in
@@ -321,10 +365,15 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testMissingChecklistCannotSeedDefaultExampleContent
-    /// @brief Block the native initializer's example-producing omission path
-    /// @return Void after explicit source-missing diagnostic
-    /// @throws Guard errors are expected
+    ///
+    /// @fcn        MigrationContentTests.testMissingChecklistCannotSeedDefaultExampleContent
+    /// @brief      Block the native initializer's example-producing omission path
+    /// @details    Checks `MigrationContentGuard.check` against the expected outcome
+    ///
+    /// @return     (Void) Void after explicit source-missing diagnostic
+    ///
+    /// @throws     Guard errors are expected
+    ///
     func testMissingChecklistCannotSeedDefaultExampleContent() throws
     {
         XCTAssertThrowsError(try MigrationContentGuard.check(["id": 1, "word": "Legacy", "listTitle":
@@ -335,10 +384,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testPinnedDatesResolveFoldOccurrencesAndSpringTransition
-    /// @brief Use pinned rules rather than whichever timezone data the device currently has installed
-    /// @return Void after first/second-fold, gap boundary, date-only and time-only assertions
-    /// @throws Date conversion errors
+    ///
+    /// @fcn        MigrationContentTests.testPinnedDatesResolveFoldOccurrencesAndSpringTransition
+    /// @brief      Use pinned rules rather than whichever timezone data the device currently has
+    ///             installed
+    /// @details    Checks `value` and `MigrationContentDates.convert` against the expected outcome
+    ///
+    /// @return     (Void) Void after first/second-fold, gap boundary, date-only and time-only
+    ///             assertions
+    ///
+    /// @throws     Date conversion errors
+    ///
     func testPinnedDatesResolveFoldOccurrencesAndSpringTransition() throws
     {
         let context                 =                           /* Operation context       */
@@ -396,10 +452,16 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testJournalV1MappingsSurviveNestedIdentityUpgrade
-    /// @brief Retain existing UUIDs while introducing the private v2 nested-kind registry
-    /// @return Void after upgrade/reopen checks
-    /// @throws Journal errors
+    ///
+    /// @fcn        MigrationContentTests.testJournalV1MappingsSurviveNestedIdentityUpgrade
+    /// @brief      Retain existing UUIDs while introducing the private v2 nested-kind registry
+    /// @details    Checks `upgraded.formatVersion`, `upgraded.resolve` and
+    ///             `MigrationIdentityJournal.decode` against the expected outcome
+    ///
+    /// @return     (Void) Void after upgrade/reopen checks
+    ///
+    /// @throws     Journal errors
+    ///
     func testJournalV1MappingsSurviveNestedIdentityUpgrade() throws
     {
         var original = MigrationIdentityJournal()                                               /* Baseline before changes         */
@@ -423,10 +485,16 @@ final class MigrationContentTests: XCTestCase
         XCTAssertEqual(try MigrationIdentityJournal.decode(upgraded.encoded()).sourceInstallationID, original.sourceInstallationID)
     }
 
-    /// @fcn MigrationContentTests.testEmptySourceReactionsAndAppearanceRemainDistinctFromNull
-    /// @brief Preserve original optional values that compatible native constructors normalize away
-    /// @return Void after exact empty/null distinctions are observed in canonical output
-    /// @throws Fixture/conversion errors
+    ///
+    /// @fcn        MigrationContentTests.testEmptySourceReactionsAndAppearanceRemainDistinctFromNull
+    /// @brief      Preserve original optional values that compatible native constructors normalize
+    ///             away
+    /// @details    Checks that `preview.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after exact empty/null distinctions are observed in canonical output
+    ///
+    /// @throws     Fixture/conversion errors
+    ///
     func testEmptySourceReactionsAndAppearanceRemainDistinctFromNull() throws
     {
         try fixture(edit: { values in
@@ -471,10 +539,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testRichTextIsRetainedOrBlockedWithoutFlattening
-    /// @brief Accept known rich runs, retain malformed prefixes literally, and reject future attributes
-    /// @return Void after compatibility boundary assertions
-    /// @throws Fixture encoding errors
+    ///
+    /// @fcn        MigrationContentTests.testRichTextIsRetainedOrBlockedWithoutFlattening
+    /// @brief      Accept known rich runs, retain malformed prefixes literally, and reject future
+    ///             attributes
+    /// @details    Checks `MigrationContentGuard.richText` and `MigrationContentGuard.check`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Void after compatibility boundary assertions
+    ///
+    /// @throws     Fixture encoding errors
+    ///
     func testRichTextIsRetainedOrBlockedWithoutFlattening() throws
     {
         let runs: [[String: Any]] =                                                             /* Attributed-text runs */
@@ -498,10 +573,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testDuplicateSourceCardCannotBeSilentlyMerged
-    /// @brief Keep the entire content slice blocked when a current owner has ambiguous Card identity
-    /// @return Void after explicit source identity failure
-    /// @throws Fixture errors
+    ///
+    /// @fcn        MigrationContentTests.testDuplicateSourceCardCannotBeSilentlyMerged
+    /// @brief      Keep the entire content slice blocked when a current owner has ambiguous Card
+    ///             identity
+    /// @details    Checks `preview.blockedContentReason` and `preview.contentRecordCount` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after explicit source identity failure
+    ///
+    /// @throws     Fixture errors
+    ///
     func testDuplicateSourceCardCannotBeSilentlyMerged() throws
     {
         try fixture(edit: { values in
@@ -530,10 +612,15 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testDefaultLabelEvidenceResolvesOnlyKnownLabels
-    /// @brief Resolve absent-catalog built-ins without manufacturing unknown user definitions
-    /// @return Void after checking provenance, stable IDs and untouched original bytes
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationContentTests.testDefaultLabelEvidenceResolvesOnlyKnownLabels
+    /// @brief      Resolve absent-catalog built-ins without manufacturing unknown user definitions
+    /// @details    Checks that `first.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after checking provenance, stable IDs and untouched original bytes
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testDefaultLabelEvidenceResolvesOnlyKnownLabels() throws
     {
         try fixture(edit: { values in
@@ -622,10 +709,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testSelectionsRetainOwnerScopeAndImportance
-    /// @brief Merge bookmark and importance only for an exact original owner/Card pair
-    /// @return Void after checking legacy one-star defaults, orphan evidence and projection conflicts
-    /// @throws Native synthetic encoding errors
+    ///
+    /// @fcn        MigrationContentTests.testSelectionsRetainOwnerScopeAndImportance
+    /// @brief      Merge bookmark and importance only for an exact original owner/Card pair
+    /// @details    Checks `resolved`, `result.entries.count` and `result.issues.count` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after checking legacy one-star defaults, orphan evidence and
+    ///             projection conflicts
+    ///
+    /// @throws     Native synthetic encoding errors
+    ///
     func testSelectionsRetainOwnerScopeAndImportance() throws
     {
         var owner = PersonalCollection(title: "Owner", kind: .board)    /* Owning collection or Week */
@@ -664,10 +758,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testInvalidAndAmbiguousImportanceNeverBecomesZero
-    /// @brief Preserve uncertainty when source levels or copied owner identities need review
-    /// @return Void after confirming no clamping, cross-owner application or fabricated account
-    /// @throws Native synthetic encoding and assertion-support errors
+    ///
+    /// @fcn        MigrationContentTests.testInvalidAndAmbiguousImportanceNeverBecomesZero
+    /// @brief      Preserve uncertainty when source levels or copied owner identities need review
+    /// @details    Checks `result.issues.contains`, `XCTUnwrap` and `ambiguous.entries.count`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Void after confirming no clamping, cross-owner application or fabricated
+    ///             account
+    ///
+    /// @throws     Native synthetic encoding and assertion-support errors
+    ///
     func testInvalidAndAmbiguousImportanceNeverBecomesZero() throws
     {
         var owner = PersonalCollection(title: "Owner", kind: .board)    /* Owning collection or Week */
@@ -697,10 +798,15 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testCalendarAndTemplateMetadataPreservesMappings
-    /// @brief Preserve current Week context, ordered templates and independent copied owners
-    /// @return Void after exact metadata, timezone, default and retry checks
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationContentTests.testCalendarAndTemplateMetadataPreservesMappings
+    /// @brief      Preserve current Week context, ordered templates and independent copied owners
+    /// @details    Checks that `preview.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after exact metadata, timezone, default and retry checks
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testCalendarAndTemplateMetadataPreservesMappings() throws
     {
         try fixture { backup, url in
@@ -752,10 +858,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testInvalidCalendarMappingsBlockWithoutPartialMetadata
-    /// @brief Reject normalized dates, repeated/outside day mappings and ambiguous global checklist links
-    /// @return Void after confirming explicit blockers and preserved original preferences
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationContentTests.testInvalidCalendarMappingsBlockWithoutPartialMetadata
+    /// @brief      Reject normalized dates, repeated/outside day mappings and ambiguous global
+    ///             checklist links
+    /// @details    Checks that `preview.blockedContentReason` is present
+    ///
+    /// @return     (Void) Void after confirming explicit blockers and preserved original
+    ///             preferences
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testInvalidCalendarMappingsBlockWithoutPartialMetadata() throws
     {
         for variant in 0..<5
@@ -816,10 +929,16 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testInvalidTemplateMetadataBlocksWithoutInventedDefaults
-    /// @brief Reject invalid default kinds, weekday mappings, focus references and source revisions
-    /// @return Void after confirming no metadata documents are partially emitted
-    /// @throws Fixture or conversion errors
+    ///
+    /// @fcn        MigrationContentTests.testInvalidTemplateMetadataBlocksWithoutInventedDefaults
+    /// @brief      Reject invalid default kinds, weekday mappings, focus references and source
+    ///             revisions
+    /// @details    Checks that `preview.blockedContentReason` is present
+    ///
+    /// @return     (Void) Void after confirming no metadata documents are partially emitted
+    ///
+    /// @throws     Fixture or conversion errors
+    ///
     func testInvalidTemplateMetadataBlocksWithoutInventedDefaults() throws
     {
         for variant in 0..<6
@@ -872,10 +991,16 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testCrossWeekChecklistOverrideTargetsItsActualWeek
-    /// @brief Respect the saved calendar override even when a matching numeric Card exists locally
-    /// @return Void after checking both the nested link and calendar-index provenance
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationContentTests.testCrossWeekChecklistOverrideTargetsItsActualWeek
+    /// @brief      Respect the saved calendar override even when a matching numeric Card exists
+    ///             locally
+    /// @details    Checks that `matched` is true
+    ///
+    /// @return     (Void) Void after checking both the nested link and calendar-index provenance
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testCrossWeekChecklistOverrideTargetsItsActualWeek() throws
     {
         try fixture(edit: { values in
@@ -965,10 +1090,17 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testPortableContentReconstructsEditableModels
-    /// @brief Reconstruct actual editor models directly from exported portable content with retained identities
-    /// @return Void after nested content, dates, opaque history and stable alias assertions
-    /// @throws Fixture, conversion or adapter errors
+    ///
+    /// @fcn        MigrationContentTests.testPortableContentReconstructsEditableModels
+    /// @brief      Reconstruct actual editor models directly from exported portable content with
+    ///             retained identities
+    /// @details    Checks that `card.isTitleChecked` is true and `card.isEditingLocked` is true
+    ///
+    /// @return     (Void) Void after nested content, dates, opaque history and stable alias
+    ///             assertions
+    ///
+    /// @throws     Fixture, conversion or adapter errors
+    ///
     func testPortableContentReconstructsEditableModels() throws
     {
         try fixture { backup, url in
@@ -1133,10 +1265,18 @@ final class MigrationContentTests: XCTestCase
     }
 
 
-    /// @fcn MigrationContentTests.testPortableCalendarAndTemplateReconstruction
-    /// @brief Rebuild calendar and routine metadata without reading original stores inside the adapter
-    /// @return Void after authored ordering, day ownership, defaults and reconstruction assertions
-    /// @throws Fixture or adapter failures
+    ///
+    /// @fcn        MigrationContentTests.testPortableCalendarAndTemplateReconstruction
+    /// @brief      Rebuild calendar and routine metadata without reading original stores inside the
+    ///             adapter
+    /// @details    Checks `calendar.currentWeekKey`, `calendar.firstWeekday` and
+    ///             `calendar.weeks.map` against the expected outcome
+    ///
+    /// @return     (Void) Void after authored ordering, day ownership, defaults and reconstruction
+    ///             assertions
+    ///
+    /// @throws     Fixture or adapter failures
+    ///
     func testPortableCalendarAndTemplateReconstruction() throws
     {
         try fixture { backup, url in
@@ -1212,10 +1352,16 @@ final class MigrationContentTests: XCTestCase
 @MainActor
 extension MigrationStudioTests
 {
-    /// @fcn MigrationStudioTests.testTemplateEditorPresentationSurvivesLibraryReload
-    /// @brief Keep the editor presented while its multi-section library loads inside a List
-    /// @return Void after restoring the test window and isolated defaults
-    /// @throws Scene, presentation or synthetic-storage failures
+    ///
+    /// @fcn        MigrationStudioTests.testTemplateEditorPresentationSurvivesLibraryReload
+    /// @brief      Keep the editor presented while its multi-section library loads inside a List
+    /// @details    Checks that `editor.isBeingDismissed` is false and
+    ///             `host.presentedViewController` is nil
+    ///
+    /// @return     (Void) Void after restoring the test window and isolated defaults
+    ///
+    /// @throws     Scene, presentation or synthetic-storage failures
+    ///
     func testTemplateEditorPresentationSurvivesLibraryReload() async throws
     {
         let domain   =                                                  /* Lookup or storage namespace */
@@ -1263,10 +1409,16 @@ extension MigrationStudioTests
         XCTAssertFalse(editor.isBeingDismissed)
         try await Task.sleep(for: .milliseconds(700))
         XCTAssertTrue(host.presentedViewController === editor)
-        /// @fcn MigrationStudioTests.templateEditorDescendants
-        /// @brief Find native input controls in the presented synthetic editor
-        /// @param[in] view Hosted editor subtree
-        /// @return Native descendants
+
+        ///
+        /// @fcn        MigrationStudioTests.testTemplateEditorPresentationSurvivesLibraryReload.descendants(_:)
+        /// @brief      Find native input controls in the presented synthetic editor
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  Hosted editor subtree
+        ///
+        /// @return     ([UIView]) Native descendants
+        ///
         func descendants(_ view: UIView) -> [UIView]
         {
             [view] + view.subviews.flatMap(descendants)
@@ -1289,10 +1441,17 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testTemplateDeletionConfirmationIsPresented
-    /// @brief Present the destructive confirmation while its library has offscreen trailing rows
-    /// @return Void after restoring the synthetic window and isolated defaults
-    /// @throws Scene, dialog or synthetic-storage failures
+    ///
+    /// @fcn        MigrationStudioTests.testTemplateDeletionConfirmationIsPresented
+    /// @brief      Present the destructive confirmation while its library has offscreen trailing
+    ///             rows
+    /// @details    Checks `dialog.title`, `dialog.actions.filter` and `defaults.data` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Void after restoring the synthetic window and isolated defaults
+    ///
+    /// @throws     Scene, dialog or synthetic-storage failures
+    ///
     func testTemplateDeletionConfirmationIsPresented() async throws
     {
         let domain   =                                                  /* Lookup or storage namespace */
@@ -1345,12 +1504,19 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.retainedTemplateFixture
-    /// @brief Capture a complete library and live Week with deliberately overlapping native IDs
-    /// @param[in] edit Optional synthetic source setup after the complete library is captured
-    /// @param[in] body Isolated backup assertions
-    /// @return Void after synthetic cleanup
-    /// @throws Fixture or assertion errors
+    ///
+    /// @fcn        MigrationStudioTests.retainedTemplateFixture(edit:_:)
+    /// @brief      Capture a complete library and live Week with deliberately overlapping native
+    ///             IDs
+    /// @details    Uses `DatedPlanningWeek.make` and `PlanningRoutineTemplate.capture`
+    ///
+    /// @param[in]  edit  Optional synthetic source setup after the complete library is captured
+    /// @param[in]  body  Isolated backup assertions
+    ///
+    /// @return     (Void) Void after synthetic cleanup
+    ///
+    /// @throws     Fixture or assertion errors
+    ///
     func retainedTemplateFixture(
         edit:   ((inout [String: Any]) throws       -> Void)? = nil,
         _ body: (LegacyWorkspaceBackup, URL) throws -> Void) throws
@@ -1389,12 +1555,16 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testNewTemplateEditedExport
-    /// @brief Preserve captured and duplicated templates with independent content identities
-    /// @details Uses real capture with overlapping live/template aliases, copied nested content,
-    ///          example focus, default selection, source immutability and fresh import/re-export
-    /// @return Void after isolated cleanup
-    /// @throws Capture, conversion, installation or assertion-support failures
+    ///
+    /// @fcn        MigrationStudioTests.testNewTemplateEditedExport
+    /// @brief      Preserve captured and duplicated templates with independent content identities
+    /// @details    Uses real capture with overlapping live/template aliases, copied nested content,
+    ///             example focus, default selection, source immutability and fresh import/re-export
+    ///
+    /// @return     (Void) Void after isolated cleanup
+    ///
+    /// @throws     Capture, conversion, installation or assertion-support failures
+    ///
     func testNewTemplateEditedExport() throws
     {
         try retainedTemplateFixture { backup, url in
@@ -1646,10 +1816,17 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testTemplateDeletionEditedExport
-    /// @brief Delete default and complete libraries without changing live Weeks or recovery evidence
-    /// @return Void after isolated cleanup
-    /// @throws Fixture, export or reconstruction errors
+    ///
+    /// @fcn        MigrationStudioTests.testTemplateDeletionEditedExport
+    /// @brief      Delete default and complete libraries without changing live Weeks or recovery
+    ///             evidence
+    /// @details    Checks `PortableStructuralEdits.removeTemplates`, `bytes` and `NSDictionary`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Void after isolated cleanup
+    ///
+    /// @throws     Fixture, export or reconstruction errors
+    ///
     func testTemplateDeletionEditedExport() throws
     {
         try retainedTemplateFixture { backup, url in
@@ -1822,10 +1999,16 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testRetainedTemplateContentEditedExport
-    /// @brief Edit retained template content independently of its source Week and sibling copies
-    /// @return Void after isolated defaults and temporary container cleanup
-    /// @throws Fixture, export, media or reconstruction errors
+    ///
+    /// @fcn        MigrationStudioTests.testRetainedTemplateContentEditedExport
+    /// @brief      Edit retained template content independently of its source Week and sibling
+    ///             copies
+    /// @details    Checks `bytes`, `NSDictionary` and `runtime` against the expected outcome
+    ///
+    /// @return     (Void) Void after isolated defaults and temporary container cleanup
+    ///
+    /// @throws     Fixture, export, media or reconstruction errors
+    ///
     func testRetainedTemplateContentEditedExport() throws
     {
         try retainedTemplateFixture { backup, url in
@@ -1955,7 +2138,9 @@ extension MigrationStudioTests
                 XCTAssertEqual(old.changes, new.changes)
                 XCTAssertEqual(old.timestamp.timeIntervalSince1970, new.timestamp.timeIntervalSince1970, accuracy: 0.00101)
             }
-            /// @fcn        MigrationStudioTests.withoutEditedHistory(_:)
+
+            ///
+            /// @fcn        MigrationStudioTests.testRetainedTemplateContentEditedExport.withoutEditedHistory(_:)
             /// @brief      Remove edit-history fields from nested migration comparison values
             /// @details    Remove edit-history fields from nested migration comparison values
             ///
@@ -2029,10 +2214,15 @@ extension MigrationStudioTests
     }
 
 
-    /// @fcn MigrationStudioTests.testTemplateMetadataEditedExport
-    /// @brief Preserve retained template names, order/default selection and content identity
-    /// @return Void after synthetic container/defaults cleanup
-    /// @throws Fixture, package or installation failures
+    ///
+    /// @fcn        MigrationStudioTests.testTemplateMetadataEditedExport
+    /// @brief      Preserve retained template names, order/default selection and content identity
+    /// @details    Checks `bytes`, `NSDictionary` and `runtime` against the expected outcome
+    ///
+    /// @return     (Void) Void after synthetic container/defaults cleanup
+    ///
+    /// @throws     Fixture, package or installation failures
+    ///
     func testTemplateMetadataEditedExport() throws
     {
         try retainedTemplateFixture { backup, url in

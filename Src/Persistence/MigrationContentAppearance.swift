@@ -1,9 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationContentAppearance.swift
 // @brief      Explicit complete-value appearance mapping with inherited nulls preserved
 // @details    Supported User Data Model versions: 1.0. Partial, local-only migration preview.
-//             Original source bytes remain preserved; no cloud ownership or synchronization is implied
-// --------------------------------------------------------------------------------------------------
+//             Original source bytes remain preserved; no cloud ownership or synchronization is
+//             implied
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -91,12 +93,19 @@ extension MigrationContentValues
     ]
 
 
-    /// @fcn MigrationContentValues.appearance
-    /// @brief Map every supported saved appearance field and reject out-of-range values
-    /// @param[in] value Optional natively decoded object
-    /// @param[in] kind Explicit portable value kind
-    /// @return Complete portable object or explicit null
-    /// @throws Unsupported tokens, unsafe files or invalid bounds
+    ///
+    /// @fcn        MigrationContentValues.appearance(_:kind:cardScope:)
+    /// @brief      Map every supported saved appearance field and reject out-of-range values
+    /// @details    Uses `JSONSerialization.data`, `Failure.invalid` and `Self.lowerUUID`
+    ///
+    /// @param[in]  value      Optional natively decoded object
+    /// @param[in]  kind       Explicit portable value kind
+    /// @param[in]  cardScope  Card scope (String?)
+    ///
+    /// @return     (Any) Complete portable object or explicit null
+    ///
+    /// @throws     Unsupported tokens, unsafe files or invalid bounds
+    ///
     func appearance(_ value: Any?, kind: String, cardScope: String? = nil) throws -> Any
     {
         guard let value, !(value is NSNull) else

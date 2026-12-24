@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       WorkspaceContentActions.swift
 // @brief      Workspace content creation and restoration actions
 // @details    Restores Boards, targets canonical Cards, and creates content through the existing
 //             owner and recovery boundaries
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -160,7 +160,7 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.addWeekList()
+    /// @fcn        AppRootView.addWeekList
     /// @brief      Append a uniquely identified blank Week list and reveal it
     /// @details    Reserves IDs across active and archived lists and chooses an unused
     ///             case-insensitive New List title, adding a numeric suffix when necessary
@@ -196,31 +196,32 @@ extension AppRootView
 
 
     ///
-    /// @fcn        AppRootView.addCard(to:title:description:)
+    /// @fcn        AppRootView.addCard(to:title:description:subtitle:presentation:actions:attachments:schedule:checkedSave:origin:location:locationOptions:iconAppearance:metadata:)
     /// @brief      Create full capture content in the active Week List
     /// @details    Builds destination-local items with the submitted presentation, writing,
-    ///             actions, attachments, and schedule. Explicit checked saves, media, or
-    ///             scheduling persist calendar and Board snapshots through a recovery
-    ///             transaction before publication; failure returns false and retains the draft
+    ///             actions, attachments, and schedule. Explicit checked saves, media, or scheduling
+    ///             persist calendar and Board snapshots through a recovery transaction before
+    ///             publication; failure returns false and retains the draft
     ///
-    /// @param[in]  listID        Existing destination list identity
-    /// @param[in]  title         Card title supplied by the composer or quick capture
-    /// @param[in]  description   Optional supporting text; empty text becomes nil
-    ///
-    /// @param[in]  subtitle      Supporting preview subtitle supplied by the creation draft
-    /// @param[in]  presentation  Card or Note presentation requested for the new item
-    /// @param[in]  actions       Optional checklist action titles supplied by the capture mode
-    /// @param[in]  attachments   Retained media attachment records committed for the new item
-    /// @param[in]  schedule      Optional validated start and stop values applied during creation
+    /// @param[in]  listID           Existing destination list identity
+    /// @param[in]  title            Card title supplied by the composer or quick capture
+    /// @param[in]  description      Optional supporting text; empty text becomes nil
+    /// @param[in]  subtitle         Supporting preview subtitle supplied by the creation draft
+    /// @param[in]  presentation     Card or Note presentation requested for the new item
+    /// @param[in]  actions          Optional checklist action titles supplied by the capture mode
+    /// @param[in]  attachments      Retained media attachment records committed for the new item
+    /// @param[in]  schedule         Optional validated start and stop values applied during
+    ///                              creation
+    /// @param[in]  checkedSave      Whether creation must complete checked persistence before
+    ///                              publishing the result
+    /// @param[in]  origin           Origin (CardHistoryOrigin)
     /// @param[in]  location         Optional active map location; nil keeps the item unlocated
     /// @param[in]  locationOptions  Optional saved alternatives for the selected location
-    /// @param[in]  iconAppearance  Optional explicit icon choice; other appearance stays inherited
-    /// @param[in]  checkedSave   Whether creation must complete checked persistence before
-    ///             publishing the result
+    /// @param[in]  iconAppearance   Optional explicit icon choice; other appearance stays inherited
+    /// @param[in]  metadata         Metadata (CardMetadata?)
     ///
     /// @return     (Bool) true when valid content was accepted and published; false for an
     ///             unavailable destination or failed checked save
-    ///
     ///
     @discardableResult
     func addCard(
@@ -350,17 +351,27 @@ extension AppRootView
 ///     Resolve Week toolbar date context and save a draft into its chosen destination
 extension AppRootView
 {
+    ///
+    /// @fcn        AppRootView.centerNewWeek
+    /// @brief      Resolve center new week for AppRootView
+    /// @details    Uses `calendarDocument?.weeks.first`
+    ///
+    /// @return     (DatedPlanningWeek?) center new week when available
+    ///
     var centerNewWeek: DatedPlanningWeek?
     {
         calendarDocument?.weeks.first(where: { $0.id == centerNewWeekID })
     }
 
-    /// @fcn        AppRootView.centerNewDay
-    /// @brief      Resolve the selected List's date within the toolbar creation Week
     ///
-    /// @param[in] listID Owner-local List identifier
+    /// @fcn        AppRootView.centerNewDay(_:)
+    /// @brief      Resolve the selected List's date within the toolbar creation Week
+    /// @details    Uses `week.dayListIDs.first` and `PlanningDate.date`
+    ///
+    /// @param[in]  listID  Owner-local List identifier
     ///
     /// @return     (Date?) Focused List date, or nil when the creation Week has no matching day
+    ///
     func centerNewDay(_ listID: Int) -> Date?
     {
         guard let week = centerNewWeek,
@@ -368,13 +379,17 @@ extension AppRootView
         return PlanningDate.date(key, calendar: calendarDocument?.calendar ?? .current)
     }
 
-    /// @fcn        AppRootView.saveToolbarCapture
+    ///
+    /// @fcn        AppRootView.saveToolbarCapture(_:destinationDay:)
     /// @brief      Save a toolbar draft to its chosen Week and reveal the saved List only after
     ///             acceptance
+    /// @details    Requires `savePlanningWeek(result.week)` before continuing
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission
+    /// @param[in]  capture         Complete unsaved Card or Note submission
+    /// @param[in]  destinationDay  Destination day (Date?)
     ///
     /// @return     (Bool) True only after creation is saved and its destination revealed
+    ///
     func saveToolbarCapture(_ capture: QuickCaptureSubmission, destinationDay: Date?) -> Bool
     {
         if destinationDay == nil && centerNewWeekID == nil
@@ -421,8 +436,16 @@ extension AppRootView
 ///     Create and edit a new Note through its exact live Week or personal owner
 extension AppRootView
 {
-    /// @fcn AppRootView.saveNewNoteOwner
-    /// @brief Save personal-owner content before publishing it to the workspace
+    ///
+    /// @fcn        AppRootView.saveNewNoteOwner(_:)
+    /// @brief      Save personal-owner content before publishing it to the workspace
+    /// @details    Uses `collections.firstIndex`, `PersonalCollectionStore.saveChecked` and
+    ///             `DatabaseActivity.shared.report`
+    ///
+    /// @param[in]  owner  Owner (PersonalCollection)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func saveNewNoteOwner(_ owner: PersonalCollection) -> Bool
     {
         guard let index = collections.firstIndex(where: { $0.id == owner.id }) else { return false }
@@ -441,8 +464,19 @@ extension AppRootView
         }
     }
 
-    /// @fcn AppRootView.makeNewNoteSession
-    /// @brief Persist one new blank Note, allocating its identity inside the intended owner
+    ///
+    /// @fcn        AppRootView.makeNewNoteSession(ownerID:listID:title:body:subtitle:)
+    /// @brief      Persist one new blank Note, allocating its identity inside the intended owner
+    /// @details    Requires a value from `personal ?? week?.collection` before continuing
+    ///
+    /// @param[in]  ownerID   Owner ID (UUID?)
+    /// @param[in]  listID    List ID (Int?)
+    /// @param[in]  title     Text to display as the title
+    /// @param[in]  body      Body (String)
+    /// @param[in]  subtitle  Subtitle (String)
+    ///
+    /// @return     (NewNoteSession?) make new note session when available
+    ///
     func makeNewNoteSession(ownerID: UUID?, listID: Int?, title: String,
                             body: String, subtitle: String) -> NewNoteSession?
     {
@@ -504,8 +538,18 @@ extension AppRootView
         }
     }
 
-    /// @fcn AppRootView.saveNewNote
-    /// @brief Update or remove only the confirmed new identity in the latest owner snapshot
+    ///
+    /// @fcn        AppRootView.saveNewNote(_:ownerID:deleting:)
+    /// @brief      Update or remove only the confirmed new identity in the latest owner snapshot
+    /// @details    Uses `calendarDocument?.weeks.first`, `collections.first` and
+    ///             `owner.lists.firstIndex`
+    ///
+    /// @param[in]  card      Card to process
+    /// @param[in]  ownerID   Owner ID (UUID)
+    /// @param[in]  deleting  Deleting (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func saveNewNote(_ card: KanbanCard, ownerID: UUID, deleting: Bool) -> Bool
     {
         var week = calendarDocument?.weeks.first { $0.id == ownerID }

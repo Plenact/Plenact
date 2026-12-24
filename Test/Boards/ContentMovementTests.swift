@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ContentMovementTests.swift
 // @brief      Content Movement regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,20 +24,22 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testVisibleReorderingMapsPastCollapsedContentAndRevealsTheMovedCard
-    /// @brief      Verify that visible Reordering Maps Past Collapsed Content And Reveals The Moved Card
-    /// @details    Exercises `DaySections.visibleMove`, `DaySections.reordered`, `DaySections.reveal`. Checks
-    ///             `XCTAssertEqual(move.id, 5)`; `XCTAssertEqual(move.index, 3)`
+    /// @brief      Verify visible reordering maps past collapsed content and reveals the moved card
+    /// @details    Exercises `DaySections.visibleMove`, `DaySections.reordered`,
+    ///             `DaySections.reveal`. Checks `XCTAssertEqual(move.id, 5)`;
+    ///             `XCTAssertEqual(move.index, 3)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testVisibleReorderingMapsPastCollapsedContentAndRevealsTheMovedCard() throws
     {
         ///
-        /// @fcn        PlenactBoardDocumentTests.testVisibleReorderingMapsPastCollapsedContentAndRevealsTheMovedCard.card
+        /// @fcn        PlenactBoardDocumentTests.testVisibleReorderingMapsPastCollapsedContentAndRevealsTheMovedCard.card(_:_:)
         /// @brief      Prepare card for the enclosing regression test
-        /// @details    Supplies the local fixture for visible Reordering Maps Past Collapsed Content And Reveals The
-        ///             Moved Card
+        /// @details    Supplies the local fixture for visible Reordering Maps Past Collapsed
+        ///             Content And Reveals The Moved Card
         ///
         /// @param[in]  id     Starting numeric card ID or owner-local content identity
         /// @param[in]  title  Display title or proposed title text
@@ -89,12 +91,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSingleListViewModePersistsWithoutConvertingOrReorderingContent
-    /// @brief      Verify that single List View Mode Persists Without Converting Or Reordering Content
-    /// @details    Exercises `list.setSingleListViewMode`, `anotherDay.setSingleListViewMode`. Checks
-    ///             `XCTAssertEqual(list.singleListViewMode, .cards)`; `XCTAssertEqual(restored.singleListViewMode,
-    ///             .noteList)`
+    /// @brief      Verify single list view mode persists without converting or reordering content
+    /// @details    Exercises `list.setSingleListViewMode`, `anotherDay.setSingleListViewMode`.
+    ///             Checks `XCTAssertEqual(list.singleListViewMode, .cards)`;
+    ///             `XCTAssertEqual(restored.singleListViewMode, .noteList)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testSingleListViewModePersistsWithoutConvertingOrReorderingContent() throws
@@ -142,12 +145,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testKeepTomorrowDecisionPersistsWithoutCopyingOrRetimingTheTableItem
-    /// @brief      Verify that keep Tomorrow Decision Persists Without Copying Or Retiming The Table Item
-    /// @details    Exercises `DatedPlanningWeek.make`, `.now.addingTimeInterval`, `TodayReviewSelection.items`.
-    ///             Checks `XCTAssertEqual(restored.eveningReview?.decisions.first?.action, .keepTomorrow)`;
-    ///             `XCTAssertTrue(TodayReviewSelection.pending(items, review: restored.eveningReview).isEmpty)`
+    /// @brief      Verify keep tomorrow decision persists without copying or retiming the table
+    ///             item
+    /// @details    Exercises `DatedPlanningWeek.make`, `.now.addingTimeInterval`,
+    ///             `TodayReviewSelection.items`. Checks
+    ///             `XCTAssertEqual(restored.eveningReview?.decisions.first?.action,
+    ///             .keepTomorrow)`; `XCTAssertTrue(TodayReviewSelection.pending(items, review:
+    ///             restored.eveningReview).isEmpty)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -225,12 +232,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWholeListMoveRejectsUnavailableOrSameBoardWithoutMutation
-    /// @brief      Verify that whole List Move Rejects Unavailable Or Same Board Without Mutation
+    /// @brief      Verify whole list move rejects unavailable or same board without mutation
     /// @details    Exercises `CrossBoardListMovement.move`. Checks `XCTAssertThrowsError(try
-    ///             CrossBoardListMovement.move(listID: 4, from: source.id, to: destination, collections: &boards))`;
-    ///             `XCTAssertEqual(boards, original)`
+    ///             CrossBoardListMovement.move(listID: 4, from: source.id, to: destination,
+    ///             collections: &boards))`; `XCTAssertEqual(boards, original)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testWholeListMoveRejectsUnavailableOrSameBoardWithoutMutation() throws
@@ -259,11 +267,11 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTransferConfirmationsNameDestinationAndDistinguishCopies
-    /// @brief      Verify that transfer Confirmations Name Destination And Distinguish Copies
-    /// @details    Checks `XCTAssertEqual(TransferConfirmation(title: "Garden path", destination: "Garden /
-    ///             Ideas").message, "Moved ‘Garden path’ to Garden / Ideas.")`;
-    ///             `XCTAssertEqual(TransferConfirmation(title: "My note", destination: "Journal").message, "Moved ‘My
-    ///             note’ to Journal.")`
+    /// @brief      Verify transfer confirmations name destination and distinguish copies
+    /// @details    Checks `XCTAssertEqual(TransferConfirmation(title: "Garden path", destination:
+    ///             "Garden / Ideas").message, "Moved ‘Garden path’ to Garden / Ideas.")`;
+    ///             `XCTAssertEqual(TransferConfirmation(title: "My note", destination:
+    ///             "Journal").message, "Moved ‘My note’ to Journal.")`
     ///
     /// @return     (Void) no return value
     ///
@@ -283,12 +291,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCrossBoardMoveReservesArchivedIdentitiesAndPreservesFormat
-    /// @brief      Verify that cross Board Move Reserves Archived Identities And Preserves Format
-    /// @details    Exercises `CrossBoardCardMovement.move`, `original.replacingLocation`, `saved.contains`. Checks
-    ///             `XCTAssertNotEqual(moved.id, original.id)`; `XCTAssertEqual(moved, original.replacingLocation(id:
-    ///             moved.id, listTitle: "Monday"))`
+    /// @brief      Verify cross board move reserves archived identities and preserves format
+    /// @details    Exercises `CrossBoardCardMovement.move`, `original.replacingLocation`,
+    ///             `saved.contains`. Checks `XCTAssertNotEqual(moved.id, original.id)`;
+    ///             `XCTAssertEqual(moved, original.replacingLocation(id: moved.id, listTitle:
+    ///             "Monday"))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCrossBoardMoveReservesArchivedIdentitiesAndPreservesFormat() throws
@@ -325,13 +335,15 @@ extension PlenactBoardDocumentTests
     }
 
 
-    /// Follow-up edits use the moved Card's owner and identity even when another owner shares its ID
-    /// @fcn        PlenactBoardDocumentTests.testMovedCardSavesEditsAtDestinationAndRejectsReusedIdentity()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMovedCardSavesEditsAtDestinationAndRejectsReusedIdentity
     /// @brief      Verify moved card saves edits at destination and rejects reused identity
-    /// @details    Follow-up edits use the moved Card's owner and identity even when another owner shares its
-    ///             ID
+    /// @details    Follow-up edits use the moved Card's owner and identity even when another owner
+    ///             shares its ID Follow-up edits use the moved Card's owner and identity even when
+    ///             another owner shares its ID
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testMovedCardSavesEditsAtDestinationAndRejectsReusedIdentity() throws
@@ -376,11 +388,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCrossBoardMoveRejectsUnavailableDestinationWithoutMutation
-    /// @brief      Verify that cross Board Move Rejects Unavailable Destination Without Mutation
+    /// @brief      Verify cross board move rejects unavailable destination without mutation
     /// @details    Exercises `CrossBoardCardMovement.move`. Checks `XCTAssertEqual(week, before)`;
     ///             `XCTAssertEqual(saved, [card.id])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCrossBoardMoveRejectsUnavailableDestinationWithoutMutation() throws
@@ -407,12 +420,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testMixedDisplayFormatsPersistMoveRenameAndArchiveWithIndependentDefaults
-    /// @brief      Verify that mixed Display Formats Persist Move Rename And Archive With Independent Defaults
-    /// @details    Exercises `ItemDisplayFormat.allCases.enumerated().map`, `ItemDisplayFormat.allCases.enumerated`,
-    ///             `lists[0].makeItem`. Checks `XCTAssertTrue(editBoardList(1, title: "Ideas", subtitle: "",
-    ///             newItemPresentation: .note, in: &lists))`; `XCTAssertEqual(lists[0].cards, cards)`
+    /// @brief      Verify mixed display formats persist move rename and archive with independent
+    ///             defaults
+    /// @details    Exercises `ItemDisplayFormat.allCases.enumerated().map`,
+    ///             `ItemDisplayFormat.allCases.enumerated`, `lists[0].makeItem`. Checks
+    ///             `XCTAssertTrue(editBoardList(1, title: "Ideas", subtitle: "",
+    ///             newItemPresentation: .note, in: &lists))`; `XCTAssertEqual(lists[0].cards,
+    ///             cards)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -493,11 +510,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListCopyAllocatesIDsAndPreservesContentAndInternalLinks
-    /// @brief      Verify that list Copy Allocates I Ds And Preserves Content And Internal Links
-    /// @details    Exercises `.linkedCard`, `ListCopying.copy`, `copy.allCards.map`. Checks `XCTAssertEqual(copy.id,
-    ///             9)`; `XCTAssertEqual(copy.allCards.map(\.id), [21, 22])`
+    /// @brief      Verify list copy allocates I ds and preserves content and internal links
+    /// @details    Exercises `.linkedCard`, `ListCopying.copy`, `copy.allCards.map`. Checks
+    ///             `XCTAssertEqual(copy.id, 9)`; `XCTAssertEqual(copy.allCards.map(\.id), [21,
+    ///             22])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListCopyAllocatesIDsAndPreservesContentAndInternalLinks() throws
@@ -546,7 +565,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPermanentListDeletionRemovesNestedArchivesAndPreservesRemainingOrder()
+    /// @fcn        PlenactBoardDocumentTests.testPermanentListDeletionRemovesNestedArchivesAndPreservesRemainingOrder
     /// @brief      Remove complete list content and its bookmarks from either partition
     /// @details    Checks empty-board encoding and leaves unrelated cards/bookmarks unchanged
     ///
@@ -589,7 +608,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testListReorderingMovesRestoredMondayToFirstWithoutChangingContent()
+    /// @fcn        PlenactBoardDocumentTests.testListReorderingMovesRestoredMondayToFirstWithoutChangingContent
     /// @brief      Move an existing list without replacing its records
     /// @details    Checks moves to both ends and JSON round-trip equality of the resulting order
     ///
@@ -617,7 +636,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testListReorderingRejectsMissingAndOutOfBoundsMoves()
+    /// @fcn        PlenactBoardDocumentTests.testListReorderingRejectsMissingAndOutOfBoundsMoves
     /// @brief      Leave list order unchanged for invalid or redundant moves
     /// @details    Exercises missing IDs, both bounds, and the current position
     ///
@@ -637,7 +656,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardReorderingClampsDestinationsAndRejectsMissingOrNoOpMoves()
+    /// @fcn        PlenactBoardDocumentTests.testCardReorderingClampsDestinationsAndRejectsMissingOrNoOpMoves
     /// @brief      Keep card reorder behavior bounded and unchanged for invalid requests
     /// @details    Verifies clamped insertion at the first position, missing identity rejection,
     ///             and unchanged-order rejection without losing any records
@@ -669,7 +688,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardMovementPreservesCompleteRecordAndRetainedArchives()
+    /// @fcn        PlenactBoardDocumentTests.testCardMovementPreservesCompleteRecordAndRetainedArchives
     /// @brief      Transfer the complete card while keeping bookmarks and archived records intact
     /// @details    Checks insertion and a Codable round trip with synthetic media and dates
     ///
@@ -728,7 +747,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardMovementSupportsEmptyListsAndSameListInsertionBoundaries()
+    /// @fcn        PlenactBoardDocumentTests.testCardMovementSupportsEmptyListsAndSameListInsertionBoundaries
     /// @brief      Verify empty-list transfers and same-list insertion boundaries
     /// @details    Checks moves before another card, appends, self/current-position no-ops, and
     ///             destination list-title updates using synthetic records
@@ -765,11 +784,10 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardMovementRejectsStaleArchivedAndAmbiguousSourcesAtomically()
+    /// @fcn        PlenactBoardDocumentTests.testCardMovementRejectsStaleArchivedAndAmbiguousSourcesAtomically
     /// @brief      Verify invalid card movements leave every list unchanged
-    /// @details    Exercises missing identities, stale boundaries, archived content, and
-    ///             duplicate source cards; compares the complete snapshot after each rejected
-    ///             operation
+    /// @details    Exercises missing identities, stale boundaries, archived content, and duplicate
+    ///             source cards; compares the complete snapshot after each rejected operation
     ///
     /// @return     (Void) records assertion failures for invalid moves or partial mutations
     ///
@@ -829,7 +847,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardMovementPersistsInWeekAndPersonalBoardWithoutChangingOtherBoards()
+    /// @fcn        PlenactBoardDocumentTests.testCardMovementPersistsInWeekAndPersonalBoardWithoutChangingOtherBoards
     /// @brief      Verify Week and personal Board movement round trips independently
     /// @details    Uses an isolated preference suite for background Week saving and personal
     ///             collection persistence; checks bookmarks and an unchanged separate Board, then
@@ -897,7 +915,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBackgroundBoardLoadReportsCorruptionWithoutRemovingData()
+    /// @fcn        PlenactBoardDocumentTests.testBackgroundBoardLoadReportsCorruptionWithoutRemovingData
     /// @brief      Report unreadable Week data while retaining its original bytes at load time
     /// @details    Confirms the current sample fallback; does not test protection against
     ///             subsequent saves
@@ -936,6 +954,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testListMovePreferenceDefaultsOnAndRetainsOptOut
+    /// @brief      Verify list move preference defaults on and retains opt out
+    /// @details    Checks `ListMoveConfirmation.isEnabled` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testListMovePreferenceDefaultsOnAndRetainsOptOut() throws
     {
         let domain = "Plenact.ListMoveTests." + UUID().uuidString
@@ -946,6 +973,15 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(ListMoveConfirmation.isEnabled(in: defaults))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testListMoveConfirmationIsDeferredAndPreservesNoteBoundary
+    /// @brief      Verify list move confirmation is deferred and preserves note boundary
+    /// @details    Checks that `move.offersSchedule` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testListMoveConfirmationIsDeferredAndPreservesNoteBoundary() throws
     {
         let owner = UUID()
@@ -973,6 +1009,15 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(lists, original)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testListMoveScheduleChoicesAcrossDaylightSaving
+    /// @brief      Verify list move schedule choices across daylight saving
+    /// @details    Checks that `move.offersSchedule` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testListMoveScheduleChoicesAcrossDaylightSaving() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1006,12 +1051,26 @@ extension PlenactBoardDocumentTests
 }
 
 
+///
+/// List move host
+///
+/// @section    Purpose
+///     Host the list and pending move for the relocation test
+///
 private struct ListMoveHost: View
 {
     let move: BoardListMove
     @Binding var lists: [KanbanList]
     @State private var pending: BoardListMove?
 
+    ///
+    /// @fcn        ListMoveHost.body
+    /// @brief      Build the list move host interface
+    /// @details    Composes `NavigationStack`, `Color` and `BoardListMovePresentation` for
+    ///             ListMoveHost
+    ///
+    /// @return     (some View) list move host content
+    ///
     var body: some View {
         NavigationStack {
             Color(.systemGroupedBackground)
@@ -1023,6 +1082,15 @@ private struct ListMoveHost: View
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testListMovePresentsOnePromptBeforeChangingContent
+    /// @brief      Verify list move presents one prompt before changing content
+    /// @details    Checks that `modal.presentedViewController` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testListMovePresentsOnePromptBeforeChangingContent() async throws
     {
@@ -1077,6 +1145,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.moveBannerAccess(owner:)
+    /// @brief      Move banner access
+    /// @details    Uses `PlanningCalendarAccess` and `PlanningCalendarDocument`
+    ///
+    /// @param[in]  owner  Owner (PersonalCollection)
+    ///
+    /// @return     (PlanningCalendarAccess) move banner access
+    ///
     private func moveBannerAccess(owner: PersonalCollection) -> PlanningCalendarAccess
     {
         PlanningCalendarAccess(document: PlanningCalendarDocument(currentWeekKey: "2026-12-14", weeks: []),
@@ -1084,6 +1161,15 @@ extension PlenactBoardDocumentTests
             openLibraryCard: { _ in }, saveLibrary: { _ in XCTFail("Revealing a move must not save"); return false })
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMovedBannerTargetResolvesSavedIdentity
+    /// @brief      Verify moved banner target resolves saved identity
+    /// @details    Checks `target.resolve` and `MovedItemTarget` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMovedBannerTargetResolvesSavedIdentity() throws
     {
         var owner = PersonalCollection(title: "Destination", kind: .list)
@@ -1116,6 +1202,15 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(target.resolve(in: moveBannerAccess(owner: owner)))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMoveToastRoutesOnlyInsideBanner
+    /// @brief      Verify move toast routes only inside banner
+    /// @details    Checks that `main.isKeyWindow` is true and `banner.isHidden` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testMoveToastRoutesOnlyInsideBanner() async throws
     {
@@ -1157,6 +1252,16 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(banner.isHidden)
         let destination = try XCTUnwrap(editor.presentedViewController as? UIHostingController<MovedItemListPresenter.Destination>)
         XCTAssertEqual(destination.rootView.target, target)
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testMoveToastRoutesOnlyInsideBanner.list(in:)
+        /// @brief      Resolve list
+        /// @details    Uses `list.numberOfItems` and `view.subviews.lazy.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UICollectionView?) list when available
+        ///
         func list(in view: UIView) -> UICollectionView?
         {
             if let list = view as? UICollectionView, list.numberOfSections > 0,
@@ -1177,6 +1282,16 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(200))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMoveUndoRestoresIdentityAndRejectsConflicts
+    /// @brief      Verify move undo restores identity and rejects conflicts
+    /// @details    Checks `moved.createdAt`, `before.restore` and `defaults.array` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Reports `DailyPlanStore.Failure.write`
+    ///
     @MainActor
     func testMoveUndoRestoresIdentityAndRejectsConflicts() throws
     {
@@ -1211,6 +1326,16 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMoveUndoRestoresWeekAndBookmarksAfterSorting
+    /// @brief      Verify move undo restores week and bookmarks after sorting
+    /// @details    Checks `sorted.lists`, `before.restore` and `PlanningCalendarStore.load` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testMoveUndoRestoresWeekAndBookmarksAfterSorting() throws
     {
@@ -1226,6 +1351,16 @@ extension PlenactBoardDocumentTests
         early.startDate = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: .now)
         early.startDateKind = .dateAndTime
         let generation = UUID()
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testMoveUndoRestoresWeekAndBookmarksAfterSorting.snapshot(_:)
+        /// @brief      Resolve snapshot
+        /// @details    Uses `MoveWorkspaceState` and `PlanningCalendarDocument`
+        ///
+        /// @param[in]  value  Input value
+        ///
+        /// @return     (MoveWorkspaceState) snapshot
+        ///
         func snapshot(_ value: DatedPlanningWeek) -> MoveWorkspaceState
         {
             MoveWorkspaceState(generation: generation,
@@ -1247,6 +1382,15 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(try JSONDecoder().decode([KanbanList].self, from: board), before.lists)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMoveUndoIsSeparateAndSingleUse
+    /// @brief      Verify move undo is separate and single use
+    /// @details    Checks that `third.open` is present and `restored` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testMoveUndoIsSeparateAndSingleUse() async throws
     {
@@ -1257,6 +1401,16 @@ extension PlenactBoardDocumentTests
         let target = MovedItemTarget(ownerID: UUID(), listID: 1, card: card)
         var calls = 0
         var restored = false
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testMoveUndoIsSeparateAndSingleUse.offer
+        /// @brief      Offer
+        /// @details    Uses `presenter.show`, `Task.sleep` and `scene.windows.compactMap`
+        ///
+        /// @return     (TransferConfirmationToast) offer
+        ///
+        /// @throws     Propagates errors from the throwing calls in offer
+        ///
         func offer() async throws -> TransferConfirmationToast
         {
             presenter.show(TransferConfirmation(title: card.word, destination: card.listTitle),
@@ -1292,6 +1446,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWorkspaceNoticeMeetsToolbarAndPassesNewButtonTouchesThrough
+    /// @brief      Verify workspace notice meets toolbar and passes new button touches through
+    /// @details    Checks `banner.touchRegion.maxY`, `banner.hitTest` and
+    ///             `section.touchRegion.maxY` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWorkspaceNoticeMeetsToolbarAndPassesNewButtonTouchesThrough() async throws
     {

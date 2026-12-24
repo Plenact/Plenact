@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CollectionViews.swift
 // @brief      Personal collection presentation and settings
-// @details    Presents reusable directory rows and Board destinations and edits collection
-//             metadata through isolated drafts
+// @details    Presents reusable directory rows and Board destinations and edits collection metadata
+//             through isolated drafts
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -20,7 +20,14 @@ import SwiftUI
 ///
 extension PersonalCollection
 {
-    /// Match the default On the Table identity to its banner without changing custom colors
+    ///
+    /// @fcn        PersonalCollection.libraryIdentityColor
+    /// @brief      Match the default On the Table identity to its banner without changing custom
+    ///             colors
+    /// @details    Accounts for the special Library colors assigned to built-in collections
+    ///
+    /// @return     (Color) library identity color
+    ///
     var libraryIdentityColor: Color     /* Library identity color */
     {
         if kind == .list, title == "On the Table", color == .coral
@@ -57,7 +64,9 @@ struct LibraryCollectionRow: View
     /// @brief      Present the space's name, kind, and labeled card count
     /// @details    Uses a tinted icon and accent strip; accessibility text sizes place the count
     ///             below the title rather than compressing it into a trailing column
+    ///
     /// @return     (some View) content-fitting directory row with combined accessibility text
+    ///
     /// @post       Rendering does not modify the owning Board or collection
     ///
     var body: some View         /* Library Collection layout                                   */
@@ -133,6 +142,13 @@ struct CollectionFilterPopover: View
 
     @State private var pendingSelection: LibraryBrowseFilter?           /* Pending selection */
 
+    ///
+    /// @fcn        CollectionFilterPopover.body
+    /// @brief      Build the collection filter popover interface
+    /// @details    Composes `VStack`, `ForEach` and `Button` for CollectionFilterPopover
+    ///
+    /// @return     (some View) collection filter popover content
+    ///
     var body: some View         /* Collection Filter layout */
     {
         VStack(spacing: 0)
@@ -238,11 +254,13 @@ struct PersonalCollectionBoardView: View
     ///
     /// @fcn        PersonalCollectionBoardView.body
     /// @brief      Adapt a personal collection to the shared Board surface
-    /// @details    Supplies active/archive list bindings, collection bookmarks, and retained attachment
-    ///             references. Full boards allow list creation; single-list collections fill the
-    ///             Standard viewport while Overview retains the shared compact column width
+    /// @details    Supplies active/archive list bindings, collection bookmarks, and retained
+    ///             attachment references. Full boards allow list creation; single-list collections
+    ///             fill the Standard viewport while Overview retains the shared compact column
+    ///             width
     ///
     /// @return     (some View) collection-backed Board with database activity feedback
+    ///
     /// @post       Successful archive dismisses after onArchive returns; failure reports an error
     ///             and keeps the Board open
     ///
@@ -395,12 +413,15 @@ struct PersonalCollectionSettingsView: View
     ///
     /// @fcn        PersonalCollectionSettingsView.init(collection:isNew:onSave:)
     /// @brief      Seed an isolated personal-collection settings draft
-    /// @details    Copies the supplied value into local State so Cancel does not submit partial edits
+    /// @details    Copies the supplied value into local State so Cancel does not submit partial
+    ///             edits
     ///
     /// @param[in]  collection  Existing collection or newly created starter draft
     /// @param[in]  isNew       Whether to display a creation heading
     /// @param[in]  onSave      Callback receiving the complete renamed draft
+    ///
     /// @return     (PersonalCollectionSettingsView) initialized settings form
+    ///
     /// @post       The source collection remains unchanged until onSave is invoked
     ///
     init(collection: PersonalCollection, isNew: Bool, onSave: @escaping (PersonalCollection) -> Void)
@@ -418,6 +439,7 @@ struct PersonalCollectionSettingsView: View
     /// @details    Trims outer whitespace/newlines without mutating the draft text
     ///
     /// @return     (String) normalized collection title
+    ///
     /// @post       The draft remains unchanged
     ///
     private var trimmedTitle: String    /* Trimmed title */
@@ -427,7 +449,7 @@ struct PersonalCollectionSettingsView: View
 
 
     ///
-    /// @fcn        PersonalCollectionSettingsView.save()
+    /// @fcn        PersonalCollectionSettingsView.save
     /// @brief      Submit the normalized collection draft and close settings
     /// @details    Uses the model's rename helper to keep single-list collection naming consistent,
     ///             then calls the parent submission callback before dismissal
@@ -452,6 +474,7 @@ struct PersonalCollectionSettingsView: View
     ///             whitespace-only names disable Save, while Cancel dismisses without submission
     ///
     /// @return     (some View) navigation form with draft-bound settings and toolbar actions
+    ///
     /// @post       Changes remain local until Save invokes the parent callback
     ///
     var body: some View         /* Personal Collection Settings layout         */

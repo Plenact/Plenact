@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayPerspective.swift
 // @brief      Read-only overview of the represented Day
 // @details    Summarizes canonical content and offers navigation to existing planning surfaces
 //             without creating new records
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -15,9 +15,9 @@ import SwiftUI
 /// Shows the current weekday list's progress and next open cards
 ///
 /// @section    Purpose
-///     Summarize the current focus and expose completion and list-navigation actions
+///     Summarize the current focus and expose completion and list-navigation actions Optional
+///     perspective below Today’s action area; all content derives from canonical lists
 ///
-/// Optional perspective below Today’s action area; all content derives from canonical lists
 struct TodayPerspectiveSection: View
 {
     let completed:    [KanbanCard]                      /* Completion state  */
@@ -32,6 +32,13 @@ struct TodayPerspectiveSection: View
     @State private var landscapeVisible = false
     @State private var landscapeRevealed = true
 
+    ///
+    /// @fcn        TodayPerspectiveSection.tomorrowItems
+    /// @brief      Resolve tomorrow items for TodayPerspectiveSection
+    /// @details    Uses `tomorrowList?.cards.filter`
+    ///
+    /// @return     ([KanbanCard]) tomorrow items
+    ///
     private var tomorrowItems: [KanbanCard]     /* Tomorrow items */
     {
         tomorrowList?.cards.filter
@@ -42,6 +49,14 @@ struct TodayPerspectiveSection: View
     }
 
 
+    ///
+    /// @fcn        TodayPerspectiveSection.body
+    /// @brief      Build the today perspective section interface
+    /// @details    Includes “A little perspective”, “Pause, notice, and make room for what’s next”
+    ///             and “Reflect on today” in the rendered content
+    ///
+    /// @return     (some View) today perspective section content
+    ///
     var body: some View         /* Today Perspective layout */
     {
         VStack(alignment: .leading, spacing: 18)
@@ -188,8 +203,15 @@ struct TodayPerspectiveSection: View
     }
 
 
-    /// @brief Welcome a new lower-section visit without replaying during ordinary scrolling
-    /// @details Keep the cooldown across navigation; only an entry updates the visit timestamp
+    ///
+    /// @fcn        TodayPerspectiveSection.updateLandscapeVisibility(_:)
+    /// @brief      Welcome a new lower-section visit without replaying during ordinary scrolling
+    /// @details    Keep the cooldown across navigation; only an entry updates the visit timestamp
+    ///
+    /// @param[in]  isVisible  Is visible (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func updateLandscapeVisibility(_ isVisible: Bool)
     {
         landscapeVisible = isVisible
@@ -204,9 +226,10 @@ struct TodayPerspectiveSection: View
 
 
     ///
-    /// @fcn        TodayPerspectiveSection.heading
+    /// @fcn        TodayPerspectiveSection.heading(_:symbol:)
     /// @brief      Build a consistent perspective-section heading
-    /// @details    Combines the authored title and symbol using the shared lower-Today section styling
+    /// @details    Combines the authored title and symbol using the shared lower-Today section
+    ///             styling
     ///
     /// @param[in]  title   Display title or proposed title text
     /// @param[in]  symbol  SF Symbol name used by the control
@@ -221,15 +244,60 @@ struct TodayPerspectiveSection: View
 }
 
 
+///
 /// The drawing and touch surface share the same point coordinates and horizon.
+///
+/// @section    Purpose
+///     Compute the sun's path relative to the available drawing area
+///
 struct PerspectiveSky
 {
     let size: CGSize
+
+    ///
+    /// @fcn        PerspectiveSky.radius
+    /// @brief      Resolve radius for PerspectiveSky
+    /// @details    Returns `size.height * 0.20`
+    ///
+    /// @return     (CGFloat) radius
+    ///
     var radius: CGFloat { size.height * 0.20 }
+
+    ///
+    /// @fcn        PerspectiveSky.home
+    /// @brief      Resolve home for PerspectiveSky
+    /// @details    Returns `CGPoint(x: size.width * 0.61, y: size.height * 0.40)`
+    ///
+    /// @return     (CGPoint) home
+    ///
     var home: CGPoint { CGPoint(x: size.width * 0.61, y: size.height * 0.40) }
+
+    ///
+    /// @fcn        PerspectiveSky.start
+    /// @brief      Locate the starting point relative to the sun’s home position
+    /// @details    Returns `CGPoint(x: home.x - size.height * 0.65, y: home.y + size.height *
+    ///             0.65)`
+    ///
+    /// @return     (CGPoint) start
+    ///
     var start: CGPoint { CGPoint(x: home.x - size.height * 0.65, y: home.y + size.height * 0.65) }
+
+    ///
+    /// @fcn        PerspectiveSky.targetDiameter
+    /// @brief      Resolve target diameter for PerspectiveSky
+    /// @details    Returns `max(44, radius * 2.3)`
+    ///
+    /// @return     (CGFloat) target diameter
+    ///
     var targetDiameter: CGFloat { max(44, radius * 2.3) }
 
+    ///
+    /// @fcn        PerspectiveSky.hills
+    /// @brief      Resolve hills for PerspectiveSky
+    /// @details    Uses `distant.move`, `distant.addCurve` and `distant.addLine`
+    ///
+    /// @return     (Path) hills
+    ///
     var hills: Path
     {
         var distant = Path()
@@ -246,7 +314,15 @@ struct PerspectiveSky
         return distant
     }
 
-    /// Let the sun nestle into each hill, keeping its center above the skyline.
+    ///
+    /// @fcn        PerspectiveSky.constrained(_:)
+    /// @brief      Let the sun nestle into each hill, keeping its center above the skyline
+    /// @details    Requires `obscured(high)` before continuing
+    ///
+    /// @param[in]  point  Point (CGPoint)
+    ///
+    /// @return     (CGPoint) constrained
+    ///
     func constrained(_ point: CGPoint) -> CGPoint
     {
         let edge = min(size.width / 2, radius * 1.15)
@@ -254,6 +330,16 @@ struct PerspectiveSky
         let path = hills
         var low = radius * 1.12
         var high = min(size.height * 0.68, max(low, point.y))
+
+        ///
+        /// @fcn        PerspectiveSky.constrained.obscured(_:)
+        /// @brief      Check the obscured condition for constrained
+        /// @details    Evaluates `path.contains(CGPoint(x: x, y: y + radius * 0.15))`
+        ///
+        /// @param[in]  y  Y (CGFloat)
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func obscured(_ y: CGFloat) -> Bool { path.contains(CGPoint(x: x, y: y + radius * 0.15)) }
         guard obscured(high) else { return CGPoint(x: x, y: high) }
         for _ in 0..<9
@@ -265,6 +351,17 @@ struct PerspectiveSky
         return CGPoint(x: x, y: low)
     }
 
+    ///
+    /// @fcn        PerspectiveSky.landing(from:velocity:reduceMotion:)
+    /// @brief      Resolve landing for PerspectiveSky
+    /// @details    Requires `!reduceMotion` before continuing
+    ///
+    /// @param[in]  point         Point (CGPoint)
+    /// @param[in]  velocity      Velocity (CGSize)
+    /// @param[in]  reduceMotion  Reduce motion (Bool)
+    ///
+    /// @return     (CGPoint) landing
+    ///
     func landing(from point: CGPoint, velocity: CGSize, reduceMotion: Bool) -> CGPoint
     {
         guard !reduceMotion else { return point }
@@ -274,6 +371,12 @@ struct PerspectiveSky
     }
 }
 
+///
+/// Today perspective landscape
+///
+/// @section    Purpose
+///     Coordinate the animated landscape and manual movement of the sun
+///
 private struct TodayPerspectiveLandscape: View
 {
     let size: CGSize
@@ -285,6 +388,14 @@ private struct TodayPerspectiveLandscape: View
     @State private var placement: CGPoint?
     @State private var resting = false
 
+    ///
+    /// @fcn        TodayPerspectiveLandscape.body
+    /// @brief      Build the today perspective landscape interface
+    /// @details    Composes `PerspectiveSky`, `PerspectiveSunArtwork` and `CGPoint` for
+    ///             TodayPerspectiveLandscape
+    ///
+    /// @return     (some View) today perspective landscape content
+    ///
     var body: some View
     {
         let sky = PerspectiveSky(size: size)
@@ -321,6 +432,13 @@ private struct TodayPerspectiveLandscape: View
         .onDisappear { reset() }
     }
 
+    ///
+    /// @fcn        TodayPerspectiveLandscape.reset
+    /// @brief      Restore the landscape's initial state
+    /// @details    Sets `resting`, `origin` and `placement` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reset()
     {
         resting = false
@@ -329,12 +447,27 @@ private struct TodayPerspectiveLandscape: View
     }
 }
 
+///
 /// Share the moving hit area with this workspace without publishing per-frame geometry.
+///
+/// @section    Purpose
+///     Define where a drag can take control of the sun
+///
 @MainActor
 final class PerspectiveSunTarget
 {
     weak var view: UIView?
 
+    ///
+    /// @fcn        PerspectiveSunTarget.contains(_:in:)
+    /// @brief      Check whether PerspectiveSunTarget contains
+    /// @details    Uses `view.convert`
+    ///
+    /// @param[in]  point      Point (CGPoint)
+    /// @param[in]  workspace  Workspace (UIView)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func contains(_ point: CGPoint, in workspace: UIView) -> Bool
     {
         guard let view, view.window === workspace.window else { return false }
@@ -343,10 +476,25 @@ final class PerspectiveSunTarget
     }
 }
 
+///
+/// Perspective sun marker
+///
+/// @section    Purpose
+///     Bridge the native control and its updates to SwiftUI
+///
 private struct PerspectiveSunMarker: UIViewRepresentable
 {
     let target: PerspectiveSunTarget
 
+    ///
+    /// @fcn        PerspectiveSunMarker.makeUIView(context:)
+    /// @brief      Make the native view for PerspectiveSunMarker
+    /// @details    Sets `view` and `view.isUserInteractionEnabled` before returning
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (UIView) make UI view
+    ///
     func makeUIView(context: Context) -> UIView
     {
         let view = UIView()
@@ -354,10 +502,25 @@ private struct PerspectiveSunMarker: UIViewRepresentable
         return view
     }
 
+    ///
+    /// @fcn        PerspectiveSunMarker.updateUIView(_:context:)
+    /// @brief      Update the native view for PerspectiveSunMarker
+    /// @details    Sets `target.view` before returning
+    ///
+    /// @param[in]  view     View (UIView)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ view: UIView, context: Context) { target.view = view }
 }
 
+///
 /// Interpolate the hit area with the drawing so a returning sun can be caught again.
+///
+/// @section    Purpose
+///     Draw the sun independently of gesture handling
+///
 struct PerspectiveSunArtwork: View, Animatable
 {
     let sky: PerspectiveSky
@@ -370,12 +533,26 @@ struct PerspectiveSunArtwork: View, Animatable
     @Environment(\.perspectiveSunTarget) private var sunTarget
     @GestureState private var touching = false
 
+    ///
+    /// @fcn        PerspectiveSunArtwork.animatableData
+    /// @brief      Resolve animatable data for PerspectiveSunArtwork
+    /// @details    Sets `center.animatableData` and `lift` before returning
+    ///
+    /// @return     (AnimatablePair<CGPoint.AnimatableData, CGFloat>) animatable data
+    ///
     var animatableData: AnimatablePair<CGPoint.AnimatableData, CGFloat>
     {
         get { AnimatablePair(center.animatableData, lift) }
         set { center.animatableData = newValue.first; lift = newValue.second }
     }
 
+    ///
+    /// @fcn        PerspectiveSunArtwork.body
+    /// @brief      Build the perspective sun artwork interface
+    /// @details    Composes `Canvas`, `Color` and `Path` for PerspectiveSunArtwork
+    ///
+    /// @return     (some View) perspective sun artwork content
+    ///
     var body: some View
     {
         let distant = sky.hills
@@ -462,12 +639,26 @@ struct PerspectiveSunArtwork: View, Animatable
 }
 
 
-/// @section Purpose
+///
+/// Today perspective entrance
+///
+/// @section    Purpose
 ///     Decide whether a lower-Today visit deserves a fresh entrance, without a repeating timer
+///
 struct TodayPerspectiveEntrance
 {
-    /// @brief Animate the first visit or a return after five minutes away from the previous visit
-    /// @details Clock changes and Reduce Motion show the artwork immediately
+    ///
+    /// @fcn        TodayPerspectiveEntrance.shouldAnimate(lastVisit:now:reduceMotion:)
+    /// @brief      Animate the first visit or a return after five minutes away from the previous
+    ///             visit
+    /// @details    Clock changes and Reduce Motion show the artwork immediately
+    ///
+    /// @param[in]  lastVisit     Last visit (Double)
+    /// @param[in]  now           Reference time for comparisons
+    /// @param[in]  reduceMotion  Reduce motion (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func shouldAnimate(lastVisit: Double, now: Double, reduceMotion: Bool) -> Bool
     {
         !reduceMotion && (lastVisit == 0 || now - lastVisit >= 5 * 60)

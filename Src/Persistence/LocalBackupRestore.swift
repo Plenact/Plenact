@@ -1,16 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LocalBackupRestore.swift
 // @brief      Reviewed Simulator-only recovery of a preserved native source backup
-// @details    User Data Model 1.0 base and working 1.1; native source-backup formats 1/2. Restores saved bytes,
-//             not portable Model 1.0/cloud data. UI execution requires explicit user confirmation
-// --------------------------------------------------------------------------------------------------
+// @details    User Data Model 1.0 base and working 1.1; native source-backup formats 1/2. Restores
+//             saved bytes, not portable Model 1.0/cloud data. UI execution requires explicit user
+//             confirmation
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftUI
 
 
+///
 /// Retains a verified source snapshot and counts for explicit restore review
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Separate selecting/validating files from any destination mutation
+///
 struct ReviewedLocalBackup
 {
     let files:      FileWrapper         /* Private immutable snapshot, independent of file-provider changes */
@@ -23,22 +28,33 @@ struct ReviewedLocalBackup
 }
 
 
+///
 /// Performs bounded read/review and a protected local recovery test in a Simulator
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Exercise source-backup recovery independently from incomplete portable conversion
+///
 @MainActor
 enum LocalBackupRestore
 {
+    ///
     /// User-visible validation failures never authorize source repair or partial installation
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Refuse incomplete, inconsistent or unsafe source evidence
+    ///
     enum Failure: LocalizedError
     {
         case invalid, unsafe, tooLarge, projectionMismatch, reviewRequired
 
-        /// @fcn Failure.errorDescription
-        /// @brief Explain the failed review without exposing private source values
-        /// @return Actionable local-only feedback
+        ///
+        /// @fcn        LocalBackupRestore.Failure.errorDescription
+        /// @brief      Explain the failed review without exposing private source values
+        /// @details    Maps each case to its error description, including `invalid`, `unsafe` and
+        ///             `tooLarge`
+        ///
+        /// @return     (String?) Actionable local-only feedback
+        ///
         var errorDescription: String?           /* Readable failure explanation */
         {
             switch self
@@ -55,13 +71,19 @@ enum LocalBackupRestore
     }
 
 
-    /// @fcn LocalBackupRestore.readTree
-    /// @brief Read a source folder with explicit size, depth and file-kind limits
-    /// @param[in] url User-selected source entry
-    /// @param[in,out] remaining Remaining byte allowance
-    /// @param[in] depth Current directory depth
-    /// @return Captured regular file or directory wrapper
-    /// @throws Unreadable, unsafe or oversized source entries
+    ///
+    /// @fcn        LocalBackupRestore.readTree(_:remaining:depth:)
+    /// @brief      Read a source folder with explicit size, depth and file-kind limits
+    /// @details    Requires `depth <= 32` before continuing
+    ///
+    /// @param[in]     url        User-selected source entry
+    /// @param[in,out] remaining  Remaining byte allowance
+    /// @param[in]     depth      Current directory depth
+    ///
+    /// @return     (FileWrapper) Captured regular file or directory wrapper
+    ///
+    /// @throws     Unreadable, unsafe or oversized source entries
+    ///
     static func readTree(_ url: URL, remaining: inout Int, depth: Int = 0) throws -> FileWrapper
     {
         guard depth <= 32 else
@@ -107,12 +129,19 @@ enum LocalBackupRestore
     }
 
 
-    /// @fcn LocalBackupRestore.mediaPaths
-    /// @brief Enumerate preserved original files so undeclared media cannot slip through restore
-    /// @param[in] wrapper Source directory or regular file
-    /// @param[in] prefix Relative source path
-    /// @return Every regular-file path under the selected subtree
-    /// @throws Unsafe wrapper kinds
+    ///
+    /// @fcn        LocalBackupRestore.mediaPaths(_:prefix:)
+    /// @brief      Enumerate preserved original files so undeclared media cannot slip through
+    ///             restore
+    /// @details    Requires `wrapper.isDirectory` before continuing
+    ///
+    /// @param[in]  wrapper  Source directory or regular file
+    /// @param[in]  prefix   Relative source path
+    ///
+    /// @return     (Set<String>) Every regular-file path under the selected subtree
+    ///
+    /// @throws     Unsafe wrapper kinds
+    ///
     private static func mediaPaths(_ wrapper: FileWrapper, prefix: String) throws -> Set<String>
     {
         if wrapper.isRegularFile
@@ -134,13 +163,19 @@ enum LocalBackupRestore
     }
 
 
-    /// @fcn LocalBackupRestore.review
-    /// @brief Freeze and verify a selected native backup without changing the app's saved data
-    /// @details All declared originals are hash-checked. A consistent active calendar Week is required
-    ///          for the current root reload path; source defaults/examples are never loaded
-    /// @param[in] url Folder containing Preferences.plist and NativePreflight.json
-    /// @return Fully reviewed source snapshot and human-readable counts
-    /// @throws Integrity, native decoding or reconciliation errors
+    ///
+    /// @fcn        LocalBackupRestore.review(at:)
+    /// @brief      Freeze and verify a selected native backup without changing the app's saved data
+    /// @details    All declared originals are hash-checked. A consistent active calendar Week is
+    ///             required for the current root reload path; source defaults/examples are never
+    ///             loaded
+    ///
+    /// @param[in]  url  Folder containing Preferences.plist and NativePreflight.json
+    ///
+    /// @return     (ReviewedLocalBackup) Fully reviewed source snapshot and human-readable counts
+    ///
+    /// @throws     Integrity, native decoding or reconciliation errors
+    ///
     static func review(at url: URL) throws -> ReviewedLocalBackup
     {
         var remaining = LegacyWorkspaceExport.maximumBytes              /* Entries still to process     */
@@ -255,27 +290,40 @@ enum LocalBackupRestore
     }
 
 
-    /// @fcn LocalBackupRestore.boardPreferences
-    /// @brief Return already hash-checked source-domain bytes
-    /// @param[in] files Reviewed source tree
-    /// @return Exact preferences file bytes
-    /// @throws Missing source evidence
+    ///
+    /// @fcn        LocalBackupRestore.boardPreferences(_:)
+    /// @brief      Return already hash-checked source-domain bytes
+    /// @details    Uses `MigrationBackupReader.file`
+    ///
+    /// @param[in]  files  Reviewed source tree
+    ///
+    /// @return     (Data) Exact preferences file bytes
+    ///
+    /// @throws     Missing source evidence
+    ///
     private static func boardPreferences(_ files: FileWrapper) throws -> Data
     {
         try MigrationBackupReader.file("Preferences.plist", in: files)
     }
 
 
-    /// @fcn LocalBackupRestore.install
-    /// @brief Install reviewed legacy stores/media inside the caller's rollback-protected transaction
-    /// @details Simulator only. Replace reviewed app-owned stores/areas and retain unrelated platform
-    ///          values. The caller must first remove the navigation tree and flush queued saves
-    /// @param[in] backup Reviewed immutable source snapshot
-    /// @param[in] root Destination app container or isolated fixture container
-    /// @param[in] defaults Destination preferences
-    /// @param[in] domain Destination persistent-domain name
-    /// @return Void after exact preference verification
-    /// @throws Unsupported environment, filesystem or persistence failure
+    ///
+    /// @fcn        LocalBackupRestore.install(_:root:defaults:domain:)
+    /// @brief      Install reviewed legacy stores/media inside the caller's rollback-protected
+    ///             transaction
+    /// @details    Simulator only. Replace reviewed app-owned stores/areas and retain unrelated
+    ///             platform values. The caller must first remove the navigation tree and flush
+    ///             queued saves
+    ///
+    /// @param[in]  backup    Reviewed immutable source snapshot
+    /// @param[in]  root      Destination app container or isolated fixture container
+    /// @param[in]  defaults  Destination preferences
+    /// @param[in]  domain    Destination persistent-domain name
+    ///
+    /// @return     (Void) Void after exact preference verification
+    ///
+    /// @throws     Unsupported environment, filesystem or persistence failure
+    ///
     static func install(_ backup: ReviewedLocalBackup, root: URL, defaults: UserDefaults, domain: String) throws
     {
         #if DEBUG
@@ -390,9 +438,12 @@ enum LocalBackupRestore
 }
 
 
+///
 /// Routes confirmed test recovery through the root's navigation teardown/reload boundary
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Prevent a Settings sheet from installing data while old editors can still autosave
+///
 struct LocalBackupRestoreAccess
 {
     let restore: (ReviewedLocalBackup) -> Void          /* Confirmed restore request                     */
@@ -400,9 +451,12 @@ struct LocalBackupRestoreAccess
 }
 
 
+///
 /// Keeps recovery routing absent unless explicitly installed by the app root
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Make standalone previews inert rather than mutating storage
+///
 private struct LocalBackupRestoreKey: EnvironmentKey
 {
     static let defaultValue: LocalBackupRestoreAccess? = nil    /* Fallback environment value */
@@ -413,9 +467,14 @@ private struct LocalBackupRestoreKey: EnvironmentKey
 ///     Expose the root-owned local-backup restoration callbacks through the view environment
 extension EnvironmentValues
 {
-    /// @fcn EnvironmentValues.localBackupRestore
-    /// @brief Expose the root-owned explicit restore boundary
-    /// @return Optional installed restore callbacks
+    ///
+    /// @fcn        EnvironmentValues.localBackupRestore
+    /// @brief      Expose the root-owned explicit restore boundary
+    /// @details    Uses `LocalBackupRestoreKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     (LocalBackupRestoreAccess?) Optional installed restore callbacks
+    ///
     var localBackupRestore: LocalBackupRestoreAccess?           /* Local backup restore */
     {
         get { self[LocalBackupRestoreKey.self] }

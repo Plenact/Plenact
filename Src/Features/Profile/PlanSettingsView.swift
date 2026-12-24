@@ -1,9 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlanSettingsView.swift
 // @brief      Compact Plan Settings directory and shared preference-draft lifecycle
-// @details    Focused pages edit one draft. Save commits it once; Back retains it; Cancel discards it.
-//             Independent editors retain their existing checked save controls
-// --------------------------------------------------------------------------------------------------
+// @details    Focused pages edit one draft. Save commits it once; Back retains it; Cancel discards
+//             it. Independent editors retain their existing checked save controls
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -39,9 +40,16 @@ struct PlanSettingsView: View
     var onOpenTemplateLibrary: (()    -> Void)? = nil                   /* Open template library callback  */
 
 
-    /// @fcn PlanSettingsView.savePreferences
-    /// @brief Publish the settings draft through the existing checked calendar/profile save path
-    /// @return True after preferences can be saved; false when the calendar rejects its boundary change
+    ///
+    /// @fcn        PlanSettingsView.savePreferences
+    /// @brief      Publish the settings draft through the existing checked calendar/profile save
+    ///             path
+    /// @details    Uses `LocalProfileStore.load`, `LocalProfileStore.commit` and
+    ///             `access?.setFirstWeekday`
+    ///
+    /// @return     (Bool) True after preferences can be saved; false when the calendar rejects its
+    ///             boundary change
+    ///
     private func savePreferences() -> Bool
     {
         var updated = LocalProfileStore.load()
@@ -56,9 +64,14 @@ struct PlanSettingsView: View
         return true
     }
 
-    /// @fcn PlanSettingsView.commitAndDismiss
-    /// @brief Save the shared draft once from any preference page, then close Plan Settings
-    /// @return Void; a rejected calendar change keeps the draft and its current page open
+    ///
+    /// @fcn        PlanSettingsView.commitAndDismiss
+    /// @brief      Save the shared draft once from any preference page, then close Plan Settings
+    /// @details    Uses `savePreferences` and `dismiss`
+    ///
+    /// @return     (Void) Void; a rejected calendar change keeps the draft and its current page
+    ///             open
+    ///
     private func commitAndDismiss()
     {
         if savePreferences()
@@ -68,6 +81,13 @@ struct PlanSettingsView: View
     }
 
 
+    ///
+    /// @fcn        PlanSettingsView.body
+    /// @brief      Build the plan settings view interface
+    /// @details    Includes “Plan Settings”, “Cancel” and “Save” in the rendered content
+    ///
+    /// @return     (some View) plan settings view content
+    ///
     var body: some View         /* Settings directory and sheets */
     {
         NavigationStack(path: $path)

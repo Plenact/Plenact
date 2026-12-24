@@ -1,8 +1,25 @@
+// -------------------------------------------------------------------------------------------------
+// @file       ScheduleRelocationStressTests.swift
+// @brief      Schedule relocation stress tests
+// @details    Exercises repeated transfers across weeks and Library collections
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
-    /// Three exact precisions, nine flexible expressions and the Expected Window.
+    ///
+    /// @fcn        ScheduleRelocationTests.schedules(_:)
+    /// @brief      Three exact precisions, nine flexible expressions and the Expected Window
+    /// @details    Uses `PlenactSchedule.Expression.allCases` and `values.append`
+    ///
+    /// @param[in]  format  Format (ItemPresentation)
+    ///
+    /// @return     ([KanbanCard]) schedules
+    ///
+    /// @throws     Propagates errors from the throwing calls in schedules
+    ///
     func schedules(_ format: ItemPresentation) throws -> [KanbanCard] {
         var date = try timed(format)
         date.startDateKind = .date
@@ -18,6 +35,15 @@ extension ScheduleRelocationTests {
         return values
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testRepeatedScheduleRelocationAcrossWeeksAndLibrary
+    /// @brief      Verify repeated schedule relocation across weeks and library
+    /// @details    Checks `count`, `actual.cards` and `bookmarks` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRepeatedScheduleRelocationAcrossWeeksAndLibrary() throws {
         let names = ["On the Table", "In the Queue", "Scheduled", BrewSpace.title]
         var destinations = names.map { DefaultListTutorial.makeStarter(title: $0) }
@@ -81,6 +107,16 @@ extension ScheduleRelocationTests {
 }
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testRepeatedBoardShiftsKeepWallClockAndReminderIdentity
+    /// @brief      Verify repeated board shifts keep wall clock and reminder identity
+    /// @details    Checks `lists`, `calendar.isDate` and `calendar.component` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRepeatedBoardShiftsKeepWallClockAndReminderIdentity() throws {
         for format in formats {
             let original = try timed(format, expected: true)

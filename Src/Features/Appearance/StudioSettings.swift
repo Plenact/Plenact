@@ -1,15 +1,19 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       StudioSettings.swift
 // @brief      Personalization Studio settings and per-view wallpaper integration
 // @details    Keeps workspace choices local until Save and exposes independent Card/Note creation
 //             defaults, reusable artwork, and wallpaper choices for primary workspace destinations
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
+///
 /// Edits global creation defaults and main-view wallpapers
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Makes personalization discoverable from Plan Settings while preserving all existing defaults
+///
 struct StudioSettingsView: View
 {
     @State private var draft   = StudioSettings.load()          /* Local editing draft   */
@@ -22,11 +26,15 @@ struct StudioSettingsView: View
     @AppStorage(StudioSettings.key) private var data = Data()           /* Persisted settings bytes       */
 
 
-    /// @fcn StudioSettingsView.destinationBinding(_:)
-    /// @brief Bind one optional view wallpaper into the shared editor
-    /// @details Removing an override preserves the destination's established background
-    /// @param[in] destination Workspace view being personalized
-    /// @return (Binding<StudioSurface?>) optional wallpaper draft
+    ///
+    /// @fcn        StudioSettingsView.destinationBinding(_:)
+    /// @brief      Bind one optional view wallpaper into the shared editor
+    /// @details    Removing an override preserves the destination's established background
+    ///
+    /// @param[in]  destination  Workspace view being personalized
+    ///
+    /// @return     (Binding<StudioSurface?>) optional wallpaper draft
+    ///
     private func destinationBinding(_ destination: StudioDestination) -> Binding<StudioSurface?>
     {
         Binding(get:
@@ -39,9 +47,13 @@ struct StudioSettingsView: View
     }
 
 
-    /// @fcn StudioSettingsView.save
-    /// @brief Validate and commit the shared Studio draft once from any focused page
-    /// @return Void; invalid palette input keeps the draft open for correction
+    ///
+    /// @fcn        StudioSettingsView.save
+    /// @brief      Validate and commit the shared Studio draft once from any focused page
+    /// @details    Uses `palette.split` and `colors.allSatisfy`
+    ///
+    /// @return     (Void) Void; invalid palette input keeps the draft open for correction
+    ///
     private func save()
     {
         let colors = palette.split(separator: ",").map          /* Colors used by this appearance */
@@ -75,11 +87,17 @@ struct StudioSettingsView: View
     }
 
 
-    /// @fcn StudioSettingsView.page
-    /// @brief Build a short Studio page over the same parent-owned draft
-    /// @param[in] title Focused navigation title
-    /// @param[in] content Controls bound to this Studio session
-    /// @return Scrollable native form; Back retains edits and Save commits the whole Studio draft
+    ///
+    /// @fcn        StudioSettingsView.page(_:content:)
+    /// @brief      Build a short Studio page over the same parent-owned draft
+    /// @details    Includes “Save” in the rendered content
+    ///
+    /// @param[in]  title    Focused navigation title
+    /// @param[in]  content  Controls bound to this Studio session
+    ///
+    /// @return     (some View) Scrollable native form; Back retains edits and Save commits the
+    ///             whole Studio draft
+    ///
     private func page<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View
     {
         Form(content: content)
@@ -98,8 +116,8 @@ struct StudioSettingsView: View
     ///
     /// @fcn        StudioSettingsView.body
     /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @details    Keeps editing state within its owning view and preserves existing behavior when
+    ///             no material override is configured. Decorative art stays below controls
     ///
     /// @return     (some View) accessible surface controls or resolved workspace background
     ///
@@ -239,9 +257,13 @@ struct StudioSettingsView: View
 
 
 
+///
 /// Places a saved wallpaper above an existing fallback without replacing unconfigured views
-/// @section Purpose
-///     Shares per-view selection consistently across primary destinations and their existing safe areas
+///
+/// @section    Purpose
+///     Shares per-view selection consistently across primary destinations and their existing safe
+///     areas
+///
 struct StudioWorkspaceBackground: View
 {
     let destination: StudioDestination                                  /* Destination for the operation */
@@ -250,8 +272,8 @@ struct StudioWorkspaceBackground: View
     ///
     /// @fcn        StudioWorkspaceBackground.body
     /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @details    Keeps editing state within its owning view and preserves existing behavior when
+    ///             no material override is configured. Decorative art stays below controls
     ///
     /// @return     (some View) accessible surface controls or resolved workspace background
     ///
@@ -267,21 +289,26 @@ struct StudioWorkspaceBackground: View
 
 
 
-/// Applies configured wallpapers to native forms while preserving their default rendering when unset
-/// @section Purpose
+///
+/// Applies configured wallpapers to native forms while preserving their default rendering when
+/// unset
+///
+/// @section    Purpose
 ///     Keeps Settings wallpaper opt-in and avoids changing unconfigured form backgrounds
+///
 struct StudioFormWallpaper: ViewModifier
 {
     let destination: StudioDestination                                  /* Destination for the operation */
     @AppStorage(StudioSettings.key) private var data = Data()           /* Persisted settings bytes      */
 
     ///
-    /// @fcn        StudioFormWallpaper.body
+    /// @fcn        StudioFormWallpaper.body(content:)
     /// @brief      Compose the native personalization interface for this destination
-    /// @details    Keeps editing state within its owning view and preserves existing behavior
-    ///             when no material override is configured. Decorative art stays below controls
+    /// @details    Keeps editing state within its owning view and preserves existing behavior when
+    ///             no material override is configured. Decorative art stays below controls
     ///
     /// @param[in]  content  Existing workspace content receiving the optional wallpaper
+    ///
     /// @return     (some View) accessible surface controls or resolved workspace background
     ///
     func body(content: Content) -> some View

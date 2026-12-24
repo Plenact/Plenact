@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ListCheckmarkReset.swift
 // @brief      Temporary completion-only restoration snapshots
 // @details    Clears and restores captured checklist state without replacing current writing or
 //             unrelated metadata
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -22,14 +22,15 @@ struct ListCheckmarkReset: Equatable
 
 
     ///
-    /// @fcn        ListCheckmarkReset.values
+    /// @fcn        ListCheckmarkReset.values(in:)
     /// @brief      Capture completion state throughout a list
-    /// @details    Uses stable nested identity paths so card and checklist checkmarks can be compared and restored
-    ///             separately from other metadata
+    /// @details    Uses stable nested identity paths so card and checklist checkmarks can be
+    ///             compared and restored separately from other metadata
     ///
     /// @param[in]  list  List supplying the current content and metadata
     ///
-    /// @return     ([String: Bool]) completion values keyed by stable card and nested checklist identity paths
+    /// @return     ([String: Bool]) completion values keyed by stable card and nested checklist
+    ///             identity paths
     ///
     static func values(in list: KanbanList) -> [String: Bool]
     {
@@ -49,14 +50,15 @@ struct ListCheckmarkReset: Equatable
 
 
     ///
-    /// @fcn        ListCheckmarkReset.reset
+    /// @fcn        ListCheckmarkReset.reset(_:)
     /// @brief      Create a cleared copy and restoration snapshot
-    /// @details    Records original and cleared completion values and returns transformed cards without mutating the
-    ///             supplied list
+    /// @details    Records original and cleared completion values and returns transformed cards
+    ///             without mutating the supplied list
     ///
     /// @param[in]  list  List supplying the current content and metadata
     ///
-    /// @return     ((ListCheckmarkReset, [KanbanCard])) restoration snapshot paired with copies of the cleared cards
+    /// @return     ((ListCheckmarkReset, [KanbanCard])) restoration snapshot paired with copies of
+    ///             the cleared cards
     ///
     static func reset(_ list: KanbanList) -> (ListCheckmarkReset, [KanbanCard])
     {
@@ -76,10 +78,10 @@ struct ListCheckmarkReset: Equatable
 
 
     ///
-    /// @fcn        ListCheckmarkReset.canRestore
+    /// @fcn        ListCheckmarkReset.canRestore(_:)
     /// @brief      Check whether the captured checkmarks can still be restored
-    /// @details    Requires the current list's completion values to match the cleared snapshot, preventing an Undo
-    ///             from overwriting later checkmark edits
+    /// @details    Requires the current list's completion values to match the cleared snapshot,
+    ///             preventing an Undo from overwriting later checkmark edits
     ///
     /// @param[in]  list  List supplying the current content and metadata
     ///
@@ -92,14 +94,15 @@ struct ListCheckmarkReset: Equatable
 
 
     ///
-    /// @fcn        ListCheckmarkReset.restoring
+    /// @fcn        ListCheckmarkReset.restoring(_:)
     /// @brief      Restore captured checkmarks when the snapshot is still valid
-    /// @details    Returns nil after a conflicting completion change; otherwise restores only completion fields while
-    ///             keeping current card content
+    /// @details    Returns nil after a conflicting completion change; otherwise restores only
+    ///             completion fields while keeping current card content
     ///
     /// @param[in]  list  List supplying the current content and metadata
     ///
-    /// @return     ([KanbanCard]?) restored completion values, or nil if later checkmark edits conflict
+    /// @return     ([KanbanCard]?) restored completion values, or nil if later checkmark edits
+    ///             conflict
     ///
     func restoring(_ list: KanbanList) -> [KanbanCard]?
     {
@@ -117,15 +120,17 @@ struct ListCheckmarkReset: Equatable
 
 
     ///
-    /// @fcn        ListCheckmarkReset.transform
+    /// @fcn        ListCheckmarkReset.transform(_:change:)
     /// @brief      Transform completion values recursively by identity path
-    /// @details    Copies the supplied hierarchy and invokes the change closure for each card or nested checklist
-    ///             path
+    /// @details    Copies the supplied hierarchy and invokes the change closure for each card or
+    ///             nested checklist path
     ///
     /// @param[in]  cards   Canonical card values in their current order
-    /// @param[in]  change  Transform receiving the stable identity path and current completion value
+    /// @param[in]  change  Transform receiving the stable identity path and current completion
+    ///                     value
     ///
-    /// @return     ([KanbanCard]) hierarchy copies with completion fields transformed by stable identity path
+    /// @return     ([KanbanCard]) hierarchy copies with completion fields transformed by stable
+    ///             identity path
     ///
     private static func transform(_ cards: [KanbanCard], change: (String, Bool) -> Bool) -> [KanbanCard]
     {
@@ -152,16 +157,18 @@ struct ListCheckmarkReset: Equatable
 
 
     ///
-    /// @fcn        ListCheckmarkReset.transform
+    /// @fcn        ListCheckmarkReset.transform(_:path:change:)
     /// @brief      Transform completion values recursively by identity path
-    /// @details    Copies the supplied hierarchy and invokes the change closure for each card or nested checklist
-    ///             path
+    /// @details    Copies the supplied hierarchy and invokes the change closure for each card or
+    ///             nested checklist path
     ///
     /// @param[in]  lists   Lists participating in the operation
     /// @param[in]  path    Stable hierarchy path or writable field key path used by the operation
-    /// @param[in]  change  Transform receiving the stable identity path and current completion value
+    /// @param[in]  change  Transform receiving the stable identity path and current completion
+    ///                     value
     ///
-    /// @return     ([KanbanChecklist]) hierarchy copies with completion fields transformed by stable identity path
+    /// @return     ([KanbanChecklist]) hierarchy copies with completion fields transformed by
+    ///             stable identity path
     ///
     private static func transform(_ lists: [KanbanChecklist], path: String, change: (String, Bool) -> Bool)
                                                                                                    -> [KanbanChecklist]

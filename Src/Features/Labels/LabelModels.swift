@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LabelModels.swift
 // @brief      Reusable label identities, catalog storage, and chip presentation
-// @details    Defines categorized labels, stable Card assignment IDs, a serializable color
-//             palette, and device-local catalog persistence. Provides compact SwiftUI chips while
-//             keeping label names and category ownership in the catalog rather than each Card
+// @details    Defines categorized labels, stable Card assignment IDs, a serializable color palette,
+//             and device-local catalog persistence. Provides compact SwiftUI chips while keeping
+//             label names and category ownership in the catalog rather than each Card
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftUI
 
@@ -13,14 +13,51 @@ import SwiftUI
 // -------------------------------------- MARK: - Label Color ---------------------------------- //
 
 
+///
 /// Keep existing names on disk and store custom sRGB values as canonical #RRGGBB strings.
+///
+/// @section    Purpose
+///     Represent the colors available for labeling Cards
+///
 struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable, Codable
 {
     let rawValue: String
     let rgb: ProfileColor
+
+    ///
+    /// @fcn        KanbanLabelColor.id
+    /// @brief      Identify KanbanLabelColor values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { rawValue }
+
+    ///
+    /// @fcn        KanbanLabelColor.isCustom
+    /// @brief      Check whether KanbanLabelColor is custom
+    /// @details    Uses `rawValue.hasPrefix`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isCustom: Bool { rawValue.hasPrefix("#") }
+
+    ///
+    /// @fcn        KanbanLabelColor.title
+    /// @brief      Resolve title for KanbanLabelColor
+    /// @details    Returns `isCustom ? rawValue : rawValue.capitalized`
+    ///
+    /// @return     (String) title
+    ///
     var title: String { isCustom ? rawValue : rawValue.capitalized }
+
+    ///
+    /// @fcn        KanbanLabelColor.color
+    /// @brief      Resolve color for KanbanLabelColor
+    /// @details    Returns `rgb.color`
+    ///
+    /// @return     (Color) color
+    ///
     var color: Color { rgb.color }
 
     static let mint = Self("mint", 0.17, 0.72, 0.55)
@@ -35,18 +72,48 @@ struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable,
     static let gray = Self("gray", 0.43, 0.46, 0.50)
     static let allCases: [Self] = [.mint, .yellow, .orange, .coral, .pink, .purple, .blue, .green, .red, .gray]
 
+    ///
+    /// @fcn        KanbanLabelColor.init(_:_:_:_:)
+    /// @brief      Initialize KanbanLabelColor
+    /// @details    Sets `rawValue` and `rgb` before returning
+    ///
+    /// @param[in]  name   Name to use
+    /// @param[in]  red    Red (Double)
+    /// @param[in]  green  Green (Double)
+    /// @param[in]  blue   Blue (Double)
+    ///
+    /// @return     (KanbanLabelColor) Initialized instance
+    ///
     private init(_ name: String, _ red: Double, _ green: Double, _ blue: Double)
     {
         rawValue = name
         rgb = ProfileColor(red: red, green: green, blue: blue)
     }
 
+    ///
+    /// @fcn        KanbanLabelColor.init(custom:)
+    /// @brief      Initialize KanbanLabelColor
+    /// @details    Sets `rawValue` and `rgb` before returning
+    ///
+    /// @param[in]  custom  Custom (ProfileColor)
+    ///
+    /// @return     (KanbanLabelColor) Initialized instance
+    ///
     init(custom: ProfileColor)
     {
         rawValue = custom.hexString
         rgb = ProfileColor(rgbHex: rawValue) ?? custom
     }
 
+    ///
+    /// @fcn        KanbanLabelColor.init(rawValue:)
+    /// @brief      Initialize KanbanLabelColor
+    /// @details    Uses `Self.allCases.first`
+    ///
+    /// @param[in]  rawValue  Raw value (String)
+    ///
+    /// @return     (KanbanLabelColor?) Initialized instance or nil if initialization fails
+    ///
     init?(rawValue: String)
     {
         if let preset = Self.allCases.first(where: { $0.rawValue == rawValue }) {
@@ -56,10 +123,27 @@ struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable,
         } else { return nil }
     }
 
-    /// The v1 preview accepts only palette names. Keep the native catalog pending for exact recovery.
+    ///
+    /// @fcn        KanbanLabelColor.previewPreset
+    /// @brief      The v1 preview accepts only palette names. Keep the native catalog pending for
+    ///             exact recovery
+    /// @details    Requires `isCustom` before continuing
+    ///
+    /// @return     (Self) preview preset
+    ///
     var previewPreset: Self
     {
         guard isCustom else { return self }
+
+        ///
+        /// @fcn        KanbanLabelColor.previewPreset.distance(_:)
+        /// @brief      Resolve distance for previewPreset
+        /// @details    Sets `r`, `g` and `b` before returning
+        ///
+        /// @param[in]  preset  Preset (Self)
+        ///
+        /// @return     (Double) distance
+        ///
         func distance(_ preset: Self) -> Double {
             let r = preset.rgb.red - rgb.red
             let g = preset.rgb.green - rgb.green
@@ -121,9 +205,6 @@ struct KanbanLabel: Identifiable, Hashable, Codable
 /// @section    Purpose
 ///     Supply a shared catalog that cards can reference by stable label ID
 ///
-/// @details    The starter catalog seeds common categories and labels when no saved catalog is
-///             available
-///
 struct LabelLibrary: Hashable, Codable
 {
     static let brewLabels: [KanbanLabel] = [
@@ -135,6 +216,14 @@ struct LabelLibrary: Hashable, Codable
         KanbanLabel(id: "brew-rediscovery", name: "Rediscoveries", categoryID: "plenact-brew", color: .orange)
     ]
 
+    ///
+    /// @fcn        LabelLibrary.includingBrew
+    /// @brief      Resolve including brew for LabelLibrary
+    /// @details    Uses `categories.contains`, `copy.categories.insert` and
+    ///             `Self.brewLabels.filter`
+    ///
+    /// @return     (LabelLibrary) including brew
+    ///
     var includingBrew: LabelLibrary
     {
         var copy = self
@@ -154,6 +243,14 @@ struct LabelLibrary: Hashable, Codable
         KanbanLabel(id: "day-spirit", name: "Spirit", categoryID: "home", color: .orange)
     ]
 
+    ///
+    /// @fcn        LabelLibrary.includingDayAreas
+    /// @brief      Resolve including day areas for LabelLibrary
+    /// @details    Uses `copy.labels.contains`, `copy.categories.contains` and
+    ///             `Self.starterCategories.first`
+    ///
+    /// @return     (LabelLibrary) including day areas
+    ///
     var includingDayAreas: LabelLibrary         /* Including day areas */
     {
         var copy = self         /* Independent working copy */
@@ -194,7 +291,14 @@ struct LabelLibrary: Hashable, Codable
     static let referenceLabel    = KanbanLabel(                                                         /* Reference label    */
         id: "plenact-reference", name: "Reference", categoryID: "plenact-reference", color: .purple)
 
-    /// Keep the built-in tutorial label available without changing existing user labels
+    ///
+    /// @fcn        LabelLibrary.includingReference
+    /// @brief      Keep the built-in tutorial label available without changing existing user labels
+    /// @details    Uses `labels.contains`, `updated.categories.contains` and
+    ///             `updated.categories.append`
+    ///
+    /// @return     (LabelLibrary) including reference
+    ///
     var includingReference: LabelLibrary        /* Including reference */
     {
         guard
@@ -221,6 +325,13 @@ struct LabelLibrary: Hashable, Codable
         return updated
     }
 
+    ///
+    /// @fcn        LabelLibrary.referenceLabelID
+    /// @brief      Resolve reference label ID for LabelLibrary
+    /// @details    Uses `labels.first`
+    ///
+    /// @return     (String) reference label ID
+    ///
     var referenceLabelID: String        /* Reference label ID */
     {
         labels.first
@@ -291,7 +402,7 @@ enum LabelLibraryStore
 
 
     ///
-    /// @fcn        LabelLibraryStore.load()
+    /// @fcn        LabelLibraryStore.load
     /// @brief      Load the saved label catalog
     /// @details    Decodes the local JSON snapshot and returns the starter catalog when no valid
     ///             saved catalog exists
@@ -379,12 +490,26 @@ struct KanbanLabelChip: View
     }
 }
 
+///
 /// A one-level index for browsing and filtering. Membership never changes the stored chip IDs.
+///
+/// @section    Purpose
+///     Resolve direct and inherited label matches when filtering items
+///
 struct LabelMembership
 {
     let ids: Set<String>
     let parents: [String: String]
 
+    ///
+    /// @fcn        LabelMembership.init(_:)
+    /// @brief      Initialize LabelMembership
+    /// @details    Uses `catalog.labels.map`, `catalog.labels.filter` and `catalog.labels`
+    ///
+    /// @param[in]  catalog  Catalog (LabelLibrary)
+    ///
+    /// @return     (LabelMembership) Initialized instance
+    ///
     init(_ catalog: LabelLibrary)
     {
         ids = Set(catalog.labels.map(\.id))
@@ -397,6 +522,16 @@ struct LabelMembership
         parents = map
     }
 
+    ///
+    /// @fcn        LabelMembership.matches(_:labelID:)
+    /// @brief      Check whether LabelMembership matches
+    /// @details    Uses `assigned.contains`
+    ///
+    /// @param[in]  assigned  Assigned ([String])
+    /// @param[in]  labelID   Label ID (String)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func matches(_ assigned: [String], labelID: String) -> Bool
     {
         assigned.contains { $0 == labelID || parents[$0] == labelID }
@@ -405,8 +540,22 @@ struct LabelMembership
 
 extension LabelLibrary
 {
-    /// Keep full names on the labels so chips, search, and older readers show the same path.
-    /// Relationships always use IDs. A period in an existing label does not create a relationship.
+    ///
+    /// @fcn        LabelLibrary.sublabel(named:under:color:)
+    /// @brief      Keep full names on the labels so chips, search, and older readers show the same
+    ///             path. Relationships always use IDs. A period in an existing label does not
+    ///             create a relationship
+    /// @details    Uses `input.trimmingCharacters`, `leaf.contains` and `labels.first`
+    ///
+    /// @param[in]  input     Input (String)
+    /// @param[in]  parentID  Parent ID (String)
+    /// @param[in]  color     Color to apply
+    ///
+    /// @return     (KanbanLabel) sublabel
+    ///
+    /// @throws     Reports `SublabelError.invalidName`, `SublabelError.missingParent` and
+    ///             `SublabelError.conflict`
+    ///
     mutating func sublabel(named input: String, under parentID: String, color: KanbanLabelColor) throws -> KanbanLabel
     {
         let leaf = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -424,9 +573,24 @@ extension LabelLibrary
         return label
     }
 
+    ///
+    /// Sublabel error for LabelLibrary
+    ///
+    /// @section    Purpose
+    ///     Explain why a proposed sublabel cannot be added
+    ///
     enum SublabelError: LocalizedError
     {
         case invalidName, missingParent, conflict
+
+        ///
+        /// @fcn        LabelLibrary.SublabelError.errorDescription
+        /// @brief      Describe the failure to the user
+        /// @details    Maps each case to its error description, including `invalidName`,
+        ///             `missingParent` and `conflict`
+        ///
+        /// @return     (String?) error description when available
+        ///
         var errorDescription: String?
         {
             switch self
@@ -438,6 +602,13 @@ extension LabelLibrary
         }
     }
 
+    ///
+    /// @fcn        LabelLibrary.groupedLabels
+    /// @brief      Resolve grouped labels for LabelLibrary
+    /// @details    Uses `labels.filter`, `roots.map` and `roots.flatMap`
+    ///
+    /// @return     ([KanbanLabel]) grouped labels
+    ///
     var groupedLabels: [KanbanLabel]
     {
         let children = Dictionary(grouping: labels.filter { $0.parentID != nil }, by: \.parentID)

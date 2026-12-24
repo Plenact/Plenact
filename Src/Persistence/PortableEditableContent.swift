@@ -1,15 +1,22 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableEditableContent.swift
-// @brief      Portable-to-native editable List and Card reconstruction without source-backup fallback
-// @details    Supported User Data Model versions: 1.0 content; working 1.1 package input. Retains UUID
-//             identity aliases separately from numeric editor IDs. Does not install application data
-// --------------------------------------------------------------------------------------------------
+// @brief      Portable-to-native editable List and Card reconstruction without source-backup
+//             fallback
+// @details    Supported User Data Model versions: 1.0 content; working 1.1 package input. Retains
+//             UUID identity aliases separately from numeric editor IDs. Does not install
+//             application data
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
-/// Converts portable content into the real editor models while retaining canonical identity evidence
-/// @section Purpose
+///
+/// Converts portable content into the real editor models while retaining canonical identity
+/// evidence
+///
+/// @section    Purpose
 ///     Build the normal-workspace import bridge without silently loading legacy source preferences
+///
 @MainActor
 struct PortableEditableContent
 {
@@ -19,16 +26,25 @@ struct PortableEditableContent
     let deletedCardIDs: Set<String>             /* Deleted card i ds       */
 
 
-    /// Adapter failures reject unsupported or ambiguous values rather than defaulting authored content
-    /// @section Purpose
+    ///
+    /// Adapter failures reject unsupported or ambiguous values rather than defaulting authored
+    /// content
+    ///
+    /// @section    Purpose
     ///     Keep incomplete reconstruction from being installed as an editable workspace
+    ///
     enum Failure: LocalizedError
     {
         case invalid, unsupported, dateContextRequired
 
-        /// @fcn Failure.errorDescription
-        /// @brief Explain a blocked editable reconstruction without exposing private values
-        /// @return Actionable local import guidance
+        ///
+        /// @fcn        PortableEditableContent.Failure.errorDescription
+        /// @brief      Explain a blocked editable reconstruction without exposing private values
+        /// @details    Maps each case to its error description, including `invalid`, `unsupported`
+        ///             and `dateContextRequired`
+        ///
+        /// @return     (String?) Actionable local import guidance
+        ///
         var errorDescription: String?           /* Readable failure explanation */
         {
             switch self
@@ -52,14 +68,24 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.init
-    /// @brief Allocate deterministic editor aliases independently of record titles and array order
-    /// @param[in] records Canonical content and unavailable-reference records
-    /// @param[in] assetFiles Verified Asset UUID to safe destination filename mapping
-    /// @param[in] retainedAliases Previously retained UUID aliases; deleted identities remain reserved
-    /// @param[in] deletedCardIDs Validated working 1.1 pending local deletions; retained records are still checked
-    /// @return An immutable reconstruction context
-    /// @throws Duplicate identities or unsafe filenames
+    ///
+    /// @fcn        PortableEditableContent.init(records:assetFiles:retainedAliases:deletedCardIDs:)
+    /// @brief      Allocate deterministic editor aliases independently of record titles and array
+    ///             order
+    /// @details    Sets `deletedCardIDs`, `records`, `assetFiles` and `numericIDs` during
+    ///             construction
+    ///
+    /// @param[in]  records          Canonical content and unavailable-reference records
+    /// @param[in]  assetFiles       Verified Asset UUID to safe destination filename mapping
+    /// @param[in]  retainedAliases  Previously retained UUID aliases; deleted identities remain
+    ///                              reserved
+    /// @param[in]  deletedCardIDs   Validated working 1.1 pending local deletions; retained records
+    ///                              are still checked
+    ///
+    /// @return     (PortableEditableContent) An immutable reconstruction context
+    ///
+    /// @throws     Duplicate identities or unsafe filenames
+    ///
     init(records: [[String: Any]], assetFiles: [String: String], retainedAliases: [String: Int] = [:], deletedCardIDs: Set<String> = []) throws
     {
         let ids = records.compactMap { $0["id"] as? String }    /* Record identifiers */
@@ -122,12 +148,19 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.mapped
-    /// @brief Rename an explicitly supported value shape while preserving nulls and rejecting unknown fields
-    /// @param[in] value Canonical dictionary
-    /// @param[in] fields Canonical-to-native field map
-    /// @return Native Codable shape
-    /// @throws Unknown canonical fields
+    ///
+    /// @fcn        PortableEditableContent.mapped(_:fields:)
+    /// @brief      Rename an explicitly supported value shape while preserving nulls and rejecting
+    ///             unknown fields
+    /// @details    Requires `Set(value.keys) == Set(fields.keys)` before continuing
+    ///
+    /// @param[in]  value   Canonical dictionary
+    /// @param[in]  fields  Canonical-to-native field map
+    ///
+    /// @return     ([String: Any]) Native Codable shape
+    ///
+    /// @throws     Unknown canonical fields
+    ///
     func mapped(_ value: [String: Any], fields: [String: String]) throws -> [String: Any]
     {
         guard Set(value.keys) == Set(fields.keys) else
@@ -138,11 +171,17 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.timestamp
-    /// @brief Convert a canonical UTC instant into Swift Codable reference-epoch seconds
-    /// @param[in] value Nullable fixed UTC timestamp
-    /// @return Reference-epoch seconds or null
-    /// @throws Malformed timestamps
+    ///
+    /// @fcn        PortableEditableContent.timestamp(_:)
+    /// @brief      Convert a canonical UTC instant into Swift Codable reference-epoch seconds
+    /// @details    Uses `formatter.date`
+    ///
+    /// @param[in]  value  Nullable fixed UTC timestamp
+    ///
+    /// @return     (Any) Reference-epoch seconds or null
+    ///
+    /// @throws     Malformed timestamps
+    ///
     func timestamp(_ value: Any?) throws -> Any
     {
         guard let value, !(value is NSNull) else
@@ -162,13 +201,20 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.date
-    /// @brief Reconstruct timed instants exactly and civil dates only with explicit destination context
-    /// @param[in] value Canonical tagged date
-    /// @param[in] timeZoneID Explicit owner timezone
-    /// @param[in] civilDate Explicit owner day required for time-only values
-    /// @return Codable reference-epoch seconds or null
-    /// @throws Missing context, invalid dates or ambiguous repeated wall-clock time
+    ///
+    /// @fcn        PortableEditableContent.date(_:timeZoneID:civilDate:)
+    /// @brief      Reconstruct timed instants exactly and civil dates only with explicit
+    ///             destination context
+    /// @details    Uses `formatter.date`, `formatter.string` and `result.addingTimeInterval`
+    ///
+    /// @param[in]  value       Canonical tagged date
+    /// @param[in]  timeZoneID  Explicit owner timezone
+    /// @param[in]  civilDate   Explicit owner day required for time-only values
+    ///
+    /// @return     (Any) Codable reference-epoch seconds or null
+    ///
+    /// @throws     Missing context, invalid dates or ambiguous repeated wall-clock time
+    ///
     func date(_ value: Any?, timeZoneID: String, civilDate: String?) throws -> Any
     {
         guard let value, !(value is NSNull) else
@@ -232,11 +278,18 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.file
-    /// @brief Resolve a verified Asset into a native filename without inventing missing originals
-    /// @param[in] value Nullable Asset UUID
-    /// @return Verified destination filename or null
-    /// @throws Missing Asset mapping
+    ///
+    /// @fcn        PortableEditableContent.file(_:)
+    /// @brief      Resolve a verified Asset into a native filename without inventing missing
+    ///             originals
+    /// @details    Sets `id` and `name` before returning
+    ///
+    /// @param[in]  value  Nullable Asset UUID
+    ///
+    /// @return     (Any) Verified destination filename or null
+    ///
+    /// @throws     Missing Asset mapping
+    ///
     func file(_ value: Any?) throws -> Any
     {
         guard let value, !(value is NSNull) else
@@ -251,11 +304,17 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.alias
-    /// @brief Resolve a stable UUID to the retained editor identity map
-    /// @param[in] value Nullable canonical Card/List UUID
-    /// @return Numeric editor alias or null
-    /// @throws Undeclared reference
+    ///
+    /// @fcn        PortableEditableContent.alias(_:)
+    /// @brief      Resolve a stable UUID to the retained editor identity map
+    /// @details    Sets `id` and `number` before returning
+    ///
+    /// @param[in]  value  Nullable canonical Card/List UUID
+    ///
+    /// @return     (Any) Numeric editor alias or null
+    ///
+    /// @throws     Undeclared reference
+    ///
     func alias(_ value: Any?) throws -> Any
     {
         guard let value, !(value is NSNull) else
@@ -270,12 +329,18 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.appearance
-    /// @brief Reconstruct authored appearance fields without flattening inherited values
-    /// @param[in] value Nullable canonical appearance
-    /// @param[in] kind Explicit appearance value kind
-    /// @return Native Codable appearance value or null
-    /// @throws Unsupported provider or missing Asset mapping
+    ///
+    /// @fcn        PortableEditableContent.appearance(_:kind:)
+    /// @brief      Reconstruct authored appearance fields without flattening inherited values
+    /// @details    Uses `MigrationContentGuard.check`, `source.removeValue` and `fields.map`
+    ///
+    /// @param[in]  value  Nullable canonical appearance
+    /// @param[in]  kind   Explicit appearance value kind
+    ///
+    /// @return     (Any) Native Codable appearance value or null
+    ///
+    /// @throws     Unsupported provider or missing Asset mapping
+    ///
     func appearance(_ value: Any?, kind: String) throws -> Any
     {
         guard let value, !(value is NSNull) else
@@ -350,14 +415,22 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.card
-    /// @brief Reconstruct an actual editable Card including all supported nested content
-    /// @param[in] record Canonical Card
-    /// @param[in] listTitle Actual owning List title
-    /// @param[in] timeZoneID Explicit owner timezone
-    /// @param[in] civilDate Explicit owner day for time-only scheduling
-    /// @return Native editable Card; no persistence or defaults/example loaders are invoked
-    /// @throws Unsupported fields, unresolved references or native decoding failures
+    ///
+    /// @fcn        PortableEditableContent.card(_:listTitle:timeZoneID:civilDate:)
+    /// @brief      Reconstruct an actual editable Card including all supported nested content
+    /// @details    Uses `MigrationContentGuard.check`, `JSONSerialization.data` and
+    ///             `raw.removeValue`
+    ///
+    /// @param[in]  record      Canonical Card
+    /// @param[in]  listTitle   Actual owning List title
+    /// @param[in]  timeZoneID  Explicit owner timezone
+    /// @param[in]  civilDate   Explicit owner day for time-only scheduling
+    ///
+    /// @return     (KanbanCard) Native editable Card; no persistence or defaults/example loaders
+    ///             are invoked
+    ///
+    /// @throws     Unsupported fields, unresolved references or native decoding failures
+    ///
     func card(_ record: [String: Any], listTitle: String, timeZoneID: String, civilDate: String?) throws -> KanbanCard
     {
         guard record["record_type"] as? String == "card", let payload = record["payload"] as? [String: Any] else
@@ -488,13 +561,20 @@ struct PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.list
-    /// @brief Reconstruct ordered active and archived Cards into the actual editable List model
-    /// @param[in] record Canonical List
-    /// @param[in] timeZoneID Explicit owning timezone
-    /// @param[in] civilDate Explicit owning day when needed
-    /// @return Native editable List
-    /// @throws Membership, decoding or nested mapping failures
+    ///
+    /// @fcn        PortableEditableContent.list(_:timeZoneID:civilDate:)
+    /// @brief      Reconstruct ordered active and archived Cards into the actual editable List
+    ///             model
+    /// @details    Requires a value from `raw[field] as? [String]` before continuing
+    ///
+    /// @param[in]  record      Canonical List
+    /// @param[in]  timeZoneID  Explicit owning timezone
+    /// @param[in]  civilDate   Explicit owning day when needed
+    ///
+    /// @return     (KanbanList) Native editable List
+    ///
+    /// @throws     Membership, decoding or nested mapping failures
+    ///
     func list(_ record: [String: Any], timeZoneID: String, civilDate: String?) throws -> KanbanList
     {
         guard record["record_type"] as? String == "list", let value = record["payload"] as? [String: Any],
@@ -560,15 +640,22 @@ struct PortableEditableContent
         return try JSONDecoder().decode(KanbanList.self, from: JSONSerialization.data(withJSONObject: raw))
     }
 
-    /// @fcn PortableEditableContent.collection
-    /// @brief Reconstruct collection ownership, exact List order and bookmarked Card membership
-    /// @param[in] record Canonical collection
-    /// @param[in] selections Canonical account-bound selections for the workspace
-    /// @param[in] accountID Expected owning account
-    /// @param[in] timeZoneID Explicit owning timezone
-    /// @param[in] listDates Explicit civil date per mapped day List
-    /// @return Actual editable personal collection without persistence
-    /// @throws Ownership, membership, date-context or decoding errors
+    ///
+    /// @fcn        PortableEditableContent.collection(_:selections:accountID:timeZoneID:listDates:)
+    /// @brief      Reconstruct collection ownership, exact List order and bookmarked Card
+    ///             membership
+    /// @details    Uses `listIDs.contains`, `raw.removeValue` and `listIDs.map`
+    ///
+    /// @param[in]  record      Canonical collection
+    /// @param[in]  selections  Canonical account-bound selections for the workspace
+    /// @param[in]  accountID   Expected owning account
+    /// @param[in]  timeZoneID  Explicit owning timezone
+    /// @param[in]  listDates   Explicit civil date per mapped day List
+    ///
+    /// @return     (PersonalCollection) Actual editable personal collection without persistence
+    ///
+    /// @throws     Ownership, membership, date-context or decoding errors
+    ///
     func collection(
         _ record:   [String: Any],
         selections: [[String: Any]],

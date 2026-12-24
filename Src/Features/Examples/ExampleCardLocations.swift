@@ -1,10 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ExampleCardLocations.swift
 // @brief      Oshkosh locations for bundled Gym and Work Cards
 // @details    Adds verified example destinations to new routines and performs a one-time, backed-up
-//             fill of empty locations in existing editable Cards. Custom and archived content is retained
+//             fill of empty locations in existing editable Cards. Custom and archived content is
+//             retained
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -49,11 +50,13 @@ enum ExampleCardLocations
 
 
     ///
-    /// @fcn        ExampleCardLocations.location
+    /// @fcn        ExampleCardLocations.location(for:)
     /// @brief      Resolve the verified destination for an exact Gym or Work title
     /// @details    Ignores case and accidental outer whitespace without matching unrelated titles
     ///             such as Work on a home project or Gym research
-    /// @param[in]  title Existing or bundled Card title
+    ///
+    /// @param[in]  title  Existing or bundled Card title
+    ///
     /// @return     (String?) requested example location, or nil for other titles
     ///
     static func location(for title: String) -> String?
@@ -74,11 +77,13 @@ enum ExampleCardLocations
 
 
     ///
-    /// @fcn        ExampleCardLocations.updating
+    /// @fcn        ExampleCardLocations.updating(_:)
     /// @brief      Fill empty locations in matching editable Cards of active Lists
-    /// @details    Preserves existing locations, Notes, dividers, locked Cards, archived Lists,
-    ///             and archived Cards. Normal List assignment retains ordinary edit history
-    /// @param[in]  lists Existing active and archived Lists to inspect
+    /// @details    Preserves existing locations, Notes, dividers, locked Cards, archived Lists, and
+    ///             archived Cards. Normal List assignment retains ordinary edit history
+    ///
+    /// @param[in]  lists  Existing active and archived Lists to inspect
+    ///
     /// @return     ([KanbanList]) unchanged records plus eligible location additions
     ///
     static func updating(_ lists: [KanbanList]) -> [KanbanList]
@@ -148,10 +153,12 @@ enum ExampleCardLocations
 
 
     ///
-    /// @fcn        ExampleCardLocations.updating
+    /// @fcn        ExampleCardLocations.updating(_:)
     /// @brief      Fill eligible Cards inside active personal collections
     /// @details    Whole archived collections retain their original Cards and location values
-    /// @param[in]  collections Saved personal Boards and Lists
+    ///
+    /// @param[in]  collections  Saved personal Boards and Lists
+    ///
     /// @return     ([PersonalCollection]) updated active collections with archived content retained
     ///
     static func updating(_ collections: [PersonalCollection]) -> [PersonalCollection]
@@ -175,16 +182,19 @@ enum ExampleCardLocations
 
 
     ///
-    /// @fcn        ExampleCardLocations.applyOnce
+    /// @fcn        ExampleCardLocations.applyOnce(lists:calendar:collections:to:)
     /// @brief      Save a one-time fill of existing Gym and Work location fields
     /// @details    Prepares all records before writing, keeps a copy of prior persisted documents,
     ///             verifies each write, and restores the original documents on failure. The marker
     ///             is written only after success, so later manual removals remain removed
-    /// @param[in]  lists       Live current-week Lists
-    /// @param[in]  calendar    Retained dated weeks and their canonical ownership
-    /// @param[in]  collections Live personal collections
-    /// @param[in]  defaults    Workspace preferences domain receiving the saved update
+    ///
+    /// @param[in]  lists        Live current-week Lists
+    /// @param[in]  calendar     Retained dated weeks and their canonical ownership
+    /// @param[in]  collections  Live personal collections
+    /// @param[in]  defaults     Workspace preferences domain receiving the saved update
+    ///
     /// @return     (Snapshot?) saved workspace, or nil when this update has already been applied
+    ///
     /// @throws     Propagates routine validation, encoding, and verified-storage failures
     ///
     static func applyOnce(
@@ -268,7 +278,17 @@ enum ExampleCardLocations
     }
     private static let pendingKey = "Plenact.ExampleCardLocations.Pending.v4"
 
-    /// A completed marker wins if the app stopped between commit and cleanup.
+    ///
+    /// @fcn        ExampleCardLocations.recoverPending(in:)
+    /// @brief      A completed marker wins if the app stopped between commit and cleanup
+    /// @details    Requires `defaults.bool(forKey: pendingKey)` before continuing
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func recoverPending(in defaults: UserDefaults) throws {
         guard defaults.bool(forKey: pendingKey) else { return }
         if !defaults.bool(forKey: migrationKey) {

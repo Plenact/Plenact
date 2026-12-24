@@ -1,23 +1,31 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayHomeView.swift
 // @brief      Today's main composition and capture entry points
-// @details    Presents the selected Day, shortcuts, planning context, and full capture
-//             destinations without duplicating canonical tasks. Focus observes live workspace edits
-//             directly; a separate clock advances time-sensitive selections and weekday changes
+// @details    Presents the selected Day, shortcuts, planning context, and full capture destinations
+//             without duplicating canonical tasks. Focus observes live workspace edits directly; a
+//             separate clock advances time-sensitive selections and weekday changes
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
 import SwiftUI
 
 
-/// @section Purpose
+///
+/// Focus completion undo history
+///
+/// @section    Purpose
 ///     Retains only identities and completion state for newest-first Focus Undo
+///
 struct FocusCompletionUndoHistory
 {
-    /// @section Purpose
+    ///
+    /// Entry for FocusCompletionUndoHistory
+    ///
+    /// @section    Purpose
     ///     Retain only the identity and presentation needed to undo a Focus completion
+    ///
     struct Entry
     {
         let token = UUID()
@@ -28,16 +36,30 @@ struct FocusCompletionUndoHistory
     }
     private(set) var entries: [Entry] = []
 
+    ///
     /// @fcn        FocusCompletionUndoHistory.record(_:listID:)
     /// @brief      Retain one accepted Focus completion without copying editable content
+    /// @details    Uses `entries.append`
+    ///
+    /// @param[in]  card    Card to process
+    /// @param[in]  listID  List ID (Int)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func record(_ card: KanbanCard, listID: Int)
     {
         entries.append(Entry(listID: listID, cardID: card.id, createdAt: card.createdAt, presentation: card.presentation))
     }
 
+    ///
     /// @fcn        FocusCompletionUndoHistory.undo(in:)
     /// @brief      Restore only the latest live item's completion field
+    /// @details    Uses `lists.firstIndex` and `entries.removeLast`
+    ///
+    /// @param[in,out] lists  Lists (inout [KanbanList])
+    ///
     /// @return     (Bool) true after a valid restoration or an already-unchecked item
+    ///
     mutating func undo(in lists: inout [KanbanList]) -> Bool
     {
         guard let entry = entries.last,
@@ -50,8 +72,13 @@ struct FocusCompletionUndoHistory
         return true
     }
 
-    /// @fcn        FocusCompletionUndoHistory.expire()
+    ///
+    /// @fcn        FocusCompletionUndoHistory.expire
     /// @brief      Discard expired shortcuts while retaining canonical completion edits
+    /// @details    Uses `entries.removeAll()`
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func expire()
     {
         entries.removeAll()
@@ -65,7 +92,7 @@ struct FocusCompletionUndoHistory
 /// @section    Purpose
 ///     Provide a calm entry point into the user's existing day list without duplicating task data
 ///
-/// @note   The selected list is stored locally for the current calendar date
+/// @note       The selected list is stored locally for the current calendar date
 ///
 struct TodayHomeView: View
 {
@@ -85,10 +112,10 @@ struct TodayHomeView: View
 
 
     ///
-    /// @fcn        TodayHomeView.calendarDayList
+    /// @fcn        TodayHomeView.calendarDayList(_:in:)
     /// @brief      Resolve the active list representing a particular day
-    /// @details    Uses the available current-week snapshot or retained calendar mapping and returns nil when no
-    ///             active matching list is available
+    /// @details    Uses the available current-week snapshot or retained calendar mapping and
+    ///             returns nil when no active matching list is available
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  snapshot  Snapshot values or directory used for the operation
@@ -197,10 +224,12 @@ struct TodayHomeView: View
     ///
     /// @fcn        TodayHomeView.selectedTodayList
     /// @brief      Resolve today's saved list selection against the current board
-    /// @details    Uses the in-memory date selection, or the profile default when no selection is set;
-    ///             an unavailable effective ID returns no list rather than choosing another destination
+    /// @details    Uses the in-memory date selection, or the profile default when no selection is
+    ///             set; an unavailable effective ID returns no list rather than choosing another
+    ///             destination
     ///
     /// @return     (KanbanList?) selected list from the supplied active snapshot
+    ///
     /// @post       No preference is read or changed during resolution
     ///
     private var selectedTodayList: KanbanList?          /* Selected today list                      */
@@ -223,10 +252,11 @@ struct TodayHomeView: View
     ///
     /// @fcn        TodayHomeView.todayHeader
     /// @brief      Build the Today title, current date, search, and profile controls
-    /// @details    Presents accessible entry buttons for Board search and local Account
-    ///             within the shared maximum content width
+    /// @details    Presents accessible entry buttons for Board search and local Account within the
+    ///             shared maximum content width
     ///
     /// @return     (some View) Today header content
+    ///
     /// @post       Tapping controls updates sheet-presentation state without modifying Board data
     ///
     private var todayHeader: some View          /* Today header                         */
@@ -296,13 +326,15 @@ struct TodayHomeView: View
 
 
     ///
-    /// @fcn        TodayHomeView.todayHeaderPanel
-    /// @brief      Place the Today header on a clipped paper-backed panel
-    /// @details    Extends decoration through the top safe area and shows a bottom fade
-    ///             when observed scroll content moves beneath the header
+    /// @fcn        TodayHomeView.swipeDeleteFocusCard(_:)
+    /// @brief      Handle a delete swipe in Today's Focus
+    /// @details    Checks both the Card identifier and creation date in the focused day before
+    ///             proceeding
     ///
-    /// @return     (some View) padded header with noninteractive background and fade
-    /// @post       Rendering does not change scroll or navigation state
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (Void) No return value
+    ///
     private func swipeDeleteFocusCard(_ card: KanbanCard)
     {
         guard let list = calendarDayList(focusDate, in: lists),
@@ -315,13 +347,16 @@ struct TodayHomeView: View
                                  cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: onDeleteCard)
     }
 
-    /// @fcn        TodayHomeView.restoreFocusDeletion
+    ///
+    /// @fcn        TodayHomeView.restoreFocusDeletion(_:)
     /// @brief      Merge a Focus deletion with current Lists and bookmarks before requesting
     ///             checked restoration
+    /// @details    Uses `deletion.restoring`
     ///
-    /// @param[in] deletion Retained deletion snapshot and its restoration metadata
+    /// @param[in]  deletion  Retained deletion snapshot and its restoration metadata
     ///
     /// @return     (Bool) True only when the owner callback accepts the restoration
+    ///
     private func restoreFocusDeletion(_ deletion: ListSwipeUndo.Deletion) -> Bool
     {
         if deletion.ownerID != nil { return planningCalendarAccess?.restoreRemoval?(deletion) == true }
@@ -332,6 +367,15 @@ struct TodayHomeView: View
     }
 
 
+    ///
+    /// @fcn        TodayHomeView.todayHeaderPanel
+    /// @brief      Place the Today header on a clipped paper-backed panel
+    /// @details    Extends decoration through the top safe area and shows a bottom fade when
+    ///             observed scroll content moves beneath the header
+    ///
+    /// @return     (some View) padded header with noninteractive background and fade
+    ///
+    /// @post       Rendering does not change scroll or navigation state
     ///
     private var todayHeaderPanel: some View     /* Today header panel                   */
     {                                           /* Styled container for Today's heading */
@@ -390,9 +434,13 @@ struct TodayHomeView: View
     }
 
 
+    ///
     /// @fcn        TodayHomeView.focusCompletionUndoNotice
     /// @brief      Offer newest-first Undo for Focus check-offs above the workspace toolbar
+    /// @details    Composes `FocusCompletionNotice` for TodayHomeView
+    ///
     /// @return     (some View) completion notice while accepted check-offs remain undoable
+    ///
     @ViewBuilder
     private var focusCompletionUndoNotice: some View
     {
@@ -433,10 +481,11 @@ struct TodayHomeView: View
     ///
     /// @fcn        TodayHomeView.focusBookmarkUndoNotice
     /// @brief      Offer a short-lived way to restore the last Focus bookmark
-    /// @details    Anchored to the screen above the workspace toolbar, independently of scrolling content.
-    ///             Lives outside the filtered rows so removing their membership cannot dismiss Undo.
-    ///             Slides into and out of its fixed position; Reduce Motion uses a short fade.
-    ///             Restores only the removed identifier, preserving any other bookmark edits
+    /// @details    Anchored to the screen above the workspace toolbar, independently of scrolling
+    ///             content. Lives outside the filtered rows so removing their membership cannot
+    ///             dismiss Undo. Slides into and out of its fixed position; Reduce Motion uses a
+    ///             short fade. Restores only the removed identifier, preserving any other bookmark
+    ///             edits
     ///
     /// @return     (some View) accessible bottom notice while a removal is pending
     ///
@@ -482,29 +531,36 @@ struct TodayHomeView: View
 
 
     ///
-    /// @fcn        TodayHomeView.init
+    /// @fcn        TodayHomeView.init(lists:archivedLists:savedCardIDs:profile:onSaveProfile:onRemoveProfile:onAddCard:onAddQuickCard:onAddCapture:onToggleCardCompletion:onOpenBoardList:onOpenBoardCard:onArchiveCard:onDeleteCard:onRestoreDeletedCard:onArchiveList:onDeleteList:quickCreateRequest:)
     /// @brief      Initialize Today with Board lists, local profile state, and callbacks
     /// @details    Restores the date-specific list selection and connects profile persistence and
     ///             Board navigation actions
     ///
     /// @param[in]  lists                   Binding to active Week lists
-    /// @param[in]  archivedLists           Binding to archived Week lists retained for example-load undo
+    /// @param[in]  archivedLists           Binding to archived Week lists retained for example-load
+    ///                                     undo
     /// @param[in]  savedCardIDs            Binding to device-local Week bookmarks
     /// @param[in]  profile                 Optional local identity and personalization
     /// @param[in]  onSaveProfile           Callback that saves a complete local profile
     /// @param[in]  onRemoveProfile         Callback that removes only local profile data
-    /// @param[in]  onAddCard               Callback receiving destination ID, title, and description
+    /// @param[in]  onAddCard               Callback receiving destination ID, title, and
+    ///                                     description
+    /// @param[in]  onAddQuickCard          Callback for on add quick card
+    /// @param[in]  onAddCapture            Checked callback creating the complete capture
+    ///                                     submission in its destination
     /// @param[in]  onToggleCardCompletion  Callback receiving list/card identities to toggle
     /// @param[in]  onOpenBoardList         Callback opening a Week list by ID
     /// @param[in]  onOpenBoardCard         Callback opening a Week card by list/card IDs
+    /// @param[in]  onArchiveCard           Optional owner action retaining the selected Card in its
+    ///                                     archive
+    /// @param[in]  onDeleteCard            Checked owner action permanently removing the selected
+    ///                                     Card
+    /// @param[in]  onRestoreDeletedCard    Callback for on restore deleted card
+    /// @param[in]  onArchiveList           Optional owner action retaining the selected List in its
+    ///                                     archive
+    /// @param[in]  onDeleteList            Checked owner action permanently removing the selected
+    ///                                     List
     /// @param[in]  quickCreateRequest      Observable request counter for the central New control
-    ///
-    /// @param[in]  onAddCapture            Checked callback creating the complete capture submission in its
-    ///             destination
-    /// @param[in]  onArchiveCard           Optional owner action retaining the selected Card in its archive
-    /// @param[in]  onDeleteCard            Checked owner action permanently removing the selected Card
-    /// @param[in]  onArchiveList           Optional owner action retaining the selected List in its archive
-    /// @param[in]  onDeleteList            Checked owner action permanently removing the selected List
     ///
     /// @return     (TodayHomeView) configured Today screen
     ///
@@ -578,7 +634,15 @@ struct TodayHomeView: View
     }
 
 
-    /// Pinned, owner-qualified list shortcuts chosen by the user and persisted across launches
+    ///
+    /// @fcn        TodayHomeView.yourShortcutsSection
+    /// @brief      Pinned, owner-qualified list shortcuts chosen by the user and persisted across
+    ///             launches
+    /// @details    Composes `TodayShortcutGrid`, `Transaction` and `TodayShortcutCreation` for
+    ///             TodayHomeView
+    ///
+    /// @return     (some View) your shortcuts section view
+    ///
     private var yourShortcutsSection: some View         /* Your shortcuts section */
     {
         let owners = WorkspaceBrowseIndex.owners(                       /* Qualified record owners    */
@@ -622,6 +686,7 @@ struct TodayHomeView: View
     /// @details    Opens the shared list picker in navigation mode rather than Today-selection mode
     ///
     /// @return     (some View) accessible list-browsing button
+    ///
     /// @post       Tapping sets listPickerMode to browseAll
     ///
     private var browseListsAction: some View    /* Browse lists action       */
@@ -654,9 +719,15 @@ struct TodayHomeView: View
     }
 
 
-    /// @fcn TodayHomeView.browseWeekIcon
-    /// @brief Fill the three familiar Week rectangles with the perspective artwork's warm palette
-    /// @return A decorative icon that scales with the existing Browse this week control
+    ///
+    /// @fcn        TodayHomeView.browseWeekIcon
+    /// @brief      Fill the three familiar Week rectangles with the perspective artwork's warm
+    ///             palette
+    /// @details    Composes `Canvas`, `CGRect` and `Color` for TodayHomeView
+    ///
+    /// @return     (some View) A decorative icon that scales with the existing Browse this week
+    ///             control
+    ///
     private var browseWeekIcon: some View
     {
         Canvas { context, size in
@@ -682,7 +753,7 @@ struct TodayHomeView: View
 
 
     ///
-    /// @fcn        TodayHomeView.addQuickCard()
+    /// @fcn        TodayHomeView.addQuickCard
     /// @brief      Submit a nonempty inline title to today's selected list
     /// @details    Trims surrounding whitespace and adds a card with no description. With no
     ///             selected list, opens the picker and keeps the draft for later submission
@@ -723,7 +794,7 @@ struct TodayHomeView: View
 
 
     ///
-    /// @fcn        TodayHomeView.openQuickNoteEditor()
+    /// @fcn        TodayHomeView.openQuickNoteEditor
     /// @brief      Request the full composer after ensuring a Today destination exists
     /// @details    Opens immediately for a resolved selection; otherwise records a deferred
     ///             composer request and presents the Today list picker
@@ -830,7 +901,7 @@ struct TodayHomeView: View
 
 
     ///
-    /// @fcn        TodayHomeView.ensureCurrentWeekdayList()
+    /// @fcn        TodayHomeView.ensureCurrentWeekdayList
     /// @brief      Ensure Quick capture targets an active list for the real local weekday
     /// @details    Recreates a missing or renamed weekday list as a new blank list, retaining all
     ///             existing active and archived records and reserving IDs across both partitions
@@ -877,13 +948,14 @@ struct TodayHomeView: View
     /// @fcn        TodayHomeView.body
     /// @brief      Build the Today front-door screen
     /// @details    Composes quick capture, Today focus, applied labels, and list browsing.
-    ///             Coordinates profile, example-load/undo, focused-list, search, label, and composer sheets
+    ///             Coordinates profile, example-load/undo, focused-list, search, label, and
+    ///             composer sheets
     ///
     /// @return     (some View) scrollable Today content and its list picker sheet
     ///
     /// @pre        lists contains the current board state and callbacks are configured
-    /// @post       Callbacks route Board edits/navigation; label changes persist locally,
-    ///             and example-load/undo callbacks replace both active and archived Week partitions
+    /// @post       Callbacks route Board edits/navigation; label changes persist locally, and
+    ///             example-load/undo callbacks replace both active and archived Week partitions
     ///
     var body: some View
     {
@@ -897,12 +969,34 @@ struct TodayHomeView: View
 
     // Build the page and Focus in separate SwiftUI passes. Creating both inline
     // can exhaust the iPhone main-thread stack during a profile change.
+
+    ///
+    /// Today component for TodayHomeView
+    ///
+    /// @section    Purpose
+    ///     Build Today content separately to limit main-thread stack usage
+    ///
     private struct TodayComponent: View
     {
         let content: () -> AnyView
+
+        ///
+        /// @fcn        TodayHomeView.TodayComponent.body
+        /// @brief      Build the today component interface
+        /// @details    Returns `content()`
+        ///
+        /// @return     (some View) today component content
+        ///
         var body: some View { content() }
     }
 
+    ///
+    /// @fcn        TodayHomeView.focusContent
+    /// @brief      Present focus content in TodayHomeView
+    /// @details    Composes `JSONDecoder`, `Group` and `TodayFocusSection` for TodayHomeView
+    ///
+    /// @return     (some View) focus content view
+    ///
     @ViewBuilder
     private var focusContent: some View
     {
@@ -1061,7 +1155,13 @@ struct TodayHomeView: View
         }
     }
 
-    /// @brief Preserve the existing capture, Focus, shortcuts, and lower perspective screen
+    ///
+    /// @fcn        TodayHomeView.centerContent
+    /// @brief      Preserve the existing capture, Focus, shortcuts, and lower perspective screen
+    /// @details    Includes “Done” in the rendered content
+    ///
+    /// @return     (some View) center content view
+    ///
     private var centerContent: some View         /* Today planning workspace               */
     {                           /* Today screen and list-selection sheets */
         NavigationStack
@@ -1771,6 +1871,7 @@ struct TodayHomeView: View
     ///             destinations prompt for a List while retaining the draft
     ///
     /// @return     (some View) title field, composer button, and quick-add controls
+    ///
     /// @post       Submission and selection actions delegate to the Today capture helpers
     ///
     private var quickCaptureSection: some View          /* Quick capture section                         */
@@ -1875,7 +1976,12 @@ struct TodayHomeView: View
 }
 
 
+///
 /// One Focus check-off notice keeps Undo and the matching optional reflection together
+///
+/// @section    Purpose
+///     Acknowledge completion of the focused activities
+///
 struct FocusCompletionNotice: View
 {
     let presentationTitle: String
@@ -1884,7 +1990,15 @@ struct FocusCompletionNotice: View
     let onReflection: (() -> Void)?
     let onDismiss: () -> Void
 
-    /// @brief Present both actions within a single surface, without resizing or reordering the list
+    ///
+    /// @fcn        FocusCompletionNotice.body
+    /// @brief      Present both actions within a single surface, without resizing or reordering the
+    ///             list
+    /// @details    Includes “Undo”, “Undo checked off” and “Dismiss completion notice” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) focus completion notice content
+    ///
     var body: some View
     {
         VStack(alignment: .leading, spacing: 4)
@@ -1939,7 +2053,15 @@ struct FocusCompletionNotice: View
 
 extension TodayHomeView
 {
-    /// Wait for the combined notice and the reflection editor's actual dismissal completion
+    ///
+    /// @fcn        TodayHomeView.readyFocusCelebrationID
+    /// @brief      Wait for the combined notice and the reflection editor's actual dismissal
+    ///             completion
+    /// @details    Waits for completion undo and reflection editing to clear before offering a
+    ///             celebration
+    ///
+    /// @return     (UUID?) ready focus celebration ID when available
+    ///
     private var readyFocusCelebrationID: UUID?
     {
         guard focusCompletionUndo.entries.isEmpty, focusReflectionEditor == nil,
@@ -1947,7 +2069,14 @@ extension TodayHomeView
         return pendingFocusCelebration?.id
     }
 
-    /// @brief Present praise after feedback has cleared; Undo or changed plans cancel it safely
+    ///
+    /// @fcn        TodayHomeView.presentQueuedFocusCelebration
+    /// @brief      Present praise after feedback has cleared; Undo or changed plans cancel it
+    ///             safely
+    /// @details    Uses `Task.sleep`, `pending.claim` and `UIAccessibility.post`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func presentQueuedFocusCelebration() async
     {
         guard let pending = pendingFocusCelebration, readyFocusCelebrationID == pending.id else { return }

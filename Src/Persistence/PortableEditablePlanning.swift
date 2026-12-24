@@ -1,15 +1,20 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableEditablePlanning.swift
 // @brief      Reconstruct native planning and review documents from retained portable snapshots
-// @details    Supported User Data Model versions: 1.0. Saved writing, progress, decisions and reminders
-//             are decoded as data only; no review actions, notifications or persistence operations run
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0. Saved writing, progress, decisions and
+//             reminders are decoded as data only; no review actions, notifications or persistence
+//             operations run
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Holds reconstructed native planning stores without installing or executing them
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep complete saved history separate from current Card state and runtime workflow actions
+///
 struct PortablePlanningDocuments
 {
     let daily:    DailyPlanStore.Document               /* Daily planning state          */
@@ -24,11 +29,17 @@ struct PortablePlanningDocuments
 ///     Preserve unavailable references and authored historical text rather than replacing them with live Cards
 extension PortableEditableContent
 {
-    /// @fcn PortableEditableContent.priority
-    /// @brief Restore original historical title/location and canonical owner-qualified aliases
-    /// @param[in] value Canonical historical priority
-    /// @return Native priority Codable shape
-    /// @throws Unsupported fields or undeclared identity targets
+    ///
+    /// @fcn        PortableEditableContent.priority(_:)
+    /// @brief      Restore original historical title/location and canonical owner-qualified aliases
+    /// @details    Uses `records.contains` and `records.first`
+    ///
+    /// @param[in]  value  Canonical historical priority
+    ///
+    /// @return     ([String: Any]) Native priority Codable shape
+    ///
+    /// @throws     Unsupported fields or undeclared identity targets
+    ///
     func priority(_ value: [String: Any]) throws -> [String: Any]
     {
         var raw =                                                                               /* Unprocessed source value */
@@ -76,11 +87,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.priorities
-    /// @brief Preserve snapshot order and reject duplicate logical priority targets
-    /// @param[in] value Canonical priority array
-    /// @return Native ordered snapshot dictionaries
-    /// @throws Duplicate or invalid references
+    ///
+    /// @fcn        PortableEditableContent.priorities(_:)
+    /// @brief      Preserve snapshot order and reject duplicate logical priority targets
+    /// @details    Uses `seen.insert`
+    ///
+    /// @param[in]  value  Canonical priority array
+    ///
+    /// @return     ([[String: Any]]) Native ordered snapshot dictionaries
+    ///
+    /// @throws     Duplicate or invalid references
+    ///
     func priorities(_ value: Any?) throws -> [[String: Any]]
     {
         var seen = Set<String>()        /* Identities already encountered */
@@ -96,11 +113,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.decisions
-    /// @brief Decode retained review decisions without applying their actions
-    /// @param[in] value Canonical decision array
-    /// @return Native action-history dictionaries
-    /// @throws Unsupported action, malformed dates or duplicate IDs
+    ///
+    /// @fcn        PortableEditableContent.decisions(_:)
+    /// @brief      Decode retained review decisions without applying their actions
+    /// @details    Uses `seen.insert`
+    ///
+    /// @param[in]  value  Canonical decision array
+    ///
+    /// @return     ([[String: Any]]) Native action-history dictionaries
+    ///
+    /// @throws     Unsupported action, malformed dates or duplicate IDs
+    ///
     func decisions(_ value: Any?) throws -> [[String: Any]]
     {
         var seen = Set<String>()        /* Identities already encountered */
@@ -149,11 +172,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.optionalPriority
-    /// @brief Preserve explicit null without silently discarding malformed focus values
-    /// @param[in] value Nullable canonical priority
-    /// @return Native snapshot or null
-    /// @throws Invalid non-null shape
+    ///
+    /// @fcn        PortableEditableContent.optionalPriority(_:)
+    /// @brief      Preserve explicit null without silently discarding malformed focus values
+    /// @details    Requires a value from `value as? [String: Any]` before continuing
+    ///
+    /// @param[in]  value  Nullable canonical priority
+    ///
+    /// @return     (Any) Native snapshot or null
+    ///
+    /// @throws     Invalid non-null shape
+    ///
     func optionalPriority(_ value: Any?) throws -> Any
     {
         if value is NSNull
@@ -168,11 +197,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.checkIn
-    /// @brief Restore an actual saved legacy check-in without generating an inferred history entry
-    /// @param[in] value Nullable canonical check-in
-    /// @return Native check-in or null
-    /// @throws Invalid snapshot shape
+    ///
+    /// @fcn        PortableEditableContent.checkIn(_:)
+    /// @brief      Restore an actual saved legacy check-in without generating an inferred history
+    ///             entry
+    /// @details    Requires a value from `value as? [String: Any]` before continuing
+    ///
+    /// @param[in]  value  Nullable canonical check-in
+    ///
+    /// @return     (Any) Native check-in or null
+    ///
+    /// @throws     Invalid snapshot shape
+    ///
     func checkIn(_ value: Any?) throws -> Any
     {
         if value is NSNull
@@ -195,11 +231,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.checkIns
-    /// @brief Retain submitted check-in order, explicit counts, moods and nullable history
-    /// @param[in] value Nullable canonical history array
-    /// @return Native entries or null
-    /// @throws Duplicate IDs, invalid counts or unsupported fields
+    ///
+    /// @fcn        PortableEditableContent.checkIns(_:)
+    /// @brief      Retain submitted check-in order, explicit counts, moods and nullable history
+    /// @details    Uses `seen.insert`
+    ///
+    /// @param[in]  value  Nullable canonical history array
+    ///
+    /// @return     (Any) Native entries or null
+    ///
+    /// @throws     Duplicate IDs, invalid counts or unsupported fields
+    ///
     func checkIns(_ value: Any?) throws -> Any
     {
         if value is NSNull
@@ -257,11 +299,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.evening
-    /// @brief Restore saved evening workflow position, writing, achievements and recorded decisions
-    /// @param[in] value Nullable canonical evening review
-    /// @return Native review or null
-    /// @throws Invalid progress or snapshot values
+    ///
+    /// @fcn        PortableEditableContent.evening(_:)
+    /// @brief      Restore saved evening workflow position, writing, achievements and recorded
+    ///             decisions
+    /// @details    Requires a value from `value as? [String: Any]` before continuing
+    ///
+    /// @param[in]  value  Nullable canonical evening review
+    ///
+    /// @return     (Any) Native review or null
+    ///
+    /// @throws     Invalid progress or snapshot values
+    ///
     func evening(_ value: Any?) throws -> Any
     {
         if value is NSNull
@@ -293,11 +342,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.objectives
-    /// @brief Preserve independent starting/current objective snapshots and exact authored status
-    /// @param[in] value Canonical objective array
-    /// @return Native objective dictionaries
-    /// @throws Invalid status, duplicate identity or unknown fields
+    ///
+    /// @fcn        PortableEditableContent.objectives(_:)
+    /// @brief      Preserve independent starting/current objective snapshots and exact authored
+    ///             status
+    /// @details    Uses `seen.insert`
+    ///
+    /// @param[in]  value  Canonical objective array
+    ///
+    /// @return     ([[String: Any]]) Native objective dictionaries
+    ///
+    /// @throws     Invalid status, duplicate identity or unknown fields
+    ///
     func objectives(_ value: Any?) throws -> [[String: Any]]
     {
         var seen = Set<String>()        /* Identities already encountered */
@@ -327,10 +383,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.planningDocuments
-    /// @brief Reconstruct all saved planning stores without applying review outcomes or scheduling reminders
-    /// @return Native document projections and nullable reminder preferences
-    /// @throws Unsupported values, duplicate logical store keys or missing historical evidence
+    ///
+    /// @fcn        PortableEditableContent.planningDocuments
+    /// @brief      Reconstruct all saved planning stores without applying review outcomes or
+    ///             scheduling reminders
+    /// @details    Uses `reflections.merging`, `records.filter` and `rhythms.first`
+    ///
+    /// @return     (PortablePlanningDocuments) Native document projections and nullable reminder
+    ///             preferences
+    ///
+    /// @throws     Unsupported values, duplicate logical store keys or missing historical evidence
+    ///
     func planningDocuments() throws -> PortablePlanningDocuments
     {
         var daily: [String: Any]    = [:]       /* Daily planning state       */

@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardLocation.swift
 // @brief      Optional Card locations and app-wide map-provider selection
 // @details    Stores a place name or address without geocoding, opens a place search in the chosen
 //             maps provider, and keeps location edits in a checked Save/Cancel draft. Optional
 //             Apple Maps search fills that draft without committing the Card
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -20,12 +20,26 @@ enum PreferredMapsApp: String, Codable, CaseIterable, Identifiable, Sendable
 {
     case apple, google
 
+    ///
+    /// @fcn        PreferredMapsApp.id
+    /// @brief      Identify PreferredMapsApp values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         rawValue
     }
 
 
+    ///
+    /// @fcn        PreferredMapsApp.title
+    /// @brief      Resolve title for PreferredMapsApp
+    /// @details    Distinguishes Apple Maps from Google Maps
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         self == .apple ? "Apple Maps" : "Google Maps"
@@ -34,11 +48,13 @@ enum PreferredMapsApp: String, Codable, CaseIterable, Identifiable, Sendable
 
 
     ///
-    /// @fcn        PreferredMapsApp.placeURL
+    /// @fcn        PreferredMapsApp.placeURL(for:)
     /// @brief      Build a provider-controlled place-search link for a saved location
     /// @details    Treats all entered text as one encoded query, including punctuation and Unicode.
     ///             Never requests directions or navigation and returns nil for an empty location
-    /// @param[in]  location Optional user-entered place name or address
+    ///
+    /// @param[in]  location  Optional user-entered place name or address
+    ///
     /// @return     (URL?) official provider URL containing the normalized location query
     ///
     func placeURL(for location: String?) -> URL?
@@ -72,16 +88,18 @@ enum PreferredMapsApp: String, Codable, CaseIterable, Identifiable, Sendable
 /// Normalizes optional place text without imposing an address format
 ///
 /// @section    Purpose
-///     Accepts place names and addresses, trims accidental outer whitespace, and treats empty
-///     text as removal. Cards created before location support continue to have no location
+///     Accepts place names and addresses, trims accidental outer whitespace, and treats empty text
+///     as removal. Cards created before location support continue to have no location
 ///
 enum CardLocation
 {
     ///
-    /// @fcn        CardLocation.normalized
+    /// @fcn        CardLocation.normalized(_:)
     /// @brief      Convert a location draft into optional persisted place text
     /// @details    Preserves internal punctuation and line breaks while discarding empty drafts
-    /// @param[in]  value Optional unnormalized place text
+    ///
+    /// @param[in]  value  Optional unnormalized place text
+    ///
     /// @return     (String?) trimmed location, or nil when absent or blank
     ///
     static func normalized(_ value: String?) -> String?
@@ -94,7 +112,16 @@ enum CardLocation
         return trimmed
     }
 
-    /// Shorten display labels only. Keep the original query for Maps, editing and storage.
+    ///
+    /// @fcn        CardLocation.display(_:)
+    /// @brief      Shorten display labels only. Keep the original query for Maps, editing and
+    ///             storage
+    /// @details    Uses `value.range` and `address.split`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (String) display
+    ///
     static func display(_ value: String) -> String
     {
         guard let suffix = value.range(of: #"[,\r\n]\s*United States\s*$"#,
@@ -140,6 +167,7 @@ struct CardLocationRow: View
     /// @brief      Render a saved place link or an Add location affordance
     /// @details    Keeps the link and pencil as separate accessible actions and supports multiline
     ///             addresses without changing the stored Card when a place is opened
+    ///
     /// @return     (some View) an optional metadata row with provider-aware place navigation
     ///
     var body: some View         /* Card Location layout */
@@ -221,8 +249,8 @@ struct CardLocationRow: View
 /// Edits a place name or address as a checked local draft
 ///
 /// @section    Purpose
-///     Saves only after explicit confirmation, supports removing an existing location, and
-///     retains the draft when the owning Card cannot accept an update
+///     Saves only after explicit confirmation, supports removing an existing location, and retains
+///     the draft when the owning Card cannot accept an update
 ///
 struct CardLocationEditorSheet: View
 {
@@ -234,11 +262,13 @@ struct CardLocationEditorSheet: View
 
 
     ///
-    /// @fcn        CardLocationEditorSheet.init
+    /// @fcn        CardLocationEditorSheet.init(location:onSave:)
     /// @brief      Initialize a location draft from the current Card value
     /// @details    Keeps editing local until Save or Remove is explicitly accepted by the owner
-    /// @param[in]  location Existing optional place text
-    /// @param[in]  onSave   Callback accepting or rejecting the submitted location
+    ///
+    /// @param[in]  location  Existing optional place text
+    /// @param[in]  onSave    Callback accepting or rejecting the submitted location
+    ///
     /// @return     (CardLocationEditorSheet) initialized location editor
     ///
     init(location: String?, onSave: @escaping (String?) -> Bool)
@@ -251,10 +281,12 @@ struct CardLocationEditorSheet: View
 
 
     ///
-    /// @fcn        CardLocationEditorSheet.save
+    /// @fcn        CardLocationEditorSheet.save(_:)
     /// @brief      Submit a normalized draft and dismiss only after acceptance
     /// @details    A rejected update retains the text and explains that the Card was not changed
-    /// @param[in]  value Place text to retain, or nil to remove the location
+    ///
+    /// @param[in]  value  Place text to retain, or nil to remove the location
+    ///
     /// @return     (Void) dismisses the accepted draft or presents failure feedback
     ///
     private func save(_ value: String?)
@@ -277,6 +309,7 @@ struct CardLocationEditorSheet: View
     /// @brief      Present the optional place field with Save, Cancel, and Remove actions
     /// @details    Accepts manual text or an Apple Maps place selection without device-location
     ///             permission. Map selection fills this draft; Save remains the content boundary
+    ///
     /// @return     (some View) native form for editing the Card's location
     ///
     var body: some View         /* Card Location Editor layout */
@@ -356,8 +389,8 @@ struct CardLocationEditorSheet: View
 /// Edits the shared maps preference within either settings draft
 ///
 /// @section    Purpose
-///     Keeps provider selection consistent between Account settings and Plan settings, using
-///     their existing Save and Cancel behavior rather than changing a preference on selection
+///     Keeps provider selection consistent between Account settings and Plan settings, using their
+///     existing Save and Cancel behavior rather than changing a preference on selection
 ///
 struct MapsAppSettingsSection: View
 {
@@ -368,6 +401,7 @@ struct MapsAppSettingsSection: View
     /// @fcn        MapsAppSettingsSection.body
     /// @brief      Offer Apple Maps and Google Maps as the app-wide place-link provider
     /// @details    Apple Maps is the default; the selected provider owns all subsequent map actions
+    ///
     /// @return     (some View) a settings section bound to the surrounding preference draft
     ///
     var body: some View         /* Maps App Settings layout */
@@ -388,15 +422,26 @@ struct MapsAppSettingsSection: View
 
 
 
-/// @section Purpose
+///
+/// Card location choices
+///
+/// @section    Purpose
 ///     One active place remains the map destination; alternatives are normalized and deduplicated
+///
 enum CardLocationChoices
 {
-    /// @fcn CardLocationChoices.apply
-    /// @brief Store a normalized active location and any distinct saved alternatives on an item
-    /// @param[in] active Selected location, or nil for no location
-    /// @param[in] alternatives Optional alternate choices
-    /// @param[in,out] card Item receiving the chosen location values
+    ///
+    /// @fcn        CardLocationChoices.apply(active:alternatives:to:)
+    /// @brief      Store a normalized active location and any distinct saved alternatives on an
+    ///             item
+    /// @details    Uses `CardLocation.normalized`
+    ///
+    /// @param[in]     active        Selected location, or nil for no location
+    /// @param[in]     alternatives  Optional alternate choices
+    /// @param[in,out] card          Item receiving the chosen location values
+    ///
+    /// @return     (Void) No return value
+    ///
     static func apply(active: String?, alternatives: [String], to card: inout KanbanCard)
     {
         card.location = CardLocation.normalized(active)
@@ -404,21 +449,34 @@ enum CardLocationChoices
         card.locationOptions = choices.count > 1 ? choices : nil
     }
 
-    /// Copy an address into a location draft without retaining a mutable profile reference.
+    ///
+    /// @fcn        CardLocationChoices.selecting(_:alternatives:)
+    /// @brief      Copy an address into a location draft without retaining a mutable profile
+    ///             reference
+    /// @details    Uses `CardLocation.normalized`
+    ///
+    /// @param[in]  place         Place (SavedPlace)
+    /// @param[in]  alternatives  Alternatives ([String])
+    ///
+    /// @return     ((active: String?, options: [String])) selecting
+    ///
     static func selecting(_ place: SavedPlace, alternatives: [String]) -> (active: String?, options: [String])
     {
         let address = CardLocation.normalized(place.address)
         return (address, values(active: nil, alternatives: alternatives + [address].compactMap { $0 }))
     }
 
-    /// @fcn        CardLocationChoices.values
+    ///
+    /// @fcn        CardLocationChoices.values(active:alternatives:)
     /// @brief      Normalize and deduplicate location choices case-insensitively, placing the
     ///             active location first
+    /// @details    Uses `CardLocation.normalized`, `result.contains` and `result.append`
     ///
-    /// @param[in] active Currently selected map location, if any
-    /// @param[in] alternatives Saved alternate location strings
+    /// @param[in]  active        Currently selected map location, if any
+    /// @param[in]  alternatives  Saved alternate location strings
     ///
     /// @return     ([String]) Normalized unique choices with the active location first
+    ///
     static func values(active: String?, alternatives: [String]) -> [String]
     {
         var result: [String] = []
@@ -433,14 +491,26 @@ enum CardLocationChoices
     }
 }
 
-/// @section Purpose
+///
+/// Card location options sheet
+///
+/// @section    Purpose
 ///     Edit saved location choices locally and select one active map destination through checked
 ///     Save
+///
 struct CardLocationOptionsSheet: View
 {
     private let suppliedSavedPlaces: [SavedPlace]?
     @AppStorage(LocalProfileStore.storageKey) private var profileData = Data()
     @State private var showsSavedPlaces = false
+
+    ///
+    /// @fcn        CardLocationOptionsSheet.savedPlaces
+    /// @brief      Resolve saved places for CardLocationOptionsSheet
+    /// @details    Uses `JSONDecoder`, `decode` and `filter`
+    ///
+    /// @return     ([SavedPlace]) saved places
+    ///
     private var savedPlaces: [SavedPlace]
     {
         (suppliedSavedPlaces ?? (try? JSONDecoder().decode(LocalProfile.self, from: profileData))?.savedPlaces ?? [])
@@ -453,22 +523,30 @@ struct CardLocationOptionsSheet: View
     @State private var failed = false
     @Environment(\.dismiss) private var dismiss
 
-    /// @section Purpose
+    ///
+    /// Location draft for CardLocationOptionsSheet
+    ///
+    /// @section    Purpose
     ///     Identify a nested location editor and retain the option it is replacing, if any
+    ///
     private struct LocationDraft: Identifiable
     {
         let id = UUID()
         let original: String?
     }
 
-    /// @fcn        CardLocationOptionsSheet.init
-    /// @brief      Seed an isolated location draft and retain the checked callback used by Save
     ///
-    /// @param[in] location Initial active location string
-    /// @param[in] options Initial saved location choices
-    /// @param[in] onSave Checked callback; false keeps the draft open
+    /// @fcn        CardLocationOptionsSheet.init(location:options:savedPlaces:onSave:)
+    /// @brief      Seed an isolated location draft and retain the checked callback used by Save
+    /// @details    Sets `suppliedSavedPlaces` and `onSave` during construction
+    ///
+    /// @param[in]  location     Initial active location string
+    /// @param[in]  options      Initial saved location choices
+    /// @param[in]  savedPlaces  Saved places ([SavedPlace]?)
+    /// @param[in]  onSave       Checked callback; false keeps the draft open
     ///
     /// @return     (CardLocationOptionsSheet) Initialized CardLocationOptionsSheet
+    ///
     init(location: String?, options: [String], savedPlaces: [SavedPlace]? = nil,
          onSave: @escaping (String?, [String]) -> Bool)
     {
@@ -478,11 +556,14 @@ struct CardLocationOptionsSheet: View
         _options = State(initialValue: CardLocationChoices.values(active: location, alternatives: options))
     }
 
+    ///
     /// @fcn        CardLocationOptionsSheet.save
     /// @brief      Require an active choice for nonempty options and dismiss only after Save is
     ///             accepted
+    /// @details    Requires `options.isEmpty || active != nil` before continuing
     ///
     /// @return     (Void) No return value
+    ///
     private func save()
     {
         guard options.isEmpty || active != nil else { return }
@@ -490,6 +571,14 @@ struct CardLocationOptionsSheet: View
         else { failed = true }
     }
 
+    ///
+    /// @fcn        CardLocationOptionsSheet.body
+    /// @brief      Build the card location options sheet interface
+    /// @details    Includes “Use saved place ”, “Manage saved places” and “Saved places” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) card location options sheet content
+    ///
     var body: some View
     {
         NavigationStack

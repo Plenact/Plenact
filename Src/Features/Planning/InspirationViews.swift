@@ -1,11 +1,32 @@
+// -------------------------------------------------------------------------------------------------
+// @file       InspirationViews.swift
+// @brief      Inspiration prompts and history
+// @details    Presents entries in Today and provides routes to review and edit previous selections
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import QuickLook
 import ImageIO
 import UniformTypeIdentifiers
 
+///
+/// Today inspiration
+///
+/// @section    Purpose
+///     Present an inspiration for the current day
+///
 struct TodayInspiration: View {
     @Environment(\.planningCalendarAccess) private var access
     @State private var showing = false
+
+    ///
+    /// @fcn        TodayInspiration.body
+    /// @brief      Build the today inspiration interface
+    /// @details    Composes `InspirationInvitation` and `InspirationHome` for TodayInspiration
+    ///
+    /// @return     (some View) today inspiration content
+    ///
     var body: some View {
         let calendar = access?.document.calendar ?? .current
         InspirationInvitation(place: .today, date: .now, calendar: calendar) { showing = true }
@@ -13,12 +34,26 @@ struct TodayInspiration: View {
     }
 }
 
+///
+/// Inspiration invitation
+///
+/// @section    Purpose
+///     Invite the user to revisit an entry without creating a task
+///
 struct InspirationInvitation: View {
     let place: InspirationRhythm.Place
     let date: Date
     let calendar: Calendar
     let open: () -> Void
     var store = InspirationStore.shared
+
+    ///
+    /// @fcn        InspirationInvitation.body
+    /// @brief      Build the inspiration invitation interface
+    /// @details    Includes “A little inspiration” in the rendered content
+    ///
+    /// @return     (some View) inspiration invitation content
+    ///
     var body: some View {
         Group {
             if let value = store.library.display(in: place, at: date, calendar: calendar) {
@@ -37,8 +72,22 @@ struct InspirationInvitation: View {
     }
 }
 
+///
+/// Inspiration sheet
+///
+/// @section    Purpose
+///     Present the inspiration collection from a daily planning surface
+///
 private enum InspirationSheet: Identifiable {
     case editor(Inspiration), reflection(InspirationLibrary.Moment), rhythm
+
+    ///
+    /// @fcn        InspirationSheet.id
+    /// @brief      Identify InspirationSheet values
+    /// @details    Maps each case to its id, including `editor`, `reflection` and `rhythm`
+    ///
+    /// @return     (String) id
+    ///
     var id: String {
         switch self {
         case .editor(let item): "edit" + item.id.uuidString
@@ -48,10 +97,22 @@ private enum InspirationSheet: Identifiable {
     }
 }
 
+///
+/// Inspiration route
+///
+/// @section    Purpose
+///     Identify the destination within the inspiration flow
+///
 private enum InspirationRoute: Hashable {
     case browse, item(UUID)
 }
 
+///
+/// Inspiration home
+///
+/// @section    Purpose
+///     Coordinate browsing, editing and reviewing personal inspirations
+///
 struct InspirationHome: View {
     let entry: InspirationEntry
     let date: Date
@@ -69,30 +130,96 @@ struct InspirationHome: View {
     @State private var favorites = false
     @State private var category: String?
     @State private var preview: URL?
+
+    ///
+    /// @fcn        InspirationHome.day
+    /// @brief      Resolve day for InspirationHome
+    /// @details    Returns `PlanningDate.key(date, calendar: calendar)`
+    ///
+    /// @return     (String) day
+    ///
     private var day: String { PlanningDate.key(date, calendar: calendar) }
+
+    ///
+    /// @fcn        InspirationHome.library
+    /// @brief      Resolve library for InspirationHome
+    /// @details    Returns `store.library`
+    ///
+    /// @return     (InspirationLibrary) library
+    ///
     private var library: InspirationLibrary { store.library }
+
+    ///
+    /// @fcn        InspirationHome.carried
+    /// @brief      Resolve carried for InspirationHome
+    /// @details    Returns `library.carried(on: day)`
+    ///
+    /// @return     (Inspiration?) carried when available
+    ///
     private var carried: Inspiration? { library.carried(on: day) }
+
+    ///
+    /// @fcn        InspirationHome.featured
+    /// @brief      Resolve featured for InspirationHome
+    /// @details    Uses `library.item` and `library.invitation`
+    ///
+    /// @return     (Inspiration?) featured when available
+    ///
     private var featured: Inspiration? {
         if let item = library.item(selected) { return item }
         if fromReminder, let invitation = library.invitation(at: date, calendar: calendar) { return invitation }
         return carried ?? library.invitation(at: date, calendar: calendar) ?? library.items.first
     }
 
+    ///
+    /// @fcn        InspirationHome.save(_:)
+    /// @brief      Save the inspiration from the editor
+    /// @details    Uses `store.change`
+    ///
+    /// @param[in]  update  Edit the inspiration library before saving
+    ///
+    /// @return     (Void) No return value
+    ///
     private func save(_ update: (inout InspirationLibrary) -> Void) {
         do { try store.change(update) } catch { message = error.localizedDescription }
     }
 
+    ///
+    /// @fcn        InspirationHome.revisit(_:)
+    /// @brief      Handle revisit for InspirationHome
+    /// @details    Sets `updated` and `updated.revisited` before returning
+    ///
+    /// @param[in]  item  Item (Inspiration)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func revisit(_ item: Inspiration) {
         var updated = item
         updated.revisited = .now
         save { $0.put(updated) }
     }
 
+    ///
+    /// @fcn        InspirationHome.show(_:)
+    /// @brief      Present the selected inspiration
+    /// @details    Uses `revisit(item) path.append(.item(item.id))`
+    ///
+    /// @param[in]  item  Item (Inspiration)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func show(_ item: Inspiration) {
         revisit(item)
         path.append(.item(item.id))
     }
 
+    ///
+    /// @fcn        InspirationHome.another
+    /// @brief      Handle another for InspirationHome
+    /// @details    Uses `library.items.firstIndex`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func another() {
         guard let current = featured, let index = library.items.firstIndex(where: { $0.id == current.id }) else { return }
         let next = library.items[(index + 1) % library.items.count]
@@ -100,11 +227,27 @@ struct InspirationHome: View {
         revisit(next)
     }
 
+    ///
+    /// @fcn        InspirationHome.carry(_:)
+    /// @brief      Handle carry for InspirationHome
+    /// @details    Sets `selected` before returning
+    ///
+    /// @param[in]  item  Item (Inspiration)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func carry(_ item: Inspiration) {
         save { $0.carry(item.id, on: day) }
         selected = item.id
     }
 
+    ///
+    /// @fcn        InspirationHome.body
+    /// @brief      Build the inspiration home interface
+    /// @details    Includes “Try again”, “Done” and “Add inspiration” in the rendered content
+    ///
+    /// @return     (some View) inspiration home content
+    ///
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
@@ -163,6 +306,13 @@ struct InspirationHome: View {
         } message: { Text(message ?? "") }
     }
 
+    ///
+    /// @fcn        InspirationHome.welcome
+    /// @brief      Present welcome in InspirationHome
+    /// @details    Composes `VStack` and `Text` for InspirationHome
+    ///
+    /// @return     (some View) welcome view
+    ///
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(entry == .pre ? "Carry something good with you." : "Some things are worth returning to.")
@@ -172,12 +322,27 @@ struct InspirationHome: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationHome.add
+    /// @brief      Present add in InspirationHome
+    /// @details    Includes “Add inspiration” in the rendered content
+    ///
+    /// @return     (some View) add view
+    ///
     private var add: some View {
         Button { sheet = .editor(Inspiration()) } label: {
             Label("Add inspiration", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 6)
         }.buttonStyle(.borderedProminent)
     }
 
+    ///
+    /// @fcn        InspirationHome.empty
+    /// @brief      Present empty in InspirationHome
+    /// @details    Composes `VStack`, `InspirationLandscape` and `RoundedRectangle` for
+    ///             InspirationHome
+    ///
+    /// @return     (some View) empty view
+    ///
     private var empty: some View {
         VStack(alignment: .leading, spacing: 16) {
             InspirationLandscape().frame(height: 154).clipShape(RoundedRectangle(cornerRadius: 20))
@@ -189,6 +354,13 @@ struct InspirationHome: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationHome.morning
+    /// @brief      Present morning in InspirationHome
+    /// @details    Composes `NavigationLink` and `Label` for InspirationHome
+    ///
+    /// @return     (some View) morning view
+    ///
     @ViewBuilder private var morning: some View {
         if let value = featured {
             hero(value, browse: true)
@@ -199,6 +371,14 @@ struct InspirationHome: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationHome.evening
+    /// @brief      Present evening in InspirationHome
+    /// @details    Includes “You carried this with you today” and “A little inspiration” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) evening view
+    ///
     @ViewBuilder private var evening: some View {
         if let choice = carried {
             Text("You carried this with you today").font(.headline)
@@ -211,6 +391,13 @@ struct InspirationHome: View {
         collection
     }
 
+    ///
+    /// @fcn        InspirationHome.filtered
+    /// @brief      Resolve filtered for InspirationHome
+    /// @details    Uses `library.items.filter`
+    ///
+    /// @return     ([Inspiration]) filtered
+    ///
     private var filtered: [Inspiration] {
         library.items.filter { item in
             (!favorites || item.favorite) && (category == nil || category == item.category) &&
@@ -219,6 +406,14 @@ struct InspirationHome: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationHome.collection
+    /// @brief      Present collection in InspirationHome
+    /// @details    Includes “Find an inspiration”, “Clear search” and “Favorites” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) collection view
+    ///
     @ViewBuilder private var collection: some View {
         let recent = library.items.filter { $0.revisited != nil }
             .sorted { ($0.revisited ?? .distantPast) > ($1.revisited ?? .distantPast) }
@@ -252,6 +447,15 @@ struct InspirationHome: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationHome.row(_:)
+    /// @brief      Present row in InspirationHome
+    /// @details    Composes `HStack`, `Button` and `Image` for InspirationHome
+    ///
+    /// @param[in]  item  Item (Inspiration)
+    ///
+    /// @return     (some View) row view
+    ///
     private func row(_ item: Inspiration) -> some View {
         HStack(spacing: 10) {
             Button { show(item) } label: {
@@ -269,6 +473,15 @@ struct InspirationHome: View {
         }.padding(10).background(PlanningFormPalette.panel(for: scheme), in: RoundedRectangle(cornerRadius: 16))
     }
 
+    ///
+    /// @fcn        InspirationHome.heart(_:)
+    /// @brief      Present heart in InspirationHome
+    /// @details    Composes `Button` and `Image` for InspirationHome
+    ///
+    /// @param[in]  item  Item (Inspiration)
+    ///
+    /// @return     (some View) heart view
+    ///
     private func heart(_ item: Inspiration) -> some View {
         Button {
             var copy = item
@@ -279,6 +492,16 @@ struct InspirationHome: View {
         }.accessibilityLabel(item.favorite ? "Remove from favorites" : "Add to favorites")
     }
 
+    ///
+    /// @fcn        InspirationHome.hero(_:browse:)
+    /// @brief      Present hero in InspirationHome
+    /// @details    Includes “Show me another” in the rendered content
+    ///
+    /// @param[in]  item    Item (Inspiration)
+    /// @param[in]  browse  Browse (Bool)
+    ///
+    /// @return     (some View) hero view
+    ///
     private func hero(_ item: Inspiration, browse: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .topTrailing) {
@@ -308,6 +531,16 @@ struct InspirationHome: View {
         .clipShape(RoundedRectangle(cornerRadius: 21))
     }
 
+    ///
+    /// @fcn        InspirationHome.carryButton(_:)
+    /// @brief      Present carry button in InspirationHome
+    /// @details    Includes “Carrying this today” and “Carry this into today” in the rendered
+    ///             content
+    ///
+    /// @param[in]  item  Item (Inspiration)
+    ///
+    /// @return     (some View) carry button view
+    ///
     @ViewBuilder private func carryButton(_ item: Inspiration) -> some View {
         if item.id == carried?.id {
             Label("Carrying this today", systemImage: "checkmark.circle.fill")
@@ -321,6 +554,13 @@ struct InspirationHome: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationHome.rhythm
+    /// @brief      Present rhythm in InspirationHome
+    /// @details    Includes “Rediscovery” in the rendered content
+    ///
+    /// @return     (some View) rhythm view
+    ///
     private var rhythm: some View {
         VStack(alignment: .leading) {
             Button { sheet = .rhythm } label: {
@@ -335,6 +575,15 @@ struct InspirationHome: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationHome.reflect(_:)
+    /// @brief      Present reflect in InspirationHome
+    /// @details    Composes `VStack`, `Text` and `Button` for InspirationHome
+    ///
+    /// @param[in]  moment  Moment (InspirationLibrary.Moment)
+    ///
+    /// @return     (some View) reflect view
+    ///
     private func reflect(_ moment: InspirationLibrary.Moment) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             Text(moment.day == day ? "Today" : moment.day).font(.caption).foregroundStyle(.secondary)
@@ -348,6 +597,16 @@ struct InspirationHome: View {
             .background(.background, in: RoundedRectangle(cornerRadius: 16))
     }
 
+    ///
+    /// @fcn        InspirationHome.detail(_:)
+    /// @brief      Present detail in InspirationHome
+    /// @details    Includes “Why I saved this”, “Open media” and “Media is unavailable on this
+    ///             device.” in the rendered content
+    ///
+    /// @param[in]  item  Item (Inspiration)
+    ///
+    /// @return     (some View) detail view
+    ///
     private func detail(_ item: Inspiration) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
@@ -378,9 +637,24 @@ struct InspirationHome: View {
     }
 }
 
+///
+/// Inspiration artwork
+///
+/// @section    Purpose
+///     Render the artwork associated with an inspiration
+///
 private struct InspirationArtwork: View {
     let name: String?
     @State private var image: UIImage?
+
+    ///
+    /// @fcn        InspirationArtwork.body
+    /// @brief      Build the inspiration artwork interface
+    /// @details    Composes `GeometryReader`, `Image` and `InspirationLandscape` for
+    ///             InspirationArtwork
+    ///
+    /// @return     (some View) inspiration artwork content
+    ///
     var body: some View {
         GeometryReader { bounds in
             if let image {
@@ -405,11 +679,34 @@ private struct InspirationArtwork: View {
     }
 }
 
+///
 /// A small lake at sunset for entries without personal artwork.
+///
+/// @section    Purpose
+///     Draw the landscape behind an inspiration
+///
 private struct InspirationLandscape: View {
+    ///
+    /// @fcn        InspirationLandscape.body
+    /// @brief      Build the inspiration landscape interface
+    /// @details    Composes `Canvas`, `CGPoint` and `Path` for InspirationLandscape
+    ///
+    /// @return     (some View) inspiration landscape content
+    ///
     var body: some View {
         Canvas { context, size in
             let w = size.width, h = size.height
+
+            ///
+            /// @fcn        InspirationLandscape.body.point(_:_:)
+            /// @brief      Resolve point for body
+            /// @details    Returns `CGPoint(x: x*w, y: y*h)`
+            ///
+            /// @param[in]  x  X (CGFloat)
+            /// @param[in]  y  Y (CGFloat)
+            ///
+            /// @return     (CGPoint) point
+            ///
             func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x*w, y: y*h) }
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
                 Gradient(colors: [.orange.opacity(0.8), Color(red: 1, green: 0.89, blue: 0.66), .teal]),

@@ -1,12 +1,33 @@
+// -------------------------------------------------------------------------------------------------
+// @file       CaptureActionController.swift
+// @brief      Share sheet entry point for new Cards and Notes
+// @details    Handles extension input and hands captured content to Plenact
+//
+// -------------------------------------------------------------------------------------------------
+
 import UIKit
 import UniformTypeIdentifiers
 
+///
+/// Capture action controller
+///
+/// @section    Purpose
+///     Receive shared files and finish or cancel the extension request
+///
 final class CaptureActionController: UIViewController
 {
     private let message = UILabel()
     private let done = UIButton(type: .system)
     private var succeeded = false
 
+    ///
+    /// @fcn        CaptureActionController.viewDidLoad
+    /// @brief      Handle view did load for CaptureActionController
+    /// @details    Uses `super.viewDidLoad`, `Bundle.main.bundleIdentifier?.hasSuffix` and
+    ///             `icon.heightAnchor.constraint`
+    ///
+    /// @return     (Void) No return value
+    ///
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
@@ -47,6 +68,15 @@ final class CaptureActionController: UIViewController
         }
     }
 
+    ///
+    /// @fcn        CaptureActionController.show(_:)
+    /// @brief      Show for CaptureActionController
+    /// @details    Sets `succeeded`, `message.text` and `done.isHidden` before returning
+    ///
+    /// @param[in]  saved  Saved (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func show(_ saved: Bool) {
         succeeded = saved
         message.text = saved ? "File copied. Open Plenact to choose a list and tap Add."
@@ -54,6 +84,13 @@ final class CaptureActionController: UIViewController
         done.isHidden = false
     }
 
+    ///
+    /// @fcn        CaptureActionController.finish
+    /// @brief      Finish for CaptureActionController
+    /// @details    Uses `extensionContext?.completeRequest` and `extensionContext?.cancelRequest`
+    ///
+    /// @return     (Void) No return value
+    ///
     @objc private func finish() {
         if succeeded { extensionContext?.completeRequest(returningItems: nil) }
         else { extensionContext?.cancelRequest(withError: CocoaError(.fileReadUnknown)) }

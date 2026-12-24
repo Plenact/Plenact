@@ -1,23 +1,35 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableWorkspaceInspector.swift
 // @brief      Read-only inspection of the installed portable test workspace
-// @details    Supported User Data Model versions: 1.0 base and working 1.1. Displays portable records
-//             directly; does not load legacy preferences or offer editing in the main application
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0 base and working 1.1. Displays portable
+//             records directly; does not load legacy preferences or offer editing in the main
+//             application
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
-/// Lets the owner compare installed Lists, Cards and saved metadata without modifying either workspace
-/// @section Purpose
+///
+/// Lets the owner compare installed Lists, Cards and saved metadata without modifying either
+/// workspace
+///
+/// @section    Purpose
 ///     Make portable test installation visible independently of the original native backup
+///
 struct PortableWorkspaceInspector: View
 {
     let package: ReviewedPortablePackage        /* Portable package contents */
 
 
-    /// @fcn PortableWorkspaceInspector.base
-    /// @brief Decode the already verified installed snapshot for read-only presentation
-    /// @return Canonical base workspace, or an empty value if presentation decoding unexpectedly fails
+    ///
+    /// @fcn        PortableWorkspaceInspector.base
+    /// @brief      Decode the already verified installed snapshot for read-only presentation
+    /// @details    Uses `MigrationBackupReader.file`, `JSONSerialization.jsonObject` and
+    ///             `deleted.contains`
+    ///
+    /// @return     ([String: Any]) Canonical base workspace, or an empty value if presentation
+    ///             decoding unexpectedly fails
+    ///
     private var base: [String: Any]     /* Base value before overrides */
     {
         guard let files = FileWrapper(serializedRepresentation: package.snapshot),
@@ -60,9 +72,13 @@ struct PortableWorkspaceInspector: View
     }
 
 
-    /// @fcn PortableWorkspaceInspector.body
-    /// @brief Present retained content directly from the isolated installed snapshot
-    /// @return Read-only List and Card navigation with summary metadata
+    ///
+    /// @fcn        PortableWorkspaceInspector.body
+    /// @brief      Present retained content directly from the isolated installed snapshot
+    /// @details    Includes “Lists”, “Saved artwork” and “Daily plans” in the rendered content
+    ///
+    /// @return     (some View) Read-only List and Card navigation with summary metadata
+    ///
     var body: some View         /* Portable Workspace Inspector layout */
     {
         let base       = base                                                   /* Base value before overrides      */

@@ -1,13 +1,43 @@
+// -------------------------------------------------------------------------------------------------
+// @file       MetadataEditor.swift
+// @brief      Card and Note metadata editing
+// @details    Connects custom fields and keyword entry with optional creation-place capture
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import CoreLocation
 import MapKit
 
+///
+/// Metadata editor
+///
+/// @section    Purpose
+///     Edit supplementary fields separately from the visible item description
+///
 struct MetadataEditor: View {
+    ///
+    /// Scope for MetadataEditor
+    ///
+    /// @section    Purpose
+    ///     Limit editing to the requested group of fields
+    ///
     enum Scope: String {
         case combined = "Keywords & Metadata"
         case keywords = "Keywords"
         case metadata = "Metadata"
 
+        ///
+        /// @fcn        MetadataEditor.Scope.result(draft:entry:existing:)
+        /// @brief      Resolve result for Scope
+        /// @details    Uses `CardMetadata.unique`, `entry.components` and `draft.fields.filter`
+        ///
+        /// @param[in]  draft     Draft (CardMetadata)
+        /// @param[in]  entry     Entry (String)
+        /// @param[in]  existing  Existing (CardMetadata?)
+        ///
+        /// @return     (CardMetadata?) result when available
+        ///
         func result(draft: CardMetadata, entry: String, existing: CardMetadata?) -> CardMetadata? {
             var value = draft
             if self == .metadata {
@@ -39,6 +69,19 @@ struct MetadataEditor: View {
     @State private var original = ""
     @State private var replacement = ""
 
+    ///
+    /// @fcn        MetadataEditor.init(existing:editable:itemTitle:scope:save:)
+    /// @brief      Initialize MetadataEditor
+    /// @details    Sets `scope`, `itemTitle`, `editable` and `save` during construction
+    ///
+    /// @param[in]  existing   Existing (CardMetadata?)
+    /// @param[in]  editable   Editable (Bool)
+    /// @param[in]  itemTitle  Item title (String?)
+    /// @param[in]  scope      Scope (Scope)
+    /// @param[in]  save       Callback for save
+    ///
+    /// @return     (MetadataEditor) Initialized instance
+    ///
     init(existing: CardMetadata?, editable: Bool, itemTitle: String? = nil, scope: Scope = .combined,
          save: @escaping (CardMetadata?) -> Bool) {
         self.scope = scope
@@ -50,10 +93,25 @@ struct MetadataEditor: View {
         _draft = State(initialValue: existing ?? CardMetadata())
     }
 
+    ///
+    /// @fcn        MetadataEditor.result
+    /// @brief      Resolve result for MetadataEditor
+    /// @details    Returns `scope.result(draft: draft, entry: entry, existing: existing)`
+    ///
+    /// @return     (CardMetadata?) result when available
+    ///
     private var result: CardMetadata? {
         scope.result(draft: draft, entry: entry, existing: existing)
     }
 
+    ///
+    /// @fcn        MetadataEditor.keywordsSection
+    /// @brief      Present keywords section in MetadataEditor
+    /// @details    Includes “Leave out double quotes.”, “Starbucks, mentorship, coffee” and “No
+    ///             keywords” in the rendered content
+    ///
+    /// @return     (some View) keywords section view
+    ///
     private var keywordsSection: some View {
         Section {
             ForEach(draft.keywords, id: \.self) { word in
@@ -87,6 +145,13 @@ struct MetadataEditor: View {
         }
     }
 
+    ///
+    /// @fcn        MetadataEditor.metadataSections
+    /// @brief      Present metadata sections in MetadataEditor
+    /// @details    Includes “Name”, “Value” and “Add field” in the rendered content
+    ///
+    /// @return     (some View) metadata sections view
+    ///
     @ViewBuilder
     private var metadataSections: some View {
         Section {
@@ -110,6 +175,13 @@ struct MetadataEditor: View {
         }
     }
 
+    ///
+    /// @fcn        MetadataEditor.body
+    /// @brief      Build the metadata editor interface
+    /// @details    Includes “Save”, “Keyword” and “Cancel” in the rendered content
+    ///
+    /// @return     (some View) metadata editor content
+    ///
     var body: some View {
         Form {
             if let itemTitle {
@@ -143,22 +215,56 @@ struct MetadataEditor: View {
     }
 }
 
+///
+/// Creation precision
+///
+/// @section    Purpose
+///     Control how much location detail is retained at creation
+///
 enum CreationPrecision: String, CaseIterable {
     case off = "Off", city = "City only", approximate = "Approximate", precise = "Precise"
     static let key = "Plenact.Metadata.CreationPrecision"
     static let editor = "Plenact.Metadata.ShowInNew"
 
+    ///
+    /// @fcn        CreationPrecision.coordinates(_:)
+    /// @brief      Resolve coordinates for CreationPrecision
+    /// @details    Requires `self == .approximate || self == .precise` before continuing
+    ///
+    /// @param[in]  coordinate  Coordinate (CLLocationCoordinate2D)
+    ///
+    /// @return     (String?) coordinates when available
+    ///
     func coordinates(_ coordinate: CLLocationCoordinate2D) -> String? {
         guard self == .approximate || self == .precise else { return nil }
         return String(format: self == .approximate ? "%.2f, %.2f" : "%.5f, %.5f",
                       locale: Locale(identifier: "en_US_POSIX"), coordinate.latitude, coordinate.longitude)
     }
 
+    ///
+    /// @fcn        CreationPrecision.legacyCity(_:)
+    /// @brief      Resolve legacy city for CreationPrecision
+    /// @details    Returns `try? await
+    ///             CLGeocoder().reverseGeocodeLocation(location).first?.locality`
+    ///
+    /// @param[in]  location  Location (CLLocation)
+    ///
+    /// @return     (String?) legacy city when available
+    ///
     @available(iOS, introduced: 17, obsoleted: 26)
     private func legacyCity(_ location: CLLocation) async -> String? {
         try? await CLGeocoder().reverseGeocodeLocation(location).first?.locality
     }
 
+    ///
+    /// @fcn        CreationPrecision.resolve(_:)
+    /// @brief      Apply the selected creation-location precision
+    /// @details    Requires `self != .off` before continuing
+    ///
+    /// @param[in]  coordinate  Coordinate (CLLocationCoordinate2D)
+    ///
+    /// @return     (String?) resolve when available
+    ///
     func resolve(_ coordinate: CLLocationCoordinate2D) async -> String? {
         guard self != .off else { return nil }
         let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
@@ -171,16 +277,36 @@ enum CreationPrecision: String, CaseIterable {
 }
 
 private extension String {
+    ///
+    /// @fcn        String.nilIfBlankPlace
+    /// @brief      Resolve nil if blank place for String
+    /// @details    Returns `isEmpty ? nil : self`
+    ///
+    /// @return     (String?) nil if blank place when available
+    ///
     var nilIfBlankPlace: String? { isEmpty ? nil : self }
 }
 
+///
 /// Only created when enabled. A single foreground fix, never a prerequisite for saving.
+///
+/// @section    Purpose
+///     Offer optional metadata entry while composing an item
+///
 struct CaptureMetadataControl: View {
     let value: CardMetadata?
     let save: (CardMetadata?) -> Bool
     @AppStorage(CreationPrecision.editor) private var enabled = false
     @AppStorage(CreationPrecision.key) private var precision = CreationPrecision.off
     @State private var editing = false
+
+    ///
+    /// @fcn        CaptureMetadataControl.body
+    /// @brief      Build the capture metadata control interface
+    /// @details    Includes “Keywords & Metadata” and “Cancel” in the rendered content
+    ///
+    /// @return     (some View) capture metadata control content
+    ///
     var body: some View {
         if enabled || precision != .off || value != nil {
             Button { editing = true } label: {
@@ -195,11 +321,25 @@ struct CaptureMetadataControl: View {
     }
 }
 
+///
+/// Capture place reader
+///
+/// @section    Purpose
+///     Read the creation location on request for a new item
+///
 struct CapturePlaceReader: View {
     let receive: (String) -> Void
     @AppStorage(CreationPrecision.key) private var precision = CreationPrecision.off
     @State private var requested = false
     @StateObject private var locator = CardMapLocationLocator()
+
+    ///
+    /// @fcn        CapturePlaceReader.body
+    /// @brief      Build the capture place reader interface
+    /// @details    Requires `!requested` before continuing
+    ///
+    /// @return     (some View) capture place reader content
+    ///
     var body: some View {
         if precision != .off {
             Color.clear.frame(width: 0, height: 0)

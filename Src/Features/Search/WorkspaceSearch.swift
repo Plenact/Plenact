@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       WorkspaceSearch.swift
 // @brief      Shared matching, scopes, and owner provenance
-// @details    Searches canonical workspace records and carries enough owner context to
-//             disambiguate local numeric identifiers
+// @details    Searches canonical workspace records and carries enough owner context to disambiguate
+//             local numeric identifiers
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import CryptoKit
 import PhotosUI
@@ -37,6 +37,7 @@ struct TodaySearchResult: Identifiable
     /// @details    Combines the list ID with a card ID or a list-result marker
     ///
     /// @return     (String) composite result identity
+    ///
     /// @post       Result contents remain unchanged
     ///
     var id: String      /* Record or view identity */
@@ -65,6 +66,7 @@ enum TodaySearchScope: String, CaseIterable, Identifiable
     /// @details    Uses the display raw value for segmented-picker identity
     ///
     /// @return     (String) scope raw value
+    ///
     /// @post       The selected scope is unchanged
     ///
     var id: String      /* Record or view identity */
@@ -97,6 +99,7 @@ enum TodaySearchIndex
     /// @return     ([TodaySearchResult]) matching list or card results with navigation provenance
     ///
     /// @post       No archive filtering, storage writes, ranking, or network requests are performed
+    ///
     /// @note       Callers supply the intended list partition; archivedCards are not searched
     ///
     static func results(query: String, scope: TodaySearchScope, lists: [KanbanList], library: LabelLibrary)
@@ -255,16 +258,17 @@ enum TodaySearchIndex
 enum LibrarySearchIndex
 {
     ///
-    /// @fcn        LibrarySearchIndex.results
+    /// @fcn        LibrarySearchIndex.results(query:collections:labels:)
     /// @brief      Search active lists across personal collections
-    /// @details    Annotates shared search matches with their collection UUID and title so equal numeric card IDs
-    ///             remain owner-qualified
+    /// @details    Annotates shared search matches with their collection UUID and title so equal
+    ///             numeric card IDs remain owner-qualified
     ///
     /// @param[in]  query        User-entered search text
     /// @param[in]  collections  Personal collection values available to the operation
     /// @param[in]  labels       Label catalog used to resolve stored label IDs
     ///
-    /// @return     ([TodaySearchResult]) owner-qualified personal-collection matches in the shared search order
+    /// @return     ([TodaySearchResult]) owner-qualified personal-collection matches in the shared
+    ///             search order
     ///
     static func results(query: String, collections: [PersonalCollection], labels: LabelLibrary) -> [TodaySearchResult]
     {
@@ -302,18 +306,18 @@ enum LibrarySearchIndex
 enum PlanningSharedSearchIndex
 {
     ///
-    /// @fcn        PlanningSharedSearchIndex.results
+    /// @fcn        PlanningSharedSearchIndex.results(query:scope:access:labels:)
     /// @brief      Search retained weeks and active personal collections
-    /// @details    Runs the shared search over active lists and annotates each match with its owner, week key, and
-    ///             location title for later navigation
+    /// @details    Runs the shared search over active lists and annotates each match with its
+    ///             owner, week key, and location title for later navigation
     ///
     /// @param[in]  query   User-entered search text
     /// @param[in]  scope   Search scope restricting the kind of shared results
     /// @param[in]  access  Checked calendar and personal-owner access callbacks
     /// @param[in]  labels  Label catalog used to resolve stored label IDs
     ///
-    /// @return     ([TodaySearchResult]) calendar and Library matches annotated with owner and week navigation
-    ///             metadata
+    /// @return     ([TodaySearchResult]) calendar and Library matches annotated with owner and week
+    ///             navigation metadata
     ///
     static func results(
         query:  String,

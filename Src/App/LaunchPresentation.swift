@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LaunchPresentation.swift
 // @brief      Launch progress, loading artwork, and welcome cues
 // @details    Presents restoration progress and occasional welcome decoration with the user's
 //             motion and lifecycle preferences
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -21,6 +21,14 @@ import SwiftUI
 enum PlenactLaunchStage: Int, CaseIterable
 {
     case restore, plans, ready, welcome
+
+    ///
+    /// @fcn        PlenactLaunchStage.symbol
+    /// @brief      Resolve symbol for PlenactLaunchStage
+    /// @details    Maps each case to its symbol, including `restore`, `plans` and `ready`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String                  /* Selected symbol name */
     {
         switch self
@@ -39,6 +47,13 @@ enum PlenactLaunchStage: Int, CaseIterable
         }
     }
 
+    ///
+    /// @fcn        PlenactLaunchStage.label
+    /// @brief      Resolve label for PlenactLaunchStage
+    /// @details    Maps each case to its label, including `restore`, `plans` and `ready`
+    ///
+    /// @return     (String) label
+    ///
     var label: String           /* Resolved display label */
     {
         switch self
@@ -82,14 +97,14 @@ struct PlenactLaunchProgress: Equatable
 
 
     ///
-    /// @fcn        PlenactLaunchProgress.paced
+    /// @fcn        PlenactLaunchProgress.paced(elapsed:)
     /// @brief      Pace visible launch stages from elapsed time
-    /// @details    Limits the displayed stage to the supported range and withholds finished state until the minimum
-    ///             presentation interval has elapsed
+    /// @details    Limits the displayed stage to the supported range and withholds finished state
+    ///             until the minimum presentation interval has elapsed
     ///
     /// @param[in]  elapsed  Elapsed time in seconds since the current animation or launch anchor
     ///
-    /// @return     (PlenactLaunchProgress) constructed value
+    /// @return     (Self) constructed value
     ///
     func paced(elapsed: TimeInterval) -> Self
     {
@@ -102,10 +117,10 @@ struct PlenactLaunchProgress: Equatable
 
 
     ///
-    /// @fcn        PlenactLaunchProgress.status
+    /// @fcn        PlenactLaunchProgress.status(for:)
     /// @brief      Classify a launch stage as waiting, running, or complete
-    /// @details    Treats earlier stages and a finished launch as complete while identifying the current unfinished
-    ///             stage as running
+    /// @details    Treats earlier stages and a finished launch as complete while identifying the
+    ///             current unfinished stage as running
     ///
     /// @param[in]  step  Launch or review stage whose status should be evaluated
     ///
@@ -136,6 +151,13 @@ struct PlenactLaunchIndicators: View
     var animates = true                                                         /* Animates state flag       */
     @Environment(\.accessibilityReduceMotion) private var reduceMotion          /* Reduced-motion preference */
 
+    ///
+    /// @fcn        PlenactLaunchIndicators.body
+    /// @brief      Build the Plenact launch indicators interface
+    /// @details    Composes `HStack`, `ForEach` and `Image` for PlenactLaunchIndicators
+    ///
+    /// @return     (some View) Plenact launch indicators content
+    ///
     var body: some View         /* Plenact Launch Indicators layout */
     {
         HStack(spacing: 44)
@@ -181,6 +203,13 @@ struct PlenactLaunchSequence: View
     var animates: Bool                          /* Animates state flag      */
     @State private var startedAt = Date()       /* Started at               */
 
+    ///
+    /// @fcn        PlenactLaunchSequence.body
+    /// @brief      Build the Plenact launch sequence interface
+    /// @details    Composes `TimelineView` and `PlenactLaunchIndicators` for PlenactLaunchSequence
+    ///
+    /// @return     (some View) Plenact launch sequence content
+    ///
     var body: some View         /* Plenact Launch Sequence layout */
     {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0))
@@ -208,6 +237,14 @@ struct PlenactLoadingView: View
     var fadesShadow  = false                                                    /* Fades shadow              */
     var progress     = PlenactLaunchProgress()                                  /* Operation progress state  */
 
+    ///
+    /// @fcn        PlenactLoadingView.body
+    /// @brief      Build the Plenact loading view interface
+    /// @details    Includes “Plenact”, “Planning your life into action” and “Plenact is loading” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) Plenact loading view content
+    ///
     var body: some View         /* Plenact Loading layout */
     {
         GeometryReader
@@ -279,8 +316,7 @@ final class TodayWelcomeCue: ObservableObject
     /// Identifies the destination of a welcome cue
     ///
     /// @section    Purpose
-    ///     Distinguishes the profile and planning settings targets used by the welcome
-    ///     presentation
+    ///     Distinguishes the profile and planning settings targets used by the welcome presentation
     ///
     enum Target: Equatable
     {
@@ -302,10 +338,10 @@ final class TodayWelcomeCue: ObservableObject
 
 
     ///
-    /// @fcn        TodayWelcomeCue.init
+    /// @fcn        TodayWelcomeCue.init(defaults:)
     /// @brief      Create welcome-cue state using the supplied preferences store
-    /// @details    Retains the store used to record foreground departures; constructing the cue does not start its
-    ///             animation
+    /// @details    Retains the store used to record foreground departures; constructing the cue
+    ///             does not start its animation
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
@@ -318,10 +354,10 @@ final class TodayWelcomeCue: ObservableObject
 
 
     ///
-    /// @fcn        TodayWelcomeCue.becameActive
+    /// @fcn        TodayWelcomeCue.becameActive(at:)
     /// @brief      Queue a welcome cue for an eligible foreground return
-    /// @details    Greets on first activation or after the configured departure interval and resets departure
-    ///             tracking
+    /// @details    Greets on first activation or after the configured departure interval and resets
+    ///             departure tracking
     ///
     /// @param[in]  now  Reference time used instead of an implicit clock read
     ///
@@ -347,9 +383,10 @@ final class TodayWelcomeCue: ObservableObject
 
 
     ///
-    /// @fcn        TodayWelcomeCue.leftForeground
+    /// @fcn        TodayWelcomeCue.leftForeground(at:)
     /// @brief      Remember departure and stop the current welcome cue
-    /// @details    Records the first departure timestamp in preferences and cancels any pending or illuminated cue
+    /// @details    Records the first departure timestamp in preferences and cancels any pending or
+    ///             illuminated cue
     ///
     /// @param[in]  now  Reference time used instead of an implicit clock read
     ///
@@ -371,7 +408,8 @@ final class TodayWelcomeCue: ObservableObject
     ///
     /// @fcn        TodayWelcomeCue.cancel
     /// @brief      Invalidate pending welcome animation work
-    /// @details    Advances the generation token and clears the target and illumination without animation
+    /// @details    Advances the generation token and clears the target and illumination without
+    ///             animation
     ///
     /// @return     (Void) no return value
     ///
@@ -393,7 +431,7 @@ final class TodayWelcomeCue: ObservableObject
 
 
     ///
-    /// @fcn        TodayWelcomeCue.highlights
+    /// @fcn        TodayWelcomeCue.highlights(_:)
     /// @brief      Check whether a particular welcome target is illuminated
     /// @details    Requires both a matching target and the current illumination flag
     ///
@@ -408,15 +446,15 @@ final class TodayWelcomeCue: ObservableObject
 
 
     ///
-    /// @fcn        TodayWelcomeCue.play
+    /// @fcn        TodayWelcomeCue.play(reduceMotion:planPulseSpeed:pause:)
     /// @brief      Play the pending profile and plan welcome cues
-    /// @details    Uses a generation token and cancellation checks around the injected asynchronous pauses, respects
-    ///             Reduce Motion, and clears its own target on completion
+    /// @details    Uses a generation token and cancellation checks around the injected asynchronous
+    ///             pauses, respects Reduce Motion, and clears its own target on completion
     ///
     /// @param[in]  reduceMotion    Whether accessibility preferences require reduced motion
     /// @param[in]  planPulseSpeed  Multiplier for the daily-plan welcome pulse speed
-    /// @param[in]  pause           Injected asynchronous delay used to pace the welcome sequence and honor
-    ///                             cancellation
+    /// @param[in]  pause           Injected asynchronous delay used to pace the welcome sequence
+    ///                             and honor cancellation
     ///
     /// @return     (Void) no return value
     ///
@@ -442,9 +480,11 @@ final class TodayWelcomeCue: ObservableObject
         ///
         /// @fcn        TodayWelcomeCue.play.current
         /// @brief      Check that this welcome sequence is still current
-        /// @details    Compares the captured generation with live state and rejects a cancelled task
+        /// @details    Compares the captured generation with live state and rejects a cancelled
+        ///             task
         ///
-        /// @return     (Bool) true while this sequence's generation is current and its task is not cancelled
+        /// @return     (Bool) true while this sequence's generation is current and its task is not
+        ///             cancelled
         ///
         func current() -> Bool
         {
@@ -453,10 +493,10 @@ final class TodayWelcomeCue: ObservableObject
 
 
         ///
-        /// @fcn        TodayWelcomeCue.play.light
+        /// @fcn        TodayWelcomeCue.play.light(_:)
         /// @brief      Set illumination using the requested motion policy
-        /// @details    Updates directly with Reduce Motion or animates using the plan-specific pulse-speed
-        ///             adjustment
+        /// @details    Updates directly with Reduce Motion or animates using the plan-specific
+        ///             pulse-speed adjustment
         ///
         /// @param[in]  value  New illumination state
         ///
@@ -566,10 +606,10 @@ struct TodayWelcomeGlow: ViewModifier
 
 
     ///
-    /// @fcn        TodayWelcomeGlow.body
+    /// @fcn        TodayWelcomeGlow.body(content:)
     /// @brief      Apply the quiet welcome highlight to a view
-    /// @details    Adds a decorative gold background and shadow and uses scale motion only when accessibility
-    ///             preferences allow it
+    /// @details    Adds a decorative gold background and shadow and uses scale motion only when
+    ///             accessibility preferences allow it
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -592,8 +632,12 @@ struct TodayWelcomeGlow: ViewModifier
 }
 
 
-/// @section Purpose
+///
+/// Plenact launch fade overlay
+///
+/// @section    Purpose
 ///     Retains the loading artwork until its native opacity animation has finished
+///
 struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
 {
     let fadesShadow: Bool
@@ -602,26 +646,36 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
     let reducesMotion: Bool
     let onFinished: () -> Void
 
-    /// @section Purpose
+    ///
+    /// Coordinator for PlenactLaunchFadeOverlay
+    ///
+    /// @section    Purpose
     ///     Retain whether the matching launch overlay has already started its fade
+    ///
     final class Coordinator
     {
         var started = false
     }
 
+    ///
     /// @fcn        PlenactLaunchFadeOverlay.makeCoordinator
     /// @brief      Retain the one-shot launch fade state across SwiftUI updates
+    /// @details    Returns `Coordinator()`
     ///
     /// @return     (Coordinator) Coordinator retained for this native view bridge
+    ///
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    /// @fcn        PlenactLaunchFadeOverlay.makeUIViewController
-    /// @brief      Host the matching launch artwork above the initial app destination
     ///
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator
+    /// @fcn        PlenactLaunchFadeOverlay.makeUIViewController(context:)
+    /// @brief      Host the matching launch artwork above the initial app destination
+    /// @details    Sets `controller` and `controller.view.backgroundColor` before returning
+    ///
+    /// @param[in]  context  SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (UIHostingController<PlenactLoadingView>) Hosting controller containing the
     ///             matching launch artwork
+    ///
     func makeUIViewController(context: Context) -> UIHostingController<PlenactLoadingView>
     {
         let controller = UIHostingController(rootView:
@@ -630,13 +684,16 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
         return controller
     }
 
-    /// @fcn        PlenactLaunchFadeOverlay.updateUIViewController
-    /// @brief      Fade the launch overlay once the destination is ready, respecting Reduce Motion
     ///
-    /// @param[in] controller Existing launch-artwork hosting controller
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator
+    /// @fcn        PlenactLaunchFadeOverlay.updateUIViewController(_:context:)
+    /// @brief      Fade the launch overlay once the destination is ready, respecting Reduce Motion
+    /// @details    Requires `!context.coordinator.started` before continuing
+    ///
+    /// @param[in]  controller  Existing launch-artwork hosting controller
+    /// @param[in]  context     SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (Void) No return value
+    ///
     func updateUIViewController(_ controller: UIHostingController<PlenactLoadingView>, context: Context)
     {
         guard !context.coordinator.started else { return }
@@ -661,9 +718,20 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
     }
 }
 
+///
 /// Read-only local calendar preparation; the caller publishes only after checked saves.
+///
+/// @section    Purpose
+///     Prepare calendar state before exposing the workspace on launch
+///
 enum PlenactLaunchPreparation
 {
+    ///
+    /// Calendar snapshot for PlenactLaunchPreparation
+    ///
+    /// @section    Purpose
+    ///     Pass the loaded calendar and initial Week together to the launch flow
+    ///
     struct CalendarSnapshot
     {
         var document: PlanningCalendarDocument
@@ -672,6 +740,21 @@ enum PlenactLaunchPreparation
         var requiresSave = true
     }
 
+    ///
+    /// @fcn        PlenactLaunchPreparation.calendar(legacy:saved:date:defaults:)
+    /// @brief      Resolve calendar for PlenactLaunchPreparation
+    /// @details    Uses `PlanningCalendarStore.load`, `document.repairLegacyMondayFirstLayout` and
+    ///             `document.weeks.first`
+    ///
+    /// @param[in]  legacy    Legacy ([KanbanList])
+    /// @param[in]  saved     Saved (Set<Int>)
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (CalendarSnapshot) calendar
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     static func calendar(legacy: [KanbanList], saved: Set<Int>, date: Date = .now,
                          defaults: UserDefaults = .standard) throws -> CalendarSnapshot
     {

@@ -1,8 +1,31 @@
+// -------------------------------------------------------------------------------------------------
+// @file       RelocationRecoveryTests.swift
+// @brief      Relocation recovery tests
+// @details    Verifies recovery and retry after interrupted scheduling transactions
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testInterruptedScheduleMovesRecoverAndRetry
+    /// @brief      Verify interrupted schedule moves recover and retry
+    /// @details    Checks `store.synchronize`, `PlanningCalendarStore.load` and
+    ///             `PersonalCollectionStore.loadChecked` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Reports `Injected.interrupted`
+    ///
     func testInterruptedScheduleMovesRecoverAndRetry() throws {
+        ///
+        /// Injected for testInterruptedScheduleMovesRecoverAndRetry
+        ///
+        /// @section    Purpose
+        ///     Simulate an interruption during relocation to exercise recovery and retry
+        ///
         enum Injected: Error { case interrupted }
         let suite = "RelocationRecovery." + UUID().uuidString
         let store = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -16,6 +39,17 @@ extension ScheduleRelocationTests {
             let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == listID })
             week.collection.lists[index].cards = [card]
             week.collection.savedCardIDs = [card.id]
+
+            ///
+            /// @fcn        ScheduleRelocationTests.testInterruptedScheduleMovesRecoverAndRetry.document(_:)
+            /// @brief      Resolve document
+            /// @details    Returns `PlanningCalendarDocument(currentWeekKey: value.startKey,
+            ///             firstWeekday: 2, weeks: [value])`
+            ///
+            /// @param[in]  value  Input value
+            ///
+            /// @return     (PlanningCalendarDocument) document
+            ///
             func document(_ value: DatedPlanningWeek) -> PlanningCalendarDocument {
                 PlanningCalendarDocument(currentWeekKey: value.startKey, firstWeekday: 2, weeks: [value])
             }
@@ -31,6 +65,20 @@ extension ScheduleRelocationTests {
                 week: &week.collection.lists, collections: &library, saved: &saved)
             week.collection.savedCardIDs = saved
             let after = document(week)
+
+            ///
+            /// @fcn        ScheduleRelocationTests.testInterruptedScheduleMovesRecoverAndRetry.write(_:through:)
+            /// @brief      Write
+            /// @details    Uses `PlanningCalendarStore.save` and
+            ///             `PersonalCollectionStore.saveChecked`
+            ///
+            /// @param[in]  defaults  Preference store to read or update
+            /// @param[in]  stage     Stage (Int)
+            ///
+            /// @return     (Void) No return value
+            ///
+            /// @throws     Propagates errors from the throwing calls in write
+            ///
             func write(_ defaults: UserDefaults, through stage: Int) throws {
                 if stage >= 1 { try PlanningCalendarStore.save(after, to: defaults) }
                 if stage >= 2 { try PersonalCollectionStore.saveChecked(library, to: defaults) }
@@ -49,6 +97,20 @@ extension ScheduleRelocationTests {
             }
             try DailyReviewTransaction.recover(in: reopened)
             try DailyReviewTransaction.recover(in: reopened)
+
+            ///
+            /// @fcn        ScheduleRelocationTests.testInterruptedScheduleMovesRecoverAndRetry.check(_:committed:)
+            /// @brief      Check
+            /// @details    Uses `defaults.object`, `PlanReminderNotifications.loadItems` and
+            ///             `PersonalCollectionStore.loadChecked`
+            ///
+            /// @param[in]  defaults   Preference store to read or update
+            /// @param[in]  committed  Committed (Bool)
+            ///
+            /// @return     (Void) No return value
+            ///
+            /// @throws     Propagates errors from the throwing calls in check
+            ///
             func check(_ defaults: UserDefaults, committed: Bool) throws {
                 XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
                 let (loaded, items) = try PlanReminderNotifications.loadItems(defaults: defaults)

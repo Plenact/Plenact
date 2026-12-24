@@ -1,22 +1,51 @@
-// --------------------------------------------------------------------------------------------------
-// @file PlanReminderTests.swift
-// @brief Scheduling semantics, identity, migration, notification payloads and native rendering
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PlanReminderTests.swift
+// @brief      Scheduling semantics, identity, migration, notification payloads and native rendering
+// @details    Checks scheduling choices after date edits and suppression of ineligible reminders
+//
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import XCTest
 import SwiftUI
 import UserNotifications
 
+///
+/// Plan reminder tests
+///
+/// @section    Purpose
+///     Exercise plan reminder with `testRemovingStartKeepsFinishAndUnrelatedReminderChoices` and
+///     `testStartEarlyAndFollowUpWaitForFinish`
+///
 @MainActor
 final class PlanReminderTests: XCTestCase
 {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let owner = UUID(uuidString: "01234567-1234-1234-1234-012345678901")!
+
+    ///
+    /// @fcn        PlanReminderTests.item(_:owner:day:)
+    /// @brief      Resolve item for PlanReminderTests
+    /// @details    Uses `PlanReminderItem` and `PlanningSearchResult`
+    ///
+    /// @param[in]  card   Card to process
+    /// @param[in]  owner  Owner (UUID?)
+    /// @param[in]  day    Planning day to use
+    ///
+    /// @return     (PlanReminderItem) item
+    ///
     private func item(_ card: KanbanCard, owner: UUID? = nil, day: Date? = nil) -> PlanReminderItem
     {
         PlanReminderItem(source: PlanningSearchResult(weekKey: nil, collectionID: owner ?? self.owner,
             collectionTitle: "My Plan", listID: 1, listTitle: "Friday", card: card), day: day)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testRemovingStartKeepsFinishAndUnrelatedReminderChoices
+    /// @brief      Verify removing start keeps finish and unrelated reminder choices
+    /// @details    Checks `legacy`, `events` and `events.first` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testRemovingStartKeepsFinishAndUnrelatedReminderChoices() {
         var card = timedCard()
         card.startDate = nil
@@ -36,16 +65,40 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(events.first { $0.phase == .scheduled }?.usesAlarm, true)
     }
 
+    ///
+    /// @fcn        PlanReminderTests.timedCard
+    /// @brief      Resolve timed card for PlanReminderTests
+    /// @details    Uses `now.addingTimeInterval`
+    ///
+    /// @return     (KanbanCard) timed card
+    ///
     private func timedCard() -> KanbanCard
     {
         KanbanCard(id: 7, word: "Take a little walk", listTitle: "Friday", startDate: now.addingTimeInterval(3600),
             dueDate: now.addingTimeInterval(7200), createdAt: now.addingTimeInterval(-86400),
             startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.enabled
+    /// @brief      Resolve enabled for PlanReminderTests
+    /// @details    Sets `value` and `value.enabled` before returning
+    ///
+    /// @return     (PlanReminderPreferences) enabled
+    ///
     private var enabled: PlanReminderPreferences
     {
         var value = PlanReminderPreferences(); value.enabled = true; return value
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testStartEarlyAndFollowUpWaitForFinish
+    /// @brief      Verify start early and follow up wait for finish
+    /// @details    Checks `events.map` and `events.last!.body.contains` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testStartEarlyAndFollowUpWaitForFinish()
     {
         var preferences = enabled; preferences.followUpMinutes = 30
@@ -54,6 +107,14 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(events.map(\.date), [now.addingTimeInterval(3000), now.addingTimeInterval(3600), now.addingTimeInterval(9000)])
         XCTAssertTrue(events.last!.body.contains("Not marked complete"))
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testOffCompletedDividerAndDateOnlyNeverSchedule
+    /// @brief      Verify off completed divider and date only never schedule
+    /// @details    Checks `PlanReminderPlanner.events` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testOffCompletedDividerAndDateOnlyNeverSchedule()
     {
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(timedCard())], preferences: .init(), now: now).isEmpty)
@@ -66,6 +127,15 @@ final class PlanReminderTests: XCTestCase
         card.isDivider = true
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testDueOnlyPastDatesAndExplicitOverrides
+    /// @brief      Verify due only past dates and explicit overrides
+    /// @details    Checks `events.count`, `events` and `PlanReminderPlanner.events` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testDueOnlyPastDatesAndExplicitOverrides()
     {
         var card = timedCard(); card.startDate = nil
@@ -79,6 +149,15 @@ final class PlanReminderTests: XCTestCase
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled,
             now: now.addingTimeInterval(20000)).isEmpty)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testNotesRespectGlobalInclusionAndIndependentOwners
+    /// @brief      Verify notes respect global inclusion and independent owners
+    /// @details    Checks `PlanReminderPlanner.events`, `events.count` and `events` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testNotesRespectGlobalInclusionAndIndependentOwners()
     {
         var card = timedCard(); card.presentation = .note
@@ -94,6 +173,14 @@ final class PlanReminderTests: XCTestCase
         replacement = KanbanCard(id: card.id, word: "Different item", listTitle: "Friday", createdAt: now)
         XCTAssertFalse(events[0].target.matches(item(replacement).source))
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testScheduleEditsReplaceIdentifiersAndCompletionRemovesDesiredAlerts
+    /// @brief      Verify schedule edits replace identifiers and completion removes desired alerts
+    /// @details    Checks `PlanReminderPlanner.events` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testScheduleEditsReplaceIdentifiersAndCompletionRemovesDesiredAlerts()
     {
         var card = timedCard()
@@ -104,6 +191,17 @@ final class PlanReminderTests: XCTestCase
         card.isTitleChecked = true
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testTimeOnlyRequiresDatedOwnerAndUsesItsCivilDay
+    /// @brief      Verify time only requires dated owner and uses its civil day
+    /// @details    Checks `PlanReminderPlanner.timedDate`, `calendar.isDate` and
+    ///             `calendar.component` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testTimeOnlyRequiresDatedOwnerAndUsesItsCivilDay() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -116,6 +214,17 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(calendar.component(.hour, from: resolved), 9)
         XCTAssertEqual(calendar.component(.minute, from: resolved), 30)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testReminderRoundTripLegacyAndRelocation
+    /// @brief      Verify reminder round trip legacy and relocation
+    /// @details    Checks `JSONDecoder`, `restored.planReminder` and `restored.replacingLocation`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testReminderRoundTripLegacyAndRelocation() throws
     {
         var card = timedCard()
@@ -133,6 +242,16 @@ final class PlanReminderTests: XCTestCase
         preferences.followUpMinutes = -1
         XCTAssertThrowsError(try preferences.save(to: defaults))
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testCorruptReminderTimingsAreRejected
+    /// @brief      Verify corrupt reminder timings are rejected
+    /// @details    Checks `JSONDecoder` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCorruptReminderTimingsAreRejected() throws
     {
         XCTAssertThrowsError(try JSONDecoder().decode(PlanItemReminder.self,
@@ -140,6 +259,14 @@ final class PlanReminderTests: XCTestCase
         XCTAssertThrowsError(try JSONDecoder().decode(PlanReminderPreferences.self,
             from: Data(#"{"enabled":true,"followUpMinutes":999999}"#.utf8)))
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testFinishChangeAlsoInvalidatesReminderIdentity
+    /// @brief      Verify finish change also invalidates reminder identity
+    /// @details    Exercises `PlanReminderPlanner.events` in the test fixture
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testFinishChangeAlsoInvalidatesReminderIdentity()
     {
         var card = timedCard()
@@ -148,6 +275,16 @@ final class PlanReminderTests: XCTestCase
         let after = PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now)
         XCTAssertTrue(Set(before.map(\.id)).isDisjoint(with: Set(after.map(\.id))))
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testNotificationPayloadKeepsExactOwnerAndUTCTrigger
+    /// @brief      Verify notification payload keeps exact owner and UTC trigger
+    /// @details    Checks that `trigger.repeats` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testNotificationPayloadKeepsExactOwnerAndUTCTrigger() throws
     {
         let event = try XCTUnwrap(PlanReminderPlanner.events(items: [item(timedCard())], preferences: enabled, now: now).last)
@@ -159,6 +296,14 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(trigger.dateComponents.timeZone?.secondsFromGMT(), 0)
         XCTAssertEqual(trigger.dateComponents.date, event.date)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testArchivedOwnersAndListsAreExcluded
+    /// @brief      Verify archived owners and lists are excluded
+    /// @details    Checks `PlanReminderPlanner.items` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testArchivedOwnersAndListsAreExcluded()
     {
         var week = DatedPlanningWeek.make(for: now, calendar: .current)
@@ -170,6 +315,16 @@ final class PlanReminderTests: XCTestCase
         document.upsert(week)
         XCTAssertTrue(PlanReminderPlanner.items(document: document, library: []).isEmpty)
     }
+
+    ///
+    /// @fcn        PlanReminderTests.testSettingsAndCardReminderEditorRenderWithoutSaving
+    /// @brief      Verify settings and card reminder editor render without saving
+    /// @details    Checks `writes` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSettingsAndCardReminderEditorRenderWithoutSaving() async throws
     {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -193,6 +348,16 @@ final class PlanReminderTests: XCTestCase
 
 extension PlanReminderTests
 {
+    ///
+    /// @fcn        PlanReminderTests.testExpectedWindowReminderCountsBackFromOpening
+    /// @brief      Verify expected window reminder counts back from opening
+    /// @details    Checks `events.first?.date` and `PlanReminderPlanner.events` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testExpectedWindowReminderCountsBackFromOpening() throws {
         var card = timedCard()
         card.startSchedule.intent.expected = true
@@ -205,6 +370,17 @@ extension PlanReminderTests
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
 
+    ///
+    /// @fcn        PlanReminderTests.testMultipleStartRemindersHaveDistinctIdentitiesAndReplaceDefaultLead
+    /// @brief      Verify multiple start reminders have distinct identities and replace default
+    ///             lead
+    /// @details    Checks `events.count`, `events.map` and `restored.planReminder` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMultipleStartRemindersHaveDistinctIdentitiesAndReplaceDefaultLead() throws
     {
         var card = timedCard()
@@ -223,6 +399,17 @@ extension PlanReminderTests
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
 
+    ///
+    /// @fcn        PlanReminderTests.testDateOnlyStartRequiresExplicitReminderClockAndTimeOnlyResolvesDay
+    /// @brief      Verify date only start requires explicit reminder clock and time only resolves
+    ///             day
+    /// @details    Checks `StartReminderRules.isValid`, `StartReminderRules.anchor` and
+    ///             `calendar.component` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDateOnlyStartRequiresExplicitReminderClockAndTimeOnlyResolvesDay() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -248,6 +435,15 @@ extension PlanReminderTests
             owningDay: nextDay, calendar: calendar)), inSameDayAs: nextDay), "An owning Day takes precedence after a move")
     }
 
+    ///
+    /// @fcn        PlanReminderTests.testCustomStartRemindersRejectCorruptOffsetsAndKeepLegacyBehavior
+    /// @brief      Verify custom start reminders reject corrupt offsets and keep legacy behavior
+    /// @details    Checks that `legacy.startReminderMinutes` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCustomStartRemindersRejectCorruptOffsetsAndKeepLegacyBehavior() throws
     {
         for json in [#"{"startReminderMinutes":[-1]}"#, #"{"startReminderMinutes":[5,5]}"#, #"{"dateOnlyTimeMinutes":1440}"#]
@@ -265,6 +461,16 @@ extension PlanReminderTests
 
 extension PlanReminderTests
 {
+    ///
+    /// @fcn        PlanReminderTests.testStartReminderChangesMergeIntoFocusAndUndoTogetherWithDate
+    /// @brief      Verify start reminder changes merge into focus and undo together with date
+    /// @details    Checks `TodayFocusDateUpdate.apply`, `lists` and `undone.startDate` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testStartReminderChangesMergeIntoFocusAndUndoTogetherWithDate() throws
     {
         let original = timedCard()
@@ -295,6 +501,15 @@ extension PlanReminderTests
 
 extension PlanReminderTests
 {
+    ///
+    /// @fcn        PlanReminderTests.testStartReminderScheduleEditorsRenderAllPrecisionsWithoutSaving
+    /// @brief      Verify start reminder schedule editors render all precisions without saving
+    /// @details    Checks `saves` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testStartReminderScheduleEditorsRenderAllPrecisionsWithoutSaving() async throws
     {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)

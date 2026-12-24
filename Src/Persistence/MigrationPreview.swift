@@ -1,16 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationPreview.swift
 // @brief      Canonical content and metadata conversion with explicit partial coverage
 // @details    Supported User Data Model versions: 1.0 base and working 1.1 appearance metadata.
-//             Private journal formats 1/2/3; local preview only, without authenticated ownership or sync
-// --------------------------------------------------------------------------------------------------
+//             Private journal formats 1/2/3; local preview only, without authenticated ownership or
+//             sync
+//
+// -------------------------------------------------------------------------------------------------
 import CoreFoundation
 import Foundation
 
 
+///
 /// A partial conversion plus original backup, never a complete synchronized workspace
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Make migration progress inspectable without disguising unsupported source domains
+///
 struct MigrationPreview
 {
     let files:           FileWrapper            /* Originals plus private mapping and converted records */
@@ -36,9 +41,14 @@ struct MigrationPreview
     let remainingStores: [String]               /* Present source stores requiring later adapters       */
 
 
-    /// @fcn MigrationPreview.contentReviewMessage
-    /// @brief Explain a content blocker without exposing implementation codes in the interface
-    /// @return Optional action-oriented review guidance; machine details remain in the exported report
+    ///
+    /// @fcn        MigrationPreview.contentReviewMessage
+    /// @brief      Explain a content blocker without exposing implementation codes in the interface
+    /// @details    Requires a value from `blockedContentReason` before continuing
+    ///
+    /// @return     (String?) Optional action-oriented review guidance; machine details remain in
+    ///             the exported report
+    ///
     var contentReviewMessage: String?           /* Content review message */
     {
         guard let code = blockedContentReason else
@@ -76,9 +86,12 @@ struct MigrationPreview
     }
 
 
+    ///
     /// Stable conversion errors retain the source backup and existing identity journal
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Prevent defaults or partial output from disguising invalid legacy content
+    ///
     enum Failure: Error
     {
         case invalidLabels, unsupportedFields, invalidPreference, invalidSnapshot
@@ -94,14 +107,21 @@ struct MigrationPreview
     ]                                                                                           /* Shared intent; missing source values remain explicit null */
 
 
-    /// @fcn MigrationPreview.document
-    /// @brief Encode one explicit canonical envelope without server-owned provenance
-    /// @param[in] type Canonical record type
-    /// @param[in] source Original qualified identity
-    /// @param[in] payload Complete mapped payload
-    /// @param[in,out] journal Durable identity allocation candidate
-    /// @return Exact portable JSON object
-    /// @throws Invalid identity errors
+    ///
+    /// @fcn        MigrationPreview.document(type:source:payload:journal:)
+    /// @brief      Encode one explicit canonical envelope without server-owned provenance
+    /// @details    Uses `journal.resolve`, `target.uuidString.lowercased` and
+    ///             `journal.previewWorkspaceID.uuidString.lowercased`
+    ///
+    /// @param[in]     type     Canonical record type
+    /// @param[in]     source   Original qualified identity
+    /// @param[in]     payload  Complete mapped payload
+    /// @param[in,out] journal  Durable identity allocation candidate
+    ///
+    /// @return     ([String: Any]) Exact portable JSON object
+    ///
+    /// @throws     Invalid identity errors
+    ///
     private static func document(
         type:    String,
         source:  String,
@@ -118,14 +138,23 @@ struct MigrationPreview
     }
 
 
-    /// @fcn MigrationPreview.labels
-    /// @brief Decode the actual legacy label library and explicitly map category/label identities
-    /// @details Missing source means no invented library. Unknown fields and broken categories block
-    ///          this conversion rather than being silently normalized by a source loader
-    /// @param[in] value Original optional property-list value
-    /// @param[in,out] journal Stable source identity mappings
-    /// @return Canonical categories followed by labels in their authored order
-    /// @throws Wrong types, unsupported fields, duplicate IDs or missing categories
+    ///
+    /// @fcn        MigrationPreview.labels(_:sublabelCount:customColorCount:journal:)
+    /// @brief      Decode the actual legacy label library and explicitly map category/label
+    ///             identities
+    /// @details    Missing source means no invented library. Unknown fields and broken categories
+    ///             block this conversion rather than being silently normalized by a source loader
+    ///
+    /// @param[in]     value             Original optional property-list value
+    /// @param[in,out] sublabelCount     Sublabel count (inout Int)
+    /// @param[in,out] customColorCount  Custom color count (inout Int)
+    /// @param[in,out] journal           Stable source identity mappings
+    ///
+    /// @return     ([[String: Any]]) Canonical categories followed by labels in their authored
+    ///             order
+    ///
+    /// @throws     Wrong types, unsupported fields, duplicate IDs or missing categories
+    ///
     private static func labels(_ value: Any?, sublabelCount: inout Int, customColorCount: inout Int, journal: inout MigrationIdentityJournal) throws -> [[String: Any]]
     {
         guard let value else
@@ -191,12 +220,18 @@ struct MigrationPreview
     }
 
 
-    /// @fcn MigrationPreview.displays
-    /// @brief Preserve unset display preferences and reject native type coercion
-    /// @param[in] values Captured persistent-domain values
-    /// @param[in,out] journal Stable display-record identity
-    /// @return Zero or one canonical display preference record
-    /// @throws Wrong native types or unknown Board presentation tokens
+    ///
+    /// @fcn        MigrationPreview.displays(_:journal:)
+    /// @brief      Preserve unset display preferences and reject native type coercion
+    /// @details    Uses `displayKeys.keys.contains`
+    ///
+    /// @param[in]     values   Captured persistent-domain values
+    /// @param[in,out] journal  Stable display-record identity
+    ///
+    /// @return     ([[String: Any]]) Zero or one canonical display preference record
+    ///
+    /// @throws     Wrong native types or unknown Board presentation tokens
+    ///
     private static func displays(_ values: [String: Any], journal: inout MigrationIdentityJournal) throws -> [[String: Any]]
     {
         guard displayKeys.keys.contains(where: { values[$0] != nil }) else
@@ -237,14 +272,24 @@ struct MigrationPreview
     }
 
 
-    /// @fcn MigrationPreview.prepare
-    /// @brief Convert the first supported metadata domains and preserve every original source file
-    /// @details Persists identity mappings before returning output. No cloud account/workspace is
-    ///          claimed; preview IDs remain explicitly local until a separate verified binding step
-    /// @param[in] backup Frozen source evidence
-    /// @param[in] journalURL App-private migration journal or isolated test path
-    /// @return Original backup with partial canonical records, journal and coverage report
-    /// @throws Integrity, conversion, journal conflict or I/O failures; no source mutation occurs
+    ///
+    /// @fcn        MigrationPreview.prepare(backup:journalURL:timeZoneID:)
+    /// @brief      Convert the first supported metadata domains and preserve every original source
+    ///             file
+    /// @details    Persists identity mappings before returning output. No cloud account/workspace
+    ///             is claimed; preview IDs remain explicitly local until a separate verified
+    ///             binding step
+    ///
+    /// @param[in]  backup      Frozen source evidence
+    /// @param[in]  journalURL  App-private migration journal or isolated test path
+    /// @param[in]  timeZoneID  Time zone ID (String?)
+    ///
+    /// @return     (MigrationPreview) Original backup with partial canonical records, journal and
+    ///             coverage report
+    ///
+    /// @throws     Integrity, conversion, journal conflict or I/O failures; no source mutation
+    ///             occurs
+    ///
     @MainActor
     static func prepare(backup: LegacyWorkspaceBackup, journalURL: URL, timeZoneID: String? = nil) throws -> MigrationPreview
     {

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ListMovement.swift
 // @brief      Canonical whole-List copy and transfer transforms
 // @details    Reserves active and archived identities and remaps internal links before publishing
 //             source and destination owners
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -18,14 +18,17 @@ import Foundation
 enum ListCopying
 {
     ///
-    /// @fcn        ListCopying.copy
+    /// @fcn        ListCopying.copy(_:into:crossBoard:emptyBoardRetiredIDs:)
     /// @brief      Copy a list with destination-safe identities
-    /// @details    Allocates new list and card IDs against the destination and updates checklist references according
-    ///             to whether the copy crosses owners
+    /// @details    Allocates new list and card IDs against the destination and updates checklist
+    ///             references according to whether the copy crosses owners
     ///
-    /// @param[in]  source       Original list whose content is being copied
-    /// @param[in]  destination  Existing destination lists used when allocating collision-free identities
-    /// @param[in]  crossBoard   Whether the copy crosses owners and requires cross-owner reference rules
+    /// @param[in]  source                Original list whose content is being copied
+    /// @param[in]  destination           Existing destination lists used when allocating
+    ///                                   collision-free identities
+    /// @param[in]  crossBoard            Whether the copy crosses owners and requires cross-owner
+    ///                                   reference rules
+    /// @param[in]  emptyBoardRetiredIDs  Empty board retired I ds (Set<Int>)
     ///
     /// @return     (KanbanList) copied list with new destination-safe list and card identities
     ///
@@ -45,10 +48,10 @@ enum ListCopying
 
 
         ///
-        /// @fcn        ListCopying.copy.copyCard
+        /// @fcn        ListCopying.copy.copyCard(_:)
         /// @brief      Copy one card using the enclosing identity map
-        /// @details    Rewrites checklist references consistently with the copied list's destination and cross-board
-        ///             policy
+        /// @details    Rewrites checklist references consistently with the copied list's
+        ///             destination and cross-board policy
         ///
         /// @param[in]  card  Card or note being inspected or changed
         ///
@@ -126,18 +129,19 @@ enum ListCopying
 enum CrossBoardListMovement
 {
     ///
-    /// @fcn        CrossBoardListMovement.detach
+    /// @fcn        CrossBoardListMovement.detach(listID:from:collections:)
     /// @brief      Detach one board list into a standalone collection
-    /// @details    Validates its owner, preserves the moved content, and redirects affected references as the
-    ///             ownership changes
+    /// @details    Validates its owner, preserves the moved content, and redirects affected
+    ///             references as the ownership changes
     ///
-    /// @param[in]      listID       Numeric list identity within its owner
-    /// @param[in]      sourceID     Identity of the source owner
-    /// @param[in,out]  collections  Personal collection values available to the operation
+    /// @param[in]     listID       Numeric list identity within its owner
+    /// @param[in]     sourceID     Identity of the source owner
+    /// @param[in,out] collections  Personal collection values available to the operation
     ///
     /// @return     (PersonalCollection) new standalone collection containing the detached list
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func detach(
         listID:        Int,
@@ -186,20 +190,21 @@ enum CrossBoardListMovement
 
 
     ///
-    /// @fcn        CrossBoardListMovement.move
+    /// @fcn        CrossBoardListMovement.move(listID:from:to:collections:)
     /// @brief      Transfer an entire list between existing owners
-    /// @details    Uses destination-safe IDs and rewrites affected checklist links and saved-card ownership while
-    ///             retaining the list's content
+    /// @details    Uses destination-safe IDs and rewrites affected checklist links and saved-card
+    ///             ownership while retaining the list's content
     ///
-    /// @param[in]      listID         Numeric list identity within its owner
-    /// @param[in]      sourceID       Identity of the source owner
-    /// @param[in]      destinationID  UUID of the existing destination collection owner
-    /// @param[in,out]  collections    Personal collection values available to the operation
+    /// @param[in]     listID         Numeric list identity within its owner
+    /// @param[in]     sourceID       Identity of the source owner
+    /// @param[in]     destinationID  UUID of the existing destination collection owner
+    /// @param[in,out] collections    Personal collection values available to the operation
     ///
     /// @return     (KanbanList) list at its new owner with remapped identities and links
+    ///
     /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`,
-    ///             `CocoaError(.validationNumberTooLarge)`. Errors from throwing dependencies propagate unless
-    ///             handled within this operation
+    ///             `CocoaError(.validationNumberTooLarge)`. Errors from throwing dependencies
+    ///             propagate unless handled within this operation
     ///
     static func move(
         listID:           Int,
@@ -287,14 +292,15 @@ enum CrossBoardListMovement
 
 
         ///
-        /// @fcn        CrossBoardListMovement.move.relocate
+        /// @fcn        CrossBoardListMovement.move.relocate(_:)
         /// @brief      Rewrite a moved card for its destination owner
-        /// @details    Uses the enclosing list and card identity maps so internal checklist links follow the
-        ///             transferred content
+        /// @details    Uses the enclosing list and card identity maps so internal checklist links
+        ///             follow the transferred content
         ///
         /// @param[in]  card  Card or note being inspected or changed
         ///
-        /// @return     (KanbanCard) relocated card with checklist links mapped to destination identities
+        /// @return     (KanbanCard) relocated card with checklist links mapped to destination
+        ///             identities
         ///
         func relocate(_ card: KanbanCard) -> KanbanCard
         {
@@ -362,10 +368,10 @@ enum CrossBoardListMovement
 
 
             ///
-            /// @fcn        CrossBoardListMovement.move.redirect
+            /// @fcn        CrossBoardListMovement.move.redirect(_:)
             /// @brief      Redirect links that point to the transferred list
-            /// @details    Traverses card checklist content using the enclosing source and destination identity
-            ///             mapping
+            /// @details    Traverses card checklist content using the enclosing source and
+            ///             destination identity mapping
             ///
             /// @param[in]  card  Card or note being inspected or changed
             ///

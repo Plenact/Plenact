@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardListColumn.swift
 // @brief      One Board List column and its canonical Card rows
 // @details    Composes List headings, previews, creation controls, and row actions while retaining
 //             native List identity and owner callbacks
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -17,19 +17,55 @@ import UniformTypeIdentifiers
 /// Displays one kanban list and its cards
 ///
 /// @section    Purpose
-///     Keep a list title, list metadata, add-card action, and vertically scrollable card collection together
+///     Keep a list title, list metadata, add-card action, and vertically scrollable card collection
+///     together
 ///
 struct KanbanListView: View
 {
     @Environment(\.workspaceCompletionFilter) private var completionFilter
+
+    ///
+    /// @fcn        KanbanListView.hidesCompletedCards
+    /// @brief      Check whether KanbanListView hides completed cards
+    /// @details    Evaluates `completionFilter?.hidden ?? false`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var hidesCompletedCards: Bool { completionFilter?.hidden ?? false }
     @Environment(\.accessibilityReduceMotion) private var reduceCompletionMotion
     @State private var completing = Set<Int>()
+
+    ///
+    /// @fcn        KanbanListView.visibleCards
+    /// @brief      Resolve visible cards for KanbanListView
+    /// @details    Returns `DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards,
+    ///             retaining: completing)`
+    ///
+    /// @return     ([KanbanCard]) visible cards
+    ///
     private var visibleCards: [KanbanCard] {
         DaySections.visible(list.cards, hidingCompleted: hidesCompletedCards, retaining: completing)
     }
+
+    ///
+    /// @fcn        KanbanListView.showsAllComplete
+    /// @brief      Check whether KanbanListView shows all complete
+    /// @details    Evaluates `hidesCompletedCards && visibleCards.isEmpty &&
+    ///             CompletedCardDisplay.allComplete(list.cards)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsAllComplete: Bool { hidesCompletedCards && visibleCards.isEmpty && CompletedCardDisplay.allComplete(list.cards) }
 
+    ///
+    /// @fcn        KanbanListView.toggleWithFeedback(_:)
+    /// @brief      Toggle with feedback
+    /// @details    Uses `card.isTitleChecked`
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (Void) No return value
+    ///
     private func toggleWithFeedback(_ card: KanbanCard) {
         if hidesCompletedCards && !card.isTitleChecked {
             holdCompletionRow(card.id, in: $completing, reduceMotion: reduceCompletionMotion)
@@ -45,6 +81,7 @@ struct KanbanListView: View
     @Environment(\.cardMovementSource) private var draftCollectionID    /* Draft collection ID */
 
 
+    ///
     /// Identifies the modal sheet currently presented by a kanban list
     ///
     /// @section    Purpose
@@ -61,6 +98,7 @@ struct KanbanListView: View
         /// @details    Uses the enum raw value to distinguish actions from new-card entry
         ///
         /// @return     (String) stable sheet identity
+        ///
         /// @post       Presentation state remains unchanged
         ///
         var id: String          /* Record or view identity */
@@ -159,6 +197,13 @@ struct KanbanListView: View
     var isCenteredColumn = true
     @State var shortcutPull = WeekShortcutPull()
 
+    ///
+    /// @fcn        KanbanListView.allowsShortcutPull
+    /// @brief      Check whether KanbanListView allows shortcut pull
+    /// @details    Requires available shortcuts and excludes conflicting drag and drop interactions
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var allowsShortcutPull: Bool {
         !weekShortcuts.isEmpty && draggedCardID == nil && !isCardDropTarget && !isHoldingList && editMode != .active
     }
@@ -173,6 +218,13 @@ struct KanbanListView: View
     }
 
 
+    ///
+    /// @fcn        KanbanListView.styledListTitle
+    /// @brief      Resolve styled list title for KanbanListView
+    /// @details    Uses `datedTitle.dropFirst` and `title.append`
+    ///
+    /// @return     (AttributedString) styled list title
+    ///
     private var styledListTitle: AttributedString       /* Styled list title */
     {
         var title = AttributedString(list.title)        /* User-facing title */
@@ -202,16 +254,37 @@ struct KanbanListView: View
 
     @State private var activeSheet: ActiveSheet?        /* The currently active sheet presented modally        */
 
+    ///
+    /// @fcn        KanbanListView.effectiveAppearance
+    /// @brief      Resolve effective appearance for KanbanListView
+    /// @details    Returns `boardAppearance.resolved(list.appearance)`
+    ///
+    /// @return     (ItemAppearance) effective appearance
+    ///
     private var effectiveAppearance: ItemAppearance     /* Effective appearance */
     {
         boardAppearance.resolved(list.appearance)
     }
 
+    ///
+    /// @fcn        KanbanListView.usesNoteList
+    /// @brief      Check whether KanbanListView uses note list
+    /// @details    Evaluates `hidesPanelHeader && list.singleListViewMode == .noteList`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var usesNoteList: Bool      /* Uses note list */
     {
         hidesPanelHeader && list.singleListViewMode == .noteList
     }
 
+    ///
+    /// @fcn        KanbanListView.listTint
+    /// @brief      Resolve list tint for KanbanListView
+    /// @details    Returns `effectiveAppearance.listBackground ?? .neutral`
+    ///
+    /// @return     (KanbanListTint) list tint
+    ///
     private var listTint: KanbanListTint        /* List tint */
     {
         effectiveAppearance.listBackground ?? .neutral
@@ -232,21 +305,33 @@ struct KanbanListView: View
 
 
     ///
-    /// @fcn        KanbanListView.listReorderGesture
-    /// @brief      Sequence a title-area hold into horizontal Board-list dragging
-    /// @details    Requires a 0.45-second hold within twelve points, then reports zero-threshold
-    ///             drag geometry in the WeekListsViewport coordinate space
+    /// @fcn        KanbanListView.canOpenFocusedList
+    /// @brief      Check whether the focused list can open in Day
+    /// @details    Requires the parent to supply the Day presentation callback
     ///
-    /// @return     (some Gesture) hold/drag sequence with transient holding-state updates
-    /// @post       Successful holds report optional drag values; ending calls onListDragEnded
+    /// @return     (Bool) Whether the condition holds
     ///
     private var canOpenFocusedList: Bool { onOpenDayView != nil }
 
+    ///
+    /// @fcn        KanbanListView.canOpenDatedDay
+    /// @brief      Check whether KanbanListView can open dated day
+    /// @details    Evaluates `assignedDate != nil && onOpenDayView != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var canOpenDatedDay: Bool           /* Open Dated Day availability */
     {
         assignedDate != nil && onOpenDayView != nil
     }
 
+    ///
+    /// @fcn        KanbanListView.dayOpeningLabel
+    /// @brief      Resolve day opening label for KanbanListView
+    /// @details    Uses `assignedDate.map`
+    ///
+    /// @return     (String) day opening label
+    ///
     private var dayOpeningLabel: String         /* Day opening label */
     {
         assignedDate.map
@@ -256,6 +341,13 @@ struct KanbanListView: View
         ?? "Open \(list.title)"
     }
 
+    ///
+    /// @fcn        KanbanListView.listSubtitle
+    /// @brief      Present list subtitle in KanbanListView
+    /// @details    Composes `Button`, `Text` and `Rectangle` for KanbanListView
+    ///
+    /// @return     (some View) list subtitle view
+    ///
     @ViewBuilder private var listSubtitle: some View    /* List subtitle */
     {
         if canOpenDatedDay
@@ -285,6 +377,16 @@ struct KanbanListView: View
     }
 
 
+    ///
+    /// @fcn        KanbanListView.listReorderGesture
+    /// @brief      Sequence a title-area hold into horizontal Board-list dragging
+    /// @details    Requires a 0.45-second hold within twelve points, then reports zero-threshold
+    ///             drag geometry in the WeekListsViewport coordinate space
+    ///
+    /// @return     (some Gesture) hold/drag sequence with transient holding-state updates
+    ///
+    /// @post       Successful holds report optional drag values; ending calls onListDragEnded
+    ///
     private var listReorderGesture: some Gesture                        /* List reorder gesture                                   */
     {                                                                   /* Long-press then drag sequence for reordering this list */
         LongPressGesture(minimumDuration: 0.45, maximumDistance: 12)
@@ -332,14 +434,15 @@ struct KanbanListView: View
 
 
     ///
-    /// @fcn        KanbanListView.cardHeight
+    /// @fcn        KanbanListView.cardHeight(for:)
     /// @brief      Calculate a scaled card preview height
-    /// @details    Uses the compact height or the selected presentation's minimum height before applying the card
-    ///             scale
+    /// @details    Uses the compact height or the selected presentation's minimum height before
+    ///             applying the card scale
     ///
     /// @param[in]  card  Card or note being inspected or changed
     ///
-    /// @return     (CGFloat) compact or presentation-minimum height multiplied by the current card scale
+    /// @return     (CGFloat) compact or presentation-minimum height multiplied by the current card
+    ///             scale
     ///
     private func cardHeight(for card: KanbanCard) -> CGFloat
     {
@@ -354,6 +457,7 @@ struct KanbanListView: View
     ///             44 points for dividers, and an allowance for the Add card row and spacing
     ///
     /// @return     (CGFloat) estimated collection height in points
+    ///
     /// @post       No card order or layout state is modified
     ///
     private var cardCollectionContentHeight: CGFloat                            /* Card collection content height                  */
@@ -382,10 +486,32 @@ struct KanbanListView: View
 
 
     // Past days already end in a 16-point drop target.
+
+    ///
+    /// @fcn        KanbanListView.panelBottomPadding
+    /// @brief      Resolve panel bottom padding for KanbanListView
+    /// @details    Returns `isPastDay ? 0 : 24`
+    ///
+    /// @return     (CGFloat) panel bottom padding
+    ///
     private var panelBottomPadding: CGFloat { isPastDay ? 0 : 24 }
 
+    ///
+    /// @fcn        KanbanListView.todayFooterSpacing
+    /// @brief      Resolve today footer spacing for KanbanListView
+    /// @details    Returns `weekShortcuts.isEmpty ? 0 : 15`
+    ///
+    /// @return     (CGFloat) today footer spacing
+    ///
     private var todayFooterSpacing: CGFloat { weekShortcuts.isEmpty ? 0 : 15 }
 
+    ///
+    /// @fcn        KanbanListView.shortcutHeight
+    /// @brief      Resolve shortcut height for KanbanListView
+    /// @details    Returns `availableListHeight - headerHeight < 260 ? 64 : 110`
+    ///
+    /// @return     (CGFloat) shortcut height
+    ///
     private var shortcutHeight: CGFloat {
         availableListHeight - headerHeight < 260 ? 64 : 110
     }
@@ -393,10 +519,11 @@ struct KanbanListView: View
     ///
     /// @fcn        KanbanListView.cardCollectionHeight
     /// @brief      Fit the card collection within remaining panel space
-    /// @details    Subtracts the header and bottom allowance from available height,
-    ///             clamps remaining space to at least one point, and caps it by estimated content height
+    /// @details    Subtracts the header and bottom allowance from available height, clamps
+    ///             remaining space to at least one point, and caps it by estimated content height
     ///
     /// @return     (CGFloat) visible card-collection height
+    ///
     /// @post       Header measurement and card content remain unchanged
     ///
     private var cardCollectionHeight: CGFloat           /* Card collection height                                       */
@@ -432,6 +559,13 @@ struct KanbanListView: View
     }
 
 
+    ///
+    /// @fcn        KanbanListView.cardDropSurface
+    /// @brief      Present card drop surface in KanbanListView
+    /// @details    Composes `BoardCardDropSurface` for KanbanListView
+    ///
+    /// @return     (some View) card drop surface view
+    ///
     private var cardDropSurface: some View      /* Card drop surface                                        */
     {                                           /* Native drop receiver covering the list's card collection */
         BoardCardDropSurface(
@@ -455,6 +589,7 @@ struct KanbanListView: View
     /// @fcn        KanbanListView.panelHeader
     /// @brief      Compose the List title, subtitle, and header actions
     /// @details    Keeps header gestures and measurement in a separate compiler expression
+    ///
     /// @return     (some View) the composed List panel content
     ///
     @ViewBuilder private var panelHeader: some View     /* Panel header */
@@ -645,6 +780,7 @@ struct KanbanListView: View
     /// @fcn        KanbanListView.cardCollection
     /// @brief      Compose the List guidance, Card rows, and capture footer
     /// @details    Preserves row identity, ordering, drag targets, and collection sizing
+    ///
     /// @return     (some View) the composed List panel content
     ///
     private var cardCollection: some View
@@ -654,6 +790,13 @@ struct KanbanListView: View
         }
     }
 
+    ///
+    /// @fcn        KanbanListView.captureFooter
+    /// @brief      Present capture footer in KanbanListView
+    /// @details    Composes `InlineListCapture` for KanbanListView
+    ///
+    /// @return     (some View) capture footer view
+    ///
     @ViewBuilder private var captureFooter: some View
     {
         if isPastDay
@@ -686,6 +829,15 @@ struct KanbanListView: View
         }
     }
 
+    ///
+    /// @fcn        KanbanListView.cardRows(_:)
+    /// @brief      Present card rows in KanbanListView
+    /// @details    Includes “Delete Divider” in the rendered content
+    ///
+    /// @param[in]  proxy  Proxy (ScrollViewProxy)
+    ///
+    /// @return     (some View) card rows view
+    ///
     private func cardRows(_ proxy: ScrollViewProxy) -> some View
     {
         List
@@ -1051,6 +1203,13 @@ struct KanbanListView: View
     @Environment(\.boardRowSwipeObserved) private var rowSwipeObserved
     @Environment(\.boardSwipeDismissalGeneration) private var swipeDismissalGeneration
 
+    ///
+    /// @fcn        KanbanListView.listPanel
+    /// @brief      Present list panel in KanbanListView
+    /// @details    Composes `VStack`, `GeometryReader` and `RoundedRectangle` for KanbanListView
+    ///
+    /// @return     (some View) list panel view
+    ///
     private var listPanel: some View
     {                           /* List panel and card collection */
         VStack(spacing: 0)
@@ -1076,6 +1235,13 @@ struct KanbanListView: View
         .shadow(color: .black.opacity(usesNoteList ? 0 : 0.18), radius: 10, y: 5)
     }
 
+    ///
+    /// @fcn        KanbanListView.panelBackground
+    /// @brief      Present panel background in KanbanListView
+    /// @details    Composes `ZStack`, `Color` and `StudioSurfaceView` for KanbanListView
+    ///
+    /// @return     (some View) panel background view
+    ///
     private var panelBackground: some View
     {
         ZStack
@@ -1098,6 +1264,13 @@ struct KanbanListView: View
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
+    ///
+    /// @fcn        KanbanListView.panelBorder
+    /// @brief      Present panel border in KanbanListView
+    /// @details    Composes `RoundedRectangle` for KanbanListView
+    ///
+    /// @return     (some View) panel border view
+    ///
     private var panelBorder: some View
     {
         Color.clear
@@ -1120,6 +1293,13 @@ struct KanbanListView: View
         }
     }
 
+    ///
+    /// @fcn        KanbanListView.body
+    /// @brief      Build the kanban list view interface
+    /// @details    Includes “Cancel” in the rendered content
+    ///
+    /// @return     (some View) kanban list view content
+    ///
     var body: some View
     {
         listPanel
@@ -1298,10 +1478,25 @@ struct KanbanListView: View
 }
 
 
+///
 /// Leave all non-past header styling inherited exactly as before.
+///
+/// @section    Purpose
+///     Distinguish a past day from today's active planning surface
+///
 private struct PastDayDateHeader: ViewModifier
 {
     let isPast: Bool
+
+    ///
+    /// @fcn        PastDayDateHeader.body(content:)
+    /// @brief      Apply the past day date header modifier
+    /// @details    Uses `content.foregroundStyle`
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) past day date header content
+    ///
     @ViewBuilder func body(content: Content) -> some View
     {
         if isPast { content.foregroundStyle(.secondary) }
@@ -1309,21 +1504,59 @@ private struct PastDayDateHeader: ViewModifier
     }
 }
 
+///
 /// Track the bottom of the painted panel without resizing the scroll view during a drag.
+///
+/// @section    Purpose
+///     Locate the upper edge of the shortcut area below today's list
+///
 private struct WeekShortcutTop: PreferenceKey
 {
+    ///
+    /// @fcn        WeekShortcutTop.defaultValue
+    /// @brief      Resolve default value for WeekShortcutTop
+    /// @details    Returns `nil`
+    ///
+    /// @return     (Anchor<CGPoint>?) default value when available
+    ///
     static var defaultValue: Anchor<CGPoint>? { nil }
+
+    ///
+    /// @fcn        WeekShortcutTop.reduce(value:nextValue:)
+    /// @brief      Handle reduce for WeekShortcutTop
+    /// @details    Sets `value` before returning
+    ///
+    /// @param[in,out] value      Input value
+    /// @param[in]     nextValue  Callback for next value
+    ///
+    /// @return     (Void) No return value
+    ///
     static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
         value = nextValue() ?? value
     }
 
+    ///
+    /// @fcn        WeekShortcutTop.height(_:in:)
+    /// @brief      Resolve height for WeekShortcutTop
+    /// @details    Uses `min` and `max`
+    ///
+    /// @param[in]  anchor  Anchor (Anchor<CGPoint>?)
+    /// @param[in]  proxy   Proxy (GeometryProxy)
+    ///
+    /// @return     (CGFloat) height
+    ///
     static func height(_ anchor: Anchor<CGPoint>?, in proxy: GeometryProxy) -> CGFloat {
         guard let anchor else { return proxy.size.height }
         return min(proxy.size.height, max(0, proxy[anchor].y))
     }
 }
 
+///
 /// Sit on the Week background, clear of the List border and Card drop targets.
+///
+/// @section    Purpose
+///     Open common planning destinations from today's Week list
+///
 private struct WeekTodayShortcuts: View
 {
     let destinations: [WorkspaceListDestination]
@@ -1333,6 +1566,13 @@ private struct WeekTodayShortcuts: View
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pressing = false
 
+    ///
+    /// @fcn        WeekTodayShortcuts.body
+    /// @brief      Build the week today shortcuts interface
+    /// @details    Composes `ViewThatFits` for WeekTodayShortcuts
+    ///
+    /// @return     (some View) week today shortcuts content
+    ///
     var body: some View
     {
         ViewThatFits(in: .vertical)
@@ -1348,6 +1588,15 @@ private struct WeekTodayShortcuts: View
         }
     }
 
+    ///
+    /// @fcn        WeekTodayShortcuts.row(showsLabels:)
+    /// @brief      Present row in WeekTodayShortcuts
+    /// @details    Composes `HStack`, `ForEach` and `Button` for WeekTodayShortcuts
+    ///
+    /// @param[in]  showsLabels  Shows labels (Bool)
+    ///
+    /// @return     (some View) row view
+    ///
     private func row(showsLabels: Bool) -> some View
     {
         HStack(alignment: .top, spacing: 4)
@@ -1389,11 +1638,25 @@ private struct WeekTodayShortcuts: View
     }
 }
 
+///
 /// Observe the native button press without adding a gesture to the scrolling List.
+///
+/// @section    Purpose
+///     Give feedback while a shortcut is pressed
+///
 private struct ShortcutPressStyle: ButtonStyle
 {
     @Binding var pressing: Bool
 
+    ///
+    /// @fcn        ShortcutPressStyle.makeBody(configuration:)
+    /// @brief      Present make body in ShortcutPressStyle
+    /// @details    Uses `configuration.isPressed`
+    ///
+    /// @param[in]  configuration  Configuration (Configuration)
+    ///
+    /// @return     (some View) make body view
+    ///
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.65 : 1)
@@ -1402,8 +1665,13 @@ private struct ShortcutPressStyle: ButtonStyle
     }
 }
 
-/// Observe only direct finger travel beyond the end of the native List. Momentum,
-/// programmatic scrolling and Card drags cannot arm the shortcuts.
+///
+/// Observe only direct finger travel beyond the end of the native List. Momentum, programmatic
+/// scrolling and Card drags cannot arm the shortcuts.
+///
+/// @section    Purpose
+///     Distinguish deliberate travel past the list boundary from normal scrolling
+///
 @MainActor @Observable
 final class WeekShortcutPull: NSObject
 {
@@ -1412,6 +1680,17 @@ final class WeekShortcutPull: NSObject
     private(set) var isOpen = false
     private(set) var isFading = false
 
+    ///
+    /// @fcn        WeekShortcutPull.dismissIfIdle(paused:reduceMotion:sleep:)
+    /// @brief      Dismiss if idle
+    /// @details    Requires `isOpen, !Task.isCancelled` before continuing
+    ///
+    /// @param[in]  paused        Paused (Bool)
+    /// @param[in]  reduceMotion  Reduce motion (Bool)
+    /// @param[in]  sleep         Callback for sleep
+    ///
+    /// @return     (Void) No return value
+    ///
     func dismissIfIdle(paused: Bool, reduceMotion: Bool,
                        sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) async {
         guard isOpen, !Task.isCancelled else { return }
@@ -1435,6 +1714,15 @@ final class WeekShortcutPull: NSObject
     @ObservationIgnored private var origin: CGFloat = 0
     @ObservationIgnored private var didPulse = false
 
+    ///
+    /// @fcn        WeekShortcutPull.attach(to:)
+    /// @brief      Connect the pull gesture to the list
+    /// @details    Requires `self.scroll !== scroll` before continuing
+    ///
+    /// @param[in]  scroll  Scroll (UIScrollView)
+    ///
+    /// @return     (Void) No return value
+    ///
     func attach(to scroll: UIScrollView) {
         guard self.scroll !== scroll else { return }
         detach()
@@ -1442,11 +1730,27 @@ final class WeekShortcutPull: NSObject
         scroll.panGestureRecognizer.addTarget(self, action: #selector(pan(_:)))
     }
 
+    ///
+    /// @fcn        WeekShortcutPull.detach
+    /// @brief      Handle detach for WeekShortcutPull
+    /// @details    Uses `scroll?.panGestureRecognizer.removeTarget`
+    ///
+    /// @return     (Void) No return value
+    ///
     func detach() {
         scroll?.panGestureRecognizer.removeTarget(self, action: #selector(pan(_:)))
         scroll = nil
     }
 
+    ///
+    /// @fcn        WeekShortcutPull.pan(_:)
+    /// @brief      Handle pan for WeekShortcutPull
+    /// @details    Uses `gesture.translation` and `gesture.state`
+    ///
+    /// @param[in]  gesture  Gesture (UIPanGestureRecognizer)
+    ///
+    /// @return     (Void) No return value
+    ///
     @objc private func pan(_ gesture: UIPanGestureRecognizer) {
         guard let scroll else { return }
         let bottom = max(-scroll.adjustedContentInset.top,
@@ -1465,12 +1769,31 @@ final class WeekShortcutPull: NSObject
         }
     }
 
+    ///
+    /// @fcn        WeekShortcutPull.begin(overscroll:)
+    /// @brief      Begin tracking travel at the bottom of today's list
+    /// @details    Sets `origin`, `didPulse` and `progress` before returning
+    ///
+    /// @param[in]  overscroll  Overscroll (CGFloat)
+    ///
+    /// @return     (Void) No return value
+    ///
     func begin(overscroll: CGFloat) {
         origin = max(0, overscroll)
         didPulse = false
         progress = 0
     }
 
+    ///
+    /// @fcn        WeekShortcutPull.update(overscroll:translation:)
+    /// @brief      Update the shortcut reveal as the finger moves
+    /// @details    Sets `progress`, `distance` and `didPulse` before returning
+    ///
+    /// @param[in]  overscroll   Overscroll (CGFloat)
+    /// @param[in]  translation  Translation (CGPoint)
+    ///
+    /// @return     (Void) No return value
+    ///
     func update(overscroll: CGFloat, translation: CGPoint) {
         guard abs(translation.y) > abs(translation.x) else { progress = 0; return }
         if isOpen {
@@ -1485,17 +1808,38 @@ final class WeekShortcutPull: NSObject
         }
     }
 
+    ///
+    /// @fcn        WeekShortcutPull.finish
+    /// @brief      Resolve the shortcut reveal when tracking ends
+    /// @details    Sets `isOpen` and `progress` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func finish() {
         if progress == 1 { isOpen = true }
         progress = 0
     }
 
+    ///
+    /// @fcn        WeekShortcutPull.close
+    /// @brief      Hide the Week shortcuts
+    /// @details    Sets `progress`, `isOpen` and `isFading` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func close() {
         progress = 0
         isOpen = false
         isFading = false
     }
 
+    ///
+    /// @fcn        WeekShortcutPull.toggle
+    /// @brief      Switch the visibility of the Week shortcuts
+    /// @details    Sets `progress` and `isOpen` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func toggle() {
         if isOpen { close(); return }
         progress = 0

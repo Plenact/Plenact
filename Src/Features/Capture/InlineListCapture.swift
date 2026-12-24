@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       InlineListCapture.swift
 // @brief      Inline List creation and full-composer handoff
 // @details    Supports keyboard quick creation and plus-button expansion with prefilled writing
 //             while retaining rejected or cancelled drafts
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -25,10 +25,10 @@ struct ListCreationDraft: Codable, Equatable
 
 
     ///
-    /// @fcn        ListCreationDraft.key
+    /// @fcn        ListCreationDraft.key(collectionID:listID:)
     /// @brief      Build the storage key for a destination's creation draft
-    /// @details    Includes the collection UUID or current-week sentinel and the numeric list ID to keep drafts
-    ///             separate
+    /// @details    Includes the collection UUID or current-week sentinel and the numeric list ID to
+    ///             keep drafts separate
     ///
     /// @param[in]  collectionID  UUID of the collection owning the referenced content
     /// @param[in]  listID        Numeric list identity within its owner
@@ -42,14 +42,15 @@ struct ListCreationDraft: Codable, Equatable
 
 
     ///
-    /// @fcn        ListCreationDraft.load
+    /// @fcn        ListCreationDraft.load(key:defaults:)
     /// @brief      Restore a destination-specific creation draft
-    /// @details    Returns an empty draft when the key has no data or its encoded value cannot be decoded
+    /// @details    Returns an empty draft when the key has no data or its encoded value cannot be
+    ///             decoded
     ///
     /// @param[in]  key       Storage key or stable lookup key used by this operation
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (ListCreationDraft) constructed value
+    /// @return     (Self) constructed value
     ///
     static func load(key: String, defaults: UserDefaults = .standard) -> Self
     {
@@ -63,7 +64,7 @@ struct ListCreationDraft: Codable, Equatable
 
 
     ///
-    /// @fcn        ListCreationDraft.save
+    /// @fcn        ListCreationDraft.save(key:defaults:)
     /// @brief      Persist the current creation draft
     /// @details    Writes encoded draft data under the supplied key only when encoding succeeds
     ///
@@ -82,7 +83,7 @@ struct ListCreationDraft: Codable, Equatable
 
 
     ///
-    /// @fcn        ListCreationDraft.clear
+    /// @fcn        ListCreationDraft.clear(key:defaults:)
     /// @brief      Remove a completed or cancelled creation draft
     /// @details    Deletes only the specified draft key from the supplied preferences store
     ///
@@ -110,6 +111,13 @@ final class ListCreationDraftModel: ObservableObject
     private let key: String             /* Lookup or persistence key */
     private var acceptsEdits = true     /* Accepts edits             */
 
+    ///
+    /// @fcn        ListCreationDraftModel.title
+    /// @brief      Resolve title for ListCreationDraftModel
+    /// @details    Uses `save`
+    ///
+    /// @return     (String) title
+    ///
     @Published var title: String        /* User-facing title */
     {
         didSet
@@ -118,6 +126,13 @@ final class ListCreationDraftModel: ObservableObject
         }
     }
 
+    ///
+    /// @fcn        ListCreationDraftModel.subtitle
+    /// @brief      Resolve subtitle for ListCreationDraftModel
+    /// @details    Uses `save`
+    ///
+    /// @return     (String) subtitle
+    ///
     @Published var subtitle: String     /* Supporting item text */
     {
         didSet
@@ -126,6 +141,13 @@ final class ListCreationDraftModel: ObservableObject
         }
     }
 
+    ///
+    /// @fcn        ListCreationDraftModel.description
+    /// @brief      Resolve description for ListCreationDraftModel
+    /// @details    Uses `save`
+    ///
+    /// @return     (String) description
+    ///
     @Published var description: String          /* Supporting item description */
     {
         didSet
@@ -136,9 +158,10 @@ final class ListCreationDraftModel: ObservableObject
 
 
     ///
-    /// @fcn        ListCreationDraftModel.init
+    /// @fcn        ListCreationDraftModel.init(key:)
     /// @brief      Load editable creation fields for a destination key
-    /// @details    Retains the key and initializes title, subtitle, and description from the saved draft
+    /// @details    Retains the key and initializes title, subtitle, and description from the saved
+    ///             draft
     ///
     /// @param[in]  key  Storage key or stable lookup key used by this operation
     ///
@@ -159,8 +182,8 @@ final class ListCreationDraftModel: ObservableObject
     ///
     /// @fcn        ListCreationDraftModel.beginSession
     /// @brief      Reload draft fields before accepting editor changes
-    /// @details    Temporarily suspends edits during restoration so field assignments do not persist intermediate
-    ///             values
+    /// @details    Temporarily suspends edits during restoration so field assignments do not
+    ///             persist intermediate values
     ///
     /// @return     (Void) no return value
     ///
@@ -180,8 +203,8 @@ final class ListCreationDraftModel: ObservableObject
     ///
     /// @fcn        ListCreationDraftModel.finishSession
     /// @brief      Clear a finished draft and reject delayed editor callbacks
-    /// @details    Stops accepting edits before clearing fields and storage, preventing keyboard dismissal from
-    ///             recreating the draft
+    /// @details    Stops accepting edits before clearing fields and storage, preventing keyboard
+    ///             dismissal from recreating the draft
     ///
     /// @return     (Void) no return value
     ///
@@ -198,13 +221,15 @@ final class ListCreationDraftModel: ObservableObject
 
 
     ///
-    /// @fcn        ListCreationDraftModel.binding
+    /// @fcn        ListCreationDraftModel.binding(_:)
     /// @brief      Bind a creation field while the session accepts edits
-    /// @details    Reads through the supplied reference key path and ignores writes after the session has finished
+    /// @details    Reads through the supplied reference key path and ignores writes after the
+    ///             session has finished
     ///
     /// @param[in]  field  Selected editable field or field key path
     ///
-    /// @return     (Binding<String>) field binding that ignores writes after the creation session has finished
+    /// @return     (Binding<String>) field binding that ignores writes after the creation session
+    ///             has finished
     ///
     func binding(_ field: ReferenceWritableKeyPath<ListCreationDraftModel, String>) -> Binding<String>
     {
@@ -229,7 +254,8 @@ final class ListCreationDraftModel: ObservableObject
     ///
     /// @fcn        ListCreationDraftModel.save
     /// @brief      Persist editable draft fields during an active session
-    /// @details    Returns without writing once edits are disabled, preserving the completed-session cleanup
+    /// @details    Returns without writing once edits are disabled, preserving the
+    ///             completed-session cleanup
     ///
     /// @return     (Void) no return value
     ///
@@ -249,8 +275,9 @@ final class ListCreationDraftModel: ObservableObject
 /// Provides quick inline creation and full-composer access
 ///
 /// @section    Purpose
-///     Keyboard submission creates typed titles in place; multiline paste creates an ordered Card batch or one titled Note
-///     The adjacent plus opens the full composer with retained writing prefilled
+///     Keyboard submission creates typed titles in place; multiline paste creates an ordered Card
+///     batch or one titled Note The adjacent plus opens the full composer with retained writing
+///     prefilled
 ///
 struct InlineListCapture: View
 {
@@ -267,6 +294,13 @@ struct InlineListCapture: View
     var onChoosePresentation: ((ItemPresentation) -> Void)? = nil
     @FocusState private var isFocused: Bool                                     /* Native editor focus state */
 
+    ///
+    /// @fcn        InlineListCapture.body
+    /// @brief      Build the inline list capture interface
+    /// @details    Includes “New Card” and “New Note” in the rendered content
+    ///
+    /// @return     (some View) inline list capture content
+    ///
     var body: some View         /* Inline List Capture layout */
     {
         HStack(spacing: 8)
@@ -366,9 +400,10 @@ struct InlineListCapture: View
 
 
     ///
-    /// @fcn        InlineListCapture.createInline()
+    /// @fcn        InlineListCapture.createInline
     /// @brief      Save a title directly into the current List
-    /// @details    Optionally retains focus for successive captures and retains writing if saving fails
+    /// @details    Optionally retains focus for successive captures and retains writing if saving
+    ///             fails
     ///
     /// @return     (Void) requests creation without opening a detail view
     ///
@@ -449,6 +484,13 @@ struct ListItemComposer: View
     var initialPresentation: ItemPresentation? = nil
     let onCreate:     (QuickCaptureSubmission) -> Bool          /* Create callback          */
 
+    ///
+    /// @fcn        ListItemComposer.body
+    /// @brief      Build the list item composer interface
+    /// @details    Composes `QuickNoteComposer` and `QuickCaptureSubmission` for ListItemComposer
+    ///
+    /// @return     (some View) list item composer content
+    ///
     var body:         some View         /* List Item Composer layout */
     {
         QuickNoteComposer(
@@ -479,17 +521,20 @@ struct ListItemComposer: View
 enum ListItemCreation
 {
     ///
-    /// @fcn        ListItemCreation.items
+    /// @fcn        ListItemCreation.items(_:in:startingAt:calendar:)
     /// @brief      Build full-featured cards or notes from a capture submission
-    /// @details    Validates the active destination, title, and schedule; applies scheduling to each created item and
-    ///             attaches imported media and its photo cover to the first item
+    /// @details    Validates the active destination, title, and schedule; applies scheduling to
+    ///             each created item and attaches imported media and its photo cover to the first
+    ///             item
     ///
-    /// @param[in]  capture   Full capture submission including presentation, text, schedule, and attachments
+    /// @param[in]  capture   Full capture submission including presentation, text, schedule, and
+    ///                       attachments
     /// @param[in]  list      List supplying the current content and metadata
     /// @param[in]  id        Starting numeric card ID or owner-local content identity
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     ([KanbanCard]?) generated items, or nil when input or destination validation fails
+    /// @return     ([KanbanCard]?) generated items, or nil when input or destination validation
+    ///             fails
     ///
     static func items(
         _ capture:     QuickCaptureSubmission,
@@ -536,19 +581,33 @@ enum ListItemCreation
 }
 
 
-/// @section Purpose
+///
+/// Inline capture add button bounds
+///
+/// @section    Purpose
 ///     Geometry for the Day capture button's transition between its row and viewport dock
+///
 struct InlineCaptureAddButtonBounds: PreferenceKey
 {
+    ///
+    /// @fcn        InlineCaptureAddButtonBounds.defaultValue
+    /// @brief      Resolve default value for InlineCaptureAddButtonBounds
+    /// @details    Returns `nil`
+    ///
+    /// @return     (Anchor<CGRect>?) default value when available
+    ///
     static var defaultValue: Anchor<CGRect>? { nil }
 
-    /// @fcn        InlineCaptureAddButtonBounds.reduce
-    /// @brief      Retain the latest available inline Add-button anchor for overlay positioning
     ///
-    /// @param[in,out] value Accumulated inline Add-button anchor
-    /// @param[in] nextValue Provider of the next available anchor
+    /// @fcn        InlineCaptureAddButtonBounds.reduce(value:nextValue:)
+    /// @brief      Retain the latest available inline Add-button anchor for overlay positioning
+    /// @details    Sets `value` before returning
+    ///
+    /// @param[in,out] value      Accumulated inline Add-button anchor
+    /// @param[in]     nextValue  Provider of the next available anchor
     ///
     /// @return     (Void) No return value
+    ///
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?)
     {
         value = nextValue() ?? value
@@ -556,13 +615,44 @@ struct InlineCaptureAddButtonBounds: PreferenceKey
 }
 
 
+///
 /// Shared visual choices for inline and floating Day creation, independent of creation actions
+///
+/// @section    Purpose
+///     Select the visual treatment of the Day creation control
+///
 enum DayAddButtonStyle: String, CaseIterable, Identifiable
 {
     case teal, frosted, capsule, outlined, raised, makeRoom
     static let key = "Plenact.DayAddButton.style.v1"
+
+    ///
+    /// @fcn        DayAddButtonStyle.id
+    /// @brief      Identify DayAddButtonStyle values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { rawValue }
+
+    ///
+    /// @fcn        DayAddButtonStyle.resolved(_:)
+    /// @brief      Resolve resolved for DayAddButtonStyle
+    /// @details    Returns `Self(rawValue: value) ?? .raised`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (Self) resolved
+    ///
     static func resolved(_ value: String) -> Self { Self(rawValue: value) ?? .raised }
+
+    ///
+    /// @fcn        DayAddButtonStyle.title
+    /// @brief      Resolve title for DayAddButtonStyle
+    /// @details    Maps each case to its title, including `teal`, `frosted` and `capsule`
+    ///
+    /// @return     (String) title
+    ///
     var title: String {
         switch self {
         case .teal: "Soft teal circle"
@@ -573,6 +663,16 @@ enum DayAddButtonStyle: String, CaseIterable, Identifiable
         case .makeRoom: "Make room tab"
         }
     }
+
+    ///
+    /// @fcn        DayAddButtonStyle.width(floating:)
+    /// @brief      Resolve width for DayAddButtonStyle
+    /// @details    Maps each case to its width, including `capsule` and `makeRoom`
+    ///
+    /// @param[in]  floating  Floating (Bool)
+    ///
+    /// @return     (CGFloat) width
+    ///
     func width(floating: Bool) -> CGFloat {
         switch self {
         case .capsule: floating ? 124 : 106
@@ -582,17 +682,38 @@ enum DayAddButtonStyle: String, CaseIterable, Identifiable
     }
 }
 
+///
+/// Day add button artwork
+///
+/// @section    Purpose
+///     Draw the symbol used to add an item to a day
+///
 struct DayAddButtonArtwork: View
 {
     let style: DayAddButtonStyle
     let isFloating: Bool
     var itemTitle = "Card"
     @Environment(\.colorScheme) private var scheme
+
+    ///
+    /// @fcn        DayAddButtonArtwork.diameter
+    /// @brief      Resolve diameter for DayAddButtonArtwork
+    /// @details    Returns `isFloating ? 48 : 32`
+    ///
+    /// @return     (CGFloat) diameter
+    ///
     private var diameter: CGFloat { isFloating ? 48 : 32 }
     private let teal = Color(red: 0.28, green: 0.47, blue: 0.51)
     private let ink = Color(red: 0.08, green: 0.25, blue: 0.28)
     private let cream = Color(red: 1, green: 0.96, blue: 0.86)
 
+    ///
+    /// @fcn        DayAddButtonArtwork.body
+    /// @brief      Build the day add button artwork interface
+    /// @details    Includes “Add ” and “Make room” in the rendered content
+    ///
+    /// @return     (some View) day add button artwork content
+    ///
     var body: some View
     {
         ZStack
@@ -649,13 +770,25 @@ struct DayAddButtonArtwork: View
 }
 
 
+///
 /// The shortcut and picker write the same draft value. Each button owns its entire column.
+///
+/// @section    Purpose
+///     Offer list destinations without opening the full picker
+///
 struct CaptureListShortcuts: View
 {
     let choices: [SchedulingCaptureDestination.Shortcut]
     let selected: SchedulingCaptureDestination.Selection?
     let select: (SchedulingCaptureDestination.Selection) -> Void
 
+    ///
+    /// @fcn        CaptureListShortcuts.body
+    /// @brief      Build the capture list shortcuts interface
+    /// @details    Composes `HStack`, `ForEach` and `Button` for CaptureListShortcuts
+    ///
+    /// @return     (some View) capture list shortcuts content
+    ///
     var body: some View
     {
         HStack(spacing: 4)
@@ -694,7 +827,12 @@ struct CaptureListShortcuts: View
     }
 }
 
+///
 /// Rounded pot, pierced handle and a little brass finial. Steam lifts once on selection.
+///
+/// @section    Purpose
+///     Draw the teapot used to represent Up for Brew
+///
 struct PlenactTeapot: View
 {
     let steaming: Bool
@@ -702,6 +840,13 @@ struct PlenactTeapot: View
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 
+    ///
+    /// @fcn        PlenactTeapot.body
+    /// @brief      Build the Plenact teapot interface
+    /// @details    Composes `Canvas`, `Path` and `CGRect` for PlenactTeapot
+    ///
+    /// @return     (some View) Plenact teapot content
+    ///
     var body: some View
     {
         Canvas { context, size in

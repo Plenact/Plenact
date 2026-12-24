@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardEditingTests2.swift
 // @brief      Card Editing regression tests2
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -23,7 +23,7 @@ import XCTest
 extension PlenactBoardDocumentTests
 {
     ///
-    /// @fcn        PlenactBoardDocumentTests.testHostedNoteToolbarLayoutPreservesContent()
+    /// @fcn        PlenactBoardDocumentTests.testHostedNoteToolbarLayoutPreservesContent
     /// @brief      Verify the hosted Note toolbar layout does not mutate the Note
     /// @details    Captures portrait, landscape, and accessibility-text layouts using an in-memory
     ///             Note with synthetic attachment data
@@ -113,7 +113,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNoteSharingIncludesOnlyWrittenTextAndAttachedWebLinks()
+    /// @fcn        PlenactBoardDocumentTests.testNoteSharingIncludesOnlyWrittenTextAndAttachedWebLinks
     /// @brief      Verify Note sharing includes written content and attached web links only
     /// @details    Uses synthetic Note text and mixed attachment kinds to ensure media is excluded
     ///             and the original Note record remains unchanged
@@ -158,7 +158,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNoteSharingDoesNotFillEmptyBodyWithGeneratedDescription()
+    /// @fcn        PlenactBoardDocumentTests.testNoteSharingDoesNotFillEmptyBodyWithGeneratedDescription
     /// @brief      Verify sharing does not synthesize text for an empty Note body
     /// @details    Confirms the title is shared alone and whitespace-only body content is retained
     ///             rather than replaced with generated descriptive text
@@ -183,7 +183,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNewPersonalNoteDraftSavesOnlyToSelectedList()
+    /// @fcn        PlenactBoardDocumentTests.testNewPersonalNoteDraftSavesOnlyToSelectedList
     /// @brief      Verify a new Note is saved only to its selected personal List
     /// @details    Checks destination selection has no side effects before save and that the
     ///             persisted Note retains its body, type, List, and original draft timestamp
@@ -246,7 +246,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNewPersonalNoteDraftRejectsUnavailableDestinationsAndBlankTitle()
+    /// @fcn        PlenactBoardDocumentTests.testNewPersonalNoteDraftRejectsUnavailableDestinationsAndBlankTitle
     /// @brief      Verify invalid Note destinations and blank titles cannot be saved
     /// @details    Covers Board collections, archived collections, collections without active
     ///             Lists, unknown identities, and whitespace-only titles
@@ -301,7 +301,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testNewPersonalNoteDraftPreservesSelectionAndTextAfterFailedSave()
+    /// @fcn        PlenactBoardDocumentTests.testNewPersonalNoteDraftPreservesSelectionAndTextAfterFailedSave
     /// @brief      Verify a failed Note save preserves the draft for retry
     /// @details    Makes the synthetic persistence callback fail, confirms the destination, title,
     ///             body, and creation timestamp remain intact, then verifies a retry can succeed
@@ -360,12 +360,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalNoteMovePreservesContentAndResolvesCollectionLocalIDCollision()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalNoteMovePreservesContentAndResolvesCollectionLocalIDCollision
     /// @brief      Move a Note across personal Lists without losing content or bookmarks
     /// @details    Reassigns only a colliding destination-local ID and leaves unrelated/archived
     ///             destination records and invalid move snapshots unchanged
     ///
     /// @return     (Void) records cross-collection move assertions
+    ///
     /// @throws     Fixture setup, decoding, or checked creation errors propagate to XCTest
     ///
     func testPersonalNoteMovePreservesContentAndResolvesCollectionLocalIDCollision() throws
@@ -443,11 +444,12 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalNoteMovePreservesNonconflictingID()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalNoteMovePreservesNonconflictingID
     /// @brief      Keep the Note's local ID when its destination has no collision
     /// @details    Moves the original Note record and updates only its containing List title
     ///
     /// @return     (Void) records stable-ID and source-removal assertions
+    ///
     /// @throws     Fixture setup, decoding, or checked creation errors propagate to XCTest
     ///
     func testPersonalNoteMovePreservesNonconflictingID() throws
@@ -475,12 +477,13 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testHostedNoteBodyEditsEmitCompleteRetainedSnapshots()
+    /// @fcn        PlenactBoardDocumentTests.testHostedNoteBodyEditsEmitCompleteRetainedSnapshots
     /// @brief      Exercise the actual hosted writing field and its canonical update callback
-    /// @details    Edits synthetic body text through the native text-view delegate and checks
-    ///             that layout is read-only and hidden checklist/completion state survives
+    /// @details    Edits synthetic body text through the native text-view delegate and checks that
+    ///             layout is read-only and hidden checklist/completion state survives
     ///
     /// @return     (Void) records editor/persistence callback assertion failures
+    ///
     /// @throws     Native editor lookup or layout delay failures
     ///
     @MainActor
@@ -615,10 +618,10 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testWeekRootRequestPopsCardDetailWithoutChangingContent()
+    /// @fcn        PlenactBoardDocumentTests.testWeekRootRequestPopsCardDetailWithoutChangingContent
     /// @brief      Return from a hosted Card Detail to the Week Board without changing records
-    /// @details    Opens a synthetic card through canonical routing, then changes the explicit
-    ///             root request and checks the real navigation controller stack and retained data
+    /// @details    Opens a synthetic card through canonical routing, then changes the explicit root
+    ///             request and checks the real navigation controller stack and retained data
     ///
     /// @return     (Void) records assertion failures for navigation or content regressions
     ///
@@ -630,6 +633,15 @@ extension PlenactBoardDocumentTests
         try await verifyWeekRowSelection(in: SampleData.lists)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekRowOpensNoteWithStepsAfterReturningToBoard
+    /// @brief      Verify week row opens note with steps after returning to board
+    /// @details    Exercises `KanbanChecklist`, `KanbanCard` and `KanbanList` in the test fixture
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWeekRowOpensNoteWithStepsAfterReturningToBoard() async throws
     {
@@ -640,7 +652,15 @@ extension PlenactBoardDocumentTests
     }
 
     #if DEBUG
-    /// Exercise real Week mounting, including the action menu that overflowed on iPhone.
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekCardActionMenuStack
+    /// @brief      Exercise real Week mounting, including the action menu that overflowed on iPhone
+    /// @details    Checks `peak` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWeekCardActionMenuStack() async throws
     {
@@ -663,7 +683,16 @@ extension PlenactBoardDocumentTests
         #endif
     }
 
-    /// Catch deep SwiftUI construction even when the simulator has enough stack to survive it.
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCardHeadingStackFromWeekAndStandaloneList
+    /// @brief      Catch deep SwiftUI construction even when the simulator has enough stack to
+    ///             survive it
+    /// @details    Checks `peak` and `lists` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCardHeadingStackFromWeekAndStandaloneList() async throws
     {
@@ -683,6 +712,17 @@ extension PlenactBoardDocumentTests
         }
         defer { CardDetailView.headingProbe = nil }
 
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testCardHeadingStackFromWeekAndStandaloneList.checkDepth(_:)
+        /// @brief      Check depth
+        /// @details    Uses `samples.max`, `StackBudget.verify` and `samples.removeAll`
+        ///
+        /// @param[in]  route  Route (String)
+        ///
+        /// @return     (Void) No return value
+        ///
+        /// @throws     Propagates errors from the throwing calls in checkDepth
+        ///
         func checkDepth(_ route: String) throws
         {
             let peak = try XCTUnwrap(samples.max(), "No Card heading rendered from " + route)
@@ -725,6 +765,15 @@ extension PlenactBoardDocumentTests
     }
     #endif
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekRowOpensCardWithArtworkAndLabels
+    /// @brief      Verify week row opens card with artwork and labels
+    /// @details    Checks `MemoryLayout` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWeekRowOpensCardWithArtworkAndLabels() async throws
     {
@@ -736,6 +785,18 @@ extension PlenactBoardDocumentTests
         try await verifyWeekRowSelection(in: [KanbanList(id: 4, title: card.listTitle, cards: [card])])
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.verifyWeekRowSelection(in:)
+    /// @brief      Verify week row selection
+    /// @details    Uses `controller.children.compactMap`,
+    ///             `UIApplication.shared.connectedScenes.compactMap` and `scene.windows.first`
+    ///
+    /// @param[in]  initialLists  Initial lists ([KanbanList])
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in verifyWeekRowSelection
+    ///
     @MainActor
     private func verifyWeekRowSelection(in initialLists: [KanbanList]) async throws
     {
@@ -752,7 +813,7 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testWeekRootRequestPopsCardDetailWithoutChangingContent.board(_:)
+        /// @fcn        PlenactBoardDocumentTests.verifyWeekRowSelection.board(_:)
         /// @brief      Construct the same Board identity with a new root request
         /// @details    Reuses fixture bindings so hosting updates preserve navigation state
         ///
@@ -806,7 +867,7 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testWeekRootRequestPopsCardDetailWithoutChangingContent.navigation(in:)
+        /// @fcn        PlenactBoardDocumentTests.verifyWeekRowSelection.navigation(in:)
         /// @brief      Locate the hosted Board's native navigation controller
         /// @details    Recursively searches child controllers without altering their hierarchy
         ///
@@ -866,6 +927,16 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(stack.viewControllers.count, 1, "An explicit Week tap must pop Card Detail")
         // A direct target bypasses the native link. Exercise a visible Week row as well.
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.verifyWeekRowSelection.visibleRows(_:)
+        /// @brief      Resolve visible rows for verifyWeekRowSelection
+        /// @details    Uses `view.subviews.flatMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UICollectionViewCell]) visible rows
+        ///
         func visibleRows(_ view: UIView) -> [UICollectionViewCell]
         {
             if let collection = view as? UICollectionView { return collection.visibleCells }
@@ -893,10 +964,10 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testDayViewNativeDragReordersCanonicalNotesAndPreservesCancelledDrags()
+    /// @fcn        PlenactBoardDocumentTests.testDayViewNativeDragReordersCanonicalNotesAndPreservesCancelledDrags
     /// @brief      Exercise the focused Day view's actual native drag and drop callbacks
-    /// @details    Checks append, divider boundaries, cancellation, and outside drops against
-    ///             the canonical binding without changing record content
+    /// @details    Checks append, divider boundaries, cancellation, and outside drops against the
+    ///             canonical binding without changing record content
     ///
     /// @return     (Void) records assertion failures for interaction installation or row layout
     ///
@@ -933,10 +1004,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testDayViewNativeDragReordersCanonicalNotesAndPreservesCancelledDrags.collectionView
+        /// @fcn        PlenactBoardDocumentTests.testDayViewNativeDragReordersCanonicalNotesAndPreservesCancelledDrags.collectionView(in:)
         /// @brief      Find collection view in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UICollectionView. Returns the first qualifying match,
-        ///             or nil when none is present
+        /// @details    Recursively inspects native subviews for UICollectionView. Returns the first
+        ///             qualifying match, or nil when none is present
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -1121,6 +1192,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testHeaderLabelsWrapForNarrowWidthsAndLargeText
+    /// @brief      Verify header labels wrap for narrow widths and large text
+    /// @details    Checks `many.width`, `many.height` and `accessible.height` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testHeaderLabelsWrapForNarrowWidthsAndLargeText() throws
     {
@@ -1141,6 +1222,14 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCompletedEditingPermissionIsSessionOnlyAndDoesNotUnlockLocks
+    /// @brief      Verify completed editing permission is session only and does not unlock locks
+    /// @details    Checks `CompletedItemEditingPolicy.requiresConfirmation` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testCompletedEditingPermissionIsSessionOnlyAndDoesNotUnlockLocks()
     {
         XCTAssertTrue(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: false, locked: false))
@@ -1152,6 +1241,16 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: false, locked: false))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCompletedCardAndNoteMountReadingSurfaceWithoutWriting
+    /// @brief      Verify completed card and note mount reading surface without writing
+    /// @details    Checks that `detail.requiresCompletedEditConfirmation` is true and
+    ///             `card.isEditingLocked` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCompletedCardAndNoteMountReadingSurfaceWithoutWriting() async throws
     {
@@ -1159,6 +1258,16 @@ extension PlenactBoardDocumentTests
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
         defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testCompletedCardAndNoteMountReadingSurfaceWithoutWriting.descendants(_:)
+        /// @brief      Resolve descendants
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UIView]) descendants
+        ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
         for presentation in ItemPresentation.allCases
         {
@@ -1194,6 +1303,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDeletingEarlierCompletionPreservesCurrentStateAndRoundTrips
+    /// @brief      Verify deleting earlier completion preserves current state and round trips
+    /// @details    Checks that `card.isTitleChecked` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDeletingEarlierCompletionPreservesCurrentStateAndRoundTrips() throws
     {
         var card = KanbanCard(id: 920, word: "Synthetic", listTitle: "Today")
@@ -1214,6 +1332,16 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(card.removeEarlierCompletion(current), "Current completion must never be deletable here")
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDeletingEarlierCompletionRejectsLockedMissingAndChangedEvents
+    /// @brief      Verify deleting earlier completion rejects locked missing and changed events
+    /// @details    Checks `locked.removeEarlierCompletion`, `locked` and
+    ///             `card.removeEarlierCompletion` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDeletingEarlierCompletionRejectsLockedMissingAndChangedEvents() throws
     {
         var card = KanbanCard(id: 921, word: "Synthetic", listTitle: "Today")
@@ -1235,6 +1363,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(card, changed)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testEarlierCompletionDeletionMergesLiveOwnerAndRespectsRejectedBinding
+    /// @brief      Verify earlier completion deletion merges live owner and respects rejected
+    ///             binding
+    /// @details    Checks `request.deleteEarlier` and `lists` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testEarlierCompletionDeletionMergesLiveOwnerAndRespectsRejectedBinding() throws
     {
@@ -1265,6 +1403,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testEarlierCompletionDeletionUsesCheckedDetailSaveAndPermission
+    /// @brief      Verify earlier completion deletion uses checked detail save and permission
+    /// @details    Checks that `saved` is nil and `editor.requiresCompletedEditConfirmation` is
+    ///             true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testEarlierCompletionDeletionUsesCheckedDetailSaveAndPermission() throws
     {
@@ -1296,18 +1444,45 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekDividerRowOpensEditorWithoutChangingSection
+    /// @brief      Verify week divider row opens editor without changing section
+    /// @details    Uses `try await checkDividerRow(inDay: false)`
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWeekDividerRowOpensEditorWithoutChangingSection() async throws
     {
         try await checkDividerRow(inDay: false)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDayDividerRowHitAreas
+    /// @brief      Verify day divider row hit areas
+    /// @details    Uses `try await checkDividerRow(inDay: true)`
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDayDividerRowHitAreas() async throws
     {
         try await checkDividerRow(inDay: true)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDayMyWeekDividerAboveWorkHitArea
+    /// @brief      Verify day my week divider above work hit area
+    /// @details    Checks `list.cards` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDayMyWeekDividerAboveWorkHitArea() async throws
     {
@@ -1326,6 +1501,21 @@ extension PlenactBoardDocumentTests
         try await checkDividerRow(inDay: true, routine: list, day: day, index: work - 1)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.checkDividerRow(inDay:routine:day:index:)
+    /// @brief      Check divider row
+    /// @details    Uses `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`
+    ///             and `previous?.makeKeyAndVisible`
+    ///
+    /// @param[in]  inDay    In day (Bool)
+    /// @param[in]  routine  Routine (KanbanList?)
+    /// @param[in]  date     Date used for the operation
+    /// @param[in]  index    Position in the collection
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in checkDividerRow
+    ///
     @MainActor
     private func checkDividerRow(inDay: Bool, routine: KanbanList? = nil, day date: Date = .now, index: Int = 0) async throws
     {
@@ -1337,6 +1527,17 @@ extension PlenactBoardDocumentTests
             window.rootViewController = nil
             previous?.makeKeyAndVisible()
         }
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.checkDividerRow.find(_:in:)
+        /// @brief      Find for checkDividerRow
+        /// @details    Uses `view.subviews.lazy.compactMap`
+        ///
+        /// @param[in]  type  Type (T.Type)
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (T?) find when available
+        ///
         func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
             if let match = view as? T { return match }
             return view.subviews.lazy.compactMap { find(type, in: $0) }.first

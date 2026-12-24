@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       DrawingEditor.swift
 // @brief      Editable PencilKit capture and drawing export
 // @details    Keeps a stable native canvas and stroke data alongside bounded previews, explicit
 //             saves, and user-selected sharing
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVKit
 import Foundation
 import ImageIO
@@ -32,10 +32,10 @@ struct DrawingCaptureDraft: Identifiable
 
 
     ///
-    /// @fcn        DrawingCaptureDraft.init
+    /// @fcn        DrawingCaptureDraft.init(id:drawing:)
     /// @brief      Create an editable drawing draft with a cached preview
-    /// @details    Retains its identity and PencilKit strokes and renders a bounded 960-point preview so composer
-    ///             typing does not repeatedly rasterize the drawing
+    /// @details    Retains its identity and PencilKit strokes and renders a bounded 960-point
+    ///             preview so composer typing does not repeatedly rasterize the drawing
     ///
     /// @param[in]  id       Stable draft or objective identity
     /// @param[in]  drawing  PencilKit strokes used as the editable drawing source
@@ -69,24 +69,26 @@ enum DrawingImageFormat: String, CaseIterable
 /// Renders PencilKit content for preview and export
 ///
 /// @section    Purpose
-///     Bounds output dimensions and controls transparency independently of the editable stroke
-///     data
+///     Bounds output dimensions and controls transparency independently of the editable stroke data
 ///
 enum DrawingImageExport
 {
     ///
-    /// @fcn        DrawingImageExport.image
+    /// @fcn        DrawingImageExport.image(_:transparent:maximumDimension:)
     /// @brief      Render a drawing into a bounded raster image
-    /// @details    Uses drawing bounds and the requested maximum dimension, applying a transparent or opaque export
-    ///             surface as requested
+    /// @details    Uses drawing bounds and the requested maximum dimension, applying a transparent
+    ///             or opaque export surface as requested
     ///
     /// @param[in]  drawing           PencilKit strokes used as the editable drawing source
-    /// @param[in]  transparent       Whether the exported PNG or drawing image should preserve transparency
+    /// @param[in]  transparent       Whether the exported PNG or drawing image should preserve
+    ///                               transparency
     /// @param[in]  maximumDimension  Maximum raster dimension used to bound drawing previews
     ///
-    /// @return     (UIImage) bounded raster preview of the drawing with the requested background treatment
+    /// @return     (UIImage) bounded raster preview of the drawing with the requested background
+    ///             treatment
     ///
-    /// @note       Crop to the marks with a small margin; cap raster size without changing editable strokes
+    /// @note       Crop to the marks with a small margin; cap raster size without changing editable
+    ///             strokes
     ///
     static func image(_ drawing: PKDrawing, transparent: Bool, maximumDimension: CGFloat = 4096) -> UIImage
     {
@@ -117,18 +119,21 @@ enum DrawingImageExport
 
 
     ///
-    /// @fcn        DrawingImageExport.data
+    /// @fcn        DrawingImageExport.data(_:format:transparent:)
     /// @brief      Encode nonempty drawing strokes as PNG or JPEG
-    /// @details    Rejects an empty drawing, permits transparency only for PNG, uses 0.95 JPEG quality, and throws if
-    ///             image encoding fails
+    /// @details    Rejects an empty drawing, permits transparency only for PNG, uses 0.95 JPEG
+    ///             quality, and throws if image encoding fails
     ///
     /// @param[in]  drawing      PencilKit strokes used as the editable drawing source
     /// @param[in]  format       Selected drawing export format
-    /// @param[in]  transparent  Whether the exported PNG or drawing image should preserve transparency
+    /// @param[in]  transparent  Whether the exported PNG or drawing image should preserve
+    ///                          transparency
     ///
     /// @return     (Data) PNG or JPEG image bytes for the nonempty drawing
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`, `CocoaError(.fileWriteUnknown)`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`,
+    ///             `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
     ///
     static func data(_ drawing: PKDrawing, format: DrawingImageFormat, transparent: Bool = false) throws -> Data
     {
@@ -160,19 +165,23 @@ enum DrawingImageExport
 enum DrawingAttachmentStore
 {
     ///
-    /// @fcn        DrawingAttachmentStore.save
+    /// @fcn        DrawingAttachmentStore.save(_:replacing:)
     /// @brief      Save both editable strokes and a drawing preview
-    /// @details    Creates the files needed by the attachment and preserves the appropriate previous attachment
-    ///             identity when updating an existing drawing
+    /// @details    Creates the files needed by the attachment and preserves the appropriate
+    ///             previous attachment identity when updating an existing drawing
     ///
     /// @param[in]  draft     Editable value proposed for persistence
     /// @param[in]  previous  Previous saved drawing attachment or preceding review, when available
     ///
-    /// @return     (KanbanAttachment) photo attachment linking the new preview and editable stroke files
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`, `CocoaError(.fileWriteUnknown)`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     (KanbanAttachment) photo attachment linking the new preview and editable stroke
+    ///             files
     ///
-    /// @note       New files are written before publishing metadata. Previous files remain safe until normal pruning
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`,
+    ///             `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
+    ///
+    /// @note       New files are written before publishing metadata. Previous files remain safe
+    ///             until normal pruning
     ///
     static func save(_ draft: DrawingCaptureDraft, replacing previous: KanbanAttachment? = nil) throws
     -> KanbanAttachment
@@ -216,15 +225,18 @@ enum DrawingAttachmentStore
 
 
     ///
-    /// @fcn        DrawingAttachmentStore.load
+    /// @fcn        DrawingAttachmentStore.load(_:)
     /// @brief      Restore editable strokes from a drawing attachment
-    /// @details    Reads the attachment's retained drawing data and throws when the editable source cannot be loaded
+    /// @details    Reads the attachment's retained drawing data and throws when the editable source
+    ///             cannot be loaded
     ///
     /// @param[in]  attachment  Attachment whose retained drawing source should be loaded
     ///
-    /// @return     (DrawingCaptureDraft) editable drawing draft reconstructed from the stored stroke file
-    /// @throws     Explicit failures include `CocoaError(.fileReadNoSuchFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    /// @return     (DrawingCaptureDraft) editable drawing draft reconstructed from the stored
+    ///             stroke file
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadNoSuchFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     static func load(_ attachment: KanbanAttachment) throws -> DrawingCaptureDraft
     {
@@ -260,10 +272,10 @@ final class DrawingCanvasState: NSObject, ObservableObject, PKCanvasViewDelegate
 
 
     ///
-    /// @fcn        DrawingCanvasState.init
+    /// @fcn        DrawingCanvasState.init(drawing:)
     /// @brief      Configure a retained PencilKit canvas for editing
-    /// @details    Loads the initial strokes, installs the delegate and black pen, enables any input, and sets the
-    ///             canvas size and maximum zoom
+    /// @details    Loads the initial strokes, installs the delegate and black pen, enables any
+    ///             input, and sets the canvas size and maximum zoom
     ///
     /// @param[in]  drawing  PencilKit strokes used as the editable drawing source
     ///
@@ -287,9 +299,10 @@ final class DrawingCanvasState: NSObject, ObservableObject, PKCanvasViewDelegate
 
 
     ///
-    /// @fcn        DrawingCanvasState.canvasViewDrawingDidChange
+    /// @fcn        DrawingCanvasState.canvasViewDrawingDidChange(_:)
     /// @brief      Publish a canvas stroke change to editor state
-    /// @details    Updates the observable drawing and undo availability from the PencilKit delegate callback
+    /// @details    Updates the observable drawing and undo availability from the PencilKit delegate
+    ///             callback
     ///
     /// @param[in]  canvasView  Canvas view supplied to this operation
     ///
@@ -353,8 +366,8 @@ final class DrawingCanvasState: NSObject, ObservableObject, PKCanvasViewDelegate
     ///
     /// @fcn        DrawingCanvasState.clear
     /// @brief      Clear canvas strokes with a registered inverse edit
-    /// @details    Captures the previous drawing in the canvas undo manager before assigning an empty drawing and
-    ///             refreshing Undo availability
+    /// @details    Captures the previous drawing in the canvas undo manager before assigning an
+    ///             empty drawing and refreshing Undo availability
     ///
     /// @return     (Void) no return value
     ///
@@ -375,10 +388,10 @@ final class DrawingCanvasState: NSObject, ObservableObject, PKCanvasViewDelegate
 
 
     ///
-    /// @fcn        DrawingCanvasState.restore
+    /// @fcn        DrawingCanvasState.restore(_:)
     /// @brief      Restore canvas strokes with a registered inverse edit
-    /// @details    Captures the previous drawing for Undo, replaces the native canvas drawing, and refreshes Undo and
-    ///             Redo availability
+    /// @details    Captures the previous drawing for Undo, replaces the native canvas drawing, and
+    ///             refreshes Undo and Redo availability
     ///
     /// @param[in]  drawing  PencilKit strokes used as the editable drawing source
     ///
@@ -418,7 +431,8 @@ final class DrawingCanvasView: PKCanvasView
     ///
     /// @fcn        DrawingCanvasView.didMoveToWindow
     /// @brief      Reconnect the PencilKit tool picker after attachment
-    /// @details    Calls the superclass lifecycle method and updates tool presentation for the current window
+    /// @details    Calls the superclass lifecycle method and updates tool presentation for the
+    ///             current window
     ///
     /// @return     (Void) no return value
     ///
@@ -445,8 +459,8 @@ final class DrawingCanvasView: PKCanvasView
     ///
     /// @fcn        DrawingCanvasView.showTools
     /// @brief      Present the tool picker for the attached drawing canvas
-    /// @details    Associates the picker with the canvas and requests the appropriate first-responder tool
-    ///             interaction
+    /// @details    Associates the picker with the canvas and requests the appropriate
+    ///             first-responder tool interaction
     ///
     /// @return     (Void) no return value
     ///
@@ -501,14 +515,15 @@ struct DrawingCanvas: UIViewRepresentable
 
 
     ///
-    /// @fcn        DrawingCanvas.makeUIView
+    /// @fcn        DrawingCanvas.makeUIView(context:)
     /// @brief      Create the editor's native PencilKit canvas
-    /// @details    Returns the canvas held by the shared drawing state so its strokes and Undo manager remain stable
-    ///             across SwiftUI updates
+    /// @details    Returns the canvas held by the shared drawing state so its strokes and Undo
+    ///             manager remain stable across SwiftUI updates
     ///
     /// @param[in]  context  Framework-supplied update context and coordinator access
     ///
-    /// @return     (DrawingCanvasView) the existing PencilKit canvas retained by the drawing state object
+    /// @return     (DrawingCanvasView) the existing PencilKit canvas retained by the drawing state
+    ///             object
     ///
     func makeUIView(context: Context) -> DrawingCanvasView
     {
@@ -517,10 +532,10 @@ struct DrawingCanvas: UIViewRepresentable
 
 
     ///
-    /// @fcn        DrawingCanvas.updateUIView
+    /// @fcn        DrawingCanvas.updateUIView(_:context:)
     /// @brief      Retain the existing canvas during SwiftUI updates
-    /// @details    No incremental update is needed because DrawingCanvasState owns and directly updates the same
-    ///             native canvas instance
+    /// @details    No incremental update is needed because DrawingCanvasState owns and directly
+    ///             updates the same native canvas instance
     ///
     /// @param[in]  view     Native view inspected or synchronized by the operation
     /// @param[in]  context  Framework-supplied update context and coordinator access
@@ -550,8 +565,7 @@ struct DrawingExportFile: Identifiable
 /// Presents the system share sheet for a drawing export
 ///
 /// @section    Purpose
-///     Passes the prepared file URL to UIActivityViewController so the user chooses its
-///     destination
+///     Passes the prepared file URL to UIActivityViewController so the user chooses its destination
 ///
 struct DrawingShareSheet: UIViewControllerRepresentable
 {
@@ -559,14 +573,15 @@ struct DrawingShareSheet: UIViewControllerRepresentable
 
 
     ///
-    /// @fcn        DrawingShareSheet.makeUIViewController
+    /// @fcn        DrawingShareSheet.makeUIViewController(context:)
     /// @brief      Create the system sheet for a drawing export
-    /// @details    Passes the exported file URL to UIActivityViewController for the user's chosen share or save
-    ///             action
+    /// @details    Passes the exported file URL to UIActivityViewController for the user's chosen
+    ///             share or save action
     ///
     /// @param[in]  context  Framework-supplied update context and coordinator access
     ///
-    /// @return     (UIActivityViewController) system activity controller containing the exported drawing file
+    /// @return     (UIActivityViewController) system activity controller containing the exported
+    ///             drawing file
     ///
     func makeUIViewController(context: Context) -> UIActivityViewController
     {
@@ -575,9 +590,10 @@ struct DrawingShareSheet: UIViewControllerRepresentable
 
 
     ///
-    /// @fcn        DrawingShareSheet.updateUIViewController
+    /// @fcn        DrawingShareSheet.updateUIViewController(_:context:)
     /// @brief      Retain the current drawing share controller during updates
-    /// @details    No incremental controller update is needed because the share payload is supplied at creation
+    /// @details    No incremental controller update is needed because the share payload is supplied
+    ///             at creation
     ///
     /// @param[in]  controller  Native controller supplied to the lifecycle callback
     /// @param[in]  context     Framework-supplied update context and coordinator access
@@ -611,13 +627,14 @@ struct DrawingCaptureEditor: View
 
 
     ///
-    /// @fcn        DrawingCaptureEditor.init
+    /// @fcn        DrawingCaptureEditor.init(initial:onSave:)
     /// @brief      Initialize a drawing editor without saving its draft
-    /// @details    Retains the initial draft and checked save callback and creates a state object containing its
-    ///             editable PencilKit canvas
+    /// @details    Retains the initial draft and checked save callback and creates a state object
+    ///             containing its editable PencilKit canvas
     ///
     /// @param[in]  initial  Initial editable drawing draft
-    /// @param[in]  onSave   Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  onSave   Save callback returning true only when the owner accepts the edited
+    ///                      value
     ///
     /// @return     (DrawingCaptureEditor) initialized instance
     ///
@@ -628,6 +645,14 @@ struct DrawingCaptureEditor: View
         _state = StateObject(wrappedValue: DrawingCanvasState(drawing: initial.drawing))
     }
 
+    ///
+    /// @fcn        DrawingCaptureEditor.changed
+    /// @brief      Check the changed condition for DrawingCaptureEditor
+    /// @details    Evaluates `state.canvas.drawing.dataRepresentation() !=
+    ///             initial.drawing.dataRepresentation()`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var changed: Bool           /* Value with requested edits */
     {
         state.canvas.drawing.dataRepresentation() != initial.drawing.dataRepresentation()
@@ -635,13 +660,14 @@ struct DrawingCaptureEditor: View
 
 
     ///
-    /// @fcn        DrawingCaptureEditor.export
+    /// @fcn        DrawingCaptureEditor.export(_:transparent:)
     /// @brief      Create a temporary drawing export for sharing
-    /// @details    Encodes the selected format and transparency, retains the export URL for presentation, and reports
-    ///             failures without replacing the draft drawing
+    /// @details    Encodes the selected format and transparency, retains the export URL for
+    ///             presentation, and reports failures without replacing the draft drawing
     ///
     /// @param[in]  format       Selected drawing export format
-    /// @param[in]  transparent  Whether the exported PNG or drawing image should preserve transparency
+    /// @param[in]  transparent  Whether the exported PNG or drawing image should preserve
+    ///                          transparency
     ///
     /// @return     (Void) no return value
     ///
@@ -682,8 +708,8 @@ struct DrawingCaptureEditor: View
     ///
     /// @fcn        DrawingCaptureEditor.cleanExport
     /// @brief      Remove the editor's temporary export file
-    /// @details    Releases the current export URL after removing its file so later sharing begins with a fresh
-    ///             export
+    /// @details    Releases the current export URL after removing its file so later sharing begins
+    ///             with a fresh export
     ///
     /// @return     (Void) no return value
     ///
@@ -697,6 +723,13 @@ struct DrawingCaptureEditor: View
         exportDirectory = nil
     }
 
+    ///
+    /// @fcn        DrawingCaptureEditor.body
+    /// @brief      Build the drawing capture editor interface
+    /// @details    Includes “Drawing canvas”, “Drawing” and “Cancel” in the rendered content
+    ///
+    /// @return     (some View) drawing capture editor content
+    ///
     var body: some View         /* Drawing Capture Editor layout */
     {
         NavigationStack

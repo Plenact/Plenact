@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayPlan.swift
 // @brief      Daily intentions, owner-qualified priorities, check-ins, and history
 // @details    Defines compatible daily planning documents and checked baseline saves. Presents
 //             intention setting, live priority selection or creation, morning guidance, contextual
 //             check-ins, retained history, and Today summaries without duplicating canonical Cards
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -24,6 +24,13 @@ struct DailyPlanPriority: Codable, Hashable, Identifiable
     let location:        String         /* Resolved place metadata     */
     let sourceCreatedAt: Date?          /* Source created at           */
 
+    ///
+    /// @fcn        DailyPlanPriority.id
+    /// @brief      Identify DailyPlanPriority values
+    /// @details    Combines the source owner and Card identifiers for a stable priority reference
+    ///
+    /// @return     (String) id
+    ///
     var id:              String         /* Record or view identity */
     {
             "\(ownerID):\(cardID)"
@@ -31,9 +38,10 @@ struct DailyPlanPriority: Codable, Hashable, Identifiable
 
 
     ///
-    /// @fcn        DailyPlanPriority.init
+    /// @fcn        DailyPlanPriority.init(_:)
     /// @brief      Capture a workspace item's owner-qualified priority reference
-    /// @details    Stores the source identity and snapshot fields needed to display and later resolve the priority
+    /// @details    Stores the source identity and snapshot fields needed to display and later
+    ///             resolve the priority
     ///
     /// @param[in]  source  Live source item with its calendar or Library location
     ///
@@ -52,15 +60,16 @@ struct DailyPlanPriority: Codable, Hashable, Identifiable
 
 
     ///
-    /// @fcn        DailyPlanPriority.resolve
+    /// @fcn        DailyPlanPriority.resolve(in:)
     /// @brief      Resolve a retained daily priority against live workspace sources
-    /// @details    Matches its owner-qualified identity and returns nil when the original item is no longer
-    ///             available
+    /// @details    Matches its owner-qualified identity and returns nil when the original item is
+    ///             no longer available
     ///
-    /// @param[in]  sources  Live owner-qualified workspace items used to resolve retained references
+    /// @param[in]  sources  Live owner-qualified workspace items used to resolve retained
+    ///                      references
     ///
-    /// @return     (PlanningSearchResult?) live item matching owner UUID, card ID, and creation timestamp, or nil if
-    ///             unavailable
+    /// @return     (PlanningSearchResult?) live item matching owner UUID, card ID, and creation
+    ///             timestamp, or nil if unavailable
     ///
     func resolve(in sources: [PlanningSearchResult]) -> PlanningSearchResult?
     {
@@ -96,10 +105,10 @@ struct DailyPlan: Codable, Equatable, Identifiable
 
 
     ///
-    /// @fcn        DailyPlan.init
+    /// @fcn        DailyPlan.init(date:calendar:)
     /// @brief      Create an empty plan for a represented calendar day
-    /// @details    Stores the local day key and calendar context used by daily planning and subsequent check-in
-    ///             history
+    /// @details    Stores the local day key and calendar context used by daily planning and
+    ///             subsequent check-in history
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -151,6 +160,15 @@ enum DailyPlanStore
     enum Failure: LocalizedError
     {
         case unsupported, corrupt, conflict, write
+
+        ///
+        /// @fcn        DailyPlanStore.Failure.errorDescription
+        /// @brief      Describe the failure to the user
+        /// @details    Maps each case to its error description, including `unsupported`, `corrupt`
+        ///             and `conflict`
+        ///
+        /// @return     (String?) error description when available
+        ///
         var errorDescription: String?                   /* Readable failure explanation */
         {
             switch self
@@ -178,16 +196,18 @@ enum DailyPlanStore
 
 
     ///
-    /// @fcn        DailyPlanStore.load
+    /// @fcn        DailyPlanStore.load(from:)
     /// @brief      Load and validate the retained daily-plan document
-    /// @details    Returns an empty document for absent storage and surfaces unsupported or invalid saved data rather
-    ///             than resetting it silently
+    /// @details    Returns an empty document for absent storage and surfaces unsupported or invalid
+    ///             saved data rather than resetting it silently
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (Document) validated daily-plan document, or an empty document for absent storage
-    /// @throws     Explicit failures include `Failure.corrupt`, `Failure.unsupported`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    /// @return     (Document) validated daily-plan document, or an empty document for absent
+    ///             storage
+    ///
+    /// @throws     Explicit failures include `Failure.corrupt`, `Failure.unsupported`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     static func load(from defaults: UserDefaults = .standard) throws -> Document
     {
@@ -242,17 +262,20 @@ enum DailyPlanStore
 
 
     ///
-    /// @fcn        DailyPlanStore.relocatingSection
+    /// @fcn        DailyPlanStore.relocatingSection(_:in:)
     /// @brief      Follow moved section members in retained daily priorities
-    /// @details    Uses the transfer receipt's owner and card identity mapping to update affected references while
-    ///             preserving unrelated plans
+    /// @details    Uses the transfer receipt's owner and card identity mapping to update affected
+    ///             references while preserving unrelated plans
     ///
-    /// @param[in]  receipt   Checked section-transfer receipt containing before/after owners and ID mapping
+    /// @param[in]  receipt   Checked section-transfer receipt containing before/after owners and ID
+    ///                       mapping
     /// @param[in]  document  Retained document containing the operation's current workspace records
     ///
-    /// @return     (Document) document with affected priorities redirected and unrelated plans preserved
+    /// @return     (Document) document with affected priorities redirected and unrelated plans
+    ///             preserved
     ///
-    /// @note       Keep explicit priorities linked to content when its whole section changes owner or list
+    /// @note       Keep explicit priorities linked to content when its whole section changes owner
+    ///             or list
     ///
     static func relocatingSection(_ receipt: SectionTransferReceipt, in document: Document) -> Document
     {
@@ -298,18 +321,21 @@ enum DailyPlanStore
 
 
     ///
-    /// @fcn        DailyPlanStore.save
+    /// @fcn        DailyPlanStore.save(_:replacing:to:)
     /// @brief      Save a daily plan against its expected retained value
-    /// @details    Checks the supplied baseline to avoid overwriting concurrent changes, then encodes and returns the
-    ///             accepted saved plan
+    /// @details    Checks the supplied baseline to avoid overwriting concurrent changes, then
+    ///             encodes and returns the accepted saved plan
     ///
     /// @param[in]  plan      Daily plan supplying the retained priorities and review state
     /// @param[in]  expected  Expected retained plan; nil requires that no plan already exists
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (DailyPlan) saved plan with an updated timestamp after baseline and write verification
-    /// @throws     Explicit failures include `Failure.conflict`, `Failure.corrupt`, `Failure.write`. Errors from
-    ///             throwing dependencies propagate unless handled within this operation
+    /// @return     (DailyPlan) saved plan with an updated timestamp after baseline and write
+    ///             verification
+    ///
+    /// @throws     Explicit failures include `Failure.conflict`, `Failure.corrupt`,
+    ///             `Failure.write`. Errors from throwing dependencies propagate unless handled
+    ///             within this operation
     ///
     /// @note       Merge one day into the latest document, preserving every other day's plan
     ///
@@ -390,17 +416,19 @@ struct TodayPlanView: View
 
 
     ///
-    /// @fcn        TodayPlanView.init
+    /// @fcn        TodayPlanView.init(date:calendar:defaults:opensEveningReview:workspaceSelection:centerContent:)
     /// @brief      Seed daily planning and its optional evening-review entry
-    /// @details    Retains preferences and entry mode and creates the represented day's initial draft without
-    ///             persisting during initialization
+    /// @details    Retains preferences and entry mode and creates the represented day's initial
+    ///             draft without persisting during initialization
     ///
     /// @param[in]  date                Represented date for the operation
-    /// @param[in]  calendar            Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in]  calendar            Calendar supplying local-day, time-zone, and week-boundary
+    ///                                 rules
     /// @param[in]  defaults            Preferences store used for this operation
     /// @param[in]  opensEveningReview  Whether daily planning should enter its evening-review flow
     /// @param[in]  workspaceSelection  Optional shared selection for embedded Pre/Today/Post spaces
-    /// @param[in]  centerContent       Existing Today screen retained between preparation and reflection
+    /// @param[in]  centerContent       Existing Today screen retained between preparation and
+    ///                                 reflection
     ///
     /// @return     (TodayPlanView) initialized instance
     ///
@@ -422,11 +450,25 @@ struct TodayPlanView: View
         _draft = State(initialValue: DailyPlan(date: date, calendar: calendar))
     }
 
+    ///
+    /// @fcn        TodayPlanView.sources
+    /// @brief      Resolve sources for TodayPlanView
+    /// @details    Returns `access?.searchableItems ?? []`
+    ///
+    /// @return     ([PlanningSearchResult]) sources
+    ///
     private var sources: [PlanningSearchResult]         /* Source records or files */
     {
         access?.searchableItems ?? []
     }
 
+    ///
+    /// @fcn        TodayPlanView.hasChanges
+    /// @brief      Check whether TodayPlanView has changes
+    /// @details    Requires `loaded, loadError == nil` before continuing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var hasChanges: Bool        /* Changes availability */
     {
         guard loaded, loadError == nil else
@@ -437,6 +479,13 @@ struct TodayPlanView: View
         return draft != (baseline ?? DailyPlan(date: date, calendar: planCalendar))
     }
 
+    ///
+    /// @fcn        TodayPlanView.planCalendar
+    /// @brief      Resolve plan calendar for TodayPlanView
+    /// @details    Sets `value` and `value.timeZone` before returning
+    ///
+    /// @return     (Calendar) plan calendar
+    ///
     private var planCalendar: Calendar          /* Plan calendar */
     {
         var value = Calendar.current    /* Calendar for date calculations */
@@ -450,8 +499,8 @@ struct TodayPlanView: View
     ///
     /// @fcn        TodayPlanView.load
     /// @brief      Load the represented day's editable plan
-    /// @details    Restores the current draft and persistence baseline and reports retained-data failures through the
-    ///             view's error state
+    /// @details    Restores the current draft and persistence baseline and reports retained-data
+    ///             failures through the view's error state
     ///
     /// @return     (Void) no return value
     ///
@@ -478,8 +527,9 @@ struct TodayPlanView: View
     ///
     /// @fcn        TodayPlanView.save
     /// @brief      Save the edited daily plan, retaining an embedded workspace
-    /// @details    Uses baseline-aware persistence, replaces the draft with the saved value, and dismisses on
-    ///             standalone success; embedded pages stay open and failures retain the editor
+    /// @details    Uses baseline-aware persistence, replaces the draft with the saved value, and
+    ///             dismisses on standalone success; embedded pages stay open and failures retain
+    ///             the editor
     ///
     /// @return     (Void) no return value
     ///
@@ -509,7 +559,14 @@ struct TodayPlanView: View
     }
 
 
-    /// @brief Advance an unedited workspace to the current day, preserving unsaved older drafts
+    ///
+    /// @fcn        TodayPlanView.refreshWorkspaceDay
+    /// @brief      Advance an unedited workspace to the current day, preserving unsaved older
+    ///             drafts
+    /// @details    Uses `PlanningDate.key`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func refreshWorkspaceDay()
     {
         guard centerContent != nil, !hasChanges,
@@ -525,8 +582,8 @@ struct TodayPlanView: View
     ///
     /// @fcn        TodayPlanView.close
     /// @brief      Request dismissal of daily planning
-    /// @details    Prompts to discard unsaved changes when the draft differs from its baseline; otherwise dismisses
-    ///             immediately without writing
+    /// @details    Prompts to discard unsaved changes when the draft differs from its baseline;
+    ///             otherwise dismisses immediately without writing
     ///
     /// @return     (Void) no return value
     ///
@@ -546,10 +603,11 @@ struct TodayPlanView: View
     ///
     /// @fcn        TodayPlanView.saveVisionProgress
     /// @brief      Save daily vision progress without dismissing
-    /// @details    Updates the draft and baseline from the accepted saved plan and returns false if the checked store
-    ///             rejects it
+    /// @details    Updates the draft and baseline from the accepted saved plan and returns false if
+    ///             the checked store rejects it
     ///
-    /// @return     (Bool) true after updating the draft and baseline from storage; false on save failure
+    /// @return     (Bool) true after updating the draft and baseline from storage; false on save
+    ///             failure
     ///
     private func saveVisionProgress() -> Bool
     {
@@ -571,10 +629,10 @@ struct TodayPlanView: View
 
 
     ///
-    /// @fcn        TodayPlanView.priorityRow
+    /// @fcn        TodayPlanView.priorityRow(_:)
     /// @brief      Build a daily priority row with its live workspace context
-    /// @details    Resolves the stored priority to available source content and presents the corresponding navigation
-    ///             and planning controls
+    /// @details    Resolves the stored priority to available source content and presents the
+    ///             corresponding navigation and planning controls
     ///
     /// @param[in]  priority  Owner-qualified daily priority to render or resolve
     ///
@@ -656,7 +714,16 @@ struct TodayPlanView: View
             )
     }
 
-    /// @brief Present preparation or reflection from the same baseline-backed daily draft
+    ///
+    /// @fcn        TodayPlanView.planForm(space:)
+    /// @brief      Present preparation or reflection from the same baseline-backed daily draft
+    /// @details    Includes “Check in now”, “What belongs next?” and “Daily review” in the rendered
+    ///             content
+    ///
+    /// @param[in]  space  Space (TodaySpace?)
+    ///
+    /// @return     (some View) plan form view
+    ///
     private func planForm(space: TodaySpace?) -> some View
     {
         Form
@@ -915,7 +982,16 @@ struct TodayPlanView: View
 
 
 
-    /// @brief Keep each side independently scrollable while sharing draft and save controls
+    ///
+    /// @fcn        TodayPlanView.planPage(space:)
+    /// @brief      Keep each side independently scrollable while sharing draft and save controls
+    /// @details    Includes “Your plan couldn't be opened”, “Try again” and “Today” in the rendered
+    ///             content
+    ///
+    /// @param[in]  space  Space (TodaySpace?)
+    ///
+    /// @return     (some View) plan page view
+    ///
     private func planPage(space: TodaySpace?) -> some View
     {
         NavigationStack
@@ -1031,6 +1107,14 @@ struct TodayPlanView: View
         .tint(PlanningFormPalette.accent(for: colorScheme))
     }
 
+    ///
+    /// @fcn        TodayPlanView.body
+    /// @brief      Build the today plan view interface
+    /// @details    Includes “Back to plan”, “Discard changes” and “Keep editing” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) today plan view content
+    ///
     var body: some View
     {
         Group
@@ -1222,14 +1306,34 @@ struct TodayPlanView: View
 }
 
 
+///
 /// Presentation only. Every option still refers to exactly one live Card or Note.
+///
+/// @section    Purpose
+///     Group routine occurrences while keeping individual Cards and Notes selectable
+///
 struct PriorityChoices
 {
+    ///
+    /// Target for PriorityChoices
+    ///
+    /// @section    Purpose
+    ///     Identify the source item to link as a priority
+    ///
     enum Target
     {
         case day(String)
         case after(String)
 
+        ///
+        /// @fcn        PriorityChoices.Target.includes(_:)
+        /// @brief      Check the includes condition for Target
+        /// @details    Maps each case to its includes, including `day` and `after`
+        ///
+        /// @param[in]  day  Planning day to use
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func includes(_ day: String) -> Bool
         {
             switch self
@@ -1241,6 +1345,13 @@ struct PriorityChoices
     }
 
     // Week templates assign different activity IDs to the same habit on different days.
+
+    ///
+    /// Key for PriorityChoices
+    ///
+    /// @section    Purpose
+    ///     Group occurrences of the same routine activity
+    ///
     struct Key: Hashable
     {
         let template: UUID
@@ -1249,14 +1360,42 @@ struct PriorityChoices
         let isNote: Bool
     }
 
+    ///
+    /// Occurrence for PriorityChoices
+    ///
+    /// @section    Purpose
+    ///     Retain the day and source information for one occurrence
+    ///
     struct Occurrence: Identifiable
     {
         let source: PlanningSearchResult
         let day: String
+
+        ///
+        /// @fcn        PriorityChoices.Occurrence.id
+        /// @brief      Identify Occurrence values
+        /// @details    Returns `source.id`
+        ///
+        /// @return     (String) id
+        ///
         var id: String { source.id }
+
+        ///
+        /// @fcn        PriorityChoices.Occurrence.available
+        /// @brief      Check the available condition for Occurrence
+        /// @details    Evaluates `!source.card.isOutsideActivePlan && !source.card.isTitleChecked`
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         var available: Bool { !source.card.isOutsideActivePlan && !source.card.isTitleChecked }
     }
 
+    ///
+    /// Group for PriorityChoices
+    ///
+    /// @section    Purpose
+    ///     Collect related occurrences for the priority picker
+    ///
     struct Group: Identifiable
     {
         let id: Key
@@ -1268,6 +1407,21 @@ struct PriorityChoices
     var routines: [Group] = []
     var other: [PlanningSearchResult] = []
 
+    ///
+    /// @fcn        PriorityChoices.init(sources:weeks:target:priorities:query:expanded:)
+    /// @brief      Initialize PriorityChoices
+    /// @details    Uses `week.dayListIDs`, `card.word.localizedStandardContains` and
+    ///             `source.collectionTitle.localizedStandardContains`
+    ///
+    /// @param[in]  sources     Sources ([PlanningSearchResult])
+    /// @param[in]  weeks       Weeks ([DatedPlanningWeek])
+    /// @param[in]  target      Target (Target)
+    /// @param[in]  priorities  Priorities ([DailyPlanPriority])
+    /// @param[in]  query       Search text to match
+    /// @param[in]  expanded    Expanded ([Key: String])
+    ///
+    /// @return     (PriorityChoices) Initialized instance
+    ///
     init(sources: [PlanningSearchResult], weeks: [DatedPlanningWeek], target: Target,
          priorities: [DailyPlanPriority], query: String, expanded: [Key: String] = [:])
     {
@@ -1334,6 +1488,16 @@ struct DailyPriorityPicker: View
     @AppStorage("Plenact.PriorityPicker.RoutineExpanded") private var showsRoutine = true
     @State private var expanded: [PriorityChoices.Key: String] = [:]
 
+    ///
+    /// @fcn        DailyPriorityPicker.choice(_:day:)
+    /// @brief      Present choice in DailyPriorityPicker
+    /// @details    Composes `DailyPlanPriority`, `Button` and `HStack` for DailyPriorityPicker
+    ///
+    /// @param[in]  source  Source (PlanningSearchResult)
+    /// @param[in]  day     Planning day to use
+    ///
+    /// @return     (some View) choice view
+    ///
     private func choice(_ source: PlanningSearchResult, day: String? = nil) -> some View
     {
         let priority = DailyPlanPriority(source)
@@ -1374,6 +1538,15 @@ struct DailyPriorityPicker: View
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
+    ///
+    /// @fcn        DailyPriorityPicker.routine(_:)
+    /// @brief      Present routine in DailyPriorityPicker
+    /// @details    Composes `HStack`, `Button` and `Text` for DailyPriorityPicker
+    ///
+    /// @param[in]  group  Group (PriorityChoices.Group)
+    ///
+    /// @return     (some View) routine view
+    ///
     private func routine(_ group: PriorityChoices.Group) -> some View
     {
         let open = expanded[group.id] != nil
@@ -1401,6 +1574,14 @@ struct DailyPriorityPicker: View
         }
     }
 
+    ///
+    /// @fcn        DailyPriorityPicker.body
+    /// @brief      Build the daily priority picker interface
+    /// @details    Includes “No active Cards or Notes match”, “Other Cards & Notes” and “Choose
+    ///             priorities” in the rendered content
+    ///
+    /// @return     (some View) daily priority picker content
+    ///
     var body: some View
     {
         let choices = PriorityChoices(sources: sources, weeks: access?.document.weeks ?? [],
@@ -1479,10 +1660,10 @@ struct DailyPriorityPicker: View
 enum DailyPriorityCreation
 {
     ///
-    /// @fcn        DailyPriorityCreation.create
+    /// @fcn        DailyPriorityCreation.create(title:body:presentation:destination:access:attachments:)
     /// @brief      Create a new card or note in the chosen priority destination
-    /// @details    Uses calendar or personal-owner access to save full content and attachments, returning the
-    ///             resulting searchable item only after accepted persistence
+    /// @details    Uses calendar or personal-owner access to save full content and attachments,
+    ///             returning the resulting searchable item only after accepted persistence
     ///
     /// @param[in]  title         Display title or proposed title text
     /// @param[in]  body          Body text for the new item
@@ -1491,7 +1672,8 @@ enum DailyPriorityCreation
     /// @param[in]  access        Checked calendar and personal-owner access callbacks
     /// @param[in]  attachments   Attachment records already available for the new item
     ///
-    /// @return     (PlanningSearchResult?) saved item and its owner context, or nil when creation is rejected
+    /// @return     (PlanningSearchResult?) saved item and its owner context, or nil when creation
+    ///             is rejected
     ///
     static func create(
         title:        String,
@@ -1597,6 +1779,13 @@ struct NewDailyPriorityView: View
     @State private var destination:  WorkspaceListReference?    /* Destination for the operation */
     @State private var error: String?                           /* Reported operation failure    */
 
+    ///
+    /// @fcn        NewDailyPriorityView.destinations
+    /// @brief      Resolve destinations for NewDailyPriorityView
+    /// @details    Uses `WorkspaceBrowseIndex.lists` and `WorkspaceBrowseIndex.owners`
+    ///
+    /// @return     ([WorkspaceListDestination]) destinations
+    ///
     private var destinations: [WorkspaceListDestination]        /* Available operation destinations */
     {
         WorkspaceBrowseIndex.lists(
@@ -1607,8 +1796,8 @@ struct NewDailyPriorityView: View
     ///
     /// @fcn        NewDailyPriorityView.saveDraft
     /// @brief      Save the new priority draft and its imported media
-    /// @details    Uses the checked capture and creation paths and retains the composer with feedback when the
-    ///             destination cannot be saved
+    /// @details    Uses the checked capture and creation paths and retains the composer with
+    ///             feedback when the destination cannot be saved
     ///
     /// @return     (Void) no return value
     ///
@@ -1660,8 +1849,8 @@ struct NewDailyPriorityView: View
     ///
     /// @fcn        NewDailyPriorityView.initializeDestination
     /// @brief      Choose On the Table as the initial priority destination
-    /// @details    Runs once and selects the first available standalone On the Table owner; leaves the destination
-    ///             unset when that choice is unavailable
+    /// @details    Runs once and selects the first available standalone On the Table owner; leaves
+    ///             the destination unset when that choice is unavailable
     ///
     /// @return     (Void) no return value
     ///
@@ -1683,6 +1872,13 @@ struct NewDailyPriorityView: View
         }
     }
 
+    ///
+    /// @fcn        NewDailyPriorityView.body
+    /// @brief      Build the new daily priority view interface
+    /// @details    Includes “Create”, “Card” and “Note” in the rendered content
+    ///
+    /// @return     (some View) new daily priority view content
+    ///
     var body: some View         /* New Daily Priority layout */
     {
         NavigationStack
@@ -1825,13 +2021,25 @@ struct NewDailyPriorityView: View
 }
 
 
+///
 /// A compact, welcoming introduction using the same visual language as New Card
+///
+/// @section    Purpose
+///     Introduce the daily planning flow
+///
 private struct TodayPlanWelcome: View
 {
     let date: Date
     let space: TodaySpace?
     let selection: Binding<TodaySpace>?
 
+    ///
+    /// @fcn        TodayPlanWelcome.body
+    /// @brief      Build the today plan welcome interface
+    /// @details    Composes `VStack`, `Text` and `TodaySpaceNavigation` for TodayPlanWelcome
+    ///
+    /// @return     (some View) today plan welcome content
+    ///
     var body: some View
     {
         VStack(alignment: .leading, spacing: 16)
@@ -1862,7 +2070,12 @@ private struct TodayPlanWelcome: View
     }
 }
 
+///
 /// Shared introduction for Pre, Post and the guided morning plan.
+///
+/// @section    Purpose
+///     Present the title and guidance for the current planning step
+///
 struct PlanningWelcomeHeading<Icon: View>: View
 {
     let caption: String
@@ -1872,6 +2085,14 @@ struct PlanningWelcomeHeading<Icon: View>: View
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var textSize
 
+    ///
+    /// @fcn        PlanningWelcomeHeading.body
+    /// @brief      Build the planning welcome heading interface
+    /// @details    Composes `AnyLayout`, `VStackLayout` and `HStackLayout` for
+    ///             PlanningWelcomeHeading
+    ///
+    /// @return     (some View) planning welcome heading content
+    ///
     var body: some View
     {
         let accent = PlanningFormPalette.accent(for: colorScheme)
@@ -1901,6 +2122,13 @@ struct PlanningWelcomeHeading<Icon: View>: View
 
 private extension ToolbarContent
 {
+    ///
+    /// @fcn        ToolbarContent.transparentPlanMenuBackground
+    /// @brief      Resolve transparent plan menu background for ToolbarContent
+    /// @details    Uses `available` and `sharedBackgroundVisibility`
+    ///
+    /// @return     (some ToolbarContent) transparent plan menu background
+    ///
     @ToolbarContentBuilder
     func transparentPlanMenuBackground() -> some ToolbarContent
     {
@@ -1915,11 +2143,23 @@ private extension ToolbarContent
     }
 }
 
+///
 /// A quiet sunrise accent that remains still when motion is reduced.
+///
+/// @section    Purpose
+///     Draw the sunrise associated with the daily vision
+///
 struct TodayVisionSunrise: View
 {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    ///
+    /// @fcn        TodayVisionSunrise.body
+    /// @brief      Build the today vision sunrise interface
+    /// @details    Composes `Image` and `Color` for TodayVisionSunrise
+    ///
+    /// @return     (some View) today vision sunrise content
+    ///
     var body: some View
     {
         Image(systemName: "sunrise.fill")

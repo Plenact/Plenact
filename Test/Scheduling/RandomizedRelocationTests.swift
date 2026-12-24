@@ -1,13 +1,40 @@
+// -------------------------------------------------------------------------------------------------
+// @file       RandomizedRelocationTests.swift
+// @brief      Randomized relocation tests
+// @details    Tracks item ownership across 5,000 moves per seed between Week and Library lists
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testSeededScheduleRelocations
+    /// @brief      Verify seeded schedule relocations
+    /// @details    Uses five fixed seeds and checks ownership independently after each move between
+    ///             Week and Library lists
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSeededScheduleRelocations() throws {
         let samples = try formats.flatMap { try schedules($0) }.enumerated().map {
             $0.element.replacingLocation(id: 100 + $0.offset, listTitle: "Tuesday")
         }
         for seed: UInt64 in [17, 2026, 4157, 8128, 9901] {
             var state = seed
+
+            ///
+            /// @fcn        ScheduleRelocationTests.testSeededScheduleRelocations.pick(_:)
+            /// @brief      Resolve pick
+            /// @details    Sets `state` before returning
+            ///
+            /// @param[in]  count  Count (Int)
+            ///
+            /// @return     (Int) pick
+            ///
             func pick(_ count: Int) -> Int {
                 state = state &* 6364136223846793005 &+ 1442695040888963407
                 return Int((state >> 32) % UInt64(count))

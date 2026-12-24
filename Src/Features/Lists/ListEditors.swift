@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ListEditors.swift
 // @brief      Inline List naming and explicit metadata drafts
 // @details    Coordinates title selection, keyboard submission, subtitle editing, and
 //             owner-accepted saving without replacing current List content
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -50,6 +50,13 @@ struct InlineBoardListTitle: View
     }
 
 
+    ///
+    /// @fcn        InlineBoardListTitle.body
+    /// @brief      Build the inline board list title interface
+    /// @details    Composes `ListTitleField` for InlineBoardListTitle
+    ///
+    /// @return     (some View) inline board list title content
+    ///
     var body: some View         /* Inline Board List Title layout */
     {
         ListTitleField(
@@ -77,7 +84,7 @@ struct InlineBoardListTitle: View
 
 
     ///
-    /// @fcn        InlineBoardListTitle.finish()
+    /// @fcn        InlineBoardListTitle.finish
     /// @brief      Commit a new List name and return its header to normal display
     /// @details    Trims typed text, retains the generated name for blank input, and keeps editing
     ///             on a rejected rename. Successful completion is idempotent across focus changes
@@ -130,7 +137,8 @@ struct ListTitleField: UIViewRepresentable
     ///
     /// @fcn        ListTitleField.makeCoordinator
     /// @brief      Create the delegate for list-title text and keyboard events
-    /// @details    Retains the current bindings and tracks whether the initial generated title was selected
+    /// @details    Retains the current bindings and tracks whether the initial generated title was
+    ///             selected
     ///
     /// @return     (Coordinator) delegate retained across native view updates
     ///
@@ -141,7 +149,7 @@ struct ListTitleField: UIViewRepresentable
 
 
     ///
-    /// @fcn        ListTitleField.makeUIView
+    /// @fcn        ListTitleField.makeUIView(context:)
     /// @brief      Create the title input with its configured keyboard submission key
     /// @details    Uses native selection, Dynamic Type, and sentence capitalization. The caller
     ///             chooses header styling and Done or Next; creating the field never saves the List
@@ -175,10 +183,11 @@ struct ListTitleField: UIViewRepresentable
 
 
     ///
-    /// @fcn        ListTitleField.updateUIView
+    /// @fcn        ListTitleField.updateUIView(_:context:)
     /// @brief      Synchronize draft text and requested title focus
-    /// @details    Updates changed text only and defers first-responder reconciliation until after SwiftUI's update.
-    ///             The deferred callback reads the coordinator's latest parent so Next cannot restore stale focus
+    /// @details    Updates changed text only and defers first-responder reconciliation until after
+    ///             SwiftUI's update. The deferred callback reads the coordinator's latest parent so
+    ///             Next cannot restore stale focus
     ///
     /// @param[in]  field    Existing native title field
     /// @param[in]  context  SwiftUI lifecycle context containing the current delegate
@@ -230,7 +239,7 @@ struct ListTitleField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ListTitleField.Coordinator.init
+        /// @fcn        ListTitleField.Coordinator.init(_:)
         /// @brief      Retain the title editor's bindings and Next action
         /// @details    Later native updates replace this parent value with the latest SwiftUI state
         ///
@@ -245,9 +254,10 @@ struct ListTitleField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ListTitleField.Coordinator.changed
+        /// @fcn        ListTitleField.Coordinator.changed(_:)
         /// @brief      Publish native title edits into the working draft
-        /// @details    Normalizes an absent text-field value to an empty title; persistence still requires Save
+        /// @details    Normalizes an absent text-field value to an empty title; persistence still
+        ///             requires Save
         ///
         /// @param[in]  field  Native title field delivering an editing-change event
         ///
@@ -260,10 +270,11 @@ struct ListTitleField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ListTitleField.Coordinator.textFieldDidBeginEditing
+        /// @fcn        ListTitleField.Coordinator.textFieldDidBeginEditing(_:)
         /// @brief      Focus the title and select its initial generated name once
-        /// @details    Only new-list editors request selection. Existing-list editing and subsequent focus changes
-        ///             retain normal caret behavior; deferred selection requires the field to remain first responder
+        /// @details    Only new-list editors request selection. Existing-list editing and
+        ///             subsequent focus changes retain normal caret behavior; deferred selection
+        ///             requires the field to remain first responder
         ///
         /// @param[in]  field  Native title field that began editing
         ///
@@ -297,7 +308,7 @@ struct ListTitleField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ListTitleField.Coordinator.textFieldDidEndEditing
+        /// @fcn        ListTitleField.Coordinator.textFieldDidEndEditing(_:)
         /// @brief      Clear title focus when native editing ends
         /// @details    Leaves the parent unchanged if it already advanced focus to the subtitle
         ///
@@ -315,7 +326,7 @@ struct ListTitleField: UIViewRepresentable
 
 
         ///
-        /// @fcn        ListTitleField.Coordinator.textFieldShouldReturn
+        /// @fcn        ListTitleField.Coordinator.textFieldShouldReturn(_:)
         /// @brief      Dispatch the parent editor's configured Return action
         /// @details    Metadata editing advances to the subtitle; inline Board naming commits.
         ///             Suppresses default Return behavior so the field remains single-line
@@ -353,14 +364,17 @@ struct ListInfoEditorSheet: View
 
 
     ///
-    /// @fcn        ListInfoEditorSheet.init
+    /// @fcn        ListInfoEditorSheet.init(list:focusesTitleOnAppear:onSave:)
     /// @brief      Initialize list metadata editing with a save callback
-    /// @details    Seeds editable values from the supplied list; the two-argument callback overload delegates to the
-    ///             presentation-aware initializer. New-list callers can request initial title focus and selection
+    /// @details    Seeds editable values from the supplied list; the two-argument callback overload
+    ///             delegates to the presentation-aware initializer. New-list callers can request
+    ///             initial title focus and selection
     ///
     /// @param[in]  list                  List supplying the current content and metadata
-    /// @param[in]  focusesTitleOnAppear  Whether to raise the keyboard and select the initial title on opening
-    /// @param[in]  onSave                Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  focusesTitleOnAppear  Whether to raise the keyboard and select the initial title
+    ///                                   on opening
+    /// @param[in]  onSave                Save callback returning true only when the owner accepts
+    ///                                   the edited value
     ///
     /// @return     (ListInfoEditorSheet) initialized instance
     ///
@@ -375,14 +389,17 @@ struct ListInfoEditorSheet: View
 
 
     ///
-    /// @fcn        ListInfoEditorSheet.init
+    /// @fcn        ListInfoEditorSheet.init(list:focusesTitleOnAppear:onSave:)
     /// @brief      Initialize list metadata editing with a save callback
-    /// @details    Seeds editable values from the supplied list; the two-argument callback overload delegates to the
-    ///             presentation-aware initializer. New-list callers can request initial title focus and selection
+    /// @details    Seeds editable values from the supplied list; the two-argument callback overload
+    ///             delegates to the presentation-aware initializer. New-list callers can request
+    ///             initial title focus and selection
     ///
     /// @param[in]  list                  List supplying the current content and metadata
-    /// @param[in]  focusesTitleOnAppear  Whether to raise the keyboard and select the initial title on opening
-    /// @param[in]  onSave                Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  focusesTitleOnAppear  Whether to raise the keyboard and select the initial title
+    ///                                   on opening
+    /// @param[in]  onSave                Save callback returning true only when the owner accepts
+    ///                                   the edited value
     ///
     /// @return     (ListInfoEditorSheet) initialized instance
     ///
@@ -400,6 +417,13 @@ struct ListInfoEditorSheet: View
     }
 
 
+    ///
+    /// @fcn        ListInfoEditorSheet.body
+    /// @brief      Build the list info editor sheet interface
+    /// @details    Includes “Title”, “Subtitle” and “New item default” in the rendered content
+    ///
+    /// @return     (some View) list info editor sheet content
+    ///
     var body: some View         /* List Info Editor layout */
     {
         NavigationStack

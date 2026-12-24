@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardHeader.swift
 // @brief      Board header, options, and display settings
 // @details    Presents navigation and appearance capabilities supplied by the owner, with local
 //             confirmation and settings state
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -28,18 +28,41 @@ struct BoardDisplaySettings
 }
 
 
+///
 /// Device-local list header preferences shared by columns and Gallery.
+///
+/// @section    Purpose
+///     Control the visibility of list totals separately for boards and weeks
+///
 struct BoardListCounts: DynamicProperty
 {
     @AppStorage var week: Bool
     @AppStorage var boards: Bool
 
+    ///
+    /// @fcn        BoardListCounts.init(store:)
+    /// @brief      Initialize BoardListCounts
+    /// @details    Uses `AppStorage`
+    ///
+    /// @param[in]  store  Store (UserDefaults?)
+    ///
+    /// @return     (BoardListCounts) Initialized instance
+    ///
     init(store: UserDefaults? = nil)
     {
         _week = AppStorage(wrappedValue: false, "Plenact.ListCounts.week", store: store)
         _boards = AppStorage(wrappedValue: true, "Plenact.ListCounts.boards", store: store)
     }
 
+    ///
+    /// @fcn        BoardListCounts.visible(isWeek:)
+    /// @brief      Check the visible condition for BoardListCounts
+    /// @details    Evaluates `isWeek ? week : boards`
+    ///
+    /// @param[in]  isWeek  Is week (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func visible(isWeek: Bool) -> Bool
     {
         isWeek ? week : boards
@@ -67,6 +90,7 @@ enum BoardPresentation: String, CaseIterable, Identifiable
     /// @details    Uses the stable raw case value for SwiftUI selection identity
     ///
     /// @return     (String) presentation identity
+    ///
     /// @post       No presentation preference is changed
     ///
     var id: String      /* Record or view identity */
@@ -81,6 +105,7 @@ enum BoardPresentation: String, CaseIterable, Identifiable
     /// @details    Maps each layout case to its menu label
     ///
     /// @return     (String) Standard or Overview
+    ///
     /// @post       The selected presentation remains unchanged
     ///
     var title: String           /* User-facing title */
@@ -95,6 +120,7 @@ enum BoardPresentation: String, CaseIterable, Identifiable
     /// @details    Standard cards retain more vertical space than Overview cards
     ///
     /// @return     (CGFloat) minimum card height in points
+    ///
     /// @post       No view or preference state is modified
     ///
     var minimumCardHeight: CGFloat      /* Minimum card height */
@@ -104,14 +130,15 @@ enum BoardPresentation: String, CaseIterable, Identifiable
 
 
     ///
-    /// @fcn        BoardPresentation.columnWidth(viewportWidth:accessibilitySize:)
+    /// @fcn        BoardPresentation.columnWidth(viewportWidth:accessibilitySize:fillsAvailableWidth:)
     /// @brief      Calculate the column width for this presentation
     /// @details    Accessibility text sizing receives all usable width; other sizes use a
     ///             layout-specific maximum. Standard reserves equal neighboring-list previews
     ///
     /// @param[in]  viewportWidth        Available viewport width in points
     /// @param[in]  accessibilitySize    Whether the current text size is an accessibility size
-    /// @param[in]  fillsAvailableWidth  Whether a Standard single-list collection uses all usable width
+    /// @param[in]  fillsAvailableWidth  Whether a Standard single-list collection uses all usable
+    ///                                  width
     ///
     /// @return     (CGFloat) column width in points
     ///
@@ -184,16 +211,47 @@ struct BoardCardHeightPreferenceKey: PreferenceKey
 // -------------------------------------- MARK: - Board Header ---------------------------------- //
 
 
+///
+/// Board header shortcuts
+///
+/// @section    Purpose
+///     Present header actions according to the current board state
+///
 struct BoardHeaderShortcuts
 {
     let isWeek: Bool
     let scale: CGFloat
     let panoramic: Bool
 
+    ///
+    /// @fcn        BoardHeaderShortcuts.showsCompletionFilter(hidden:)
+    /// @brief      Check whether BoardHeaderShortcuts shows completion filter
+    /// @details    Evaluates `!isWeek || hidden`
+    ///
+    /// @param[in]  hidden  Hidden (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func showsCompletionFilter(hidden: Bool) -> Bool { !isWeek || hidden }
+
+    ///
+    /// @fcn        BoardHeaderShortcuts.showsZoom
+    /// @brief      Check whether BoardHeaderShortcuts shows zoom
+    /// @details    Evaluates `!isWeek || scale < 1`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var showsZoom: Bool { !isWeek || scale < 1 }
     // A pinch changes scale without switching presets. Resetting a panoramic
     // preset would return to 62%, so switch back to Normal in that case.
+
+    ///
+    /// @fcn        BoardHeaderShortcuts.resetsCurrentPreset
+    /// @brief      Check the resets current preset condition for BoardHeaderShortcuts
+    /// @details    Evaluates `isWeek && !panoramic`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var resetsCurrentPreset: Bool { isWeek && !panoramic }
 }
 
@@ -258,6 +316,14 @@ struct BoardHeader: View
     var isPanoramic: Bool                                                         =     /* Panoramic state                */
         false
     var zoomScale: CGFloat = 1
+
+    ///
+    /// @fcn        BoardHeader.zoomPercentage
+    /// @brief      Resolve zoom percentage for BoardHeader
+    /// @details    Returns `Int((zoomScale * 100).rounded())`
+    ///
+    /// @return     (Int) zoom percentage
+    ///
     private var zoomPercentage: Int { Int((zoomScale * 100).rounded()) }
     @Environment(\.workspaceCompletionFilter) private var completionFilter
     var onResetZoom:                (() -> Void)?                                 =     /* Reset zoom callback            */
@@ -265,6 +331,14 @@ struct BoardHeader: View
     var onAdjustZoom:               ((AccessibilityAdjustmentDirection) -> Void)? =     /* Adjust zoom callback           */
         nil
     var isWeekBoard = false
+
+    ///
+    /// @fcn        BoardHeader.calendarOnTitle
+    /// @brief      Check the calendar on title condition for BoardHeader
+    /// @details    Evaluates `isWeekBoard && onClose == nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var calendarOnTitle: Bool { isWeekBoard && onClose == nil }
     var calendarAccessibilityTitle: String                                        =     /* Calendar accessibility title   */
         "Open this month"
@@ -287,7 +361,7 @@ struct BoardHeader: View
 
 
     ///
-    /// @fcn        BoardHeader.performPendingBoardAction()
+    /// @fcn        BoardHeader.performPendingBoardAction
     /// @brief      Execute one deferred Board options choice
     /// @details    Consumes the pending action before dispatching navigation, gallery, appearance,
     ///             or settings callbacks. Destructive choices raise their existing confirmation
@@ -345,6 +419,13 @@ struct BoardHeader: View
     }
 
 
+    ///
+    /// @fcn        BoardHeader.titleSwipeArea
+    /// @brief      Present title swipe area in BoardHeader
+    /// @details    Composes `VStack`, `HStack` and `ItemAppearanceMark` for BoardHeader
+    ///
+    /// @return     (some View) title swipe area view
+    ///
     var titleSwipeArea: some View               /* Title swipe area                                            */
     {                                           /* Header heading surface accepting boundary-navigation swipes */
         VStack(alignment: .leading, spacing: 2)
@@ -427,8 +508,10 @@ struct BoardHeader: View
     ///             archived-list browsing, and an optional confirmed full-board archive action
     ///
     /// @return     (some View) Board title/action row and settings presentation
-    /// @post       User actions invoke supplied callbacks; archive is requested only after confirmation.
-    ///             Display settings change through the shared binding, not a separate persisted draft
+    ///
+    /// @post       User actions invoke supplied callbacks; archive is requested only after
+    ///             confirmation. Display settings change through the shared binding, not a separate
+    ///             persisted draft
     ///
     var body: some View                                                                                 /* Board Header layout             */
     {                                                                                                   /* Board header and global actions */
@@ -607,7 +690,7 @@ struct BoardHeader: View
 /// @section    Purpose
 ///     Let the user control which metadata badges appear on board cards
 ///
-/// @note   Settings are bound to ContentView and take effect immediately
+/// @note       Settings are bound to ContentView and take effect immediately
 ///
 struct BoardSettingsView: View
 {
@@ -640,6 +723,7 @@ struct BoardSettingsView: View
     /// @details    Removes surrounding whitespace/newlines without changing the editable draft
     ///
     /// @return     (String) trimmed name, which may be empty
+    ///
     /// @post       Member assignments and draft text remain unchanged
     ///
     private var trimmedMemberNameDraft: String                          /* Trimmed member name draft      */
@@ -651,14 +735,15 @@ struct BoardSettingsView: View
     ///
     /// @fcn        BoardSettingsView.body
     /// @brief      Build the board settings form
-    /// @details    Presents immediate badge-visibility toggles and member color/rename/removal controls.
-    ///             Rename validates a nonblank name; removal requires confirmation and preserves comments
+    /// @details    Presents immediate badge-visibility toggles and member color/rename/removal
+    ///             controls. Rename validates a nonblank name; removal requires confirmation and
+    ///             preserves comments
     ///
     /// @return     (some View) settings sheet content with a Done action
     ///
     /// @pre        settings is bound to the board's display preferences
-    /// @post       Toggle changes update the binding; member actions invoke parent callbacks.
-    ///             Done dismisses without reverting already applied settings
+    /// @post       Toggle changes update the binding; member actions invoke parent callbacks. Done
+    ///             dismisses without reverting already applied settings
     ///
     var body: some View         /* Board Settings layout                     */
     {                           /* Board settings and member management form */
@@ -876,9 +961,8 @@ struct BoardSettingsView: View
 /// Carries the selected member and current color while the color editor sheet is presented
 ///
 /// @section    Purpose
-///     Provide a stable identifiable sheet item containing the values needed to edit a member icon color
-///
-/// @details    The member's lowercased name is used as the sheet identity, and the current color seeds the editor
+///     Provide a stable identifiable sheet item containing the values needed to edit a member icon
+///     color
 ///
 /// @note       This is transient presentation state; saving is handled by MemberColorEditorSheet
 ///
@@ -893,6 +977,7 @@ struct MemberColorTarget: Identifiable
     /// @details    Uses a lowercased member name for case-insensitive sheet identity
     ///
     /// @return     (String) normalized presentation identity
+    ///
     /// @post       The member name and seed color remain unchanged
     ///
     var id: String      /* Record or view identity */
@@ -908,15 +993,8 @@ struct MemberColorTarget: Identifiable
 /// @section    Purpose
 ///     Let the user preview, change, save, or cancel a member's shared icon color
 ///
-/// @details    Holds the selected color locally until Save invokes onSave; Cancel dismisses without applying changes
-///
-/// @note       Opacity selection is disabled so the icon remains fully visible
-///
-///
-/// Presents the color editor for one Board member
-///
-/// @section    Purpose
-///     Let the user preview and save a member's icon color
+/// @note       Opacity selection is disabled so the icon remains fully visible Presents the color
+///             editor for one Board member
 ///
 struct MemberColorEditorSheet: View
 {
@@ -937,6 +1015,7 @@ struct MemberColorEditorSheet: View
     /// @param[in]  onSave        Callback receiving the selected color
     ///
     /// @return     (MemberColorEditorSheet) configured editor
+    ///
     /// @post       No shared member color is changed until Save invokes onSave
     ///
     init(memberName: String, initialColor: Color, onSave: @escaping (Color) -> Void)
@@ -953,6 +1032,7 @@ struct MemberColorEditorSheet: View
     /// @details    Save submits the draft color and dismisses; Cancel only dismisses
     ///
     /// @return     (some View) medium-sheet member color form
+    ///
     /// @post       Applying/persisting the chosen color belongs to the onSave caller
     ///
     var body: some View         /* Member Color Editor layout */
@@ -1045,13 +1125,14 @@ struct BoardOptionsPopover: View
 
 
     ///
-    /// @fcn        BoardOptionsPopover.icon
+    /// @fcn        BoardOptionsPopover.icon(_:name:action:color:enabled:)
     /// @brief      Build an accessible board-option icon button
-    /// @details    Provides a forty-four-point target, disabled styling, an accessibility name, and the selected
-    ///             action callback
+    /// @details    Provides a forty-four-point target, disabled styling, an accessibility name, and
+    ///             the selected action callback
     ///
     /// @param[in]  symbol   SF Symbol name used by the control
-    /// @param[in]  name     Storage file name, symbol name, or accessible control name selected for this operation
+    /// @param[in]  name     Storage file name, symbol name, or accessible control name selected for
+    ///                      this operation
     /// @param[in]  action   Explicit review, toolbar, or contextual action selected by the caller
     /// @param[in]  color    Requested icon, accent, or formatting color
     /// @param[in]  enabled  Whether this optional behavior is enabled
@@ -1084,6 +1165,13 @@ struct BoardOptionsPopover: View
     }
 
 
+    ///
+    /// @fcn        BoardOptionsPopover.body
+    /// @brief      Build the board options popover interface
+    /// @details    Composes `ViewThatFits` and `ScrollView` for BoardOptionsPopover
+    ///
+    /// @return     (some View) board options popover content
+    ///
     var body: some View
     {
         ViewThatFits(in: .vertical)
@@ -1093,6 +1181,14 @@ struct BoardOptionsPopover: View
         }
     }
 
+    ///
+    /// @fcn        BoardOptionsPopover.options
+    /// @brief      Present options in BoardOptionsPopover
+    /// @details    Includes “View as”, “Reset board zoom” and “List actions” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) options view
+    ///
     private var options: some View
     {
         VStack(spacing: 0)

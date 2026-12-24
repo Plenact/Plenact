@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MediaCapture.swift
 // @brief      Camera and voice capture lifecycle
 // @details    Coordinates selected photo bytes, recording, transcription, and explicit media
 //             commits with cleanup limited to failed draft files
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -37,8 +37,8 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
     ///
     /// @fcn        QuickCaptureVoice.start
     /// @brief      Request recording access and begin voice capture
-    /// @details    Sets up the recording session and local file, publishes capture status, and reports authorization
-    ///             or recording setup failures
+    /// @details    Sets up the recording session and local file, publishes capture status, and
+    ///             reports authorization or recording setup failures
     ///
     /// @return     (Void) no return value
     ///
@@ -120,8 +120,8 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
     ///
     /// @fcn        QuickCaptureVoice.stop
     /// @brief      Stop the active voice recorder
-    /// @details    Ends recording through the recorder so its completion delegate can update capture and
-    ///             transcription state
+    /// @details    Ends recording through the recorder so its completion delegate can update
+    ///             capture and transcription state
     ///
     /// @return     (Void) no return value
     ///
@@ -142,9 +142,10 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
 
 
     ///
-    /// @fcn        QuickCaptureVoice.audioRecorderDidFinishRecording
+    /// @fcn        QuickCaptureVoice.audioRecorderDidFinishRecording(_:successfully:)
     /// @brief      Handle completion of a voice recording
-    /// @details    Updates recording state and starts transcription only for a successfully completed recording
+    /// @details    Updates recording state and starts transcription only for a successfully
+    ///             completed recording
     ///
     /// @param[in]  recorder  Audio recorder delivering completion
     /// @param[in]  flag      Whether the system reports successful completion
@@ -174,8 +175,8 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
     ///
     /// @fcn        QuickCaptureVoice.transcribe
     /// @brief      Transcribe the captured audio when speech access permits
-    /// @details    Creates an asynchronous speech-recognition request, publishes its result, and reports
-    ///             authorization or recognition failures without discarding the recording
+    /// @details    Creates an asynchronous speech-recognition request, publishes its result, and
+    ///             reports authorization or recognition failures without discarding the recording
     ///
     /// @return     (Void) no return value
     ///
@@ -304,7 +305,8 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
     ///
     /// @fcn        QuickCaptureVoice.cancelTranscription
     /// @brief      Cancel outstanding speech recognition work
-    /// @details    Stops and clears the retained recognition task so later capture work does not reuse it
+    /// @details    Stops and clears the retained recognition task so later capture work does not
+    ///             reuse it
     ///
     /// @return     (Void) no return value
     ///
@@ -326,12 +328,13 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
     ///
     /// @fcn        QuickCaptureVoice.audioData
     /// @brief      Read the current recording's encoded audio
-    /// @details    Loads the captured file and propagates file access failures rather than returning invented audio
-    ///             data
+    /// @details    Loads the captured file and propagates file access failures rather than
+    ///             returning invented audio data
     ///
     /// @return     (Data) recorded file bytes ready for attachment import
-    /// @throws     Explicit failures include `CocoaError(.fileReadNoSuchFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadNoSuchFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     func audioData() throws -> Data
     {
@@ -347,7 +350,8 @@ final class QuickCaptureVoice: NSObject, ObservableObject, AVAudioRecorderDelega
     ///
     /// @fcn        QuickCaptureVoice.cleanup
     /// @brief      Release voice capture work and its temporary file
-    /// @details    Stops recording, cancels transcription, and removes retained temporary recording resources
+    /// @details    Stops recording, cancels transcription, and removes retained temporary recording
+    ///             resources
     ///
     /// @return     (Void) no return value
     ///
@@ -379,6 +383,13 @@ struct QuickCapturePhoto: Identifiable
     let data:          Data             /* Encoded or loaded bytes */
     let fileExtension: String           /* File extension          */
 
+    ///
+    /// @fcn        QuickCapturePhoto.image
+    /// @brief      Resolve image for QuickCapturePhoto
+    /// @details    Returns `UIImage(data: data)`
+    ///
+    /// @return     (UIImage?) image when available
+    ///
     var image:         UIImage?         /* Image used by this operation */
     {
         UIImage(data: data)
@@ -397,20 +408,22 @@ struct QuickCapturePhoto: Identifiable
 enum QuickCaptureMediaCommit
 {
     ///
-    /// @fcn        QuickCaptureMediaCommit.save
+    /// @fcn        QuickCaptureMediaCommit.save(_:audio:drawings:commit:)
     /// @brief      Import capture media and commit its attachment records
-    /// @details    Tracks newly created photo, audio, and drawing files; retains them only when the supplied owner
-    ///             commit accepts the records and removes them on failure
+    /// @details    Tracks newly created photo, audio, and drawing files; retains them only when the
+    ///             supplied owner commit accepts the records and removes them on failure
     ///
     /// @param[in]  photos    Photo drafts to import before committing the owner update
     /// @param[in]  audio     Optional recorded audio bytes to import
     /// @param[in]  drawings  Editable drawing drafts to import
-    /// @param[in]  commit    Owner-save callback that accepts imported attachment records and reports whether they
-    ///                       were retained
+    /// @param[in]  commit    Owner-save callback that accepts imported attachment records and
+    ///                       reports whether they were retained
     ///
-    /// @return     (Bool) true if the owner accepts the imported records; false after a rejected commit and cleanup
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    /// @return     (Bool) true if the owner accepts the imported records; false after a rejected
+    ///             commit and cleanup
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     static func save(
         _ photos: [QuickCapturePhoto],
@@ -484,8 +497,8 @@ struct QuickCaptureCamera: UIViewControllerRepresentable
     ///
     /// @fcn        QuickCaptureCamera.makeCoordinator
     /// @brief      Create the native bridge coordinator
-    /// @details    Creates the coordinator retained by SwiftUI for QuickCaptureCamera so its delegate or observation
-    ///             state can span view updates
+    /// @details    Creates the coordinator retained by SwiftUI for QuickCaptureCamera so its
+    ///             delegate or observation state can span view updates
     ///
     /// @return     (Coordinator) retained native bridge coordinator
     ///
@@ -496,13 +509,14 @@ struct QuickCaptureCamera: UIViewControllerRepresentable
 
 
     ///
-    /// @fcn        QuickCaptureCamera.makeUIViewController
+    /// @fcn        QuickCaptureCamera.makeUIViewController(context:)
     /// @brief      Create the camera picker used by quick capture
     /// @details    Configures camera capture and assigns the coordinator as the picker delegate
     ///
     /// @param[in]  context  Framework-supplied update context and coordinator access
     ///
-    /// @return     (UIImagePickerController) camera picker configured to deliver captures to its coordinator
+    /// @return     (UIImagePickerController) camera picker configured to deliver captures to its
+    ///             coordinator
     ///
     func makeUIViewController(context: Context) -> UIImagePickerController
     {
@@ -516,9 +530,10 @@ struct QuickCaptureCamera: UIViewControllerRepresentable
 
 
     ///
-    /// @fcn        QuickCaptureCamera.updateUIViewController
+    /// @fcn        QuickCaptureCamera.updateUIViewController(_:context:)
     /// @brief      Satisfy camera-picker updates without resetting capture
-    /// @details    The picker is configured during creation and has no incremental update work in this representable
+    /// @details    The picker is configured during creation and has no incremental update work in
+    ///             this representable
     ///
     /// @param[in]  controller  Native controller supplied to the lifecycle callback
     /// @param[in]  context     Framework-supplied update context and coordinator access
@@ -543,12 +558,13 @@ struct QuickCaptureCamera: UIViewControllerRepresentable
 
 
         ///
-        /// @fcn        QuickCaptureCamera.Coordinator.init
+        /// @fcn        QuickCaptureCamera.Coordinator.init(parent:)
         /// @brief      Retain the camera representable for delegate callbacks
-        /// @details    Keeps the current parent value so capture and cancellation callbacks can reach its selection
-        ///             and dismissal actions
+        /// @details    Keeps the current parent value so capture and cancellation callbacks can
+        ///             reach its selection and dismissal actions
         ///
-        /// @param[in]  parent  Representable value supplying the delegate's current bindings and callbacks
+        /// @param[in]  parent  Representable value supplying the delegate's current bindings and
+        ///                     callbacks
         ///
         /// @return     (Coordinator) initialized instance
         ///
@@ -559,9 +575,10 @@ struct QuickCaptureCamera: UIViewControllerRepresentable
 
 
         ///
-        /// @fcn        QuickCaptureCamera.Coordinator.imagePickerControllerDidCancel
+        /// @fcn        QuickCaptureCamera.Coordinator.imagePickerControllerDidCancel(_:)
         /// @brief      Dismiss a cancelled camera capture
-        /// @details    Invokes the parent capture presentation's dismissal path without producing an image
+        /// @details    Invokes the parent capture presentation's dismissal path without producing
+        ///             an image
         ///
         /// @param[in]  picker  Native camera controller delivering the delegate callback
         ///
@@ -574,10 +591,10 @@ struct QuickCaptureCamera: UIViewControllerRepresentable
 
 
         ///
-        /// @fcn        QuickCaptureCamera.Coordinator.imagePickerController
+        /// @fcn        QuickCaptureCamera.Coordinator.imagePickerController(_:didFinishPickingMediaWithInfo:)
         /// @brief      Receive the photo selected by the camera picker
-        /// @details    Extracts the captured image, hands it to the parent callback when available, and finishes the
-        ///             picker presentation
+        /// @details    Extracts the captured image, hands it to the parent callback when available,
+        ///             and finishes the picker presentation
         ///
         /// @param[in]  picker  Native camera controller delivering the delegate callback
         /// @param[in]  info    System image-picker metadata for the selected capture

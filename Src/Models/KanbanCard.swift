@@ -1,17 +1,30 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       KanbanCard.swift
 // @brief      Canonical Card, Note, and divider records
 // @details    Retains content, scheduling, checklists, media, reactions, locks, and compatibility
 //             fields and optional edit history independently of any one presentation
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
+/// Card outcome
+///
+/// @section    Purpose
+///     Record how an activity ended or whether it remains open
+///
 enum CardOutcome: String, CaseIterable, Codable, Sendable
 {
     case completed, missed, skipped, canceled, open
 
+    ///
+    /// @fcn        CardOutcome.title
+    /// @brief      Resolve title for CardOutcome
+    /// @details    Maps each case to its title, including `completed`, `missed` and `skipped`
+    ///
+    /// @return     (String) title
+    ///
     var title: String {
         switch self {
         case .completed: "Completed"
@@ -22,6 +35,13 @@ enum CardOutcome: String, CaseIterable, Codable, Sendable
         }
     }
 
+    ///
+    /// @fcn        CardOutcome.symbol
+    /// @brief      Resolve symbol for CardOutcome
+    /// @details    Maps each case to its symbol, including `completed`, `missed` and `skipped`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String {
         switch self {
         case .completed: "checkmark.circle"
@@ -49,18 +69,60 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var completionEvents: [ItemCompletionEvent]? = nil /* Experiences; absent on legacy data */
     // nil means unmarked. An empty note records a miss without a reason.
     private(set) var missedNote: String? = nil
+
+    ///
+    /// @fcn        KanbanCard.isMissed
+    /// @brief      Check whether KanbanCard is missed
+    /// @details    Evaluates `missedNote != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isMissed: Bool { missedNote != nil }
     // Existing completion and Missed records remain authoritative. Only the two
     // additional decisions need a new field on disk.
     private(set) var decision: CardOutcome?
+
+    ///
+    /// @fcn        KanbanCard.outcome
+    /// @brief      Resolve the Card's recorded outcome
+    /// @details    Checks completion and missed status before resolving other decisions
+    ///
+    /// @return     (CardOutcome) outcome
+    ///
     var outcome: CardOutcome {
         if isTitleChecked { return .completed }
         if isMissed { return .missed }
         return decision ?? .open
     }
+
+    ///
+    /// @fcn        KanbanCard.closedWithoutCompletion
+    /// @brief      Check the closed without completion condition for KanbanCard
+    /// @details    Evaluates `isMissed || decision != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var closedWithoutCompletion: Bool { isMissed || decision != nil }
+
+    ///
+    /// @fcn        KanbanCard.isOutsideActivePlan
+    /// @brief      Check whether KanbanCard is outside active plan
+    /// @details    Evaluates `isInactive || closedWithoutCompletion`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isOutsideActivePlan: Bool { isInactive || closedWithoutCompletion }
 
+    ///
+    /// @fcn        KanbanCard.setOutcome(_:note:)
+    /// @brief      Set outcome for KanbanCard
+    /// @details    Requires `!isEditingLocked, !isSectionDivider` before continuing
+    ///
+    /// @param[in]  value  Input value
+    /// @param[in]  note   Note (String?)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func setOutcome(_ value: CardOutcome, note: String? = nil)
     {
         guard !isEditingLocked, !isSectionDivider else { return }
@@ -71,12 +133,31 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         if value == .open { isInactive = false }
     }
 
+    ///
+    /// @fcn        KanbanCard.copyResolution(from:)
+    /// @brief      Copy resolution for KanbanCard
+    /// @details    Sets `missedNote` and `decision` before returning
+    ///
+    /// @param[in]  source  Source (KanbanCard)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func copyResolution(from source: KanbanCard)
     {
         missedNote = source.missedNote
         decision = source.decision
     }
 
+    ///
+    /// @fcn        KanbanCard.setMissedNote(_:)
+    /// @brief      Set missed note
+    /// @details    Requires `!isTitleChecked, !isSectionDivider, !isEditingLocked` before
+    ///             continuing
+    ///
+    /// @param[in]  note  Note (String?)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func setMissedNote(_ note: String?)
     {
         guard !isTitleChecked, !isSectionDivider, !isEditingLocked else { return }
@@ -84,9 +165,24 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         missedNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    ///
+    /// @fcn        KanbanCard.clearResolution
+    /// @brief      Clear resolution for KanbanCard
+    /// @details    Sets `missedNote` and `decision` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func clearResolution() { missedNote = nil; decision = nil }
 
     private var inactive: Bool? = nil
+
+    ///
+    /// @fcn        KanbanCard.isInactive
+    /// @brief      Check whether KanbanCard is inactive
+    /// @details    Sets `inactive` before returning
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isInactive: Bool
     {
         get { inactive == true }
@@ -95,6 +191,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var planReminder: PlanItemReminder? = nil
     var todayFocusTitle: String? = nil
 
+    ///
+    /// @fcn        KanbanCard.resolvedTodayFocusTitle
+    /// @brief      Resolve resolved today focus title for KanbanCard
+    /// @details    Uses `todayFocusTitle?.trimmingCharacters`
+    ///
+    /// @return     (String) resolved today focus title
+    ///
     var resolvedTodayFocusTitle: String
     {
         let title = todayFocusTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -104,6 +207,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var word:                  String           /* Display word shown as the card's title             */
     var listTitle:             String           /* Name of the list where the card resides            */
     var isDivider:             Bool             /* Whether this item is a movable section divider     */
+
+    ///
+    /// @fcn        KanbanCard.isTitleChecked
+    /// @brief      Check whether KanbanCard is title checked
+    /// @details    Uses `completionEvents?.indices.last`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isTitleChecked: Bool
     {
         didSet
@@ -130,6 +241,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
     private var editingLocked: Bool? = nil      /* Missing means editable for older saved records     */
 
+    ///
+    /// @fcn        KanbanCard.isEditingLocked
+    /// @brief      Check whether KanbanCard is editing locked
+    /// @details    Sets `editingLocked` before returning
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isEditingLocked: Bool           /* Editing Locked state */
     {
         get
@@ -149,6 +267,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     // A generated activity retains its intention independently of its live schedule.
     var routineOrigin: RoutineOrigin?
     var startSchedule = PlenactSchedule()
+
+    ///
+    /// @fcn        KanbanCard.startDate
+    /// @brief      Start date for KanbanCard
+    /// @details    Sets `startSchedule.date` before returning
+    ///
+    /// @return     (Date?) start date when available
+    ///
     var startDate: Date? {
         get { startSchedule.date }
         set { startSchedule.date = newValue }
@@ -156,16 +282,40 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var locationOptions: [String]?
     var location:            String?                    /* Optional place name or address opened in the preferred maps app */
     var finishSchedule = PlenactSchedule()
+
+    ///
+    /// @fcn        KanbanCard.dueDate
+    /// @brief      Resolve due date for KanbanCard
+    /// @details    Sets `finishSchedule.date` before returning
+    ///
+    /// @return     (Date?) due date when available
+    ///
     var dueDate: Date? {
         get { finishSchedule.date }
         set { finishSchedule.date = newValue }
     }
     let createdAt:           Date?                      /* Unknown for records created before timestamp support            */
     var descriptionOverride: String?                    /* Optional user-edited description                                */
+
+    ///
+    /// @fcn        KanbanCard.startDateKind
+    /// @brief      Start date kind
+    /// @details    Sets `startSchedule.kind` before returning
+    ///
+    /// @return     (CardDateKind) start date kind
+    ///
     var startDateKind: CardDateKind {
         get { startSchedule.kind }
         set { startSchedule.kind = newValue }
     }
+
+    ///
+    /// @fcn        KanbanCard.dueDateKind
+    /// @brief      Resolve due date kind for KanbanCard
+    /// @details    Sets `finishSchedule.kind` before returning
+    ///
+    /// @return     (CardDateKind) due date kind
+    ///
     var dueDateKind: CardDateKind {
         get { finishSchedule.kind }
         set { finishSchedule.kind = newValue }
@@ -177,6 +327,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     var checklists:               [KanbanChecklist]     /* List of checklists associated with the card */
     var showsReactionsInPreviews: Bool? = nil           /* Reactions In Previews visibility            */
 
+    ///
+    /// @fcn        KanbanCard.previewReactions
+    /// @brief      Resolve preview reactions for KanbanCard
+    /// @details    Returns `showsReactionsInPreviews != false && !isSectionDivider ? reactions ??
+    ///             [] : []`
+    ///
+    /// @return     ([ItemEmojiReaction]) preview reactions
+    ///
     var previewReactions:         [ItemEmojiReaction]           /* Preview reactions */
     {
         showsReactionsInPreviews != false && !isSectionDivider ? reactions ?? [] : []
@@ -194,11 +352,12 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.acceptsContentUpdate
+    /// @fcn        KanbanCard.acceptsContentUpdate(_:)
     /// @brief      Reject content changes to a locked item while allowing an explicit unlock
-    /// @details    Editable items accept normal owner updates. A locked item accepts an unchanged snapshot or a
-    ///             snapshot differing only by its cleared lock flag, preventing stale editors from modifying content
-    ///             as part of unlocking. Structural movement uses replacingLocation and retains the lock
+    /// @details    Editable items accept normal owner updates. A locked item accepts an unchanged
+    ///             snapshot or a snapshot differing only by its cleared lock flag, preventing stale
+    ///             editors from modifying content as part of unlocking. Structural movement uses
+    ///             replacingLocation and retains the lock
     ///
     /// @param[in]  updated  Proposed complete card value for this owner
     ///
@@ -223,7 +382,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Missing presentation remains a Card; the default needs no new persisted key
+    ///
+    /// @fcn        KanbanCard.presentation
+    /// @brief      Missing presentation remains a Card; the default needs no new persisted key
+    /// @details    Sets `itemPresentation` and `listDisplayFormat` before returning
+    ///
+    /// @return     (ItemPresentation) presentation
+    ///
     var presentation: ItemPresentation          /* Current presentation style                        */
     {                                           /* Effective item kind with the legacy Card fallback */
         get
@@ -243,7 +408,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Explicit choices override historical dash titles without modifying retained content
+    ///
+    /// @fcn        KanbanCard.displayFormat
+    /// @brief      Explicit choices override historical dash titles without modifying retained
+    ///             content
+    /// @details    Uses `Self.isDividerTitle`
+    ///
+    /// @return     (ItemDisplayFormat) display format
+    ///
     var displayFormat: ItemDisplayFormat        /* Display format */
     {
         get
@@ -266,11 +438,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.replacingLocation(id:listTitle:)
+    /// @fcn        KanbanCard.replacingLocation(id:listTitle:creationDate:)
     /// @brief      Rebuild the same complete card under a destination-local identity and List title
     /// @details    Retains all supporting fields and the selected Card/Note presentation
-    /// @param[in]  id         Identity allocated by the destination collection
-    /// @param[in]  listTitle  Name of the destination List
+    ///
+    /// @param[in]  id            Identity allocated by the destination collection
+    /// @param[in]  listTitle     Name of the destination List
+    /// @param[in]  creationDate  Creation date (Date?)
+    ///
     /// @return     (KanbanCard) complete record with only its location identity changed
     ///
     func replacingLocation(id: Int, listTitle: String, creationDate: Date? = nil) -> KanbanCard
@@ -321,6 +496,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     /// @fcn        KanbanCard.coverAttachment
     /// @brief      Resolve the explicitly selected photo without automatic fallback
     /// @details    Missing attachments, nonphotos, and dividers do not produce a cover
+    ///
     /// @return     (KanbanAttachment?) selected photo metadata
     ///
     var coverAttachment: KanbanAttachment?              /* Cover attachment                                             */
@@ -339,6 +515,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
+    ///
+    /// @fcn        KanbanCard.attachmentsExcludingCover
+    /// @brief      Resolve attachments excluding cover for KanbanCard
+    /// @details    Sets `displayedCoverID` before returning
+    ///
+    /// @return     ([KanbanAttachment]) attachments excluding cover
+    ///
     var attachmentsExcludingCover: [KanbanAttachment]           /* Attachments excluding cover                      */
     {                                                           /* Gallery records without the valid featured cover */
         let displayedCoverID = coverAttachment?.id      /* Featured attachment omitted from the gallery     */
@@ -350,6 +533,13 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
+    ///
+    /// @fcn        KanbanCard.galleryPhotos
+    /// @brief      Resolve gallery photos for KanbanCard
+    /// @details    Uses `attachmentsExcludingCover.filter`
+    ///
+    /// @return     ([KanbanAttachment]) gallery photos
+    ///
     var galleryPhotos: [KanbanAttachment]       /* Gallery photos */
     {
         attachmentsExcludingCover.filter
@@ -360,17 +550,18 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.setPhotoCaption
+    /// @fcn        KanbanCard.setPhotoCaption(_:for:)
     /// @brief      Update a particular photo attachment's caption
-    /// @details    Validates the photo identity and normalizes caption input before changing the attachment array;
-    ///             invalid targets throw
+    /// @details    Validates the photo identity and normalizes caption input before changing the
+    ///             attachment array; invalid targets throw
     ///
     /// @param[in]  caption  Proposed photo caption text
     /// @param[in]  id       Stable draft or objective identity
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
     mutating func setPhotoCaption(_ caption: String, for id: UUID) throws
     {
@@ -393,15 +584,17 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.reorderGalleryPhotos
+    /// @fcn        KanbanCard.reorderGalleryPhotos(_:)
     /// @brief      Apply a validated photo-gallery order
-    /// @details    Requires the supplied photo IDs to match the gallery contents and preserves nonphoto attachments
+    /// @details    Requires the supplied photo IDs to match the gallery contents and preserves
+    ///             nonphoto attachments
     ///
     /// @param[in]  orderedIDs  Photo identities in the requested complete gallery order
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
     mutating func reorderGalleryPhotos(_ orderedIDs: [UUID]) throws
     {
@@ -553,6 +746,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     /// @details    Explicit display format overrides the legacy divider flag and dash title
     ///
     /// @return     (Bool) whether the card should render and behave as a divider
+    ///
     /// @post       Card state remains unchanged
     ///
     var isSectionDivider: Bool          /* Section Divider state                                 */
@@ -604,16 +798,39 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
+    ///
+    /// @fcn        KanbanCard.isSectionHeader
+    /// @brief      Check whether KanbanCard is section header
+    /// @details    Evaluates `isSectionDivider && (appearance?.sectionHeader ?? (sectionHeading !=
+    ///             nil))`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isSectionHeader: Bool
     {
         isSectionDivider && (appearance?.sectionHeader ?? (sectionHeading != nil))
     }
 
+    ///
+    /// @fcn        KanbanCard.visibleSectionHeading
+    /// @brief      Resolve visible section heading for KanbanCard
+    /// @details    Returns `isSectionHeader && appearance?.showsSectionTitle != false ?
+    ///             sectionHeading : nil`
+    ///
+    /// @return     (String?) visible section heading when available
+    ///
     var visibleSectionHeading: String?
     {
         isSectionHeader && appearance?.showsSectionTitle != false ? sectionHeading : nil
     }
 
+    ///
+    /// @fcn        KanbanCard.sectionHeading
+    /// @brief      Resolve section heading for KanbanCard
+    /// @details    Requires `isSectionDivider` before continuing
+    ///
+    /// @return     (String?) section heading when available
+    ///
     var sectionHeading: String?         /* Section heading */
     {
         guard isSectionDivider else
@@ -634,9 +851,10 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.isDividerTitle
+    /// @fcn        KanbanCard.isDividerTitle(_:)
     /// @brief      Recognize the divider entry syntax
-    /// @details    Trims the input before checking the dash-based syntax used to create plain and named dividers
+    /// @details    Trims the input before checking the dash-based syntax used to create plain and
+    ///             named dividers
     ///
     /// @param[in]  title  Display title or proposed title text
     ///
@@ -671,7 +889,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.init
+    /// @fcn        KanbanCard.init(id:word:listTitle:isDivider:isTitleChecked:startDate:dueDate:checklists:comments:members:labelIDs:attachments:coverAttachmentID:dismissedActivityIDs:descriptionOverride:subtitleOverride:todayFocusTitle:presentation:createdAt:appearance:listDisplayFormat:sectionLayout:showsDueDateInList:startDateKind:dueDateKind:reactions:showsReactionsInPreviews:isEditingLocked:editHistory:location:locationOptions:completionEvents:planReminder:isInactive:)
     /// @brief      Initialize a kanban card with its core identity and state
     /// @details    Creates a board card with a stable identifier, displayed word, list membership,
     ///             and the per-card title checkbox state used in the detail view
@@ -688,26 +906,37 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     /// @param[in]  members                   Registered and manual card assignments
     /// @param[in]  labelIDs                  Stable identifiers of assigned labels
     /// @param[in]  attachments               Optional photo attachment metadata
-    /// @param[in]  coverAttachmentID         Explicit cover photo identity; nil keeps the card text-only
+    /// @param[in]  coverAttachmentID         Explicit cover photo identity; nil keeps the card
+    ///                                       text-only
     /// @param[in]  dismissedActivityIDs      Generated activity entries dismissed by the user
     /// @param[in]  descriptionOverride       Optional user-edited description
     /// @param[in]  subtitleOverride          Optional user-edited Board subtitle
+    /// @param[in]  todayFocusTitle           Today focus title (String?)
     /// @param[in]  presentation              Card or writing-first Note interface
-    /// @param[in]  location                  Optional place name or address; blank values mean no location
-    /// @param[in]  createdAt                 Known creation time; nil preserves unknown legacy dates
-    /// @param[in]  isEditingLocked           Whether content editing is protected until explicitly unlocked
-    ///
+    /// @param[in]  createdAt                 Known creation time; nil preserves unknown legacy
+    ///                                       dates
     /// @param[in]  appearance                Optional item-specific appearance overrides
-    /// @param[in]  listDisplayFormat         Optional explicit List preview format, leaving nil to inherit
-    ///             the item presentation
-    /// @param[in]  sectionLayout             Optional retained ordering and visibility of detail sections
+    /// @param[in]  listDisplayFormat         Optional explicit List preview format, leaving nil to
+    ///                                       inherit the item presentation
+    /// @param[in]  sectionLayout             Optional retained ordering and visibility of detail
+    ///                                       sections
     /// @param[in]  showsDueDateInList        Optional per-item due-date preview override
-    /// @param[in]  startDateKind             Optional date-only or date-and-time interpretation of the start
-    ///             value
-    /// @param[in]  dueDateKind               Optional date-only or date-and-time interpretation of the due value
+    /// @param[in]  startDateKind             Optional date-only or date-and-time interpretation of
+    ///                                       the start value
+    /// @param[in]  dueDateKind               Optional date-only or date-and-time interpretation of
+    ///                                       the due value
     /// @param[in]  reactions                 Retained authored emoji reactions for the item
     /// @param[in]  showsReactionsInPreviews  Optional override controlling reaction summaries in
-    ///             List previews
+    ///                                       List previews
+    /// @param[in]  isEditingLocked           Whether content editing is protected until explicitly
+    ///                                       unlocked
+    /// @param[in]  editHistory               Edit history ([CardEditRecord]?)
+    /// @param[in]  location                  Optional place name or address; blank values mean no
+    ///                                       location
+    /// @param[in]  locationOptions           Location options ([String]?)
+    /// @param[in]  completionEvents          Completion events ([ItemCompletionEvent]?)
+    /// @param[in]  planReminder              Plan reminder (PlanItemReminder?)
+    /// @param[in]  isInactive                Is inactive (Bool)
     ///
     /// @return     (KanbanCard) configured card instance
     ///
@@ -918,8 +1147,18 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// @brief Preserve completion context inside the existing opaque history interchange payload
-    /// @details No new top-level native or canonical schema key is introduced
+    ///
+    /// @fcn        KanbanCard.encode(to:)
+    /// @brief      Preserve completion context inside the existing opaque history interchange
+    ///             payload
+    /// @details    No new top-level native or canonical schema key is introduced
+    ///
+    /// @param[in]  encoder  Destination for the encoded representation
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in encode
+    ///
     func encode(to encoder: Encoder) throws
     {
         var values = encoder.container(keyedBy: CodingKeys.self)
@@ -963,7 +1202,12 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         try values.encodeIfPresent(sectionLayout, forKey: .sectionLayout)
     }
 
+    ///
     /// Existing persisted Card fields; completion metadata travels in opaque History
+    ///
+    /// @section    Purpose
+    ///     Map KanbanCard properties to their persisted field names
+    ///
     private enum CodingKeys: String, CodingKey
     {
         case decision
@@ -1007,13 +1251,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Human-readable label for the card's start date
     ///
     /// @fcn        KanbanCard.startDateLabel
     /// @brief      Provide the start-date badge text
-    /// @details    Formats the optional start date for compact Board display
+    /// @details    Human-readable label for the card's start date Formats the optional start date
+    ///             for compact Board display
     ///
     /// @return     (String) formatted date, or "Today" when no start date is set
+    ///
     /// @post       Card dates are unchanged
     ///
     var startDateLabel: String          /* Start date label                 */
@@ -1030,13 +1275,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Human-readable label for the card's due date
     ///
     /// @fcn        KanbanCard.dueDateLabel
     /// @brief      Provide the due-date badge text
-    /// @details    Formats the optional due date for compact Board display
+    /// @details    Human-readable label for the card's due date Formats the optional due date for
+    ///             compact Board display
     ///
     /// @return     (String) formatted date, or "Tomorrow" when no due date is set
+    ///
     /// @post       Card dates are unchanged
     ///
     var dueDateLabel: String    /* Due date label                 */
@@ -1065,13 +1311,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }()
 
 
-    /// Short supporting copy shown beneath the card title
     ///
     /// @fcn        KanbanCard.subtitle
     /// @brief      Resolve the card's supporting Board text
-    /// @details    Uses the edited subtitle when present and otherwise derives sample text
+    /// @details    Short supporting copy shown beneath the card title Uses the edited subtitle when
+    ///             present and otherwise derives sample text
     ///
     /// @return     (String) supporting text shown beneath the card title
+    ///
     /// @post       Card state is unchanged
     ///
     var subtitle: String        /* Supporting item text                  */
@@ -1092,13 +1339,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Checklist labels used by the card detail presentation
     ///
     /// @fcn        KanbanCard.checklistItems
     /// @brief      Return action titles from the first checklist
-    /// @details    Provides the compact card-summary checklist surface
+    /// @details    Checklist labels used by the card detail presentation Provides the compact
+    ///             card-summary checklist surface
     ///
     /// @return     ([String]) action titles, or an empty array when no checklist exists
+    ///
     /// @post       Checklist state is unchanged
     ///
     var checklistItems: [String]                        /* Checklist items                 */
@@ -1107,13 +1355,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Number of checklist items shown as complete for this sample card
     ///
     /// @fcn        KanbanCard.completedChecklistItems
     /// @brief      Count completed actions in the first checklist
-    /// @details    Derives the compact card progress count from its checklist records
+    /// @details    Number of checklist items shown as complete for this sample card Derives the
+    ///             compact card progress count from its checklist records
     ///
     /// @return     (Int) completed action count, or zero when no checklist exists
+    ///
     /// @post       Checklist state is unchanged
     ///
     var completedChecklistItems: Int            /* Completed checklist items                */
@@ -1122,13 +1371,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Number of sample comments shown on the board card
     ///
     /// @fcn        KanbanCard.commentCount
     /// @brief      Count the card's comments
-    /// @details    Reports the number of user-authored comment records
+    /// @details    Number of sample comments shown on the board card Reports the number of
+    ///             user-authored comment records
     ///
     /// @return     (Int) number of comments associated with the card
+    ///
     /// @post       Comment state is unchanged
     ///
     var commentCount: Int       /* Comment count               */
@@ -1137,13 +1387,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Indicates whether the sample card displays a due-date badge
     ///
     /// @fcn        KanbanCard.hasDueDate
     /// @brief      Determine whether the card has a due date
-    /// @details    Exposes due-date presence for Board badge presentation
+    /// @details    Indicates whether the sample card displays a due-date badge Exposes due-date
+    ///             presence for Board badge presentation
     ///
     /// @return     (Bool) whether a due date is set
+    ///
     /// @post       Card state is unchanged
     ///
     var hasDueDate: Bool        /* Due Date availability */
@@ -1152,7 +1403,14 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// The badge is derived only from a stored due date and this card's saved display preference
+    ///
+    /// @fcn        KanbanCard.listDueDateLabel
+    /// @brief      The badge is derived only from a stored due date and this card's saved display
+    ///             preference
+    /// @details    Returns `showsDueDateInList && hasDueDate ? dueDateLabel : nil`
+    ///
+    /// @return     (String?) list due date label when available
+    ///
     var listDueDateLabel: String?       /* List due date label */
     {
         showsDueDateInList && hasDueDate ? dueDateLabel : nil
@@ -1160,18 +1418,19 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.dueDateBadge
+    /// @fcn        KanbanCard.dueDateBadge(on:calendar:)
     /// @brief      Build the due-date badge for this card's context
-    /// @details    Uses the represented list date and calendar to decide whether a due badge is meaningful; returns
-    ///             nil when it should be omitted
+    /// @details    Uses the represented list date and calendar to decide whether a due badge is
+    ///             meaningful; returns nil when it should be omitted
     ///
     /// @param[in]  listDate  Calendar date represented by the owning list, when available
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     ((label: String, systemImage: String)?) due label and symbol, or nil when the list context already
-    ///             supplies the date
+    /// @return     ((label: String, systemImage: String)?) due label and symbol, or nil when the
+    ///             list context already supplies the date
     ///
-    /// @note       Omit a date already supplied by the owning list, while retaining any explicit time
+    /// @note       Omit a date already supplied by the owning list, while retaining any explicit
+    ///             time
     ///
     func dueDateBadge(on listDate: Date?, calendar: Calendar = .current) -> (label: String, systemImage: String)?
     {
@@ -1202,15 +1461,16 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.usesTimeOnlySchedule
+    /// @fcn        KanbanCard.usesTimeOnlySchedule(on:calendar:)
     /// @brief      Determine whether schedule badges can omit the date
-    /// @details    Compares stored schedule precision and the represented list day before choosing time-only
-    ///             presentation
+    /// @details    Compares stored schedule precision and the represented list day before choosing
+    ///             time-only presentation
     ///
     /// @param[in]  listDate  Calendar date represented by the owning list, when available
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (Bool) true when schedule labels can omit a redundant calendar date in this list context
+    /// @return     (Bool) true when schedule labels can omit a redundant calendar date in this list
+    ///             context
     ///
     func usesTimeOnlySchedule(on listDate: Date?, calendar: Calendar = .current) -> Bool
     {
@@ -1238,15 +1498,16 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.scheduleBadges
+    /// @fcn        KanbanCard.scheduleBadges(on:calendar:)
     /// @brief      Build the applicable start and due schedule badges
-    /// @details    Uses date precision and list context to retain useful schedule information without redundant date
-    ///             text
+    /// @details    Uses date precision and list context to retain useful schedule information
+    ///             without redundant date text
     ///
     /// @param[in]  listDate  Calendar date represented by the owning list, when available
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     ([CardScheduleBadge]) applicable start and due badges for the represented list date
+    /// @return     ([CardScheduleBadge]) applicable start and due badges for the represented list
+    ///             date
     ///
     /// @note       Presentation-only schedule labels for dated and undated List previews
     ///
@@ -1335,10 +1596,10 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        KanbanCard.defaultDueDateVisibility
+    /// @fcn        KanbanCard.defaultDueDateVisibility(from:)
     /// @brief      Read the default due-date badge preference
-    /// @details    Loads the stored display preferences and uses their due-date visibility setting for new
-    ///             presentation decisions
+    /// @details    Loads the stored display preferences and uses their due-date visibility setting
+    ///             for new presentation decisions
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
@@ -1350,14 +1611,23 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     }
 
 
-    /// Missing descriptions stay empty in editors, previews, and template copies.
+    ///
+    /// @fcn        KanbanCard.descriptionText
+    /// @brief      Missing descriptions stay empty in editors, previews, and template copies
+    /// @details    Falls back to an empty string when the description override is absent
+    ///
+    /// @return     (String) description text
+    ///
     var descriptionText: String { descriptionOverride ?? "" }
 }
 
 
+///
 /// One completion experience, retained even when its item is reopened
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep optional reflection separate from editable writing and template content
+///
 struct ItemCompletionEvent: Codable, Hashable, Identifiable, Sendable
 {
     let id: UUID
@@ -1366,19 +1636,46 @@ struct ItemCompletionEvent: Codable, Hashable, Identifiable, Sendable
     var reflection: String? = nil
     var reopenedAt: Date? = nil /* Recorded only when this completion is explicitly unchecked */
 
-    /// @brief Create an unrated completion without inventing a legacy timestamp
+    ///
+    /// @fcn        ItemCompletionEvent.init(id:completedAt:)
+    /// @brief      Create an unrated completion without inventing a legacy timestamp
+    /// @details    Sets `id` and `completedAt` during construction
+    ///
+    /// @param[in]  id           Identifier of the target
+    /// @param[in]  completedAt  Completed at (Date?)
+    ///
+    /// @return     (ItemCompletionEvent) Initialized instance
+    ///
     init(id: UUID = UUID(), completedAt: Date?)
     {
         self.id = id
         self.completedAt = completedAt
     }
 
+    ///
+    /// Coding keys for ItemCompletionEvent
+    ///
+    /// @section    Purpose
+    ///     Map ItemCompletionEvent properties to their persisted field names
+    ///
     private enum CodingKeys: String, CodingKey
     {
         case id, completedAt, rating, reflection, reopenedAt
     }
 
-    /// @brief Reject corrupted ratings rather than presenting them as valid completion feedback
+    ///
+    /// @fcn        ItemCompletionEvent.init(from:)
+    /// @brief      Reject corrupted ratings rather than presenting them as valid completion
+    ///             feedback
+    /// @details    Reads the encoded representation and reconstructs ItemCompletionEvent from its
+    ///             stored values
+    ///
+    /// @param[in]  decoder  Decoder positioned at the stored value
+    ///
+    /// @return     (ItemCompletionEvent) Initialized instance
+    ///
+    /// @throws     Reports `DecodingError.dataCorruptedError`
+    ///
     init(from decoder: Decoder) throws
     {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -1399,15 +1696,29 @@ extension KanbanCard
 {
     private static let completionField = "plenact.completionEvents.v1"
 
+    ///
     /// Preserve the distinction between absent and explicitly empty legacy revision history
+    ///
+    /// @section    Purpose
+    ///     Preserve completion events and whether the source contained a history
+    ///
     private struct CompletionHistoryPayload: Codable
     {
         let events: [ItemCompletionEvent]
         let hadHistory: Bool
     }
 
-    /// @brief Add one deterministic metadata carrier for native and portable serialization only
-    /// @return User revisions plus opaque completion context; the UI never treats it as a revision
+    ///
+    /// @fcn        KanbanCard.persistedHistory
+    /// @brief      Add one deterministic metadata carrier for native and portable serialization
+    ///             only
+    /// @details    Uses `metadata.carrier` and `encoder.encode`
+    ///
+    /// @return     ([CardEditRecord]?) User revisions plus opaque completion context; the UI never
+    ///             treats it as a revision
+    ///
+    /// @throws     Propagates errors from the throwing calls in persistedHistory
+    ///
     func persistedHistory() throws -> [CardEditRecord]?
     {
         var history = editHistory
@@ -1425,7 +1736,14 @@ extension KanbanCard
         return (history ?? []) + [carrier]
     }
 
-    /// Saved experiences appear newest first; unreflected check-offs do not clutter Activity
+    ///
+    /// @fcn        KanbanCard.completionReflections
+    /// @brief      Saved experiences appear newest first; unreflected check-offs do not clutter
+    ///             Activity
+    /// @details    Uses `reversed` and `trimmingCharacters`
+    ///
+    /// @return     ([ItemCompletionEvent]) completion reflections
+    ///
     var completionReflections: [ItemCompletionEvent]
     {
         (completionEvents ?? []).reversed().filter
@@ -1435,7 +1753,14 @@ extension KanbanCard
         }
     }
 
-    /// Completion feedback and later unchecks retain occurrence order without duplicating feedback
+    ///
+    /// @fcn        KanbanCard.completionActivity
+    /// @brief      Completion feedback and later unchecks retain occurrence order without
+    ///             duplicating feedback
+    /// @details    Uses `entries.append`
+    ///
+    /// @return     ([ItemCompletionActivityEntry]) completion activity
+    ///
     var completionActivity: [ItemCompletionActivityEntry]
     {
         (completionEvents ?? []).reversed().flatMap { event in
@@ -1455,13 +1780,29 @@ extension KanbanCard
         }
     }
 
-    /// Hiding an Activity row never removes its underlying completion or feedback
+    ///
+    /// @fcn        KanbanCard.visibleCompletionActivity
+    /// @brief      Hiding an Activity row never removes its underlying completion or feedback
+    /// @details    Uses `completionActivity.filter` and `dismissedActivityIDs.contains`
+    ///
+    /// @return     ([ItemCompletionActivityEntry]) visible completion activity
+    ///
     var visibleCompletionActivity: [ItemCompletionActivityEntry]
     {
         completionActivity.filter { !dismissedActivityIDs.contains($0.visibilityID) }
     }
 
-    /// @brief Hide or restore one exact completion Activity row while retaining audit data
+    ///
+    /// @fcn        KanbanCard.setCompletionActivityHidden(_:hidden:)
+    /// @brief      Hide or restore one exact completion Activity row while retaining audit data
+    /// @details    Uses `completionActivity.first`, `dismissedActivityIDs.insert` and
+    ///             `dismissedActivityIDs.remove`
+    ///
+    /// @param[in]  entryID  Entry ID (String)
+    /// @param[in]  hidden   Hidden (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     mutating func setCompletionActivityHidden(_ entryID: String, hidden: Bool) -> Bool
     {
         guard !isEditingLocked, let entry = completionActivity.first(where: { $0.id == entryID })
@@ -1471,13 +1812,29 @@ extension KanbanCard
         return true
     }
 
-    /// The latest completion can be reflected on only while the item remains checked
+    ///
+    /// @fcn        KanbanCard.currentCompletion
+    /// @brief      The latest completion can be reflected on only while the item remains checked
+    /// @details    Returns `isTitleChecked ? completionEvents?.last : nil`
+    ///
+    /// @return     (ItemCompletionEvent?) current completion when available
+    ///
     var currentCompletion: ItemCompletionEvent?
     {
         isTitleChecked ? completionEvents?.last : nil
     }
 
-    /// Remove only the unchanged historical event; never remove the active completion or unlock content.
+    ///
+    /// @fcn        KanbanCard.removeEarlierCompletion(_:)
+    /// @brief      Remove only the unchanged historical event; never remove the active completion
+    ///             or unlock content
+    /// @details    Uses `completionEvents?.firstIndex`, `completionEvents?.remove` and
+    ///             `dismissedActivityIDs.filter`
+    ///
+    /// @param[in]  event  Event (ItemCompletionEvent)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     mutating func removeEarlierCompletion(_ event: ItemCompletionEvent) -> Bool
     {
         guard !isEditingLocked, !isSectionDivider, currentCompletion?.id != event.id,
@@ -1491,8 +1848,19 @@ extension KanbanCard
         return true
     }
 
-    /// @brief Save optional context for the expected completion; reject stale or invalid drafts
-    /// @return True when accepted. Earlier completions and their timestamps remain untouched
+    ///
+    /// @fcn        KanbanCard.setCompletionReflection(eventID:rating:text:)
+    /// @brief      Save optional context for the expected completion; reject stale or invalid
+    ///             drafts
+    /// @details    Requires `rating != nil || !trimmed.isEmpty` before continuing
+    ///
+    /// @param[in]  eventID  Event ID (UUID?)
+    /// @param[in]  rating   Rating (Int?)
+    /// @param[in]  text     Text to process
+    ///
+    /// @return     (Bool) True when accepted. Earlier completions and their timestamps remain
+    ///             untouched
+    ///
     mutating func setCompletionReflection(eventID: UUID?, rating: Int?, text: String) -> Bool
     {
         guard isTitleChecked, !isSectionDivider, !isEditingLocked,
@@ -1513,9 +1881,20 @@ extension KanbanCard
 }
 
 
+///
 /// Derived Activity entries retain separate identities for feedback and its later uncheck
+///
+/// @section    Purpose
+///     Represent a completion transition for display in Activity
+///
 struct ItemCompletionActivityEntry: Identifiable
 {
+    ///
+    /// Kind for ItemCompletionActivityEntry
+    ///
+    /// @section    Purpose
+    ///     Distinguish a completed event from a reopened item
+    ///
     enum Kind: String
     {
         case completed, reflection, markedIncomplete
@@ -1523,21 +1902,67 @@ struct ItemCompletionActivityEntry: Identifiable
     let event: ItemCompletionEvent
     let kind: Kind
     // Adding or clearing feedback updates one completion row instead of replacing its identity
+
+    ///
+    /// @fcn        ItemCompletionActivityEntry.id
+    /// @brief      Identify ItemCompletionActivityEntry values
+    /// @details    Combines the event UUID with the completion transition
+    ///
+    /// @return     (String) id
+    ///
     var id: String
     {
         event.id.uuidString + "/" + (kind == .markedIncomplete ? "markedIncomplete" : "completion")
     }
+
+    ///
+    /// @fcn        ItemCompletionActivityEntry.timestamp
+    /// @brief      Resolve timestamp for ItemCompletionActivityEntry
+    /// @details    Returns `kind == .markedIncomplete ? event.reopenedAt : event.completedAt`
+    ///
+    /// @return     (Date?) timestamp when available
+    ///
     var timestamp: Date? { kind == .markedIncomplete ? event.reopenedAt : event.completedAt }
+
+    ///
+    /// @fcn        ItemCompletionActivityEntry.visibilityID
+    /// @brief      Resolve visibility ID for ItemCompletionActivityEntry
+    /// @details    Prefixes the event identity to distinguish completion rows in Activity
+    ///
+    /// @return     (String) visibility ID
+    ///
     var visibilityID: String { "completion/" + id }
 }
 
 
 extension KanbanCard
 {
-    /// Classify only a newly applied template instance; ordinary overdue items never auto-deactivate.
+    ///
+    /// @fcn        KanbanCard.templateScheduleHasElapsed(at:calendar:on:)
+    /// @brief      Classify only a newly applied template instance; ordinary overdue items never
+    ///             auto-deactivate
+    /// @details    Requires `!isSectionDivider` before continuing
+    ///
+    /// @param[in]  now       Reference time for comparisons
+    /// @param[in]  calendar  Calendar used for local date calculations
+    /// @param[in]  day       Planning day to use
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func templateScheduleHasElapsed(at now: Date, calendar: Calendar, on day: Date? = nil) -> Bool
     {
         guard !isSectionDivider else { return false }
+
+        ///
+        /// @fcn        KanbanCard.templateScheduleHasElapsed.resolved(_:_:)
+        /// @brief      Resolve resolved for templateScheduleHasElapsed
+        /// @details    Uses `kind.includesDate`, `calendar.dateComponents` and `calendar.date`
+        ///
+        /// @param[in]  value  Input value
+        /// @param[in]  kind   Kind (CardDateKind)
+        ///
+        /// @return     ((Date, CardDateKind)?) resolved when available
+        ///
         func resolved(_ value: Date?, _ kind: CardDateKind) -> (Date, CardDateKind)?
         {
             guard let value else { return nil }

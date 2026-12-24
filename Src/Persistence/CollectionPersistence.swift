@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CollectionPersistence.swift
 // @brief      Local personal collection storage and migration
 // @details    Loads complete owners, validates supported content, and preserves records during
 //             explicit checked updates
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -20,7 +20,18 @@ enum PersonalCollectionStore
     private static let key = "Plenact.PersonalCollections.v1"           /* Versioned personal collection persistence key */
 
 
-    /// Read canonical collections without hiding corruption from reminder reconciliation
+    ///
+    /// @fcn        PersonalCollectionStore.loadChecked(from:)
+    /// @brief      Read canonical collections without hiding corruption from reminder
+    ///             reconciliation
+    /// @details    Uses `WorkspacePayload.read`
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     ([PersonalCollection]) load checked
+    ///
+    /// @throws     Propagates errors from the throwing calls in loadChecked
+    ///
     static func loadChecked(from defaults: UserDefaults = .standard) throws -> [PersonalCollection]
     {
         guard let data = try WorkspacePayload.read(key, in: defaults) else { return [] }
@@ -96,8 +107,8 @@ enum PersonalCollectionStore
     ///
     /// @return     ([PersonalCollection]) updated snapshot with the board archived
     ///
-    /// @throws     CocoaError when no active board has the supplied identity
-    /// @throws     EncodingError when the updated snapshot cannot be encoded
+    /// @throws     CocoaError when no active board has the supplied identity. EncodingError when
+    ///             the updated snapshot cannot be encoded
     ///
     static func archiveBoard(
         id:             UUID,
@@ -167,28 +178,44 @@ enum PersonalCollectionStore
 }
 
 
+///
 /// Retains one deleted Library owner for a brief, in-process Undo window
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Restore only the deleted owner, preserving unrelated edits and refusing identity collisions
+///
 struct LibraryCollectionDeletion: Identifiable
 {
     let collection: PersonalCollection          /* Complete deleted owner and its retained content */
     let index: Int                              /* Original directory position                     */
     let deadline: ContinuousClock.Instant       /* Monotonic Undo expiry                           */
 
+    ///
+    /// @fcn        LibraryCollectionDeletion.id
+    /// @brief      Identify LibraryCollectionDeletion values
+    /// @details    Returns `collection.id`
+    ///
+    /// @return     (UUID) id
+    ///
     var id: UUID        /* Stable identity for the transient notice */
     {
         collection.id
     }
 
 
-    /// @fcn LibraryCollectionDeletion.init
-    /// @brief Capture an existing collection before checked deletion
-    /// @param[in] id Owner to remove
-    /// @param[in] collections Current directory
-    /// @param[in] instant Monotonic deletion time
-    /// @return Captured owner with a four-second deadline
-    /// @throws CocoaError when the owner no longer exists
+    ///
+    /// @fcn        LibraryCollectionDeletion.init(id:in:at:)
+    /// @brief      Capture an existing collection before checked deletion
+    /// @details    Sets `collection`, `index` and `deadline` during construction
+    ///
+    /// @param[in]  id           Owner to remove
+    /// @param[in]  collections  Current directory
+    /// @param[in]  instant      Monotonic deletion time
+    ///
+    /// @return     (LibraryCollectionDeletion) Captured owner with a four-second deadline
+    ///
+    /// @throws     CocoaError when the owner no longer exists
+    ///
     init(id: UUID, in collections: [PersonalCollection], at instant: ContinuousClock.Instant = .now) throws
     {
         guard let index = collections.firstIndex(where: { $0.id == id && !$0.isPrimaryList }) else
@@ -201,12 +228,18 @@ struct LibraryCollectionDeletion: Identifiable
     }
 
 
-    /// @fcn LibraryCollectionDeletion.restoring
-    /// @brief Merge the retained owner into the latest directory during its Undo window
-    /// @param[in] collections Current directory, including edits since deletion
-    /// @param[in] instant Monotonic Undo time
-    /// @return Updated directory without overwriting an existing owner
-    /// @throws CocoaError for expired Undo or an identity collision
+    ///
+    /// @fcn        LibraryCollectionDeletion.restoring(in:at:)
+    /// @brief      Merge the retained owner into the latest directory during its Undo window
+    /// @details    Uses `collections.contains` and `restored.insert`
+    ///
+    /// @param[in]  collections  Current directory, including edits since deletion
+    /// @param[in]  instant      Monotonic Undo time
+    ///
+    /// @return     ([PersonalCollection]) Updated directory without overwriting an existing owner
+    ///
+    /// @throws     CocoaError for expired Undo or an identity collision
+    ///
     func restoring(in collections: [PersonalCollection], at instant: ContinuousClock.Instant = .now) throws
         -> [PersonalCollection]
     {

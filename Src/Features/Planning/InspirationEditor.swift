@@ -1,10 +1,31 @@
+// -------------------------------------------------------------------------------------------------
+// @file       InspirationEditor.swift
+// @brief      Editing and importing personal inspirations
+// @details    Combines writing, attachment selection and presentation preferences in the editor
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import PhotosUI
 import UserNotifications
 import UniformTypeIdentifiers
 
+///
+/// Inspiration import
+///
+/// @section    Purpose
+///     Represent incoming material for an inspiration draft
+///
 private struct InspirationImport: Transferable {
     let name: String
+
+    ///
+    /// @fcn        InspirationImport.transferRepresentation
+    /// @brief      Resolve transfer representation for InspirationImport
+    /// @details    Uses `InspirationFiles.copy`
+    ///
+    /// @return     (some TransferRepresentation) transfer representation
+    ///
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .image) { file in
             Self(name: try InspirationFiles.copy(file.file))
@@ -15,6 +36,12 @@ private struct InspirationImport: Transferable {
     }
 }
 
+///
+/// Inspiration editor
+///
+/// @section    Purpose
+///     Edit the writing, source and media of an inspiration
+///
 struct InspirationEditor: View {
     let value: Inspiration
     let store: InspirationStore
@@ -27,6 +54,17 @@ struct InspirationEditor: View {
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
 
+    ///
+    /// @fcn        InspirationEditor.init(value:store:onSave:)
+    /// @brief      Initialize InspirationEditor
+    /// @details    Sets `value`, `store` and `onSave` during construction
+    ///
+    /// @param[in]  value   Input value
+    /// @param[in]  store   Store (InspirationStore)
+    /// @param[in]  onSave  Callback for on save
+    ///
+    /// @return     (InspirationEditor) Initialized instance
+    ///
     init(value: Inspiration, store: InspirationStore, onSave: @escaping (UUID) -> Void) {
         self.value = value
         self.store = store
@@ -37,6 +75,14 @@ struct InspirationEditor: View {
 
     @State private var existing: Bool
 
+    ///
+    /// @fcn        InspirationEditor.body
+    /// @brief      Build the inspiration editor interface
+    /// @details    Includes “What would you like to keep?”, “Title” and “Words, a verse or a
+    ///             memory” in the rendered content
+    ///
+    /// @return     (some View) inspiration editor content
+    ///
     var body: some View {
         NavigationStack {
             Form {
@@ -133,11 +179,30 @@ struct InspirationEditor: View {
         }
     }
 
+    ///
+    /// @fcn        InspirationEditor.replace(_:)
+    /// @brief      Replace draft media and discard any unsaved prior selection
+    /// @details    Uses `value.media` and `InspirationFiles.discard`
+    ///
+    /// @param[in]  name  Name to use
+    ///
+    /// @return     (Void) No return value
+    ///
     private func replace(_ name: String?) {
         if draft.media != value.media { InspirationFiles.discard(draft.media) }
         draft.media = name
     }
 
+    ///
+    /// @fcn        InspirationEditor.commit(delete:)
+    /// @brief      Apply the edited inspiration
+    /// @details    Requires `store.library.item(value.id) == (existing ? value : nil)` before
+    ///             continuing
+    ///
+    /// @param[in]  delete  Delete (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func commit(delete: Bool) {
         do {
             guard store.library.item(value.id) == (existing ? value : nil) else { throw InspirationStore.Failure.conflict }
@@ -154,6 +219,12 @@ struct InspirationEditor: View {
     }
 }
 
+///
+/// Inspiration writing
+///
+/// @section    Purpose
+///     Provide space for the words the user wants to revisit
+///
 struct InspirationWriting: View {
     let moment: InspirationLibrary.Moment
     let store: InspirationStore
@@ -161,12 +232,30 @@ struct InspirationWriting: View {
     @State private var text: String
     @State private var message: String?
 
+    ///
+    /// @fcn        InspirationWriting.init(moment:store:)
+    /// @brief      Initialize InspirationWriting
+    /// @details    Sets `moment` and `store` during construction
+    ///
+    /// @param[in]  moment  Moment (InspirationLibrary.Moment)
+    /// @param[in]  store   Store (InspirationStore)
+    ///
+    /// @return     (InspirationWriting) Initialized instance
+    ///
     init(moment: InspirationLibrary.Moment, store: InspirationStore) {
         self.moment = moment
         self.store = store
         _text = State(initialValue: moment.reflection)
     }
 
+    ///
+    /// @fcn        InspirationWriting.body
+    /// @brief      Build the inspiration writing interface
+    /// @details    Includes “What stayed with you?”, “Write a reflection” and “A reflection” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) inspiration writing content
+    ///
     var body: some View {
         NavigationStack {
             Form {
@@ -197,17 +286,40 @@ struct InspirationWriting: View {
     }
 }
 
+///
+/// Inspiration settings
+///
+/// @section    Purpose
+///     Configure when and where inspirations appear
+///
 struct InspirationSettings: View {
     let store: InspirationStore
     @State private var draft: InspirationRhythm
     @State private var message: String?
     @State private var saving = false
     @Environment(\.dismiss) private var dismiss
+
+    ///
+    /// @fcn        InspirationSettings.init(store:)
+    /// @brief      Initialize InspirationSettings
+    /// @details    Sets `store` during construction
+    ///
+    /// @param[in]  store  Store (InspirationStore)
+    ///
+    /// @return     (InspirationSettings) Initialized instance
+    ///
     init(store: InspirationStore) {
         self.store = store
         _draft = State(initialValue: store.library.rhythm)
     }
 
+    ///
+    /// @fcn        InspirationSettings.body
+    /// @brief      Build the inspiration settings interface
+    /// @details    Includes “How often”, “Day” and “Show in” in the rendered content
+    ///
+    /// @return     (some View) inspiration settings content
+    ///
     var body: some View {
         NavigationStack {
             Form {

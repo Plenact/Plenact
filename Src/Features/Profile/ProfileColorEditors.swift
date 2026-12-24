@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ProfileColorEditors.swift
 // @brief      Local avatar and accessible color editing
-// @details    Provides photo cropping, icon choices, color wheels, presets, and RGB controls without
-//             remote identity or authentication
+// @details    Provides photo cropping, icon choices, color wheels, presets, and RGB controls
+//             without remote identity or authentication
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import ImageIO
 import PhotosUI
 import SwiftUI
@@ -189,7 +189,7 @@ struct ProfileAvatarIconPicker: View
 
 
     ///
-    /// @fcn        ProfileAvatarIconPicker.init(selection:avatarColor:foregroundColor:photoData:displayName:)
+    /// @fcn        ProfileAvatarIconPicker.init(selection:avatarColor:foregroundColor:photoData:displayName:onRemoveProfile:)
     /// @brief      Initialize the avatar editor from parent bindings
     /// @details    Copies current selections into local draft state so Cancel does not commit edits
     ///
@@ -198,6 +198,7 @@ struct ProfileAvatarIconPicker: View
     /// @param[in]  foregroundColor  Parent binding for icon and initials color
     /// @param[in]  photoData        Parent binding for optional photo bytes
     /// @param[in]  displayName      Name used for the initials preview
+    /// @param[in]  onRemoveProfile  Callback for on remove profile
     ///
     /// @return     (ProfileAvatarIconPicker) initialized avatar editor
     ///
@@ -237,7 +238,7 @@ struct ProfileAvatarIconPicker: View
 
 
     ///
-    /// @fcn        ProfileAvatarIconPicker.saveSelection()
+    /// @fcn        ProfileAvatarIconPicker.saveSelection
     /// @brief      Commit the staged avatar choices to the parent bindings
     /// @details    Copies the draft icon, colors, and photo bytes before dismissing the picker
     ///
@@ -1112,6 +1113,15 @@ struct ProfileColorPreset: Identifiable
 
 extension ProfileColor
 {
+    ///
+    /// @fcn        ProfileColor.init(rgbHex:)
+    /// @brief      Initialize ProfileColor
+    /// @details    Uses `input.trimmingCharacters`, `digits.removeFirst` and `digits.allSatisfy`
+    ///
+    /// @param[in]  input  Input (String)
+    ///
+    /// @return     (ProfileColor?) Initialized instance or nil if initialization fails
+    ///
     init?(rgbHex input: String)
     {
         var digits = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1122,6 +1132,15 @@ extension ProfileColor
                   blue: Double(rgb & 255) / 255)
     }
 
+    ///
+    /// @fcn        ProfileColor.init(resolving:)
+    /// @brief      Initialize ProfileColor
+    /// @details    Uses `UIColor` and `getRed`
+    ///
+    /// @param[in]  color  Color to apply
+    ///
+    /// @return     (ProfileColor) Initialized instance
+    ///
     init(resolving color: Color)
     {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
@@ -1130,7 +1149,12 @@ extension ProfileColor
     }
 }
 
+///
 /// Retain wheel coordinates at zero brightness. Partial typing never replaces the preview.
+///
+/// @section    Purpose
+///     Keep hue, saturation and brightness together during color edits
+///
 struct ColorWheelDraft
 {
     var hue: Double
@@ -1138,24 +1162,65 @@ struct ColorWheelDraft
     var brightness: Double
     var input: String?
 
+    ///
+    /// @fcn        ColorWheelDraft.init(_:)
+    /// @brief      Initialize ColorWheelDraft
+    /// @details    Decomposes the selected color into hue, saturation and brightness
+    ///
+    /// @param[in]  color  Color to apply
+    ///
+    /// @return     (ColorWheelDraft) Initialized instance
+    ///
     init(_ color: ProfileColor)
     {
         (hue, saturation, brightness) = color.hueSaturationBrightness
     }
 
+    ///
+    /// @fcn        ColorWheelDraft.color
+    /// @brief      Resolve color for ColorWheelDraft
+    /// @details    Returns `ProfileColor(hue: hue, saturation: saturation, brightness: brightness)`
+    ///
+    /// @return     (ProfileColor) color
+    ///
     var color: ProfileColor
     {
         ProfileColor(hue: hue, saturation: saturation, brightness: brightness)
     }
 
+    ///
+    /// @fcn        ColorWheelDraft.isValid
+    /// @brief      Check whether ColorWheelDraft is valid
+    /// @details    Uses `ProfileColor`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isValid: Bool { input == nil || ProfileColor(rgbHex: input ?? "") != nil }
 
+    ///
+    /// @fcn        ColorWheelDraft.type(_:)
+    /// @brief      Handle type for ColorWheelDraft
+    /// @details    Sets `rgb`, `self` and `input` before returning
+    ///
+    /// @param[in]  text  Text to process
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func type(_ text: String)
     {
         if let rgb = ProfileColor(rgbHex: text) { self = Self(rgb) }
         input = text
     }
 
+    ///
+    /// @fcn        ColorWheelDraft.marker(radius:)
+    /// @brief      Resolve marker for ColorWheelDraft
+    /// @details    Sets `angle` before returning
+    ///
+    /// @param[in]  radius  Radius (Double)
+    ///
+    /// @return     (CGPoint) marker
+    ///
     func marker(radius: Double) -> CGPoint
     {
         let angle = hue * 2 * Double.pi
@@ -1163,6 +1228,16 @@ struct ColorWheelDraft
                        y: radius * (1 + saturation * sin(angle)))
     }
 
+    ///
+    /// @fcn        ColorWheelDraft.pick(_:radius:)
+    /// @brief      Handle pick for ColorWheelDraft
+    /// @details    Requires `radius > 0` before continuing
+    ///
+    /// @param[in]  point   Point (CGPoint)
+    /// @param[in]  radius  Radius (Double)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func pick(_ point: CGPoint, radius: Double)
     {
         guard radius > 0 else { return }
@@ -1174,7 +1249,12 @@ struct ColorWheelDraft
     }
 }
 
+///
 /// Form row for arbitrary RGB colors. Only Save writes through to the parent.
+///
+/// @section    Purpose
+///     Open a color editor for the bound selection
+///
 struct PlenactColorPicker: View
 {
     let title: String
@@ -1183,6 +1263,13 @@ struct PlenactColorPicker: View
     var showsDefault = false
     @State private var presented = false
 
+    ///
+    /// @fcn        PlenactColorPicker.body
+    /// @brief      Build the Plenact color picker interface
+    /// @details    Includes “Default” in the rendered content
+    ///
+    /// @return     (some View) Plenact color picker content
+    ///
     var body: some View
     {
         Button { presented = true } label: {
@@ -1209,6 +1296,12 @@ struct PlenactColorPicker: View
     }
 }
 
+///
+/// Plenact color editor
+///
+/// @section    Purpose
+///     Keep the color wheel and hexadecimal input synchronized
+///
 struct PlenactColorEditor: View
 {
     let title: String
@@ -1219,6 +1312,18 @@ struct PlenactColorEditor: View
     @State private var draft: ColorWheelDraft
     @FocusState private var typing: Bool
 
+    ///
+    /// @fcn        PlenactColorEditor.init(title:selection:defaultColor:presets:)
+    /// @brief      Initialize PlenactColorEditor
+    /// @details    Sets `title`, `_selection`, `defaultColor` and `presets` during construction
+    ///
+    /// @param[in]  title         Text to display as the title
+    /// @param[in]  selection     Selection (Binding<ProfileColor>)
+    /// @param[in]  defaultColor  Default color (ProfileColor?)
+    /// @param[in]  presets       Presets ([ProfileColorPreset])
+    ///
+    /// @return     (PlenactColorEditor) Initialized instance
+    ///
     init(title: String, selection: Binding<ProfileColor>, defaultColor: ProfileColor? = nil,
          presets: [ProfileColorPreset] = [])
     {
@@ -1229,12 +1334,28 @@ struct PlenactColorEditor: View
         _draft = State(initialValue: ColorWheelDraft(selection.wrappedValue))
     }
 
+    ///
+    /// @fcn        PlenactColorEditor.choose(_:)
+    /// @brief      Choose for PlenactColorEditor
+    /// @details    Sets `typing` and `draft` before returning
+    ///
+    /// @param[in]  color  Color to apply
+    ///
+    /// @return     (Void) No return value
+    ///
     private func choose(_ color: ProfileColor)
     {
         typing = false
         draft = ColorWheelDraft(color)
     }
 
+    ///
+    /// @fcn        PlenactColorEditor.wheel
+    /// @brief      Present wheel in PlenactColorEditor
+    /// @details    Includes “Hue” and “Saturation” in the rendered content
+    ///
+    /// @return     (some View) wheel view
+    ///
     private var wheel: some View
     {
         GeometryReader { geometry in
@@ -1268,6 +1389,16 @@ struct PlenactColorEditor: View
         }
     }
 
+    ///
+    /// @fcn        PlenactColorEditor.channel(_:_:)
+    /// @brief      Present channel in PlenactColorEditor
+    /// @details    Composes `HStack`, `Text` and `Slider` for PlenactColorEditor
+    ///
+    /// @param[in]  name  Name to use
+    /// @param[in]  key   Lookup key
+    ///
+    /// @return     (some View) channel view
+    ///
     private func channel(_ name: String, _ key: WritableKeyPath<ProfileColor, Double>) -> some View
     {
         let value = Binding<Double>(get: { (draft.color[keyPath: key] * 255).rounded() }, set: { byte in
@@ -1282,6 +1413,14 @@ struct PlenactColorEditor: View
         }
     }
 
+    ///
+    /// @fcn        PlenactColorEditor.body
+    /// @brief      Build the Plenact color editor interface
+    /// @details    Includes “RGB hex”, “#RRGGBB” and “Use six digits from 0–9 or A–F, like
+    ///             #008080.” in the rendered content
+    ///
+    /// @return     (some View) Plenact color editor content
+    ///
     var body: some View
     {
         ScrollView {
@@ -1361,16 +1500,37 @@ struct PlenactColorEditor: View
 }
 
 
+///
+/// Remove local workspace key
+///
+/// @section    Purpose
+///     Expose the local removal action through the SwiftUI environment
+///
 private struct RemoveLocalWorkspaceKey: EnvironmentKey {
     static let defaultValue: (() -> String?)? = nil
 }
 
 extension EnvironmentValues {
+    ///
+    /// @fcn        EnvironmentValues.removeLocalWorkspace
+    /// @brief      Remove local workspace
+    /// @details    Uses `RemoveLocalWorkspaceKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     ((() -> String?)?) remove local workspace when available
+    ///
     var removeLocalWorkspace: (() -> String?)? {
         get { self[RemoveLocalWorkspaceKey.self] }
         set { self[RemoveLocalWorkspaceKey.self] = newValue }
     }
 }
+
+///
+/// Local profile removal button
+///
+/// @section    Purpose
+///     Let the user choose whether to keep local plans when removing a profile
+///
 struct LocalProfileRemovalButton: View
 {
     let onRemove: () -> Void
@@ -1379,6 +1539,14 @@ struct LocalProfileRemovalButton: View
     @State private var failure: String?
     @State private var confirmsRemoval = false
 
+    ///
+    /// @fcn        LocalProfileRemovalButton.body
+    /// @brief      Build the local profile removal button interface
+    /// @details    Includes “Remove local profile”, “Remove profile only” and “Remove profile and
+    ///             local data…” in the rendered content
+    ///
+    /// @return     (some View) local profile removal button content
+    ///
     var body: some View
     {
         Button("Remove local profile", role: .destructive) { confirmsRemoval = true }

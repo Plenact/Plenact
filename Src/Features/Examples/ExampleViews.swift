@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ExampleViews.swift
 // @brief      Searchable example discovery and read-only previews
 // @details    Shows authored starting points and routes selection through existing template or
 //             collection draft flows
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -34,16 +34,19 @@ struct PersonalListExamplesView: View
 
 
     ///
-    /// @fcn        PersonalListExamplesView.init
+    /// @fcn        PersonalListExamplesView.init(onLoadExampleWeek:onUndoExampleWeek:hasUndoableWeek:onSelectBoardExample:onSelectMixedTemplate:onSelect:)
     /// @brief      Configure example-selection routes and initial Undo availability
-    /// @details    Retains the optional week, board, and mixed-template callbacks and seeds the displayed week-Undo
-    ///             state from the caller
+    /// @details    Retains the optional week, board, and mixed-template callbacks and seeds the
+    ///             displayed week-Undo state from the caller
     ///
-    /// @param[in]  onLoadExampleWeek      Optional checked callback to load the bundled example week
+    /// @param[in]  onLoadExampleWeek      Optional checked callback to load the bundled example
+    ///                                    week
     /// @param[in]  onUndoExampleWeek      Optional checked callback to restore the pre-example week
-    /// @param[in]  hasUndoableWeek        Whether an example-week restoration is initially available
+    /// @param[in]  hasUndoableWeek        Whether an example-week restoration is initially
+    ///                                    available
     /// @param[in]  onSelectBoardExample   Optional callback for selecting a board example
-    /// @param[in]  onSelectMixedTemplate  Optional callback for selecting a mixed-presentation template
+    /// @param[in]  onSelectMixedTemplate  Optional callback for selecting a mixed-presentation
+    ///                                    template
     /// @param[in]  onSelect               Callback invoked after the user confirms a selection
     ///
     /// @return     (PersonalListExamplesView) initialized instance
@@ -70,6 +73,7 @@ struct PersonalListExamplesView: View
     /// @fcn        PersonalListExamplesView.body
     /// @brief      Show all six organizing examples and their card titles
     /// @details    Expanding a preview is read-only; Use example opens the save-before-adding flow
+    ///
     /// @return     (some View) scrollable chooser with an explicit Cancel action
     ///
     var body: some View         /* Personal List Examples layout                               */
@@ -383,14 +387,17 @@ struct PersonalListExamplesView: View
 struct LibraryDaySectionExamples: View
 {
     var query = ""                                      /* Search text                */
+
     ///
-    /// @fcn        LibraryDaySectionExamples.matches
+    /// @fcn        LibraryDaySectionExamples.matches(query:)
     /// @brief      Search the bundled named-day-section examples
-    /// @details    Matches template names, headings, and member text while retaining the predefined example order
+    /// @details    Matches template names, headings, and member text while retaining the predefined
+    ///             example order
     ///
     /// @param[in]  query  User-entered search text
     ///
-    /// @return     ([PlanningRoutineTemplate]) matching bundled day-section templates in catalog order
+    /// @return     ([PlanningRoutineTemplate]) matching bundled day-section templates in catalog
+    ///             order
     ///
     static func matches(query: String) -> [PlanningRoutineTemplate]
     {
@@ -408,6 +415,13 @@ struct LibraryDaySectionExamples: View
         }
     }
 
+    ///
+    /// @fcn        LibraryDaySectionExamples.body
+    /// @brief      Build the library day section examples interface
+    /// @details    Includes “Day section examples” in the rendered content
+    ///
+    /// @return     (some View) library day section examples content
+    ///
     var body: some View         /* Library Day Section Examples layout */
     {
         let examples = Self.matches(query: query)       /* Seeded demonstration content */
@@ -479,6 +493,13 @@ struct LibraryExamplePreviewView: View
     let preview: LibraryExamplePreview                  /* Prepared content preview       */
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
 
+    ///
+    /// @fcn        LibraryExamplePreviewView.body
+    /// @brief      Build the library example preview view interface
+    /// @details    Includes “Done” in the rendered content
+    ///
+    /// @return     (some View) library example preview view content
+    ///
     var body: some View         /* Library Example Preview layout */
     {
         NavigationStack
@@ -570,13 +591,25 @@ struct LibraryExamplePreviewView: View
     }
 }
 
+///
 /// Only lightweight catalog identities travel in the navigation path.
+///
+/// @section    Purpose
+///     Identify the current depth and selection in the Examples browser
+///
 enum LibraryExamplePage: Hashable {
     case sections(UUID)
     case list(PersonalListExample)
     case board(PersonalBoardExample)
     case column(PersonalBoardExample, Int)
 
+    ///
+    /// @fcn        LibraryExamplePage.title
+    /// @brief      Resolve title for LibraryExamplePage
+    /// @details    Maps each case to its title, including `sections`, `list` and `board`
+    ///
+    /// @return     (String) title
+    ///
     var title: String {
         switch self {
         case .sections(let id): PlanningRoutineLibrary.sectionExamples.first { $0.id == id }?.name ?? "Day sections"
@@ -587,6 +620,12 @@ enum LibraryExamplePage: Hashable {
     }
 }
 
+///
+/// Library example panel
+///
+/// @section    Purpose
+///     Present the next level of an example while preserving the route back
+///
 struct LibraryExamplePanel: View {
     let page: LibraryExamplePage
     let query: String
@@ -597,6 +636,14 @@ struct LibraryExamplePanel: View {
     let applySections: (PlanningRoutineTemplate) -> Void
     @State private var sample: PersonalCollection?
 
+    ///
+    /// @fcn        LibraryExamplePanel.body
+    /// @brief      Build the library example panel interface
+    /// @details    Includes “Preview ”, “Use this list” and “Preview sections” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) library example panel content
+    ///
     var body: some View {
         List {
             switch page {
@@ -682,10 +729,26 @@ struct LibraryExamplePanel: View {
         .toolbar(.visible, for: .navigationBar)
     }
 
+    ///
+    /// @fcn        LibraryExamplePanel.noMatches
+    /// @brief      Present no matches in LibraryExamplePanel
+    /// @details    Returns `ContentUnavailableView.search(text: query)`
+    ///
+    /// @return     (some View) no matches view
+    ///
     private var noMatches: some View {
         ContentUnavailableView.search(text: query)
     }
 
+    ///
+    /// @fcn        LibraryExamplePanel.actions(_:)
+    /// @brief      Present actions in LibraryExamplePanel
+    /// @details    Includes “Preview ” and “Use ” in the rendered content
+    ///
+    /// @param[in]  make  Callback for make
+    ///
+    /// @return     (some View) actions view
+    ///
     private func actions(_ make: @escaping () -> PersonalCollection) -> some View {
         Section {
             Button("Preview " + page.title, systemImage: "eye") {

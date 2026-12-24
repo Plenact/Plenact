@@ -1,9 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardHistory.swift
 // @brief      Reversible Card field history, attribution, and revision restoration
-// @details    Keeps history comparisons and undo validation with the canonical Card model.
-//             List mutations continue to record edits through these unchanged helpers
-// --------------------------------------------------------------------------------------------------
+// @details    Keeps history comparisons and undo validation with the canonical Card model. List
+//             mutations continue to record edits through these unchanged helpers
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -21,18 +22,31 @@ struct CardEditChange: Codable, Hashable, Sendable
 }
 
 
-/// @section Purpose
+///
+/// Card history author
+///
+/// @section    Purpose
 ///     Stable attribution for a locally authored Card action
+///
 struct CardHistoryAuthor: Codable, Hashable, Sendable
 {
     let id: UUID                /* Stable local author identity           */
     let name: String?           /* Display name at the time of the action */
 
+    ///
+    /// @fcn        CardHistoryAuthor.label
+    /// @brief      Resolve label for CardHistoryAuthor
+    /// @details    Falls back to Local author when the name is absent
+    ///
+    /// @return     (String) label
+    ///
     var label: String { name ?? "Local author" }
 
+    ///
     /// @fcn        CardHistoryAuthor.local(in:)
     /// @brief      Resolve stable local author attribution from the saved profile
-    /// @details    Combines the local reaction identity with the optional saved profile display name
+    /// @details    Combines the local reaction identity with the optional saved profile display
+    ///             name
     ///
     /// @param[in]  defaults  Preferences domain supplying the saved values
     ///
@@ -47,14 +61,25 @@ struct CardHistoryAuthor: Codable, Hashable, Sendable
 }
 
 
-/// @section Purpose
+///
+/// Card history origin
+///
+/// @section    Purpose
 ///     Distinguish local creation, copied content, and template creation in Card history
+///
 enum CardHistoryOrigin: Codable, Hashable, Sendable
 {
     case createdHere
     case copy(String)
     case template(String)
 
+    ///
+    /// @fcn        CardHistoryOrigin.label
+    /// @brief      Resolve label for CardHistoryOrigin
+    /// @details    Maps each case to its label, including `createdHere`, `copy` and `template`
+    ///
+    /// @return     (String) label
+    ///
     var label: String
     {
         switch self
@@ -67,8 +92,12 @@ enum CardHistoryOrigin: Codable, Hashable, Sendable
 }
 
 
-/// @section Purpose
+///
+/// Card history context
+///
+/// @section    Purpose
 ///     Retain author, creation origin, Undo attribution, and history-clearing metadata
+///
 struct CardHistoryContext: Codable, Hashable, Sendable
 {
     let author: CardHistoryAuthor?      /* Author when known                  */
@@ -96,21 +125,27 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
 
     // Keep metadata in the existing opaque history payload used by native and portable stores
     private static let contextField = "plenact.historyContext"
-    /// @section Purpose
+
+    ///
+    /// Coding keys for CardEditRecord
+    ///
+    /// @section    Purpose
     ///     Keep the persisted Card revision identity, timestamp, and changes keys stable
+    ///
     private enum CodingKeys: String, CodingKey
     {
         case id, timestamp, changes
     }
 
+    ///
     /// @fcn        CardEditRecord.init(id:timestamp:changes:context:)
     /// @brief      Initialize the stored values and dependencies
     /// @details    Assigns the supplied values to the new instance
     ///
-    /// @param[in]  id  Stable identity of the revision or return request
+    /// @param[in]  id         Stable identity of the revision or return request
     /// @param[in]  timestamp  Timestamp of the stored revision
-    /// @param[in]  changes  Field changes retained by this revision
-    /// @param[in]  context  Framework context or retained revision attribution
+    /// @param[in]  changes    Field changes retained by this revision
+    /// @param[in]  context    Framework context or retained revision attribution
     ///
     /// @return     (CardEditRecord) initialized instance
     ///
@@ -122,6 +157,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
         self.context = context
     }
 
+    ///
     /// @fcn        CardEditRecord.init(from:)
     /// @brief      Initialize the stored values and dependencies
     /// @details    Assigns the supplied values to the new instance
@@ -129,6 +165,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
     /// @param[in]  decoder  Decoder supplying the persisted record
     ///
     /// @return     (CardEditRecord) initialized instance
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     init(from decoder: Decoder) throws
@@ -151,11 +188,13 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
         }
     }
 
-    /// @fcn        CardEditRecord.storedChanges()
+    ///
+    /// @fcn        CardEditRecord.storedChanges
     /// @brief      Encode history context alongside the stored field changes
     /// @details    Appends encoded attribution context without nesting earlier revision records
     ///
     /// @return     ([CardEditChange]) result produced from the current inputs and state
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func storedChanges() throws -> [CardEditChange]
@@ -172,6 +211,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
             newValue: try encoder.encode(context))]
     }
 
+    ///
     /// @fcn        CardEditRecord.encode(to:)
     /// @brief      Encode the revision identity, timestamp, and retained changes
     /// @details    Uses the established Codable keys and includes context with the stored changes
@@ -179,6 +219,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
     /// @param[in]  encoder  Encoder receiving the persisted record
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func encode(to encoder: Encoder) throws
@@ -194,7 +235,9 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
     ///
     /// @fcn        CardEditRecord.summary
     /// @brief      Describe saved changes using user-facing field names
-    /// @details    Groups related technical fields, such as a date and its precision, into one label
+    /// @details    Groups related technical fields, such as a date and its precision, into one
+    ///             label
+    ///
     /// @return     (String) concise list of changed areas for the history timeline
     ///
     var summary: String         /* Aggregate operation results */
@@ -250,13 +293,16 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
 ///
 extension KanbanCard
 {
-    /// @fcn        KanbanCard.hasOnlyWritingChanges
+    ///
+    /// @fcn        KanbanCard.hasOnlyWritingChanges(from:)
     /// @brief      Compare writing fields while requiring all other editable Card state to remain
     ///             unchanged
+    /// @details    Requires `old.checklists.count == checklists.count` before continuing
     ///
-    /// @param[in] old Previous content snapshot
+    /// @param[in]  old  Previous content snapshot
     ///
     /// @return     (Bool) True only when writing changes and no other editable state changes
+    ///
     func hasOnlyWritingChanges(from old: KanbanCard) -> Bool
     {
         guard old.checklists.count == checklists.count else { return false }
@@ -288,16 +334,20 @@ extension KanbanCard
 
 
     ///
-    /// @fcn        KanbanCard.recordingEdits(from:at:)
+    /// @fcn        KanbanCard.recordingEdits(from:at:author:undoing:)
     /// @brief      Append one history entry only when editable content changed
-    /// @details    Compares encoded fields without history, keeps the owner's existing entries,
-    ///             and recognizes an already prepared detail-editor entry to prevent duplication.
+    /// @details    Compares encoded fields without history, keeps the owner's existing entries, and
+    ///             recognizes an already prepared detail-editor entry to prevent duplication.
     ///             Consecutive autosaves to the same writing fields within three seconds share one
     ///             entry retaining the original value and latest text; other edits stay distinct.
     ///             New insertions and decoding do not call this comparison. Failure to encode
     ///             preserves prior history without preventing the content update
+    ///
     /// @param[in]  previous  Canonical value before this accepted update
     /// @param[in]  date      Timestamp assigned to this update
+    /// @param[in]  author    Author (CardHistoryAuthor?)
+    /// @param[in]  revision  Revision (CardEditRecord?)
+    ///
     /// @return     (KanbanCard) proposed content carrying its accumulated edit history
     ///
     func recordingEdits(
@@ -445,22 +495,44 @@ extension KanbanCard
 ///     Expose Card creation and revision history and support explicit revision-history clearing
 extension KanbanCard
 {
+    ///
+    /// @fcn        KanbanCard.creationHistory
+    /// @brief      Resolve creation history for KanbanCard
+    /// @details    Uses `editHistory?.first`
+    ///
+    /// @return     (CardEditRecord?) creation history when available
+    ///
     var creationHistory: CardEditRecord?
     {
         editHistory?.first { $0.context?.origin != nil }
     }
 
+    ///
+    /// @fcn        KanbanCard.revisions
+    /// @brief      Resolve revisions for KanbanCard
+    /// @details    Filters out history entries that record origin or history clearing
+    ///
+    /// @return     ([CardEditRecord]) revisions
+    ///
     var revisions: [CardEditRecord]
     {
         (editHistory ?? []).filter { $0.context?.origin == nil && $0.context?.historyCleared != true }
     }
 
+    ///
+    /// @fcn        KanbanCard.lastEditHistory
+    /// @brief      Resolve last edit history for KanbanCard
+    /// @details    Uses `editHistory?.last`
+    ///
+    /// @return     (CardEditRecord?) last edit history when available
+    ///
     var lastEditHistory: CardEditRecord?
     {
         editHistory?.last { $0.context?.origin == nil }
     }
 
-    /// @fcn        KanbanCard.clearingRevisionHistory()
+    ///
+    /// @fcn        KanbanCard.clearingRevisionHistory
     /// @brief      Clear earlier revisions while retaining the latest edit attribution
     /// @details    Retains the most recent revision metadata and removes earlier recoverable values
     ///
@@ -481,6 +553,7 @@ extension KanbanCard
         return cleared
     }
 
+    ///
     /// @fcn        KanbanCard.recordCreation(_:author:)
     /// @brief      Record the first creation event for an actionable item
     /// @details    Skips dividers and records that already have creation attribution
@@ -505,8 +578,12 @@ extension KanbanCard
 }
 
 
-/// @section Purpose
+///
+/// Card revision undo error
+///
+/// @section    Purpose
 ///     Distinguish revision conflicts from unavailable recoverable content
+///
 enum CardRevisionUndoError: Error
 {
     case conflict
@@ -518,6 +595,13 @@ enum CardRevisionUndoError: Error
 ///     Select recoverable revision fields and apply conflict-checked revision Undo
 extension CardEditRecord
 {
+    ///
+    /// @fcn        CardEditRecord.undoableChanges
+    /// @brief      Resolve undoable changes for CardEditRecord
+    /// @details    Uses `changes.filter`
+    ///
+    /// @return     ([CardEditChange]) undoable changes
+    ///
     var undoableChanges: [CardEditChange]
     {
         changes.filter
@@ -528,16 +612,18 @@ extension CardEditRecord
         }
     }
 
+    ///
     /// @fcn        CardEditRecord.undo(on:replacingConflicts:author:at:)
     /// @brief      Restore the selected revision or deletion through its accepted save boundary
     /// @details    Checks the selected recovery record and retains it when restoration is rejected
     ///
-    /// @param[in]  card  Complete Card or Note record
+    /// @param[in]  card                Complete Card or Note record
     /// @param[in]  replacingConflicts  Whether confirmed conflicting field values may be replaced
-    /// @param[in]  author  Optional attribution for the new history event
-    /// @param[in]  date  Date represented by this operation
+    /// @param[in]  author              Optional attribution for the new history event
+    /// @param[in]  date                Date represented by this operation
     ///
     /// @return     (KanbanCard) result produced from the current inputs and state
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func undo(
@@ -578,15 +664,19 @@ extension CardEditRecord
         let decoder = JSONDecoder()
         let null = Data("null".utf8)
 
-        /// @fcn        CardEditRecord.restore(_:_:)
-        /// @brief      Restore a field value after checking its current value for conflicts
-        /// @details    Decodes the expected value before restoring the previous value or reporting a conflict
         ///
-        /// @param[in]  change  Mutation or stored field change to apply
+        /// @fcn        CardEditRecord.undo.restore(_:_:)
+        /// @brief      Restore a field value after checking its current value for conflicts
+        /// @details    Decodes the expected value before restoring the previous value or reporting
+        ///             a conflict
+        ///
+        /// @param[in]  change   Mutation or stored field change to apply
         /// @param[in]  current  Current field value checked before restoration
         ///
         /// @return     (Value) result produced from the current inputs and state
-        /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
+        ///
+        /// @throws     Propagates errors from validation, decoding, persistence, or throwing
+        ///             callbacks
         ///
         func restore<Value: Codable & Equatable>(_ change: CardEditChange, _ current: Value) throws -> Value
         {

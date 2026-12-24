@@ -1,17 +1,65 @@
+// -------------------------------------------------------------------------------------------------
+// @file       ScheduleRelocationTests.swift
+// @brief      Shared scheduling relocation fixtures and tests
+// @details    Exercises moves between weeks and Library collections with dated items
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
+///
+/// Schedule relocation tests
+///
+/// @section    Purpose
+///     Exercise schedule relocation with `testShiftOvernightAcrossLeapDayAndBothClockChanges` and
+///     `testDateFirstAndManualCaptureAcrossYearBoundary`
+///
 @MainActor
 final class ScheduleRelocationTests: XCTestCase {
     let owner = UUID()
     let formats: [ItemPresentation] = [.card, .note]
+
+    ///
+    /// @fcn        ScheduleRelocationTests.calendar
+    /// @brief      Resolve calendar for ScheduleRelocationTests
+    /// @details    Returns `PerformanceFixture().calendar`
+    ///
+    /// @return     (Calendar) calendar
+    ///
     var calendar: Calendar { PerformanceFixture().calendar }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.day(_:hour:)
+    /// @brief      Resolve day for ScheduleRelocationTests
+    /// @details    Uses `PlanningDate.date` and `calendar.date`
+    ///
+    /// @param[in]  key   Lookup key
+    /// @param[in]  hour  Hour (Int)
+    ///
+    /// @return     (Date) day
+    ///
+    /// @throws     Propagates errors from the throwing calls in day
+    ///
     func day(_ key: String, hour: Int = 0) throws -> Date {
         let date = try XCTUnwrap(PlanningDate.date(key, calendar: calendar))
         return try XCTUnwrap(calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date))
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.timed(_:expected:id:hour:)
+    /// @brief      Resolve timed for ScheduleRelocationTests
+    /// @details    Sets `card`, `card.startDate` and `card.startDateKind` before returning
+    ///
+    /// @param[in]  format    Format (ItemPresentation)
+    /// @param[in]  expected  Expected (Bool)
+    /// @param[in]  id        Identifier of the target
+    /// @param[in]  hour      Hour (Int)
+    ///
+    /// @return     (KanbanCard) timed
+    ///
+    /// @throws     Propagates errors from the throwing calls in timed
+    ///
     func timed(_ format: ItemPresentation, expected: Bool = false, id: Int = 3, hour: Int = 16) throws -> KanbanCard {
         var card = KanbanCard(id: id, word: "Delivery", listTitle: "Tuesday",
                               presentation: format, createdAt: try day("2026-12-01"))
@@ -32,6 +80,18 @@ final class ScheduleRelocationTests: XCTestCase {
         return card
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.board(_:destination:)
+    /// @brief      Resolve board for ScheduleRelocationTests
+    /// @details    Sets `lists` and `move` before returning
+    ///
+    /// @param[in]  card         Card to process
+    /// @param[in]  destination  Destination (Date)
+    ///
+    /// @return     (([KanbanList], BoardListMove)) board
+    ///
+    /// @throws     Propagates errors from the throwing calls in board
+    ///
     func board(_ card: KanbanCard, destination: Date) throws -> ([KanbanList], BoardListMove) {
         let lists = [KanbanList(id: 10, title: "Tuesday", cards: [card]),
                      KanbanList(id: 11, title: "Wednesday", cards: [])]
@@ -40,6 +100,19 @@ final class ScheduleRelocationTests: XCTestCase {
         return (lists, move)
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.applied(_:to:schedule:)
+    /// @brief      Resolve applied for ScheduleRelocationTests
+    /// @details    Uses `move.applying`
+    ///
+    /// @param[in]  move      Move (BoardListMove)
+    /// @param[in]  lists     Lists ([KanbanList])
+    /// @param[in]  schedule  Schedule (KanbanCard?)
+    ///
+    /// @return     (KanbanCard) applied
+    ///
+    /// @throws     Propagates errors from the throwing calls in applied
+    ///
     func applied(_ move: BoardListMove, to lists: [KanbanList], schedule: KanbanCard?) throws -> KanbanCard {
         let result = try XCTUnwrap(move.applying(to: lists, owner: owner, schedule: schedule, chronological: true))
         XCTAssertTrue(result[0].cards.isEmpty)
@@ -54,6 +127,16 @@ final class ScheduleRelocationTests: XCTestCase {
 }
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testShiftOvernightAcrossLeapDayAndBothClockChanges
+    /// @brief      Verify shift overnight across leap day and both clock changes
+    /// @details    Checks `saved.expectedWindow?.start`, `saved.expectedWindow?.finish` and
+    ///             `saved.startSchedule.intent` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testShiftOvernightAcrossLeapDayAndBothClockChanges() throws {
         for (from, destination, following) in [
             ("2026-12-01", "2026-12-31", "2027-01-01"),
@@ -75,6 +158,16 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testDateFirstAndManualCaptureAcrossYearBoundary
+    /// @brief      Verify date first and manual capture across year boundary
+    /// @details    Checks `calendar.isDate`, `StartDatePlacement.Destination.manual` and
+    ///             `cards.count` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDateFirstAndManualCaptureAcrossYearBoundary() throws {
         let from = try day("2026-12-29"), target = try day("2027-01-06")
         let week = DatedPlanningWeek.make(for: from, calendar: calendar)
@@ -102,6 +195,15 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testCancelStaleChangesAndWrongOwnerLeaveBothListsUnchanged
+    /// @brief      Verify cancel stale changes and wrong owner leave both lists unchanged
+    /// @details    Checks `source`, `move.applying` and `current` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCancelStaleChangesAndWrongOwnerLeaveBothListsUnchanged() throws {
         let card = try timed(.note, expected: true)
         let (source, move) = try board(card, destination: day("2026-12-02"))

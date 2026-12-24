@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       App.swift
 // @brief      Application entry point and scene recovery
 // @details    Installs the shared app scene and starts the workspace through the existing
@@ -8,7 +8,7 @@
 // @created    9/24/26
 // @last rev   12/10/26
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import UserNotifications
 import PhotosUI
@@ -37,8 +37,8 @@ struct Plenact: App
     ///
     /// @fcn        Plenact.init
     /// @brief      Install notification handling and recover interrupted storage work
-    /// @details    Attempts review-journal and dataset-switch recovery at launch, retaining an error for the recovery
-    ///             interface if either operation fails
+    /// @details    Attempts review-journal and dataset-switch recovery at launch, retaining an
+    ///             error for the recovery interface if either operation fails
     ///
     /// @return     (Plenact) initialized instance
     ///
@@ -141,6 +141,14 @@ struct Plenact: App
     }
 
     // Run after the old navigation tree leaves, so its editors cannot save into a fresh workspace.
+
+    ///
+    /// @fcn        Plenact.finishRemoval
+    /// @brief      Finish removal for Plenact
+    /// @details    Requires `!removalRunning` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     @MainActor
     private func finishRemoval() async {
         guard !removalRunning else { return }
@@ -178,6 +186,7 @@ extension PersonalCollectionIcon
     /// @details    Maps each icon case to a readable name for the settings picker
     ///
     /// @return     (String) icon display title
+    ///
     /// @post       No collection state is changed
     ///
     var title: String           /* User-facing title                       */
@@ -207,16 +216,39 @@ extension PersonalCollectionIcon
 }
 
 #if DEBUG
-/// XCTest-only checkpoints. Measure at the caller before allocating formatting buffers.
-/// A simulator can have a much larger stack than the affected iPhone's 1008 KiB.
+///
+/// XCTest-only checkpoints. Measure at the caller before allocating formatting buffers. A simulator
+/// can have a much larger stack than the affected iPhone's 1008 KiB.
+///
+/// @section    Purpose
+///     Measure stack depth during debug runs and report peaks for each operation
+///
 enum PerformanceStack {
     private static let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         || NSClassFromString("XCTestCase") != nil
 
+    ///
+    /// @fcn        PerformanceStack.finishInitialization(_:)
+    /// @brief      Finish initialization for PerformanceStack
+    /// @details    Uses `print`
+    ///
+    /// @param[in]  started  Started (Double)
+    ///
+    /// @return     (Void) No return value
+    ///
     static func finishInitialization(_ started: Double) {
         if testing { print("PLINIT \((ProcessInfo.processInfo.systemUptime - started) * 1000)") }
     }
 
+    ///
+    /// @fcn        PerformanceStack.sample(_:)
+    /// @brief      Record the current stack depth for the requested performance category
+    /// @details    Requires `testing` before continuing
+    ///
+    /// @param[in]  operation  Operation (StaticString)
+    ///
+    /// @return     (Void) No return value
+    ///
     @inline(__always)
     static func sample(_ operation: StaticString) {
         guard testing else { return }
@@ -227,6 +259,17 @@ enum PerformanceStack {
         record(operation, used: used, size: pthread_get_stacksize_np(thread))
     }
 
+    ///
+    /// @fcn        PerformanceStack.record(_:used:size:)
+    /// @brief      Update the stack usage measurements
+    /// @details    Sets `lane`, `key` and `cache` before returning
+    ///
+    /// @param[in]  operation  Operation (StaticString)
+    /// @param[in]  used       Used (Int)
+    /// @param[in]  size       Available dimensions
+    ///
+    /// @return     (Void) No return value
+    ///
     @inline(never)
     private static func record(_ operation: StaticString, used: Int, size: Int) {
         let lane = Thread.isMainThread ? "main" : "worker"

@@ -1,8 +1,32 @@
+// -------------------------------------------------------------------------------------------------
+// @file       DevelopmentSavedPlaces.swift
+// @brief      Development defaults for saved places
+// @details    Reads optional local place definitions for development builds
+//
+// -------------------------------------------------------------------------------------------------
+
 // Optional local development defaults never participate in Release profile creation.
 import Foundation
 
+///
+/// Development saved places
+///
+/// @section    Purpose
+///     Supply optional saved addresses during local development
+///
 enum DevelopmentSavedPlaces
 {
+    ///
+    /// @fcn        DevelopmentSavedPlaces.applying(to:isNew:bundle:)
+    /// @brief      Resolve applying for DevelopmentSavedPlaces
+    /// @details    Uses `bundle.url`, `configuration.matches` and `photo.isEmpty`
+    ///
+    /// @param[in]  profile  Profile (LocalProfile)
+    /// @param[in]  isNew    Is new (Bool)
+    /// @param[in]  bundle   Bundle (Bundle)
+    ///
+    /// @return     (LocalProfile) applying
+    ///
     static func applying(to profile: LocalProfile, isNew: Bool, bundle: Bundle = .main) -> LocalProfile
     {
         #if DEBUG
@@ -24,6 +48,17 @@ enum DevelopmentSavedPlaces
         #endif
     }
 
+    ///
+    /// @fcn        DevelopmentSavedPlaces.applyingLocations(to:profile:bundle:)
+    /// @brief      Resolve applying locations for DevelopmentSavedPlaces
+    /// @details    Uses `bundle.url`
+    ///
+    /// @param[in]  template  Template (PlanningRoutineTemplate)
+    /// @param[in]  profile   Profile (LocalProfile?)
+    /// @param[in]  bundle    Bundle (Bundle)
+    ///
+    /// @return     (PlanningRoutineTemplate) applying locations
+    ///
     static func applyingLocations(to template: PlanningRoutineTemplate, profile: LocalProfile?,
                                   bundle: Bundle = .main) -> PlanningRoutineTemplate
     {
@@ -39,6 +74,12 @@ enum DevelopmentSavedPlaces
     }
 
     #if DEBUG
+    ///
+    /// Configuration for DevelopmentSavedPlaces
+    ///
+    /// @section    Purpose
+    ///     Decode versioned development defaults and their named places
+    ///
     struct Configuration: Decodable
     {
         var version: Int
@@ -49,18 +90,45 @@ enum DevelopmentSavedPlaces
         var templatePlaces: [String: String]? = nil
         var templateAddresses: [String: String]? = nil
 
+        ///
+        /// @fcn        DevelopmentSavedPlaces.Configuration.matches(_:)
+        /// @brief      Check whether Configuration matches
+        /// @details    Uses `nameKey`
+        ///
+        /// @param[in]  name  Name to use
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func matches(_ name: String) -> Bool
         {
             ([profileName] + (profileAliases ?? [])).contains { !nameKey($0).isEmpty && nameKey($0) == nameKey(name) }
         }
     }
+
+    ///
+    /// Place for DevelopmentSavedPlaces
+    ///
+    /// @section    Purpose
+    ///     Pair a development place name with its address
+    ///
     struct Place: Decodable
     {
         var name: String
         var address: String
     }
 
-    /// Seed only the first saved profile, never edits or an intentionally emptied collection.
+    ///
+    /// @fcn        DevelopmentSavedPlaces.applying(_:to:isNew:)
+    /// @brief      Seed only the first saved profile, never edits or an intentionally emptied
+    ///             collection
+    /// @details    Requires `places.allSatisfy(\.isValid)` before continuing
+    ///
+    /// @param[in]  configuration  Configuration (Configuration)
+    /// @param[in]  profile        Profile (LocalProfile)
+    /// @param[in]  isNew          Is new (Bool)
+    ///
+    /// @return     (LocalProfile) applying
+    ///
     static func applying(_ configuration: Configuration, to profile: LocalProfile, isNew: Bool) -> LocalProfile
     {
         guard isNew, profile.savedPlaces?.isEmpty != false, configuration.version == 1,
@@ -73,13 +141,35 @@ enum DevelopmentSavedPlaces
         return updated
     }
 
+    ///
+    /// @fcn        DevelopmentSavedPlaces.nameKey(_:)
+    /// @brief      Resolve name key for DevelopmentSavedPlaces
+    /// @details    Uses `value.split`
+    ///
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (String) name key
+    ///
     private static func nameKey(_ value: String) -> String
     {
         value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
 
-    /// Personalize the Jmr source copy before identity/date remapping, never a retained week.
+    ///
+    /// @fcn        DevelopmentSavedPlaces.applyingLocations(_:to:profile:)
+    /// @brief      Personalize the Jmr source copy before identity/date remapping, never a retained
+    ///             week
+    /// @details    Uses `configuration.matches`,
+    ///             `PlanningRoutineLibrary.jmr.collection.lists.flatMap` and
+    ///             `result.collection.lists.indices`
+    ///
+    /// @param[in]  configuration  Configuration (Configuration)
+    /// @param[in]  template       Template (PlanningRoutineTemplate)
+    /// @param[in]  profile        Profile (LocalProfile?)
+    ///
+    /// @return     (PlanningRoutineTemplate) applying locations
+    ///
     static func applyingLocations(_ configuration: Configuration, to template: PlanningRoutineTemplate,
                                   profile: LocalProfile?) -> PlanningRoutineTemplate
     {

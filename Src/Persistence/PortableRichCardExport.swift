@@ -1,25 +1,37 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableRichCardExport.swift
 // @brief      Verified new originals and personal selections for rich newly created Cards
 // @details    Supported User Data Model versions: 1.0 records in working 1.1 test packages.
-//             Preserves exact bytes, stable file-derived UUIDs and explicit synthetic ownership; no upload
-// --------------------------------------------------------------------------------------------------
+//             Preserves exact bytes, stable file-derived UUIDs and explicit synthetic ownership; no
+//             upload
+//
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import Foundation
 
 
+///
 /// Extends an immutable import snapshot with frozen new originals before native Card reconstruction
-/// @section Purpose
-///     Keep filename translation, integrity metadata and original-byte ownership explicit during export
+///
+/// @section    Purpose
+///     Keep filename translation, integrity metadata and original-byte ownership explicit during
+///     export
+///
 @MainActor
 enum PortableRichCardExport
 {
-    /// @fcn PortableRichCardExport.identity
-    /// @brief Derive a repeatable UUIDv5 within an explicit retained namespace
-    /// @param[in] namespace Existing workspace or account UUID
-    /// @param[in] name Qualified immutable source token
-    /// @return Stable lowercase UUID
-    /// @throws Invalid namespace
+    ///
+    /// @fcn        PortableRichCardExport.identity(namespace:name:)
+    /// @brief      Derive a repeatable UUIDv5 within an explicit retained namespace
+    /// @details    Requires a value from `UUID(uuidString: namespace)?.uuid` before continuing
+    ///
+    /// @param[in]  namespace  Existing workspace or account UUID
+    /// @param[in]  name       Qualified immutable source token
+    ///
+    /// @return     (String) Stable lowercase UUID
+    ///
+    /// @throws     Invalid namespace
+    ///
     static func identity(namespace: String, name: String) throws -> String
     {
         guard var uuid = UUID(uuidString: namespace)?.uuid else
@@ -44,13 +56,21 @@ enum PortableRichCardExport
     }
 
 
-    /// @fcn PortableRichCardExport.enrich
-    /// @brief Add exact newly owned files without replacing or dropping any retained original
-    /// @param[in] backup Verified current native backup
-    /// @param[in] snapshot Original portable members
-    /// @param[in] baseline Original verified native placement and canonical identities
-    /// @return Reviewed augmented members and explicit source-filename overrides used only for comparison
-    /// @throws Changed original, unsafe inventory or unsupported new drawing
+    ///
+    /// @fcn        PortableRichCardExport.enrich(backup:snapshot:baseline:)
+    /// @brief      Add exact newly owned files without replacing or dropping any retained original
+    /// @details    Requires `try MigrationBackupReader.file(path, in: backup.files) == bytes`
+    ///             before continuing
+    ///
+    /// @param[in]  backup    Verified current native backup
+    /// @param[in]  snapshot  Original portable members
+    /// @param[in]  baseline  Original verified native placement and canonical identities
+    ///
+    /// @return     ((files: FileWrapper, names: [String: String])) Reviewed augmented members and
+    ///             explicit source-filename overrides used only for comparison
+    ///
+    /// @throws     Changed original, unsafe inventory or unsupported new drawing
+    ///
     static func enrich(
         backup:   LegacyWorkspaceBackup,
         snapshot: FileWrapper,

@@ -1,21 +1,37 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardLabelsSheet.swift
 // @brief      Draft label catalog browsing and Card assignment editing
 // @details    Browses labels by category, edits the selected Card's label IDs, and creates catalog
 //             entries in a local draft. Returns catalog and assignment changes together on Save;
 //             cancellation leaves the owner's retained values unchanged
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
+///
 /// Collapsing a parent changes only the visible rows, never the draft assignments.
+///
+/// @section    Purpose
+///     Present selectable labels and their collapsible sublabels
+///
 struct CardLabelRows
 {
     var categories: [String: [KanbanLabel]] = [:]
     var parents: Set<String> = []
     var hiddenSelections: [String: Int] = [:]
 
+    ///
+    /// @fcn        CardLabelRows.init(library:collapsed:selected:)
+    /// @brief      Initialize CardLabelRows
+    /// @details    Uses `library.groupedLabels`, `label.parentID` and `parents.insert`
+    ///
+    /// @param[in]  library    Library (LabelLibrary)
+    /// @param[in]  collapsed  Collapsed (Set<String>)
+    /// @param[in]  selected   Selected ([String])
+    ///
+    /// @return     (CardLabelRows) Initialized instance
+    ///
     init(library: LabelLibrary, collapsed: Set<String>, selected: [String])
     {
         let selectedIDs = Set(selected)
@@ -39,9 +55,6 @@ struct CardLabelRows
 /// @section    Purpose
 ///     Let users browse labels by category, attach or detach them from a card, and add labels to
 ///     the shared library
-///
-/// @details    Maintains a draft catalog and selected label IDs until Save returns them to the
-///             owning card detail view
 ///
 /// @note       Cancel dismisses the sheet without applying draft catalog or assignment changes
 ///
@@ -170,7 +183,7 @@ struct CardLabelsSheet: View
 
 
     ///
-    /// @fcn        CardLabelsSheet.createLabel()
+    /// @fcn        CardLabelsSheet.createLabel
     /// @brief      Create a reusable label and assign it to the current card
     /// @details    Validates the drafts, reuses a case-insensitive matching category or creates
     ///             one, then appends the label and selects its stable ID
@@ -179,6 +192,7 @@ struct CardLabelsSheet: View
     ///
     /// @pre        canCreateLabel is true for the current form state
     /// @post       The new label appears in the catalog and is selected for this card
+    ///
     /// @note       The shared catalog is committed only when Save invokes onSave
     ///
     private func createLabel()
@@ -237,6 +251,16 @@ struct CardLabelsSheet: View
     }
 
 
+    ///
+    /// @fcn        CardLabelsSheet.labelRow(_:rows:)
+    /// @brief      Present label row in CardLabelsSheet
+    /// @details    Includes “Add sublabel to ” in the rendered content
+    ///
+    /// @param[in]  label  Label (KanbanLabel)
+    /// @param[in]  rows   Rows (CardLabelRows)
+    ///
+    /// @return     (some View) label row view
+    ///
     private func labelRow(_ label: KanbanLabel, rows: CardLabelRows) -> some View
     {
         let selected = selectedLabelIDs.contains(label.id)
@@ -395,6 +419,12 @@ struct CardLabelsSheet: View
     }
 }
 
+///
+/// New sublabel sheet
+///
+/// @section    Purpose
+///     Add a child label under the selected parent
+///
 private struct NewSublabelSheet: View
 {
     let parent: KanbanLabel
@@ -404,6 +434,16 @@ private struct NewSublabelSheet: View
     @State private var color: KanbanLabelColor
     @State private var errorMessage: String?
 
+    ///
+    /// @fcn        NewSublabelSheet.init(parent:add:)
+    /// @brief      Initialize NewSublabelSheet
+    /// @details    Sets `parent` and `add` during construction
+    ///
+    /// @param[in]  parent  Parent (KanbanLabel)
+    /// @param[in]  add     Callback for add
+    ///
+    /// @return     (NewSublabelSheet) Initialized instance
+    ///
     init(parent: KanbanLabel, add: @escaping (String, KanbanLabelColor) throws -> Void)
     {
         self.parent = parent
@@ -411,6 +451,13 @@ private struct NewSublabelSheet: View
         _color = State(initialValue: parent.color)
     }
 
+    ///
+    /// @fcn        NewSublabelSheet.body
+    /// @brief      Build the new sublabel sheet interface
+    /// @details    Includes “Sublabel name”, “Under ” and “New sublabel” in the rendered content
+    ///
+    /// @return     (some View) new sublabel sheet content
+    ///
     var body: some View
     {
         NavigationStack {
@@ -440,12 +487,24 @@ private struct NewSublabelSheet: View
     }
 }
 
+///
 /// Shared by Card labels, sublabels and Library filter creation.
+///
+/// @section    Purpose
+///     Choose the color associated with a label
+///
 struct LabelColorMenu: View
 {
     @Binding var selection: KanbanLabelColor
     @State private var showsEditor = false
 
+    ///
+    /// @fcn        LabelColorMenu.body
+    /// @brief      Build the label color menu interface
+    /// @details    Includes “Custom color…” and “Color” in the rendered content
+    ///
+    /// @return     (some View) label color menu content
+    ///
     var body: some View
     {
         Menu {

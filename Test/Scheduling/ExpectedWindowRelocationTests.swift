@@ -1,7 +1,24 @@
+// -------------------------------------------------------------------------------------------------
+// @file       ExpectedWindowRelocationTests.swift
+// @brief      Expected window relocation tests
+// @details    Checks whether removing times also clears the expected flag after a save and reload
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testRemovingTimesClearsExpectedFlagThroughBoardCommitAndReload
+    /// @brief      Verify removing times clears expected flag through board commit and reload
+    /// @details    Checks that `draft.startSchedule.intent.expected` is nil and
+    ///             `restored.startSchedule.intent.expected` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRemovingTimesClearsExpectedFlagThroughBoardCommitAndReload() throws {
         let date = try day("2026-12-02")
         for format in formats {
@@ -34,6 +51,15 @@ extension ScheduleRelocationTests {
 }
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testExpectedWindowKeepShiftEditAndInvalidRange
+    /// @brief      Verify expected window keep shift edit and invalid range
+    /// @details    Checks that `dateOnlyFinish.startSchedule.intent.expected` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testExpectedWindowKeepShiftEditAndInvalidRange() throws {
         for format in formats {
             let card = try timed(format, expected: true)
@@ -63,6 +89,16 @@ extension ScheduleRelocationTests {
 }
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testSuggestedDropKeepsWindowDurationAndRejectedSaveLeavesOriginal
+    /// @brief      Verify suggested drop keeps window duration and rejected save leaves original
+    /// @details    Checks `finish.timeIntervalSince`, `drop.saving` and `week.collection.lists`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSuggestedDropKeepsWindowDurationAndRejectedSaveLeavesOriginal() throws {
         let date = try day("2026-12-01")
         for format in formats {

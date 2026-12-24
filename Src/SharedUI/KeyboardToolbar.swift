@@ -1,27 +1,33 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       KeyboardToolbar.swift
 // @brief      Shared native editing context and accessory controls
 // @details    Coordinates Card navigation, formatting, Undo, and toolbar visibility for the
 //             currently active native text input
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
 
-/// @section Purpose
+///
+/// Item toolbar visibility
+///
+/// @section    Purpose
 ///     Manage item-toolbar visibility, idle dismissal, and the explicit keep-visible override
+///
 @Observable
 final class ItemToolbarVisibility
 {
     private(set) var isHidden = false
     private var keepsVisible = false
 
-    /// @fcn        ItemToolbarVisibility.reset()
+    ///
+    /// @fcn        ItemToolbarVisibility.reset
     /// @brief      Show the item toolbar and rearm its idle dismissal
-    /// @details    Clears the keep-visible override and makes the toolbar available for a new idle timer
+    /// @details    Clears the keep-visible override and makes the toolbar available for a new idle
+    ///             timer
     ///
     /// @return     (Void) no return value
     ///
@@ -31,7 +37,8 @@ final class ItemToolbarVisibility
         keepsVisible = false
     }
 
-    /// @fcn        ItemToolbarVisibility.hideIfIdle()
+    ///
+    /// @fcn        ItemToolbarVisibility.hideIfIdle
     /// @brief      Hide the item toolbar unless an interaction has kept it visible
     /// @details    Checks the keep-visible override before setting the hidden state
     ///
@@ -45,7 +52,8 @@ final class ItemToolbarVisibility
         }
     }
 
-    /// @fcn        ItemToolbarVisibility.keepVisible()
+    ///
+    /// @fcn        ItemToolbarVisibility.keepVisible
     /// @brief      Show the item toolbar and retain it for the current session
     /// @details    Sets the keep-visible override and immediately reveals the toolbar
     ///
@@ -59,22 +67,36 @@ final class ItemToolbarVisibility
 }
 
 
-/// @section Purpose
+///
+/// Workspace item toolbars
+///
+/// @section    Purpose
 ///     Track the currently active item toolbars and their Card or Note presentation
+///
 struct WorkspaceItemToolbars
 {
     private var entries: [(toolbar: ItemToolbarVisibility, presentation: ItemPresentation)] = []
 
+    ///
+    /// @fcn        WorkspaceItemToolbars.active
+    /// @brief      Resolve active for WorkspaceItemToolbars
+    /// @details    Returns `entries.last`
+    ///
+    /// @return     ((toolbar: ItemToolbarVisibility, presentation: ItemPresentation)?) active when
+    ///             available
+    ///
     var active: (toolbar: ItemToolbarVisibility, presentation: ItemPresentation)?
     {
         entries.last
     }
 
+    ///
     /// @fcn        WorkspaceItemToolbars.update(_:presentation:)
     /// @brief      Register or remove an item toolbar for its current presentation
-    /// @details    Matches toolbar instances by identity before updating the active presentation entries
+    /// @details    Matches toolbar instances by identity before updating the active presentation
+    ///             entries
     ///
-    /// @param[in]  toolbar  Toolbar supplied to this operation
+    /// @param[in]  toolbar       Toolbar supplied to this operation
     /// @param[in]  presentation  Presentation supplied to this operation
     ///
     /// @return     (Void) no return value
@@ -100,8 +122,12 @@ struct WorkspaceItemToolbars
 }
 
 
-/// @section Purpose
+///
+/// Workspace item toolbar visibility key
+///
+/// @section    Purpose
 ///     Supply the callback that registers item-toolbar visibility with the workspace
+///
 private struct WorkspaceItemToolbarVisibilityKey: EnvironmentKey
 {
     static let defaultValue: (ItemToolbarVisibility, ItemPresentation?) -> Void = { _, _ in }
@@ -111,6 +137,15 @@ private struct WorkspaceItemToolbarVisibilityKey: EnvironmentKey
 ///     Expose registration of item-toolbar visibility to the root workspace
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.workspaceItemToolbarVisibility
+    /// @brief      Resolve workspace item toolbar visibility for EnvironmentValues
+    /// @details    Uses `WorkspaceItemToolbarVisibilityKey` as the environment key for reading and
+    ///             writing this value
+    ///
+    /// @return     ((ItemToolbarVisibility, ItemPresentation?) -> Void) workspace item toolbar
+    ///             visibility
+    ///
     var workspaceItemToolbarVisibility: (ItemToolbarVisibility, ItemPresentation?) -> Void
     {
         get { self[WorkspaceItemToolbarVisibilityKey.self] }
@@ -119,13 +154,24 @@ extension EnvironmentValues
 }
 
 
-/// @section Purpose
+///
+/// Item toolbar reveal button
+///
+/// @section    Purpose
 ///     Let the user reveal a hidden item toolbar with accessible, motion-aware feedback
+///
 struct ItemToolbarRevealButton: View
 {
     let toolbar: ItemToolbarVisibility
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    ///
+    /// @fcn        ItemToolbarRevealButton.body
+    /// @brief      Build the item toolbar reveal button interface
+    /// @details    Includes “Show toolbar” in the rendered content
+    ///
+    /// @return     (some View) item toolbar reveal button content
+    ///
     var body: some View
     {
         Button
@@ -154,9 +200,11 @@ struct ItemToolbarRevealButton: View
 ///     Install the workspace item-toolbar registration modifier on a view
 extension View
 {
+    ///
     /// @fcn        View.keepItemToolbarVisibleOnTouch(_:)
     /// @brief      Keep the item toolbar visible when its controls receive a touch
-    /// @details    Uses a simultaneous zero-distance gesture to observe touches on the toolbar controls
+    /// @details    Uses a simultaneous zero-distance gesture to observe touches on the toolbar
+    ///             controls
     ///
     /// @param[in]  toolbar  Toolbar supplied to this operation
     ///
@@ -193,6 +241,14 @@ struct WorkspaceBottomBarHeightKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.workspaceBottomBarHeight
+    /// @brief      Resolve workspace bottom bar height for EnvironmentValues
+    /// @details    Uses `WorkspaceBottomBarHeightKey` as the environment key for reading and
+    ///             writing this value
+    ///
+    /// @return     (CGFloat) workspace bottom bar height
+    ///
     var workspaceBottomBarHeight: CGFloat       /* Workspace bottom bar height */
     {
         get
@@ -208,8 +264,12 @@ extension EnvironmentValues
 }
 
 
-/// @section Purpose
+///
+/// Workspace bottom bar top inset key
+///
+/// @section    Purpose
 ///     Carry the workspace bottom bar's upper background inset through the view environment
+///
 private struct WorkspaceBottomBarTopInsetKey: EnvironmentKey
 {
     static let defaultValue: CGFloat = 0
@@ -219,6 +279,14 @@ private struct WorkspaceBottomBarTopInsetKey: EnvironmentKey
 ///     Expose the workspace bottom bar's top background inset to child layouts
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.workspaceBottomBarTopInset
+    /// @brief      Resolve workspace bottom bar top inset for EnvironmentValues
+    /// @details    Uses `WorkspaceBottomBarTopInsetKey` as the environment key for reading and
+    ///             writing this value
+    ///
+    /// @return     (CGFloat) workspace bottom bar top inset
+    ///
     var workspaceBottomBarTopInset: CGFloat
     {
         get { self[WorkspaceBottomBarTopInsetKey.self] }
@@ -266,6 +334,14 @@ struct CardKeyboardNavigationKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.cardKeyboardNavigation
+    /// @brief      Resolve card keyboard navigation for EnvironmentValues
+    /// @details    Uses `CardKeyboardNavigationKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (CardKeyboardNavigation) card keyboard navigation
+    ///
     var cardKeyboardNavigation: CardKeyboardNavigation          /* Card keyboard navigation */
     {
         get
@@ -291,16 +367,16 @@ extension EnvironmentValues
 enum CardKeyboardNeighbors
 {
     ///
-    /// @fcn        CardKeyboardNeighbors.resolve
+    /// @fcn        CardKeyboardNeighbors.resolve(_:in:)
     /// @brief      Find navigable neighbors around the current card
-    /// @details    Flattens eligible active list content in display order and resolves previous and next cards by
-    ///             identity without modifying the lists
+    /// @details    Flattens eligible active list content in display order and resolves previous and
+    ///             next cards by identity without modifying the lists
     ///
     /// @param[in]  card   Card or note being inspected or changed
     /// @param[in]  lists  Lists participating in the operation
     ///
-    /// @return     ((previous: KanbanCard?, next: KanbanCard?)) optional previous and next navigable cards around the
-    ///             supplied card
+    /// @return     ((previous: KanbanCard?, next: KanbanCard?)) optional previous and next
+    ///             navigable cards around the supplied card
     ///
     static func resolve(_ card: KanbanCard, in lists: [KanbanList]) -> (previous: KanbanCard?, next: KanbanCard?)
     {
@@ -385,6 +461,13 @@ final class PlenactKeyboard
     private var contexts:         [(UUID, KeyboardCardActions)] = []    /* Contexts lookup entries    */
     private weak var activeInput: UIView?                               /* Active input               */
 
+    ///
+    /// @fcn        PlenactKeyboard.actions
+    /// @brief      Resolve actions for PlenactKeyboard
+    /// @details    Returns `contexts.last?.1 ?? KeyboardCardActions()`
+    ///
+    /// @return     (KeyboardCardActions) actions
+    ///
     var actions:                  KeyboardCardActions           /* Available item operations */
     {
         contexts.last?.1 ?? KeyboardCardActions()
@@ -392,10 +475,10 @@ final class PlenactKeyboard
 
 
     ///
-    /// @fcn        PlenactKeyboard.setContext
+    /// @fcn        PlenactKeyboard.setContext(_:actions:)
     /// @brief      Register the active card or capture keyboard actions
-    /// @details    Retains the context identity and action set and refreshes available controls for the active
-    ///             editor
+    /// @details    Retains the context identity and action set and refreshes available controls for
+    ///             the active editor
     ///
     /// @param[in]  id       Stable draft or objective identity
     /// @param[in]  actions  Action lines or contextual keyboard actions supplied by the caller
@@ -415,10 +498,10 @@ final class PlenactKeyboard
 
 
     ///
-    /// @fcn        PlenactKeyboard.removeContext
+    /// @fcn        PlenactKeyboard.removeContext(_:)
     /// @brief      Remove keyboard actions only for the matching context
-    /// @details    Prevents an older departing editor from clearing a newer context and refreshes controls when
-    ///             removal applies
+    /// @details    Prevents an older departing editor from clearing a newer context and refreshes
+    ///             controls when removal applies
     ///
     /// @param[in]  id  Stable draft or objective identity
     ///
@@ -438,8 +521,8 @@ final class PlenactKeyboard
     ///
     /// @fcn        PlenactKeyboard.install
     /// @brief      Install shared native keyboard focus observation
-    /// @details    Registers the notifications needed to track active text inputs and maintain the common keyboard
-    ///             accessory
+    /// @details    Registers the notifications needed to track active text inputs and maintain the
+    ///             common keyboard accessory
     ///
     /// @return     (Void) no return value
     ///
@@ -488,9 +571,10 @@ final class PlenactKeyboard
 
 
     ///
-    /// @fcn        PlenactKeyboard.activate
+    /// @fcn        PlenactKeyboard.activate(_:)
     /// @brief      Track a native text input as the active keyboard target
-    /// @details    Associates the view with the shared keyboard toolbar and updates its available actions
+    /// @details    Associates the view with the shared keyboard toolbar and updates its available
+    ///             actions
     ///
     /// @param[in]  view  Native view inspected or synchronized by the operation
     ///
@@ -524,7 +608,8 @@ final class PlenactKeyboard
     ///
     /// @fcn        PlenactKeyboard.refreshActive
     /// @brief      Refresh controls for the currently active text input
-    /// @details    Updates the retained toolbar's actions and Undo availability from the latest editor context
+    /// @details    Updates the retained toolbar's actions and Undo availability from the latest
+    ///             editor context
     ///
     /// @return     (Void) no return value
     ///
@@ -562,10 +647,10 @@ final class PlenactKeyboardToolbar: UIView
 
 
     ///
-    /// @fcn        PlenactKeyboardToolbar.init
+    /// @fcn        PlenactKeyboardToolbar.init(input:formatting:)
     /// @brief      Create the shared native keyboard accessory toolbar
-    /// @details    Retains its input and optional formatting actions, configures a forty-four-point flexible-width
-    ///             surface with an extended backdrop, and builds its controls
+    /// @details    Retains its input and optional formatting actions, configures a forty-four-point
+    ///             flexible-width surface with an extended backdrop, and builds its controls
     ///
     /// @param[in]  input       Native text input served by the shared keyboard accessory
     /// @param[in]  formatting  Optional rich-text formatting actions available to the toolbar
@@ -597,14 +682,15 @@ final class PlenactKeyboardToolbar: UIView
 
 
     ///
-    /// @fcn        PlenactKeyboardToolbar.init
+    /// @fcn        PlenactKeyboardToolbar.init(coder:)
     /// @brief      Create the shared native keyboard accessory toolbar
-    /// @details    Retains its input and optional formatting actions, configures a forty-four-point flexible-width
-    ///             surface with an extended backdrop, and builds its controls
+    /// @details    Retains its input and optional formatting actions, configures a forty-four-point
+    ///             flexible-width surface with an extended backdrop, and builds its controls
     ///
     /// @param[in]  coder  Decoder required by the UIKit initialization protocol
     ///
-    /// @return     (PlenactKeyboardToolbar) does not return; coder initialization terminates with fatalError
+    /// @return     (PlenactKeyboardToolbar?) does not return; coder initialization terminates with
+    ///             fatalError
     ///
     required init?(coder: NSCoder)
     {
@@ -615,7 +701,8 @@ final class PlenactKeyboardToolbar: UIView
     ///
     /// @fcn        PlenactKeyboardToolbar.layoutSubviews
     /// @brief      Refresh toolbar layout and surface-dependent styling
-    /// @details    Runs native layout first, then updates the toolbar for its current hierarchy and available width
+    /// @details    Runs native layout first, then updates the toolbar for its current hierarchy and
+    ///             available width
     ///
     /// @return     (Void) no return value
     ///
@@ -657,10 +744,12 @@ final class PlenactKeyboardToolbar: UIView
     ///
     /// @fcn        PlenactKeyboardToolbar.overlaysLightNeutralSurface
     /// @brief      Decide whether the keyboard toolbar needs a light-surface upper border
-    /// @details    Returns false in dark appearance, honors an explicit context choice, and otherwise uses the
-    ///             presence of a modal presentation as the neutral-surface fallback
+    /// @details    Returns false in dark appearance, honors an explicit context choice, and
+    ///             otherwise uses the presence of a modal presentation as the neutral-surface
+    ///             fallback
     ///
-    /// @return     (Bool) true when the toolbar's hierarchy indicates a light neutral underlying surface
+    /// @return     (Bool) true when the toolbar's hierarchy indicates a light neutral underlying
+    ///             surface
     ///
     private func overlaysLightNeutralSurface() -> Bool
     {
@@ -681,7 +770,7 @@ final class PlenactKeyboardToolbar: UIView
 
 
     ///
-    /// @fcn        PlenactKeyboardToolbar.action
+    /// @fcn        PlenactKeyboardToolbar.action(_:symbol:run:)
     /// @brief      Create an accessible keyboard toolbar item
     /// @details    Uses the requested title, symbol, and callback for a single action
     ///
@@ -708,16 +797,18 @@ final class PlenactKeyboardToolbar: UIView
 
 
     ///
-    /// @fcn        PlenactKeyboardToolbar.contextual
+    /// @fcn        PlenactKeyboardToolbar.contextual(_:symbol:key:)
     /// @brief      Build a toolbar action backed by the active card context
-    /// @details    Resolves the requested optional callback from the current action set so unavailable contextual
-    ///             actions can remain disabled
+    /// @details    Resolves the requested optional callback from the current action set so
+    ///             unavailable contextual actions can remain disabled
     ///
     /// @param[in]  title   Display title or proposed title text
     /// @param[in]  symbol  SF Symbol name used by the control
-    /// @param[in]  key     Key path selecting the editable preference or optional contextual callback
+    /// @param[in]  key     Key path selecting the editable preference or optional contextual
+    ///                     callback
     ///
-    /// @return     (UIBarButtonItem) toolbar button backed by the requested optional context callback
+    /// @return     (UIBarButtonItem) toolbar button backed by the requested optional context
+    ///             callback
     ///
     private func contextual(_ title: String, symbol: String, key: KeyPath<KeyboardCardActions, (() -> Void)?>)
                                                                                                    -> UIBarButtonItem
@@ -735,7 +826,8 @@ final class PlenactKeyboardToolbar: UIView
     ///
     /// @fcn        PlenactKeyboardToolbar.rebuild
     /// @brief      Rebuild keyboard controls for the current editor context
-    /// @details    Arranges navigation, editing, formatting, and dismissal actions from the active capabilities
+    /// @details    Arranges navigation, editing, formatting, and dismissal actions from the active
+    ///             capabilities
     ///
     /// @return     (Void) no return value
     ///
@@ -866,6 +958,13 @@ final class PlenactKeyboardToolbar: UIView
         updateAvailability()
     }
 
+    ///
+    /// @fcn        PlenactKeyboardToolbar.intrinsicContentSize
+    /// @brief      Resolve intrinsic content size for PlenactKeyboardToolbar
+    /// @details    Returns `CGSize(width: UIView.noIntrinsicMetric, height: 44)`
+    ///
+    /// @return     (CGSize) intrinsic content size
+    ///
     override var intrinsicContentSize: CGSize           /* Intrinsic content size */
     {
         CGSize(width: UIView.noIntrinsicMetric, height: 44)
@@ -899,10 +998,10 @@ final class PlenactKeyboardToolbar: UIView
 
 
     ///
-    /// @fcn        PlenactKeyboardToolbar.performUndo
+    /// @fcn        PlenactKeyboardToolbar.performUndo(redo:)
     /// @brief      Run Undo or Redo and publish the native text change
-    /// @details    Uses the input's undo manager, notifies the appropriate text-view delegate or text-field change
-    ///             channels, and refreshes toolbar action availability
+    /// @details    Uses the input's undo manager, notifies the appropriate text-view delegate or
+    ///             text-field change channels, and refreshes toolbar action availability
     ///
     /// @param[in]  redo  Whether to execute Redo instead of Undo
     ///
@@ -937,8 +1036,8 @@ final class PlenactKeyboardToolbar: UIView
     ///
     /// @fcn        PlenactKeyboardToolbar.formattingMenu
     /// @brief      Build the native rich-text formatting menu
-    /// @details    Exposes the supported trait, font, size, and color choices through the installed formatting
-    ///             callbacks
+    /// @details    Exposes the supported trait, font, size, and color choices through the installed
+    ///             formatting callbacks
     ///
     /// @return     (UIMenu) native menu of the formatting actions supported by the active editor
     ///

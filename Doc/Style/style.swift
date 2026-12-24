@@ -4,10 +4,6 @@
 // @details    This file combines modern Swift conventions with a function/header style that matches
 //             the established embedded/system templates used elsewhere in the repository
 //
-// @author     Justin Reina, Firmware/Systems Engineering
-// @created    9/24/26
-// @last rev   10/8/26
-//
 // @notes      This template favors readability, maintainability, and debug support over compactness
 //             The result is intentionally practical for human review and long-term support
 //             File headers use @file, @brief, and @details; add notes and sections when relevant
@@ -37,6 +33,12 @@
 //             Separate fixture setup, operation, and assertion groups with blank lines
 //             Keep related declarations and assertions together; expand dense one-line bodies
 //             Align named argument values to a common column in multiline calls, preserving indentation
+//             Use the same @fcn block for computed properties and observers as for functions
+//             See AppError.errorDescription for a computed property with a return value
+//             Name the enclosing type and member, including external labels for overloads
+//             Use internal parameter names and document inout effects and thrown errors
+//             Separate each group with one empty comment line, keeping all parameters together
+//             Describe the behavior and revisit the header when the declaration changes
 //
 // @section    Opens
 //      none current
@@ -54,15 +56,14 @@ import Foundation
 
 
 ///
-/// Application metadata used for project ownership and traceability
-///
-/// This template preserves the disciplined engineering structure of the existing
-/// repository while aligning with modern Swift conventions used in Apple ecosystem apps
+/// Application metadata used for project ownership and traceability This template preserves the
+/// disciplined engineering structure of the existing repository while aligning with modern Swift
+/// conventions used in Apple ecosystem apps
 ///
 /// @section    Purpose
 ///     Centralize project metadata in a single declaration block
 ///
-/// @note   Keep this short and consistent across files for easy scanning and support
+/// @note       Keep this short and consistent across files for easy scanning and support
 ///
 enum AppMetadata
 {
@@ -83,7 +84,7 @@ enum AppMetadata
 /// @section    Purpose
 ///     Standardize error semantics for logging, UI feedback, and diagnostics
 ///
-/// @note   Keep the error set small and explicit to preserve clarity and supportability
+/// @note       Keep the error set small and explicit to preserve clarity and supportability
 ///
 enum AppError: LocalizedError, Sendable
 {
@@ -102,7 +103,7 @@ enum AppError: LocalizedError, Sendable
     /// @pre        self must be a valid enum case
     /// @post       None
     ///
-    /// @note   Keep output concise and actionable for support/debug workflows
+    /// @note       Keep output concise and actionable for support/debug workflows
     ///
     var errorDescription: String?       /* Readable failure explanation        */
     {                                   /* Example localized error description */
@@ -133,7 +134,7 @@ enum AppError: LocalizedError, Sendable
 /// @section    Purpose
 ///     Demonstrate a value-centric model with explicit and inspectable fields
 ///
-/// @note   This is intentionally clear and support-oriented rather than over-simplified
+/// @note       This is intentionally clear and support-oriented rather than over-simplified
 ///
 struct Item: Identifiable, Codable, Sendable
 {
@@ -144,7 +145,7 @@ struct Item: Identifiable, Codable, Sendable
 
 
     ///
-    /// @fcn        Item.init
+    /// @fcn        Item.init(id:title:detail:createdAt:)
     /// @brief      Initialize a model with defaults and explicit values
     /// @details    Default values keep the data structure practical while preserving readability
     ///
@@ -177,7 +178,7 @@ struct Item: Identifiable, Codable, Sendable
 protocol ItemServiceProtocol: Sendable
 {
     ///
-    /// @fcn        ItemServiceProtocol.fetchItems()
+    /// @fcn        ItemServiceProtocol.fetchItems
     /// @brief      Retrieve a collection of domain items
     /// @details    Async contract keeps the UI layer decoupled from implementation details
     ///
@@ -201,7 +202,7 @@ protocol ItemServiceProtocol: Sendable
 final class ItemService: ItemServiceProtocol
 {
     ///
-    /// @fcn        ItemService.fetchItems()
+    /// @fcn        ItemService.fetchItems
     /// @brief      Return example data for the template
     /// @details    This sample intentionally keeps the implementation simple and easy to trace
     ///
@@ -242,7 +243,7 @@ final class ItemListViewModel: ObservableObject
 
 
     ///
-    /// @fcn        ItemListViewModel.init
+    /// @fcn        ItemListViewModel.init(service:)
     /// @brief      Create the view model with a concrete service dependency
     /// @details    Default injection keeps the model easy to test and replace
     ///
@@ -257,7 +258,7 @@ final class ItemListViewModel: ObservableObject
 
 
     ///
-    /// @fcn        ItemListViewModel.loadItems()
+    /// @fcn        ItemListViewModel.loadItems
     /// @brief      Load the latest data and update state
     /// @details    This method drives UI state transitions and captures service failures
     ///
@@ -325,9 +326,8 @@ func formatDate(_ date: Date, style: DateFormatter.Style = .medium) -> String
 
 
 ///
-/// Example app entry used when integrated into a larger app target
-///
-/// In a real app, this method would be called from the application entry or a scene setup
+/// Example app entry used when integrated into a larger app target In a real app, this method would
+/// be called from the application entry or a scene setup
 ///
 /// @section    Purpose
 ///     Demonstrate a lightweight app entry pattern for the template
@@ -335,7 +335,7 @@ func formatDate(_ date: Date, style: DateFormatter.Style = .medium) -> String
 enum AppEntry
 {
     ///
-    /// @fcn        AppEntry.run()
+    /// @fcn        AppEntry.run
     /// @brief      Launch the sample flow for the template
     /// @details    This method is intentionally small and easy to follow during debugging
     ///

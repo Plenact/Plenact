@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayShortcuts.swift
 // @brief      Retained owner-qualified Today List shortcuts
 // @details    Normalizes stored pins, edits their selection, and renders destinations against
 //             currently available workspace owners
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -16,8 +16,7 @@ import UIKit
 /// Persists the user's Today List shortcuts
 ///
 /// @section    Purpose
-///     Loads, normalizes, and resolves owner-qualified pins against available workspace
-///     collections
+///     Loads, normalizes, and resolves owner-qualified pins against available workspace collections
 ///
 enum TodayListPins
 {
@@ -25,16 +24,18 @@ enum TodayListPins
 
 
     ///
-    /// @fcn        TodayListPins.loadInitialCollections
+    /// @fcn        TodayListPins.loadInitialCollections(from:)
     /// @brief      Load the initial collections needed by Today shortcuts
-    /// @details    Reads the supplied preferences without discarding existing owner data and uses the established
-    ///             starter path when appropriate
+    /// @details    Reads the supplied preferences without discarding existing owner data and uses
+    ///             the established starter path when appropriate
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     ([PersonalCollection]) existing collections or successfully saved first-install tutorial owners
+    /// @return     ([PersonalCollection]) existing collections or successfully saved first-install
+    ///             tutorial owners
     ///
-    /// @note       Seed only a fresh installation; saved empty collections or shortcut selections stay empty
+    /// @note       Seed only a fresh installation; saved empty collections or shortcut selections
+    ///             stay empty
     ///
     static func loadInitialCollections(from defaults: UserDefaults = .standard) -> [PersonalCollection]
     {
@@ -78,14 +79,15 @@ enum TodayListPins
 
 
     ///
-    /// @fcn        TodayListPins.normalized
+    /// @fcn        TodayListPins.normalized(_:)
     /// @brief      Deduplicate and limit Today shortcut references
-    /// @details    Preserves the first occurrence of each owner-qualified list reference and retains at most six
-    ///             pins
+    /// @details    Preserves the first occurrence of each owner-qualified list reference and
+    ///             retains at most six pins
     ///
     /// @param[in]  pins  Owner-qualified Today shortcut list references
     ///
-    /// @return     ([WorkspaceListReference]) first occurrences of up to six unique shortcut references
+    /// @return     ([WorkspaceListReference]) first occurrences of up to six unique shortcut
+    ///             references
     ///
     static func normalized(_ pins: [WorkspaceListReference]) -> [WorkspaceListReference]
     {
@@ -99,14 +101,15 @@ enum TodayListPins
 
 
     ///
-    /// @fcn        TodayListPins.decode
+    /// @fcn        TodayListPins.decode(_:)
     /// @brief      Decode stored Today shortcut references
-    /// @details    Returns the normalized decoded references or an empty selection if decoding fails; intentionally
-    ///             empty saved choices remain empty
+    /// @details    Returns the normalized decoded references or an empty selection if decoding
+    ///             fails; intentionally empty saved choices remain empty
     ///
     /// @param[in]  data  Encoded input or media bytes
     ///
-    /// @return     ([WorkspaceListReference]) decoded normalized pins, or an empty array if the data is unreadable
+    /// @return     ([WorkspaceListReference]) decoded normalized pins, or an empty array if the
+    ///             data is unreadable
     ///
     static func decode(_ data: Data) -> [WorkspaceListReference]
     {
@@ -115,10 +118,10 @@ enum TodayListPins
 
 
     ///
-    /// @fcn        TodayListPins.encode
+    /// @fcn        TodayListPins.encode(_:)
     /// @brief      Encode normalized Today shortcut references
-    /// @details    Serializes the normalized selection for preferences storage, using the helper's fallback bytes if
-    ///             encoding fails
+    /// @details    Serializes the normalized selection for preferences storage, using the helper's
+    ///             fallback bytes if encoding fails
     ///
     /// @param[in]  pins  Owner-qualified Today shortcut list references
     ///
@@ -147,14 +150,15 @@ struct TodayShortcutEditor: View
 
 
     ///
-    /// @fcn        TodayShortcutEditor.init
+    /// @fcn        TodayShortcutEditor.init(pins:owners:onSave:)
     /// @brief      Initialize the Today shortcut editor with normalized pins
-    /// @details    Seeds the editable pin selection through the shared normalization helper and retains the available
-    ///             owners and save callback
+    /// @details    Seeds the editable pin selection through the shared normalization helper and
+    ///             retains the available owners and save callback
     ///
     /// @param[in]  pins    Owner-qualified Today shortcut list references
     /// @param[in]  owners  Canonical collection owners participating in the operation
-    /// @param[in]  onSave  Checked save callback; its result or thrown error determines whether editing can finish
+    /// @param[in]  onSave  Checked save callback; its result or thrown error determines whether
+    ///                     editing can finish
     ///
     /// @return     (TodayShortcutEditor) initialized instance
     ///
@@ -169,11 +173,25 @@ struct TodayShortcutEditor: View
         self.onSave = onSave
     }
 
+    ///
+    /// @fcn        TodayShortcutEditor.available
+    /// @brief      Resolve available for TodayShortcutEditor
+    /// @details    Returns `WorkspaceBrowseIndex.lists(in: owners)`
+    ///
+    /// @return     ([WorkspaceListDestination]) available
+    ///
     private var available: [WorkspaceListDestination]           /* Available operation inputs */
     {
         WorkspaceBrowseIndex.lists(in: owners)
     }
 
+    ///
+    /// @fcn        TodayShortcutEditor.body
+    /// @brief      Build the today shortcut editor interface
+    /// @details    Includes “My shortcuts”, “Cancel” and “Done” in the rendered content
+    ///
+    /// @return     (some View) today shortcut editor content
+    ///
     var body: some View         /* Pinned-shortcut editor */
     {
         NavigationStack
@@ -302,12 +320,26 @@ struct TodayShortcutGrid: View
 
     var onCreate: (WorkspaceListReference, ItemPresentation) -> Void = { _, _ in }
 
+    ///
+    /// @fcn        TodayShortcutGrid.usesLargeIcons
+    /// @brief      Check whether TodayShortcutGrid uses large icons
+    /// @details    Evaluates `pinned.count <= 3`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var usesLargeIcons: Bool    /* Uses large icons */
     {
         pinned.count <= 3
     }
 
 
+    ///
+    /// @fcn        TodayShortcutGrid.body
+    /// @brief      Build the today shortcut grid interface
+    /// @details    Includes “New Note” and “New Card” in the rendered content
+    ///
+    /// @return     (some View) today shortcut grid content
+    ///
     var body: some View         /* Today Shortcut Grid layout */
     {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10)
@@ -374,15 +406,22 @@ struct TodayShortcutGrid: View
 }
 
 
-/// @section Purpose
+///
+/// Today shortcut transition
+///
+/// @section    Purpose
 ///     Holds the outgoing screen over the destination until its first frame is ready to dissolve
+///
 @MainActor
 enum TodayShortcutTransition
 {
+    ///
     /// @fcn        TodayShortcutTransition.capture
     /// @brief      Render the foreground key window for the outgoing Today shortcut transition
+    /// @details    Uses `windows.first` and `window.drawHierarchy`
     ///
     /// @return     (UIImage?) Rendered outgoing screen, or nil if capture is unavailable
+    ///
     static func capture() -> UIImage?
     {
         let windows = UIApplication.shared.connectedScenes
@@ -401,19 +440,26 @@ enum TodayShortcutTransition
     }
 }
 
-/// @section Purpose
+///
+/// Today shortcut fade curtain
+///
+/// @section    Purpose
 ///     Bridge the captured outgoing Today screen into a one-shot native fade overlay
+///
 struct TodayShortcutFadeCurtain: UIViewRepresentable
 {
     let image: UIImage
     let onFinished: () -> Void
 
-    /// @fcn        TodayShortcutFadeCurtain.makeUIView
-    /// @brief      Create the snapshot curtain and attach its completion callback
     ///
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator
+    /// @fcn        TodayShortcutFadeCurtain.makeUIView(context:)
+    /// @brief      Create the snapshot curtain and attach its completion callback
+    /// @details    Sets `view`, `view.contentMode` and `view.clipsToBounds` before returning
+    ///
+    /// @param[in]  context  SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (CurtainView) Configured native view
+    ///
     func makeUIView(context: Context) -> CurtainView
     {
         let view = CurtainView(image: image)
@@ -423,27 +469,37 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
         return view
     }
 
-    /// @fcn        TodayShortcutFadeCurtain.updateUIView
-    /// @brief      Keep the initial snapshot and one-shot fade intact during SwiftUI updates
     ///
-    /// @param[in] uiView Existing one-shot curtain; intentionally unchanged
-    /// @param[in] context SwiftUI bridge context containing the retained coordinator
+    /// @fcn        TodayShortcutFadeCurtain.updateUIView(_:context:)
+    /// @brief      Keep the initial snapshot and one-shot fade intact during SwiftUI updates
+    /// @details    Leaves the existing curtain in place during SwiftUI updates
+    ///
+    /// @param[in]  uiView   Existing one-shot curtain; intentionally unchanged
+    /// @param[in]  context  SwiftUI bridge context containing the retained coordinator
     ///
     /// @return     (Void) No return value
+    ///
     func updateUIView(_ uiView: CurtainView, context: Context) {}
 
-    /// @section Purpose
+    ///
+    /// Curtain view for TodayShortcutFadeCurtain
+    ///
+    /// @section    Purpose
     ///     Fade an attached Today snapshot once and signal when the transition can release it
+    ///
     final class CurtainView: UIImageView
     {
         var onFinished: (() -> Void)?
         private var started = false
 
+        ///
         /// @fcn        TodayShortcutFadeCurtain.CurtainView.didMoveToWindow
         /// @brief      Start the curtain fade once attached and release the snapshot when it
         ///             finishes
+        /// @details    Requires `window != nil, !started` before continuing
         ///
         /// @return     (Void) No return value
+        ///
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
@@ -471,17 +527,29 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
 }
 
 
-/// @section Purpose
+///
+/// Today shortcut creation
+///
+/// @section    Purpose
 ///     Keep a shortcut's owner-qualified destination and requested editor together
+///
 struct TodayShortcutCreation: Identifiable
 {
     let id = UUID()
     let reference: WorkspaceListReference
     let presentation: ItemPresentation
 
-    /// @fcn TodayShortcutCreation.save
-    /// @brief Resolve the live destination and publish the entire capture through its checked owner
-    /// @return True only when the current owner accepts the new items
+    ///
+    /// @fcn        TodayShortcutCreation.save(_:access:)
+    /// @brief      Resolve the live destination and publish the entire capture through its checked
+    ///             owner
+    /// @details    Requires `maximum < Int.max` before continuing
+    ///
+    /// @param[in]  capture  Capture (QuickCaptureSubmission)
+    /// @param[in]  access   Access (PlanningCalendarAccess)
+    ///
+    /// @return     (Bool) True only when the current owner accepts the new items
+    ///
     func save(_ capture: QuickCaptureSubmission, access: PlanningCalendarAccess) -> Bool
     {
         let week = access.document.weeks.first { $0.id == reference.ownerID }
@@ -509,15 +577,24 @@ struct TodayShortcutCreation: Identifiable
     }
 }
 
-/// @section Purpose
+///
+/// Today shortcut composer
+///
+/// @section    Purpose
 ///     Reuse the existing Card composer and automatic Note editor for a pinned List
+///
 struct TodayShortcutComposer: View
 {
     let request: TodayShortcutCreation
     @Environment(\.planningCalendarAccess) private var access
 
-    /// @fcn TodayShortcutComposer.body
-    /// @brief Present only the selected active List and keep its checked creation routing
+    ///
+    /// @fcn        TodayShortcutComposer.body
+    /// @brief      Present only the selected active List and keep its checked creation routing
+    /// @details    Includes “This List was archived or removed” in the rendered content
+    ///
+    /// @return     (some View) today shortcut composer content
+    ///
     var body: some View
     {
         if let access,

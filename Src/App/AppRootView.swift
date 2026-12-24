@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AppRootView.swift
 // @brief      Workspace composition and view-owned presentation state
 // @details    Composes retained owners, navigation destinations, and child callbacks while related
 //             operations remain in focused extensions
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -47,6 +47,14 @@ struct AppRootView: View
     @State var calendarDocument:        PlanningCalendarDocument?                               /* Calendar document                            */
     @State var displayedPlanningWeek:   DatedPlanningWeek?                                      /* Displayed planning week                      */
     @State var displayedPlanningListID: Int?                                                    /* Displayed planning list ID                   */
+
+    ///
+    /// @fcn        AppRootView.planItemReminders
+    /// @brief      Resolve plan item reminders for AppRootView
+    /// @details    Returns `.shared`
+    ///
+    /// @return     (PlanReminderNotifications) plan item reminders
+    ///
     var planItemReminders: PlanReminderNotifications { .shared }
     @State var reminderOpenedItem: PlanningSearchResult?
     @ObservedObject var reviewNotifications                            =                        /* Review notifications                         */
@@ -65,11 +73,26 @@ struct AppRootView: View
     @State var selectedDestination:       AppDestination = .today                               /* Currently selected primary destination       */
     @State var bottomNavigationSafeInset: CGFloat        = 34                                   /* Bottom navigation safe inset                 */
 
+    ///
+    /// @fcn        AppRootView.bottomToolbarLayout
+    /// @brief      Resolve bottom toolbar layout for AppRootView
+    /// @details    Uses `configuration`
+    ///
+    /// @return     (BottomToolbarLayout) bottom toolbar layout
+    ///
     var bottomToolbarLayout:              BottomToolbarLayout           /* Bottom toolbar layout */
     {
         .configuration(isTablet: UIDevice.current.userInterfaceIdiom == .pad, compact: verticalSizeClass == .compact)
     }
 
+    ///
+    /// @fcn        AppRootView.bottomNavigationHeight
+    /// @brief      Resolve bottom navigation height for AppRootView
+    /// @details    Returns `bottomToolbarLayout.reservedHeight(bottomInset:
+    ///             bottomNavigationSafeInset)`
+    ///
+    /// @return     (CGFloat) bottom navigation height
+    ///
     var bottomNavigationHeight: CGFloat         /* Bottom navigation height */
     {
         bottomToolbarLayout.reservedHeight(bottomInset: bottomNavigationSafeInset)
@@ -77,6 +100,13 @@ struct AppRootView: View
 
     @State var itemToolbars = WorkspaceItemToolbars()
 
+    ///
+    /// @fcn        AppRootView.showsWorkspaceToolbar
+    /// @brief      Check whether AppRootView shows workspace toolbar
+    /// @details    Requires a value from `itemToolbars.active` before continuing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var showsWorkspaceToolbar: Bool
     {
         guard let active = itemToolbars.active else
@@ -130,26 +160,43 @@ struct AppRootView: View
 
 
     ///
-    /// @fcn        AppRootView.body
-    /// @brief      Load the Week snapshot before exposing the navigation shell
-    /// @details    Presents a background surface until asynchronous local loading completes,
-    ///             then installs navigation content; database activity feedback covers both states
+    /// @fcn        AppRootView.canOpenPlanReminder
+    /// @brief      Check whether a reminder can open in the workspace
+    /// @details    Waits for board loading, setup and workspace transitions to finish and respects
+    ///             protected app-return state
     ///
-    /// @return     (some View) loading surface or configured app navigation
-    /// @post       The task assigns the loaded snapshot and marks initial loading complete
+    /// @return     (Bool) Whether the condition holds
     ///
-    /// Keep cold launches on their existing launch reveal instead of adding a second fade
     var canOpenPlanReminder: Bool
     {
         hasLoadedBoard && firstRunProgress == nil && !launchOverlayVisible
             && !isSwitchingWorkspace && !hasProtectedAppReturnContext
     }
 
+    ///
+    /// @fcn        AppRootView.beginTodayReturnFade
+    /// @brief      Begin today return fade
+    /// @details    Sets `returnToTodayFadeID` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func beginTodayReturnFade()
     {
         if !launchOverlayVisible { returnToTodayFadeID = UUID() }
     }
 
+    ///
+    /// @fcn        AppRootView.body
+    /// @brief      Load the Week snapshot before exposing the navigation shell
+    /// @details    Presents a background surface until asynchronous local loading completes, then
+    ///             installs navigation content; database activity feedback covers both states
+    ///
+    /// @return     (some View) loading surface or configured app navigation
+    ///
+    /// @post       The task assigns the loaded snapshot and marks initial loading complete
+    ///
+    /// @note       Cold launches use the existing launch reveal to avoid a second fade
+    ///
     var body: some View         /* Primary app navigation                   */
     {                           /* Primary Today and Board navigation shell */
         ZStack
@@ -644,7 +691,8 @@ struct AppRootView: View
     /// @return     (some View) tab shell, custom navigation bar, and new-card sheet
     ///
     /// @pre        Initial Week loading has completed
-    /// @post       User edits flow through shared bindings; collection-save errors reach the activity banner
+    /// @post       User edits flow through shared bindings; collection-save errors reach the
+    ///             activity banner
     ///
     var navigationContent: some View                    /* Navigation content                       */
     {                                                   /* Active tab with shared navigation chrome */
@@ -1009,14 +1057,29 @@ struct AppRootView: View
     }
 
 
+    ///
+    /// @fcn        AppRootView.canReceiveSharedCapture
+    /// @brief      Check whether the workspace is ready to accept shared content
+    /// @details    Waits for an active scene and a loaded board while setup and the launch overlay
+    ///             are out of the way
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var canReceiveSharedCapture: Bool {
         scenePhase == .active && hasLoadedBoard && !launchOverlayVisible && firstRunProgress == nil
             && workspaceRecoveryError == nil && !isSwitchingWorkspace && appReturnProtectionIDs.isEmpty
             && centerNewComposerRequest == nil && centerNewNoteRequest == nil && !showsToolbarCalendar
     }
 
-    /// @fcn AppRootView.toolbarComposer
-    /// @brief Share creation context between the Card sheet and full-screen Note editor
+    ///
+    /// @fcn        AppRootView.toolbarComposer(for:)
+    /// @brief      Share creation context between the Card sheet and full-screen Note editor
+    /// @details    Composes `QuickNoteComposer` for AppRootView
+    ///
+    /// @param[in]  request  Request (ToolbarComposerRequest)
+    ///
+    /// @return     (some View) toolbar composer view
+    ///
     private func toolbarComposer(for request: ToolbarComposerRequest) -> some View
     {
         QuickNoteComposer(
@@ -1045,7 +1108,16 @@ struct AppRootView: View
     }
 
 
-    /// Recheck the live owner after confirmation, including any unsaved current Week edits.
+    ///
+    /// @fcn        AppRootView.deleteActivityItem(_:)
+    /// @brief      Recheck the live owner after confirmation, including any unsaved current Week
+    ///             edits
+    /// @details    Requires a value from `planningCalendarAccess` before continuing
+    ///
+    /// @param[in]  target  Target (ActivityItemDeletion)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func deleteActivityItem(_ target: ActivityItemDeletion) -> Bool {
         guard let access = planningCalendarAccess else { return false }
         if target.isWeek {
@@ -1069,7 +1141,17 @@ struct AppRootView: View
         return access.saveLibrary(updated)
     }
 
-    /// Merge into the live owner. Never overwrite unrelated edits with a pre-delete snapshot.
+    ///
+    /// @fcn        AppRootView.restoreActivityItem(_:)
+    /// @brief      Merge into the live owner. Never overwrite unrelated edits with a pre-delete
+    ///             snapshot
+    /// @details    Uses `access.document.weeks.first`, `collections.contains` and
+    ///             `access.document.currentWeekKey`
+    ///
+    /// @param[in]  deletion  Deletion (ListSwipeUndo.Deletion)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func restoreActivityItem(_ deletion: ListSwipeUndo.Deletion) -> Bool {
         guard let id = deletion.ownerID, let access = planningCalendarAccess else { return false }
         if var week = access.document.weeks.first(where: { $0.id == id }) {
@@ -1087,6 +1169,13 @@ struct AppRootView: View
         return access.saveLibrary(restored)
     }
 
+    ///
+    /// @fcn        AppRootView.planningCalendarAccess
+    /// @brief      Resolve planning calendar access for AppRootView
+    /// @details    Requires a value from `calendarDocument` before continuing
+    ///
+    /// @return     (PlanningCalendarAccess?) planning calendar access when available
+    ///
     var planningCalendarAccess: PlanningCalendarAccess?         /* Planning calendar access */
     {
         guard let document = calendarDocument else
@@ -1192,6 +1281,13 @@ struct AppRootView: View
     }
 
 
+    ///
+    /// @fcn        AppRootView.cardMovementAccess
+    /// @brief      Resolve card movement access for AppRootView
+    /// @details    Requires a value from `calendarDocument` before continuing
+    ///
+    /// @return     (CardMovementAccess) card movement access
+    ///
     var cardMovementAccess: CardMovementAccess          /* Card movement access */
     {
         let currentID = calendarDocument?.weeks.first           /* Current ID */
@@ -1305,6 +1401,13 @@ struct AppRootView: View
     }
 
 
+    ///
+    /// @fcn        AppRootView.libraryTab
+    /// @brief      Present library tab in AppRootView
+    /// @details    Includes “Plans” in the rendered content
+    ///
+    /// @return     (some View) library tab view
+    ///
     var libraryTab: some View           /* Library tab                                        */
     {                                   /* Personal collection directory and creation actions */
         AppNavigationSurface
@@ -1356,11 +1459,12 @@ struct AppRootView: View
     ///             while the keyboard overlays it. The decorative background extends through the
     ///             bottom safe area using an explicit device allowance, even if a sheet transition
     ///             temporarily reports zero inherited inset. The preset top gap lets New overlap
-    ///             the surface without moving the controls.
-    ///             New creates Cards from Today, Week and Activity, or a List from Plans;
-    ///             a long press offers explicit Note, Card, List, and Board creation
+    ///             the surface without moving the controls. New creates Cards from Today, Week and
+    ///             Activity, or a List from Plans; a long press offers explicit Note, Card, List,
+    ///             and Board creation
     ///
     /// @return     (some View) paper-backed navigation controls
+    ///
     /// @post       Button and gesture callbacks update navigation and creation-request state
     ///
     var bottomNavigationBar: some View          /* Bottom navigation bar                  */
@@ -1484,28 +1588,42 @@ struct AppRootView: View
 }
 
 
+///
 /// Defers construction of a large navigation surface to its own SwiftUI body evaluation
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Store a small closure in the parent instead of copying every tab's full view value through
 ///     the root builder. This limits simultaneous debug-build stack allocations on physical devices
+///
 struct AppNavigationSurface<Content: View>: View
 {
     private let content: () -> Content          /* Content being processed */
 
 
-    /// @fcn AppNavigationSurface.init
-    /// @brief Retain the surface builder without evaluating it in the parent navigation stack
-    /// @param[in] content Builder evaluated by this surface's body
-    /// @return Small, stable view boundary with no navigation or persistence state of its own
+    ///
+    /// @fcn        AppNavigationSurface.init(content:)
+    /// @brief      Retain the surface builder without evaluating it in the parent navigation stack
+    /// @details    Sets `content` during construction
+    ///
+    /// @param[in]  content  Builder evaluated by this surface's body
+    ///
+    /// @return     (AppNavigationSurface) Small, stable view boundary with no navigation or
+    ///             persistence state of its own
+    ///
     init(@ViewBuilder content: @escaping () -> Content)
     {
         self.content = content
     }
 
 
-    /// @fcn AppNavigationSurface.body
-    /// @brief Build the destination after SwiftUI crosses the parent view boundary
-    /// @return Original content, preserving its bindings, environment and view identity
+    ///
+    /// @fcn        AppNavigationSurface.body
+    /// @brief      Build the destination after SwiftUI crosses the parent view boundary
+    /// @details    Returns `content()`
+    ///
+    /// @return     (some View) Original content, preserving its bindings, environment and view
+    ///             identity
+    ///
     var body: some View         /* App Navigation Surface layout */
     {
         content()
@@ -1517,12 +1635,17 @@ struct AppNavigationSurface<Content: View>: View
 ///     Capture legacy checklist-count defaults once across workspace content and templates
 extension AppRootView
 {
+    ///
     /// @fcn        AppRootView.captureChecklistCountCreationDefaults
     /// @brief      Persist initial count choices across workspace content and templates within one
     ///             recovery transaction
+    /// @details    Requires `lists == sourceLists, calendarDocument == sourceCalendar, collections
+    ///             == sourceCollections` before continuing
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Template loading or transactional persistence fails
+    ///
     @MainActor
     private func captureChecklistCountCreationDefaults() async throws
     {
@@ -1580,9 +1703,16 @@ extension AppRootView
 ///     Coordinate setup progress with checked preferences and an optional template default
 private extension AppRootView
 {
-    /// @fcn AppRootView.saveFirstRunProgress
-    /// @brief Persist setup navigation before publishing the next visible step
-    /// @return True after the setup record encodes and saves; false retains the current step
+    ///
+    /// @fcn        AppRootView.saveFirstRunProgress(_:)
+    /// @brief      Persist setup navigation before publishing the next visible step
+    /// @details    Uses `FirstRunSetup.save`
+    ///
+    /// @param[in]  progress  Progress (FirstRunSetup.Progress)
+    ///
+    /// @return     (Bool) True after the setup record encodes and saves; false retains the current
+    ///             step
+    ///
     func saveFirstRunProgress(_ progress: FirstRunSetup.Progress) -> Bool
     {
         do
@@ -1594,9 +1724,17 @@ private extension AppRootView
         catch { return false }
     }
 
-    /// @fcn AppRootView.saveFirstRunPreferences
-    /// @brief Save Week boundaries and chronological preferences without requiring a profile
-    /// @return True after the existing checked Week-boundary operation accepts the change
+    ///
+    /// @fcn        AppRootView.saveFirstRunPreferences(_:_:)
+    /// @brief      Save Week boundaries and chronological preferences without requiring a profile
+    /// @details    Uses `PlanPreferencesStore.load` and `LocalProfileStore.commit`
+    ///
+    /// @param[in]  weekday         Weekday (Int)
+    /// @param[in]  keepsTimeOrder  Keeps time order (Bool)
+    ///
+    /// @return     (Bool) True after the existing checked Week-boundary operation accepts the
+    ///             change
+    ///
     func saveFirstRunPreferences(_ weekday: Int, _ keepsTimeOrder: Bool) -> Bool
     {
         var preferences = PlanPreferencesStore.load()
@@ -1610,9 +1748,15 @@ private extension AppRootView
         return true
     }
 
-    /// @fcn AppRootView.saveFirstRunRoutineDraft
-    /// @brief Retain or discard the routine draft while preserving other setup choices
-    /// @return True after the latest setup state accepts the requested draft change
+    ///
+    /// @fcn        AppRootView.saveFirstRunRoutineDraft(_:)
+    /// @brief      Retain or discard the routine draft while preserving other setup choices
+    /// @details    Requires a value from `firstRunProgress` before continuing
+    ///
+    /// @param[in]  draft  Draft (GuidedRoutineDraft?)
+    ///
+    /// @return     (Bool) True after the latest setup state accepts the requested draft change
+    ///
     func saveFirstRunRoutineDraft(_ draft: GuidedRoutineDraft?) -> Bool
     {
         guard var progress = firstRunProgress else { return false }
@@ -1620,9 +1764,16 @@ private extension AppRootView
         return saveFirstRunProgress(progress)
     }
 
-    /// @fcn AppRootView.saveFirstRunRoutine
-    /// @brief Record a saved personal template and propose a future-Week default until setup completes
-    /// @return True after the saved-routine outcome is retained in current setup state
+    ///
+    /// @fcn        AppRootView.saveFirstRunRoutine(_:)
+    /// @brief      Record a saved personal template and propose a future-Week default until setup
+    ///             completes
+    /// @details    Sets `progress`, `template` and `progress.routineDraft` before returning
+    ///
+    /// @param[in]  draft  Draft (GuidedRoutineDraft)
+    ///
+    /// @return     (Bool) True after the saved-routine outcome is retained in current setup state
+    ///
     func saveFirstRunRoutine(_ draft: GuidedRoutineDraft) -> Bool
     {
         guard var progress = firstRunProgress, let template = draft.publishedTemplate
@@ -1635,9 +1786,13 @@ private extension AppRootView
         return saveFirstRunProgress(progress)
     }
 
-    /// @fcn AppRootView.skipFirstRunSetup
-    /// @brief Open the Week without creating a profile, applying a template, or clearing plans
-    /// @return True after setup completion saves; false keeps setup open for retry
+    ///
+    /// @fcn        AppRootView.skipFirstRunSetup
+    /// @brief      Open the Week without creating a profile, applying a template, or clearing plans
+    /// @details    Requires a value from `firstRunProgress` before continuing
+    ///
+    /// @return     (Bool) True after setup completion saves; false keeps setup open for retry
+    ///
     func skipFirstRunSetup() -> Bool
     {
         guard let progress = firstRunProgress else { return true }
@@ -1651,9 +1806,15 @@ private extension AppRootView
         catch { return false }
     }
 
-    /// @fcn AppRootView.finishFirstRunSetup
-    /// @brief Finish personalization and open Today without replacing or deleting any user content
-    /// @return True after the completion marker and optional explicit default routine are saved
+    ///
+    /// @fcn        AppRootView.finishFirstRunSetup
+    /// @brief      Finish personalization and open Today without replacing or deleting any user
+    ///             content
+    /// @details    Requires a value from `firstRunProgress` before continuing
+    ///
+    /// @return     (Bool) True after the completion marker and optional explicit default routine
+    ///             are saved
+    ///
     func finishFirstRunSetup() -> Bool
     {
         guard let progress = firstRunProgress else { return true }

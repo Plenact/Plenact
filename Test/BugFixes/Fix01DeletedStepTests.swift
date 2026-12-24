@@ -1,8 +1,26 @@
+// -------------------------------------------------------------------------------------------------
+// @file       Fix01DeletedStepTests.swift
+// @brief      Deleted step tests
+// @details    Checks that a missing step target stays unresolved after reopening and creating a
+//             child
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 @testable import Plenact
 
 extension ChecklistMigrationTests {
+    ///
+    /// @fcn        ChecklistMigrationTests.testDeletedStepTargetStaysMissingAfterReopenAndNewChild
+    /// @brief      Verify deleted step target stays missing after reopen and new child
+    /// @details    Checks `oldStep.content`, `items.count` and `items.first?.id` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDeletedStepTargetStaysMissingAfterReopenAndNewChild() throws
     {
@@ -34,6 +52,16 @@ extension ChecklistMigrationTests {
         XCTAssertEqual(workspace.target(try XCTUnwrap(items.last))?.card.word, "Replacement")
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testDescriptionCreationAndNoteMoveRespectMissingStepInArchivedCard
+    /// @brief      Verify description creation and note move respect missing step in archived card
+    /// @details    Checks `steps.linkStep`, `owner.lists` and `moved.id` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDescriptionCreationAndNoteMoveRespectMissingStepInArchivedCard() throws
     {
@@ -64,6 +92,13 @@ extension ChecklistMigrationTests {
         XCTAssertEqual(collections[1].lists[0].archivedCards, [archived])
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testStepMoveRespectsCollectionAndRenumberedTarget
+    /// @brief      Verify step move respects collection and renumbered target
+    /// @details    Checks that `overrides.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testStepMoveRespectsCollectionAndRenumberedTarget()
     {
         let source = UUID(), destination = UUID(), unrelated = UUID()
@@ -83,10 +118,31 @@ extension ChecklistMigrationTests {
         XCTAssertTrue(overrides.isEmpty)
     }
 
+    ///
+    /// @fcn        ChecklistMigrationTests.testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening
+    /// @brief      Verify linked steps use qualified I ds reject cycles and reflect reopening
+    /// @details    Checks `steps.linkStep`, `previous.linkStep` and `target.parents.map` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening() throws
     {
         let home = UUID(), other = UUID()
+
+        ///
+        /// @fcn        ChecklistMigrationTests.testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening.source(_:_:)
+        /// @brief      Resolve source
+        /// @details    Uses `PlanningSearchResult`
+        ///
+        /// @param[in]  owner  Owner (UUID)
+        /// @param[in]  card   Card to process
+        ///
+        /// @return     (PlanningSearchResult) source
+        ///
         func source(_ owner: UUID, _ card: KanbanCard) -> PlanningSearchResult
         {
             PlanningSearchResult(weekKey: nil, collectionID: owner, collectionTitle: "Plans",
@@ -99,6 +155,16 @@ extension ChecklistMigrationTests {
         var previous = KanbanChecklist(title: "Steps", style: .steps)
         XCTAssertTrue(previous.linkStep(parent, owner: home, replacing: nil))
         let ancestor = KanbanCard(id: 2, word: "Plan", listTitle: "Ideas", checklists: [previous])
+
+        ///
+        /// @fcn        ChecklistMigrationTests.testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening.graph(_:)
+        /// @brief      Resolve graph
+        /// @details    Uses `StepWorkspace` and `source`
+        ///
+        /// @param[in]  owner  Owner (UUID)
+        ///
+        /// @return     (StepWorkspace) graph
+        ///
         func graph(_ owner: UUID) -> StepWorkspace
         {
             StepWorkspace(owner: owner, cardID: 1, sources: [source(home, parent), source(home, ancestor), source(other, child)])
@@ -116,6 +182,16 @@ extension ChecklistMigrationTests {
 }
 
 extension PlanningTemplateHistoryTests {
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testWeekCopyRemapsLocalDescriptionAndReservesDeletedTargets
+    /// @brief      Verify week copy remaps local description and reserves deleted targets
+    /// @details    Checks `value`, `PlanRichText.runs` and `template.collection.lists` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor func testWeekCopyRemapsLocalDescriptionAndReservesDeletedTargets() throws {
         var cal = Calendar(identifier: .gregorian)
         cal.firstWeekday = 2
@@ -160,6 +236,15 @@ extension PlanningTemplateHistoryTests {
 }
 
 extension ChecklistMigrationTests {
+    ///
+    /// @fcn        ChecklistMigrationTests.testCrossCollectionStepSurvivesTargetDeletionAndReload
+    /// @brief      Verify cross collection step survives target deletion and reload
+    /// @details    Checks that `owner.emptyBoardRetiredIDs` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCrossCollectionStepSurvivesTargetDeletionAndReload() throws {
         var owner = PersonalCollection(title: "Other", kind: .list)
@@ -172,6 +257,14 @@ extension ChecklistMigrationTests {
         let maker = KanbanCard(id: 7, word: "Maker", listTitle: "Other",
                                checklists: [KanbanChecklist(title: "Steps", style: .steps)])
         owner.lists = [KanbanList(id: 4, title: "Other", cards: [maker, child])]
+
+        ///
+        /// @fcn        ChecklistMigrationTests.testCrossCollectionStepSurvivesTargetDeletionAndReload.target
+        /// @brief      Resolve target
+        /// @details    Uses `sources.append`
+        ///
+        /// @return     (String?) target when available
+        ///
         @MainActor func target() -> String? {
             var sources = owner.lists[0].cards.map {
                 PlanningSearchResult(weekKey: nil, collectionID: owner.id, collectionTitle: owner.title,

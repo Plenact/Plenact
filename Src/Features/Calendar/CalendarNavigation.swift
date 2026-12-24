@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CalendarNavigation.swift
 // @brief      Dated owner access and caller-specific return routes
 // @details    Supplies checked owner callbacks, resolves targeted Lists or Cards, and preserves
 //             direct-detail return context
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import SwiftUI
 
@@ -18,7 +18,22 @@ import SwiftUI
 ///
 struct PlanningCalendarAccess
 {
+    ///
+    /// @fcn        PlanningCalendarAccess.document
+    /// @brief      Resolve document for PlanningCalendarAccess
+    /// @details    Sets `stepCache` before returning
+    ///
+    /// @return     (PlanningCalendarDocument) document
+    ///
     var document:        PlanningCalendarDocument { didSet { stepCache = StepWorkspaceCache() } }               /* Working calendar document    */
+
+    ///
+    /// @fcn        PlanningCalendarAccess.library
+    /// @brief      Resolve library for PlanningCalendarAccess
+    /// @details    Sets `stepCache` before returning
+    ///
+    /// @return     ([PersonalCollection]) library
+    ///
     var library:         [PersonalCollection] { didSet { stepCache = StepWorkspaceCache() } }                   /* Retained library contents    */
     var saveWeek:        (DatedPlanningWeek)       -> Bool      /* Save week callback           */
     var openCurrentWeek: ()                        -> Void      /* Open current week callback   */
@@ -60,10 +75,17 @@ struct PlanningCalendarAccess
     var restoreRemoval: ((ListSwipeUndo.Deletion) -> Bool)? = nil
     var completeManualWeek: ((ManualWeekOpening) -> Void)? = nil        /* Complete manual week callback */
 
-    /// @fcn PlanningCalendarAccess.navigateToWeek(on:)
-    /// @brief Route a selected date to its owning Week without changing Today or saving on cancel
-    /// @details The root navigation callback prepares an unavailable Week and its selected Day
-    /// @return True when the request was dispatched to an exact-day Week navigation callback
+    ///
+    /// @fcn        PlanningCalendarAccess.navigateToWeek(on:)
+    /// @brief      Route a selected date to its owning Week without changing Today or saving on
+    ///             cancel
+    /// @details    The root navigation callback prepares an unavailable Week and its selected Day
+    ///
+    /// @param[in]  date  Date used for the operation
+    ///
+    /// @return     (Bool) True when the request was dispatched to an exact-day Week navigation
+    ///             callback
+    ///
     func navigateToWeek(on date: Date) -> Bool
     {
         guard let openWeekOnDay else { return false }
@@ -73,6 +95,13 @@ struct PlanningCalendarAccess
         return true
     }
 
+    ///
+    /// @fcn        PlanningCalendarAccess.allRetainedLists
+    /// @brief      Resolve all retained lists for PlanningCalendarAccess
+    /// @details    Uses `document.weeks.flatMap` and `library.flatMap`
+    ///
+    /// @return     ([KanbanList]) all retained lists
+    ///
     var allRetainedLists: [KanbanList]          /* All retained lists */
     {
         document.weeks.flatMap
@@ -85,12 +114,30 @@ struct PlanningCalendarAccess
     // Copies share only immutable input. A write to either snapshot detaches its cache.
     private(set) var stepCache = StepWorkspaceCache()
 
+    ///
+    /// @fcn        PlanningCalendarAccess.stepGraph(owner:cardID:)
+    /// @brief      Resolve step graph for PlanningCalendarAccess
+    /// @details    Uses `stepCache.graph`
+    ///
+    /// @param[in]  owner   Owner (UUID)
+    /// @param[in]  cardID  Card ID (Int)
+    ///
+    /// @return     (StepWorkspace) step graph
+    ///
     @MainActor
     func stepGraph(owner: UUID, cardID: Int) -> StepWorkspace {
         stepCache.graph(owner: owner, cardID: cardID, sources: searchableItems,
                         overrides: document.checklistLinkWeeks ?? [:])
     }
 
+    ///
+    /// @fcn        PlanningCalendarAccess.searchableItems
+    /// @brief      Resolve searchable items for PlanningCalendarAccess
+    /// @details    Uses `document.weeks.flatMap`, `week.collection.lists.filter` and
+    ///             `list.cards.filter`
+    ///
+    /// @return     ([PlanningSearchResult]) searchable items
+    ///
     var searchableItems: [PlanningSearchResult]         /* Searchable items */
     {
         document.weeks.flatMap
@@ -171,6 +218,14 @@ struct PlanningDisplayedWeekKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.planningDisplayedWeekKey
+    /// @brief      Resolve planning displayed week key for EnvironmentValues
+    /// @details    Uses `PlanningDisplayedWeekKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (String?) planning displayed week key when available
+    ///
     var planningDisplayedWeekKey: String?       /* Planning displayed week key */
     {
         get
@@ -184,6 +239,14 @@ extension EnvironmentValues
         }
     }
 
+    ///
+    /// @fcn        EnvironmentValues.planningCalendarAccess
+    /// @brief      Resolve planning calendar access for EnvironmentValues
+    /// @details    Uses `PlanningCalendarAccessKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (PlanningCalendarAccess?) planning calendar access when available
+    ///
     var planningCalendarAccess: PlanningCalendarAccess?         /* Planning calendar access */
     {
         get
@@ -211,6 +274,13 @@ struct PlanningWeekRoute: Identifiable
     var dayID:  Int? = nil              /* Day ID                         */
     var cardID: Int? = nil              /* Owner-local Card identifier    */
 
+    ///
+    /// @fcn        PlanningWeekRoute.id
+    /// @brief      Identify PlanningWeekRoute values
+    /// @details    Returns `week.id`
+    ///
+    /// @return     (UUID) id
+    ///
     var id:     UUID    /* Record UUID */
     {
         week.id
@@ -239,9 +309,13 @@ struct PlanningCalendarWeekView: View
     @Environment(\.workspaceBottomBarTopInset) private var workspaceBottomBarTopInset
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @Environment(\.dismiss) private var dismiss                         /* Close the current presentation */
-    /// @section Purpose
-    ///     Remember whether Day navigation should return to Calendar or a particular Week
-    ///     selection
+
+    ///
+    /// Day exit for PlanningCalendarWeekView
+    ///
+    /// @section    Purpose
+    ///     Remember whether Day navigation should return to Calendar or a particular Week selection
+    ///
     private enum DayExit
     {
         case calendar
@@ -258,6 +332,13 @@ struct PlanningCalendarWeekView: View
     @State private var targetCardID: Int?       /* Target card ID */
     @State private var dayID: Int?              /* Day ID         */
 
+    ///
+    /// @fcn        PlanningCalendarWeekView.isStored
+    /// @brief      Check whether PlanningCalendarWeekView is stored
+    /// @details    Uses `access?.document.weeks.contains`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isStored: Bool          /* Stored state */
     {
         access?.document.weeks.contains
@@ -267,11 +348,25 @@ struct PlanningCalendarWeekView: View
         == true
     }
 
+    ///
+    /// @fcn        PlanningCalendarWeekView.isCurrent
+    /// @brief      Check whether PlanningCalendarWeekView is current
+    /// @details    Evaluates `week.startKey == access?.document.currentWeekKey`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isCurrent: Bool         /* Current state */
     {
         week.startKey == access?.document.currentWeekKey
     }
 
+    ///
+    /// @fcn        PlanningCalendarWeekView.body
+    /// @brief      Build the planning calendar week view interface
+    /// @details    Includes “Save empty week” and “This week” in the rendered content
+    ///
+    /// @return     (some View) planning calendar week view content
+    ///
     var body: some View         /* Dated Week workspace */
     {
         ContentView(
@@ -574,10 +669,12 @@ struct PlanningCalendarWeekView: View
     }
 
 
-    /// Complete navigation only after the inner Day presentation finishes dismissing
-    /// @fcn        PlanningCalendarWeekView.finishDayExit()
+    ///
+    /// @fcn        PlanningCalendarWeekView.finishDayExit
     /// @brief      Apply the requested Calendar or Week destination after Day dismissal
-    /// @details    Consumes the pending exit and selects the requested Week and List or closes the Calendar
+    /// @details    Complete navigation only after the inner Day presentation finishes dismissing
+    ///             Consumes the pending exit and selects the requested Week and List or closes the
+    ///             Calendar
     ///
     /// @return     (Void) no return value
     ///
@@ -629,6 +726,14 @@ struct PlanningDirectItemReturnKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.planningDirectItemReturn
+    /// @brief      Resolve planning direct item return for EnvironmentValues
+    /// @details    Uses `PlanningDirectItemReturnKey` as the environment key for reading and
+    ///             writing this value
+    ///
+    /// @return     ((() -> Void)?) planning direct item return when available
+    ///
     var planningDirectItemReturn: (() -> Void)?         /* Planning direct item return callback */
     {
         get
@@ -666,6 +771,14 @@ struct PlanningHomeExitKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.planningHomeExit
+    /// @brief      Resolve planning home exit for EnvironmentValues
+    /// @details    Uses `PlanningHomeExitKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     ((() -> Void)?) planning home exit when available
+    ///
     var planningHomeExit: (() -> Void)?         /* Planning home exit callback */
     {
         get
@@ -691,6 +804,13 @@ struct PlanningSearchRoute: Identifiable
 {
     let result: TodaySearchResult       /* Result being assembled */
 
+    ///
+    /// @fcn        PlanningSearchRoute.id
+    /// @brief      Identify PlanningSearchRoute values
+    /// @details    Returns `result.id`
+    ///
+    /// @return     (String) id
+    ///
     var id:     String          /* Record or view identity */
     {
         result.id
@@ -719,6 +839,13 @@ struct PlanningSearchLibraryView: View
     @State private var targetListID: Int?       /* Target list ID */
     @State private var targetCardID: Int?       /* Target card ID */
 
+    ///
+    /// @fcn        PlanningSearchLibraryView.body
+    /// @brief      Build the planning search library view interface
+    /// @details    Composes `ContentView` and `CocoaError` for PlanningSearchLibraryView
+    ///
+    /// @return     (some View) planning search library view content
+    ///
     var body: some View         /* Planning Search Library layout */
     {
         ContentView(
@@ -823,6 +950,13 @@ struct PlanningChecklistLink: View
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations */
     @State private var showsCard = false                                /* Card visibility             */
 
+    ///
+    /// @fcn        PlanningChecklistLink.destination
+    /// @brief      Resolve destination for PlanningChecklistLink
+    /// @details    Uses `access?.document.weeks.first` and `week.collection.lists.first`
+    ///
+    /// @return     ((DatedPlanningWeek, Int)?) destination when available
+    ///
     private var destination: (DatedPlanningWeek, Int)?          /* Destination for the operation */
     {
         guard let owner = access?.document.checklistLinkWeeks? [itemID] ?? ownerID,
@@ -845,6 +979,13 @@ struct PlanningChecklistLink: View
         return (week, list.id)
     }
 
+    ///
+    /// @fcn        PlanningChecklistLink.body
+    /// @brief      Build the planning checklist link interface
+    /// @details    Composes `Button`, `Image` and `Rectangle` for PlanningChecklistLink
+    ///
+    /// @return     (some View) planning checklist link content
+    ///
     var body: some View         /* Planning Checklist Link layout */
     {
         Button
@@ -888,15 +1029,16 @@ struct PlanningDaySelection
 
 
     ///
-    /// @fcn        PlanningDaySelection.resolve
+    /// @fcn        PlanningDaySelection.resolve(_:document:)
     /// @brief      Resolve an active day-list navigation target
-    /// @details    Normalizes the day and uses a retained or unsaved week; returns nil if the day mapping does not
-    ///             identify an active list
+    /// @details    Normalizes the day and uses a retained or unsaved week; returns nil if the day
+    ///             mapping does not identify an active list
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  document  Retained document containing the operation's current workspace records
     ///
-    /// @return     (Self?) normalized date, containing week, and active day-list ID, or nil if mapping fails
+    /// @return     (Self?) normalized date, containing week, and active day-list ID, or nil if
+    ///             mapping fails
     ///
     static func resolve(_ date: Date, document: PlanningCalendarDocument) -> Self?
     {
@@ -908,12 +1050,13 @@ struct PlanningDaySelection
     }
 
 
+    ///
     /// @fcn        PlanningDaySelection.resolve(_:in:calendar:)
     /// @brief      Resolve the selected date to a List in its owning Week
     /// @details    Looks up the represented day key and resolves its retained List identity
     ///
-    /// @param[in]  date  Date represented by this operation
-    /// @param[in]  week  Week supplied to this operation
+    /// @param[in]  date      Date represented by this operation
+    /// @param[in]  week      Week supplied to this operation
     /// @param[in]  calendar  Calendar used for local dates and Week boundaries
     ///
     /// @return     (Self?) result produced from the current inputs and state
@@ -957,16 +1100,19 @@ struct PlanningSelectedDayView: View
 
 
     ///
-    /// @fcn        PlanningSelectedDayView.init
+    /// @fcn        PlanningSelectedDayView.init(selection:currentUserName:returnDestinationTitle:onClose:onSelectDay:onOpenSelectedWeek:)
     /// @brief      Initialize navigation and editing for a selected calendar day
-    /// @details    Retains the resolved selection and return callbacks and seeds the working week from the selection
-    ///             snapshot
+    /// @details    Retains the resolved selection and return callbacks and seeds the working week
+    ///             from the selection snapshot
     ///
-    /// @param[in]  selection               Text selection or resolved navigation selection to retain
+    /// @param[in]  selection               Text selection or resolved navigation selection to
+    ///                                     retain
     /// @param[in]  currentUserName         Display name used in the selected-day interface
-    /// @param[in]  returnDestinationTitle  Accessible title describing the destination reached by Back
+    /// @param[in]  returnDestinationTitle  Accessible title describing the destination reached by
+    ///                                     Back
     /// @param[in]  onClose                 Action used to leave the selected-day presentation
     /// @param[in]  onSelectDay             Callback for changing the represented calendar day
+    /// @param[in]  onOpenSelectedWeek      Callback for on open selected week
     ///
     /// @return     (PlanningSelectedDayView) initialized instance
     ///
@@ -989,6 +1135,14 @@ struct PlanningSelectedDayView: View
     }
 
 
+    ///
+    /// @fcn        PlanningSelectedDayView.body
+    /// @brief      Build the planning selected day view interface
+    /// @details    Composes `TodayListDetailView` and `OwnerImportanceControls` for
+    ///             PlanningSelectedDayView
+    ///
+    /// @return     (some View) planning selected day view content
+    ///
     var body: some View         /* Planning Selected Day layout */
     {
         TodayListDetailView(

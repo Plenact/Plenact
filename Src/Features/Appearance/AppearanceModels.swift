@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AppearanceModels.swift
 // @brief      Persisted appearance choices and inheritance policy
 // @details    Defines Board, List, and item overrides separately from content identity, including
 //             creation-only defaults and capture text colors
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import UIKit
 import ImageIO
@@ -33,11 +33,26 @@ enum ItemAccent: String, CaseIterable, Codable, Sendable
 enum KanbanListTint: String, CaseIterable, Identifiable, Codable, Sendable
 {
     case neutral, blue, green, orange, red
+
+    ///
+    /// @fcn        KanbanListTint.id
+    /// @brief      Identify KanbanListTint values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                              /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        KanbanListTint.title
+    /// @brief      Resolve title for KanbanListTint
+    /// @details    Shows Default for the neutral tint and capitalizes the remaining color names
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         self == .neutral ? "Default" : rawValue.capitalized
@@ -54,11 +69,26 @@ enum KanbanListTint: String, CaseIterable, Identifiable, Codable, Sendable
 enum BoardCardDetail: String, Codable, CaseIterable, Identifiable, Sendable
 {
     case compact, detailed
+
+    ///
+    /// @fcn        BoardCardDetail.id
+    /// @brief      Identify BoardCardDetail values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String              /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        BoardCardDetail.title
+    /// @brief      Resolve title for BoardCardDetail
+    /// @details    Returns `rawValue.capitalized`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         rawValue.capitalized
@@ -76,11 +106,26 @@ enum BoardCardDetail: String, Codable, CaseIterable, Identifiable, Sendable
 enum CollectionBackgroundPreset: String, Codable, CaseIterable, Identifiable, Sendable
 {
     case linen, sage, ocean, plum, sandstone, midnight, photo, tabletop, forestPath, sunlitWall, brew, plain
+
+    ///
+    /// @fcn        CollectionBackgroundPreset.id
+    /// @brief      Identify CollectionBackgroundPreset values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        CollectionBackgroundPreset.title
+    /// @brief      Resolve title for CollectionBackgroundPreset
+    /// @details    Maps each case to its title, including `linen`, `sage` and `ocean`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -128,15 +173,16 @@ struct CollectionBackground: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        CollectionBackground.defaultListBackground
+    /// @fcn        CollectionBackground.defaultListBackground(for:overriding:)
     /// @brief      Resolve the built-in background for a special list
-    /// @details    Uses an explicit override when supplied and otherwise chooses the tutorial background associated
-    ///             with the list title
+    /// @details    Uses an explicit override when supplied and otherwise chooses the tutorial
+    ///             background associated with the list title
     ///
     /// @param[in]  title       Display title or proposed title text
     /// @param[in]  overriding  Explicit background override to prefer over the built-in choice
     ///
-    /// @return     (CollectionBackground?) explicit or recognized built-in background, or nil for an ordinary list
+    /// @return     (CollectionBackground?) explicit or recognized built-in background, or nil for
+    ///             an ordinary list
     ///
     static func defaultListBackground(for title: String, overriding: CollectionBackground? = nil)
     -> CollectionBackground?
@@ -163,16 +209,17 @@ struct CollectionBackground: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        CollectionBackground.isAllowed
+    /// @fcn        CollectionBackground.isAllowed(collectionID:datedWeekIDs:isDatedView:)
     /// @brief      Check whether collection-level imagery is available
-    /// @details    Separates ordinary personal collections from dated-week and dated-view contexts before permitting
-    ///             a collection background
+    /// @details    Separates ordinary personal collections from dated-week and dated-view contexts
+    ///             before permitting a collection background
     ///
     /// @param[in]  collectionID  UUID of the collection owning the referenced content
     /// @param[in]  datedWeekIDs  Known calendar-week owner identities
     /// @param[in]  isDatedView   Whether the current interface represents a calendar day or week
     ///
-    /// @return     (Bool) true for a known personal owner outside dated-week and dated-view contexts
+    /// @return     (Bool) true for a known personal owner outside dated-week and dated-view
+    ///             contexts
     ///
     static func isAllowed(collectionID: UUID?, datedWeekIDs: Set<UUID>, isDatedView: Bool) -> Bool
     {
@@ -213,10 +260,12 @@ struct BoardAppearance: Hashable, Codable, Sendable
     ///
     /// @fcn        BoardAppearance.resolvedSubtitleItalic(card:list:)
     /// @brief      Resolve subtitle styling from the most specific owner override
-    /// @details    Explicit false restores regular type even when an ancestor uses italics.
-    ///             Missing values inherit Card, List, then Board defaults, ending at regular
+    /// @details    Explicit false restores regular type even when an ancestor uses italics. Missing
+    ///             values inherit Card, List, then Board defaults, ending at regular
+    ///
     /// @param[in]  card  Optional Card or Note appearance
     /// @param[in]  list  Optional List appearance
+    ///
     /// @return     (Bool) whether the subtitle should use italic type
     ///
     func resolvedSubtitleItalic(card: ItemAppearance? = nil, list: ItemAppearance? = nil) -> Bool
@@ -244,15 +293,16 @@ struct BoardAppearance: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        BoardAppearance.resolvedTitleColor
+    /// @fcn        BoardAppearance.resolvedTitleColor(card:list:)
     /// @brief      Resolve the card preview title color through inheritance
-    /// @details    Prefers a card override, then a list override, then the board's configured title color
+    /// @details    Prefers a card override, then a list override, then the board's configured title
+    ///             color
     ///
     /// @param[in]  card  Optional card-level appearance overrides
     /// @param[in]  list  Optional list-level appearance overrides
     ///
-    /// @return     (ListPreviewTextColor?) most-specific preview title color override, or nil to retain default
-    ///             rendering
+    /// @return     (ListPreviewTextColor?) most-specific preview title color override, or nil to
+    ///             retain default rendering
     ///
     func resolvedTitleColor(card: ItemAppearance?, list: ItemAppearance?) -> ListPreviewTextColor?
     {
@@ -261,15 +311,16 @@ struct BoardAppearance: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        BoardAppearance.resolvedTextColor
+    /// @fcn        BoardAppearance.resolvedTextColor(card:list:)
     /// @brief      Resolve supporting preview text color through inheritance
-    /// @details    Prefers the most specific card or list override before falling back to the board setting
+    /// @details    Prefers the most specific card or list override before falling back to the board
+    ///             setting
     ///
     /// @param[in]  card  Optional card-level appearance overrides
     /// @param[in]  list  Optional list-level appearance overrides
     ///
-    /// @return     (ListPreviewTextColor?) most-specific supporting text color override, or nil to retain default
-    ///             rendering
+    /// @return     (ListPreviewTextColor?) most-specific supporting text color override, or nil to
+    ///             retain default rendering
     ///
     func resolvedTextColor(card: ItemAppearance?, list: ItemAppearance?) -> ListPreviewTextColor?
     {
@@ -278,18 +329,20 @@ struct BoardAppearance: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        BoardAppearance.resolvedCardDetail
+    /// @fcn        BoardAppearance.resolvedCardDetail(card:list:fallback:)
     /// @brief      Resolve compact or detailed preview presentation
-    /// @details    Combines card and list overrides with the board setting and the supplied fallback detail mode
+    /// @details    Combines card and list overrides with the board setting and the supplied
+    ///             fallback detail mode
     ///
     /// @param[in]  card      Optional card-level appearance overrides
     /// @param[in]  list      Optional list-level appearance overrides
     /// @param[in]  fallback  Presentation to use when no explicit override applies
     ///
-    /// @return     (BoardCardDetail) card, list, or board detail override, falling back to the caller's existing
-    ///             layout
+    /// @return     (BoardCardDetail) card, list, or board detail override, falling back to the
+    ///             caller's existing layout
     ///
-    /// @note       Explicit item choices override List, then Board; nil preserves the caller's existing layout
+    /// @note       Explicit item choices override List, then Board; nil preserves the caller's
+    ///             existing layout
     ///
     func resolvedCardDetail(card: ItemAppearance?, list: ItemAppearance?, fallback: BoardCardDetail = .detailed)
     -> BoardCardDetail
@@ -299,14 +352,15 @@ struct BoardAppearance: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        BoardAppearance.resolved
+    /// @fcn        BoardAppearance.resolved(_:)
     /// @brief      Fill missing item backgrounds from board appearance
-    /// @details    Returns an appearance copy with missing banner and list backgrounds inherited from the board;
-    ///             explicit values and other item fields are preserved
+    /// @details    Returns an appearance copy with missing banner and list backgrounds inherited
+    ///             from the board; explicit values and other item fields are preserved
     ///
     /// @param[in]  appearance  Optional or explicit appearance overrides supplied by the caller
     ///
-    /// @return     (ItemAppearance) appearance with missing banner and list backgrounds filled from board settings
+    /// @return     (ItemAppearance) appearance with missing banner and list backgrounds filled from
+    ///             board settings
     ///
     func resolved(_ appearance: ItemAppearance?) -> ItemAppearance
     {
@@ -320,15 +374,16 @@ struct BoardAppearance: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        BoardAppearance.inheritingLists
+    /// @fcn        BoardAppearance.inheritingLists(_:)
     /// @brief      Return lists whose surface and text styling inherits from the board
-    /// @details    Clears list banner, list background, and preview text-color overrides while preserving card-level
-    ///             overrides, list content, and other appearance fields. Clears subtitle style overrides as well
+    /// @details    Clears list banner, list background, and preview text-color overrides while
+    ///             preserving card-level overrides, list content, and other appearance fields.
+    ///             Clears subtitle style overrides as well
     ///
     /// @param[in]  lists  Lists participating in the operation
     ///
-    /// @return     ([KanbanList]) lists with surface and preview text-color overrides cleared, preserving their order
-    ///             and content
+    /// @return     ([KanbanList]) lists with surface and preview text-color overrides cleared,
+    ///             preserving their order and content
     ///
     static func inheritingLists(_ lists: [KanbanList]) -> [KanbanList]
     {
@@ -357,14 +412,15 @@ struct BoardAppearance: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        BoardAppearance.decodeWeek
+    /// @fcn        BoardAppearance.decodeWeek(_:)
     /// @brief      Decode the stored current-week board appearance
-    /// @details    Uses the default appearance for empty data and propagates decoding errors for malformed nonempty
-    ///             storage
+    /// @details    Uses the default appearance for empty data and propagates decoding errors for
+    ///             malformed nonempty storage
     ///
     /// @param[in]  data  Encoded input or media bytes
     ///
     /// @return     (BoardAppearance) decoded board appearance, or default appearance for empty data
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func decodeWeek(_ data: Data) throws -> BoardAppearance
@@ -384,11 +440,26 @@ struct BoardAppearance: Hashable, Codable, Sendable
 enum ListPreviewTextColor: String, Codable, CaseIterable, Identifiable, Sendable
 {
     case graphite, blue, teal, green, plum, rose, amber
+
+    ///
+    /// @fcn        ListPreviewTextColor.id
+    /// @brief      Identify ListPreviewTextColor values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String                                      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        ListPreviewTextColor.title
+    /// @brief      Resolve title for ListPreviewTextColor
+    /// @details    Returns `rawValue.capitalized`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         rawValue.capitalized
@@ -406,11 +477,26 @@ enum ListPreviewTextColor: String, Codable, CaseIterable, Identifiable, Sendable
 enum SingleListViewMode: String, CaseIterable, Codable, Sendable, Identifiable
 {
     case cards, noteList
+
+    ///
+    /// @fcn        SingleListViewMode.id
+    /// @brief      Identify SingleListViewMode values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String              /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        SingleListViewMode.title
+    /// @brief      Resolve title for SingleListViewMode
+    /// @details    Distinguishes the Cards presentation from the Note List
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         self == .cards ? "Cards" : "Note List"
@@ -418,10 +504,24 @@ enum SingleListViewMode: String, CaseIterable, Codable, Sendable, Identifiable
 }
 
 
+///
+/// Item banner style
+///
+/// @section    Purpose
+///     Select the treatment behind an item title
+///
 enum ItemBannerStyle: String, CaseIterable, Codable, Sendable
 {
     case accentRail, softGradient, roundedTint, coloredTitle
 
+    ///
+    /// @fcn        ItemBannerStyle.title
+    /// @brief      Resolve title for ItemBannerStyle
+    /// @details    Maps each case to its title, including `accentRail`, `softGradient` and
+    ///             `roundedTint`
+    ///
+    /// @return     (String) title
+    ///
     var title: String
     {
         switch self
@@ -445,6 +545,14 @@ enum ItemBannerStyle: String, CaseIterable, Codable, Sendable
 struct ItemAppearance: Hashable, Codable, Sendable
 {
     var bannerStyle: ItemBannerStyle? = nil
+
+    ///
+    /// @fcn        ItemAppearance.activeBannerStyle
+    /// @brief      Resolve active banner style for ItemAppearance
+    /// @details    Returns `background == nil ? nil : (bannerStyle ?? .accentRail)`
+    ///
+    /// @return     (ItemBannerStyle?) active banner style when available
+    ///
     var activeBannerStyle: ItemBannerStyle? { background == nil ? nil : (bannerStyle ?? .accentRail) }
 
     var showsChecklistCompletedCount: Bool? = nil
@@ -475,6 +583,13 @@ struct ItemAppearance: Hashable, Codable, Sendable
     var showsIconInHeader:             Bool?                 = nil      /* Icon In Header visibility                            */
     var listBackgroundOpacity:         Double?               = nil      /* List background opacity                              */
 
+    ///
+    /// @fcn        ItemAppearance.resolvedListBackgroundOpacity
+    /// @brief      Resolve resolved list background opacity for ItemAppearance
+    /// @details    Sets `value` before returning
+    ///
+    /// @return     (Double) resolved list background opacity
+    ///
     var resolvedListBackgroundOpacity: Double           /* Resolved list background opacity */
     {
         guard let value = listBackgroundOpacity, value.isFinite else
@@ -487,10 +602,10 @@ struct ItemAppearance: Hashable, Codable, Sendable
 
 
     ///
-    /// @fcn        ItemAppearance.hidesSubtitle
+    /// @fcn        ItemAppearance.hidesSubtitle(_:)
     /// @brief      Decide whether an empty subtitle should be suppressed
-    /// @details    Returns true only when hideEmptySubtitle is explicitly enabled and the supplied text is blank
-    ///             after trimming whitespace
+    /// @details    Returns true only when hideEmptySubtitle is explicitly enabled and the supplied
+    ///             text is blank after trimming whitespace
     ///
     /// @param[in]  text  Attributed or plain text to restore or display
     ///
@@ -502,6 +617,13 @@ struct ItemAppearance: Hashable, Codable, Sendable
     }
 
 
+    ///
+    /// @fcn        ItemAppearance.isEmpty
+    /// @brief      Check whether ItemAppearance is empty
+    /// @details    Checks whether any optional display override has been supplied
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isEmpty: Bool           /* Empty state */
     {
         inactiveStyle == nil && headerPhoto == nil && showsChecklistCompletedCount == nil && customIcon == nil
@@ -529,13 +651,15 @@ enum NewCardAppearanceDefaults
 
 
     ///
-    /// @fcn        NewCardAppearanceDefaults.apply
+    /// @fcn        NewCardAppearanceDefaults.apply(to:preferences:defaults:origin:)
     /// @brief      Apply configured creation appearance to a new card
-    /// @details    Mutates only the new card using the user's creation preferences rather than rewriting existing
-    ///             cards
+    /// @details    Mutates only the new card using the user's creation preferences rather than
+    ///             rewriting existing cards
     ///
-    /// @param[in,out]  card         Card or note being inspected or changed
-    /// @param[in]      preferences  User display and creation preferences
+    /// @param[in,out] card         Card or note being inspected or changed
+    /// @param[in]     preferences  User display and creation preferences
+    /// @param[in]     defaults     Preference store to read or update
+    /// @param[in]     origin       Origin (CardHistoryOrigin)
     ///
     /// @return     (Void) no return value
     ///
@@ -585,8 +709,12 @@ enum NewCardAppearanceDefaults
 }
 
 
-/// @section Purpose
+///
+/// Custom item icon
+///
+/// @section    Purpose
 ///     A self-contained image icon retained with each item that uses it
+///
 struct CustomItemIcon: Codable, Hashable, Identifiable, Sendable
 {
     let id: UUID
@@ -594,8 +722,12 @@ struct CustomItemIcon: Codable, Hashable, Identifiable, Sendable
     let imageData: Data
 }
 
-/// @section Purpose
+///
+/// Custom item icon library
+///
+/// @section    Purpose
 ///     Stores reusable image icons and the bundled routine choices
+///
 enum CustomItemIconLibrary
 {
     static let key = "Plenact.CustomItemIcons.v1"
@@ -627,18 +759,35 @@ enum CustomItemIconLibrary
         }
     }()
 
-    /// Read the existing personal collection in import order, independent of bundled icons.
+    ///
+    /// @fcn        CustomItemIconLibrary.imported(from:)
+    /// @brief      Read the existing personal collection in import order, independent of bundled
+    ///             icons
+    /// @details    Requires a value from `defaults.data(forKey: key)` before continuing
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     ([CustomItemIcon]) imported
+    ///
+    /// @throws     Propagates errors from the throwing calls in imported
+    ///
     static func imported(from defaults: UserDefaults = .standard) throws -> [CustomItemIcon]
     {
         guard let data = defaults.data(forKey: key) else { return [] }
         return try JSONDecoder().decode([CustomItemIcon].self, from: data)
     }
 
-    /// @fcn CustomItemIconLibrary.renderEmoji
-    /// @brief Render one validated emoji as a transparent icon using the existing image format
-    /// @param[in] input One emoji, including supported joined or skin-tone sequences
-    /// @return PNG image bytes suitable for the reusable icon library
-    /// @throws Input is not one emoji or image encoding fails
+    ///
+    /// @fcn        CustomItemIconLibrary.renderEmoji(_:)
+    /// @brief      Render one validated emoji as a transparent icon using the existing image format
+    /// @details    Uses `ItemEmojiReaction.validatedEmoji`, `UIFont.systemFont` and `text.size`
+    ///
+    /// @param[in]  input  One emoji, including supported joined or skin-tone sequences
+    ///
+    /// @return     (Data) PNG image bytes suitable for the reusable icon library
+    ///
+    /// @throws     Input is not one emoji or image encoding fails
+    ///
     @MainActor
     static func renderEmoji(_ input: String) throws -> Data
     {
@@ -659,12 +808,19 @@ enum CustomItemIconLibrary
         return data
     }
 
-    /// @fcn CustomItemIconLibrary.importImage
-    /// @brief Downsample and retain a reusable image icon
-    /// @param[in] data Image file bytes supplied by Photos or Files
-    /// @param[in] title Display name for the imported icon
-    /// @return (CustomItemIcon) saved icon with bounded image dimensions
-    /// @throws Image decoding, encoding, or persistence failure
+    ///
+    /// @fcn        CustomItemIconLibrary.importImage(_:title:defaults:)
+    /// @brief      Downsample and retain a reusable image icon
+    /// @details    Requires `defaults.data(forKey: key) == saved` before continuing
+    ///
+    /// @param[in]  data      Image file bytes supplied by Photos or Files
+    /// @param[in]  title     Display name for the imported icon
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (CustomItemIcon) saved icon with bounded image dimensions
+    ///
+    /// @throws     Image decoding, encoding, or persistence failure
+    ///
     static func importImage(_ data: Data, title: String, defaults: UserDefaults = .standard) throws -> CustomItemIcon
     {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -687,14 +843,25 @@ enum CustomItemIconLibrary
 }
 
 
-/// @section Purpose
+///
+/// Creation icon selection
+///
+/// @section    Purpose
 ///     Apply explicit creation icon choices while retaining unrelated appearance defaults
+///
 enum CreationIconSelection
 {
-    /// @fcn CreationIconSelection.apply
-    /// @brief Leave default icons alone until the user makes a choice, including explicit None
-    /// @param[in] selection Optional icon draft; nil means the picker was untouched
-    /// @param[in,out] card New item retaining its existing colors and other appearance values
+    ///
+    /// @fcn        CreationIconSelection.apply(_:to:)
+    /// @brief      Leave default icons alone until the user makes a choice, including explicit None
+    /// @details    Sets `appearance`, `appearance.icon` and `appearance.customIcon` before
+    ///             returning
+    ///
+    /// @param[in]     selection  Optional icon draft; nil means the picker was untouched
+    /// @param[in,out] card       New item retaining its existing colors and other appearance values
+    ///
+    /// @return     (Void) No return value
+    ///
     static func apply(_ selection: ItemAppearance?, to card: inout KanbanCard)
     {
         guard let selection else { return }
@@ -706,8 +873,12 @@ enum CreationIconSelection
 }
 
 
-/// @section Purpose
+///
+/// Card header photo
+///
+/// @section    Purpose
 ///     Reference one attached original photo and retain its independent header crop
+///
 struct CardHeaderPhoto: Codable, Hashable, Sendable
 {
     var attachmentID: UUID
@@ -715,8 +886,13 @@ struct CardHeaderPhoto: Codable, Hashable, Sendable
     var verticalPosition: Double = 0.5
     var zoom: Double = 1
 
-    /// @fcn CardHeaderPhoto.isValid
-    /// @brief Accept finite crop coordinates and a bounded enlargement of the original
+    ///
+    /// @fcn        CardHeaderPhoto.isValid
+    /// @brief      Accept finite crop coordinates and a bounded enlargement of the original
+    /// @details    Uses `contains`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isValid: Bool
     {
         horizontalPosition.isFinite && verticalPosition.isFinite && zoom.isFinite
@@ -729,19 +905,31 @@ struct CardHeaderPhoto: Codable, Hashable, Sendable
 ///     Feature attached photos independently in the opened header and list cover
 extension KanbanCard
 {
-    /// @fcn KanbanCard.headerAttachment
-    /// @brief Resolve an owned photo while tolerating old or missing placement metadata
+    ///
+    /// @fcn        KanbanCard.headerAttachment
+    /// @brief      Resolve an owned photo while tolerating old or missing placement metadata
+    /// @details    Uses `attachments?.first`
+    ///
+    /// @return     (KanbanAttachment?) header attachment when available
+    ///
     var headerAttachment: KanbanAttachment?
     {
         guard !isSectionDivider, let header = appearance?.headerPhoto, header.isValid else { return nil }
         return attachments?.first { $0.id == header.attachmentID && $0.kind == .photo }
     }
 
-    /// @fcn KanbanCard.setHeaderPhoto
-    /// @brief Validate a header placement without copying or removing the attached original
-    /// @param[in] placement Attached photo and crop, or nil to remove only the header placement
-    /// @param[in] useAsCover Whether to also select this same original for list previews
-    /// @throws Missing photo, divider selection, or invalid crop values
+    ///
+    /// @fcn        KanbanCard.setHeaderPhoto(_:useAsCover:)
+    /// @brief      Validate a header placement without copying or removing the attached original
+    /// @details    Uses `attachments?.contains`
+    ///
+    /// @param[in]  placement   Attached photo and crop, or nil to remove only the header placement
+    /// @param[in]  useAsCover  Whether to also select this same original for list previews
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Missing photo, divider selection, or invalid crop values
+    ///
     mutating func setHeaderPhoto(_ placement: CardHeaderPhoto?, useAsCover: Bool = false) throws
     {
         if let placement
@@ -759,12 +947,33 @@ extension KanbanCard
 }
 
 
+///
 /// Display-only inactive preview choices; nil item overrides inherit the device default
+///
+/// @section    Purpose
+///     Resolve when an inactive or completed item uses the folded paper treatment
+///
 enum InactiveCardStyle: String, Codable, CaseIterable, Identifiable, Sendable
 {
     case softenedPaper, sideRail, compact, paperItalics, compactPaperItalics, original, quietPaper
     static let preferenceKey = "Plenact.InactiveCards.style.v1"
+
+    ///
+    /// @fcn        InactiveCardStyle.id
+    /// @brief      Identify InactiveCardStyle values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { rawValue }
+
+    ///
+    /// @fcn        InactiveCardStyle.title
+    /// @brief      Resolve title for InactiveCardStyle
+    /// @details    Maps each case to its title, including `softenedPaper`, `sideRail` and `compact`
+    ///
+    /// @return     (String) title
+    ///
     var title: String
     {
         switch self
@@ -778,9 +987,48 @@ enum InactiveCardStyle: String, Codable, CaseIterable, Identifiable, Sendable
         case .quietPaper: "Quiet paper"
         }
     }
+
+    ///
+    /// @fcn        InactiveCardStyle.paper
+    /// @brief      Check the paper condition for InactiveCardStyle
+    /// @details    Evaluates `[.softenedPaper, .paperItalics, .compactPaperItalics,
+    ///             .quietPaper].contains(self)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var paper: Bool { [.softenedPaper, .paperItalics, .compactPaperItalics, .quietPaper].contains(self) }
+
+    ///
+    /// @fcn        InactiveCardStyle.italic
+    /// @brief      Check the italic condition for InactiveCardStyle
+    /// @details    Evaluates `self == .paperItalics || self == .compactPaperItalics || self ==
+    ///             .quietPaper`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var italic: Bool { self == .paperItalics || self == .compactPaperItalics || self == .quietPaper }
+
+    ///
+    /// @fcn        InactiveCardStyle.compact
+    /// @brief      Check the compact condition for InactiveCardStyle
+    /// @details    Evaluates `self == .compact || self == .compactPaperItalics || self ==
+    ///             .quietPaper`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var compact: Bool { self == .compact || self == .compactPaperItalics || self == .quietPaper }
+
+    ///
+    /// @fcn        InactiveCardStyle.resolve(card:defaultValue:applyToCompleted:)
+    /// @brief      Choose the inactive Card appearance
+    /// @details    Uses `Self.quietPaper.rawValue`
+    ///
+    /// @param[in]  card              Card to process
+    /// @param[in]  defaultValue      Default value (String)
+    /// @param[in]  applyToCompleted  Apply to completed (Bool)
+    ///
+    /// @return     (Self) resolve
+    ///
     static func resolve(card: KanbanCard, defaultValue: String, applyToCompleted: Bool = true) -> Self
     {
         guard card.isOutsideActivePlan || (applyToCompleted && card.isTitleChecked && card.presentation == .card && !card.isSectionDivider) else { return .original }
@@ -791,9 +1039,31 @@ enum InactiveCardStyle: String, Codable, CaseIterable, Identifiable, Sendable
 }
 
 
+///
+/// Paper fold
+///
+/// @section    Purpose
+///     Scope the folded-corner preference to the current profile
+///
 enum PaperFold: String, CaseIterable, Identifiable {
     case whisper, natural, warm
+
+    ///
+    /// @fcn        PaperFold.id
+    /// @brief      Identify PaperFold values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { rawValue }
+
+    ///
+    /// @fcn        PaperFold.title
+    /// @brief      Resolve title for PaperFold
+    /// @details    Maps each case to its title, including `whisper`, `natural` and `warm`
+    ///
+    /// @return     (String) title
+    ///
     var title: String {
         switch self {
         case .whisper: "Whisper fold"
@@ -801,6 +1071,14 @@ enum PaperFold: String, CaseIterable, Identifiable {
         case .warm: "Warm fold"
         }
     }
+
+    ///
+    /// @fcn        PaperFold.size
+    /// @brief      Resolve size for PaperFold
+    /// @details    Maps each case to its size, including `whisper`, `natural` and `warm`
+    ///
+    /// @return     (CGFloat) size
+    ///
     var size: CGFloat {
         switch self {
         case .whisper: 12
@@ -808,21 +1086,60 @@ enum PaperFold: String, CaseIterable, Identifiable {
         case .warm: 14
         }
     }
+
+    ///
+    /// @fcn        PaperFold.key(for:)
+    /// @brief      Resolve key for PaperFold
+    /// @details    Scopes the fold preference to the profile UUID or the guest session
+    ///
+    /// @param[in]  profile  Profile (UUID?)
+    ///
+    /// @return     (String) key
+    ///
     static func key(for profile: UUID?) -> String {
         "Plenact.InactiveCards.fold.v1." + (profile?.uuidString ?? "guest")
     }
 }
 
+///
 /// Non-destructive display rules shared by Lists, Focus and Week boards
+///
+/// @section    Purpose
+///     Choose the appearance of completed Cards in a list
+///
 enum CompletedCardDisplay
 {
     static let styleKey = "Plenact.CompletedCards.useInactiveStyle.v1"
     static let hideCardsKey = "Plenact.CompletedCards.hidden.v1"
     static let hideDaysKey = "Plenact.CompletedDayLists.hidden.v1"
+
+    ///
+    /// @fcn        CompletedCardDisplay.hides(_:enabled:)
+    /// @brief      Check the hides condition for CompletedCardDisplay
+    /// @details    Evaluates `enabled && !card.isSectionDivider && card.presentation == .card &&
+    ///             card.isTitleChecked`
+    ///
+    /// @param[in]  card     Card to process
+    /// @param[in]  enabled  Enabled (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func hides(_ card: KanbanCard, enabled: Bool) -> Bool
     {
         enabled && !card.isSectionDivider && card.presentation == .card && card.isTitleChecked
     }
+
+    ///
+    /// @fcn        CompletedCardDisplay.workspaceKey(owner:listID:day:)
+    /// @brief      Resolve workspace key for CompletedCardDisplay
+    /// @details    Uses `listID.map`
+    ///
+    /// @param[in]  owner   Owner (UUID?)
+    /// @param[in]  listID  List ID (Int?)
+    /// @param[in]  day     Planning day to use
+    ///
+    /// @return     (String) workspace key
+    ///
     static func workspaceKey(owner: UUID?, listID: Int? = nil, day: String? = nil) -> String
     {
         let prefix = "Plenact.CompletedItems.hidden.v1."
@@ -831,11 +1148,29 @@ enum CompletedCardDisplay
         return listID.map { base + ".list.\($0)" } ?? base + ".board"
     }
 
+    ///
+    /// @fcn        CompletedCardDisplay.isCompletedItem(_:)
+    /// @brief      Check whether CompletedCardDisplay is completed item
+    /// @details    Evaluates `card.isTitleChecked && !card.isSectionDivider`
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isCompletedItem(_ card: KanbanCard) -> Bool
     {
         card.isTitleChecked && !card.isSectionDivider
     }
 
+    ///
+    /// @fcn        CompletedCardDisplay.allComplete(_:)
+    /// @brief      Check the all complete condition for CompletedCardDisplay
+    /// @details    Uses `card.isSectionDivider` and `card.isTitleChecked`
+    ///
+    /// @param[in]  cards  Cards ([KanbanCard])
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func allComplete(_ cards: [KanbanCard]) -> Bool
     {
         var found = false
@@ -847,6 +1182,17 @@ enum CompletedCardDisplay
         return found
     }
 
+    ///
+    /// @fcn        CompletedCardDisplay.isPastDay(_:now:calendar:)
+    /// @brief      Check whether CompletedCardDisplay is past day
+    /// @details    Uses `calendar.startOfDay`
+    ///
+    /// @param[in]  day       Planning day to use
+    /// @param[in]  now       Reference time for comparisons
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isPastDay(_ day: Date?, now: Date, calendar: Calendar) -> Bool
     {
         guard let day else { return false }
@@ -854,12 +1200,33 @@ enum CompletedCardDisplay
     }
 }
 
+///
 /// Presentation only. Older installations that opted out keep their original appearance.
+///
+/// @section    Purpose
+///     Separate completion styling from the Card's recorded outcome
+///
 enum CompletedCardStyle: String, CaseIterable, Identifiable
 {
     case sageCompact, sage, paper, rail, compact, original, matchInactive
     static let key = "Plenact.CompletedCards.appearance.v1"
+
+    ///
+    /// @fcn        CompletedCardStyle.id
+    /// @brief      Identify CompletedCardStyle values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { rawValue }
+
+    ///
+    /// @fcn        CompletedCardStyle.title
+    /// @brief      Resolve title for CompletedCardStyle
+    /// @details    Maps each case to its title, including `sageCompact`, `sage` and `paper`
+    ///
+    /// @return     (String) title
+    ///
     var title: String {
         switch self {
         case .sageCompact: "Soft sage + compact"
@@ -872,10 +1239,30 @@ enum CompletedCardStyle: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        CompletedCardStyle.preference(_:legacyEnabled:)
+    /// @brief      Resolve preference for CompletedCardStyle
+    /// @details    Returns `Self(rawValue: stored) ?? (legacyEnabled ? .sageCompact : .original)`
+    ///
+    /// @param[in]  stored         Stored (String)
+    /// @param[in]  legacyEnabled  Legacy enabled (Bool)
+    ///
+    /// @return     (Self) preference
+    ///
     static func preference(_ stored: String, legacyEnabled: Bool) -> Self {
         Self(rawValue: stored) ?? (legacyEnabled ? .sageCompact : .original)
     }
 
+    ///
+    /// @fcn        CompletedCardStyle.layout(for:inactiveDefault:)
+    /// @brief      Resolve layout for CompletedCardStyle
+    /// @details    Uses `CompletedCardDisplay.hides` and `card.displayFormat`
+    ///
+    /// @param[in]  card             Card to process
+    /// @param[in]  inactiveDefault  Inactive default (String)
+    ///
+    /// @return     (InactiveCardStyle) layout
+    ///
     func layout(for card: KanbanCard, inactiveDefault: String) -> InactiveCardStyle {
         guard CompletedCardDisplay.hides(card, enabled: true) else {
             return .resolve(card: card, defaultValue: inactiveDefault, applyToCompleted: false)

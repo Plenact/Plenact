@@ -1,16 +1,21 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationContentGuard.swift
 // @brief      Source-shape audit before any native decoder can normalize or discard fields
 // @details    Supported User Data Model versions: 1.0. Partial, local-only migration preview.
-//             Original source bytes remain preserved; no cloud ownership or synchronization is implied
-// --------------------------------------------------------------------------------------------------
+//             Original source bytes remain preserved; no cloud ownership or synchronization is
+//             implied
+//
+// -------------------------------------------------------------------------------------------------
 import CoreFoundation
 import Foundation
 
 
+///
 /// Rejects unsupported stored fields while retaining compatible legacy omissions
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Keep the native migration adapter from silently flattening future source payloads
+///
 enum MigrationContentGuard
 {
     static let fields: [String: Set<String>] = [        /* Record fields under review */
@@ -113,8 +118,21 @@ enum MigrationContentGuard
     ]
 
 
-    /// Resolve references on both sides of the portable boundary. Plain text and
-    /// rich writing without local references remain byte-for-byte unchanged.
+    ///
+    /// @fcn        MigrationContentGuard.description(_:exporting:image:link:)
+    /// @brief      Resolve references on both sides of the portable boundary. Plain text and rich
+    ///             writing without local references remain byte-for-byte unchanged
+    /// @details    Uses `value.hasPrefix`, `PlanRichText.runs` and `runs.indices`
+    ///
+    /// @param[in]  value      Input value
+    /// @param[in]  exporting  Exporting (Bool)
+    /// @param[in]  image      Callback for image
+    /// @param[in]  link       Callback for link
+    ///
+    /// @return     (String?) description when available
+    ///
+    /// @throws     Reports `MigrationContentValues.Failure.invalid`
+    ///
     @MainActor
     static func description(_ value: String?, exporting: Bool,
                             image: (String) throws -> String,
@@ -147,11 +165,19 @@ enum MigrationContentGuard
         return result
     }
 
-    /// @fcn MigrationContentGuard.richText
-    /// @brief Retain supported rich text, treating malformed prefixes literally and blocking unknown runs
-    /// @param[in] value Original source string
-    /// @return Void without changing the string
-    /// @throws Unsupported decoded run structure/attributes
+    ///
+    /// @fcn        MigrationContentGuard.richText(_:portable:)
+    /// @brief      Retain supported rich text, treating malformed prefixes literally and blocking
+    ///             unknown runs
+    /// @details    Uses `value.hasPrefix`, `value.dropFirst` and `JSONSerialization.jsonObject`
+    ///
+    /// @param[in]  value     Original source string
+    /// @param[in]  portable  Portable (Bool)
+    ///
+    /// @return     (Void) Void without changing the string
+    ///
+    /// @throws     Unsupported decoded run structure/attributes
+    ///
     @MainActor
     static func richText(_ value: String, portable: Bool = false) throws
     {
@@ -229,12 +255,18 @@ enum MigrationContentGuard
     }
 
 
-    /// @fcn MigrationContentGuard.comparable
-    /// @brief Compare source projection values while accounting only for actual set ordering
-    /// @param[in] value Saved JSON value
-    /// @param[in] key Source field name
-    /// @return JSON value with unordered source sets sorted deterministically
-    /// @throws JSON serialization errors
+    ///
+    /// @fcn        MigrationContentGuard.comparable(_:key:)
+    /// @brief      Compare source projection values while accounting only for actual set ordering
+    /// @details    Uses `object.map`, `array.map` and `normalized.map`
+    ///
+    /// @param[in]  value  Saved JSON value
+    /// @param[in]  key    Source field name
+    ///
+    /// @return     (Any) JSON value with unordered source sets sorted deterministically
+    ///
+    /// @throws     JSON serialization errors
+    ///
     static func comparable(_ value: Any, key: String = "") throws -> Any
     {
         if let object = value as? [String: Any]
@@ -259,12 +291,19 @@ enum MigrationContentGuard
     }
 
 
-    /// @fcn MigrationContentGuard.check
-    /// @brief Recursively classify actual saved fields before native decoding
-    /// @param[in] value Original source value
-    /// @param[in] type Explicit source family
-    /// @return Void after shape verification
-    /// @throws Unknown keys, malformed containers or dropped duplicate-set evidence
+    ///
+    /// @fcn        MigrationContentGuard.check(_:type:)
+    /// @brief      Recursively classify actual saved fields before native decoding
+    /// @details    Uses `MigrationContentValues.Failure.invalid`, `JSONSerialization.data` and
+    ///             `indices.contains`
+    ///
+    /// @param[in]  value  Original source value
+    /// @param[in]  type   Explicit source family
+    ///
+    /// @return     (Void) Void after shape verification
+    ///
+    /// @throws     Unknown keys, malformed containers or dropped duplicate-set evidence
+    ///
     @MainActor
     static func check(_ value: Any, type: String) throws
     {

@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlanningReviewTests2.swift
 // @brief      Planning Review regression tests2
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,8 +24,10 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayInitialTaskFocusSkipsCompletedAndNonTaskFormatsWithoutReordering
-    /// @brief      Verify that today Initial Task Focus Skips Completed And Non Task Formats Without Reordering
-    /// @details    Checks `XCTAssertEqual(list.firstUncheckedTaskID, 5)`; `XCTAssertEqual(list.cards, cards)`
+    /// @brief      Verify today initial task focus skips completed and non task formats without
+    ///             reordering
+    /// @details    Checks `XCTAssertEqual(list.firstUncheckedTaskID, 5)`;
+    ///             `XCTAssertEqual(list.cards, cards)`
     ///
     /// @return     (Void) no return value
     ///
@@ -66,11 +68,13 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewBoardListEditorSelectsTitleAndNextFocusesSubtitle
     /// @brief      Start naming a new Board list immediately and advance to its subtitle
-    /// @details    Mounts the new-list editor, checks native first-responder and full-title selection, types a
-    ///             replacement name, and invokes the keyboard return delegate. Focus changes must not call Save
-    ///             or mutate the supplied list, and the title's return key must be labeled Next
+    /// @details    Mounts the new-list editor, checks native first-responder and full-title
+    ///             selection, types a replacement name, and invokes the keyboard return delegate.
+    ///             Focus changes must not call Save or mutate the supplied list, and the title's
+    ///             return key must be labeled Next
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     XCTest setup failures or cancelled fixture delays
     ///
     @MainActor
@@ -101,10 +105,11 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        testNewBoardListEditorSelectsTitleAndNextFocusesSubtitle.descendants
+        /// @fcn        PlenactBoardDocumentTests.testNewBoardListEditorSelectsTitleAndNextFocusesSubtitle.descendants(_:)
         /// @brief      Collect the native descendants of the hosted editor
-        /// @details    Includes the supplied view so callers can find both single-line fields and the multiline
-        ///             subtitle editor without relying on private SwiftUI container classes
+        /// @details    Includes the supplied view so callers can find both single-line fields and
+        ///             the multiline subtitle editor without relying on private SwiftUI container
+        ///             classes
         ///
         /// @param[in]  view  Native subtree to inspect
         ///
@@ -173,9 +178,10 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testStandardBoardHasEqualFifteenPointNeighborPreviews
-    /// @brief      Verify that standard Board Has Equal Fifteen Point Neighbor Previews
-    /// @details    Exercises `BoardPresentation.standard.columnWidth`. Checks `XCTAssertEqual(sideInset - 17,
-    ///             15)`; `XCTAssertEqual(width + 2 * sideInset, viewport)`
+    /// @brief      Verify standard board has equal fifteen point neighbor previews
+    /// @details    Exercises `BoardPresentation.standard.columnWidth`. Checks
+    ///             `XCTAssertEqual(sideInset - 17, 15)`; `XCTAssertEqual(width + 2 * sideInset,
+    ///             viewport)`
     ///
     /// @return     (Void) no return value
     ///
@@ -196,7 +202,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testTodayFocusHasNoFallbackForUnavailableOrAmbiguousDay()
+    /// @fcn        PlenactBoardDocumentTests.testTodayFocusHasNoFallbackForUnavailableOrAmbiguousDay
     /// @brief      Reject missing, renamed, archived, and duplicate current-day lists
     /// @details    Resolves a fixed Tuesday against synthetic snapshots without substituting Monday
     ///             or consulting manual selection preferences

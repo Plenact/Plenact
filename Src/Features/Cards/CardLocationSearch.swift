@@ -1,10 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardLocationSearch.swift
 // @brief      Apple Maps place search for Card location drafts
 // @details    Searches MapKit, previews selectable results on a map, and returns a place name and
-//             address only after explicit selection. Card persistence remains with the parent editor
+//             address only after explicit selection. Card persistence remains with the parent
+//             editor
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import CoreLocation
 import MapKit
 import SwiftUI
@@ -25,12 +26,26 @@ struct CardLocationSearchResult: Identifiable, Hashable, Sendable
     let latitude:  Double       /* Place latitude         */
     let longitude: Double       /* Place longitude        */
 
+    ///
+    /// @fcn        CardLocationSearchResult.coordinate
+    /// @brief      Resolve coordinate for CardLocationSearchResult
+    /// @details    Returns `CLLocationCoordinate2D(latitude: latitude, longitude: longitude)`
+    ///
+    /// @return     (CLLocationCoordinate2D) coordinate
+    ///
     var coordinate: CLLocationCoordinate2D      /* Resolved map coordinate */
     {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 
 
+    ///
+    /// @fcn        CardLocationSearchResult.savedLocation
+    /// @brief      Resolve saved location for CardLocationSearchResult
+    /// @details    Uses `CardLocation.normalized` and `title.caseInsensitiveCompare`
+    ///
+    /// @return     (String) saved location
+    ///
     var savedLocation: String           /* Saved location */
     {
         let title   = CardLocation.normalized(name)             /* User-facing title      */
@@ -52,14 +67,17 @@ struct CardLocationSearchResult: Identifiable, Hashable, Sendable
 
 
     ///
-    /// @fcn        CardLocationSearchResult.init
+    /// @fcn        CardLocationSearchResult.init(id:name:address:latitude:longitude:)
     /// @brief      Initialize an independently testable map result
-    /// @details    Retains explicit coordinates and visible place text under a stable result identity
-    /// @param[in]  id        Identity used for map markers and result-list selection
-    /// @param[in]  name      Place name returned by the provider
-    /// @param[in]  address   Address text used to distinguish similarly named places
-    /// @param[in]  latitude  Coordinate latitude
-    /// @param[in]  longitude Coordinate longitude
+    /// @details    Retains explicit coordinates and visible place text under a stable result
+    ///             identity
+    ///
+    /// @param[in]  id         Identity used for map markers and result-list selection
+    /// @param[in]  name       Place name returned by the provider
+    /// @param[in]  address    Address text used to distinguish similarly named places
+    /// @param[in]  latitude   Coordinate latitude
+    /// @param[in]  longitude  Coordinate longitude
+    ///
     /// @return     (CardLocationSearchResult) initialized place result
     ///
     init(id: UUID = UUID(), name: String, address: String, latitude: Double, longitude: Double)
@@ -74,11 +92,13 @@ struct CardLocationSearchResult: Identifiable, Hashable, Sendable
 
 
     ///
-    /// @fcn        CardLocationSearchResult.init
+    /// @fcn        CardLocationSearchResult.init(item:)
     /// @brief      Extract a place's name, formatted address, and valid coordinate from MapKit
     /// @details    Uses current address APIs on iOS 26 and newer with a compatible iOS 17 fallback.
     ///             Invalid coordinates are excluded instead of rendering an unusable marker
-    /// @param[in]  item MapKit search result to represent
+    ///
+    /// @param[in]  item  MapKit search result to represent
+    ///
     /// @return     (CardLocationSearchResult?) retained result, or nil for invalid coordinates
     ///
     init?(item: MKMapItem)
@@ -129,7 +149,8 @@ final class CardLocationSearchModel: ObservableObject
     /// Identifies the current place-search presentation state
     ///
     /// @section    Purpose
-    ///     Distinguishes an empty query, an active request, results, no matches, and service failure
+    ///     Distinguishes an empty query, an active request, results, no matches, and service
+    ///     failure
     ///
     enum Phase
     {
@@ -137,6 +158,13 @@ final class CardLocationSearchModel: ObservableObject
     }
 
 
+    ///
+    /// @fcn        CardLocationSearchModel.query
+    /// @brief      Resolve query for CardLocationSearchModel
+    /// @details    Uses `cancel`
+    ///
+    /// @return     (String) query
+    ///
     @Published var query: String        /* Search text */
     {
         didSet
@@ -156,6 +184,13 @@ final class CardLocationSearchModel: ObservableObject
     private let searcher: Searcher                                              /* Place lookup service        */
     private var revision = UUID()                                               /* Latest search revision      */
 
+    ///
+    /// @fcn        CardLocationSearchModel.selectedResult
+    /// @brief      Resolve selected result for CardLocationSearchModel
+    /// @details    Uses `results.first`
+    ///
+    /// @return     (CardLocationSearchResult?) selected result when available
+    ///
     var selectedResult: CardLocationSearchResult?       /* Selected result */
     {
         results.first
@@ -167,11 +202,13 @@ final class CardLocationSearchModel: ObservableObject
 
 
     ///
-    /// @fcn        CardLocationSearchModel.init
+    /// @fcn        CardLocationSearchModel.init(query:searcher:)
     /// @brief      Initialize a search session from the current location draft
     /// @details    Does not search until the view starts its debounced request or the caller asks
-    /// @param[in]  query    Initial place or address text
-    /// @param[in]  searcher Optional test provider; nil uses Apple's native local search
+    ///
+    /// @param[in]  query     Initial place or address text
+    /// @param[in]  searcher  Optional test provider; nil uses Apple's native local search
+    ///
     /// @return     (CardLocationSearchModel) initialized search session
     ///
     init(query: String = "", searcher: Searcher? = nil)
@@ -185,8 +222,9 @@ final class CardLocationSearchModel: ObservableObject
     ///
     /// @fcn        CardLocationSearchModel.cancel
     /// @brief      Invalidate pending results and clear the previous selection
-    /// @details    Called immediately when query text changes or the search view departs, keeping
-    ///             a previously selected place from being used for a different query
+    /// @details    Called immediately when query text changes or the search view departs, keeping a
+    ///             previously selected place from being used for a different query
+    ///
     /// @return     (Void) resets the session without editing the Card or parent draft
     ///
     func cancel()
@@ -200,11 +238,13 @@ final class CardLocationSearchModel: ObservableObject
 
 
     ///
-    /// @fcn        CardLocationSearchModel.search
+    /// @fcn        CardLocationSearchModel.search(in:)
     /// @brief      Fetch matches for the latest query and accept only the current response
     /// @details    Empty queries reset the session. Cancellation and late responses leave newer
     ///             state intact; failures retain manual-entry access in the parent editor
-    /// @param[in]  region Optional visible map region used as a search hint
+    ///
+    /// @param[in]  region  Optional visible map region used as a search hint
+    ///
     /// @return     (Void) publishes current matches or an honest empty/failure state
     ///
     func search(in region: MKCoordinateRegion? = nil) async
@@ -258,13 +298,16 @@ final class CardLocationSearchModel: ObservableObject
 
 
     ///
-    /// @fcn        CardLocationSearchModel.findPlaces
+    /// @fcn        CardLocationSearchModel.findPlaces(_:region:)
     /// @brief      Perform an Apple Maps search for an explicit place or address
     /// @details    Requests address and point-of-interest results without user-location access.
     ///             Cancels the MapKit request when its view task is superseded or dismissed
-    /// @param[in]  query  Normalized place search text
-    /// @param[in]  region Optional visible-region hint, omitted for a world-scale map
+    ///
+    /// @param[in]  query   Normalized place search text
+    /// @param[in]  region  Optional visible-region hint, omitted for a world-scale map
+    ///
     /// @return     ([CardLocationSearchResult]) valid selectable place results
+    ///
     /// @throws     Propagates MapKit search failures and cancellation
     ///
     private static func findPlaces(_ query: String, region: MKCoordinateRegion?) async throws -> [CardLocationSearchResult]
@@ -322,12 +365,14 @@ struct CardLocationSearchView: View
 
 
     ///
-    /// @fcn        CardLocationSearchView.init
+    /// @fcn        CardLocationSearchView.init(query:model:onSelect:)
     /// @brief      Start a map-search screen using the current location draft
     /// @details    A supplied model keeps tests independent of live search service responses
-    /// @param[in]  query    Initial location text to search
-    /// @param[in]  model    Optional injected search session
-    /// @param[in]  onSelect Callback invoked only by Use this location
+    ///
+    /// @param[in]  query     Initial location text to search
+    /// @param[in]  model     Optional injected search session
+    /// @param[in]  onSelect  Callback invoked only by Use this location
+    ///
     /// @return     (CardLocationSearchView) initialized place picker
     ///
     @MainActor
@@ -344,6 +389,7 @@ struct CardLocationSearchView: View
     /// @brief      Show current result rows or the appropriate request status
     /// @details    Place rows select a marker without accepting it; empty and failed searches
     ///             remain retryable and never substitute the query for a chosen result
+    ///
     /// @return     (some View) result list or compact search-state feedback
     ///
     @ViewBuilder
@@ -424,6 +470,7 @@ struct CardLocationSearchView: View
     /// @brief      Present the searchable map with an explicit location-selection action
     /// @details    Queries are debounced and cancelled when superseded. Selected markers and rows
     ///             share one identity; leaving without Use this location preserves the parent draft
+    ///
     /// @return     (some View) native Apple Maps search and selection workspace
     ///
     var body: some View         /* Card Location Search layout */
@@ -592,7 +639,12 @@ struct CardLocationSearchView: View
 
 
 
+///
 /// One-shot, user-requested positioning; no background tracking or Card writes
+///
+/// @section    Purpose
+///     Request the current location only when the user chooses to locate it
+///
 @MainActor
 final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate
 {
@@ -601,13 +653,37 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
     @Published var errorMessage: String?
     private let manager: CLLocationManager
     private var timeout: Task<Void, Never>?
+
+    ///
+    /// @fcn        CardMapLocationLocator.needsSettings
+    /// @brief      Check whether CardMapLocationLocator needs settings
+    /// @details    Evaluates `manager.authorizationStatus == .denied`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var needsSettings: Bool { manager.authorizationStatus == .denied }
 
+    ///
+    /// @fcn        CardMapLocationLocator.init
+    /// @brief      Initialize CardMapLocationLocator
+    /// @details    Returns `self.init(manager: CLLocationManager())`
+    ///
+    /// @return     (CardMapLocationLocator) Initialized instance
+    ///
     override convenience init()
     {
         self.init(manager: CLLocationManager())
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.init(manager:)
+    /// @brief      Initialize CardMapLocationLocator
+    /// @details    Sets `manager` during construction
+    ///
+    /// @param[in]  manager  Manager (CLLocationManager)
+    ///
+    /// @return     (CardMapLocationLocator) Initialized instance
+    ///
     init(manager: CLLocationManager)
     {
         self.manager = manager
@@ -616,6 +692,13 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.find
+    /// @brief      Request the device's current location
+    /// @details    Requires `!isLocating` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     func find()
     {
         guard !isLocating else { return }
@@ -631,6 +714,13 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         }
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.requestFix
+    /// @brief      Handle request fix for CardMapLocationLocator
+    /// @details    Uses `timeout?.cancel`, `Task.sleep` and `self?.fail`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func requestFix()
     {
         timeout?.cancel()
@@ -641,6 +731,13 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         manager.requestLocation()
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.cancel
+    /// @brief      Cancel the current location request
+    /// @details    Uses `timeout?.cancel` and `manager.stopUpdatingLocation`
+    ///
+    /// @return     (Void) No return value
+    ///
     func cancel()
     {
         timeout?.cancel()
@@ -649,6 +746,15 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         manager.stopUpdatingLocation()
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.fail(_:)
+    /// @brief      Handle fail for CardMapLocationLocator
+    /// @details    Requires `isLocating` before continuing
+    ///
+    /// @param[in]  message  Message (String)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func fail(_ message: String)
     {
         guard isLocating else { return }
@@ -656,6 +762,15 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         errorMessage = message
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.locationManagerDidChangeAuthorization(_:)
+    /// @brief      Handle location manager did change authorization for CardMapLocationLocator
+    /// @details    Requires `isLocating` before continuing
+    ///
+    /// @param[in]  manager  Manager (CLLocationManager)
+    ///
+    /// @return     (Void) No return value
+    ///
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
     {
         guard isLocating else { return }
@@ -668,6 +783,16 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         }
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.locationManager(_:didUpdateLocations:)
+    /// @brief      Handle location manager for CardMapLocationLocator
+    /// @details    Requires `isLocating` before continuing
+    ///
+    /// @param[in]  manager    Manager (CLLocationManager)
+    /// @param[in]  locations  Locations ([CLLocation])
+    ///
+    /// @return     (Void) No return value
+    ///
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation])
     {
         guard isLocating else { return }
@@ -682,6 +807,16 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
             latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
     }
 
+    ///
+    /// @fcn        CardMapLocationLocator.locationManager(_:didFailWithError:)
+    /// @brief      Handle location manager for CardMapLocationLocator
+    /// @details    Uses `fail`
+    ///
+    /// @param[in]  manager  Manager (CLLocationManager)
+    /// @param[in]  error    Reported failure
+    ///
+    /// @return     (Void) No return value
+    ///
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error)
     {
         fail("Your location could not be found. Check Location Services or search for a place or street address")

@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayReview.swift
 // @brief      Daily and weekly reflections with checked content decisions
 // @details    Defines review actions, retained decisions, evening reflection, and weekly records.
@@ -6,7 +6,7 @@
 //             candidates, and saves review progress against baselines so failed or conflicting
 //             operations retain the user's draft
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -20,6 +20,14 @@ import SwiftUI
 enum DailyReviewAction: Codable, Equatable
 {
     case keep, keepTomorrow, table, complete, archive, queue, brew, tomorrow, date(String)
+
+    ///
+    /// @fcn        DailyReviewAction.title
+    /// @brief      Resolve title for DailyReviewAction
+    /// @details    Maps each case to its title, including `keep`, `keepTomorrow` and `table`
+    ///
+    /// @return     (String) title
+    ///
     var title: String                                                                   /* User-facing title */
     {
         switch self
@@ -49,6 +57,16 @@ enum DailyReviewAction: Codable, Equatable
 
 extension DailyReviewAction
 {
+    ///
+    /// @fcn        DailyReviewAction.successMessage(item:)
+    /// @brief      Resolve success message for DailyReviewAction
+    /// @details    Maps each case to its success message, including `keep`, `keepTomorrow` and
+    ///             `table`
+    ///
+    /// @param[in]  item  Item (String)
+    ///
+    /// @return     (String) success message
+    ///
     func successMessage(item: String) -> String
     {
         switch self
@@ -65,7 +83,18 @@ extension DailyReviewAction
         }
     }
 
-    /// Short, action-specific blocks retain the native confirmation dialog's accessibility.
+    ///
+    /// @fcn        DailyReviewAction.confirmationMessage(item:review:)
+    /// @brief      Short, action-specific blocks retain the native confirmation dialog's
+    ///             accessibility
+    /// @details    Maps each case to its confirmation message, including `keep`, `keepTomorrow` and
+    ///             `table`
+    ///
+    /// @param[in]  item    Item (String)
+    /// @param[in]  review  Review (String)
+    ///
+    /// @return     (String) confirmation message
+    ///
     func confirmationMessage(item: String, review: String) -> String
     {
         let effect: String
@@ -152,20 +181,22 @@ struct DailyEveningReview: Codable, Equatable
 enum TodayReviewSelection
 {
     ///
-    /// @fcn        TodayReviewSelection.items
+    /// @fcn        TodayReviewSelection.items(plan:date:access:referenceLabelIDs:calendar:includesQueue:)
     /// @brief      Select the day's unfinished review candidates
-    /// @details    Resolves priorities and relevant workspace content through calendar access while excluding
-    ///             reference-only material according to the supplied label IDs
+    /// @details    Resolves priorities and relevant workspace content through calendar access while
+    ///             excluding reference-only material according to the supplied label IDs
     ///
     /// @param[in]  plan               Daily plan supplying the retained priorities and review state
     /// @param[in]  date               Represented date for the operation
     /// @param[in]  access             Checked calendar and personal-owner access callbacks
-    /// @param[in]  referenceLabelIDs  Label IDs marking reference content that should be excluded from action
-    ///                                selection
-    /// @param[in]  calendar           Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in]  referenceLabelIDs  Label IDs marking reference content that should be excluded
+    ///                                from action selection
+    /// @param[in]  calendar           Calendar supplying local-day, time-zone, and week-boundary
+    ///                                rules
+    /// @param[in]  includesQueue      Includes queue (Bool)
     ///
-    /// @return     ([PlanningSearchResult]) owner-qualified unfinished items eligible for the represented day's
-    ///             evening review
+    /// @return     ([PlanningSearchResult]) owner-qualified unfinished items eligible for the
+    ///             represented day's evening review
     ///
     static func items(
         plan:              DailyPlan,
@@ -217,15 +248,16 @@ enum TodayReviewSelection
 
 
     ///
-    /// @fcn        TodayReviewSelection.pending
+    /// @fcn        TodayReviewSelection.pending(_:review:)
     /// @brief      Find review items without a recorded decision
-    /// @details    Compares candidate identities against the saved evening review so already handled items are not
-    ///             offered again
+    /// @details    Compares candidate identities against the saved evening review so already
+    ///             handled items are not offered again
     ///
     /// @param[in]  items   Candidate workspace items to inspect
     /// @param[in]  review  Optional recorded evening-review decisions
     ///
-    /// @return     ([PlanningSearchResult]) candidate items without a matching persisted review decision
+    /// @return     ([PlanningSearchResult]) candidate items without a matching persisted review
+    ///             decision
     ///
     static func pending(_ items: [PlanningSearchResult], review: DailyEveningReview?) -> [PlanningSearchResult]
     {
@@ -285,6 +317,13 @@ struct TodayReviewView: View
     @State private var dateSource:    PlanningSearchResult?                     /* Date source          */
     @State private var chosenDateDecision: (PlanningSearchResult, String)?      /* Chosen date decision */
 
+    ///
+    /// @fcn        TodayReviewView.calendar
+    /// @brief      Resolve calendar for TodayReviewView
+    /// @details    Sets `value` and `value.timeZone` before returning
+    ///
+    /// @return     (Calendar) calendar
+    ///
     private var calendar: Calendar      /* Date calculation calendar */
     {
         var value = access?.document.calendar ?? .current       /* Value being processed */
@@ -294,11 +333,25 @@ struct TodayReviewView: View
         return value
     }
 
+    ///
+    /// @fcn        TodayReviewView.review
+    /// @brief      Resolve review for TodayReviewView
+    /// @details    Returns `plan.eveningReview ?? DailyEveningReview()`
+    ///
+    /// @return     (DailyEveningReview) review
+    ///
     private var review: DailyEveningReview      /* Review record being inspected */
     {
         plan.eveningReview ?? DailyEveningReview()
     }
 
+    ///
+    /// @fcn        TodayReviewView.items
+    /// @brief      Resolve items for TodayReviewView
+    /// @details    Uses `LabelLibraryStore.load`, `TodayReviewSelection.items` and `labels.map`
+    ///
+    /// @return     ([PlanningSearchResult]) items
+    ///
     private var items: [PlanningSearchResult]           /* Items being processed */
     {
         guard let access else
@@ -315,9 +368,25 @@ struct TodayReviewView: View
             plan: plan, date: date, access: access, referenceLabelIDs: Set(labels.map(\.id)), calendar: calendar, includesQueue: includesQueue)
     }
 
+    ///
+    /// @fcn        TodayReviewView.pendingItems
+    /// @brief      Resolve pending items for TodayReviewView
+    /// @details    Returns `TodayReviewSelection.pending(items, review: plan.eveningReview)`
+    ///
+    /// @return     ([PlanningSearchResult]) pending items
+    ///
     private var pendingItems: [PlanningSearchResult]
     { TodayReviewSelection.pending(items, review: plan.eveningReview) }
 
+    ///
+    /// @fcn        TodayReviewView.group(for:)
+    /// @brief      Resolve group for TodayReviewView
+    /// @details    Uses `access?.document.week`, `PlanningDate.key` and `item.card.hasWindow`
+    ///
+    /// @param[in]  item  Item (PlanningSearchResult)
+    ///
+    /// @return     (String) group
+    ///
     private func group(for item: PlanningSearchResult) -> String
     {
         let day = access?.document.week(for: date, calendar: calendar)
@@ -333,6 +402,13 @@ struct TodayReviewView: View
         return "On the Table"
     }
 
+    ///
+    /// @fcn        TodayReviewView.filteredItems
+    /// @brief      Resolve filtered items for TodayReviewView
+    /// @details    Uses `pendingItems.filter` and `reviewQuery.trimmingCharacters`
+    ///
+    /// @return     ([PlanningSearchResult]) filtered items
+    ///
     private var filteredItems: [PlanningSearchResult]
     {
         pendingItems.filter
@@ -344,15 +420,40 @@ struct TodayReviewView: View
         }
     }
 
+    ///
+    /// @fcn        TodayReviewView.visibleItems
+    /// @brief      Resolve visible items for TodayReviewView
+    /// @details    Uses `filteredItems.filter` and `batchIDs.contains`
+    ///
+    /// @return     ([PlanningSearchResult]) visible items
+    ///
     private var visibleItems: [PlanningSearchResult]
     { browseAll ? filteredItems : filteredItems.filter { batchIDs.contains($0.id) } }
 
+    ///
+    /// @fcn        TodayReviewView.startBatch
+    /// @brief      Start batch for TodayReviewView
+    /// @details    Uses `NextReviewBatch.identities` and `expandedIDs.removeAll`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func startBatch()
     {
         batchIDs = NextReviewBatch.identities(filteredItems, excluding: laterIDs)
         expandedIDs.removeAll()
     }
 
+    ///
+    /// @fcn        TodayReviewView.reviewRow(_:allowsDeferral:prefix:)
+    /// @brief      Present review row in TodayReviewView
+    /// @details    Includes “Due · ”, “Today” and “Leave in place” in the rendered content
+    ///
+    /// @param[in]  source          Source (PlanningSearchResult)
+    /// @param[in]  allowsDeferral  Allows deferral (Bool)
+    /// @param[in]  prefix          Prefix (String)
+    ///
+    /// @return     (some View) review row view
+    ///
     private func reviewRow(_ source: PlanningSearchResult, allowsDeferral: Bool = true, prefix: String = "") -> some View
     {
         let expansionKey = prefix + source.id
@@ -446,6 +547,13 @@ struct TodayReviewView: View
                             .padding(.vertical, 4)
     }
 
+    ///
+    /// @fcn        TodayReviewView.achievements
+    /// @brief      Resolve achievements for TodayReviewView
+    /// @details    Uses `items.filter`
+    ///
+    /// @return     ([PlanningSearchResult]) achievements
+    ///
     private var achievements: [PlanningSearchResult]    /* Saved period highlights */
     {
         items.filter
@@ -454,6 +562,13 @@ struct TodayReviewView: View
         }
     }
 
+    ///
+    /// @fcn        TodayReviewView.queueAvailable
+    /// @brief      Check the queue available condition for TodayReviewView
+    /// @details    Uses `access?.library.contains`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var queueAvailable: Bool    /* Queue available */
     {
         access?.library.contains
@@ -465,13 +580,14 @@ struct TodayReviewView: View
 
 
     ///
-    /// @fcn        TodayReviewView.text
+    /// @fcn        TodayReviewView.text(_:)
     /// @brief      Bind one evening-review text field
     /// @details    Reads and writes the specified key path in the editable review value
     ///
     /// @param[in]  key  Key path selecting the editable preference or optional contextual callback
     ///
-    /// @return     (Binding<String>) read-write binding to the selected evening-review text property
+    /// @return     (Binding<String>) read-write binding to the selected evening-review text
+    ///             property
     ///
     private func text(_ key: WritableKeyPath<DailyEveningReview, String>) -> Binding<String>
     {
@@ -493,9 +609,10 @@ struct TodayReviewView: View
 
 
     ///
-    /// @fcn        TodayReviewView.propose
+    /// @fcn        TodayReviewView.propose(_:source:)
     /// @brief      Stage a review action for confirmation
-    /// @details    Records the requested action and source item without immediately committing its workspace change
+    /// @details    Records the requested action and source item without immediately committing its
+    ///             workspace change
     ///
     /// @param[in]  action  Explicit review, toolbar, or contextual action selected by the caller
     /// @param[in]  source  Live source item with its calendar or Library location
@@ -512,7 +629,8 @@ struct TodayReviewView: View
     ///
     /// @fcn        TodayReviewView.advance
     /// @brief      Advance the evening review to its next stage
-    /// @details    Uses the current review state to save progress and move through the guided review flow
+    /// @details    Uses the current review state to save progress and move through the guided
+    ///             review flow
     ///
     /// @return     (Void) no return value
     ///
@@ -553,8 +671,8 @@ struct TodayReviewView: View
     ///
     /// @fcn        TodayReviewView.perform
     /// @brief      Apply the staged evening-review decision
-    /// @details    Uses the checked review callback and updates local progress only when the workspace action
-    ///             succeeds
+    /// @details    Uses the checked review callback and updates local progress only when the
+    ///             workspace action succeeds
     ///
     /// @return     (Void) no return value
     ///
@@ -592,6 +710,14 @@ struct TodayReviewView: View
         pendingSource = nil
     }
 
+    ///
+    /// @fcn        TodayReviewView.body
+    /// @brief      Build the today review view interface
+    /// @details    Includes “What you accomplished”, “Your priorities” and “You can review today
+    ///             even without a morning plan” in the rendered content
+    ///
+    /// @return     (some View) today review view content
+    ///
     var body: some View         /* Today Review layout */
     {
         NavigationStack
@@ -1025,10 +1151,10 @@ struct WeeklyReviewRecord: Codable, Equatable, Identifiable
 
 
     ///
-    /// @fcn        WeeklyReviewRecord.init
+    /// @fcn        WeeklyReviewRecord.init(date:calendar:)
     /// @brief      Initialize the review period for a calendar week
-    /// @details    Derives the week's local start and end keys and retains its calendar context for later review
-    ///             lookup
+    /// @details    Derives the week's local start and end keys and retains its calendar context for
+    ///             later review lookup
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -1043,6 +1169,13 @@ struct WeeklyReviewRecord: Codable, Equatable, Identifiable
         id = startKey + "|" + timeZoneID + "|" + String(firstWeekday)
     }
 
+    ///
+    /// @fcn        WeeklyReviewRecord.calendar
+    /// @brief      Resolve calendar for WeeklyReviewRecord
+    /// @details    Sets `value`, `value.timeZone` and `value.firstWeekday` before returning
+    ///
+    /// @return     (Calendar) calendar
+    ///
     var calendar: Calendar      /* Date calculation calendar */
     {
         var value = Calendar(identifier: .gregorian)    /* Calendar for date calculations */
@@ -1053,6 +1186,13 @@ struct WeeklyReviewRecord: Codable, Equatable, Identifiable
         return value
     }
 
+    ///
+    /// @fcn        WeeklyReviewRecord.dayKeys
+    /// @brief      Resolve day keys for WeeklyReviewRecord
+    /// @details    Uses `PlanningDate.days` and `PlanningDate.key`
+    ///
+    /// @return     (Set<String>) day keys
+    ///
     var dayKeys: Set<String>    /* Day keys */
     {
         Set(PlanningDate.days(in: startKey, calendar: calendar).map
@@ -1063,7 +1203,7 @@ struct WeeklyReviewRecord: Codable, Equatable, Identifiable
 
 
     ///
-    /// @fcn        WeeklyReviewRecord.dailyPlans
+    /// @fcn        WeeklyReviewRecord.dailyPlans(in:)
     /// @brief      Find daily plans represented by this weekly review
     /// @details    Filters the stored daily-plan document using the review's inclusive date range
     ///
@@ -1112,16 +1252,19 @@ enum WeeklyReviewStore
 
 
     ///
-    /// @fcn        WeeklyReviewStore.load
+    /// @fcn        WeeklyReviewStore.load(from:)
     /// @brief      Load and validate retained weekly review records
-    /// @details    Returns an empty document when storage is absent and propagates unreadable or unsupported stored
-    ///             data
+    /// @details    Returns an empty document when storage is absent and propagates unreadable or
+    ///             unsupported stored data
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (Document) validated weekly-review document, or an empty document for absent storage
-    /// @throws     Explicit failures include `DailyPlanStore.Failure.corrupt`, `DailyPlanStore.Failure.unsupported`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     (Document) validated weekly-review document, or an empty document for absent
+    ///             storage
+    ///
+    /// @throws     Explicit failures include `DailyPlanStore.Failure.corrupt`,
+    ///             `DailyPlanStore.Failure.unsupported`. Errors from throwing dependencies
+    ///             propagate unless handled within this operation
     ///
     static func load(from defaults: UserDefaults = .standard) throws -> Document
     {
@@ -1159,18 +1302,21 @@ enum WeeklyReviewStore
 
 
     ///
-    /// @fcn        WeeklyReviewStore.save
+    /// @fcn        WeeklyReviewStore.save(_:replacing:to:)
     /// @brief      Save a weekly review against its expected baseline
-    /// @details    Validates the current retained value before replacing the draft so concurrent changes are reported
-    ///             rather than overwritten
+    /// @details    Validates the current retained value before replacing the draft so concurrent
+    ///             changes are reported rather than overwritten
     ///
     /// @param[in]  draft     Editable value proposed for persistence
     /// @param[in]  baseline  Expected retained value used to detect a conflicting edit
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (WeeklyReviewRecord) saved weekly review including its updated persistence metadata
-    /// @throws     Explicit failures include `DailyPlanStore.Failure.conflict`, `DailyPlanStore.Failure.write`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     (WeeklyReviewRecord) saved weekly review including its updated persistence
+    ///             metadata
+    ///
+    /// @throws     Explicit failures include `DailyPlanStore.Failure.conflict`,
+    ///             `DailyPlanStore.Failure.write`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
     ///
     static func save(
         _ draft:            WeeklyReviewRecord,
@@ -1234,10 +1380,10 @@ struct WeeklyReviewView: View
 
 
     ///
-    /// @fcn        WeeklyReviewView.init
+    /// @fcn        WeeklyReviewView.init(date:calendar:defaults:)
     /// @brief      Seed weekly review editing for a represented date
-    /// @details    Retains the calendar and preferences store and creates an initial weekly draft without saving it
-    ///             during view construction
+    /// @details    Retains the calendar and preferences store and creates an initial weekly draft
+    ///             without saving it during view construction
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -1253,23 +1399,55 @@ struct WeeklyReviewView: View
         _draft = State(initialValue: WeeklyReviewRecord(date: date, calendar: calendar))
     }
 
+    ///
+    /// @fcn        WeeklyReviewView.dirty
+    /// @brief      Check the dirty condition for WeeklyReviewView
+    /// @details    Uses `WeeklyReviewRecord`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var dirty: Bool     /* Unsaved-change flag */
     {
         loaded && !loadFailed && draft != (baseline ?? WeeklyReviewRecord(date: selectedDate, calendar: calendar))
     }
 
+    ///
+    /// @fcn        WeeklyReviewView.sources
+    /// @brief      Resolve sources for WeeklyReviewView
+    /// @details    Returns `access?.searchableItems ?? []`
+    ///
+    /// @return     ([PlanningSearchResult]) sources
+    ///
     private var sources: [PlanningSearchResult]         /* Source records or files */
     {
         access?.searchableItems ?? []
     }
 
     // One optional invitation per review. Never cycle through a backlog after a decision.
+
+    ///
+    /// @fcn        WeeklyReviewView.brewing
+    /// @brief      Resolve brewing for WeeklyReviewView
+    /// @details    Uses `Self.brewSuggestion`
+    ///
+    /// @return     (PlanningSearchResult?) brewing when available
+    ///
     private var brewing: PlanningSearchResult?
     {
         guard let access else { return nil }
         return Self.brewSuggestion(for: draft, access: access)
     }
 
+    ///
+    /// @fcn        WeeklyReviewView.brewSuggestion(for:access:)
+    /// @brief      Resolve brew suggestion for WeeklyReviewView
+    /// @details    Requires `!candidates.isEmpty` before continuing
+    ///
+    /// @param[in]  draft   Draft (WeeklyReviewRecord)
+    /// @param[in]  access  Access (PlanningCalendarAccess)
+    ///
+    /// @return     (PlanningSearchResult?) brew suggestion when available
+    ///
     static func brewSuggestion(for draft: WeeklyReviewRecord, access: PlanningCalendarAccess) -> PlanningSearchResult?
     {
         guard let owner = BrewSpace.available(in: access.library), owner.cardCount > 0,
@@ -1292,6 +1470,13 @@ struct WeeklyReviewView: View
         return candidates[abs(week) % candidates.count]
     }
 
+    ///
+    /// @fcn        WeeklyReviewView.queue
+    /// @brief      Resolve queue for WeeklyReviewView
+    /// @details    Uses `access?.library.filter`, `LabelLibraryStore.load` and `sources.filter`
+    ///
+    /// @return     ([PlanningSearchResult]) queue
+    ///
     private var queue: [PlanningSearchResult]           /* Queue lookup entries */
     {
         let owners = Set(                               /* Qualified record owners    */
@@ -1319,9 +1504,10 @@ struct WeeklyReviewView: View
 
 
     ///
-    /// @fcn        WeeklyReviewView.load
+    /// @fcn        WeeklyReviewView.load(_:)
     /// @brief      Load a weekly review into editable state
-    /// @details    Copies the selected record into the view and establishes the baseline used for checked saving
+    /// @details    Copies the selected record into the view and establishes the baseline used for
+    ///             checked saving
     ///
     /// @param[in]  record  Retained review record to inspect or load
     ///
@@ -1355,7 +1541,7 @@ struct WeeklyReviewView: View
 
 
     ///
-    /// @fcn        WeeklyReviewView.binding
+    /// @fcn        WeeklyReviewView.binding(_:)
     /// @brief      Bind a weekly-review text property
     /// @details    Reads and writes the draft through the supplied writable key path
     ///
@@ -1376,10 +1562,10 @@ struct WeeklyReviewView: View
 
 
     ///
-    /// @fcn        WeeklyReviewView.save
+    /// @fcn        WeeklyReviewView.save(advance:)
     /// @brief      Persist weekly review progress and optionally advance
-    /// @details    Uses the stored baseline for conflict detection and retains the editing view with feedback when
-    ///             saving fails
+    /// @details    Uses the stored baseline for conflict detection and retains the editing view
+    ///             with feedback when saving fails
     ///
     /// @param[in]  advance  Whether an accepted save should advance the guided review flow
     ///
@@ -1425,7 +1611,7 @@ struct WeeklyReviewView: View
 
 
     ///
-    /// @fcn        WeeklyReviewView.propose
+    /// @fcn        WeeklyReviewView.propose(_:_:)
     /// @brief      Stage an unfinished weekly item and action
     /// @details    Records the candidate decision for the review's confirmation flow
     ///
@@ -1444,7 +1630,8 @@ struct WeeklyReviewView: View
     ///
     /// @fcn        WeeklyReviewView.apply
     /// @brief      Commit the pending weekly-review action
-    /// @details    Uses the shared checked workspace action before accepting the resulting review state
+    /// @details    Uses the shared checked workspace action before accepting the resulting review
+    ///             state
     ///
     /// @return     (Void) no return value
     ///
@@ -1477,6 +1664,13 @@ struct WeeklyReviewView: View
             })
     }
 
+    ///
+    /// @fcn        WeeklyReviewView.body
+    /// @brief      Build the weekly review view interface
+    /// @details    Includes “Review a week”, “Try again” and “Look back” in the rendered content
+    ///
+    /// @return     (some View) weekly review view content
+    ///
     var body: some View         /* Weekly Review layout */
     {
         NavigationStack
@@ -1983,9 +2177,25 @@ struct WeeklyReviewView: View
     }
 }
 
-/// Explain suggestions using observable dates; never infer motivation or move an item automatically.
+///
+/// Explain suggestions using observable dates; never infer motivation or move an item
+/// automatically.
+///
+/// @section    Purpose
+///     Identify an action to consider during planning
+///
 enum NextStepRecommendation
 {
+    ///
+    /// @fcn        NextStepRecommendation.carryCount(for:decisions:)
+    /// @brief      Resolve carry count for NextStepRecommendation
+    /// @details    Uses `counted.contains`, `decision.action` and `identities.contains`
+    ///
+    /// @param[in]  item       Item (PlanningSearchResult)
+    /// @param[in]  decisions  Decisions ([DailyReviewDecision])
+    ///
+    /// @return     (Int) carry count
+    ///
     static func carryCount(for item: PlanningSearchResult, decisions: [DailyReviewDecision]) -> Int
     {
         // Follow retained move edges backwards, including moves between owners/Weeks.
@@ -2012,6 +2222,18 @@ enum NextStepRecommendation
         return counted.count
     }
 
+    ///
+    /// @fcn        NextStepRecommendation.message(for:on:calendar:carryCount:)
+    /// @brief      Resolve message for NextStepRecommendation
+    /// @details    Uses `calendar.startOfDay`
+    ///
+    /// @param[in]  card        Card to process
+    /// @param[in]  date        Date used for the operation
+    /// @param[in]  calendar    Calendar used for local date calculations
+    /// @param[in]  carryCount  Carry count (Int)
+    ///
+    /// @return     (String) message
+    ///
     static func message(for card: KanbanCard, on date: Date, calendar: Calendar, carryCount: Int = 0) -> String
     {
         if carryCount >= 3
@@ -2023,9 +2245,25 @@ enum NextStepRecommendation
     }
 }
 
+///
 /// Stable session slices never mutate items or mark an unreviewed item decided.
+///
+/// @section    Purpose
+///     Group the items available for the next review
+///
 enum NextReviewBatch
 {
+    ///
+    /// @fcn        NextReviewBatch.identities(_:excluding:limit:)
+    /// @brief      Resolve identities for NextReviewBatch
+    /// @details    Uses `items.compactMap` and `seen.insert`
+    ///
+    /// @param[in]  items      Items ([PlanningSearchResult])
+    /// @param[in]  excluding  Excluding (Set<String>)
+    /// @param[in]  limit      Limit (Int)
+    ///
+    /// @return     ([String]) identities
+    ///
     static func identities(_ items: [PlanningSearchResult], excluding: Set<String>, limit: Int = 5) -> [String]
     {
         var seen = excluding

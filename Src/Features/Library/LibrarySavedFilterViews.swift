@@ -1,9 +1,17 @@
-// --------------------------------------------------------------------------------------------------
-// @file LibrarySavedFilterViews.swift
-// @brief Personal filter menu, live result rows, management and isolated rule drafts
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       LibrarySavedFilterViews.swift
+// @brief      Personal filter menu, live result rows, management and isolated rule drafts
+// @details    Presents label selection, saved queries and the filter controls used by the Library
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
+///
+/// Library filter picker
+///
+/// @section    Purpose
+///     Switch between Library categories and saved filters
+///
 struct LibraryFilterPicker: View
 {
     let selection: LibraryBrowseFilter
@@ -12,6 +20,14 @@ struct LibraryFilterPicker: View
     var brewSelection: Binding<String?> = .constant(nil)
     let onSelect: (LibraryBrowseFilter) -> Void
     @Environment(\.dismiss) private var dismiss
+
+    ///
+    /// @fcn        LibraryFilterPicker.body
+    /// @brief      Build the library filter picker interface
+    /// @details    Includes “MY FILTERS” in the rendered content
+    ///
+    /// @return     (some View) library filter picker content
+    ///
     var body: some View
     {
         ScrollView
@@ -62,12 +78,35 @@ struct LibraryFilterPicker: View
         .frame(width: 280).frame(maxHeight: 510)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
     }
+
+    ///
+    /// @fcn        LibraryFilterPicker.builtin(_:)
+    /// @brief      Present builtin in LibraryFilterPicker
+    /// @details    Composes `Button` for LibraryFilterPicker
+    ///
+    /// @param[in]  filter  Filter (LibraryBrowseFilter)
+    ///
+    /// @return     (some View) builtin view
+    ///
     private func builtin(_ filter: LibraryBrowseFilter) -> some View
     {
         Button { saved.selectedID = nil; onSelect(filter); dismiss() } label: {
             row(filter.rawValue, symbol: filter.symbol, selected: saved.selectedID == nil && selection == filter)
         }.buttonStyle(.plain)
     }
+
+    ///
+    /// @fcn        LibraryFilterPicker.row(_:symbol:selected:tint:)
+    /// @brief      Present row in LibraryFilterPicker
+    /// @details    Composes `HStack`, `Image` and `Text` for LibraryFilterPicker
+    ///
+    /// @param[in]  title     Text to display as the title
+    /// @param[in]  symbol    Symbol (String)
+    /// @param[in]  selected  Selected (Bool)
+    /// @param[in]  tint      Tint (Color)
+    ///
+    /// @return     (some View) row view
+    ///
     private func row(_ title: String, symbol: String, selected: Bool, tint: Color = .primary) -> some View
     {
         HStack(spacing: 12)
@@ -81,7 +120,12 @@ struct LibraryFilterPicker: View
     }
 }
 
+///
 /// Share Library definitions, but keep the active choice local to this Brew visit.
+///
+/// @section    Purpose
+///     Expose filtering directly from Up for Brew
+///
 struct BrewFilterButton: View
 {
     @ObservedObject var saved: LibrarySavedFilterState
@@ -89,6 +133,13 @@ struct BrewFilterButton: View
     @Binding var library: LabelLibrary
     @State private var showing = false
 
+    ///
+    /// @fcn        BrewFilterButton.body
+    /// @brief      Build the brew filter button interface
+    /// @details    Includes “Filter Up for Brew” in the rendered content
+    ///
+    /// @return     (some View) brew filter button content
+    ///
     var body: some View
     {
         let labels = library.brewCategories
@@ -123,6 +174,12 @@ struct BrewFilterButton: View
     }
 }
 
+///
+/// Library saved filter manager
+///
+/// @section    Purpose
+///     Present saved filters for selection and maintenance
+///
 struct LibrarySavedFilterManager: View
 {
     var includesBrewLabels = false
@@ -131,6 +188,15 @@ struct LibrarySavedFilterManager: View
     @State private var draft: LibrarySavedFilter?
     @State private var original: LibrarySavedFilter?
     @State private var deletion: LibrarySavedFilter?
+
+    ///
+    /// @fcn        LibrarySavedFilterManager.body
+    /// @brief      Build the library saved filter manager interface
+    /// @details    Includes “Remove”, “Create filter” and “My Library filters” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) library saved filter manager content
+    ///
     var body: some View
     {
         NavigationStack
@@ -193,6 +259,12 @@ struct LibrarySavedFilterManager: View
     }
 }
 
+///
+/// Library saved filter editor
+///
+/// @section    Purpose
+///     Edit match rules, label selections and item kinds
+///
 struct LibrarySavedFilterEditor: View
 {
     let initial: LibrarySavedFilter
@@ -209,6 +281,20 @@ struct LibrarySavedFilterEditor: View
     @State private var newLabelColor: KanbanLabelColor = .blue
     @State private var newLabelCategoryID = ""
     @State private var newLabelParentID = ""
+
+    ///
+    /// @fcn        LibrarySavedFilterEditor.init(initial:includesBrewLabels:onSave:errorMessage:)
+    /// @brief      Initialize LibrarySavedFilterEditor
+    /// @details    Sets `initial`, `onSave`, `errorMessage` and `includesBrewLabels` during
+    ///             construction
+    ///
+    /// @param[in]  initial             Initial (LibrarySavedFilter)
+    /// @param[in]  includesBrewLabels  Includes brew labels (Bool)
+    /// @param[in]  onSave              Callback for on save
+    /// @param[in]  errorMessage        Callback for error message
+    ///
+    /// @return     (LibrarySavedFilterEditor) Initialized instance
+    ///
     init(initial: LibrarySavedFilter, includesBrewLabels: Bool = false, onSave: @escaping (LibrarySavedFilter) -> Bool, errorMessage: @escaping () -> String? = { nil })
     {
         self.initial = initial
@@ -220,6 +306,15 @@ struct LibrarySavedFilterEditor: View
         let library = LabelLibraryStore.load()
         _catalog = State(initialValue: showBrew ? library.includingBrew : library)
     }
+
+    ///
+    /// @fcn        LibrarySavedFilterEditor.createLabel
+    /// @brief      Create label for LibrarySavedFilterEditor
+    /// @details    Uses `LabelLibraryStore.load`, `LibraryFilterLabelCreation.create` and
+    ///             `LabelLibraryStore.save`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func createLabel()
     {
         do
@@ -242,7 +337,23 @@ struct LibrarySavedFilterEditor: View
         catch { self.error = error.localizedDescription }
     }
 
+    ///
+    /// @fcn        LibrarySavedFilterEditor.dirty
+    /// @brief      Check the dirty condition for LibrarySavedFilterEditor
+    /// @details    Evaluates `draft != initial`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var dirty: Bool { draft != initial }
+
+    ///
+    /// @fcn        LibrarySavedFilterEditor.body
+    /// @brief      Build the library saved filter editor interface
+    /// @details    Includes “Your shortcut”, “Name, such as Plenact or Recipes” and “Include” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) library saved filter editor content
+    ///
     var body: some View
     {
         NavigationStack
@@ -330,6 +441,12 @@ struct LibrarySavedFilterEditor: View
     }
 }
 
+///
+/// Library saved filter rows
+///
+/// @section    Purpose
+///     Present matching items while preserving their original owners
+///
 struct LibrarySavedFilterRows: View
 {
     @State private var completing = Set<String>()
@@ -345,6 +462,14 @@ struct LibrarySavedFilterRows: View
     let onOutcome: (PlanningSearchResult, CardOutcome, String?) -> Void
     let onDelete: (PlanningSearchResult) -> Void
     @Environment(\.planningCalendarAccess) private var access
+
+    ///
+    /// @fcn        LibrarySavedFilterRows.body
+    /// @brief      Build the library saved filter rows interface
+    /// @details    Composes `LabelMembership`, `Section` and `Set` for LibrarySavedFilterRows
+    ///
+    /// @return     (some View) library saved filter rows content
+    ///
     var body: some View
     {
         let membership = LabelMembership(LabelLibraryStore.load())
@@ -404,11 +529,25 @@ struct LibrarySavedFilterRows: View
     }
 }
 
+///
+/// Library saved filter destination
+///
+/// @section    Purpose
+///     Identify the item to open from a saved search
+///
 private struct LibrarySavedFilterDestination: View
 {
     let item: PlanningSearchResult
     let onDone: () -> Void
     @Environment(\.planningCalendarAccess) private var access
+
+    ///
+    /// @fcn        LibrarySavedFilterDestination.body
+    /// @brief      Build the library saved filter destination interface
+    /// @details    Includes “Back to Library” in the rendered content
+    ///
+    /// @return     (some View) library saved filter destination content
+    ///
     var body: some View
     {
         Group
@@ -422,11 +561,27 @@ private struct LibrarySavedFilterDestination: View
     }
 }
 
+///
+/// Library saved filter presentation
+///
+/// @section    Purpose
+///     Present the selected result in its original context
+///
 struct LibrarySavedFilterPresentation: ViewModifier
 {
     @ObservedObject var saved: LibrarySavedFilterState
     let onSelected: () -> Void
     @Environment(\.planningCalendarAccess) private var access
+
+    ///
+    /// @fcn        LibrarySavedFilterPresentation.body(content:)
+    /// @brief      Apply the library saved filter presentation modifier
+    /// @details    Includes “Mark Complete” and “Cancel” in the rendered content
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) library saved filter presentation content
+    ///
     func body(content: Content) -> some View
     {
         content.onChange(of: saved.selectedID) { _, id in if id != nil { onSelected() } }

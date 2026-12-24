@@ -1,21 +1,30 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationContentDates.swift
 // @brief      Pinned, explicit timezone conversion without relying on installed OS rules
 // @details    Supported User Data Model versions: 1.0. Partial, local-only migration preview.
-//             Original source bytes remain preserved; no cloud ownership or synchronization is implied
-// --------------------------------------------------------------------------------------------------
+//             Original source bytes remain preserved; no cloud ownership or synchronization is
+//             implied
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Uses a pinned IANA 2025b transition projection for the first supported migration zones
-/// @section Purpose
-///     Preserve source instant/date intent and fold occurrence with independent cross-language checks
+///
+/// @section    Purpose
+///     Preserve source instant/date intent and fold occurrence with independent cross-language
+///     checks
+///
 @MainActor
 enum MigrationContentDates
 {
+    ///
     /// Pinned transition data, not a claim about the device's installed timezone package
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Bound current migration support explicitly to Chicago/UTC during 1900–2100
+    ///
     private struct Rules: Decodable
     {
         let tzdb_version: String        /* Tzdb version                    */
@@ -25,14 +34,22 @@ enum MigrationContentDates
     }
 
 
-    /// @fcn MigrationContentDates.convert
-    /// @brief Convert native Date/display-kind together using confirmed original timezone context
-    /// @param[in] value Optional original epoch seconds
-    /// @param[in] kind Original date-kind token
-    /// @param[in] context Conversion context retaining precision evidence
-    /// @param[in] path Original field evidence path
-    /// @return Tagged Model 1.0 date object or explicit null
-    /// @throws Unsupported context/range or invalid time values
+    ///
+    /// @fcn        MigrationContentDates.convert(_:kind:context:path:)
+    /// @brief      Convert native Date/display-kind together using confirmed original timezone
+    ///             context
+    /// @details    Uses `Bundle.main.url`, `MigrationContentValues.Failure.invalid` and
+    ///             `transitions.lastIndex`
+    ///
+    /// @param[in]  value    Optional original epoch seconds
+    /// @param[in]  kind     Original date-kind token
+    /// @param[in]  context  Conversion context retaining precision evidence
+    /// @param[in]  path     Original field evidence path
+    ///
+    /// @return     (Any) Tagged Model 1.0 date object or explicit null
+    ///
+    /// @throws     Unsupported context/range or invalid time values
+    ///
     static func convert(_ value: Any?, kind: String, context: MigrationContentValues, path: String) throws -> Any
     {
         guard let value, !(value is NSNull) else

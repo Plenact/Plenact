@@ -1,21 +1,30 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationContentConverter.swift
 // @brief      Owner-aware Board/List/Card conversion with projection reconciliation
 // @details    Supported User Data Model versions: 1.0. Partial, local-only migration preview.
-//             Original source bytes remain preserved; no cloud ownership or synchronization is implied
-// --------------------------------------------------------------------------------------------------
+//             Original source bytes remain preserved; no cloud ownership or synchronization is
+//             implied
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Converts complete owned content while retaining unresolved dependencies separately
-/// @section Purpose
-///     Produce inspectable canonical content without claiming the remaining workspace adapters exist
+///
+/// @section    Purpose
+///     Produce inspectable canonical content without claiming the remaining workspace adapters
+///     exist
+///
 @MainActor
 enum MigrationContentConverter
 {
+    ///
     /// Original owner context, distinct from a translated title or current List position
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Keep copied template content and retained live Weeks independent
+    ///
     private struct Owner
     {
         let collection: PersonalCollection      /* Personal collection record */
@@ -25,9 +34,12 @@ enum MigrationContentConverter
     }
 
 
+    ///
     /// Complete result of this atomic conversion slice
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Report records, unresolved references and source precision independently
+    ///
     struct Result
     {
         let records:  [[String: Any]]                           /* Records being processed        */
@@ -41,14 +53,21 @@ enum MigrationContentConverter
     }
 
 
-    /// @fcn MigrationContentConverter.source
-    /// @brief Guard actual stored fields, then use compatible native decoders directly
-    /// @param[in] value Present source bytes
-    /// @param[in] type Native source type
-    /// @param[in] shape Audited source object family
-    /// @param[in] array Whether the source is an array of that family
-    /// @return Decoded source without invoking loaders or examples
-    /// @throws Unsupported source fields, versions or decoding errors
+    ///
+    /// @fcn        MigrationContentConverter.source(_:as:shape:array:)
+    /// @brief      Guard actual stored fields, then use compatible native decoders directly
+    /// @details    Uses `MigrationContentValues.Failure.invalid`, `JSONSerialization.jsonObject`
+    ///             and `MigrationContentGuard.check`
+    ///
+    /// @param[in]  value  Present source bytes
+    /// @param[in]  type   Native source type
+    /// @param[in]  shape  Audited source object family
+    /// @param[in]  array  Whether the source is an array of that family
+    ///
+    /// @return     (T) Decoded source without invoking loaders or examples
+    ///
+    /// @throws     Unsupported source fields, versions or decoding errors
+    ///
     private static func source<T: Decodable>(_ value: Any, as type: T.Type, shape: String, array: Bool = false) throws -> T
     {
         guard let data = value as? Data else
@@ -81,15 +100,23 @@ enum MigrationContentConverter
     }
 
 
-    /// @fcn MigrationContentConverter.convert
-    /// @brief Reconcile source ownership before allocating records, then convert all fields explicitly
-    /// @param[in] values Verified frozen preference values
-    /// @param[in] timeZoneID Explicit original timezone confirmation
-    /// @param[in] mediaDigests Verified original media identities
-    /// @param[in] existing Already converted metadata IDs
-    /// @param[in] journal Uncommitted journal candidate
-    /// @return Complete content slice and evidence
-    /// @throws Ambiguous projections, source fields, IDs, links or dates
+    ///
+    /// @fcn        MigrationContentConverter.convert(values:timeZoneID:mediaDigests:existing:journal:)
+    /// @brief      Reconcile source ownership before allocating records, then convert all fields
+    ///             explicitly
+    /// @details    Uses `existing.compactMap`, `document.weeks.map` and
+    ///             `MigrationContentValues.Failure.invalid`
+    ///
+    /// @param[in]  values        Verified frozen preference values
+    /// @param[in]  timeZoneID    Explicit original timezone confirmation
+    /// @param[in]  mediaDigests  Verified original media identities
+    /// @param[in]  existing      Already converted metadata IDs
+    /// @param[in]  journal       Uncommitted journal candidate
+    ///
+    /// @return     (Result) Complete content slice and evidence
+    ///
+    /// @throws     Ambiguous projections, source fields, IDs, links or dates
+    ///
     static func convert(
         values:       [String: Any],
         timeZoneID:   String,
@@ -186,10 +213,17 @@ enum MigrationContentConverter
                 namespace: "template:" + $0.id.uuidString.lowercased() + ":" + $0.collection.id.uuidString.lowercased()) }
         }
         // Original optional values remain available even when compatible native constructors normalize them
-        /// Retain original optional values using immutable source owner/Card keys
-        /// @fcn MigrationContentConverter.remember
-        /// @param[in] collection Original stored Collection object
-        /// @return Void; records raw evidence without writing source data
+
+        ///
+        /// @fcn        MigrationContentConverter.convert.remember(_:namespace:)
+        /// @brief      Retain original optional values using immutable source owner/Card keys
+        /// @details    Uses `owner.lowercased`
+        ///
+        /// @param[in]  collection  Original stored Collection object
+        /// @param[in]  namespace   Namespace (String?)
+        ///
+        /// @return     (Void) Void; records raw evidence without writing source data
+        ///
         func remember(_ collection: [String: Any], namespace: String? = nil)
         {
             guard let owner = collection["id"] as? String else
@@ -388,15 +422,21 @@ enum MigrationContentConverter
     }
 
 
-    /// @fcn MigrationContentConverter.convertCard
-    /// @brief Explicitly map every stored Card field, retaining hidden content and history
-    /// @param[in] card Native source Card/Note/divider
-    /// @param[in] archived Original active/archive membership
-    /// @param[in] list Canonical parent List
-    /// @param[in] owner Original Collection scope
-    /// @param[in] context Candidate identity/evidence context
-    /// @return Complete canonical Card record
-    /// @throws Nested identity, source URL, appearance or date errors
+    ///
+    /// @fcn        MigrationContentConverter.convertCard(_:archived:list:owner:context:)
+    /// @brief      Explicitly map every stored Card field, retaining hidden content and history
+    /// @details    Uses `MigrationContentValues.object`, `empty.isEmpty` and `appearance.isEmpty`
+    ///
+    /// @param[in]  card      Native source Card/Note/divider
+    /// @param[in]  archived  Original active/archive membership
+    /// @param[in]  list      Canonical parent List
+    /// @param[in]  owner     Original Collection scope
+    /// @param[in]  context   Candidate identity/evidence context
+    ///
+    /// @return     ([String: Any]) Complete canonical Card record
+    ///
+    /// @throws     Nested identity, source URL, appearance or date errors
+    ///
     static func convertCard(
         _ card:   KanbanCard,
         archived: Bool,
@@ -546,15 +586,21 @@ enum MigrationContentConverter
 }
 
 
+///
 /// Prepares personal selections without assigning an unverified cloud account
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Retain owner-qualified bookmarks and importance as local evidence until account binding
+///
 @MainActor
 enum MigrationSelectionPreview
 {
+    ///
     /// Reviewable entries remain distinct from canonical content_selection records
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Expose unresolved or conflicting selections without discarding their original stores
+    ///
     struct Result
     {
         let entries: [[String: Any]]    /* Entries being processed */
@@ -562,14 +608,21 @@ enum MigrationSelectionPreview
     }
 
 
-    /// @fcn MigrationSelectionPreview.prepare
-    /// @brief Reconcile saved selections against exact original owners and converted Card targets
-    /// @details Does not infer an account ID, clamp importance, or spread a numeric bookmark across owners
-    /// @param[in] values Frozen original preferences
-    /// @param[in] owners Distinct original owner namespaces and Collections
-    /// @param[in] currentScope Calendar owner of the unqualified Board bookmark projection
-    /// @param[in] targets Existing owner-qualified canonical Card mappings
-    /// @return Local-only entries and explicit review issues; originals are never changed
+    ///
+    /// @fcn        MigrationSelectionPreview.prepare(values:owners:currentScope:targets:)
+    /// @brief      Reconcile saved selections against exact original owners and converted Card
+    ///             targets
+    /// @details    Does not infer an account ID, clamp importance, or spread a numeric bookmark
+    ///             across owners
+    ///
+    /// @param[in]  values        Frozen original preferences
+    /// @param[in]  owners        Distinct original owner namespaces and Collections
+    /// @param[in]  currentScope  Calendar owner of the unqualified Board bookmark projection
+    /// @param[in]  targets       Existing owner-qualified canonical Card mappings
+    ///
+    /// @return     (Result) Local-only entries and explicit review issues; originals are never
+    ///             changed
+    ///
     static func prepare(
         values:       [String: Any],
         owners:       [(String, PersonalCollection)],

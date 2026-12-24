@@ -1,15 +1,32 @@
-// --------------------------------------------------------------------------------------------------
-// @file PlanReminderSettings.swift
-// @brief Explicit Plan notification and alarm choices, plus a short delivery test
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PlanReminderSettings.swift
+// @brief      Explicit Plan notification and alarm choices, plus a short delivery test
+// @details    Combines reminder preferences with per-item schedule and alarm editing
+//
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UserNotifications
 
+///
+/// Plan reminder settings hub
+///
+/// @section    Purpose
+///     Provide access to the available reminder settings
+///
 struct PlanReminderSettingsHub: View
 {
     @Environment(\.dismiss) private var dismiss
     @State private var showsActivities = false
     @State private var showsReviews = false
+
+    ///
+    /// @fcn        PlanReminderSettingsHub.body
+    /// @brief      Build the plan reminder settings hub interface
+    /// @details    Includes “Scheduled Plan items”, “Review invitations & reminders” and “Reminders
+    ///             & Alarms” in the rendered content
+    ///
+    /// @return     (some View) plan reminder settings hub content
+    ///
     var body: some View
     {
         NavigationStack
@@ -31,6 +48,12 @@ struct PlanReminderSettingsHub: View
     }
 }
 
+///
+/// Plan reminder settings view
+///
+/// @section    Purpose
+///     Edit shared choices for future reminders
+///
 struct PlanReminderSettingsView: View
 {
     @Environment(\.dismiss) private var dismiss
@@ -40,6 +63,15 @@ struct PlanReminderSettingsView: View
     @State private var loaded = false
     @State private var saving = false
     @State private var message: String?
+
+    ///
+    /// @fcn        PlanReminderSettingsView.body
+    /// @brief      Build the plan reminder settings view interface
+    /// @details    Includes “Remind me about my Plan”, “Scheduled activities” and “Before the
+    ///             activity” in the rendered content
+    ///
+    /// @return     (some View) plan reminder settings view content
+    ///
     var body: some View
     {
         NavigationStack
@@ -117,6 +149,14 @@ struct PlanReminderSettingsView: View
             }
         }
     }
+
+    ///
+    /// @fcn        PlanReminderSettingsView.save
+    /// @brief      Save the edited reminder settings
+    /// @details    Uses `draft.save`, `draft.enabled` and `PlanReminderNotifications.loadItems`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func save() async
     {
         saving = true
@@ -137,6 +177,14 @@ struct PlanReminderSettingsView: View
         }
         catch { message = "Could not finish setting up reminders: \(error.localizedDescription)" }
     }
+
+    ///
+    /// @fcn        PlanReminderSettingsView.sendTest
+    /// @brief      Handle send test for PlanReminderSettingsView
+    /// @details    Uses `reminders.authorize` and `UNUserNotificationCenter.current`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func sendTest() async
     {
         saving = true
@@ -158,6 +206,12 @@ struct PlanReminderSettingsView: View
     }
 }
 
+///
+/// Plan item reminder editor
+///
+/// @section    Purpose
+///     Configure reminder overrides for one item
+///
 struct PlanItemReminderEditor: View
 {
     let card: KanbanCard
@@ -168,6 +222,18 @@ struct PlanItemReminderEditor: View
     @State private var message: String?
     @State private var saving = false
     @State private var showsSettings = false
+
+    ///
+    /// @fcn        PlanItemReminderEditor.init(card:owningDay:onSave:)
+    /// @brief      Initialize PlanItemReminderEditor
+    /// @details    Sets `card`, `owningDay` and `onSave` during construction
+    ///
+    /// @param[in]  card       Card to process
+    /// @param[in]  owningDay  Owning day (Date?)
+    /// @param[in]  onSave     Callback for on save
+    ///
+    /// @return     (PlanItemReminderEditor) Initialized instance
+    ///
     init(card: KanbanCard, owningDay: Date? = nil, onSave: @escaping (PlanItemReminder?) -> Bool)
     {
         self.card = card
@@ -175,6 +241,15 @@ struct PlanItemReminderEditor: View
         self.onSave = onSave
         _draft = State(initialValue: card.planReminder ?? PlanItemReminder())
     }
+
+    ///
+    /// @fcn        PlanItemReminderEditor.body
+    /// @brief      Build the plan item reminder editor interface
+    /// @details    Includes “Alert style”, “Start reminder times” and “Early reminder” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) plan item reminder editor content
+    ///
     var body: some View
     {
         NavigationStack
@@ -236,6 +311,15 @@ struct PlanItemReminderEditor: View
         }
         .sheet(isPresented: $showsSettings) { PlanReminderSettingsView() }
     }
+
+    ///
+    /// @fcn        PlanItemReminderEditor.save
+    /// @brief      Apply reminder choices to the item
+    /// @details    Uses `StartReminderRules.isValid`, `PlanReminderPreferences.load` and
+    ///             `PlanReminderNotifications.shared.authorize`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func save() async
     {
         saving = true
@@ -265,7 +349,12 @@ struct PlanItemReminderEditor: View
     }
 }
 
+///
 /// Shared draft-only Start reminder controls used by item-backed scheduling editors.
+///
+/// @section    Purpose
+///     Choose how far ahead of an activity to send a reminder
+///
 struct StartReminderChoices: View
 {
     @Binding var reminder: PlanItemReminder
@@ -275,7 +364,23 @@ struct StartReminderChoices: View
     @Environment(\.calendar) private var calendar
     @State private var customMinutes = ""
     @State private var showsSettings = false
+
+    ///
+    /// @fcn        StartReminderChoices.offsets
+    /// @brief      Resolve offsets for StartReminderChoices
+    /// @details    Returns `reminder.startReminderMinutes ?? []`
+    ///
+    /// @return     ([Int]) offsets
+    ///
     private var offsets: [Int] { reminder.startReminderMinutes ?? [] }
+
+    ///
+    /// @fcn        StartReminderChoices.clock
+    /// @brief      Resolve clock for StartReminderChoices
+    /// @details    Uses `calendar.date` and `calendar.dateComponents`
+    ///
+    /// @return     (Binding<Date>) clock
+    ///
     private var clock: Binding<Date>
     {
         Binding(get: {
@@ -286,12 +391,31 @@ struct StartReminderChoices: View
             reminder.dateOnlyTimeMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
         })
     }
+
+    ///
+    /// @fcn        StartReminderChoices.add(_:)
+    /// @brief      Add a start reminder option
+    /// @details    Requires `minutes >= 0, !offsets.contains(minutes)` before continuing
+    ///
+    /// @param[in]  minutes  Minutes (Int)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func add(_ minutes: Int)
     {
         guard minutes >= 0, !offsets.contains(minutes) else { return }
         reminder.startReminderMinutes = (offsets + [minutes]).sorted(by: >)
         if reminder.mode == .off { reminder.mode = .notification }
     }
+
+    ///
+    /// @fcn        StartReminderChoices.body
+    /// @brief      Build the start reminder choices interface
+    /// @details    Includes “Start reminders”, “Remove ” and “Custom minutes before” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) start reminder choices content
+    ///
     var body: some View
     {
         VStack(alignment: .leading, spacing: 14)

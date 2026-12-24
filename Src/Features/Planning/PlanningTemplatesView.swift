@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlanningTemplatesView.swift
 // @brief      Reusable routine browsing, draft editing, and checked application
 // @details    Shares template discovery between the standalone library and Plans filters. Provides
@@ -6,7 +6,7 @@
 //             application to dated owners, and captures quick-start content as templates while
 //             preserving the live Week
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -14,13 +14,21 @@ import SwiftUI
 /// Presents template settings and the Library entry point
 ///
 /// @section    Purpose
-///     Retains default-Week and capture controls while directing browsing and application to Library
+///     Retains default-Week and capture controls while directing browsing and application to
+///     Library
 ///
 struct PlanningTemplatesView: View
 {
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
     var onOpenLibrary: (() -> Void)? = nil              /* Open library callback          */
 
+    ///
+    /// @fcn        PlanningTemplatesView.body
+    /// @brief      Build the planning templates view interface
+    /// @details    Includes “Planning Templates” and “Done” in the rendered content
+    ///
+    /// @return     (some View) planning templates view content
+    ///
     var body: some View         /* Planning Templates layout */
     {
         NavigationStack
@@ -74,8 +82,8 @@ struct PlanningTemplateLibraryRows: View
     ///
     /// @fcn        PlanningTemplateLibraryRows.reload
     /// @brief      Reload the retained routine-template library
-    /// @details    Refreshes visible library state from the checked store and reports load failures through the
-    ///             view's error state
+    /// @details    Refreshes visible library state from the checked store and reports load failures
+    ///             through the view's error state
     ///
     /// @return     (Void) no return value
     ///
@@ -94,14 +102,15 @@ struct PlanningTemplateLibraryRows: View
 
 
     ///
-    /// @fcn        PlanningTemplateLibraryRows.update
+    /// @fcn        PlanningTemplateLibraryRows.update(_:)
     /// @brief      Apply and save a library edit against its baseline
-    /// @details    Mutates a working copy through the supplied closure and publishes it only after the checked
-    ///             routine-library save succeeds
+    /// @details    Mutates a working copy through the supplied closure and publishes it only after
+    ///             the checked routine-library save succeeds
     ///
     /// @param[in]  change  Mutation to apply to a working library copy before checked saving
     ///
-    /// @return     (Bool) true after the edited library saves successfully; false when loading or saving fails
+    /// @return     (Bool) true after the edited library saves successfully; false when loading or
+    ///             saving fails
     ///
     @discardableResult private func update(_ change: (inout PlanningRoutineLibrary) -> Void) -> Bool
     {
@@ -134,10 +143,10 @@ struct PlanningTemplateLibraryRows: View
 
 
     ///
-    /// @fcn        PlanningTemplateLibraryRows.capture
+    /// @fcn        PlanningTemplateLibraryRows.capture(_:)
     /// @brief      Capture the requested day or week as a routine
-    /// @details    Builds a reusable template from the current planning context and adds it through the checked
-    ///             library-update path
+    /// @details    Builds a reusable template from the current planning context and adds it through
+    ///             the checked library-update path
     ///
     /// @param[in]  kind  Date, review, or collection kind selecting this operation's behavior
     ///
@@ -164,6 +173,14 @@ struct PlanningTemplateLibraryRows: View
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateLibraryRows.body
+    /// @brief      Build the planning template library rows interface
+    /// @details    Includes “Empty week”, “Default Week” and “No matching Day or Week templates” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) planning template library rows content
+    ///
     var body: some View         /* Template Library controls */
     {
         Group
@@ -421,12 +438,17 @@ struct PlanningTemplateLibraryRows: View
     }
 
 
-    /// @fcn PlanningTemplateLibraryRows.presentationAnchor
-    /// @brief Give editor/apply sheets and load/save errors one stable presentation owner
-    /// @details A Group distributes modifiers across its List sections. This persistent zero-height
-    ///          row avoids duplicate sheet presentations and survives the initial library-load replacement.
-    ///          Destructive confirmation stays on its visible template row rather than this offscreen anchor
-    /// @return Invisible presentation anchor without changing template content or persistence
+    ///
+    /// @fcn        PlanningTemplateLibraryRows.presentationAnchor
+    /// @brief      Give editor/apply sheets and load/save errors one stable presentation owner
+    /// @details    A Group distributes modifiers across its List sections. This persistent
+    ///             zero-height row avoids duplicate sheet presentations and survives the initial
+    ///             library-load replacement. Destructive confirmation stays on its visible template
+    ///             row rather than this offscreen anchor
+    ///
+    /// @return     (some View) Invisible presentation anchor without changing template content or
+    ///             persistence
+    ///
     private var presentationAnchor: some View           /* Presentation anchor */
     {
         Color.clear
@@ -530,13 +552,18 @@ struct PlanningTemplateEditor: View
 
 
     ///
-    /// @fcn        PlanningTemplateEditor.init
+    /// @fcn        PlanningTemplateEditor.init(template:isGuided:examples:onDraftChange:onKeepDraft:onSave:)
     /// @brief      Create an editable copy of a routine template
-    /// @details    Retains the original template for comparison and the checked save callback while seeding local
-    ///             draft state
+    /// @details    Retains the original template for comparison and the checked save callback while
+    ///             seeding local draft state
     ///
-    /// @param[in]  template  Authored routine or capture template to preview, apply, or edit
-    /// @param[in]  onSave    Save callback returning true only when the owner accepts the edited value
+    /// @param[in]  template       Authored routine or capture template to preview, apply, or edit
+    /// @param[in]  isGuided       Is guided (Bool)
+    /// @param[in]  examples       Examples ([PlanningRoutineTemplate])
+    /// @param[in]  onDraftChange  Callback for on draft change
+    /// @param[in]  onKeepDraft    Callback for on keep draft
+    /// @param[in]  onSave         Save callback returning true only when the owner accepts the
+    ///                            edited value
     ///
     /// @return     (PlanningTemplateEditor) initialized instance
     ///
@@ -558,6 +585,14 @@ struct PlanningTemplateEditor: View
     @State private var failed = false                   /* Rejected operation result      */
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
 
+    ///
+    /// @fcn        PlanningTemplateEditor.body
+    /// @brief      Build the planning template editor interface
+    /// @details    Includes “Make it work for you”, “Look at examples” and “Name” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) planning template editor content
+    ///
     var body: some View         /* Planning Template Editor layout */
     {
         NavigationStack
@@ -691,6 +726,13 @@ struct PlanningTemplateListEditor: View
     var isGuided = false
     @State private var creationFailed = false           /* Creation failed          */
 
+    ///
+    /// @fcn        PlanningTemplateListEditor.body
+    /// @brief      Build the planning template list editor interface
+    /// @details    Includes “Card”, “Note” and “OK” in the rendered content
+    ///
+    /// @return     (some View) planning template list editor content
+    ///
     var body:          some View        /* Planning Template List Editor layout */
     {
         Section(list.title)
@@ -751,10 +793,10 @@ struct PlanningTemplateListEditor: View
 
 
     ///
-    /// @fcn        PlanningTemplateListEditor.add
+    /// @fcn        PlanningTemplateListEditor.add(_:)
     /// @brief      Append a template item with the chosen presentation
-    /// @details    Reserves a durable identity and authored creation instant before extending the draft.
-    ///             Reservation failures show an error and leave the draft unchanged
+    /// @details    Reserves a durable identity and authored creation instant before extending the
+    ///             draft. Reservation failures show an error and leave the draft unchanged
     ///
     /// @param[in]  presentation  Card, note, or board presentation selected by the caller
     ///
@@ -774,25 +816,35 @@ struct PlanningTemplateListEditor: View
 }
 
 
+///
 /// Creates template draft items using the same durable identity boundary as Board creation
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Prevent alias reuse across imported owners while leaving the library unsaved until Save
+///
 @MainActor
 enum PlanningTemplateItemCreation
 {
-    /// @fcn PlanningTemplateItemCreation.append
-    /// @brief Reserve a new identity and append one authored Card or Note to the draft
-    /// @details Unused reservations remain consumed when a draft is cancelled. Reservation failure
-    ///          leaves the draft unchanged; ordinary nonportable libraries keep local numbering
-    /// @param[in] presentation New Card or Note presentation
-    /// @param[in,out] list Draft List receiving the new item
-    /// @param[in] allLists Other Lists in the template, including archived identities
-    /// @param[in] root App container or isolated synthetic container
-    /// @param[in] createdAt Authored creation instant, independent of the template's anchor date
-    /// @param[in] title Initial activity name for a guided Week
-    /// @param[in] start Optional initial local start for a guided Week
-    /// @return Void after successful reservation and draft append
-    /// @throws Invalid runtime evidence or exhausted identity space
+    ///
+    /// @fcn        PlanningTemplateItemCreation.append(_:to:allLists:root:createdAt:title:start:)
+    /// @brief      Reserve a new identity and append one authored Card or Note to the draft
+    /// @details    Unused reservations remain consumed when a draft is cancelled. Reservation
+    ///             failure leaves the draft unchanged; ordinary nonportable libraries keep local
+    ///             numbering
+    ///
+    /// @param[in]     presentation  New Card or Note presentation
+    /// @param[in,out] list          Draft List receiving the new item
+    /// @param[in]     allLists      Other Lists in the template, including archived identities
+    /// @param[in]     root          App container or isolated synthetic container
+    /// @param[in]     createdAt     Authored creation instant, independent of the template's anchor
+    ///                              date
+    /// @param[in]     title         Initial activity name for a guided Week
+    /// @param[in]     start         Optional initial local start for a guided Week
+    ///
+    /// @return     (Void) Void after successful reservation and draft append
+    ///
+    /// @throws     Invalid runtime evidence or exhausted identity space
+    ///
     static func append(
         _ presentation: ItemPresentation,
         to list:        inout KanbanList,
@@ -842,6 +894,13 @@ struct PlanningTemplateCardEditor: View
     var isGuided = false
     @State private var showsLocations = false
 
+    ///
+    /// @fcn        PlanningTemplateCardEditor.body
+    /// @brief      Build the planning template card editor interface
+    /// @details    Includes “Item”, “Title” and “Subtitle (optional)” in the rendered content
+    ///
+    /// @return     (some View) planning template card editor content
+    ///
     var body:          some View        /* Planning Template Card Editor layout */
     {
         Form
@@ -954,6 +1013,13 @@ struct PlanningTemplateChecklistEditor: View
 {
     @Binding var checklist: KanbanChecklist     /* Checklist group and items */
 
+    ///
+    /// @fcn        PlanningTemplateChecklistEditor.items
+    /// @brief      Resolve items for PlanningTemplateChecklistEditor
+    /// @details    Sets `checklist` before returning
+    ///
+    /// @return     (Binding<[KanbanChecklistItem]>) items
+    ///
     private var items:      Binding<[KanbanChecklistItem]>      /* Items being processed */
     {
         Binding(
@@ -970,6 +1036,14 @@ struct PlanningTemplateChecklistEditor: View
             })
     }
 
+    ///
+    /// @fcn        PlanningTemplateChecklistEditor.body
+    /// @brief      Build the planning template checklist editor interface
+    /// @details    Includes “Subtitle (optional)”, “Action” and “Add action” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) planning template checklist editor content
+    ///
     var body: some View         /* Planning Template Checklist Editor */
     {
         Section
@@ -1052,8 +1126,8 @@ struct PlanningTemplateApplyView: View
     ///
     /// @fcn        PlanningTemplateApplyView.prepare
     /// @brief      Build a preview of applying the selected routine
-    /// @details    Computes the target week and example importance mapping without writing the preview into the
-    ///             calendar
+    /// @details    Computes the target week and example importance mapping without writing the
+    ///             preview into the calendar
     ///
     /// @return     (Void) no return value
     ///
@@ -1091,8 +1165,8 @@ struct PlanningTemplateApplyView: View
     ///
     /// @fcn        PlanningTemplateApplyView.apply
     /// @brief      Commit the prepared template through checked calendar access
-    /// @details    Confirms the source baseline still matches and uses the example-aware save callback when
-    ///             importance markers must accompany the applied week
+    /// @details    Confirms the source baseline still matches and uses the example-aware save
+    ///             callback when importance markers must accompany the applied week
     ///
     /// @return     (Void) no return value
     ///
@@ -1171,6 +1245,13 @@ struct PlanningTemplateApplyView: View
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateApplyView.body
+    /// @brief      Build the planning template apply view interface
+    /// @details    Includes “Apply as”, “Refresh preview” and “No items” in the rendered content
+    ///
+    /// @return     (some View) planning template apply view content
+    ///
     var body: some View         /* Template preview and actions */
     {
         NavigationStack
@@ -1358,9 +1439,10 @@ struct PlanningTemplateApplyView: View
 enum LibraryStarterSearch
 {
     ///
-    /// @fcn        LibraryStarterSearch.matches
+    /// @fcn        LibraryStarterSearch.matches(_:texts:)
     /// @brief      Match a starter against a normalized query
-    /// @details    Searches the supplied descriptive strings and treats an empty query as an unfiltered match
+    /// @details    Searches the supplied descriptive strings and treats an empty query as an
+    ///             unfiltered match
     ///
     /// @param[in]  query  User-entered search text
     /// @param[in]  texts  Searchable starter descriptions to match against the query
@@ -1389,18 +1471,20 @@ enum LibraryStarterSearch
 enum LibraryTemplateCapture
 {
     ///
-    /// @fcn        LibraryTemplateCapture.adding
+    /// @fcn        LibraryTemplateCapture.adding(_:to:)
     /// @brief      Build a week containing a new reusable capture
-    /// @details    Uses the full capture content to extend a copy of the source week for subsequent template
-    ///             creation
+    /// @details    Uses the full capture content to extend a copy of the source week for subsequent
+    ///             template creation
     ///
-    /// @param[in]  capture  Full capture submission including presentation, text, schedule, and attachments
+    /// @param[in]  capture  Full capture submission including presentation, text, schedule, and
+    ///                      attachments
     /// @param[in]  source   Original dated week to extend without mutating it
     ///
-    /// @return     (DatedPlanningWeek) copied source week containing the full captured content for reusable-template
-    ///             creation
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    /// @return     (DatedPlanningWeek) copied source week containing the full captured content for
+    ///             reusable-template creation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func adding(_ capture: QuickCaptureSubmission, to source: DatedPlanningWeek) throws -> DatedPlanningWeek
     {
@@ -1472,14 +1556,16 @@ struct LibraryQuickTemplateComposer: View
 
 
     ///
-    /// @fcn        LibraryQuickTemplateComposer.save
+    /// @fcn        LibraryQuickTemplateComposer.save(_:)
     /// @brief      Save a captured card or note as a routine template
-    /// @details    Builds and persists the reusable template through the checked library store and returns false with
-    ///             feedback on failure
+    /// @details    Builds and persists the reusable template through the checked library store and
+    ///             returns false with feedback on failure
     ///
-    /// @param[in]  capture  Full capture submission including presentation, text, schedule, and attachments
+    /// @param[in]  capture  Full capture submission including presentation, text, schedule, and
+    ///                      attachments
     ///
-    /// @return     (Bool) true after the captured reusable template is saved; false on rejection or failure
+    /// @return     (Bool) true after the captured reusable template is saved; false on rejection or
+    ///             failure
     ///
     private func save(_ capture: QuickCaptureSubmission) -> Bool
     {
@@ -1529,6 +1615,13 @@ struct LibraryQuickTemplateComposer: View
         }
     }
 
+    ///
+    /// @fcn        LibraryQuickTemplateComposer.body
+    /// @brief      Build the library quick template composer interface
+    /// @details    Includes “Done” in the rendered content
+    ///
+    /// @return     (some View) library quick template composer content
+    ///
     var body: some View         /* Library Quick Template Composer */
     {
         Group
@@ -1601,6 +1694,13 @@ struct LibraryExampleWeekTemplateButton: View
     @State private var baseline: PlanningRoutineLibrary?        /* Original state for comparison */
     @State private var message:  String?                        /* User-facing status message    */
 
+    ///
+    /// @fcn        LibraryExampleWeekTemplateButton.body
+    /// @brief      Build the library example week template button interface
+    /// @details    Includes “Save as a Week template” and “OK” in the rendered content
+    ///
+    /// @return     (some View) library example week template button content
+    ///
     var body:                    some View      /* Library Example Week Template Button */
     {
         Button("Save as a Week template", systemImage: "square.stack.3d.up")
@@ -1670,12 +1770,26 @@ struct LibraryExampleWeekTemplateButton: View
     }
 }
 
+///
+/// Template schedule field
+///
+/// @section    Purpose
+///     Edit the schedule attached to a template activity
+///
 private struct TemplateScheduleField: View {
     let title: String
     @Binding var value: PlenactSchedule
     let anchor: Date
     @State private var editing = false
 
+    ///
+    /// @fcn        TemplateScheduleField.body
+    /// @brief      Build the template schedule field interface
+    /// @details    Composes `Button`, `LabeledContent` and `CardDateEditorSheet` for
+    ///             TemplateScheduleField
+    ///
+    /// @return     (some View) template schedule field content
+    ///
     var body: some View {
         Button { editing = true } label: {
             LabeledContent(title, value: value.intent.label(value.date.map { value.kind.label(for: $0) }) ?? "Add")

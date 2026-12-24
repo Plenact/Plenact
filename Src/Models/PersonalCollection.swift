@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PersonalCollection.swift
 // @brief      User-owned personal Lists and Boards
 // @details    Retains collection identity, complete List snapshots, personal references, and
 //             explicit local draft operations
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -34,6 +34,13 @@ struct PersonalListNoteDraft
     var body            = ""            /* Editable Note content preserved as entered  */
     let createdAt: Date = .now          /* Draft creation time retained through saving */
 
+    ///
+    /// @fcn        PersonalListNoteDraft.normalizedTitle
+    /// @brief      Resolve normalized title for PersonalListNoteDraft
+    /// @details    Returns `title.trimmingCharacters(in: .whitespacesAndNewlines)`
+    ///
+    /// @return     (String) normalized title
+    ///
     var normalizedTitle: String                                 /* Normalized title                            */
     {                                                           /* Note heading without surrounding whitespace */
         title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -128,23 +135,53 @@ struct PersonalListNoteDraft
 
 ///
 /// A quiet destination. Membership pauses planning pressure without rewriting the item's dates.
+///
+/// @section    Purpose
+///     Identify and resolve the optional Up for Brew destination
+///
 enum BrewSpace
 {
     static let title = "Up for Brew"
     static let caramel = ProfileColor(red: 0.62, green: 0.34, blue: 0.14)
 
+    ///
+    /// @fcn        BrewSpace.isDestination(_:)
+    /// @brief      Check whether BrewSpace is destination
+    /// @details    Uses `owner.lists.contains`
+    ///
+    /// @param[in]  owner  Owner (PersonalCollection)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private static func isDestination(_ owner: PersonalCollection) -> Bool
     {
         owner.isActive && owner.isBrew && owner.lists.contains { !$0.isArchived }
     }
 
+    ///
+    /// @fcn        BrewSpace.available(in:)
+    /// @brief      Resolve available for BrewSpace
+    /// @details    Uses `library.filter`
+    ///
+    /// @param[in]  library  Library ([PersonalCollection])
+    ///
+    /// @return     (PersonalCollection?) available when available
+    ///
     static func available(in library: [PersonalCollection]) -> PersonalCollection?
     {
         let matches = library.filter(isDestination)
         return matches.count == 1 ? matches.first : nil
     }
 
-    /// Never overwrite an existing example, resurrect an archive or change Today pins.
+    ///
+    /// @fcn        BrewSpace.includingDestination(_:)
+    /// @brief      Never overwrite an existing example, resurrect an archive or change Today pins
+    /// @details    Requires `!library.contains(where: isDestination)` before continuing
+    ///
+    /// @param[in]  library  Library ([PersonalCollection])
+    ///
+    /// @return     ([PersonalCollection]) including destination
+    ///
     static func includingDestination(_ library: [PersonalCollection]) -> [PersonalCollection]
     {
         guard !library.contains(where: isDestination)
@@ -156,6 +193,7 @@ enum BrewSpace
     }
 }
 
+///
 /// Provides the supported symbols for saved personal collections
 ///
 /// @section    Purpose
@@ -190,6 +228,14 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     var color:                 ProfileColor                     /* Collection accent color                     */
     // When the final List leaves, its reservations must outlive the empty Board.
     private(set) var emptyBoardRetiredIDs: Set<Int>?
+
+    ///
+    /// @fcn        PersonalCollection.lists
+    /// @brief      Resolve lists for PersonalCollection
+    /// @details    Sets `ids` and `emptyBoardRetiredIDs` before returning
+    ///
+    /// @return     ([KanbanList]) lists
+    ///
     var lists: [KanbanList] {
         didSet {
             if !lists.isEmpty, let ids = emptyBoardRetiredIDs {
@@ -199,12 +245,30 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         }
     }
 
+    ///
+    /// @fcn        PersonalCollection.permanentlyDeleteCard(_:)
+    /// @brief      Handle permanently delete card for PersonalCollection
+    /// @details    Uses `BoardContentDeletion.card`
+    ///
+    /// @param[in]  id  Identifier of the target
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func permanentlyDeleteCard(_ id: Int) {
         var bookmarks = savedCardIDs
         BoardContentDeletion.card(id, in: &lists, savedCardIDs: &bookmarks)
         savedCardIDs = bookmarks
     }
 
+    ///
+    /// @fcn        PersonalCollection.applyListDeletion(_:)
+    /// @brief      Apply list deletion
+    /// @details    Uses `remaining.isEmpty`, `lists.reduce` and `result.formUnion`
+    ///
+    /// @param[in]  remaining  Remaining ([KanbanList])
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func applyListDeletion(_ remaining: [KanbanList]) {
         if remaining.isEmpty {
             let ids = lists.reduce(into: Set<Int>()) { result, list in
@@ -218,6 +282,15 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         }
     }
 
+    ///
+    /// @fcn        PersonalCollection.retainIfEmpty(_:)
+    /// @brief      Handle retain if empty for PersonalCollection
+    /// @details    Uses `ids.isEmpty`
+    ///
+    /// @param[in]  ids  Ids (Set<Int>)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func retainIfEmpty(_ ids: Set<Int>) {
         if lists.isEmpty && !ids.isEmpty {
             emptyBoardRetiredIDs = (emptyBoardRetiredIDs ?? []).union(ids)
@@ -229,17 +302,47 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     var boardAppearance:       BoardAppearance? = nil           /* Independent persisted List color defaults   */
     var collectionDescription: String?          = nil           /* Collection description                      */
 
-    /// Primary shortcut Lists retain their containers while their Cards and Notes remain editable
+    ///
+    /// @fcn        PersonalCollection.isPrimaryList
+    /// @brief      Primary shortcut Lists retain their containers while their Cards and Notes
+    ///             remain editable
+    /// @details    Evaluates `kind == .list && (QuickListNavigation.names.contains(title) ||
+    ///             isBrew)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isPrimaryList: Bool     /* Built-in List removal protection */
     {
         kind == .list && (QuickListNavigation.names.contains(title) || isBrew)
     }
 
 
+    ///
+    /// @fcn        PersonalCollection.isBrew
+    /// @brief      Check whether PersonalCollection is brew
+    /// @details    Evaluates `kind == .list && title == BrewSpace.title`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isBrew: Bool { kind == .list && title == BrewSpace.title }
+
+    ///
+    /// @fcn        PersonalCollection.appearsInLibrary
+    /// @brief      Check the appears in library condition for PersonalCollection
+    /// @details    Evaluates `isActive && (!isBrew || cardCount > 0)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var appearsInLibrary: Bool { isActive && (!isBrew || cardCount > 0) }
 
-    /// The shortcut Lists share their focused layout across Today and Plans
+    ///
+    /// @fcn        PersonalCollection.preferredFocusedListID
+    /// @brief      The shortcut Lists share their focused layout across Today and Plans
+    /// @details    Requires `kind == .list, active.count == 1, active[0].hasFixedHeaderIcon` before
+    ///             continuing
+    ///
+    /// @return     (Int?) preferred focused list ID when available
+    ///
     var preferredFocusedListID: Int?    /* Preferred focused list ID */
     {
         let active = lists.filter       /* Active operation state */
@@ -256,6 +359,14 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     }
 
 
+    ///
+    /// @fcn        PersonalCollection.contentPreview
+    /// @brief      Resolve content preview for PersonalCollection
+    /// @details    Uses `collectionDescription?.trimmingCharacters`, `description.isEmpty` and
+    ///             `lists.filter`
+    ///
+    /// @return     (String) content preview
+    ///
     var contentPreview: String          /* Content preview */
     {
         let description =                                                                       /* Supporting item description */
@@ -292,6 +403,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     /// @details    Treats a missing archive flag in older snapshots as active
     ///
     /// @return     (Bool) whether the collection is not archived
+    ///
     /// @post       Collection state is unchanged
     ///
     var isActive: Bool          /* Active state */
@@ -303,8 +415,8 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     ///
     /// @fcn        PersonalCollection.init(id:title:kind:icon:color:)
     /// @brief      Create a personal collection with its initial list structure
-    /// @details    Single-list collections receive one list; boards receive Ideas, In progress,
-    ///             and Done lists
+    /// @details    Single-list collections receive one list; boards receive Ideas, In progress, and
+    ///             Done lists
     ///
     /// @param[in]  id     Stable collection identity
     /// @param[in]  title  User-facing collection title
@@ -313,6 +425,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     /// @param[in]  color  Accent color used for the collection
     ///
     /// @return     (PersonalCollection) initialized collection with empty lists and bookmarks
+    ///
     /// @post       No collection persistence or board edits are performed
     ///
     init(
@@ -348,10 +461,10 @@ struct PersonalCollection: Identifiable, Hashable, Codable
 
 
     ///
-    /// @fcn        PersonalCollection.useNoteDefaultsForPersonalLists()
+    /// @fcn        PersonalCollection.useNoteDefaultsForPersonalLists
     /// @brief      Make new items in a personal List use the Note interface
-    /// @details    Applies only to personal List collections and changes creation defaults
-    ///             without converting or replacing active or archived records
+    /// @details    Applies only to personal List collections and changes creation defaults without
+    ///             converting or replacing active or archived records
     ///
     /// @return     (Void) updates each contained list's new-item presentation
     ///
@@ -378,6 +491,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     /// @details    Excludes archived lists and section-divider rows
     ///
     /// @return     (Int) number of active cards across the collection
+    ///
     /// @post       Collection lists and cards are unchanged
     ///
     var cardCount: Int          /* Card count                                           */
@@ -485,7 +599,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
 
 
     ///
-    /// @fcn        PersonalCollection.addNote(title:body:createdAt:presentation:subtitle:attachments:creationPreferences:actions:schedule:calendar:)
+    /// @fcn        PersonalCollection.addNote(title:body:createdAt:presentation:subtitle:attachments:creationPreferences:actions:schedule:calendar:origin:location:locationOptions:iconAppearance:metadata:)
     /// @brief      Append a fully configured Card or Note to a personal List
     /// @details    Rejects unavailable destinations, blank titles, and invalid schedules. Allocates
     ///             beyond retained identities, applies the selected presentation and creation
@@ -494,20 +608,29 @@ struct PersonalCollection: Identifiable, Hashable, Codable
     ///
     /// @param[in]  title                User-entered Note title
     /// @param[in]  body                 Note body preserved exactly
-    /// @param[in]  createdAt            Creation time retained from the draft, or captured at creation
+    /// @param[in]  createdAt            Creation time retained from the draft, or captured at
+    ///                                  creation
     /// @param[in]  presentation         Card or Note presentation requested for the new item
     /// @param[in]  subtitle             Supporting preview subtitle supplied by the creation draft
-    /// @param[in]  attachments          Retained media attachment records committed for the new item
+    /// @param[in]  attachments          Retained media attachment records committed for the new
+    ///                                  item
     /// @param[in]  creationPreferences  Creation-only appearance and scheduling preferences applied
-    ///             to new items
-    /// @param[in]  actions              Optional checklist action titles supplied by the capture mode
-    /// @param[in]  schedule             Optional validated start and stop values applied during creation
-    /// @param[in]  location         Optional active map location; nil keeps the item unlocated
-    /// @param[in]  locationOptions  Optional saved alternatives for the selected location
-    /// @param[in]  iconAppearance  Optional explicit icon choice; other appearance stays inherited
-    /// @param[in]  calendar             Calendar supplying local-day and scheduling interpretation rules
+    ///                                  to new items
+    /// @param[in]  actions              Optional checklist action titles supplied by the capture
+    ///                                  mode
+    /// @param[in]  schedule             Optional validated start and stop values applied during
+    ///                                  creation
+    /// @param[in]  calendar             Calendar supplying local-day and scheduling interpretation
+    ///                                  rules
+    /// @param[in]  origin               Origin (CardHistoryOrigin)
+    /// @param[in]  location             Optional active map location; nil keeps the item unlocated
+    /// @param[in]  locationOptions      Optional saved alternatives for the selected location
+    /// @param[in]  iconAppearance       Optional explicit icon choice; other appearance stays
+    ///                                  inherited
+    /// @param[in]  metadata             Metadata (CardMetadata?)
     ///
     /// @return     (Void) appends the requested item to the active destination List
+    ///
     /// @throws     CocoaError when the destination or title is invalid
     ///
     mutating func addNote(

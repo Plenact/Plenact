@@ -1,7 +1,28 @@
+// -------------------------------------------------------------------------------------------------
+// @file       Fix08StepIndexTests.swift
+// @brief      Step index tests
+// @details    Tracks source builds during repeated step rendering
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
+///
+/// Fix08 step index tests
+///
+/// @section    Purpose
+///     Exercise fix08 step index with `testRepeatedStepRendering`
+///
 final class Fix08StepIndexTests: XCTestCase {
+    ///
+    /// @fcn        Fix08StepIndexTests.testRepeatedStepRendering
+    /// @brief      Verify repeated step rendering
+    /// @details    Checks `graph.parents.map`, `graph.excluded.count` and `builds` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testRepeatedStepRendering() {
         let owner = UUID()
@@ -15,6 +36,14 @@ final class Fix08StepIndexTests: XCTestCase {
             }
             let cache = StepWorkspaceCache()
             var builds = 0
+
+            ///
+            /// @fcn        Fix08StepIndexTests.testRepeatedStepRendering.load
+            /// @brief      Load
+            /// @details    Counts source builds before returning the test records
+            ///
+            /// @return     ([PlanningSearchResult]) load
+            ///
             func load() -> [PlanningSearchResult] { builds += 1; return sources }
             let start = ContinuousClock.now
             for _ in 0..<10 {

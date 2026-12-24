@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       StarterContent.swift
 // @brief      Deterministic Week starters and built-in List guidance
 // @details    Provides authored examples and conservative legacy welcome-card recognition without
 //             adding persisted guides during ordinary List visits
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -409,7 +409,8 @@ enum DefaultListTutorial
     /// @fcn        DefaultListTutorial.removingUntouchedWelcomeCards(from:)
     /// @brief      Replace pristine legacy welcome records with session guidance
     /// @details    Requires an exact original snapshot apart from generated checklist identities.
-    ///             Edited, completed, archived, copied, or otherwise customized records are retained
+    ///             Edited, completed, archived, copied, or otherwise customized records are
+    ///             retained
     ///
     /// @param[in]  collection  Saved owner being loaded
     ///
@@ -466,13 +467,15 @@ enum DefaultListTutorial
 
 
     ///
-    /// @fcn        DefaultListTutorial.defaultBanner
+    /// @fcn        DefaultListTutorial.defaultBanner(for:)
     /// @brief      Choose the tutorial banner accent for a special list
-    /// @details    Recognizes the built-in list names and returns nil for titles without a tutorial accent
+    /// @details    Recognizes the built-in list names and returns nil for titles without a tutorial
+    ///             accent
     ///
     /// @param[in]  title  Display title or proposed title text
     ///
-    /// @return     (ItemAccent?) tutorial accent for a recognized special list, or nil for other titles
+    /// @return     (ItemAccent?) tutorial accent for a recognized special list, or nil for other
+    ///             titles
     ///
     static func defaultBanner(for title: String) -> ItemAccent?
     {
@@ -493,10 +496,10 @@ enum DefaultListTutorial
 
 
     ///
-    /// @fcn        DefaultListTutorial.makeStarter
+    /// @fcn        DefaultListTutorial.makeStarter(title:includesWelcomeCard:)
     /// @brief      Create the initial special-list tutorial collection
-    /// @details    Builds the welcome content and default appearance for the requested list; callers control when a
-    ///             starter is installed
+    /// @details    Builds the welcome content and default appearance for the requested list;
+    ///             callers control when a starter is installed
     ///
     /// @param[in]  title                Display title or proposed title text
     /// @param[in]  includesWelcomeCard  Internal legacy fixture generation; new Lists start empty
@@ -688,8 +691,12 @@ enum DefaultListTutorial
 }
 
 
-/// @section Purpose
+///
+/// Built in card subtitles
+///
+/// @section    Purpose
 ///     Authored seed-only copy. Never used by ordinary Card creation or saved workspace loading
+///
 enum BuiltInCardSubtitles
 {
     static let authored: [String: String] = [
@@ -746,13 +753,16 @@ enum BuiltInCardSubtitles
         "Make room to rest": "You do not have to fill every moment"
     ]
 
-    /// @fcn        BuiltInCardSubtitles.lists
+    ///
+    /// @fcn        BuiltInCardSubtitles.lists(_:)
     /// @brief      Enrich active seed Cards with subtitles without rewriting existing meaningful
     ///             captions
+    /// @details    Uses `source.map` and `list.cards.map`
     ///
-    /// @param[in] source Source seed content or Week snapshot
+    /// @param[in]  source  Source seed content or Week snapshot
     ///
     /// @return     ([KanbanList]) List copies with the requested seed subtitles or count defaults
+    ///
     static func lists(_ source: [KanbanList]) -> [KanbanList]
     {
         source.map
@@ -764,12 +774,15 @@ enum BuiltInCardSubtitles
         }
     }
 
-    /// @fcn        BuiltInCardSubtitles.collection
-    /// @brief      Return a seed collection whose active Cards carry authored or derived subtitles
     ///
-    /// @param[in] source Source seed content or Week snapshot
+    /// @fcn        BuiltInCardSubtitles.collection(_:)
+    /// @brief      Return a seed collection whose active Cards carry authored or derived subtitles
+    /// @details    Sets `result` and `result.lists` before returning
+    ///
+    /// @param[in]  source  Source seed content or Week snapshot
     ///
     /// @return     (PersonalCollection) Seed collection enriched with Card subtitles
+    ///
     static func collection(_ source: PersonalCollection) -> PersonalCollection
     {
         var result = source
@@ -777,14 +790,17 @@ enum BuiltInCardSubtitles
         return result
     }
 
-    /// @fcn        BuiltInCardSubtitles.enriched
+    ///
+    /// @fcn        BuiltInCardSubtitles.enriched(_:)
     /// @brief      Fill a missing seed subtitle while preserving dividers and authored user-facing
     ///             captions
+    /// @details    Requires `!source.isSectionDivider` before continuing
     ///
-    /// @param[in] source Source seed content or Week snapshot
+    /// @param[in]  source  Source seed content or Week snapshot
     ///
     /// @return     (KanbanCard) Seed Card preserving an existing caption or receiving a new
     ///             subtitle
+    ///
     static func enriched(_ source: KanbanCard) -> KanbanCard
     {
         guard !source.isSectionDivider else { return source }
@@ -816,10 +832,24 @@ enum BuiltInCardSubtitles
 }
 
 
-/// Supply useful labels only while constructing built-in demonstration content
-/// Existing assignments and divider rows remain untouched
+///
+/// Supply useful labels only while constructing built-in demonstration content Existing assignments
+/// and divider rows remain untouched
+///
+/// @section    Purpose
+///     Supply the standard labels available to Cards
+///
 enum BuiltInCardLabels
 {
+    ///
+    /// @fcn        BuiltInCardLabels.enriched(_:)
+    /// @brief      Resolve enriched for BuiltInCardLabels
+    /// @details    Requires `!source.isSectionDivider, source.labelIDs.isEmpty` before continuing
+    ///
+    /// @param[in]  source  Source (KanbanCard)
+    ///
+    /// @return     (KanbanCard) enriched
+    ///
     static func enriched(_ source: KanbanCard) -> KanbanCard
     {
         guard !source.isSectionDivider, source.labelIDs.isEmpty else { return source }
@@ -834,6 +864,16 @@ enum BuiltInCardLabels
             ("leisure-hobby", ["creativ*", "hobby", "sketch*", "read*", "idea*"]),
             ("day-work", ["work", "meeting", "project", "client", "study", "deadline", "task", "priorit*"])
         ]
+
+        ///
+        /// @fcn        BuiltInCardLabels.enriched.match(_:)
+        /// @brief      Resolve match for enriched
+        /// @details    Uses `text.lowercased`, `groups.first` and `group.1.contains`
+        ///
+        /// @param[in]  text  Text to process
+        ///
+        /// @return     (String?) match when available
+        ///
         func match(_ text: String) -> String?
         {
             let words = text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted)
@@ -847,6 +887,15 @@ enum BuiltInCardLabels
         return result
     }
 
+    ///
+    /// @fcn        BuiltInCardLabels.lists(_:)
+    /// @brief      Resolve lists for BuiltInCardLabels
+    /// @details    Uses `source.map`, `list.cards.map` and `list.archivedCards.map`
+    ///
+    /// @param[in]  source  Source ([KanbanList])
+    ///
+    /// @return     ([KanbanList]) lists
+    ///
     static func lists(_ source: [KanbanList]) -> [KanbanList]
     {
         source.map
@@ -858,6 +907,15 @@ enum BuiltInCardLabels
         }
     }
 
+    ///
+    /// @fcn        BuiltInCardLabels.collection(_:)
+    /// @brief      Resolve collection for BuiltInCardLabels
+    /// @details    Sets `result` and `result.lists` before returning
+    ///
+    /// @param[in]  source  Source (PersonalCollection)
+    ///
+    /// @return     (PersonalCollection) collection
+    ///
     static func collection(_ source: PersonalCollection) -> PersonalCollection
     {
         var result = source

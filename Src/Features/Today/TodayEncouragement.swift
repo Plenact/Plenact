@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayEncouragement.swift
 // @brief      Authored daily encouragement and readable motion
 // @details    Selects deterministic local-day slogans and coordinates automatic or manual reading
 //             with accessibility preferences
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -85,10 +85,10 @@ enum TodaySloganCatalog
 
 
     ///
-    /// @fcn        TodaySloganCatalog.slogan
+    /// @fcn        TodaySloganCatalog.slogan(on:calendar:)
     /// @brief      Choose the stable slogan for a local calendar day
-    /// @details    Uses a fixed Gregorian anchor in the requested time zone and a wrapped day offset so selection
-    ///             remains stable across relaunches and daylight-saving changes
+    /// @details    Uses a fixed Gregorian anchor in the requested time zone and a wrapped day
+    ///             offset so selection remains stable across relaunches and daylight-saving changes
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
@@ -125,6 +125,13 @@ struct TodaySloganView: View
     @State private var showsFullSlogan = false                  /* Full Slogan visibility */
     @Environment(\.colorScheme) private var colorScheme         /* Color scheme           */
 
+    ///
+    /// @fcn        TodaySloganView.body
+    /// @brief      Build the today slogan view interface
+    /// @details    Composes `TimelineView` for TodaySloganView
+    ///
+    /// @return     (some View) today slogan view content
+    ///
     var body: some View         /* Today Slogan layout */
     {
         TimelineView(.everyMinute)
@@ -136,10 +143,10 @@ struct TodaySloganView: View
 
 
     ///
-    /// @fcn        TodaySloganView.sloganContent
+    /// @fcn        TodaySloganView.sloganContent(_:)
     /// @brief      Build the interactive Today slogan reader
-    /// @details    Provides light or dark styling, swipe-reading accessibility guidance, and an illustrated reader on
-    ///             tap
+    /// @details    Provides light or dark styling, swipe-reading accessibility guidance, and an
+    ///             illustrated reader on tap
     ///
     /// @param[in]  slogan  Authored slogan text to display
     ///
@@ -179,13 +186,14 @@ struct TodaySloganView: View
 enum TodaySloganMotion
 {
     ///
-    /// @fcn        TodaySloganMotion.position
+    /// @fcn        TodaySloganMotion.position(elapsed:start:viewport:textWidth:)
     /// @brief      Calculate the slogan's looping horizontal position
-    /// @details    Moves at 35.1 points per second, wraps after the trailing edge leaves view, and restarts fully
-    ///             offscreen manual positions at the right edge
+    /// @details    Moves at 35.1 points per second, wraps after the trailing edge leaves view, and
+    ///             restarts fully offscreen manual positions at the right edge
     ///
     /// @param[in]  elapsed    Elapsed time in seconds since the current animation or launch anchor
-    /// @param[in]  start      Starting horizontal position or original vertical scroll offset in points
+    /// @param[in]  start      Starting horizontal position or original vertical scroll offset in
+    ///                        points
     /// @param[in]  viewport   Viewport extent in points along the relevant scroll axis
     /// @param[in]  textWidth  Measured width of the slogan text in points
     ///
@@ -221,12 +229,13 @@ enum TodaySloganMotion
 
 
     ///
-    /// @fcn        TodaySloganMotion.draggedPosition
+    /// @fcn        TodaySloganMotion.draggedPosition(start:translation:viewport:textWidth:)
     /// @brief      Apply unrestricted horizontal slogan dragging
-    /// @details    Adds the gesture translation to the captured start; viewport and text width do not constrain
-    ///             manual reading movement
+    /// @details    Adds the gesture translation to the captured start; viewport and text width do
+    ///             not constrain manual reading movement
     ///
-    /// @param[in]  start        Starting horizontal position or original vertical scroll offset in points
+    /// @param[in]  start        Starting horizontal position or original vertical scroll offset in
+    ///                          points
     /// @param[in]  translation  Horizontal gesture displacement from its captured start
     /// @param[in]  viewport     Viewport extent in points along the relevant scroll axis
     /// @param[in]  textWidth    Measured width of the slogan text in points
@@ -263,10 +272,10 @@ struct InteractiveSloganPreview: View
 
 
     ///
-    /// @fcn        InteractiveSloganPreview.position
+    /// @fcn        InteractiveSloganPreview.position(at:width:)
     /// @brief      Resolve the slogan's manual or automatic position
-    /// @details    Prefers an active drag offset and otherwise applies elapsed-time motion from the retained anchor
-    ///             with the initial reading pause
+    /// @details    Prefers an active drag offset and otherwise applies elapsed-time motion from the
+    ///             retained anchor with the initial reading pause
     ///
     /// @param[in]  date   Represented date for the operation
     /// @param[in]  width  Available horizontal extent in points
@@ -288,6 +297,13 @@ struct InteractiveSloganPreview: View
     }
 
 
+    ///
+    /// @fcn        InteractiveSloganPreview.body
+    /// @brief      Build the interactive slogan preview interface
+    /// @details    Composes `Group`, `Button` and `Text` for InteractiveSloganPreview
+    ///
+    /// @return     (some View) interactive slogan preview content
+    ///
     var body: some View         /* Interactive Slogan Preview layout */
     {
         Group
@@ -403,9 +419,11 @@ enum TodayFocusPresentation
     /// @fcn        TodayFocusPresentation.showsSchedule(important:bookmarked:upNext:)
     /// @brief      Show schedules for All items or a selection including Up Next
     /// @details    Important-only and Bookmarked-only combinations keep time and progress hidden
+    ///
     /// @param[in]  important   Whether Important participates in the selection
     /// @param[in]  bookmarked  Whether Bookmarked participates in the selection
     /// @param[in]  upNext      Whether Up Next participates in the selection
+    ///
     /// @return     (Bool) whether time-aware metadata should be visible
     ///
     static func showsSchedule(important: Bool, bookmarked: Bool, upNext: Bool) -> Bool
@@ -418,11 +436,14 @@ enum TodayFocusPresentation
     ///
     /// @fcn        TodayFocusPresentation.context(important:bookmarked:upNext:chronological:)
     /// @brief      Explain why the visible Focus items were selected
-    /// @details    Names the actual union of active filters and always locates the selection within today's list
-    /// @param[in]  important    Whether Important participates in the selection
-    /// @param[in]  bookmarked   Whether Bookmarked participates in the selection
-    /// @param[in]  upNext       Whether Up Next participates in the selection
-    /// @param[in]  chronological Whether an unfiltered list uses time order
+    /// @details    Names the actual union of active filters and always locates the selection within
+    ///             today's list
+    ///
+    /// @param[in]  important      Whether Important participates in the selection
+    /// @param[in]  bookmarked     Whether Bookmarked participates in the selection
+    /// @param[in]  upNext         Whether Up Next participates in the selection
+    /// @param[in]  chronological  Whether an unfiltered list uses time order
+    ///
     /// @return     (String) persistent user-facing selection explanation
     ///
     static func context(important: Bool, bookmarked: Bool, upNext: Bool, chronological: Bool) -> String
@@ -448,9 +469,13 @@ enum TodayFocusPresentation
 }
 
 
-/// @section Purpose
+///
+/// Today slogan artwork
+///
+/// @section    Purpose
 ///     Individual visual direction follows the authored catalog order, keeping the daily cycle
 ///     intact
+///
 struct TodaySloganArtwork
 {
     let symbol: String
@@ -478,13 +503,16 @@ struct TodaySloganArtwork
         "heart.circle.fill", "moon.stars.fill"
     ]
 
-    /// @fcn        TodaySloganArtwork.forSlogan
+    ///
+    /// @fcn        TodaySloganArtwork.forSlogan(_:)
     /// @brief      Select artwork, typography, color, and melody eligibility from the slogan's
     ///             catalog position
+    /// @details    Uses `TodaySloganCatalog.slogans.firstIndex`
     ///
-    /// @param[in] slogan Slogan text from the authored catalog
+    /// @param[in]  slogan  Slogan text from the authored catalog
     ///
     /// @return     (Self) Catalog-directed artwork and optional melody configuration
+    ///
     static func forSlogan(_ slogan: String) -> Self
     {
         let index = TodaySloganCatalog.slogans.firstIndex(of: slogan) ?? 0
@@ -498,9 +526,12 @@ struct TodaySloganArtwork
     }
 }
 
-/// @section Purpose
-///     Present one slogan with its artwork, typography, accessibility behavior, and optional
-///     melody
+///
+/// Today slogan sheet
+///
+/// @section    Purpose
+///     Present one slogan with its artwork, typography, accessibility behavior, and optional melody
+///
 struct TodaySloganSheet: View
 {
     let slogan: String
@@ -511,9 +542,31 @@ struct TodaySloganSheet: View
     @StateObject private var melody = TodaySloganMelody()
     @State private var appeared = false
 
+    ///
+    /// @fcn        TodaySloganSheet.artwork
+    /// @brief      Resolve artwork for TodaySloganSheet
+    /// @details    Returns `.forSlogan(slogan)`
+    ///
+    /// @return     (TodaySloganArtwork) artwork
+    ///
     private var artwork: TodaySloganArtwork { .forSlogan(slogan) }
+
+    ///
+    /// @fcn        TodaySloganSheet.ink
+    /// @brief      Resolve ink for TodaySloganSheet
+    /// @details    Returns `Color(hue: artwork.hue, saturation: 0.45, brightness: 0.35)`
+    ///
+    /// @return     (Color) ink
+    ///
     private var ink: Color { Color(hue: artwork.hue, saturation: 0.45, brightness: 0.35) }
 
+    ///
+    /// @fcn        TodaySloganSheet.body
+    /// @brief      Build the today slogan sheet interface
+    /// @details    Includes “A MOMENT FOR YOU” and “Done” in the rendered content
+    ///
+    /// @return     (some View) today slogan sheet content
+    ///
     var body: some View
     {
         NavigationStack
@@ -596,10 +649,13 @@ struct TodaySloganSheet: View
         .onDisappear { melody.stop() }
     }
 
+    ///
     /// @fcn        TodaySloganSheet.updateSound
     /// @brief      Play eligible slogan audio only while sound is enabled and the scene is active
+    /// @details    Uses `melody.play` and `melody.stop`
     ///
     /// @return     (Void) No return value
+    ///
     private func updateSound()
     {
         if artwork.melody && soundEnabled && scenePhase == .active
@@ -610,18 +666,25 @@ struct TodaySloganSheet: View
     }
 }
 
-/// @section Purpose
+///
+/// Today slogan melody
+///
+/// @section    Purpose
 ///     A brief original bell phrase, generated locally without downloads or bundled media
+///
 @MainActor
 final class TodaySloganMelody: ObservableObject
 {
     private var player: AVAudioPlayer?
 
+    ///
     /// @fcn        TodaySloganMelody.play
     /// @brief      Start the quiet ambient bell phrase without interrupting other audio or the
     ///             silent switch
+    /// @details    Requires `player == nil` before continuing
     ///
     /// @return     (Void) No return value
+    ///
     func play()
     {
         guard player == nil else { return }
@@ -639,20 +702,26 @@ final class TodaySloganMelody: ObservableObject
         catch { player = nil }
     }
 
+    ///
     /// @fcn        TodaySloganMelody.stop
     /// @brief      Stop the slogan melody and release its player
+    /// @details    Uses `player?.stop`
     ///
     /// @return     (Void) No return value
+    ///
     func stop()
     {
         player?.stop()
         player = nil
     }
 
+    ///
     /// @fcn        TodaySloganMelody.phrase
     /// @brief      Synthesize the original six-second mono bell phrase as PCM WAVE data
+    /// @details    Uses `notes.enumerated`, `samples.append` and `data.append`
     ///
     /// @return     (Data) Six-second mono PCM audio encoded as a WAVE file
+    ///
     static func phrase() -> Data
     {
         let rate = 22_050
@@ -677,13 +746,17 @@ final class TodaySloganMelody: ObservableObject
             withUnsafeBytes(of: &sample) { samples.append(contentsOf: $0) }
         }
         var data = Data()
-        /// @fcn        TodaySloganMelody.word
-        /// @brief      Append a fixed-width little-endian integer to the WAVE header
+
         ///
-        /// @param[in] value Unsigned integer to encode into the WAVE header
-        /// @param[in] bytes Number of little-endian bytes to append
+        /// @fcn        TodaySloganMelody.phrase.word(_:bytes:)
+        /// @brief      Append a fixed-width little-endian integer to the WAVE header
+        /// @details    Uses `data.append`
+        ///
+        /// @param[in]  value  Unsigned integer to encode into the WAVE header
+        /// @param[in]  bytes  Number of little-endian bytes to append
         ///
         /// @return     (Void) No return value
+        ///
         func word(_ value: UInt32, bytes: Int)
         {
             for n in 0..<bytes { data.append(UInt8((value >> (n * 8)) & 255)) }

@@ -1,7 +1,24 @@
+// -------------------------------------------------------------------------------------------------
+// @file       ReminderChurnTests.swift
+// @brief      Reminder churn tests
+// @details    Checks reminder capacity and repeated moves while protecting unrelated requests
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testReminderCapacityProtectsUnrelatedRequests
+    /// @brief      Verify reminder capacity protects unrelated requests
+    /// @details    Checks `events.count`, `changes.selected` and `changes.stale` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testReminderCapacityProtectsUnrelatedRequests() throws {
         let events = try alerts(timed(.card), on: day("2026-12-01"))
         XCTAssertEqual(events.count, 4)
@@ -15,6 +32,16 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testReminderChurnAcrossMoves
+    /// @brief      Verify reminder churn across moves
+    /// @details    Checks `events.map`, `events.filter` and `pending.insert` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testReminderChurnAcrossMoves() throws {
         var pending: Set<String> = ["review.daily"]
         let base = try day("2026-12-01")

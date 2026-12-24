@@ -1,25 +1,36 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableTestWorkspace.swift
-// @brief      Isolated Simulator installation, durable selection and undo of portable test snapshots
+// @brief      Isolated Simulator installation, durable selection and undo of portable test
+//             snapshots
 // @details    Supported User Data Model versions: 1.0 base and working 1.1; test-store format 1.
-//             Never installs legacy preferences, changes the main workspace or authenticates an owner
-// --------------------------------------------------------------------------------------------------
+//             Never installs legacy preferences, changes the main workspace or authenticates an
+//             owner
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Retains independently verified portable snapshots in a separate local test workspace
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Prove package installation and readback with atomic activation and retained undo generations
+///
 @MainActor
 struct PortableTestWorkspace
 {
     let root: URL       /* Workspace or view root */
 
 
-    /// @fcn PortableTestWorkspace.live
-    /// @brief Resolve the dedicated test store independently of native workspace storage
-    /// @return Store rooted in application support
-    /// @throws Application support resolution errors
+    ///
+    /// @fcn        PortableTestWorkspace.live
+    /// @brief      Resolve the dedicated test store independently of native workspace storage
+    /// @details    Uses `FileManager.default.url` and `support.appendingPathComponent`
+    ///
+    /// @return     (PortableTestWorkspace) Store rooted in application support
+    ///
+    /// @throws     Application support resolution errors
+    ///
     static func live() throws -> PortableTestWorkspace
     {
         let support =                                                           /* Supported operation capability */
@@ -30,10 +41,17 @@ struct PortableTestWorkspace
     }
 
 
-    /// @fcn PortableTestWorkspace.state
-    /// @brief Load only a supported, closed activation record
-    /// @return Current generation, undo generation and explicit undo availability
-    /// @throws Corrupt, unsupported or unsafe state errors
+    ///
+    /// @fcn        PortableTestWorkspace.state
+    /// @brief      Load only a supported, closed activation record
+    /// @details    Requires `value[field] is NSNull || (value[field] as?
+    ///             String).flatMap(UUID.init(uuidString:)) != nil` before continuing
+    ///
+    /// @return     ([String: Any]) Current generation, undo generation and explicit undo
+    ///             availability
+    ///
+    /// @throws     Corrupt, unsupported or unsafe state errors
+    ///
     private func state() throws -> [String: Any]
     {
         let path = root.appendingPathComponent("state.json")    /* Filesystem or navigation path */
@@ -59,11 +77,18 @@ struct PortableTestWorkspace
     }
 
 
-    /// @fcn PortableTestWorkspace.read
-    /// @brief Verify a retained generation from disk before exposing or activating it
-    /// @param[in] id Previously allocated generation UUID
-    /// @return Frozen package with checked original files and core references
-    /// @throws Hash, package or filesystem failures
+    ///
+    /// @fcn        PortableTestWorkspace.read(_:)
+    /// @brief      Verify a retained generation from disk before exposing or activating it
+    /// @details    Requires `UUID(uuidString: id) != nil` before continuing
+    ///
+    /// @param[in]  id  Previously allocated generation UUID
+    ///
+    /// @return     (ReviewedPortablePackage) Frozen package with checked original files and core
+    ///             references
+    ///
+    /// @throws     Hash, package or filesystem failures
+    ///
     private func read(_ id: String) throws -> ReviewedPortablePackage
     {
         guard UUID(uuidString: id) != nil else
@@ -90,10 +115,16 @@ struct PortableTestWorkspace
     }
 
 
-    /// @fcn PortableTestWorkspace.active
-    /// @brief Reopen the active portable package independently of its original file provider
-    /// @return Verified installed test package, or nil for an empty test workspace
-    /// @throws Invalid activation or retained-file errors
+    ///
+    /// @fcn        PortableTestWorkspace.active
+    /// @brief      Reopen the active portable package independently of its original file provider
+    /// @details    Sets `id` before returning
+    ///
+    /// @return     (ReviewedPortablePackage?) Verified installed test package, or nil for an empty
+    ///             test workspace
+    ///
+    /// @throws     Invalid activation or retained-file errors
+    ///
     func active() throws -> ReviewedPortablePackage?
     {
         guard let id = try state()["active"] as? String else
@@ -104,22 +135,35 @@ struct PortableTestWorkspace
     }
 
 
-    /// @fcn PortableTestWorkspace.canUndo
-    /// @brief Read retained undo availability without mutating state
-    /// @return Whether a prior test state can be restored
-    /// @throws Invalid state errors
+    ///
+    /// @fcn        PortableTestWorkspace.canUndo
+    /// @brief      Read retained undo availability without mutating state
+    /// @details    Uses `state`
+    ///
+    /// @return     (Bool) Whether a prior test state can be restored
+    ///
+    /// @throws     Invalid state errors
+    ///
     func canUndo() throws -> Bool
     {
         try state()["can_undo"] as? Bool == true
     }
 
 
-    /// @fcn PortableTestWorkspace.install
-    /// @brief Write and verify a new isolated generation before atomically activating it
-    /// @param[in] reviewed Frozen user-reviewed package
-    /// @param[in] beforeCommit Optional synthetic-test failure injection before activation
-    /// @return Installed readback counts
-    /// @throws Unsupported environment, review, disk or injected failures; existing active state is retained
+    ///
+    /// @fcn        PortableTestWorkspace.install(_:beforeCommit:)
+    /// @brief      Write and verify a new isolated generation before atomically activating it
+    /// @details    Uses `PortablePackageReview.review`, `manager.createDirectory` and
+    ///             `root.appendingPathComponent`
+    ///
+    /// @param[in]  reviewed      Frozen user-reviewed package
+    /// @param[in]  beforeCommit  Optional synthetic-test failure injection before activation
+    ///
+    /// @return     (ReviewedPortablePackage) Installed readback counts
+    ///
+    /// @throws     Unsupported environment, review, disk or injected failures; existing active
+    ///             state is retained
+    ///
     func install(_ reviewed: ReviewedPortablePackage, beforeCommit: (() throws -> Void)? = nil) throws -> ReviewedPortablePackage
     {
         #if targetEnvironment(simulator)
@@ -189,10 +233,17 @@ struct PortableTestWorkspace
     }
 
 
-    /// @fcn PortableTestWorkspace.undo
-    /// @brief Restore the previous isolated test selection after verifying its retained snapshot
-    /// @return Restored package, or nil when undo returns the test workspace to empty
-    /// @throws Unsupported environment, missing undo state or corrupted retained package
+    ///
+    /// @fcn        PortableTestWorkspace.undo
+    /// @brief      Restore the previous isolated test selection after verifying its retained
+    ///             snapshot
+    /// @details    Uses `JSONSerialization.data` and `root.appendingPathComponent`
+    ///
+    /// @return     (ReviewedPortablePackage?) Restored package, or nil when undo returns the test
+    ///             workspace to empty
+    ///
+    /// @throws     Unsupported environment, missing undo state or corrupted retained package
+    ///
     func undo() throws -> ReviewedPortablePackage?
     {
         #if targetEnvironment(simulator)

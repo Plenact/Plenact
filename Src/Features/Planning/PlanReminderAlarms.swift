@@ -1,7 +1,9 @@
-// --------------------------------------------------------------------------------------------------
-// @file PlanReminderAlarms.swift
-// @brief Optional system alarms on iOS 26 and later, with separately requested authorization
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PlanReminderAlarms.swift
+// @brief      Optional system alarms on iOS 26 and later, with separately requested authorization
+// @details    Connects scheduled alarms to metadata and the intent that opens a reminder target
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftUI
 import CryptoKit
@@ -10,9 +12,22 @@ import AlarmKit
 import AppIntents
 #endif
 
+///
+/// Plan alarm service
+///
+/// @section    Purpose
+///     Coordinate system alarms for planning reminders
+///
 @MainActor
 enum PlanAlarmService
 {
+    ///
+    /// @fcn        PlanAlarmService.isSupported
+    /// @brief      Check whether PlanAlarmService is supported
+    /// @details    Uses `canImport`, `targetEnvironment` and `available`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static var isSupported: Bool
     {
         #if canImport(AlarmKit) && !targetEnvironment(macCatalyst) && !targetEnvironment(simulator)
@@ -20,6 +35,14 @@ enum PlanAlarmService
         #endif
         return false
     }
+
+    ///
+    /// @fcn        PlanAlarmService.isAuthorized
+    /// @brief      Check whether PlanAlarmService is authorized
+    /// @details    Uses `canImport`, `targetEnvironment` and `available`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static var isAuthorized: Bool
     {
         #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
@@ -28,6 +51,15 @@ enum PlanAlarmService
         return false
     }
 
+    ///
+    /// @fcn        PlanAlarmService.authorize
+    /// @brief      Handle authorize for PlanAlarmService
+    /// @details    Requires `isSupported` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in authorize
+    ///
     static func authorize() async throws
     {
         #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
@@ -37,6 +69,17 @@ enum PlanAlarmService
         #endif
     }
 
+    ///
+    /// @fcn        PlanAlarmService.synchronize(events:)
+    /// @brief      Handle synchronize for PlanAlarmService
+    /// @details    Uses `canImport`, `targetEnvironment` and `available`
+    ///
+    /// @param[in]  events  Events ([PlanReminderEvent])
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in synchronize
+    ///
     static func synchronize(events: [PlanReminderEvent]) async throws
     {
         #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
@@ -48,6 +91,18 @@ enum PlanAlarmService
     }
 
     #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+
+    ///
+    /// @fcn        PlanAlarmService.synchronizeAvailable(events:)
+    /// @brief      Handle synchronize available for PlanAlarmService
+    /// @details    Uses `events.map`, `UserDefaults.standard.dictionary` and `manager.cancel`
+    ///
+    /// @param[in]  events  Events ([PlanReminderEvent])
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in synchronizeAvailable
+    ///
     @available(iOS 26.0, *)
     private static func synchronizeAvailable(events: [PlanReminderEvent]) async throws
     {
@@ -81,6 +136,15 @@ enum PlanAlarmService
         if signatures != previous { UserDefaults.standard.set(signatures, forKey: key) }
     }
 
+    ///
+    /// @fcn        PlanAlarmService.alarmID(_:)
+    /// @brief      Resolve alarm ID for PlanAlarmService
+    /// @details    Uses `SHA256.hash`
+    ///
+    /// @param[in]  event  Event (PlanReminderEvent)
+    ///
+    /// @return     (UUID) alarm ID
+    ///
     private static func alarmID(_ event: PlanReminderEvent) -> UUID
     {
         let bytes = Array(SHA256.hash(data: Data(event.id.utf8)).prefix(16))
@@ -91,23 +155,64 @@ enum PlanAlarmService
 }
 
 #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
+
+///
+/// Plan alarm metadata
+///
+/// @section    Purpose
+///     Identify the planning target associated with a system alarm
+///
 @available(iOS 26.0, *)
 struct PlanAlarmMetadata: AlarmMetadata
 {
     let target: PlanReminderTarget
 }
 
+///
+/// Open plan reminder intent
+///
+/// @section    Purpose
+///     Route a system alarm action back to the intended item
+///
 @available(iOS 26.0, *)
 struct OpenPlanReminderIntent: LiveActivityIntent
 {
     static var title: LocalizedStringResource = "Open Plan item"
     static var openAppWhenRun: Bool = true
     @Parameter(title: "Plan item") var payload: String
+
+    ///
+    /// @fcn        OpenPlanReminderIntent.init
+    /// @brief      Initialize OpenPlanReminderIntent
+    /// @details    Sets `payload` before returning
+    ///
+    /// @return     (OpenPlanReminderIntent) Initialized instance
+    ///
     init() { payload = "" }
+
+    ///
+    /// @fcn        OpenPlanReminderIntent.init(target:)
+    /// @brief      Initialize OpenPlanReminderIntent
+    /// @details    Sets `payload` before returning
+    ///
+    /// @param[in]  target  Target (PlanReminderTarget)
+    ///
+    /// @return     (OpenPlanReminderIntent) Initialized instance
+    ///
     init(target: PlanReminderTarget)
     {
         payload = (try? JSONEncoder().encode(target).base64EncodedString()) ?? ""
     }
+
+    ///
+    /// @fcn        OpenPlanReminderIntent.perform
+    /// @brief      Open the planning item associated with the reminder
+    /// @details    Uses `MainActor.run`
+    ///
+    /// @return     (some IntentResult) perform
+    ///
+    /// @throws     Propagates errors from the throwing calls in perform
+    ///
     func perform() async throws -> some IntentResult
     {
         if let data = Data(base64Encoded: payload), let target = try? JSONDecoder().decode(PlanReminderTarget.self, from: data)

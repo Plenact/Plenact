@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardPersistence.swift
 // @brief      Checked local Board snapshot storage
 // @details    Loads compatible retained content and coordinates save boundaries without embedding
 //             presentation preferences in the Board document
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -13,8 +13,6 @@ import Foundation
 ///
 /// @section    Purpose
 ///     Keep Board data available across launches without requiring a remote service
-///
-/// @details    Background operations report load and save failures through DatabaseActivity
 ///
 enum KanbanBoardPersistence
 {
@@ -33,7 +31,8 @@ enum KanbanBoardPersistence
     /// @brief      Establish a read-only source-export boundary behind earlier Board writes
     /// @details    Supports User Data Model 1.0 migration preparation. Must run on the main actor,
     ///             outside the persistence queue; it neither enqueues a save nor supplies examples
-    /// @return     Void after all previously queued persistence work finishes
+    ///
+    /// @return     (Void) Void after all previously queued persistence work finishes
     ///
     @MainActor
     static func waitForPendingSaves()
@@ -183,10 +182,13 @@ enum KanbanBoardPersistence
         scheduleDrain()
     }
 
+    ///
     /// @fcn        KanbanBoardPersistence.scheduleDrain
     /// @brief      Drain pending Board snapshots on the serial persistence queue
+    /// @details    Uses `queue.async` and `batches.take`
     ///
     /// @return     (Void) No return value
+    ///
     private static func scheduleDrain()
     {
         queue.async
@@ -195,13 +197,16 @@ enum KanbanBoardPersistence
         }
     }
 
-    /// @fcn        KanbanBoardPersistence.write
+    ///
+    /// @fcn        KanbanBoardPersistence.write(_:)
     /// @brief      Persist one Board batch and deliver success callbacks and activity completion on
     ///             the main actor
+    /// @details    Uses `WorkspacePayload.write`, `activity.report` and `batch.callbacks`
     ///
-    /// @param[in] batch Latest Board snapshot and its retained completion boundaries
+    /// @param[in]  batch  Latest Board snapshot and its retained completion boundaries
     ///
     /// @return     (Void) No return value
+    ///
     private static func write(_ batch: BoardSaveBatcher.Batch)
     {
         let result = Result
@@ -256,13 +261,21 @@ enum KanbanBoardPersistence
 }
 
 
-/// @section Purpose
+///
+/// Board save batcher
+///
+/// @section    Purpose
 ///     Pending snapshots are replaceable; in-flight writes and checked save barriers stay ordered
+///
 final class BoardSaveBatcher: @unchecked Sendable
 {
-    /// @section Purpose
+    ///
+    /// Batch for BoardSaveBatcher
+    ///
+    /// @section    Purpose
     ///     Carry one domain's latest Board snapshot with every retained activity and success
     ///     callback
+    ///
     struct Batch: @unchecked Sendable
     {
         var lists: [KanbanList]
@@ -276,16 +289,19 @@ final class BoardSaveBatcher: @unchecked Sendable
     private var draining = false
     private var barriers = 0
 
-    /// @fcn        BoardSaveBatcher.enqueue
+    ///
+    /// @fcn        BoardSaveBatcher.enqueue(_:suiteName:operation:onSuccess:)
     /// @brief      Replace the pending snapshot for a preference domain while retaining all
     ///             completion boundaries
+    /// @details    Requires `!draining, barriers == 0` before continuing
     ///
-    /// @param[in] lists Latest Board snapshot to retain for the preference domain
-    /// @param[in] suiteName Optional isolated preference-suite name
-    /// @param[in] operation Database activity identifier awaiting completion
-    /// @param[in] onSuccess Callback invoked only after persistence succeeds
+    /// @param[in]  lists      Latest Board snapshot to retain for the preference domain
+    /// @param[in]  suiteName  Optional isolated preference-suite name
+    /// @param[in]  operation  Database activity identifier awaiting completion
+    /// @param[in]  onSuccess  Callback invoked only after persistence succeeds
     ///
     /// @return     (Bool) True when the caller must start the asynchronous drain
+    ///
     func enqueue(_ lists: [KanbanList], suiteName: String?, operation: UUID,
                  onSuccess: (@MainActor () -> Void)?) -> Bool
     {
@@ -309,10 +325,13 @@ final class BoardSaveBatcher: @unchecked Sendable
         return true
     }
 
+    ///
     /// @fcn        BoardSaveBatcher.take
     /// @brief      Claim the next queued domain unless a checked-save barrier is active
+    /// @details    Uses `lock.lock`, `lock.unlock` and `pending.removeValue`
     ///
     /// @return     (Batch?) Next pending batch, or nil when paused or empty
+    ///
     func take() -> Batch?
     {
         lock.lock(); defer { lock.unlock() }
@@ -320,11 +339,14 @@ final class BoardSaveBatcher: @unchecked Sendable
         return pending.removeValue(forKey: order.removeFirst())
     }
 
+    ///
     /// @fcn        BoardSaveBatcher.beginBarrier
     /// @brief      Pause asynchronous claiming and take pending batches for ordered synchronous
     ///             persistence
+    /// @details    Uses `lock.lock`, `lock.unlock` and `order.compactMap`
     ///
     /// @return     ([Batch]) Previously pending batches to persist before the checked save
+    ///
     func beginBarrier() -> [Batch]
     {
         lock.lock(); defer { lock.unlock() }
@@ -334,10 +356,13 @@ final class BoardSaveBatcher: @unchecked Sendable
         return captured
     }
 
+    ///
     /// @fcn        BoardSaveBatcher.endBarrier
     /// @brief      Release one barrier and request a drain only when queued work can resume
+    /// @details    Requires `barriers == 0, !order.isEmpty, !draining` before continuing
     ///
     /// @return     (Bool) True when the caller must resume the asynchronous drain
+    ///
     func endBarrier() -> Bool
     {
         lock.lock(); defer { lock.unlock() }

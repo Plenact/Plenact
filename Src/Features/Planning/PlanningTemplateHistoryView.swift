@@ -1,6 +1,18 @@
+// -------------------------------------------------------------------------------------------------
+// @file       PlanningTemplateHistoryView.swift
+// @brief      Routine history and revision previews
+// @details    Lets the user inspect a saved version before requesting a restore
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 
+///
 /// Browsing is read-only; restoring uses the same conflict-checked save as editing.
+///
+/// @section    Purpose
+///     Browse the saved versions of a routine
+///
 struct PlanningTemplateHistoryView: View
 {
     let templateID: UUID
@@ -9,12 +21,27 @@ struct PlanningTemplateHistoryView: View
     @State private var library: PlanningRoutineLibrary?
     @State private var message: String?
 
+    ///
+    /// @fcn        PlanningTemplateHistoryView.reload
+    /// @brief      Refresh the available routine revisions
+    /// @details    Uses `PlanningRoutineStore.load`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reload()
     {
         do { library = try PlanningRoutineStore.load(from: defaults) }
         catch { message = "Version history couldn’t be read. Your saved data has been kept" }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryView.body
+    /// @brief      Build the planning template history view interface
+    /// @details    Includes “Your current template is safe”, “Current” and “Version history” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) planning template history view content
+    ///
     var body: some View
     {
         NavigationStack
@@ -93,6 +120,12 @@ struct PlanningTemplateHistoryView: View
     }
 }
 
+///
+/// Planning template revision detail
+///
+/// @section    Purpose
+///     Inspect one version before choosing to restore it
+///
 private struct PlanningTemplateRevisionDetail: View
 {
     let revision: PlanningTemplateRevision
@@ -101,6 +134,14 @@ private struct PlanningTemplateRevisionDetail: View
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsRestore = false
 
+    ///
+    /// @fcn        PlanningTemplateRevisionDetail.body
+    /// @brief      Build the planning template revision detail interface
+    /// @details    Includes “Restore this version”, “Restore version” and “Cancel” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) planning template revision detail content
+    ///
     var body: some View
     {
         PlanningTemplateVersionPreview(template: revision.template)
@@ -120,10 +161,23 @@ private struct PlanningTemplateRevisionDetail: View
     }
 }
 
+///
 /// A snapshot preview never exposes editable bindings or applies content to a live plan.
+///
+/// @section    Purpose
+///     Show the contents of a saved template without applying it
+///
 struct PlanningTemplateVersionPreview: View
 {
     let template: PlanningRoutineTemplate
+
+    ///
+    /// @fcn        PlanningTemplateVersionPreview.body
+    /// @brief      Build the planning template version preview interface
+    /// @details    Includes “Template” and “Version preview” in the rendered content
+    ///
+    /// @return     (some View) planning template version preview content
+    ///
     var body: some View
     {
         List

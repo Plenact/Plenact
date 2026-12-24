@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardSectionRendering.swift
 // @brief      Card detail toolbar and section rendering
 // @details    Selects retained section content and contextual controls, using the existing scroll
 //             and synchronization context
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -513,20 +513,44 @@ extension CardDetailView
 }
 
 
+///
 /// Presentation-only completion policy; never rewrites saved section visibility or item content
+///
+/// @section    Purpose
+///     Decide how completed Cards participate in list sections
+///
 @MainActor
 enum CompletedCardSectionPolicy
 {
     static let key = "Plenact.CompletedCards.hideEmptySections"
 
-    /// @brief Enable the calmer completed layout by default, without writing a preference on read
+    ///
+    /// @fcn        CompletedCardSectionPolicy.isEnabled(in:)
+    /// @brief      Enable the calmer completed layout by default, without writing a preference on
+    ///             read
+    /// @details    Evaluates `defaults.object(forKey: key) as? Bool ?? true`
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isEnabled(in defaults: UserDefaults = .standard) -> Bool
     {
         defaults.object(forKey: key) as? Bool ?? true
     }
 
-    /// @brief Keep configured order while suppressing only empty sections of a completed Card
-    /// @details Retained Activity keeps its options and hidden-row restoration reachable
+    ///
+    /// @fcn        CompletedCardSectionPolicy.sections(for:layout:enabled:hasAdditionalActivity:)
+    /// @brief      Keep configured order while suppressing only empty sections of a completed Card
+    /// @details    Retained Activity keeps its options and hidden-row restoration reachable
+    ///
+    /// @param[in]  card                   Card to process
+    /// @param[in]  layout                 Layout (CardSectionLayout)
+    /// @param[in]  enabled                Enabled (Bool)
+    /// @param[in]  hasAdditionalActivity  Has additional activity (Bool)
+    ///
+    /// @return     ([CardSection]) sections
+    ///
     static func sections(for card: KanbanCard, layout: CardSectionLayout, enabled: Bool,
                          hasAdditionalActivity: Bool = false) -> [CardSection]
     {
@@ -559,17 +583,42 @@ enum CompletedCardSectionPolicy
 }
 
 
+///
 /// Reveal newly added content without changing the user's saved Layout choices
+///
+/// @section    Purpose
+///     Select between compact and expanded Card content
+///
 @MainActor
 enum CardContentExpansionPolicy
 {
     static let key = "Plenact.Cards.expandSectionsOnAdd"
 
+    ///
+    /// @fcn        CardContentExpansionPolicy.isEnabled(in:)
+    /// @brief      Check whether CardContentExpansionPolicy is enabled
+    /// @details    Evaluates `defaults.object(forKey: key) as? Bool ?? true`
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isEnabled(in defaults: UserDefaults = .standard) -> Bool
     {
         defaults.object(forKey: key) as? Bool ?? true
     }
 
+    ///
+    /// @fcn        CardContentExpansionPolicy.sections(before:after:enabled:)
+    /// @brief      Resolve sections for CardContentExpansionPolicy
+    /// @details    Requires `enabled, before.id == after.id` before continuing
+    ///
+    /// @param[in]  before   Before (KanbanCard)
+    /// @param[in]  after    After (KanbanCard)
+    /// @param[in]  enabled  Enabled (Bool)
+    ///
+    /// @return     (Set<CardSection>) sections
+    ///
     static func sections(before: KanbanCard, after: KanbanCard, enabled: Bool) -> Set<CardSection>
     {
         guard enabled, before.id == after.id else { return [] }
@@ -612,18 +661,53 @@ enum CardContentExpansionPolicy
 }
 
 
+///
+/// Description link choice
+///
+/// @section    Purpose
+///     Distinguish the available linking actions for selected text
+///
 enum DescriptionLinkChoice {
     case set(String?)
     case create(String)
 }
 
+///
 /// Keep the full Card snapshot out of every CardDetailView value until a link opens.
+///
+/// @section    Purpose
+///     Identify the item to open from a description
+///
 final class DescriptionLinkDestination: Identifiable {
     let result: PlanningSearchResult
+
+    ///
+    /// @fcn        DescriptionLinkDestination.id
+    /// @brief      Identify DescriptionLinkDestination values
+    /// @details    Returns `result.id`
+    ///
+    /// @return     (String) id
+    ///
     var id: String { result.id }
+
+    ///
+    /// @fcn        DescriptionLinkDestination.init(_:)
+    /// @brief      Initialize DescriptionLinkDestination
+    /// @details    Sets `result` during construction
+    ///
+    /// @param[in]  result  Result (PlanningSearchResult)
+    ///
+    /// @return     (DescriptionLinkDestination) Initialized instance
+    ///
     init(_ result: PlanningSearchResult) { self.result = result }
 }
 
+///
+/// Description link presentation
+///
+/// @section    Purpose
+///     Carry a link selection into the appropriate editor
+///
 struct DescriptionLinkPresentation: ViewModifier {
     @Binding var editing: DescriptionLink?
     @Binding var destination: DescriptionLinkDestination?
@@ -633,6 +717,15 @@ struct DescriptionLinkPresentation: ViewModifier {
     let open: (String) -> Void
     @State private var pendingOpen: String?
 
+    ///
+    /// @fcn        DescriptionLinkPresentation.body(content:)
+    /// @brief      Apply the description link presentation modifier
+    /// @details    Includes “OK” in the rendered content
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) description link presentation content
+    ///
     func body(content: Content) -> some View {
         content
             .sheet(item: $editing, onDismiss: {
@@ -648,6 +741,12 @@ struct DescriptionLinkPresentation: ViewModifier {
     }
 }
 
+///
+/// Description link editor
+///
+/// @section    Purpose
+///     Edit the link associated with a description
+///
 private struct DescriptionLinkEditor: View {
     let selection: DescriptionLink
     let workspace: StepWorkspace?
@@ -660,10 +759,27 @@ private struct DescriptionLinkEditor: View {
     @State private var search = ""
     @State private var failed = false
 
+    ///
+    /// @fcn        DescriptionLinkEditor.commit(_:)
+    /// @brief      Apply the edited description link
+    /// @details    Sets `failed` before returning
+    ///
+    /// @param[in]  choice  Choice (DescriptionLinkChoice)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func commit(_ choice: DescriptionLinkChoice) {
         if save(choice) { dismiss() } else { failed = true }
     }
 
+    ///
+    /// @fcn        DescriptionLinkEditor.body
+    /// @brief      Build the description link editor interface
+    /// @details    Includes “Selected text”, “Current link” and “Item unavailable” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) description link editor content
+    ///
     var body: some View {
         NavigationStack {
             Form {

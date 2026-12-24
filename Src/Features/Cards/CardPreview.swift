@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardPreview.swift
 // @brief      Shared Card, Note, and picture List previews
-// @details    Resolves display metadata, completion badges, importance, and preview content
-//             without converting canonical records
+// @details    Resolves display metadata, completion badges, importance, and preview content without
+//             converting canonical records
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -26,8 +26,8 @@ struct CardVisualCompletion: ViewModifier
     ///
     /// @fcn        CardVisualCompletion.body(content:)
     /// @brief      Add completion interaction and a contrasting badge to a checkable visual
-    /// @details    Preserves Notes as ordinary previews. Completed Cards retain their image with
-    ///             a lower-right checkmark; editing locks disable the completion action
+    /// @details    Preserves Notes as ordinary previews. Completed Cards retain their image with a
+    ///             lower-right checkmark; editing locks disable the completion action
     ///
     /// @param[in]  content  Existing picture or icon preview
     ///
@@ -73,11 +73,24 @@ struct CardVisualCompletion: ViewModifier
 }
 
 
-/// Keep large preview branches out of the stack frame that builds the Week row.
-/// SwiftUI evaluates the closure when it renders this child, after the parent returns.
+///
+/// Keep large preview branches out of the stack frame that builds the Week row. SwiftUI evaluates
+/// the closure when it renders this child, after the parent returns.
+///
+/// @section    Purpose
+///     Group preview content under a shared heading
+///
 private struct CardPreviewSection<Content: View>: View
 {
     let content: () -> Content
+
+    ///
+    /// @fcn        CardPreviewSection.body
+    /// @brief      Build the card preview section interface
+    /// @details    Returns `content()`
+    ///
+    /// @return     (some View) card preview section content
+    ///
     var body: some View { content() }
 }
 
@@ -119,19 +132,90 @@ struct KanbanCardView: View
     @Environment(\.colorScheme) private var inactiveColorScheme
     @Environment(\.accessibilityReduceMotion) private var inactiveReduceMotion
     @State private var expandsInactivePreview = false
+
+    ///
+    /// @fcn        KanbanCardView.inactiveStyle
+    /// @brief      Resolve inactive style for KanbanCardView
+    /// @details    Returns `completion.style.layout(for: card, inactiveDefault:
+    ///             selection.wrappedValue)`
+    ///
+    /// @return     (InactiveCardStyle) inactive style
+    ///
     private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: selection.wrappedValue) }
+
+    ///
+    /// @fcn        KanbanCardView.collapsesAtFold
+    /// @brief      Check the collapses at fold condition for KanbanCardView
+    /// @details    Evaluates `inactiveStyle == .quietPaper && expandsInactivePreview`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var collapsesAtFold: Bool { inactiveStyle == .quietPaper && expandsInactivePreview }
+
+    ///
+    /// @fcn        KanbanCardView.foldClearance
+    /// @brief      Resolve fold clearance for KanbanCardView
+    /// @details    Returns `collapsesAtFold ? 44 : 0`
+    ///
+    /// @return     (CGFloat) fold clearance
+    ///
     private var foldClearance: CGFloat { collapsesAtFold ? 44 : 0 }
+
+    ///
+    /// @fcn        KanbanCardView.restingCompact
+    /// @brief      Check the resting compact condition for KanbanCardView
+    /// @details    Evaluates `inactiveStyle.compact && !expandsInactivePreview`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var restingCompact: Bool { inactiveStyle.compact && !expandsInactivePreview }
+
+    ///
+    /// @fcn        KanbanCardView.effectiveCompact
+    /// @brief      Check the effective compact condition for KanbanCardView
+    /// @details    Evaluates `compactCards || restingCompact`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var effectiveCompact: Bool { compactCards || restingCompact }
+
+    ///
+    /// @fcn        KanbanCardView.quietInactive
+    /// @brief      Check the quiet inactive condition for KanbanCardView
+    /// @details    Evaluates `inactiveStyle.paper || inactiveStyle.italic`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var quietInactive: Bool { inactiveStyle.paper || inactiveStyle.italic }
+
+    ///
+    /// @fcn        KanbanCardView.inactiveText
+    /// @brief      Resolve inactive text for KanbanCardView
+    /// @details    Returns `Color(.label).opacity(0.78)`
+    ///
+    /// @return     (Color) inactive text
+    ///
     private var inactiveText: Color { Color(.label).opacity(0.78) }
+
+    ///
+    /// @fcn        KanbanCardView.inactivePaper
+    /// @brief      Resolve inactive paper for KanbanCardView
+    /// @details    Uses `Color`
+    ///
+    /// @return     (Color) inactive paper
+    ///
     private var inactivePaper: Color {
         inactiveColorScheme == .dark ? Color(red: 0.19, green: 0.18, blue: 0.16)
             : Color(red: 0.98, green: 0.96, blue: 0.92)
     }
 
-    /// Plain writing keeps previews readable without changing the stored rich note
+    ///
+    /// @fcn        KanbanCardView.noteExcerpt
+    /// @brief      Plain writing keeps previews readable without changing the stored rich note
+    /// @details    Uses `PlanRichText.plain`
+    ///
+    /// @return     (String) note excerpt
+    ///
     private var noteExcerpt: String     /* Note excerpt */
     {
         PlanRichText.plain(card.descriptionOverride ?? "")
@@ -152,9 +236,11 @@ struct KanbanCardView: View
     ///
     /// @fcn        KanbanCardView.trimmedRenameDraft
     /// @brief      Normalize the proposed card name
-    /// @details    Trims outer whitespace/newlines for validation and submission without editing the draft
+    /// @details    Trims outer whitespace/newlines for validation and submission without editing
+    ///             the draft
     ///
     /// @return     (String) normalized rename text
+    ///
     /// @post       Card content and draft state remain unchanged
     ///
     private var trimmedRenameDraft: String                              /* Trimmed rename draft    */
@@ -169,6 +255,7 @@ struct KanbanCardView: View
     /// @details    Preserves card label-ID order and omits IDs absent from the supplied library
     ///
     /// @return     ([KanbanLabel]) resolved labels for card badges
+    ///
     /// @post       Unresolved IDs are not removed from the card
     ///
     private var cardLabels: [KanbanLabel]       /* Card labels                        */
@@ -212,7 +299,7 @@ struct KanbanCardView: View
 
 
     ///
-    /// @fcn        KanbanCardView.renameCard()
+    /// @fcn        KanbanCardView.renameCard
     /// @brief      Submit the renamed card title
     /// @details    Trims the title draft, ignores an empty result, and sends the updated card to
     ///             the board callback
@@ -240,15 +327,11 @@ struct KanbanCardView: View
 
 
     ///
-    /// @fcn        KanbanCardView.body
-    /// @brief      Render a content-fitting card summary and card action menu
-    /// @details    Shows completion, supporting text, up to three label chips plus overflow,
-    ///             and preference-controlled metadata badges. Provides archive, confirmed delete,
-    ///             validated rename, and full display-text editing
+    /// @fcn        KanbanCardView.showsHeaderTimes
+    /// @brief      Decide whether to show times in the Card heading
+    /// @details    Checks the inactive style, badge preferences and the Card's time-only schedule
     ///
-    /// @return     (some View) card summary with alerts and information-editor presentation
-    /// @post       All card mutations delegate to parent callbacks; local state controls presentations only
-    /// @note       Due-date badges require a stored date and this card's saved visibility setting
+    /// @return     (Bool) Whether the condition holds
     ///
     private var showsHeaderTimes: Bool          /* Header Times visibility */
     {
@@ -256,6 +339,13 @@ struct KanbanCardView: View
     }
 
 
+    ///
+    /// @fcn        KanbanCardView.headerTimes
+    /// @brief      Present header times in KanbanCardView
+    /// @details    Composes `VStack`, `ForEach` and `Array` for KanbanCardView
+    ///
+    /// @return     (some View) header times view
+    ///
     private var headerTimes: some View          /* Header times */
     {
         VStack(alignment: .trailing, spacing: 2)
@@ -278,6 +368,20 @@ struct KanbanCardView: View
     @State private var completedPreviewEditingApproved = false
     @State private var confirmsCompletedPreviewEdit = false
 
+    ///
+    /// @fcn        KanbanCardView.body
+    /// @brief      Render a content-fitting card summary and card action menu
+    /// @details    Shows completion, supporting text, up to three label chips plus overflow, and
+    ///             preference-controlled metadata badges. Provides archive, confirmed delete,
+    ///             validated rename, and full display-text editing
+    ///
+    /// @return     (some View) card summary with alerts and information-editor presentation
+    ///
+    /// @post       All card mutations delegate to parent callbacks; local state controls
+    ///             presentations only
+    ///
+    /// @note       Due-date badges require a stored date and this card's saved visibility setting
+    ///
     var body: some View                                                 /* Kanban Card layout                    */
     {                                                                   /* Compact card summary and card actions */
         VStack(alignment: .leading, spacing: effectiveCompact ? 2 : (labelsInFooter ? 5 : 9))
@@ -608,6 +712,13 @@ struct KanbanCardView: View
     }
 
 
+    ///
+    /// @fcn        KanbanCardView.previewFooter
+    /// @brief      Present preview footer in KanbanCardView
+    /// @details    Composes `HStack`, `ForEach` and `KanbanLabelChip` for KanbanCardView
+    ///
+    /// @return     (some View) preview footer view
+    ///
     private var previewFooter: some View
     {
         HStack(alignment: .center, spacing: 4)
@@ -654,12 +765,26 @@ struct KanbanCardView: View
         }
     }
 
+    ///
+    /// @fcn        KanbanCardView.toggleInactivePreview
+    /// @brief      Toggle inactive preview
+    /// @details    Uses `expandsInactivePreview.toggle`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func toggleInactivePreview()
     {
         withAnimation(inactiveReduceMotion ? nil : .easeInOut(duration: 0.2))
         { expandsInactivePreview.toggle() }
     }
 
+    ///
+    /// @fcn        KanbanCardView.inactiveExpansionControl
+    /// @brief      Present inactive expansion control in KanbanCardView
+    /// @details    Composes `Button` and `Image` for KanbanCardView
+    ///
+    /// @return     (some View) inactive expansion control view
+    ///
     private var inactiveExpansionControl: some View
     {
         Button(action: toggleInactivePreview)
@@ -675,6 +800,13 @@ struct KanbanCardView: View
     @MainActor static var actionMenuProbe: (@MainActor (Int) -> Void)?
     #endif
 
+    ///
+    /// @fcn        KanbanCardView.cardActions
+    /// @brief      Present card actions in KanbanCardView
+    /// @details    Composes `CardPreviewSection` for KanbanCardView
+    ///
+    /// @return     (some View) card actions view
+    ///
     private var cardActions: some View
     {
         CardPreviewSection { actionMenu }
@@ -686,6 +818,7 @@ struct KanbanCardView: View
     /// @details    Builds the ellipsis menu and delegates each operation to the card callbacks
     ///
     /// @return     (some View) accessible card-action menu
+    ///
     /// @post       Card state changes only after a selected action is invoked
     ///
     private var actionMenu: some View
@@ -810,9 +943,11 @@ struct KanbanCardView: View
     ///
     /// @fcn        KanbanCardView.cardBadges
     /// @brief      Build the card metadata badges selected in Board settings
-    /// @details    Conditionally presents comment count, checklist progress, and due-date indicators
+    /// @details    Conditionally presents comment count, checklist progress, and due-date
+    ///             indicators
     ///
     /// @return     (some View) zero or more enabled card badges
+    ///
     /// @post       Card data and display settings remain unchanged
     ///
     @ViewBuilder
@@ -905,9 +1040,34 @@ struct SingleListNoteRow: View
     @Environment(\.quietPaperFold) private var fold
     @Environment(\.colorScheme) private var inactiveScheme
     @State private var expandsInactive = false
+
+    ///
+    /// @fcn        SingleListNoteRow.inactiveStyle
+    /// @brief      Resolve inactive style for SingleListNoteRow
+    /// @details    Returns `completion.style.layout(for: card, inactiveDefault:
+    ///             selection.wrappedValue)`
+    ///
+    /// @return     (InactiveCardStyle) inactive style
+    ///
     private var inactiveStyle: InactiveCardStyle { completion.style.layout(for: card, inactiveDefault: selection.wrappedValue) }
+
+    ///
+    /// @fcn        SingleListNoteRow.compactInactive
+    /// @brief      Check the compact inactive condition for SingleListNoteRow
+    /// @details    Evaluates `inactiveStyle.compact && !expandsInactive`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var compactInactive: Bool { inactiveStyle.compact && !expandsInactive }
 
+    ///
+    /// @fcn        SingleListNoteRow.preview
+    /// @brief      Resolve preview for SingleListNoteRow
+    /// @details    Uses `card.subtitleOverride?.trimmingCharacters`, `subtitle.isEmpty` and
+    ///             `PlanRichText.plain`
+    ///
+    /// @return     (String) preview
+    ///
     private var preview: String         /* Prepared content preview */
     {
         let subtitle =                                                                          /* Supporting item text */
@@ -923,9 +1083,10 @@ struct SingleListNoteRow: View
 
 
     ///
-    /// @fcn        SingleListNoteRow.dateText
+    /// @fcn        SingleListNoteRow.dateText(_:kind:)
     /// @brief      Format a note date according to its date kind
-    /// @details    Shows a calendar date, a time, or both without adding components absent from the stored kind
+    /// @details    Shows a calendar date, a time, or both without adding components absent from the
+    ///             stored kind
     ///
     /// @param[in]  date  Represented date for the operation
     /// @param[in]  kind  Date, review, or collection kind selecting this operation's behavior
@@ -945,6 +1106,13 @@ struct SingleListNoteRow: View
         }
     }
 
+    ///
+    /// @fcn        SingleListNoteRow.body
+    /// @brief      Build the single list note row interface
+    /// @details    Includes “Inactive”, “Archive” and “Delete” in the rendered content
+    ///
+    /// @return     (some View) single list note row content
+    ///
     var body: some View         /* Single List Note layout */
     {
         VStack(spacing: 0)
@@ -1101,7 +1269,12 @@ struct SingleListNoteRow: View
 }
 
 
+///
 /// Keep workspace changes local to the badge, outside the row's interaction state.
+///
+/// @section    Purpose
+///     Show linked-step information without opening the checklist
+///
 private struct LinkedStepsBadge: View
 {
     let card: KanbanCard
@@ -1110,6 +1283,13 @@ private struct LinkedStepsBadge: View
     @Environment(\.cardMovementSource) private var source
     @Environment(\.planningDisplayedWeekKey) private var weekKey
 
+    ///
+    /// @fcn        LinkedStepsBadge.body
+    /// @brief      Build the linked steps badge interface
+    /// @details    Composes `Label` for LinkedStepsBadge
+    ///
+    /// @return     (some View) linked steps badge content
+    ///
     var body: some View
     {
         let owner = source ?? access?.document.weeks.first {
@@ -1119,12 +1299,35 @@ private struct LinkedStepsBadge: View
     }
 }
 
+///
+/// Completion appearance
+///
+/// @section    Purpose
+///     Choose how a completion state is drawn
+///
 struct CompletionAppearance: DynamicProperty
 {
     @AppStorage(CompletedCardDisplay.styleKey) private var legacyEnabled = true
     @AppStorage(CompletedCardStyle.key) private var stored = ""
+
+    ///
+    /// @fcn        CompletionAppearance.style
+    /// @brief      Resolve style for CompletionAppearance
+    /// @details    Returns `.preference(stored, legacyEnabled: legacyEnabled)`
+    ///
+    /// @return     (CompletedCardStyle) style
+    ///
     var style: CompletedCardStyle { .preference(stored, legacyEnabled: legacyEnabled) }
 
+    ///
+    /// @fcn        CompletionAppearance.wash(for:)
+    /// @brief      Present wash in CompletionAppearance
+    /// @details    Composes `Color` and `EmptyView` for CompletionAppearance
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (some View) wash view
+    ///
     @ViewBuilder func wash(for card: KanbanCard) -> some View {
         if CompletedCardDisplay.hides(card, enabled: true) {
             switch style {
@@ -1135,6 +1338,15 @@ struct CompletionAppearance: DynamicProperty
         }
     }
 
+    ///
+    /// @fcn        CompletionAppearance.rail(for:)
+    /// @brief      Present rail in CompletionAppearance
+    /// @details    Composes `Capsule` for CompletionAppearance
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (some View) rail view
+    ///
     @ViewBuilder func rail(for card: KanbanCard) -> some View {
         if style == .rail && CompletedCardDisplay.hides(card, enabled: true) {
             Capsule().fill(CompletionMark.sage).frame(width: 3)
@@ -1143,6 +1355,12 @@ struct CompletionAppearance: DynamicProperty
     }
 }
 
+///
+/// Completion mark
+///
+/// @section    Purpose
+///     Display the current outcome at the checkbox
+///
 struct CompletionMark: View
 {
     static let sage = Color(red: 0.23, green: 0.49, blue: 0.38)
@@ -1151,6 +1369,13 @@ struct CompletionMark: View
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 17
 
+    ///
+    /// @fcn        CompletionMark.body
+    /// @brief      Build the completion mark interface
+    /// @details    Composes `RoundedRectangle`, `Path` and `CGPoint` for CompletionMark
+    ///
+    /// @return     (some View) completion mark content
+    ///
     var body: some View {
         RoundedRectangle(cornerRadius: 4)
             .fill(checked ? Self.sage : Color.clear)
@@ -1169,10 +1394,26 @@ struct CompletionMark: View
     }
 }
 
+///
+/// Completion motion
+///
+/// @section    Purpose
+///     Coordinate the visual response to a change in completion
+///
 struct CompletionMotion: ViewModifier
 {
     let checked: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    ///
+    /// @fcn        CompletionMotion.body(content:)
+    /// @brief      Apply the completion motion modifier
+    /// @details    Uses `animation`, `easeInOut` and `delay`
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) completion motion content
+    ///
     func body(content: Content) -> some View {
         content
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.34).delay(0.12), value: checked)
@@ -1180,8 +1421,18 @@ struct CompletionMotion: ViewModifier
     }
 }
 
-/// Keep the existing row in the projection just long enough to acknowledge a tap.
-/// The caller still performs the normal mutation immediately.
+///
+/// @fcn        holdCompletionRow(_:in:reduceMotion:)
+/// @brief      Keep the existing row in the projection just long enough to acknowledge a tap. The
+///             caller still performs the normal mutation immediately
+/// @details    Requires `!reduceMotion, pending.wrappedValue.insert(id).inserted` before continuing
+///
+/// @param[in]  id            Identifier of the target
+/// @param[in]  pending       Pending (Binding<Set<ID>>)
+/// @param[in]  reduceMotion  Reduce motion (Bool)
+///
+/// @return     (Void) No return value
+///
 @MainActor
 func holdCompletionRow<ID: Hashable & Sendable>(_ id: ID, in pending: Binding<Set<ID>>, reduceMotion: Bool) {
     guard !reduceMotion, pending.wrappedValue.insert(id).inserted else { return }
@@ -1196,11 +1447,26 @@ extension EnvironmentValues {
     @Entry var quietPaperFold: Binding<PaperFold> = .constant(.natural)
 }
 
+///
 /// Read preferences once for the workspace instead of loading a profile in every row.
+///
+/// @section    Purpose
+///     Select which items receive the inactive treatment
+///
 struct InactiveAppearanceScope: ViewModifier {
     @AppStorage private var selected: String
     @AppStorage private var fold: PaperFold
 
+    ///
+    /// @fcn        InactiveAppearanceScope.init(profile:defaults:)
+    /// @brief      Initialize InactiveAppearanceScope
+    /// @details    Uses `defaults.string` and `PaperFold.key`
+    ///
+    /// @param[in]  profile   Profile (UUID?)
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (InactiveAppearanceScope) Initialized instance
+    ///
     init(profile: UUID?, defaults: UserDefaults = .standard) {
         let key = InactiveCardStyle.preferenceKey
         let fallback = defaults.string(forKey: key) ?? InactiveCardStyle.quietPaper.rawValue
@@ -1208,19 +1474,52 @@ struct InactiveAppearanceScope: ViewModifier {
         _fold = AppStorage(wrappedValue: .natural, PaperFold.key(for: profile))
     }
 
+    ///
+    /// @fcn        InactiveAppearanceScope.body(content:)
+    /// @brief      Apply the inactive appearance scope modifier
+    /// @details    Returns `content.environment(\.inactiveCardSelection, $selected)
+    ///             .environment(\.quietPaperFold, $fold)`
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) inactive appearance scope content
+    ///
     func body(content: Content) -> some View {
         content.environment(\.inactiveCardSelection, $selected)
             .environment(\.quietPaperFold, $fold)
     }
 }
 
+///
+/// Paper cut
+///
+/// @section    Purpose
+///     Shape the cutout beneath a folded corner
+///
 private struct PaperCut: Shape {
     var size: CGFloat
+
+    ///
+    /// @fcn        PaperCut.animatableData
+    /// @brief      Resolve animatable data for PaperCut
+    /// @details    Sets `size` before returning
+    ///
+    /// @return     (CGFloat) animatable data
+    ///
     var animatableData: CGFloat {
         get { size }
         set { size = newValue }
     }
 
+    ///
+    /// @fcn        PaperCut.path(in:)
+    /// @brief      Resolve path for PaperCut
+    /// @details    Uses `path.move`, `path.addLine` and `path.closeSubpath`
+    ///
+    /// @param[in]  rect  Drawing bounds
+    ///
+    /// @return     (Path) path
+    ///
     func path(in rect: CGRect) -> Path {
         Path { path in
             path.move(to: rect.origin)
@@ -1233,7 +1532,22 @@ private struct PaperCut: Shape {
     }
 }
 
+///
+/// Paper flap
+///
+/// @section    Purpose
+///     Draw the folded portion of the Card
+///
 private struct PaperFlap: Shape {
+    ///
+    /// @fcn        PaperFlap.path(in:)
+    /// @brief      Resolve path for PaperFlap
+    /// @details    Uses `path.move`, `path.addLine` and `path.addQuadCurve`
+    ///
+    /// @param[in]  rect  Drawing bounds
+    ///
+    /// @return     (Path) path
+    ///
     func path(in rect: CGRect) -> Path {
         Path { path in
             path.move(to: rect.origin)
@@ -1246,11 +1560,26 @@ private struct PaperFlap: Shape {
     }
 }
 
+///
+/// Paper corner
+///
+/// @section    Purpose
+///     Show the corner affordance on a folded Card
+///
 struct PaperCorner: ViewModifier {
     let fold: PaperFold?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    ///
+    /// @fcn        PaperCorner.body(content:)
+    /// @brief      Apply the paper corner modifier
+    /// @details    Composes `Color`, `PaperFlap` and `LinearGradient` for PaperCorner
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) paper corner content
+    ///
     func body(content: Content) -> some View {
         if let fold {
             let size = fold.size
@@ -1275,8 +1604,22 @@ struct PaperCorner: ViewModifier {
     }
 }
 
+///
+/// Quiet completion time
+///
+/// @section    Purpose
+///     Present completion timing in the compact Card treatment
+///
 private struct QuietCompletionTime: View {
     let card: KanbanCard
+
+    ///
+    /// @fcn        QuietCompletionTime.body
+    /// @brief      Build the quiet completion time interface
+    /// @details    Composes `Text` for QuietCompletionTime
+    ///
+    /// @return     (some View) quiet completion time content
+    ///
     var body: some View {
         if let date = card.currentCompletion?.completedAt {
             Text("Completed \(date.formatted(date: .abbreviated, time: .shortened))")

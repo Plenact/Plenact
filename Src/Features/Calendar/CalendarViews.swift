@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CalendarViews.swift
 // @brief      Calendar browsing and Week or Day selection
 // @details    Derives visible date content and delegates canonical destination opening without
 //             changing the active Week merely by browsing
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import SwiftUI
 import UIKit
@@ -37,10 +37,10 @@ struct PlanningCalendarView: View
 
 
     ///
-    /// @fcn        PlanningCalendarView.init
+    /// @fcn        PlanningCalendarView.init(initialDate:onLeaveForHome:)
     /// @brief      Initialize calendar navigation around a requested date
-    /// @details    Seeds the displayed month and selected local day using Calendar.current and retains the callback
-    ///             used when leaving for home
+    /// @details    Seeds the displayed month and selected local day using Calendar.current and
+    ///             retains the callback used when leaving for home
     ///
     /// @param[in]  initialDate     Date initially selected when the view opens
     /// @param[in]  onLeaveForHome  Callback used after navigation leaves the calendar for home
@@ -58,11 +58,25 @@ struct PlanningCalendarView: View
         _selectedDate = State(initialValue: Calendar.current.startOfDay(for: initialDate))
     }
 
+    ///
+    /// @fcn        PlanningCalendarView.displayCalendar
+    /// @brief      Resolve display calendar for PlanningCalendarView
+    /// @details    Returns `access?.document.calendar ?? .current`
+    ///
+    /// @return     (Calendar) display calendar
+    ///
     private var displayCalendar: Calendar       /* Display calendar */
     {
         access?.document.calendar ?? .current
     }
 
+    ///
+    /// @fcn        PlanningCalendarView.rows
+    /// @brief      Resolve rows for PlanningCalendarView
+    /// @details    Uses `calendar.dateInterval`, `calendar.range` and `calendar.dateComponents`
+    ///
+    /// @return     ([[Date]]) rows
+    ///
     private var rows: [[Date]]          /* Rows used by this layout */
     {
         let calendar = displayCalendar          /* Date calculation calendar */
@@ -89,6 +103,13 @@ struct PlanningCalendarView: View
         }
     }
 
+    ///
+    /// @fcn        PlanningCalendarView.symbols
+    /// @brief      Resolve symbols for PlanningCalendarView
+    /// @details    Sets `calendar` and `values` before returning
+    ///
+    /// @return     ([String]) symbols
+    ///
     private var symbols: [String]       /* Available SF Symbols */
     {
         let calendar = displayCalendar                                  /* Date calculation calendar */
@@ -102,10 +123,10 @@ struct PlanningCalendarView: View
 
 
     ///
-    /// @fcn        PlanningCalendarView.week
+    /// @fcn        PlanningCalendarView.week(on:)
     /// @brief      Resolve a retained week or an unsaved empty preview
-    /// @details    Uses the shared calendar document when available and otherwise constructs a week with the display
-    ///             calendar without saving it
+    /// @details    Uses the shared calendar document when available and otherwise constructs a week
+    ///             with the display calendar without saving it
     ///
     /// @param[in]  date  Represented date for the operation
     ///
@@ -118,15 +139,15 @@ struct PlanningCalendarView: View
 
 
     ///
-    /// @fcn        PlanningCalendarView.items
+    /// @fcn        PlanningCalendarView.items(on:)
     /// @brief      Look up searchable content for a calendar date
-    /// @details    Uses the shared calendar-content selector and returns an empty result when calendar access is
-    ///             unavailable
+    /// @details    Uses the shared calendar-content selector and returns an empty result when
+    ///             calendar access is unavailable
     ///
     /// @param[in]  date  Represented date for the operation
     ///
-    /// @return     ([PlanningSearchResult]) searchable items represented on the requested day, or an empty array
-    ///             without access
+    /// @return     ([PlanningSearchResult]) searchable items represented on the requested day, or
+    ///             an empty array without access
     ///
     private func items(on date: Date) -> [PlanningSearchResult]
     {
@@ -140,10 +161,10 @@ struct PlanningCalendarView: View
 
 
     ///
-    /// @fcn        PlanningCalendarView.open
+    /// @fcn        PlanningCalendarView.open(_:)
     /// @brief      Navigate to the selected calendar search result
-    /// @details    Routes retained-week content within the calendar; library content opens through its owner callback
-    ///             before leaving the calendar presentation
+    /// @details    Routes retained-week content within the calendar; library content opens through
+    ///             its owner callback before leaving the calendar presentation
     ///
     /// @param[in]  result  Resolved search or Activity match to render or open
     ///
@@ -168,6 +189,13 @@ struct PlanningCalendarView: View
         }
     }
 
+    ///
+    /// @fcn        PlanningCalendarView.body
+    /// @brief      Build the planning calendar view interface
+    /// @details    Composes `NavigationStack`, `ScrollView` and `VStack` for PlanningCalendarView
+    ///
+    /// @return     (some View) planning calendar view content
+    ///
     var body: some View         /* Planning Calendar layout */
     {
         NavigationStack
@@ -222,6 +250,14 @@ struct PlanningCalendarView: View
         }
     }
 
+    ///
+    /// @fcn        PlanningCalendarView.calendarHeader
+    /// @brief      Present calendar header in PlanningCalendarView
+    /// @details    Includes “Close Calendar”, “Calendar” and “Plans across time” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) calendar header view
+    ///
     private var calendarHeader: some View       /* Calendar header */
     {
         HStack(spacing: 0)
@@ -296,6 +332,13 @@ struct PlanningCalendarView: View
     }
 
 
+    ///
+    /// @fcn        PlanningCalendarView.monthGrid
+    /// @brief      Present month grid in PlanningCalendarView
+    /// @details    Includes “Previous month” and “Next month” in the rendered content
+    ///
+    /// @return     (some View) month grid view
+    ///
     private var monthGrid: some View    /* Month grid */
     {
         VStack(spacing: 10)
@@ -408,10 +451,10 @@ struct PlanningCalendarView: View
 
 
     ///
-    /// @fcn        PlanningCalendarView.dayButton
+    /// @fcn        PlanningCalendarView.dayButton(_:)
     /// @brief      Build a selectable calendar day cell
-    /// @details    Shows the day number, today styling, selection state, and an item-presence dot based on the day's
-    ///             searchable content
+    /// @details    Shows the day number, today styling, selection state, and an item-presence dot
+    ///             based on the day's searchable content
     ///
     /// @param[in]  date  Represented date for the operation
     ///
@@ -449,6 +492,13 @@ struct PlanningCalendarView: View
         .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(count) items")
     }
 
+    ///
+    /// @fcn        PlanningCalendarView.daySummary
+    /// @brief      Present day summary in PlanningCalendarView
+    /// @details    Includes “Open this day's list” in the rendered content
+    ///
+    /// @return     (some View) day summary view
+    ///
     private var daySummary: some View           /* Day summary */
     {
         VStack(alignment: .leading, spacing: 14)
@@ -502,10 +552,10 @@ struct PlanningCalendarView: View
 
 
     ///
-    /// @fcn        PlanningCalendarView.moveMonth
+    /// @fcn        PlanningCalendarView.moveMonth(_:)
     /// @brief      Advance the displayed calendar month
-    /// @details    Adds the requested month offset and leaves the current month unchanged if calendar arithmetic
-    ///             fails
+    /// @details    Adds the requested month offset and leaves the current month unchanged if
+    ///             calendar arithmetic fails
     ///
     /// @param[in]  amount  Signed calendar-month offset
     ///
@@ -532,6 +582,13 @@ struct PlanningCalendarResultRow: View
 {
     let result: PlanningSearchResult    /* Result being assembled */
 
+    ///
+    /// @fcn        PlanningCalendarResultRow.body
+    /// @brief      Build the planning calendar result row interface
+    /// @details    Composes `HStack`, `Image` and `VStack` for PlanningCalendarResultRow
+    ///
+    /// @return     (some View) planning calendar result row content
+    ///
     var body:   some View       /* Planning Calendar Result layout */
     {
         HStack(alignment: .top, spacing: 12)
@@ -561,9 +618,9 @@ struct PlanningCalendarResultRow: View
 /// Selects the Week currently being browsed
 ///
 /// @section    Purpose
-///     Changes the displayed Board without silently replacing Today's active calendar Week
+///     Changes the displayed Board without silently replacing Today's active calendar Week Existing
+///     callers retain their destination-resolution and checked navigation callbacks.
 ///
-/// Existing callers retain their destination-resolution and checked navigation callbacks.
 struct PlanningWeekSelector: View
 {
     let document: PlanningCalendarDocument
@@ -573,6 +630,20 @@ struct PlanningWeekSelector: View
     let initialDate: Date
     @Environment(\.dismiss) private var dismiss
 
+    ///
+    /// @fcn        PlanningWeekSelector.init(initialDate:document:selectedWeekKey:sources:opensDay:onSelect:)
+    /// @brief      Initialize PlanningWeekSelector
+    /// @details    Sets `document`, `sources`, `opensDay` and `onSelect` during construction
+    ///
+    /// @param[in]  initialDate      Initial date (Date)
+    /// @param[in]  document         Document (PlanningCalendarDocument)
+    /// @param[in]  selectedWeekKey  Selected week key (String)
+    /// @param[in]  sources          Sources ([PlanningSearchResult])
+    /// @param[in]  opensDay         Opens day (Bool)
+    /// @param[in]  onSelect         Callback for on select
+    ///
+    /// @return     (PlanningWeekSelector) Initialized instance
+    ///
     init(initialDate: Date, document: PlanningCalendarDocument, selectedWeekKey: String,
          sources: [PlanningSearchResult] = [], opensDay: Bool = false,
          onSelect: @escaping (DatedPlanningWeek, Date) -> Void)
@@ -589,6 +660,13 @@ struct PlanningWeekSelector: View
         else { self.initialDate = initialDate }
     }
 
+    ///
+    /// @fcn        PlanningWeekSelector.body
+    /// @brief      Build the planning week selector interface
+    /// @details    Composes `PlenactNavigationCalendar` for PlanningWeekSelector
+    ///
+    /// @return     (some View) planning week selector content
+    ///
     var body: some View
     {
         PlenactNavigationCalendar(initialDate: initialDate, calendar: document.calendar,
@@ -601,6 +679,16 @@ struct PlanningWeekSelector: View
         }
     }
 
+    ///
+    /// @fcn        PlanningWeekSelector.choices(document:referenceDate:)
+    /// @brief      Resolve choices for PlanningWeekSelector
+    /// @details    Uses `document.weeks.map`, `document.calendar.date` and `PlanningDate.weekKey`
+    ///
+    /// @param[in]  document       Document (PlanningCalendarDocument)
+    /// @param[in]  referenceDate  Reference date (Date)
+    ///
+    /// @return     ([DatedPlanningWeek]) choices
+    ///
     static func choices(document: PlanningCalendarDocument, referenceDate: Date) -> [DatedPlanningWeek]
     {
         var choices =                                           /* Available user selections */
@@ -633,15 +721,16 @@ struct PlanningWeekSelector: View
 
 
     ///
-    /// @fcn        PlanningWeekSelector.monthDays
+    /// @fcn        PlanningWeekSelector.monthDays(_:calendar:)
     /// @brief      Create a six-week calendar selection grid
-    /// @details    Begins at the calendar week containing the month's first day and returns up to forty-two dates;
-    ///             unavailable boundaries yield an empty grid
+    /// @details    Begins at the calendar week containing the month's first day and returns up to
+    ///             forty-two dates; unavailable boundaries yield an empty grid
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     ([Date]) six-week grid dates starting at the week containing the month's first day
+    /// @return     ([Date]) six-week grid dates starting at the week containing the month's first
+    ///             day
     ///
     static func monthDays(_ date: Date, calendar: Calendar) -> [Date]
     {
@@ -660,7 +749,12 @@ struct PlanningWeekSelector: View
 
 }
 
+///
 /// A day-navigation adapter; all navigation entry points now confirm with a day tap.
+///
+/// @section    Purpose
+///     Let the user select a planning day
+///
 struct PlanningDaySelector: View
 {
     let initialDate: Date
@@ -668,12 +762,30 @@ struct PlanningDaySelector: View
     @Environment(\.calendar) private var calendar
     @Environment(\.dismiss) private var dismiss
 
+    ///
+    /// @fcn        PlanningDaySelector.init(initialDate:selectsImmediately:onSelect:)
+    /// @brief      Initialize PlanningDaySelector
+    /// @details    Sets `initialDate` and `onSelect` during construction
+    ///
+    /// @param[in]  initialDate         Initial date (Date)
+    /// @param[in]  selectsImmediately  Selects immediately (Bool)
+    /// @param[in]  onSelect            Callback for on select
+    ///
+    /// @return     (PlanningDaySelector) Initialized instance
+    ///
     init(initialDate: Date, selectsImmediately: Bool = true, onSelect: @escaping (Date) -> Void)
     {
         self.initialDate = initialDate
         self.onSelect = onSelect
     }
 
+    ///
+    /// @fcn        PlanningDaySelector.body
+    /// @brief      Build the planning day selector interface
+    /// @details    Composes `PlenactNavigationCalendar` for PlanningDaySelector
+    ///
+    /// @return     (some View) planning day selector content
+    ///
     var body: some View
     {
         PlenactNavigationCalendar(initialDate: initialDate, calendar: calendar) { date in
@@ -683,7 +795,12 @@ struct PlanningDaySelector: View
     }
 }
 
+///
 /// Shared navigation state. Month browsing never confirms a choice or mutates a workspace.
+///
+/// @section    Purpose
+///     Retain the visible calendar period and selection while browsing
+///
 struct PlenactCalendarNavigationState
 {
     let calendar: Calendar
@@ -691,6 +808,16 @@ struct PlenactCalendarNavigationState
     let initialDate: Date
     private(set) var hasSelected = false
 
+    ///
+    /// @fcn        PlenactCalendarNavigationState.init(initialDate:calendar:)
+    /// @brief      Initialize PlenactCalendarNavigationState
+    /// @details    Sets `calendar` and `initialDate` during construction
+    ///
+    /// @param[in]  initialDate  Initial date (Date)
+    /// @param[in]  calendar     Calendar used for local date calculations
+    ///
+    /// @return     (PlenactCalendarNavigationState) Initialized instance
+    ///
     init(initialDate: Date, calendar: Calendar)
     {
         self.calendar = calendar
@@ -698,6 +825,15 @@ struct PlenactCalendarNavigationState
         visibleMonth = calendar.dateInterval(of: .month, for: initialDate)?.start ?? initialDate
     }
 
+    ///
+    /// @fcn        PlenactCalendarNavigationState.moveMonth(by:)
+    /// @brief      Move month for PlenactCalendarNavigationState
+    /// @details    Uses `calendar.dateInterval` and `calendar.date`
+    ///
+    /// @param[in]  amount  Amount (Int)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func moveMonth(by amount: Int)
     {
         guard let first = calendar.dateInterval(of: .month, for: visibleMonth)?.start,
@@ -705,12 +841,29 @@ struct PlenactCalendarNavigationState
         visibleMonth = next
     }
 
+    ///
+    /// @fcn        PlenactCalendarNavigationState.showToday(_:)
+    /// @brief      Show today for PlenactCalendarNavigationState
+    /// @details    Uses `calendar.dateInterval`
+    ///
+    /// @param[in]  today  Today (Date)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func showToday(_ today: Date)
     {
         visibleMonth = calendar.dateInterval(of: .month, for: today)?.start ?? today
     }
 
-    /// Accept even the initially highlighted day, once per presentation.
+    ///
+    /// @fcn        PlenactCalendarNavigationState.select(_:)
+    /// @brief      Accept even the initially highlighted day, once per presentation
+    /// @details    Requires `!hasSelected` before continuing
+    ///
+    /// @param[in]  date  Date used for the operation
+    ///
+    /// @return     (Date?) select when available
+    ///
     mutating func select(_ date: Date) -> Date?
     {
         guard !hasSelected else { return nil }
@@ -719,9 +872,14 @@ struct PlenactCalendarNavigationState
     }
 }
 
-/// One paper-and-teal calendar presentation for opening a Day or its containing Week.
-/// Selection is local until a deliberate day tap; dismissing or browsing performs no action.
-/// Shared sheet framing; calendar taps navigate once without creating or modifying saved content.
+///
+/// One paper-and-teal calendar presentation for opening a Day or its containing Week. Selection is
+/// local until a deliberate day tap; dismissing or browsing performs no action. Shared sheet
+/// framing; calendar taps navigate once without creating or modifying saved content.
+///
+/// @section    Purpose
+///     Navigate between calendar periods and choose a destination
+///
 struct PlenactNavigationCalendar: View
 {
     let calendar: Calendar
@@ -731,6 +889,19 @@ struct PlenactNavigationCalendar: View
     @State private var selection: PlenactCalendarNavigationState
     @Environment(\.colorScheme) private var colorScheme
 
+    ///
+    /// @fcn        PlenactNavigationCalendar.init(initialDate:calendar:opensWeek:itemCount:onSelect:)
+    /// @brief      Initialize PlenactNavigationCalendar
+    /// @details    Sets `calendar`, `opensWeek`, `itemCount` and `onSelect` during construction
+    ///
+    /// @param[in]  initialDate  Initial date (Date)
+    /// @param[in]  calendar     Calendar used for local date calculations
+    /// @param[in]  opensWeek    Opens week (Bool)
+    /// @param[in]  itemCount    Callback for item count
+    /// @param[in]  onSelect     Callback for on select
+    ///
+    /// @return     (PlenactNavigationCalendar) Initialized instance
+    ///
     init(initialDate: Date, calendar: Calendar, opensWeek: Bool = false,
          itemCount: ((Date) -> Int)? = nil, onSelect: @escaping (Date) -> Void)
     {
@@ -741,6 +912,14 @@ struct PlenactNavigationCalendar: View
         _selection = State(initialValue: PlenactCalendarNavigationState(initialDate: initialDate, calendar: calendar))
     }
 
+    ///
+    /// @fcn        PlenactNavigationCalendar.body
+    /// @brief      Build the Plenact navigation calendar interface
+    /// @details    Composes `ScrollView`, `VStack` and `PlenactCalendarHeading` for
+    ///             PlenactNavigationCalendar
+    ///
+    /// @return     (some View) Plenact navigation calendar content
+    ///
     var body: some View
     {
         ScrollView
@@ -770,14 +949,38 @@ struct PlenactNavigationCalendar: View
     }
 }
 
+///
 /// Shared paper and ink choices for navigation and scheduling in light/dark appearance.
+///
+/// @section    Purpose
+///     Keep day, selection and navigation colors consistent
+///
 enum PlenactCalendarPalette
 {
+    ///
+    /// @fcn        PlenactCalendarPalette.paper(_:)
+    /// @brief      Resolve paper for PlenactCalendarPalette
+    /// @details    Uses `Color`
+    ///
+    /// @param[in]  scheme  Scheme (ColorScheme)
+    ///
+    /// @return     (Color) paper
+    ///
     static func paper(_ scheme: ColorScheme) -> Color
     {
         scheme == .dark ? Color(red: 0.12, green: 0.15, blue: 0.15)
             : Color(red: 0.975, green: 0.958, blue: 0.925)
     }
+
+    ///
+    /// @fcn        PlenactCalendarPalette.teal(_:)
+    /// @brief      Resolve teal for PlenactCalendarPalette
+    /// @details    Uses `Color`
+    ///
+    /// @param[in]  scheme  Scheme (ColorScheme)
+    ///
+    /// @return     (Color) teal
+    ///
     static func teal(_ scheme: ColorScheme) -> Color
     {
         scheme == .dark ? Color(red: 0.40, green: 0.83, blue: 0.78)
@@ -785,12 +988,26 @@ enum PlenactCalendarPalette
     }
 }
 
+///
+/// Plenact calendar heading
+///
+/// @section    Purpose
+///     Present the current period and controls for changing it
+///
 struct PlenactCalendarHeading: View
 {
     let title: String
     let subtitle: String
     var systemImage = "calendar"
     @Environment(\.colorScheme) private var colorScheme
+
+    ///
+    /// @fcn        PlenactCalendarHeading.body
+    /// @brief      Build the Plenact calendar heading interface
+    /// @details    Composes `HStack`, `Image` and `RoundedRectangle` for PlenactCalendarHeading
+    ///
+    /// @return     (some View) Plenact calendar heading content
+    ///
     var body: some View
     {
         HStack(alignment: .top, spacing: 12)
@@ -811,7 +1028,12 @@ struct PlenactCalendarHeading: View
     }
 }
 
+///
 /// Reusable month grid. Browsing is independent of the caller’s navigation or draft selection.
+///
+/// @section    Purpose
+///     Arrange selectable dates by week in the displayed month
+///
 struct PlenactCalendarMonthView: View
 {
     let selectionHint: String?
@@ -824,6 +1046,21 @@ struct PlenactCalendarMonthView: View
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    ///
+    /// @fcn        PlenactCalendarMonthView.init(selectedDate:calendar:opensWeek:selectionHint:itemCount:onSelect:)
+    /// @brief      Initialize PlenactCalendarMonthView
+    /// @details    Sets `selectionHint`, `selectedDate`, `calendar` and `opensWeek` during
+    ///             construction
+    ///
+    /// @param[in]  selectedDate   Selected date (Date)
+    /// @param[in]  calendar       Calendar used for local date calculations
+    /// @param[in]  opensWeek      Opens week (Bool)
+    /// @param[in]  selectionHint  Selection hint (String?)
+    /// @param[in]  itemCount      Callback for item count
+    /// @param[in]  onSelect       Callback for on select
+    ///
+    /// @return     (PlenactCalendarMonthView) Initialized instance
+    ///
     init(selectedDate: Date, calendar: Calendar, opensWeek: Bool = false, selectionHint: String? = nil,
          itemCount: ((Date) -> Int)? = nil, onSelect: @escaping (Date) -> Void)
     {
@@ -837,21 +1074,65 @@ struct PlenactCalendarMonthView: View
                                                                         calendar: calendar))
     }
 
+    ///
+    /// @fcn        PlenactCalendarMonthView.teal
+    /// @brief      Resolve teal for PlenactCalendarMonthView
+    /// @details    Returns `PlenactCalendarPalette.teal(colorScheme)`
+    ///
+    /// @return     (Color) teal
+    ///
     private var teal: Color { PlenactCalendarPalette.teal(colorScheme) }
+
+    ///
+    /// @fcn        PlenactCalendarMonthView.todayColor
+    /// @brief      Resolve today color for PlenactCalendarMonthView
+    /// @details    Uses `Color`
+    ///
+    /// @return     (Color) today color
+    ///
     private var todayColor: Color
     {
         colorScheme == .dark ? Color(red: 0.95, green: 0.73, blue: 0.36)
             : Color(red: 0.62, green: 0.37, blue: 0.08)
     }
+
+    ///
+    /// @fcn        PlenactCalendarMonthView.days
+    /// @brief      Resolve days for PlenactCalendarMonthView
+    /// @details    Returns `PlanningWeekSelector.monthDays(navigation.visibleMonth, calendar:
+    ///             calendar)`
+    ///
+    /// @return     ([Date]) days
+    ///
     private var days: [Date]
     {
         PlanningWeekSelector.monthDays(navigation.visibleMonth, calendar: calendar)
     }
+
+    ///
+    /// @fcn        PlenactCalendarMonthView.weekdays
+    /// @brief      Resolve weekdays for PlenactCalendarMonthView
+    /// @details    Sets `symbols` before returning
+    ///
+    /// @return     ([String]) weekdays
+    ///
     private var weekdays: [String]
     {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
         return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
     }
+
+    ///
+    /// @fcn        PlenactCalendarMonthView.formatted(_:includeDay:)
+    /// @brief      Resolve formatted for PlenactCalendarMonthView
+    /// @details    Uses `Date.FormatStyle.dateTime.weekday`, `Date.FormatStyle.dateTime.month` and
+    ///             `date.formatted`
+    ///
+    /// @param[in]  date        Date used for the operation
+    /// @param[in]  includeDay  Include day (Bool)
+    ///
+    /// @return     (String) formatted
+    ///
     private func formatted(_ date: Date, includeDay: Bool) -> String
     {
         var style = includeDay ? Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day().year()
@@ -862,6 +1143,15 @@ struct PlenactCalendarMonthView: View
         return date.formatted(style)
     }
 
+    ///
+    /// @fcn        PlenactCalendarMonthView.changeMonth(_:)
+    /// @brief      Change month for PlenactCalendarMonthView
+    /// @details    Uses `navigation.moveMonth`
+    ///
+    /// @param[in]  amount  Amount (Int)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func changeMonth(_ amount: Int)
     {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16))
@@ -870,6 +1160,13 @@ struct PlenactCalendarMonthView: View
         }
     }
 
+    ///
+    /// @fcn        PlenactCalendarMonthView.body
+    /// @brief      Build the Plenact calendar month view interface
+    /// @details    Includes “Previous month”, “Next month” and “Today” in the rendered content
+    ///
+    /// @return     (some View) Plenact calendar month view content
+    ///
     var body: some View
     {
                 VStack(spacing: 16)
@@ -946,6 +1243,15 @@ struct PlenactCalendarMonthView: View
         .buttonStyle(.plain)
     }
 
+    ///
+    /// @fcn        PlenactCalendarMonthView.weekIsSelected(_:)
+    /// @brief      Check whether the week is selected
+    /// @details    Uses `days.dropFirst` and `PlanningDate.weekKey`
+    ///
+    /// @param[in]  row  Row (Int)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func weekIsSelected(_ row: Int) -> Bool
     {
         guard opensWeek, let date = days.dropFirst(row * 7).first else { return false }
@@ -953,6 +1259,15 @@ struct PlenactCalendarMonthView: View
             == PlanningDate.weekKey(selectedDate, calendar: calendar)
     }
 
+    ///
+    /// @fcn        PlenactCalendarMonthView.dayButton(_:)
+    /// @brief      Present day button in PlenactCalendarMonthView
+    /// @details    Composes `Button`, `VStack` and `Text` for PlenactCalendarMonthView
+    ///
+    /// @param[in]  date  Date used for the operation
+    ///
+    /// @return     (some View) day button view
+    ///
     private func dayButton(_ date: Date) -> some View
     {
         let selected = calendar.isDate(date, inSameDayAs: selectedDate)
@@ -995,7 +1310,12 @@ struct PlenactCalendarMonthView: View
 }
 
 
+///
 /// A date field that keeps browsing local until the user explicitly confirms a destination.
+///
+/// @section    Purpose
+///     Connect a date selection to the calendar control
+///
 struct PlenactCalendarDateField: View
 {
     let title: String
@@ -1004,6 +1324,13 @@ struct PlenactCalendarDateField: View
     @Environment(\.calendar) private var calendar
     @State private var showsCalendar = false
 
+    ///
+    /// @fcn        PlenactCalendarDateField.formattedSelection
+    /// @brief      Resolve formatted selection for PlenactCalendarDateField
+    /// @details    Uses `Date.FormatStyle.dateTime.month` and `selection.formatted`
+    ///
+    /// @return     (String) formatted selection
+    ///
     private var formattedSelection: String
     {
         var style = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
@@ -1013,6 +1340,13 @@ struct PlenactCalendarDateField: View
         return selection.formatted(style)
     }
 
+    ///
+    /// @fcn        PlenactCalendarDateField.body
+    /// @brief      Build the Plenact calendar date field interface
+    /// @details    Composes `Button`, `HStack` and `Text` for PlenactCalendarDateField
+    ///
+    /// @return     (some View) Plenact calendar date field content
+    ///
     var body: some View
     {
         Button { showsCalendar = true } label:
@@ -1037,7 +1371,12 @@ struct PlenactCalendarDateField: View
     }
 }
 
+///
 /// Destination draft has no owner mutation until the explicit confirmation callback.
+///
+/// @section    Purpose
+///     Present destination selection without leaving the current editor
+///
 struct PlenactCalendarDestinationSheet: View
 {
     let title: String
@@ -1047,6 +1386,18 @@ struct PlenactCalendarDestinationSheet: View
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
 
+    ///
+    /// @fcn        PlenactCalendarDestinationSheet.init(title:initialDate:opensWeek:onConfirm:)
+    /// @brief      Initialize PlenactCalendarDestinationSheet
+    /// @details    Sets `title`, `opensWeek` and `onConfirm` during construction
+    ///
+    /// @param[in]  title        Text to display as the title
+    /// @param[in]  initialDate  Initial date (Date)
+    /// @param[in]  opensWeek    Opens week (Bool)
+    /// @param[in]  onConfirm    Callback for on confirm
+    ///
+    /// @return     (PlenactCalendarDestinationSheet) Initialized instance
+    ///
     init(title: String, initialDate: Date, opensWeek: Bool = false,
          onConfirm: @escaping (Date) -> Void)
     {
@@ -1056,6 +1407,13 @@ struct PlenactCalendarDestinationSheet: View
         _date = State(initialValue: initialDate)
     }
 
+    ///
+    /// @fcn        PlenactCalendarDestinationSheet.body
+    /// @brief      Build the Plenact calendar destination sheet interface
+    /// @details    Includes “Choose a date” and “Cancel” in the rendered content
+    ///
+    /// @return     (some View) Plenact calendar destination sheet content
+    ///
     var body: some View
     {
         NavigationStack
@@ -1077,7 +1435,12 @@ struct PlenactCalendarDestinationSheet: View
     }
 }
 
+///
 /// Shared destination calendar body; caller retains Move/Choose and its checked write behavior.
+///
+/// @section    Purpose
+///     Group calendar controls around the current date selection
+///
 struct PlenactCalendarSelectionPanel: View
 {
     let title: String
@@ -1086,6 +1449,14 @@ struct PlenactCalendarSelectionPanel: View
     @Environment(\.calendar) private var calendar
     @Environment(\.colorScheme) private var colorScheme
 
+    ///
+    /// @fcn        PlenactCalendarSelectionPanel.body
+    /// @brief      Build the Plenact calendar selection panel interface
+    /// @details    Composes `ScrollView`, `VStack` and `PlenactCalendarHeading` for
+    ///             PlenactCalendarSelectionPanel
+    ///
+    /// @return     (some View) Plenact calendar selection panel content
+    ///
     var body: some View
     {
         ScrollView

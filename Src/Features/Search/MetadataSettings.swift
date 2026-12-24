@@ -1,14 +1,50 @@
+// -------------------------------------------------------------------------------------------------
+// @file       MetadataSettings.swift
+// @brief      Keyword and metadata management in Account
+// @details    Builds the keyword catalog and lets the user choose an item to edit
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 
+///
+/// Keyword catalog
+///
+/// @section    Purpose
+///     Collect searchable keywords and their usage across items
+///
 struct KeywordCatalog {
+    ///
+    /// Usage for KeywordCatalog
+    ///
+    /// @section    Purpose
+    ///     Associate a keyword with its occurrences
+    ///
     struct Usage: Identifiable {
         let name: String
         var count: Int
         var latest: Date?
+
+        ///
+        /// @fcn        KeywordCatalog.Usage.id
+        /// @brief      Identify Usage values
+        /// @details    Returns `CardMetadata.key(name)`
+        ///
+        /// @return     (String) id
+        ///
         var id: String { CardMetadata.key(name) }
     }
     private(set) var words: [String: Usage] = [:]
 
+    ///
+    /// @fcn        KeywordCatalog.init(lists:)
+    /// @brief      Initialize KeywordCatalog
+    /// @details    Uses `list.isArchived`, `card.isSectionDivider` and `Self.additions`
+    ///
+    /// @param[in]  lists  Lists ([KanbanList])
+    ///
+    /// @return     (KeywordCatalog) Initialized instance
+    ///
     init(lists: [KanbanList]) {
         for list in lists where !list.isArchived {
             for card in list.cards where !card.isSectionDivider {
@@ -27,9 +63,28 @@ struct KeywordCatalog {
         }
     }
 
-    /// Only a new assignment counts. Editing the title should not promote an old keyword.
+    ///
+    /// @fcn        KeywordCatalog.additions(_:)
+    /// @brief      Only a new assignment counts. Editing the title should not promote an old
+    ///             keyword
+    /// @details    Uses `value.keywords.map` and `card.revisions`
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     ([String: Date]) additions
+    ///
     private static func additions(_ card: KanbanCard) -> [String: Date] {
         var dates: [String: Date] = [:]
+
+        ///
+        /// @fcn        KeywordCatalog.additions.words(_:)
+        /// @brief      Resolve words for additions
+        /// @details    Uses `value.keywords.map`
+        ///
+        /// @param[in]  data  Input bytes
+        ///
+        /// @return     (Set<String>) words
+        ///
         func words(_ data: Data?) -> Set<String> {
             guard let data, let value = try? JSONDecoder().decode(CardMetadata.self, from: data) else { return [] }
             return Set(value.keywords.map(CardMetadata.key))
@@ -44,6 +99,19 @@ struct KeywordCatalog {
         return dates
     }
 
+    ///
+    /// @fcn        KeywordCatalog.replace(_:with:in:)
+    /// @brief      Replace matching keywords across the selected items
+    /// @details    Requires `!card.isEditingLocked` before continuing
+    ///
+    /// @param[in]     word         Word (String)
+    /// @param[in]     replacement  Replacement (String?)
+    /// @param[in,out] lists        Lists (inout [KanbanList])
+    ///
+    /// @return     (Int) replace
+    ///
+    /// @throws     Reports `CardRevisionUndoError.unavailable`
+    ///
     static func replace(_ word: String, with replacement: String?, in lists: inout [KanbanList]) throws -> Int {
         var count = 0
         let key = CardMetadata.key(word)
@@ -66,9 +134,30 @@ struct KeywordCatalog {
 }
 
 extension PlanningCalendarAccess {
-    /// Resolve the live owner at Save. Never write the picker's entire snapshot back.
+    ///
+    /// @fcn        PlanningCalendarAccess.saveItemMetadata(_:for:approved:)
+    /// @brief      Resolve the live owner at Save. Never write the picker's entire snapshot back
+    /// @details    Uses `owner.lists.firstIndex`, `CompletedItemEditingPolicy.requiresConfirmation`
+    ///             and `card.recordingEdits`
+    ///
+    /// @param[in]  value     Input value
+    /// @param[in]  target    Target (PlanningSearchResult)
+    /// @param[in]  approved  Approved (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func saveItemMetadata(_ value: CardMetadata?, for target: PlanningSearchResult,
                           approved: Bool = false) -> Bool {
+        ///
+        /// @fcn        PlanningCalendarAccess.saveItemMetadata.updating(_:)
+        /// @brief      Resolve updating for saveItemMetadata
+        /// @details    Uses `owner.lists.firstIndex`,
+        ///             `CompletedItemEditingPolicy.requiresConfirmation` and `card.recordingEdits`
+        ///
+        /// @param[in]  owner  Owner (PersonalCollection)
+        ///
+        /// @return     (PersonalCollection?) updating when available
+        ///
         func updating(_ owner: PersonalCollection) -> PersonalCollection? {
             guard owner.id == target.collectionID, owner.isActive,
                   let list = owner.lists.firstIndex(where: { $0.id == target.listID && !$0.isArchived }),
@@ -94,6 +183,12 @@ extension PlanningCalendarAccess {
     }
 }
 
+///
+/// Metadata item picker
+///
+/// @section    Purpose
+///     Choose a Card or Note for editing supplemental information
+///
 private struct MetadataItemPicker: View {
     let scope: MetadataEditor.Scope
     @Environment(\.planningCalendarAccess) private var access
@@ -101,6 +196,13 @@ private struct MetadataItemPicker: View {
     @State private var selection: PlanningSearchResult?
     @State private var pending: PlanningSearchResult?
 
+    ///
+    /// @fcn        MetadataItemPicker.items
+    /// @brief      Resolve items for MetadataItemPicker
+    /// @details    Requires `!term.isEmpty` before continuing
+    ///
+    /// @return     ([PlanningSearchResult]) items
+    ///
     private var items: [PlanningSearchResult] {
         let items = access?.searchableItems ?? []
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -112,6 +214,14 @@ private struct MetadataItemPicker: View {
         }
     }
 
+    ///
+    /// @fcn        MetadataItemPicker.body
+    /// @brief      Build the metadata item picker interface
+    /// @details    Includes “Choose an item from an active list in Week or Plans.”, “Locked” and
+    ///             “Choose a Card or Note” in the rendered content
+    ///
+    /// @return     (some View) metadata item picker content
+    ///
     var body: some View {
         List {
             let matches = items
@@ -161,10 +271,23 @@ private struct MetadataItemPicker: View {
     }
 }
 
+///
+/// Item editing section
+///
+/// @section    Purpose
+///     Provide access to editing an item's keywords or custom fields
+///
 private struct ItemEditingSection: View {
     let scope: MetadataEditor.Scope
     @Environment(\.planningCalendarAccess) private var access
 
+    ///
+    /// @fcn        ItemEditingSection.body
+    /// @brief      Build the item editing section interface
+    /// @details    Includes “Choose a Card or Note from Week or Plans.” in the rendered content
+    ///
+    /// @return     (some View) item editing section content
+    ///
     var body: some View {
         Section {
             NavigationLink {
@@ -180,10 +303,24 @@ private struct ItemEditingSection: View {
     }
 }
 
+///
+/// Metadata settings
+///
+/// @section    Purpose
+///     Configure metadata capture and open existing fields for editing
+///
 struct MetadataSettings: View {
     @AppStorage(CreationPrecision.key) private var precision = CreationPrecision.off
     @AppStorage(CreationPrecision.editor) private var enabled = false
 
+    ///
+    /// @fcn        MetadataSettings.body
+    /// @brief      Build the metadata settings interface
+    /// @details    Includes “Show Keywords & Metadata in New”, “Creation location” and “Metadata”
+    ///             in the rendered content
+    ///
+    /// @return     (some View) metadata settings content
+    ///
     var body: some View {
         List {
             ItemEditingSection(scope: .metadata)
@@ -200,6 +337,12 @@ struct MetadataSettings: View {
     }
 }
 
+///
+/// Keyword settings
+///
+/// @section    Purpose
+///     Find and manage keywords across active items
+///
 struct KeywordSettings: View {
     @Environment(\.planningCalendarAccess) private var access
     @State private var term = ""
@@ -214,6 +357,13 @@ struct KeywordSettings: View {
 
     @State private var catalog = KeywordCatalog(lists: [])
 
+    ///
+    /// @fcn        KeywordSettings.entries
+    /// @brief      Resolve entries for KeywordSettings
+    /// @details    Uses `catalog.words.values.filter`
+    ///
+    /// @return     ([KeywordCatalog.Usage]) entries
+    ///
     private var entries: [KeywordCatalog.Usage] {
         catalog.words.values.filter {
             term.isEmpty || $0.name.localizedStandardContains(term)
@@ -224,17 +374,40 @@ struct KeywordSettings: View {
         }
     }
 
+    ///
+    /// @fcn        KeywordSettings.reload
+    /// @brief      Refresh the keyword catalog
+    /// @details    Uses `access.document.weeks.flatMap` and `access.library.filter`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reload() {
         guard let access else { catalog = KeywordCatalog(lists: []); return }
         let lists = access.document.weeks.flatMap { $0.collection.lists } + access.library.filter(\.isActive).flatMap(\.lists)
         catalog = KeywordCatalog(lists: lists)
     }
 
+    ///
+    /// @fcn        KeywordSettings.change(_:)
+    /// @brief      Apply the selected keyword edit
+    /// @details    Sets `failed` before returning
+    ///
+    /// @param[in]  name  Name to use
+    ///
+    /// @return     (Void) No return value
+    ///
     private func change(_ name: String?) {
         guard let selected else { return }
         failed = access?.changeKeyword?(selected.name, name, selected.count) != true
     }
 
+    ///
+    /// @fcn        KeywordSettings.body
+    /// @brief      Build the keyword settings interface
+    /// @details    Includes “Find a keyword”, “Order” and “Rename or merge” in the rendered content
+    ///
+    /// @return     (some View) keyword settings content
+    ///
     var body: some View {
         List {
             ItemEditingSection(scope: .keywords)
@@ -298,11 +471,27 @@ struct KeywordSettings: View {
 }
 
 extension MetadataQuery {
+    ///
+    /// @fcn        MetadataQuery.token(_:_:)
+    /// @brief      Resolve token for MetadataQuery
+    /// @details    Uses `value.contains`
+    ///
+    /// @param[in]  key    Lookup key
+    /// @param[in]  value  Input value
+    ///
+    /// @return     (String) token
+    ///
     static func token(_ key: String, _ value: String) -> String {
         value.contains(where: \.isWhitespace) ? "\(key):\"\(value)\"" : "\(key):\(value)"
     }
 }
 
+///
+/// Metadata search menu
+///
+/// @section    Purpose
+///     Add a field-specific search term to the current query
+///
 struct MetadataSearchMenu: View {
     @Binding var query: String
     @Binding var scope: TodaySearchScope
@@ -310,11 +499,28 @@ struct MetadataSearchMenu: View {
     @State private var value = ""
     @State private var editing = false
 
+    ///
+    /// @fcn        MetadataSearchMenu.add(_:_:)
+    /// @brief      Add a metadata search criterion
+    /// @details    Uses `MetadataQuery.token`
+    ///
+    /// @param[in]  field  Field (String)
+    /// @param[in]  text   Text to process
+    ///
+    /// @return     (Void) No return value
+    ///
     private func add(_ field: String, _ text: String) {
         scope = .all
         query = [query, MetadataQuery.token(field, text)].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
+    ///
+    /// @fcn        MetadataSearchMenu.body
+    /// @brief      Build the metadata search menu interface
+    /// @details    Includes “Filter by metadata”, “Cancel” and “Add” in the rendered content
+    ///
+    /// @return     (some View) metadata search menu content
+    ///
     var body: some View {
         Menu {
             ForEach(["created", "updated"], id: \.self) { field in

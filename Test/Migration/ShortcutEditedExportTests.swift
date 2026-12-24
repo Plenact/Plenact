@@ -1,8 +1,9 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ShortcutEditedExportTests.swift
 // @brief      Owner-qualified Today shortcut edits, rollover and portable recovery
 // @details    Uses isolated synthetic preferences/media only. No personal archives or live stores
-// --------------------------------------------------------------------------------------------------
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import XCTest
 @testable import Plenact
@@ -14,10 +15,15 @@ import XCTest
 @MainActor
 extension MigrationStudioTests
 {
-    /// @fcn MigrationStudioTests.testTodayShortcutEditedExport
-    /// @brief Create, reorder, replace and clear shortcuts, then pin a newly generated Week
-    /// @return Void after isolated source/container cleanup
-    /// @throws Fixture, export, identity, reconstruction or recovery errors
+    ///
+    /// @fcn        MigrationStudioTests.testTodayShortcutEditedExport
+    /// @brief      Create, reorder, replace and clear shortcuts, then pin a newly generated Week
+    /// @details    Checks that `changedGroups.isEmpty` is true
+    ///
+    /// @return     (Void) Void after isolated source/container cleanup
+    ///
+    /// @throws     Fixture, export, identity, reconstruction or recovery errors
+    ///
     func testTodayShortcutEditedExport() throws
     {
         try retainedTemplateFixture(edit:

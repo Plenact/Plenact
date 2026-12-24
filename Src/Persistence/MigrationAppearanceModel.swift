@@ -1,26 +1,39 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationAppearanceModel.swift
 // @brief      Additive Model 1.1 global Week defaults and authored artwork ordering
 // @details    Supported User Data Model versions: 1.0 base and 1.1 appearance composition. Local
-//             preview only; no verified workspace binding, sync API or release publication is implied
-// --------------------------------------------------------------------------------------------------
+//             preview only; no verified workspace binding, sync API or release publication is
+//             implied
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Gives global appearance and ordered artwork dedicated records instead of overloading Collections
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Close source representation gaps while preserving the immutable Model 1.0 record namespace
+///
 @MainActor
 enum MigrationAppearanceModel
 {
-    /// @fcn MigrationAppearanceModel.prepare
-    /// @brief Build separately versioned records only for actually present source stores
-    /// @param[in] globalWeek Original mapped global Week appearance or nil when absent
-    /// @param[in] artworkIDs Canonical base-model artwork IDs in exact authored library order
-    /// @param[in] artworkPresent Whether the source library exists, including an explicitly empty one
-    /// @param[in] context Candidate journal and local workspace namespace
-    /// @return Local evidence containing nullable Model 1.1 records and their explicit base version
-    /// @throws Invalid source identities or incompatible journal errors
+    ///
+    /// @fcn        MigrationAppearanceModel.prepare(globalWeek:artworkIDs:artworkPresent:context:)
+    /// @brief      Build separately versioned records only for actually present source stores
+    /// @details    Uses `context.journal.previewWorkspaceID.uuidString.lowercased` and `context.id`
+    ///
+    /// @param[in]  globalWeek      Original mapped global Week appearance or nil when absent
+    /// @param[in]  artworkIDs      Canonical base-model artwork IDs in exact authored library order
+    /// @param[in]  artworkPresent  Whether the source library exists, including an explicitly empty
+    ///                             one
+    /// @param[in]  context         Candidate journal and local workspace namespace
+    ///
+    /// @return     ([String: Any]) Local evidence containing nullable Model 1.1 records and their
+    ///             explicit base version
+    ///
+    /// @throws     Invalid source identities or incompatible journal errors
+    ///
     static func prepare(
         globalWeek:     [String: Any]?,
         artworkIDs:     [String],

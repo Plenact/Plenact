@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardPersistenceTests.swift
 // @brief      Board Persistence regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -22,10 +22,12 @@ import XCTest
 ///
 extension PlenactBoardDocumentTests
 {
-    /// Reject shared Board removal callbacks even when invoked without the visible menus
-    /// @fcn        PlenactBoardDocumentTests.testPrimaryListColumnsRejectRemoval()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPrimaryListColumnsRejectRemoval
     /// @brief      Verify primary list columns reject removal
-    /// @details    Reject shared Board removal callbacks even when invoked without the visible menus
+    /// @details    Reject shared Board removal callbacks even when invoked without the visible
+    ///             menus Reject shared Board removal callbacks even when invoked without the
+    ///             visible menus
     ///
     /// @return     (Void) no return value
     ///
@@ -46,12 +48,15 @@ extension PlenactBoardDocumentTests
     }
 
 
-    /// Verify primary List containers reject removal while ordinary Lists and Boards retain it
-    /// @fcn        PlenactBoardDocumentTests.testPrimaryListsRejectArchiveAndDeletion()
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPrimaryListsRejectArchiveAndDeletion
     /// @brief      Verify primary lists reject archive and deletion
-    /// @details    Verify primary List containers reject removal while ordinary Lists and Boards retain it
+    /// @details    Verify primary List containers reject removal while ordinary Lists and Boards
+    ///             retain it Verify primary List containers reject removal while ordinary Lists and
+    ///             Boards retain it
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Propagates errors from validation, decoding, persistence, or throwing callbacks
     ///
     func testPrimaryListsRejectArchiveAndDeletion() throws
@@ -97,11 +102,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListBackgroundOpacityDefaultsClampsAndPersistsIndependently
-    /// @brief      Verify that list Background Opacity Defaults Clamps And Persists Independently
+    /// @brief      Verify list background opacity defaults clamps and persists independently
     /// @details    Exercises `BoardAppearance().resolved`. Checks
-    ///             `XCTAssertEqual(legacy.resolvedListBackgroundOpacity, 1)`; `XCTAssertFalse(appearance.isEmpty)`
+    ///             `XCTAssertEqual(legacy.resolvedListBackgroundOpacity, 1)`;
+    ///             `XCTAssertFalse(appearance.isEmpty)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListBackgroundOpacityDefaultsClampsAndPersistsIndependently() throws
@@ -134,12 +141,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListIconColorsPersistAndMainListColorsRemainFixed
-    /// @brief      Verify that list Icon Colors Persist And Main List Colors Remain Fixed
-    /// @details    Exercises `restored.resolvedIconColor`, `restored.headerAppearance`, `list.resolvedIconColor`.
-    ///             Checks `XCTAssertEqual(restored.resolvedIconColor(collectionColor: .orange), .blue)`;
+    /// @brief      Verify list icon colors persist and main list colors remain fixed
+    /// @details    Exercises `restored.resolvedIconColor`, `restored.headerAppearance`,
+    ///             `list.resolvedIconColor`. Checks
+    ///             `XCTAssertEqual(restored.resolvedIconColor(collectionColor: .orange), .blue)`;
     ///             `XCTAssertEqual(restored.headerAppearance()?.iconColor, .blue)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListIconColorsPersistAndMainListColorsRemainFixed() throws
@@ -178,12 +187,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListCheckmarkResetRestoresExactNestedFlagsWithoutReplacingContent
-    /// @brief      Verify that list Checkmark Reset Restores Exact Nested Flags Without Replacing Content
-    /// @details    Exercises `.actionDetail`, `ListCheckmarkReset.reset`, `ListCheckmarkReset.values(in:
-    ///             list).values.contains`. Checks `XCTAssertFalse(ListCheckmarkReset.values(in:
-    ///             list).values.contains(true))`; `XCTAssertEqual(list.archivedCards, original.archivedCards)`
+    /// @brief      Verify list checkmark reset restores exact nested flags without replacing
+    ///             content
+    /// @details    Exercises `.actionDetail`, `ListCheckmarkReset.reset`,
+    ///             `ListCheckmarkReset.values(in: list).values.contains`. Checks
+    ///             `XCTAssertFalse(ListCheckmarkReset.values(in: list).values.contains(true))`;
+    ///             `XCTAssertEqual(list.archivedCards, original.archivedCards)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListCheckmarkResetRestoresExactNestedFlagsWithoutReplacingContent() throws
@@ -246,10 +258,12 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testLowerCornerBackPreferenceDefaultsOnAndPersistsWithoutProfile
     /// @brief      Enable corner Back by default while retaining an explicit user opt-out
-    /// @details    New preferences and older records without the field enable the shortcut. Explicitly saved false
-    ///             values still round-trip and remain disabled; reading defaults never creates a profile or record
+    /// @details    New preferences and older records without the field enable the shortcut.
+    ///             Explicitly saved false values still round-trip and remain disabled; reading
+    ///             defaults never creates a profile or record
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testLowerCornerBackPreferenceDefaultsOnAndPersistsWithoutProfile() throws
@@ -297,6 +311,7 @@ extension PlenactBoardDocumentTests
     ///             and preservation of unrelated Card text colors and List content
     ///
     /// @return     (Void) records color and persistence assertions
+    ///
     /// @throws     Propagates encoding or decoding failures
     ///
     func testAddItemTextColorsPersistAndRemainScopedToTheirView() throws
@@ -345,12 +360,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSameDayScheduleUsesTimesOnlyWithoutChangingStoredDates
-    /// @brief      Verify that same Day Schedule Uses Times Only Without Changing Stored Dates
+    /// @brief      Verify same day schedule uses times only without changing stored dates
     /// @details    Exercises `card.scheduleBadges`, `badges.map`, `CardDateKind.time.label`. Checks
     ///             `XCTAssertEqual(badges.map(\.title), ["Start", "Finish"])`;
     ///             `XCTAssertEqual(badges.map(\.systemImage), ["clock", "checkmark.circle"])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testSameDayScheduleUsesTimesOnlyWithoutChangingStoredDates() throws
@@ -416,12 +432,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekSelectorPreservesStoredContentAndActiveWeek
-    /// @brief      Verify that week Selector Preserves Stored Content And Active Week
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `PlanningWeekSelector.choices`. Checks
-    ///             `XCTAssertEqual(choices.count, 17)`; `XCTAssertEqual(Set(choices.map(\.startKey)).count,
-    ///             choices.count)`
+    /// @brief      Verify week selector preserves stored content and active week
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `PlanningWeekSelector.choices`. Checks `XCTAssertEqual(choices.count, 17)`;
+    ///             `XCTAssertEqual(Set(choices.map(\.startKey)).count, choices.count)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testWeekSelectorPreservesStoredContentAndActiveWeek() throws
@@ -475,12 +492,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDueDateVisibilityRequiresAStoredDateAndPreservesCardPreference
-    /// @brief      Verify that due Date Visibility Requires A Stored Date And Preserves Card Preference
-    /// @details    Exercises `restored.replacingLocation`, `ListCopying.copy`, `JSONSerialization.jsonObject`. Checks
-    ///             `XCTAssertTrue(card.hasDueDate, "Date presence must not depend on the sample card ID")`;
+    /// @brief      Verify due date visibility requires A stored date and preserves card preference
+    /// @details    Exercises `restored.replacingLocation`, `ListCopying.copy`,
+    ///             `JSONSerialization.jsonObject`. Checks `XCTAssertTrue(card.hasDueDate, "Date
+    ///             presence must not depend on the sample card ID")`;
     ///             `XCTAssertEqual(card.listDueDateLabel, card.dueDateLabel)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDueDateVisibilityRequiresAStoredDateAndPreservesCardPreference() throws
@@ -532,12 +551,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLibraryBrowseFiltersScopeSearchAndExcludeArchivedCollections
-    /// @brief      Verify that library Browse Filters Scope Search And Exclude Archived Collections
+    /// @brief      Verify library browse filters scope search and exclude archived collections
     /// @details    Exercises `collections.filter`, `LibraryBrowseFilter.all.includes`,
-    ///             `LibraryBrowseFilter.lists.includes`. Checks `XCTAssertEqual(collections.filter {
-    ///             LibraryBrowseFilter.all.includes($0) }.map(\.id), [list.id, board.id])`;
-    ///             `XCTAssertEqual(collections.filter { LibraryBrowseFilter.lists.includes($0) }.map(\.id),
-    ///             [list.id])`
+    ///             `LibraryBrowseFilter.lists.includes`. Checks `XCTAssertEqual(collections.filter
+    ///             { LibraryBrowseFilter.all.includes($0) }.map(\.id), [list.id, board.id])`;
+    ///             `XCTAssertEqual(collections.filter { LibraryBrowseFilter.lists.includes($0)
+    ///             }.map(\.id), [list.id])`
     ///
     /// @return     (Void) no return value
     ///
@@ -584,13 +603,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testOverflowReadingPreferenceDefaultsOnAndPersistsWithoutProfile
-    /// @brief      Verify that overflow Reading Preference Defaults On And Persists Without Profile
-    /// @details    Exercises `PlanPreferencesStore.load`, `PlanPreferencesStore.save`, `LocalProfileStore.load`.
-    ///             Checks `XCTAssertTrue(try JSONDecoder().decode(LocalProfilePreferences.self, from:
-    ///             Data("{}".utf8)).scrollsOverflowingTitles)`; `XCTAssertTrue(PlanPreferencesStore.load(from:
+    /// @brief      Verify overflow reading preference defaults on and persists without profile
+    /// @details    Exercises `PlanPreferencesStore.load`, `PlanPreferencesStore.save`,
+    ///             `LocalProfileStore.load`. Checks `XCTAssertTrue(try
+    ///             JSONDecoder().decode(LocalProfilePreferences.self, from:
+    ///             Data("{}".utf8)).scrollsOverflowingTitles)`;
+    ///             `XCTAssertTrue(PlanPreferencesStore.load(from:
     ///             defaults).scrollsOverflowingTitles)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testOverflowReadingPreferenceDefaultsOnAndPersistsWithoutProfile() throws
@@ -622,13 +644,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testIndependentBoardAppearancePersistsAndAcceptsLegacyCollections
-    /// @brief      Verify that independent Board Appearance Persists And Accepts Legacy Collections
+    /// @brief      Verify independent board appearance persists and accepts legacy collections
     /// @details    Exercises `BoardAppearance.decodeWeek`, `PersonalCollectionStore.saveChecked`,
     ///             `PersonalCollectionStore.load`. Checks `XCTAssertEqual(try
-    ///             BoardAppearance.decodeWeek(XCTUnwrap(defaults.data(forKey: BoardAppearance.weekStorageKey))),
-    ///             week)`; `XCTAssertEqual(try BoardAppearance.decodeWeek(Data()), BoardAppearance())`
+    ///             BoardAppearance.decodeWeek(XCTUnwrap(defaults.data(forKey:
+    ///             BoardAppearance.weekStorageKey))), week)`; `XCTAssertEqual(try
+    ///             BoardAppearance.decodeWeek(Data()), BoardAppearance())`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testIndependentBoardAppearancePersistsAndAcceptsLegacyCollections() throws
@@ -683,12 +707,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testEditedListMetadataPersistsInIndependentLocalStores
-    /// @brief      Verify that edited List Metadata Persists In Independent Local Stores
+    /// @brief      Verify edited list metadata persists in independent local stores
     /// @details    Exercises `week.edit`, `KanbanBoardPersistence.saveListsChecked`,
-    ///             `KanbanBoardPersistence.loadListsInBackground`. Checks `XCTAssertEqual(restoredWeek, [week])`;
-    ///             `XCTAssertEqual(restoredCollection, collection)`
+    ///             `KanbanBoardPersistence.loadListsInBackground`. Checks
+    ///             `XCTAssertEqual(restoredWeek, [week])`; `XCTAssertEqual(restoredCollection,
+    ///             collection)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -742,13 +768,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testKeyboardRichFontsPersistAndFormattingSupportsUndoRedo
-    /// @brief      Verify that keyboard Rich Fonts Persist And Formatting Supports Undo Redo
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertEqual((attributes[.font] as? UIFont)?.pointSize,
-    ///             24)`; `XCTAssertEqual(attributes[NSAttributedString.Key("PlenactFontName")] as? String,
-    ///             "Georgia")`
+    /// @brief      Verify keyboard rich fonts persist and formatting supports undo redo
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertEqual((attributes[.font] as? UIFont)?.pointSize, 24)`;
+    ///             `XCTAssertEqual(attributes[NSAttributedString.Key("PlenactFontName")] as?
+    ///             String, "Georgia")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -831,11 +859,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewItemsUseBlankOrEnteredSubtitleAndPersistIt
-    /// @brief      Verify that new Items Use Blank Or Entered Subtitle And Persist It
+    /// @brief      Verify new items use blank or entered subtitle and persist it
     /// @details    Exercises `list.makeItem`. Checks `XCTAssertEqual(blank.subtitleOverride, "")`;
     ///             `XCTAssertEqual(blank.subtitle, "")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testNewItemsUseBlankOrEnteredSubtitleAndPersistIt() throws
@@ -865,7 +894,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalListArchiveSaveFailureLeavesPriorSnapshotUntouched()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalListArchiveSaveFailureLeavesPriorSnapshotUntouched
     /// @brief      Verify personal lists archive through the same save-first boundary as Boards
     /// @details    Retains nested cards/bookmarks, then forces encoding failure with an infinite
     ///             date
@@ -908,7 +937,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCheckedWeekDeletionWaitsForEarlierWritesAndPreservesDiskOnFailure()
+    /// @fcn        PlenactBoardDocumentTests.testCheckedWeekDeletionWaitsForEarlierWritesAndPreservesDiskOnFailure
     /// @brief      Verify a checked destructive save cannot be overwritten by older queued edits
     /// @details    Uses isolated preferences and rejects an unencodable remaining card without
     ///             changing disk
@@ -954,7 +983,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBackgroundWeekPersistenceKeepsArchivedListsAndAllowsEmptyWorkspace()
+    /// @fcn        PlenactBoardDocumentTests.testBackgroundWeekPersistenceKeepsArchivedListsAndAllowsEmptyWorkspace
     /// @brief      Persist retained archives and an intentionally empty Week
     /// @details    Uses an isolated suite and awaits the ordered persistence queue after each save
     ///
@@ -998,7 +1027,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testListArchiveBindingsPreserveCardsAndRestoreAtEnd()
+    /// @fcn        PlenactBoardDocumentTests.testListArchiveBindingsPreserveCardsAndRestoreAtEnd
     /// @brief      Preserve list records through active/archive binding projections
     /// @details    Archives, round-trips, and appends the restored list after existing active lists
     ///
@@ -1053,7 +1082,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testWholeWeekArchiveRestoresAsSeparateUniquelyNamedBoard()
+    /// @fcn        PlenactBoardDocumentTests.testWholeWeekArchiveRestoresAsSeparateUniquelyNamedBoard
     /// @brief      Restore a Week archive as a separate personal Board
     /// @details    Checks collision-safe naming while retaining IDs, archived lists/cards, and
     ///             bookmarks
@@ -1097,7 +1126,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testArchivedPersonalBoardPersistsAndRestoresWithoutRenamingItsLists()
+    /// @fcn        PlenactBoardDocumentTests.testArchivedPersonalBoardPersistsAndRestoresWithoutRenamingItsLists
     /// @brief      Persist archive state and restore a personal Board with its lists intact
     /// @details    Resolves a Board-title collision without changing contained lists or saved-card
     ///             IDs
@@ -1146,7 +1175,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLegacyPersonalBoardDefaultsToActiveAndArchivedListsStayOutOfSearch()
+    /// @fcn        PlenactBoardDocumentTests.testLegacyPersonalBoardDefaultsToActiveAndArchivedListsStayOutOfSearch
     /// @brief      Preserve legacy active defaults and exclude archived lists from active
     ///             projections
     /// @details    Omits isArchived from old JSON, then verifies hidden cards/counts and demo
@@ -1187,7 +1216,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLegacyListsLoadWithEmptyArchiveAndKeepExistingJSONShape()
+    /// @fcn        PlenactBoardDocumentTests.testLegacyListsLoadWithEmptyArchiveAndKeepExistingJSONShape
     /// @brief      Preserve the old list JSON shape when no archive is present
     /// @details    Decodes a three-field list and checks its re-encoded key set
     ///
@@ -1213,7 +1242,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testArchivedCardsStayOutOfSearchAndReserveTheirIDs()
+    /// @fcn        PlenactBoardDocumentTests.testArchivedCardsStayOutOfSearchAndReserveTheirIDs
     /// @brief      Exclude archived cards from active search without reusing their identities
     /// @details    Includes retained cards in ID allocation and rejects archives in shared-demo
     ///             documents
@@ -1247,7 +1276,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testIndividualArchiveAcceptsIncompleteCardsAndPreservesContent()
+    /// @fcn        PlenactBoardDocumentTests.testIndividualArchiveAcceptsIncompleteCardsAndPreservesContent
     /// @brief      Archive individual cards independently of completion state
     /// @details    Rejects divider/duplicate archives and restores an incomplete card without
     ///             marking it done
@@ -1295,7 +1324,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalListRenamePreservesArchivedCards()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalListRenamePreservesArchivedCards
     /// @brief      Update archived cards' list-title references when renaming a personal list
     /// @details    Checks retained content and the resulting collection's JSON round trip
     ///
@@ -1327,7 +1356,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionPersistencePreservesOrderAndLeavesWeekUntouched()
+    /// @fcn        PlenactBoardDocumentTests.testPersonalCollectionPersistencePreservesOrderAndLeavesWeekUntouched
     /// @brief      Keep personal collections ordered and independent of the Week store
     /// @details    Persists synthetic Board/list collections and compares unchanged Week bytes
     ///
@@ -1370,7 +1399,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testDocumentRejectsEmptyCardTitle()
+    /// @fcn        PlenactBoardDocumentTests.testDocumentRejectsEmptyCardTitle
     /// @brief      Reject a blank title before it reaches the shared API
     /// @details    Ensures local snapshot validation matches the server's required card-title
     ///             constraint
@@ -1400,9 +1429,17 @@ extension PlenactBoardDocumentTests
 ///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testLibraryDeletionUndoRestoresOwnersWithoutOverwritingEdits
-    /// @brief Restore complete List and Board owners while preserving intervening directory changes
-    /// @return Void; synthetic persistence uses isolated defaults
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testLibraryDeletionUndoRestoresOwnersWithoutOverwritingEdits
+    /// @brief      Restore complete List and Board owners while preserving intervening directory
+    ///             changes
+    /// @details    Checks `restored`, `PersonalCollectionStore.load` and `deletion.restoring`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Void; synthetic persistence uses isolated defaults
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLibraryDeletionUndoRestoresOwnersWithoutOverwritingEdits() throws
     {
         let domain = "Plenact.CollectionUndoTests." + UUID().uuidString         /* Isolated preference domain */
@@ -1447,9 +1484,16 @@ extension PlenactBoardDocumentTests
     }
 
 
-    /// @fcn PlenactBoardDocumentTests.testLibraryDeletionUndoKeepsIndependentDeadlines
-    /// @brief Verify rapid deletions, shortened directories and missing-owner rejection
-    /// @return Void; only synthetic collection values are used
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testLibraryDeletionUndoKeepsIndependentDeadlines
+    /// @brief      Verify rapid deletions, shortened directories and missing-owner rejection
+    /// @details    Checks `one.restoring`, `two.restoring` and `LibraryCollectionDeletion` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void; only synthetic collection values are used
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLibraryDeletionUndoKeepsIndependentDeadlines() throws
     {
         let first = PersonalCollection(title: "First", kind: .list)                                     /* First deleted owner     */
@@ -1473,11 +1517,16 @@ extension PlenactBoardDocumentTests
 ///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testPersonalListHistoryRecordsChangesAndRestoresDeletedNotes
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPersonalListHistoryRecordsChangesAndRestoresDeletedNotes
     /// @brief      Verify personal-List changes are recorded and deleted Notes can be restored
+    /// @details    Checks `DayListHistoryStore.load`, `history.allSatisfy` and `owner.lists`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testPersonalListHistoryRecordsChangesAndRestoresDeletedNotes() throws
     {
         let suite = "ListHistory." + UUID().uuidString
@@ -1519,12 +1568,17 @@ extension PlenactBoardDocumentTests
             .first { $0.id == deleted.id }?.restoredAt)
     }
 
-    /// @fcn        testPersonalListHistoryIsolatesOwnersMovesAndCorruptHistory
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPersonalListHistoryIsolatesOwnersMovesAndCorruptHistory
     /// @brief      Verify history distinguishes owner-scoped moves and retains corrupt history on
     ///             failure
+    /// @details    Checks `history.contains`, `PersonalCollectionStore.saveChecked` and
+    ///             `defaults.data` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testPersonalListHistoryIsolatesOwnersMovesAndCorruptHistory() throws
     {
         let suite = "ListHistoryScope." + UUID().uuidString
@@ -1557,12 +1611,17 @@ extension PlenactBoardDocumentTests
 ///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testWorkspaceHistorySelectsViewedWeekAndExplicitBoardOwner
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWorkspaceHistorySelectsViewedWeekAndExplicitBoardOwner
     /// @brief      Verify History resolves the viewed Week or explicit personal owner instead of
     ///             today's fallback
+    /// @details    Checks `oldScope.ownerID`, `oldScope.title` and `oldScope.listTitles.count`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testWorkspaceHistorySelectsViewedWeekAndExplicitBoardOwner() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -1592,12 +1651,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(boardScope.listTitles[board.lists[0].id], board.lists[0].title)
     }
 
+    ///
     /// @fcn        PlenactBoardDocumentTests.testBoardHistoryCombinesListsAndKeepsOtherOwnersOut
     /// @brief      Verify Board history combines its Lists while excluding events from unrelated
     ///             owners
+    /// @details    Checks that `decoded.sourceListTitle` is nil
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testBoardHistoryCombinesListsAndKeepsOtherOwnersOut() throws
     {
         let suite = "BoardHistory." + UUID().uuidString
@@ -1637,12 +1700,16 @@ extension PlenactBoardDocumentTests
 ///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testBoardSaveBatcherKeepsLatestPerDestinationAndAllSuccessBoundaries
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testBoardSaveBatcherKeepsLatestPerDestinationAndAllSuccessBoundaries
     /// @brief      Verify batching keeps the latest domain snapshot and every accepted-save
     ///             completion boundary
+    /// @details    Checks that `batch.suiteName` is nil
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testBoardSaveBatcherKeepsLatestPerDestinationAndAllSuccessBoundaries() throws
     {
@@ -1670,11 +1737,16 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(batcher.take())
     }
 
-    /// @fcn        testTextOnlyHistoryGroupsCheckpointsAndPreservesDiscreteActions
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTextOnlyHistoryGroupsCheckpointsAndPreservesDiscreteActions
     /// @brief      Verify writing checkpoints coalesce without merging separate completion actions
+    /// @details    Checks `DayListHistoryStore.entries`, `defaults.data` and `history.count`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testTextOnlyHistoryGroupsCheckpointsAndPreservesDiscreteActions() throws
     {
         let suite = "TypingHistory." + UUID().uuidString
@@ -1718,12 +1790,17 @@ extension PlenactBoardDocumentTests
 ///     Cover owner-scoped history and ordering at asynchronous and checked-save boundaries
 extension PlenactBoardDocumentTests
 {
+    ///
     /// @fcn        PlenactBoardDocumentTests.testBoardSaveBarrierSeparatesEarlierAndLaterSnapshots
     /// @brief      Verify checked-save barriers keep earlier queued snapshots separate from later
     ///             submissions
+    /// @details    Checks `batcher.enqueue`, `claimed.count` and `claimed` against the expected
+    ///             outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testBoardSaveBarrierSeparatesEarlierAndLaterSnapshots() throws
     {

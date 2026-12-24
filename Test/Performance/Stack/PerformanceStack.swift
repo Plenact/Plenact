@@ -1,8 +1,32 @@
+// -------------------------------------------------------------------------------------------------
+// @file       PerformanceStack.swift
+// @brief      Stack budgets for planning operations
+// @details    Checks sampled stack depth against the device limit and exercises routine and
+//             linked-step workloads
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
+///
 /// Check each sample against both the thread allocation and the affected iPhone's budget.
+///
+/// @section    Purpose
+///     Check the measured depth against the thread allocation and the iPhone safety limit
+///
 enum StackBudget {
+    ///
+    /// @fcn        StackBudget.verify(_:file:line:)
+    /// @brief      Verify for StackBudget
+    /// @details    Sets `capacity` before returning
+    ///
+    /// @param[in]  bytes  Bytes (Int)
+    /// @param[in]  file   File (StaticString)
+    /// @param[in]  line   Line (UInt)
+    ///
+    /// @return     (Void) No return value
+    ///
     static func verify(_ bytes: Int, file: StaticString = #filePath, line: UInt = #line) {
         let capacity = min(pthread_get_stacksize_np(pthread_self()), 1008 * 1024)
         XCTAssertGreaterThan(bytes, 0, file: file, line: line)
@@ -10,8 +34,24 @@ enum StackBudget {
     }
 }
 
+///
+/// Performance stack tests
+///
+/// @section    Purpose
+///     Exercise performance stack with `testRoutineAndLinkedSteps`
+///
 @MainActor
 final class PerformanceStackTests: XCTestCase {
+    ///
+    /// @fcn        PerformanceStackTests.testRoutineAndLinkedSteps
+    /// @brief      Verify routine and linked steps
+    /// @details    Checks `week.collection.lists.allSatisfy`, `graph.parents.map` and
+    ///             `graph.excluded.count` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRoutineAndLinkedSteps() throws {
         let fixture = PerformanceFixture()
         let template = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first {

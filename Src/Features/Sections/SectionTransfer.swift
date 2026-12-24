@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       SectionTransfer.swift
 // @brief      Checked whole-section transfer and guarded Undo
 // @details    Builds both owner snapshots, remaps identities and links, optionally shifts dates,
 //             and retains restoration receipts before publication
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -26,16 +26,18 @@ struct SectionTransferReceipt
 
 
     ///
-    /// @fcn        SectionTransferReceipt.undo
+    /// @fcn        SectionTransferReceipt.undo(in:)
     /// @brief      Restore affected owners if the transfer snapshot still matches
-    /// @details    Compares current affected owners with the recorded post-transfer values, restores only those
-    ///             owners, and throws on conflicts instead of overwriting later edits
+    /// @details    Compares current affected owners with the recorded post-transfer values,
+    ///             restores only those owners, and throws on conflicts instead of overwriting later
+    ///             edits
     ///
     /// @param[in]  owners  Canonical collection owners participating in the operation
     ///
     /// @return     ([PersonalCollection]) owners with only the transferred changes restored
-    /// @throws     Explicit failures include `CocoaError(.fileWriteFileExists)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileWriteFileExists)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     func undo(in owners: [PersonalCollection]) throws -> [PersonalCollection]
     {
@@ -73,24 +75,30 @@ struct SectionTransferReceipt
 enum SectionTransfer
 {
     ///
-    /// @fcn        SectionTransfer.move
+    /// @fcn        SectionTransfer.move(heading:source:destination:owners:sourceDay:destinationDay:shiftDates:calendar:)
     /// @brief      Transfer a complete named section between active lists
-    /// @details    Validates both owners and the heading, remaps cross-owner IDs and nested links, optionally shifts
-    ///             calendar dates, and publishes the working owners only after constructing a valid transfer receipt
+    /// @details    Validates both owners and the heading, remaps cross-owner IDs and nested links,
+    ///             optionally shifts calendar dates, and publishes the working owners only after
+    ///             constructing a valid transfer receipt
     ///
-    /// @param[in]      heading         Named divider identifying the complete section to transfer
-    /// @param[in]      source          Owner-qualified source list reference
-    /// @param[in]      destination     Owner-qualified destination list reference
-    /// @param[in,out]  owners          Canonical collection owners participating in the operation
-    /// @param[in]      sourceDay       Original represented day, when known, for optional schedule shifting
-    /// @param[in]      destinationDay  Destination represented day, when applicable
-    /// @param[in]      shiftDates      Whether date-bearing schedules should shift with the moved section
-    /// @param[in]      calendar        Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in]     heading         Named divider identifying the complete section to transfer
+    /// @param[in]     source          Owner-qualified source list reference
+    /// @param[in]     destination     Owner-qualified destination list reference
+    /// @param[in,out] owners          Canonical collection owners participating in the operation
+    /// @param[in]     sourceDay       Original represented day, when known, for optional schedule
+    ///                                shifting
+    /// @param[in]     destinationDay  Destination represented day, when applicable
+    /// @param[in]     shiftDates      Whether date-bearing schedules should shift with the moved
+    ///                                section
+    /// @param[in]     calendar        Calendar supplying local-day, time-zone, and week-boundary
+    ///                                rules
     ///
-    /// @return     (SectionTransferReceipt) checked before/after snapshots and the transferred identity map
+    /// @return     (SectionTransferReceipt) checked before/after snapshots and the transferred
+    ///             identity map
+    ///
     /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`,
-    ///             `CocoaError(.fileReadCorruptFile)`, `CocoaError(.validationNumberTooLarge)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    ///             `CocoaError(.fileReadCorruptFile)`, `CocoaError(.validationNumberTooLarge)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func move(
         heading:        KanbanCard,
@@ -203,16 +211,19 @@ enum SectionTransfer
 
 
         ///
-        /// @fcn        SectionTransfer.move.checklist
+        /// @fcn        SectionTransfer.move.checklist(_:owner:freeze:)
         /// @brief      Rewrite checklist links and retained content during a section move
-        /// @details    Remaps links into the moved block, qualifies other source links when needed, and recursively
-        ///             preserves inactive retained detail
+        /// @details    Remaps links into the moved block, qualifies other source links when needed,
+        ///             and recursively preserves inactive retained detail
         ///
-        /// @param[in]  sourceChecklist  Checklist whose active and retained links are being rewritten
+        /// @param[in]  sourceChecklist  Checklist whose active and retained links are being
+        ///                              rewritten
         /// @param[in]  owner            Owner identity used to qualify numeric item references
-        /// @param[in]  freeze           Whether implicit source-owner links must become explicitly qualified
+        /// @param[in]  freeze           Whether implicit source-owner links must become explicitly
+        ///                              qualified
         ///
-        /// @return     (KanbanChecklist) checklist with active and retained links rewritten using the transfer maps
+        /// @return     (KanbanChecklist) checklist with active and retained links rewritten using
+        ///             the transfer maps
         ///
         func checklist(_ sourceChecklist: KanbanChecklist, owner: UUID, freeze: Bool) -> KanbanChecklist
         {
@@ -312,14 +323,15 @@ enum SectionTransfer
 
 
                 ///
-                /// @fcn        SectionTransfer.move.redirect
+                /// @fcn        SectionTransfer.move.redirect(_:)
                 /// @brief      Redirect inbound links to the moved section's new owner
-                /// @details    Applies the enclosing identity map across checklist content while avoiding a second
-                ///             rewrite of cards already relocated
+                /// @details    Applies the enclosing identity map across checklist content while
+                ///             avoiding a second rewrite of cards already relocated
                 ///
                 /// @param[in]  card  Card or note being inspected or changed
                 ///
-                /// @return     (KanbanCard) card with inbound links redirected to the transferred section's owner
+                /// @return     (KanbanCard) card with inbound links redirected to the transferred
+                ///             section's owner
                 ///
                 func redirect(_ card: KanbanCard) -> KanbanCard
                 {

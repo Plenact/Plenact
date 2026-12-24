@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       NavigationShortcuts.swift
 // @brief      Shared Back behavior and navigation presentation helpers
 // @details    Exposes the configured lower-corner return action and focused navigation styling
 //             without owning workspace content
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -16,10 +16,8 @@ import UniformTypeIdentifiers
 /// @section    Purpose
 ///     Keep list rows fully tappable without displaying a redundant disclosure chevron
 ///
-/// @details    Uses SwiftUI's navigation indicator visibility API on iOS 18 and later, while
-///             preserving content on earlier versions
-///
-/// @note       Apply this modifier to navigation links whose destination is indicated by the row itself
+/// @note       Apply this modifier to navigation links whose destination is indicated by the row
+///             itself
 ///
 struct HideNavigationLinkIndicator: ViewModifier
 {
@@ -73,6 +71,13 @@ struct LowerCornerBackShortcut: ViewModifier
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var keyboardVisible = false                                          /* Keyboard visible         */
 
+    ///
+    /// @fcn        LowerCornerBackShortcut.enabled
+    /// @brief      Check the enabled condition for LowerCornerBackShortcut
+    /// @details    Uses `PlanPreferencesStore.resolved`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var enabled: Bool           /* Feature availability flag */
     {
         PlanPreferencesStore.resolved(preferencesData: preferencesData, profileData: profileData).enablesLowerCornerBack
@@ -80,10 +85,11 @@ struct LowerCornerBackShortcut: ViewModifier
 
 
     ///
-    /// @fcn        LowerCornerBackShortcut.body
+    /// @fcn        LowerCornerBackShortcut.body(content:)
     /// @brief      Install the optional lower-left Back touch region
-    /// @details    Shows an eighty-eight-point-wide target only when enabled, a Back action exists, and the keyboard
-    ///             is hidden; includes the home-indicator inset on full-screen destinations
+    /// @details    Shows an eighty-eight-point-wide target only when enabled, a Back action exists,
+    ///             and the keyboard is hidden; includes the home-indicator inset on full-screen
+    ///             destinations
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -135,13 +141,16 @@ struct LowerCornerBackShortcut: ViewModifier
         }
     }
 
-    /// @fcn        LowerCornerBackShortcut.cornerTargets
+    ///
+    /// @fcn        LowerCornerBackShortcut.cornerTargets(height:)
     /// @brief      Position Back and On the Table targets at the lower logical corners for the
     ///             layout direction
+    /// @details    Composes `ZStack` for LowerCornerBackShortcut
     ///
-    /// @param[in] height Height available to the lower-corner targets
+    /// @param[in]  height  Height available to the lower-corner targets
     ///
     /// @return     (some View) View containing the requested workspace controls
+    ///
     private func cornerTargets(height: CGFloat) -> some View
     {
         ZStack
@@ -163,12 +172,16 @@ struct LowerCornerBackShortcut: ViewModifier
         }
     }
 
-    /// @fcn        LowerCornerBackShortcut.backTarget(height:action:)
+    ///
+    /// @fcn        LowerCornerBackShortcut.backTarget(height:action:label:identifier:leading:)
     /// @brief      Build the lower-corner Back touch target
     /// @details    Build the lower-corner Back touch target
     ///
-    /// @param[in]  height  Height of the lower-corner touch region
-    /// @param[in]  action  Action performed when the target is activated
+    /// @param[in]  height      Height of the lower-corner touch region
+    /// @param[in]  action      Action performed when the target is activated
+    /// @param[in]  label       Label (String)
+    /// @param[in]  identifier  Identifier (String)
+    /// @param[in]  leading     Leading (Bool)
     ///
     /// @return     (some View) view displaying the current content and controls
     ///
@@ -203,13 +216,28 @@ struct LowerCornerBackShortcut: ViewModifier
 }
 
 
-/// @section Purpose
+///
+/// Quick list navigation
+///
+/// @section    Purpose
 ///     Resolve the Day–Table–Queue–Scheduled loop without guessing owner-local List identities
+///
 enum QuickListNavigation
 {
     static let names = ["On the Table", "In the Queue", "Scheduled"]
 
-    /// Only the highlighted Week column offers these links. Follow Library's empty Brew rule.
+    ///
+    /// @fcn        QuickListNavigation.weekShortcuts(isWeek:isToday:in:)
+    /// @brief      Only the highlighted Week column offers these links. Follow Library's empty Brew
+    ///             rule
+    /// @details    Requires `isWeek && isToday` before continuing
+    ///
+    /// @param[in]  isWeek   Is week (Bool)
+    /// @param[in]  isToday  Is today (Bool)
+    /// @param[in]  library  Library ([PersonalCollection])
+    ///
+    /// @return     ([WorkspaceListDestination]) week shortcuts
+    ///
     static func weekShortcuts(isWeek: Bool, isToday: Bool, in library: [PersonalCollection])
         -> [WorkspaceListDestination]
     {
@@ -224,7 +252,16 @@ enum QuickListNavigation
         }
     }
 
-    /// @brief Match only an active personal List's actual owner and destination
+    ///
+    /// @fcn        QuickListNavigation.index(of:in:)
+    /// @brief      Match only an active personal List's actual owner and destination
+    /// @details    Uses `library.first`, `owner.lists.contains` and `names.firstIndex`
+    ///
+    /// @param[in]  reference  Reference (WorkspaceListReference?)
+    /// @param[in]  library    Library ([PersonalCollection])
+    ///
+    /// @return     (Int?) index when available
+    ///
     static func index(of reference: WorkspaceListReference?,
         in library: [PersonalCollection]) -> Int?
     {
@@ -236,7 +273,16 @@ enum QuickListNavigation
         return names.firstIndex(of: owner.isBrew ? "Scheduled" : owner.title)
     }
 
-    /// The Queue toolbar may open Brew even when its empty List is hidden in Library.
+    ///
+    /// @fcn        QuickListNavigation.brewShortcut(from:in:)
+    /// @brief      The Queue toolbar may open Brew even when its empty List is hidden in Library
+    /// @details    Uses `BrewSpace.available` and `brew.lists.first`
+    ///
+    /// @param[in]  reference  Reference (WorkspaceListReference?)
+    /// @param[in]  library    Library ([PersonalCollection])
+    ///
+    /// @return     (WorkspaceListReference?) brew shortcut when available
+    ///
     static func brewShortcut(from reference: WorkspaceListReference?,
         in library: [PersonalCollection]) -> WorkspaceListReference?
     {
@@ -246,7 +292,19 @@ enum QuickListNavigation
         return WorkspaceListReference(ownerID: brew.id, listID: list.id)
     }
 
-    /// @brief Resolve a neighbor only when its destination is available and unambiguous
+    ///
+    /// @fcn        QuickListNavigation.neighbor(from:isDay:forward:access:now:)
+    /// @brief      Resolve a neighbor only when its destination is available and unambiguous
+    /// @details    Requires `forward` before continuing
+    ///
+    /// @param[in]  reference  Reference (WorkspaceListReference?)
+    /// @param[in]  isDay      Is day (Bool)
+    /// @param[in]  forward    Forward (Bool)
+    /// @param[in]  access     Access (PlanningCalendarAccess)
+    /// @param[in]  now        Reference time for comparisons
+    ///
+    /// @return     (WorkspaceListReference?) neighbor when available
+    ///
     static func neighbor(from reference: WorkspaceListReference?, isDay: Bool, forward: Bool,
         access: PlanningCalendarAccess, now: Date = .now) -> WorkspaceListReference?
     {
@@ -278,7 +336,18 @@ enum QuickListNavigation
         return WorkspaceListReference(ownerID: owner.id, listID: list.id)
     }
 
-    /// @brief Accept deliberate inward swipes starting at a physical lower edge of an 88pt target
+    ///
+    /// @fcn        QuickListNavigation.acceptsSwipe(startX:translation:fromLeft:)
+    /// @brief      Accept deliberate inward swipes starting at a physical lower edge of an 88pt
+    ///             target
+    /// @details    Uses `contains` and `abs`
+    ///
+    /// @param[in]  startX       Start X (CGFloat)
+    /// @param[in]  translation  Translation (CGSize)
+    /// @param[in]  fromLeft     From left (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func acceptsSwipe(startX: CGFloat, translation: CGSize, fromLeft: Bool) -> Bool
     {
         guard (0...88).contains(startX), abs(translation.width) >= 60,
@@ -289,8 +358,12 @@ enum QuickListNavigation
 }
 
 
-/// @section Purpose
+///
+/// Linked list quick navigation
+///
+/// @section    Purpose
 ///     Connect the standalone Library List renderer to the same navigation session as Day Lists
+///
 struct LinkedListQuickNavigation: ViewModifier
 {
     let reference: WorkspaceListReference?
@@ -298,7 +371,16 @@ struct LinkedListQuickNavigation: ViewModifier
     @Environment(\.planningCalendarAccess) private var access
     @State private var destination: WorkspaceListReference?
 
-    /// @brief Resolve each lower-corner action without changing content or creating missing Lists
+    ///
+    /// @fcn        LinkedListQuickNavigation.neighbor(_:)
+    /// @brief      Resolve each lower-corner action without changing content or creating missing
+    ///             Lists
+    /// @details    Uses `QuickListNavigation.neighbor`
+    ///
+    /// @param[in]  forward  Forward (Bool)
+    ///
+    /// @return     (WorkspaceListReference?) neighbor when available
+    ///
     private func neighbor(_ forward: Bool) -> WorkspaceListReference?
     {
         guard let access else { return nil }
@@ -306,7 +388,15 @@ struct LinkedListQuickNavigation: ViewModifier
             forward: forward, access: access)
     }
 
-    /// @brief Name the actual neighboring List for assistive navigation
+    ///
+    /// @fcn        LinkedListQuickNavigation.label(_:)
+    /// @brief      Name the actual neighboring List for assistive navigation
+    /// @details    Uses `access?.library.first`
+    ///
+    /// @param[in]  forward  Forward (Bool)
+    ///
+    /// @return     (String) label
+    ///
     private func label(_ forward: Bool) -> String
     {
         guard let target = neighbor(forward) else { return "Back" }
@@ -314,7 +404,16 @@ struct LinkedListQuickNavigation: ViewModifier
             ?? "today's Day view")
     }
 
-    /// @brief Install protected lower-edge controls and a single shared navigation session
+    ///
+    /// @fcn        LinkedListQuickNavigation.body(content:)
+    /// @brief      Install protected lower-edge controls and a single shared navigation session
+    /// @details    Composes `LowerCornerBackShortcut` and `WorkspacePinnedListView` for
+    ///             LinkedListQuickNavigation
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) linked list quick navigation content
+    ///
     func body(content: Content) -> some View
     {
         let linked = QuickListNavigation.index(of: reference, in: access?.library ?? []) != nil

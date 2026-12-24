@@ -1,8 +1,27 @@
+// -------------------------------------------------------------------------------------------------
+// @file       RoutineShape.swift
+// @brief      Guided weekly routine setup
+// @details    Collects activity preferences and uses them to shape a proposed week
+//
+// -------------------------------------------------------------------------------------------------
+
 // Guided weekly planning. Suggestions stay in setup until explicitly accepted.
 import SwiftUI
 
+///
+/// Routine shape
+///
+/// @section    Purpose
+///     Build the proposed routine from the user's setup choices
+///
 struct RoutineShape: Codable, Equatable
 {
+    ///
+    /// Activity for RoutineShape
+    ///
+    /// @section    Purpose
+    ///     Represent one activity proposed during guided setup
+    ///
     struct Activity: Identifiable, Codable, Equatable
     {
         var id = UUID()
@@ -10,6 +29,14 @@ struct RoutineShape: Codable, Equatable
         var days: Set<Int> = [2, 3, 4, 5, 6]
         // Local wall-clock minutes, independent of the date the user opens setup.
         var minutes: Int?
+
+        ///
+        /// @fcn        RoutineShape.Activity.name
+        /// @brief      Resolve name for Activity
+        /// @details    Returns `title.trimmingCharacters(in: .whitespacesAndNewlines)`
+        ///
+        /// @return     (String) name
+        ///
         var name: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
@@ -21,21 +48,54 @@ struct RoutineShape: Codable, Equatable
     var rest = Activity(days: [1, 7])
     var goal: Activity
 
+    ///
+    /// @fcn        RoutineShape.init(calendar:)
+    /// @brief      Initialize RoutineShape
+    /// @details    Sets `goal` before returning
+    ///
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (RoutineShape) Initialized instance
+    ///
     init(calendar: Calendar)
     {
         goal = Activity(days: [calendar.firstWeekday == 1 ? 7 : calendar.firstWeekday - 1])
     }
 
+    ///
+    /// @fcn        RoutineShape.weekdays(_:)
+    /// @brief      Resolve weekdays for RoutineShape
+    /// @details    Rotates the seven weekday numbers to begin at the calendar's first weekday
+    ///
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     ([Int]) weekdays
+    ///
     static func weekdays(_ calendar: Calendar) -> [Int]
     {
         (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
     }
 
+    ///
+    /// @fcn        RoutineShape.activities
+    /// @brief      Resolve activities for RoutineShape
+    /// @details    Combines wake, commitments, focus, habit, rest and goal entries and omits blank
+    ///             names
+    ///
+    /// @return     ([Activity]) activities
+    ///
     private var activities: [Activity]
     {
         ([wake] + commitments + [focus, habit, rest, goal]).filter { !$0.name.isEmpty }
     }
 
+    ///
+    /// @fcn        RoutineShape.problem
+    /// @brief      Resolve problem for RoutineShape
+    /// @details    Uses `activities.isEmpty`, `item.days.isSubset` and `KanbanCard.isDividerTitle`
+    ///
+    /// @return     (String?) problem when available
+    ///
     var problem: String?
     {
         if activities.isEmpty { return "Add one activity to begin. Everything else is optional" }
@@ -51,15 +111,44 @@ struct RoutineShape: Codable, Equatable
         return nil
     }
 
+    ///
+    /// @fcn        RoutineShape.items(on:)
+    /// @brief      Resolve items for RoutineShape
+    /// @details    Uses `activities.filter`
+    ///
+    /// @param[in]  day  Planning day to use
+    ///
+    /// @return     ([Activity]) items
+    ///
     func items(on day: Int) -> [Activity]
     {
         activities.filter { $0.days.contains(day) }
             .sorted { ($0.minutes ?? 1440) < ($1.minutes ?? 1440) }
     }
 
+    ///
+    /// @fcn        RoutineShape.count
+    /// @brief      Resolve count for RoutineShape
+    /// @details    Uses `activities.reduce`
+    ///
+    /// @return     (Int) count
+    ///
     var count: Int { activities.reduce(0) { $0 + $1.days.count } }
 
-    /// Only reserve durable identities once the user accepts the preview.
+    ///
+    /// @fcn        RoutineShape.makeTemplate(name:date:calendar:root:)
+    /// @brief      Only reserve durable identities once the user accepts the preview
+    /// @details    Uses `name.trimmingCharacters`, `draft.begin` and `Self.weekdays`
+    ///
+    /// @param[in]  name      Name to use
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  calendar  Calendar used for local date calculations
+    /// @param[in]  root      Root (URL)
+    ///
+    /// @return     (PlanningRoutineTemplate) make template
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     @MainActor
     func makeTemplate(name: String, date: Date, calendar: Calendar,
                       root: URL = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) throws -> PlanningRoutineTemplate
@@ -98,6 +187,12 @@ struct RoutineShape: Codable, Equatable
     }
 }
 
+///
+/// Routine activity fields
+///
+/// @section    Purpose
+///     Edit the activity information used to construct the routine
+///
 private struct RoutineActivityFields: View
 {
     @Binding var item: RoutineShape.Activity
@@ -107,6 +202,13 @@ private struct RoutineActivityFields: View
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var size
 
+    ///
+    /// @fcn        RoutineActivityFields.body
+    /// @brief      Build the routine activity fields interface
+    /// @details    Includes “Repeat on”, “Every day” and “Weekdays” in the rendered content
+    ///
+    /// @return     (some View) routine activity fields content
+    ///
     var body: some View
     {
         if editableTitle
@@ -166,6 +268,12 @@ private struct RoutineActivityFields: View
     }
 }
 
+///
+/// Routine shape questions
+///
+/// @section    Purpose
+///     Collect the user's preferences for a starting week
+///
 struct RoutineShapeQuestions: View
 {
     @Binding var shape: RoutineShape
@@ -176,9 +284,33 @@ struct RoutineShapeQuestions: View
     @Environment(\.colorScheme) private var scheme
     @State private var showHints = false
     @State private var showsPreview = false
+
+    ///
+    /// @fcn        RoutineShapeQuestions.accent
+    /// @brief      Resolve accent for RoutineShapeQuestions
+    /// @details    Returns `PlanningFormPalette.accent(for: scheme)`
+    ///
+    /// @return     (Color) accent
+    ///
     private var accent: Color { PlanningFormPalette.accent(for: scheme) }
+
+    ///
+    /// @fcn        RoutineShapeQuestions.panel
+    /// @brief      Resolve panel for RoutineShapeQuestions
+    /// @details    Returns `PlanningFormPalette.panel(for: scheme)`
+    ///
+    /// @return     (Color) panel
+    ///
     private var panel: Color { PlanningFormPalette.panel(for: scheme) }
 
+    ///
+    /// @fcn        RoutineShapeQuestions.heading
+    /// @brief      Present heading in RoutineShapeQuestions
+    /// @details    Composes `VStack`, `PlanningWelcomeHeading` and `TodayVisionSunrise` for
+    ///             RoutineShapeQuestions
+    ///
+    /// @return     (some View) heading view
+    ///
     private var heading: some View
     {
         let titles = ["Start with your day", "Make room for what matters", "Leave room to recharge", "Your week at a glance"]
@@ -203,6 +335,14 @@ struct RoutineShapeQuestions: View
         .listRowBackground(Color.clear)
     }
 
+    ///
+    /// @fcn        RoutineShapeQuestions.anchors
+    /// @brief      Present anchors in RoutineShapeQuestions
+    /// @details    Includes “Name your week”, “Routine name” and “When does your day begin?” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) anchors view
+    ///
     @ViewBuilder private var anchors: some View
     {
         Section("Name your week")
@@ -234,6 +374,14 @@ struct RoutineShapeQuestions: View
             .listRowBackground(panel)
     }
 
+    ///
+    /// @fcn        RoutineShapeQuestions.priorities
+    /// @brief      Present priorities in RoutineShapeQuestions
+    /// @details    Includes “What would you like more time for?”, “Morning · 10 AM” and “Afternoon
+    ///             · 2 PM” in the rendered content
+    ///
+    /// @return     (some View) priorities view
+    ///
     @ViewBuilder private var priorities: some View
     {
         if let profile, !profile.context.isEmpty || profile.personalDirection?.becoming.isEmpty == false || profile.personalDirection?.values.isEmpty == false
@@ -277,6 +425,14 @@ struct RoutineShapeQuestions: View
         }.listRowBackground(panel)
     }
 
+    ///
+    /// @fcn        RoutineShapeQuestions.recovery
+    /// @brief      Present recovery in RoutineShapeQuestions
+    /// @details    Includes “What helps you recharge?” and “What would make this a good week?” in
+    ///             the rendered content
+    ///
+    /// @return     (some View) recovery view
+    ///
     @ViewBuilder private var recovery: some View
     {
         Section("What helps you recharge?")
@@ -289,6 +445,13 @@ struct RoutineShapeQuestions: View
         }.listRowBackground(panel)
     }
 
+    ///
+    /// @fcn        RoutineShapeQuestions.preview
+    /// @brief      Present preview in RoutineShapeQuestions
+    /// @details    Includes “Open day” and “Flexible” in the rendered content
+    ///
+    /// @return     (some View) preview
+    ///
     @ViewBuilder private var preview: some View
     {
         Section
@@ -325,6 +488,13 @@ struct RoutineShapeQuestions: View
         }
     }
 
+    ///
+    /// @fcn        RoutineShapeQuestions.body
+    /// @brief      Build the routine shape questions interface
+    /// @details    Includes “Previous step” in the rendered content
+    ///
+    /// @return     (some View) routine shape questions content
+    ///
     var body: some View
     {
         Group

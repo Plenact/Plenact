@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LibraryHelp.swift
 // @brief      Offline help catalog and article presentation
-// @details    Provides searchable authored guidance with optional planning navigation while
-//             leaving workspace content unchanged during reading
+// @details    Provides searchable authored guidance with optional planning navigation while leaving
+//             workspace content unchanged during reading
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -20,6 +20,13 @@ struct PlenactHelpSection: Identifiable
     let title:      String      /* User-facing title          */
     let paragraphs: [String]    /* Rich-text paragraph values */
 
+    ///
+    /// @fcn        PlenactHelpSection.id
+    /// @brief      Identify PlenactHelpSection values
+    /// @details    Returns `title`
+    ///
+    /// @return     (String) id
+    ///
     var id:         String      /* Record or view identity */
     {
         title
@@ -46,9 +53,10 @@ struct PlenactHelpArticle: Identifiable
 
 
     ///
-    /// @fcn        PlenactHelpArticle.matches
+    /// @fcn        PlenactHelpArticle.matches(_:)
     /// @brief      Match a help article against a search query
-    /// @details    Uses the article's searchable text and normalized query without changing the help catalog
+    /// @details    Uses the article's searchable text and normalized query without changing the
+    ///             help catalog
     ///
     /// @param[in]  query  User-entered search text
     ///
@@ -78,6 +86,15 @@ struct PlenactHelpArticle: Identifiable
 ///
 enum PlenactHelpCatalog
 {
+    ///
+    /// @fcn        PlenactHelpCatalog.offersShortcut(for:)
+    /// @brief      Check the offers shortcut condition for PlenactHelpCatalog
+    /// @details    Uses `query.trimmingCharacters`
+    ///
+    /// @param[in]  query  Search text to match
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func offersShortcut(for query: String) -> Bool
     {
         query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "help"
@@ -93,14 +110,16 @@ enum PlenactHelpCatalog
 
 
     ///
-    /// @fcn        PlenactHelpCatalog.section
+    /// @fcn        PlenactHelpCatalog.section(_:_:)
     /// @brief      Construct a help section from authored paragraphs
-    /// @details    Splits the supplied text into the paragraph representation used by the article view
+    /// @details    Splits the supplied text into the paragraph representation used by the article
+    ///             view
     ///
     /// @param[in]  title       Display title or proposed title text
     /// @param[in]  paragraphs  Authored multiline paragraph text used to construct help content
     ///
-    /// @return     (PlenactHelpSection) help section containing the supplied title and parsed paragraphs
+    /// @return     (PlenactHelpSection) help section containing the supplied title and parsed
+    ///             paragraphs
     ///
     private static func section(_ title: String, _ paragraphs: String...) -> PlenactHelpSection
     {
@@ -744,7 +763,7 @@ enum PlenactHelpCatalog
 
 
     ///
-    /// @fcn        PlenactHelpCatalog.results
+    /// @fcn        PlenactHelpCatalog.results(for:)
     /// @brief      Filter the help catalog by the current query
     /// @details    Uses each article's shared matching rules and preserves catalog order
     ///
@@ -766,8 +785,7 @@ enum PlenactHelpCatalog
 /// Presents matching help articles in the Library
 ///
 /// @section    Purpose
-///     Uses the shared catalog search and delegates article opening to the surrounding Library
-///     view
+///     Uses the shared catalog search and delegates article opening to the surrounding Library view
 ///
 struct LibraryHelpRows: View
 {
@@ -777,6 +795,13 @@ struct LibraryHelpRows: View
         _ in
     }
 
+    ///
+    /// @fcn        LibraryHelpRows.body
+    /// @brief      Build the library help rows interface
+    /// @details    Includes “A little guidance, a useful next step” in the rendered content
+    ///
+    /// @return     (some View) library help rows content
+    ///
     var body: some View         /* Library Help Rows layout */
     {
         let matches = PlenactHelpCatalog.results(for: query)    /* Matching source entries */
@@ -861,6 +886,13 @@ struct PlenactHelpArticleView: View
     @Environment(\.planningCalendarAccess) private var access           /* Checked calendar operations    */
     @State private var showsPlan = false                                /* Plan visibility                */
 
+    ///
+    /// @fcn        PlenactHelpArticleView.body
+    /// @brief      Build the Plenact help article view interface
+    /// @details    Includes “Open Today's Plan”, “Help” and “Done” in the rendered content
+    ///
+    /// @return     (some View) Plenact help article view content
+    ///
     var body: some View         /* Plenact Help Article layout */
     {
         NavigationStack
@@ -916,13 +948,25 @@ struct PlenactHelpArticleView: View
     }
 }
 
+///
 /// Keep the originating search or draft alive while browsing the same catalog as Library.
+///
+/// @section    Purpose
+///     Find guidance on using the Library
+///
 private struct SearchLibraryHelp: View
 {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var article: PlenactHelpArticle?
 
+    ///
+    /// @fcn        SearchLibraryHelp.body
+    /// @brief      Build the search library help interface
+    /// @details    Includes “Library Help” and “Done” in the rendered content
+    ///
+    /// @return     (some View) search library help content
+    ///
     var body: some View
     {
         NavigationStack
@@ -946,7 +990,12 @@ private struct SearchLibraryHelp: View
     }
 }
 
+///
 /// Dedicated search screens use the toolbar. Embedded searches keep Help beside the field.
+///
+/// @section    Purpose
+///     Open the relevant help from the active search field
+///
 private struct SearchHelpShortcut: ViewModifier
 {
     let query: String
@@ -954,12 +1003,26 @@ private struct SearchHelpShortcut: ViewModifier
     let openInLibrary: (() -> Void)?
     @State private var showingHelp = false
 
+    ///
+    /// @fcn        SearchHelpShortcut.open
+    /// @brief      Open the search help destination
+    /// @details    Sets `showingHelp` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     private func open()
     {
         if let openInLibrary { openInLibrary() }
         else { showingHelp = true }
     }
 
+    ///
+    /// @fcn        SearchHelpShortcut.icon
+    /// @brief      Present icon in SearchHelpShortcut
+    /// @details    Includes “Open Library Help” in the rendered content
+    ///
+    /// @return     (some View) icon view
+    ///
     private var icon: some View
     {
         Button(action: open)
@@ -974,6 +1037,13 @@ private struct SearchHelpShortcut: ViewModifier
         .accessibilityIdentifier("search.openHelp")
     }
 
+    ///
+    /// @fcn        SearchHelpShortcut.shortcut
+    /// @brief      Present shortcut in SearchHelpShortcut
+    /// @details    Includes “Open Library Help” in the rendered content
+    ///
+    /// @return     (some View) shortcut view
+    ///
     @ViewBuilder private var shortcut: some View
     {
         if PlenactHelpCatalog.offersShortcut(for: query)
@@ -990,6 +1060,15 @@ private struct SearchHelpShortcut: ViewModifier
         }
     }
 
+    ///
+    /// @fcn        SearchHelpShortcut.body(content:)
+    /// @brief      Apply the search help shortcut modifier
+    /// @details    Composes `Group`, `VStack` and `HStack` for SearchHelpShortcut
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) search help shortcut content
+    ///
     func body(content: Content) -> some View
     {
         Group
@@ -1018,6 +1097,17 @@ private struct SearchHelpShortcut: ViewModifier
 
 extension View
 {
+    ///
+    /// @fcn        View.searchHelp(_:inline:openInLibrary:)
+    /// @brief      Present search help in View
+    /// @details    Composes `SearchHelpShortcut` for View
+    ///
+    /// @param[in]  query          Search text to match
+    /// @param[in]  inline         Inline (Bool)
+    /// @param[in]  openInLibrary  Callback for open in library
+    ///
+    /// @return     (some View) search help view
+    ///
     func searchHelp(_ query: String, inline: Bool = false, openInLibrary: (() -> Void)? = nil) -> some View
     {
         modifier(SearchHelpShortcut(query: query, inline: inline, openInLibrary: openInLibrary))

@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LocalProfileStore.swift
 // @brief      Device-local profile, avatar files, and planning preference storage
 // @details    Loads and saves optional local identity, retains avatar photo files separately from
 //             Codable profile data, and exposes planning preferences before a profile exists.
 //             Profile removal does not delete workspace collections, labels, or Card attachments
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -16,10 +16,10 @@ import Foundation
 /// Loads, saves, and removes the local profile on the current installation
 ///
 /// @section    Purpose
-///     Isolate local profile persistence from authentication, credentials, network access, and
-///     the app's Board data
+///     Isolate local profile persistence from authentication, credentials, network access, and the
+///     app's Board data
 ///
-/// @note   Removing the profile never removes Board, label, or attachment data
+/// @note       Removing the profile never removes Board, label, or attachment data
 ///
 enum LocalProfileStore
 {
@@ -51,13 +51,34 @@ enum LocalProfileStore
 
 
     ///
-    /// Verify related preferences before the checked calendar operation. If either
-    /// fails, restore the original property-list values before returning to the editor.
+    /// @fcn        LocalProfileStore.save(_:to:)
+    /// @brief      Verify related preferences before the checked calendar operation. If either
+    ///             fails, restore the original property-list values before returning to the editor
+    /// @details    Evaluates `commit(profile, preferences: profile.preferences, to: defaults)`
+    ///
+    /// @param[in]  profile   Profile (LocalProfile)
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @discardableResult
     static func save(_ profile: LocalProfile, to defaults: UserDefaults = .standard) -> Bool {
         commit(profile, preferences: profile.preferences, to: defaults)
     }
 
+    ///
+    /// @fcn        LocalProfileStore.commit(_:preferences:flags:to:finish:)
+    /// @brief      Persist the local profile update
+    /// @details    Requires `profile.preferences == preferences` before continuing
+    ///
+    /// @param[in]  profile      Profile (LocalProfile?)
+    /// @param[in]  preferences  Preferences (LocalProfilePreferences)
+    /// @param[in]  flags        Flags ([String: Bool])
+    /// @param[in]  defaults     Preference store to read or update
+    /// @param[in]  finish       Callback for finish
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func commit(_ profile: LocalProfile?, preferences: LocalProfilePreferences,
                        flags: [String: Bool] = [:], to defaults: UserDefaults = .standard,
                        finish: () -> Bool = { true }) -> Bool {
@@ -119,7 +140,7 @@ enum LocalProfileStore
 enum ProfileAvatarPhotoStore
 {
     ///
-    /// @fcn        ProfileAvatarPhotoStore.directory()
+    /// @fcn        ProfileAvatarPhotoStore.directory
     /// @brief      Resolve and create the local avatar-photo directory
     /// @details    Uses the app's Documents directory and creates the ProfileAvatars subdirectory
     ///
@@ -235,15 +256,16 @@ enum PlanPreferencesStore
 
 
     ///
-    /// @fcn        PlanPreferencesStore.load
+    /// @fcn        PlanPreferencesStore.load(from:)
     /// @brief      Load display preferences without creating new storage
-    /// @details    Prefers standalone planning preferences, falls back to saved profile preferences for legacy
-    ///             installations, and uses established defaults only when neither record is readable
+    /// @details    Prefers standalone planning preferences, falls back to saved profile preferences
+    ///             for legacy installations, and uses established defaults only when neither record
+    ///             is readable
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (LocalProfilePreferences) decoded display preferences, or the established defaults when
-    ///             unavailable
+    /// @return     (LocalProfilePreferences) decoded display preferences, or the established
+    ///             defaults when unavailable
     ///
     static func load(from defaults: UserDefaults = .standard) -> LocalProfilePreferences
     {
@@ -254,16 +276,18 @@ enum PlanPreferencesStore
 
 
     ///
-    /// @fcn        PlanPreferencesStore.resolved
+    /// @fcn        PlanPreferencesStore.resolved(preferencesData:profileData:)
     /// @brief      Resolve display preferences consistently from observed or stored records
-    /// @details    A readable standalone record takes precedence, including an explicitly disabled shortcut.
-    ///             Otherwise reads the legacy profile's preferences; missing or unreadable records use defaults.
-    ///             Resolution never writes or migrates either record
+    /// @details    A readable standalone record takes precedence, including an explicitly disabled
+    ///             shortcut. Otherwise reads the legacy profile's preferences; missing or
+    ///             unreadable records use defaults. Resolution never writes or migrates either
+    ///             record
     ///
     /// @param[in]  preferencesData  Optional encoded standalone planning preferences
     /// @param[in]  profileData      Optional encoded local profile containing legacy preferences
     ///
-    /// @return     (LocalProfilePreferences) standalone, profile, or default preferences in that order
+    /// @return     (LocalProfilePreferences) standalone, profile, or default preferences in that
+    ///             order
     ///
     static func resolved(preferencesData: Data?, profileData: Data?) -> LocalProfilePreferences
     {
@@ -283,9 +307,10 @@ enum PlanPreferencesStore
 
 
     ///
-    /// @fcn        PlanPreferencesStore.save
+    /// @fcn        PlanPreferencesStore.save(_:to:)
     /// @brief      Persist the supplied display preferences
-    /// @details    Encodes the complete preference value before writing it to the configured preferences key
+    /// @details    Encodes the complete preference value before writing it to the configured
+    ///             preferences key
     ///
     /// @param[in]  value     Value to normalize, encode, or save as described above
     /// @param[in]  defaults  Preferences store used for this operation
@@ -304,12 +329,17 @@ enum PlanPreferencesStore
 }
 
 
-/// @section Purpose
+///
+/// New card layout store
+///
+/// @section    Purpose
 ///     Stores the layout copied into new Cards on this device
+///
 enum NewCardLayoutStore
 {
     private static let key = "Plenact.NewCardLayout.v1"         /* Device preference key */
 
+    ///
     /// @fcn        NewCardLayoutStore.load(from:)
     /// @brief      Load and validate the saved default Card layout
     /// @details    Load and validate the saved default Card layout
@@ -328,11 +358,12 @@ enum NewCardLayoutStore
         return try? JSONDecoder().decode(CardSectionLayout.self, from: data)
     }
 
+    ///
     /// @fcn        NewCardLayoutStore.save(_:to:)
     /// @brief      Save the default Card layout for future items
     /// @details    Save the default Card layout for future items
     ///
-    /// @param[in]  layout  Layout supplied to this operation
+    /// @param[in]  layout    Layout supplied to this operation
     /// @param[in]  defaults  Preferences domain supplying the saved values
     ///
     /// @return     (Bool) whether the operation or eligibility check succeeds
@@ -358,12 +389,35 @@ enum NewCardLayoutStore
 /// Only the separately confirmed device reset uses this path. The marker is outside
 /// the workspace so interrupted deletion resumes before normal startup recovery.
 extension FullMonthExampleStore {
+    ///
+    /// @fcn        FullMonthExampleStore.removalMarker
+    /// @brief      Resolve removal marker for FullMonthExampleStore
+    /// @details    Uses `root.deletingLastPathComponent`
+    ///
+    /// @return     (URL) removal marker
+    ///
     private var removalMarker: URL {
         root.deletingLastPathComponent().appendingPathComponent("PlenactRemovalPending")
     }
 
+    ///
+    /// @fcn        FullMonthExampleStore.removalPending
+    /// @brief      Check the removal pending condition for FullMonthExampleStore
+    /// @details    Evaluates `FileManager.default.fileExists(atPath: removalMarker.path)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var removalPending: Bool { FileManager.default.fileExists(atPath: removalMarker.path) }
 
+    ///
+    /// @fcn        FullMonthExampleStore.beginRemoval
+    /// @brief      Begin removal for FullMonthExampleStore
+    /// @details    Requires `!hasUserData, !needsRecovery` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     func beginRemoval() throws {
         guard !hasUserData, !needsRecovery else {
             throw CocoaError(.fileWriteNoPermission)
@@ -371,6 +425,18 @@ extension FullMonthExampleStore {
         try Data("confirmed".utf8).write(to: removalMarker, options: .atomic)
     }
 
+    ///
+    /// @fcn        FullMonthExampleStore.finishRemoval(defaults:inbox:)
+    /// @brief      Finish removal for FullMonthExampleStore
+    /// @details    Requires `removalPending, !hasUserData, !needsRecovery` before continuing
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    /// @param[in]  inbox     Inbox (URL?)
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     @MainActor
     func finishRemoval(defaults: UserDefaults, inbox: URL?) throws {
         guard removalPending, !hasUserData, !needsRecovery else {
@@ -385,6 +451,16 @@ extension FullMonthExampleStore {
             catch let error as CocoaError where error.code == .fileNoSuchFile { continue }
         }
         // Preserve platform preferences just as the example workspace switch does.
+
+        ///
+        /// @fcn        FullMonthExampleStore.finishRemoval.appOwned(_:)
+        /// @brief      Check the app owned condition for finishRemoval
+        /// @details    Uses `key.hasPrefix` and `LegacyStoreValidation.includes`
+        ///
+        /// @param[in]  key  Lookup key
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func appOwned(_ key: String) -> Bool {
             key.hasPrefix("Plenact.") || LegacyStoreValidation.includes(key)
         }

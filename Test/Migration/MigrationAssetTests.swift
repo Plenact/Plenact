@@ -1,28 +1,39 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationAssetTests.swift
 // @brief      Synthetic media preservation, linkage and integrity acceptance tests
-// @details    Supported User Data Model versions: 1.0. Isolated preferences and temporary media only;
-//             no real workspace, cloud account or Simulator source restore is modified
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0. Isolated preferences and temporary media
+//             only; no real workspace, cloud account or Simulator source restore is modified
+//
+// -------------------------------------------------------------------------------------------------
 import XCTest
 import UIKit
 import PencilKit
 @testable import Plenact
 
 
+///
 /// Verifies exact original-file evidence and source-derived metadata without account fabrication
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Exercise media absent from the owner's current zero-media backup before hands-on testing
+///
 @MainActor
 final class MigrationAssetTests: XCTestCase
 {
-    /// @fcn MigrationAssetTests.fixture
-    /// @brief Capture isolated photo, drawing, audio/video hints and four owned media areas
-    /// @param[in] missing Whether to include a deliberately absent referenced photo
-    /// @param[in] cycle Whether to deliberately create a cyclic drawing derivation
-    /// @param[in] body Assertions receiving frozen source and an isolated journal path
-    /// @return Void after removing only test-owned preferences and files
-    /// @throws Synthetic capture or assertion-support errors
+    ///
+    /// @fcn        MigrationAssetTests.fixture(missing:cycle:_:)
+    /// @brief      Capture isolated photo, drawing, audio/video hints and four owned media areas
+    /// @details    Uses `FileManager.default.temporaryDirectory.appendingPathComponent`,
+    ///             `FileManager.default.createDirectory` and `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  missing  Whether to include a deliberately absent referenced photo
+    /// @param[in]  cycle    Whether to deliberately create a cyclic drawing derivation
+    /// @param[in]  body     Assertions receiving frozen source and an isolated journal path
+    ///
+    /// @return     (Void) Void after removing only test-owned preferences and files
+    ///
+    /// @throws     Synthetic capture or assertion-support errors
+    ///
     private func fixture(missing: Bool = false, cycle: Bool = false, _ body: (LegacyWorkspaceBackup, URL) throws -> Void) throws
     {
         let domain   = "Plenact.AssetTests." + UUID().uuidString        /* Lookup or storage namespace */
@@ -112,11 +123,17 @@ final class MigrationAssetTests: XCTestCase
     }
 
 
-    /// @fcn MigrationAssetTests.assetDocument
-    /// @brief Read the actual emitted local Asset artifact
-    /// @param[in] preview Prepared partial migration output
-    /// @return Parsed account-unbound evidence document
-    /// @throws Missing or invalid output errors
+    ///
+    /// @fcn        MigrationAssetTests.assetDocument(_:)
+    /// @brief      Read the actual emitted local Asset artifact
+    /// @details    Uses `JSONSerialization.jsonObject` and `MigrationBackupReader.file`
+    ///
+    /// @param[in]  preview  Prepared partial migration output
+    ///
+    /// @return     ([String: Any]) Parsed account-unbound evidence document
+    ///
+    /// @throws     Missing or invalid output errors
+    ///
     private func assetDocument(_ preview: MigrationPreview) throws -> [String: Any]
     {
         try XCTUnwrap(JSONSerialization.jsonObject(with:
@@ -124,10 +141,16 @@ final class MigrationAssetTests: XCTestCase
     }
 
 
-    /// @fcn MigrationAssetTests.testOriginalsLinksDrawingAndStableRetry
-    /// @brief Verify every original, same-name isolation, drawing derivation and stable media identities
-    /// @return Void after exact-byte/hash/link and account-boundary assertions
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationAssetTests.testOriginalsLinksDrawingAndStableRetry
+    /// @brief      Verify every original, same-name isolation, drawing derivation and stable media
+    ///             identities
+    /// @details    Checks that `preview.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after exact-byte/hash/link and account-boundary assertions
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testOriginalsLinksDrawingAndStableRetry() throws
     {
         try fixture { backup, url in
@@ -230,10 +253,15 @@ final class MigrationAssetTests: XCTestCase
     }
 
 
-    /// @fcn MigrationAssetTests.testMissingOriginalStaysExplicitAndDoesNotBlockOtherFiles
-    /// @brief Retain absent attachment targets without fake hashes or loss of valid originals
-    /// @return Void after unavailable-state and review-count assertions
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationAssetTests.testMissingOriginalStaysExplicitAndDoesNotBlockOtherFiles
+    /// @brief      Retain absent attachment targets without fake hashes or loss of valid originals
+    /// @details    Checks that `preview.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after unavailable-state and review-count assertions
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testMissingOriginalStaysExplicitAndDoesNotBlockOtherFiles() throws
     {
         try fixture(missing: true) { backup, url in
@@ -260,10 +288,16 @@ final class MigrationAssetTests: XCTestCase
     }
 
 
-    /// @fcn MigrationAssetTests.testTamperedAndUndeclaredMediaRejectBeforeJournalWrite
-    /// @brief Refuse changed bytes, undeclared files and symbolic links in frozen evidence
-    /// @return Void after safe failure and unchanged journal assertions
-    /// @throws Fixture or assertion-support errors
+    ///
+    /// @fcn        MigrationAssetTests.testTamperedAndUndeclaredMediaRejectBeforeJournalWrite
+    /// @brief      Refuse changed bytes, undeclared files and symbolic links in frozen evidence
+    /// @details    Checks `MigrationPreview.prepare` and `FileManager.default.fileExists` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Void after safe failure and unchanged journal assertions
+    ///
+    /// @throws     Fixture or assertion-support errors
+    ///
     func testTamperedAndUndeclaredMediaRejectBeforeJournalWrite() throws
     {
         for variant in 0..<3
@@ -309,10 +343,15 @@ final class MigrationAssetTests: XCTestCase
         }
     }
 
-    /// @fcn MigrationAssetTests.testDrawingCyclesRemainExplicitReviewItems
-    /// @brief Preserve original bytes while refusing contradictory drawing dependency claims
-    /// @return Void after checking removed cyclic edges and visible review issues
-    /// @throws Fixture, conversion or assertion-support errors
+    ///
+    /// @fcn        MigrationAssetTests.testDrawingCyclesRemainExplicitReviewItems
+    /// @brief      Preserve original bytes while refusing contradictory drawing dependency claims
+    /// @details    Checks that `preview.blockedContentReason` is nil
+    ///
+    /// @return     (Void) Void after checking removed cyclic edges and visible review issues
+    ///
+    /// @throws     Fixture, conversion or assertion-support errors
+    ///
     func testDrawingCyclesRemainExplicitReviewItems() throws
     {
         try fixture(cycle: true) { backup, url in

@@ -1,7 +1,26 @@
+// -------------------------------------------------------------------------------------------------
+// @file       ReminderRelocationTests.swift
+// @brief      Reminder relocation tests
+// @details    Verifies alerts, alarms and follow-ups after keeping or shifting a schedule
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.alerts(_:on:)
+    /// @brief      Resolve alerts for ScheduleRelocationTests
+    /// @details    Uses `PlanReminderPlanner.events`
+    ///
+    /// @param[in]  card  Card to process
+    /// @param[in]  date  Date used for the operation
+    ///
+    /// @return     ([PlanReminderEvent]) alerts
+    ///
+    /// @throws     Propagates errors from the throwing calls in alerts
+    ///
     func alerts(_ card: KanbanCard, on date: Date?) throws -> [PlanReminderEvent] {
         let item = PlanReminderItem(source: PlanningSearchResult(weekKey: nil, collectionID: owner,
             collectionTitle: "Week", listID: 11, listTitle: card.listTitle, card: card), day: date)
@@ -11,6 +30,16 @@ extension ScheduleRelocationTests {
             now: try day("2026-11-01"), calendar: calendar)
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testShiftReplacesEarlyAlertsAlarmAndFollowUpWhileKeepRetainsTimes
+    /// @brief      Verify shift replaces early alerts alarm and follow up while keep retains times
+    /// @details    Checks `alerts`, `next.map` and `moved.planReminder` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testShiftReplacesEarlyAlertsAlarmAndFollowUpWhileKeepRetainsTimes() throws {
         let from = try day("2026-12-01"), to = try day("2026-12-02")
         for format in formats {
@@ -33,6 +62,15 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testTimeOnlyFollowsOwnerAndDateOnlyUsesChosenClock
+    /// @brief      Verify time only follows owner and date only uses chosen clock
+    /// @details    Checks that `move.shifted` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testTimeOnlyFollowsOwnerAndDateOnlyUsesChosenClock() throws {
         let target = try day("2026-12-02")
         for format in formats {
@@ -57,6 +95,16 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testFlexibleReminderStaysAnchoredAndBrewPausesUntilReturn
+    /// @brief      Verify flexible reminder stays anchored and brew pauses until return
+    /// @details    Checks `paused.planReminder`, `PlanReminderPlanner.items` and `events.count`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFlexibleReminderStaysAnchoredAndBrewPausesUntilReturn() throws {
         var preferences = PlanReminderPreferences()
         preferences.enabled = true
@@ -68,6 +116,20 @@ extension ScheduleRelocationTests {
             var library = BrewSpace.includingDestination([PersonalCollection(title: "Inbox", kind: .list)])
             let brew = try XCTUnwrap(BrewSpace.available(in: library))
             let inbox = try XCTUnwrap(library.first { !$0.isBrew })
+
+            ///
+            /// @fcn        ScheduleRelocationTests.testFlexibleReminderStaysAnchoredAndBrewPausesUntilReturn.transfer(_:from:to:)
+            /// @brief      Resolve transfer
+            /// @details    Uses `CrossBoardCardMovement.move`
+            ///
+            /// @param[in]  item         Item (KanbanCard)
+            /// @param[in]  from         From (UUID?)
+            /// @param[in]  destination  Destination (PersonalCollection)
+            ///
+            /// @return     (KanbanCard) transfer
+            ///
+            /// @throws     Propagates errors from the throwing calls in transfer
+            ///
             func transfer(_ item: KanbanCard, from: UUID?, to destination: PersonalCollection) throws -> KanbanCard {
                 try CrossBoardCardMovement.move(item, from: from,
                     to: CardMoveDestination(collectionID: destination.id, listID: destination.lists[0].id,

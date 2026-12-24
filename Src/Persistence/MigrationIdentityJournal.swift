@@ -1,16 +1,22 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationIdentityJournal.swift
 // @brief      Durable source-qualified identities for repeatable local migration
 // @details    Supported User Data Model versions: 1.0 base and 1.1 appearance metadata. Private
-//             journal formats 1/2/3; targetModelVersion retains its legacy meaning of base Model 1.0.
-//             The journal is neither a server record, an account credential nor a sync operation
-// --------------------------------------------------------------------------------------------------
+//             journal formats 1/2/3; targetModelVersion retains its legacy meaning of base Model
+//             1.0. The journal is neither a server record, an account credential nor a sync
+//             operation
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Identifies legacy content without confusing another owner's matching numeric identifier
-/// @section Purpose
-///     Preserve source provenance independently from titles, list positions and account display names
+///
+/// @section    Purpose
+///     Preserve source provenance independently from titles, list positions and account display
+///     names
+///
 struct MigrationSourceIdentity: Codable, Hashable
 {
     let recordType:    String           /* Canonical target record type                       */
@@ -20,9 +26,12 @@ struct MigrationSourceIdentity: Codable, Hashable
 }
 
 
+///
 /// Associates one qualified source identity with a stable portable UUID
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Retain the same mapping across retries, restarts and explicit export copies
+///
 struct MigrationIdentityEntry: Codable, Equatable
 {
     let source: MigrationSourceIdentity         /* Exact source provenance  */
@@ -30,9 +39,13 @@ struct MigrationIdentityEntry: Codable, Equatable
 }
 
 
+///
 /// Persistent local migration journal, explicitly unlinked to a verified cloud owner
-/// @section Purpose
-///     Allocate stable identities before conversion without pretending a local profile is an account
+///
+/// @section    Purpose
+///     Allocate stable identities before conversion without pretending a local profile is an
+///     account
+///
 struct MigrationIdentityJournal: Codable
 {
     private(set) var formatVersion:        Int                          /* Local journal format, independent of Model 1.0   */
@@ -43,27 +56,38 @@ struct MigrationIdentityJournal: Codable
     private var targets: [MigrationSourceIdentity: UUID] = [:]          /* Rebuilt local lookup; never serialized           */
 
 
+    ///
     /// Exact on-disk journal fields; the lookup cache is derived only
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Keep durable provenance independent of transient migration performance state
+    ///
     private enum CodingKeys: String, CodingKey
     {
         case formatVersion, targetModelVersion, sourceInstallationID, previewWorkspaceID, entries
     }
 
 
+    ///
     /// Stable migration failures never authorize replacing a corrupt or incompatible journal
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Fail closed when retry identities cannot be trusted
+    ///
     enum Failure: Error
     {
         case unsupported, corrupt, invalidSource, conflictingWrite, unsafePath
     }
 
 
-    /// @fcn MigrationIdentityJournal.init
-    /// @brief Create an unpersisted source namespace for a genuinely new migration
-    /// @return An empty journal with fresh local-only UUIDs
+    ///
+    /// @fcn        MigrationIdentityJournal.init
+    /// @brief      Create an unpersisted source namespace for a genuinely new migration
+    /// @details    Sets `formatVersion`, `targetModelVersion` and `sourceInstallationID` before
+    ///             returning
+    ///
+    /// @return     (MigrationIdentityJournal) An empty journal with fresh local-only UUIDs
+    ///
     init()
     {
         formatVersion = 2
@@ -74,12 +98,18 @@ struct MigrationIdentityJournal: Codable
     }
 
 
-    /// @fcn MigrationIdentityJournal.resolve
-    /// @brief Reuse an exact qualified identity or allocate it once
-    /// @details Owner/creation changes remain distinct. Callers retain a stable owner through moves
-    /// @param[in] source Original qualified identity
-    /// @return Stable target UUID
-    /// @throws Invalid or unsupported identity kinds
+    ///
+    /// @fcn        MigrationIdentityJournal.resolve(_:)
+    /// @brief      Reuse an exact qualified identity or allocate it once
+    /// @details    Owner/creation changes remain distinct. Callers retain a stable owner through
+    ///             moves
+    ///
+    /// @param[in]  source  Original qualified identity
+    ///
+    /// @return     (UUID) Stable target UUID
+    ///
+    /// @throws     Invalid or unsupported identity kinds
+    ///
     mutating func resolve(_ source: MigrationSourceIdentity) throws -> UUID
     {
         try Self.validate(source)
@@ -115,11 +145,17 @@ struct MigrationIdentityJournal: Codable
     }
 
 
-    /// @fcn MigrationIdentityJournal.validate
-    /// @brief Check a qualified identity without allocating or searching mappings
-    /// @param[in] source Original provenance key
-    /// @return Void for a supported bounded identity
-    /// @throws Invalid source errors
+    ///
+    /// @fcn        MigrationIdentityJournal.validate(_:)
+    /// @brief      Check a qualified identity without allocating or searching mappings
+    /// @details    Uses `types.contains`
+    ///
+    /// @param[in]  source  Original provenance key
+    ///
+    /// @return     (Void) Void for a supported bounded identity
+    ///
+    /// @throws     Invalid source errors
+    ///
     private static func validate(_ source: MigrationSourceIdentity) throws
     {
         let types: Set<String> =                                                /* Supported record types */
@@ -143,10 +179,15 @@ struct MigrationIdentityJournal: Codable
     }
 
 
-    /// @fcn MigrationIdentityJournal.encoded
-    /// @brief Preserve the entire journal in a deterministic JSON representation
-    /// @return UTF-8 journal bytes with stable key order
-    /// @throws Encoding failures
+    ///
+    /// @fcn        MigrationIdentityJournal.encoded
+    /// @brief      Preserve the entire journal in a deterministic JSON representation
+    /// @details    Uses `encoder.encode`
+    ///
+    /// @return     (Data) UTF-8 journal bytes with stable key order
+    ///
+    /// @throws     Encoding failures
+    ///
     func encoded() throws -> Data
     {
         let encoder = JSONEncoder()     /* JSON encoding configuration */
@@ -157,12 +198,17 @@ struct MigrationIdentityJournal: Codable
     }
 
 
-    /// @fcn MigrationIdentityJournal.decode
-    /// @brief Validate retained journal structure, version and one-to-one mapping before use
-    /// @details Unknown fields/versions and colliding mappings are not silently dropped or reset
-    /// @param[in] data Original journal bytes
-    /// @return Validated journal
-    /// @throws Corrupt or unsupported journal errors
+    ///
+    /// @fcn        MigrationIdentityJournal.decode(_:)
+    /// @brief      Validate retained journal structure, version and one-to-one mapping before use
+    /// @details    Unknown fields/versions and colliding mappings are not silently dropped or reset
+    ///
+    /// @param[in]  data  Original journal bytes
+    ///
+    /// @return     (MigrationIdentityJournal) Validated journal
+    ///
+    /// @throws     Corrupt or unsupported journal errors
+    ///
     static func decode(_ data: Data) throws -> MigrationIdentityJournal
     {
         guard data.count <= 32 * 1024 * 1024,
@@ -231,17 +277,27 @@ struct MigrationIdentityJournal: Codable
 }
 
 
+///
 /// Coordinates a private journal with exact-baseline compare before atomic replacement
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Avoid resetting identities after corruption or overwriting another migration's newer mapping
+///
 @MainActor
 enum MigrationIdentityStore
 {
-    /// @fcn MigrationIdentityStore.read
-    /// @brief Read a private journal without supplying defaults for an existing corrupt file
-    /// @param[in] url Journal location under the app's migration-support directory
-    /// @return Exact original bytes, or nil only when genuinely absent
-    /// @throws Unsafe path or filesystem errors
+    ///
+    /// @fcn        MigrationIdentityStore.read(at:)
+    /// @brief      Read a private journal without supplying defaults for an existing corrupt file
+    /// @details    Requires `attributes[.type] as? FileAttributeType != .typeSymbolicLink` before
+    ///             continuing
+    ///
+    /// @param[in]  url  Journal location under the app's migration-support directory
+    ///
+    /// @return     (Data?) Exact original bytes, or nil only when genuinely absent
+    ///
+    /// @throws     Unsafe path or filesystem errors
+    ///
     static func read(at url: URL) throws -> Data?
     {
         var current = url       /* Current operation snapshot */
@@ -281,15 +337,21 @@ enum MigrationIdentityStore
     }
 
 
-    /// @fcn MigrationIdentityStore.save
-    /// @brief Persist mappings before exposing an export, retaining their expected baseline
-    /// @details This main-actor API is the app's only journal writer. Atomic replacement protects
-    ///          interrupted writes; baseline comparison rejects stale writers within that boundary
-    /// @param[in] journal Fully prepared mapping journal
-    /// @param[in] url Private destination
-    /// @param[in] expected Original bytes or nil for first creation
-    /// @return Void once the complete new journal is persisted
-    /// @throws Conflict, structural validation or filesystem errors
+    ///
+    /// @fcn        MigrationIdentityStore.save(_:at:expected:)
+    /// @brief      Persist mappings before exposing an export, retaining their expected baseline
+    /// @details    This main-actor API is the app's only journal writer. Atomic replacement
+    ///             protects interrupted writes; baseline comparison rejects stale writers within
+    ///             that boundary
+    ///
+    /// @param[in]  journal   Fully prepared mapping journal
+    /// @param[in]  url       Private destination
+    /// @param[in]  expected  Original bytes or nil for first creation
+    ///
+    /// @return     (Void) Void once the complete new journal is persisted
+    ///
+    /// @throws     Conflict, structural validation or filesystem errors
+    ///
     static func save(_ journal: MigrationIdentityJournal, at url: URL, expected: Data?) throws
     {
         guard try read(at: url) == expected else

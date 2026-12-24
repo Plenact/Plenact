@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       AttachmentTests.swift
 // @brief      Attachment regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,13 +24,15 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningTemplateMediaRetentionAndWorkspaceBackup
-    /// @brief      Verify that planning Template Media Retention And Workspace Backup
+    /// @brief      Verify planning template media retention and workspace backup
     /// @details    Exercises `PlanningRoutineStore.load`, `PlanningRoutineStore.save`,
     ///             `PlanningRoutineStore.retainedFiles`. Checks `XCTAssertEqual(try
     ///             PlanningRoutineStore.retainedFiles(from: defaults), ["routine-preview.png",
-    ///             "routine-strokes.drawing"])`; `XCTAssertNil(defaults.object(forKey: PlanningRoutineStore.key))`
+    ///             "routine-strokes.drawing"])`; `XCTAssertNil(defaults.object(forKey:
+    ///             PlanningRoutineStore.key))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -92,11 +94,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFullMonthExampleCoversPastTodayAndSparseFuture
-    /// @brief      Verify that full Month Example Covers Past Today And Sparse Future
-    /// @details    Exercises `FullMonthExample.make`, `example.document.week`, `PlanningDate.key`. Checks
-    ///             `XCTAssertEqual(example.document.firstWeekday, 2)`; `XCTAssertGreaterThanOrEqual(cards.count, 3)`
+    /// @brief      Verify full month example covers past today and sparse future
+    /// @details    Exercises `FullMonthExample.make`, `example.document.week`, `PlanningDate.key`.
+    ///             Checks `XCTAssertEqual(example.document.firstWeekday, 2)`;
+    ///             `XCTAssertGreaterThanOrEqual(cards.count, 3)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFullMonthExampleCoversPastTodayAndSparseFuture() throws
@@ -180,12 +184,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListComposerSubmissionPreservesKindScheduleActionsAndAttachments
-    /// @brief      Verify that list Composer Submission Preserves Kind Schedule Actions And Attachments
+    /// @brief      Verify list composer submission preserves kind schedule actions and attachments
     /// @details    Exercises `start.addingTimeInterval`, `ListItemCreation.items`,
     ///             `card.checklists.flatMap(\.items).map`. Checks `XCTAssertEqual(card.id, 99)`;
     ///             `XCTAssertEqual(card.presentation, presentation)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListComposerSubmissionPreservesKindScheduleActionsAndAttachments() throws
@@ -228,11 +233,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPersonalNoteCreationPreservesMultipleAttachmentMetadata
-    /// @brief      Verify that personal Note Creation Preserves Multiple Attachment Metadata
-    /// @details    Exercises `collection.addNote`. Checks `XCTAssertEqual(item.attachments, attachments)`;
-    ///             `XCTAssertEqual(item.coverAttachmentID, attachments[1].id)`
+    /// @brief      Verify personal note creation preserves multiple attachment metadata
+    /// @details    Exercises `collection.addNote`. Checks `XCTAssertEqual(item.attachments,
+    ///             attachments)`; `XCTAssertEqual(item.coverAttachmentID, attachments[1].id)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPersonalNoteCreationPreservesMultipleAttachmentMetadata() throws
@@ -266,12 +272,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCreationAttachmentListPresentsSharedMenuInLightAndDark
-    /// @brief      Verify that creation Attachment List Presents Shared Menu In Light And Dark
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertNotNil(host.presentedViewController)`;
+    /// @brief      Verify creation attachment list presents shared menu in light and dark
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertNotNil(host.presentedViewController)`;
     ///             `XCTAssertEqual(draft.entries.count, 2)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -353,14 +361,17 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCreationAttachmentDraftKeepsMultipleEntriesAndCleansRejectedFiles
-    /// @brief      Verify that creation Attachment Draft Keeps Multiple Entries And Cleans Rejected Files
+    /// @brief      Verify creation attachment draft keeps multiple entries and cleans rejected
+    ///             files
     /// @details    Exercises `UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image`,
-    ///             `UIColor.blue.setFill`, `context.fill`. Checks `XCTAssertEqual(attachments.count, 23)`;
-    ///             `XCTAssertTrue(rejectedFiles.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })`
+    ///             `UIColor.blue.setFill`, `context.fill`. Checks
+    ///             `XCTAssertEqual(attachments.count, 23)`; `XCTAssertTrue(rejectedFiles.allSatisfy
+    ///             { FileManager.default.fileExists(atPath: $0.path) })`
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     @MainActor
     func testCreationAttachmentDraftKeepsMultipleEntriesAndCleansRejectedFiles() throws
@@ -469,13 +480,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testBackgroundPhotoResizesStoresAndRejectsInvalidImages
-    /// @brief      Verify that background Photo Resizes Stores And Rejects Invalid Images
-    /// @details    Exercises `UIGraphicsImageRenderer(size: CGSize(width: 3000, height: 1800), format:
-    ///             format).image`, `UIColor.systemTeal.setFill`, `context.fill`. Checks
+    /// @brief      Verify background photo resizes stores and rejects invalid images
+    /// @details    Exercises `UIGraphicsImageRenderer(size: CGSize(width: 3000, height: 1800),
+    ///             format: format).image`, `UIColor.systemTeal.setFill`, `context.fill`. Checks
     ///             `XCTAssertLessThanOrEqual(max(photo.size.width, photo.size.height), 2048)`;
     ///             `XCTAssertEqual(photo.size.width / photo.size.height, 3000.0 / 1800.0)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -513,6 +525,15 @@ extension PlenactBoardDocumentTests
     }
 
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testBrewWallpaperPhonePreview
+    /// @brief      Verify brew wallpaper phone preview
+    /// @details    Checks `image.size` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testBrewWallpaperPhonePreview() throws
     {
@@ -529,12 +550,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDefaultListPhotosAreBundledAndRespectCustomBackgrounds
-    /// @brief      Verify that default List Photos Are Bundled And Respect Custom Backgrounds
-    /// @details    Exercises `CollectionBackground.defaultListBackground`, `CollectionBackground.isAllowed`. Checks
-    ///             `XCTAssertEqual(CollectionBackground.defaultListBackground(for: title)?.preset, preset)`;
-    ///             `XCTAssertNotNil(UIImage(named: asset))`
+    /// @brief      Verify default list photos are bundled and respect custom backgrounds
+    /// @details    Exercises `CollectionBackground.defaultListBackground`,
+    ///             `CollectionBackground.isAllowed`. Checks
+    ///             `XCTAssertEqual(CollectionBackground.defaultListBackground(for: title)?.preset,
+    ///             preset)`; `XCTAssertNotNil(UIImage(named: asset))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDefaultListPhotosAreBundledAndRespectCustomBackgrounds() throws
@@ -571,11 +594,11 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCoverSearchMatchesTagsWithinTheSelectedAlbum
-    /// @brief      Verify that cover Search Matches Tags Within The Selected Album
-    /// @details    Exercises `ExampleCoverImage.search`, `ExampleCoverImage.search("quiet morning", in:
-    ///             .rest).contains`, `ExampleCoverImage.search("WATER plants", in: .nature).contains`. Checks
-    ///             `XCTAssertEqual(ExampleCoverImage.search("").count, 400)`;
-    ///             `XCTAssertEqual(ExampleCoverImage.search(" ", in: .nature).count, 50)`
+    /// @brief      Verify cover search matches tags within the selected album
+    /// @details    Exercises `ExampleCoverImage.search`, `ExampleCoverImage.search("quiet morning",
+    ///             in: .rest).contains`, `ExampleCoverImage.search("WATER plants", in:
+    ///             .nature).contains`. Checks `XCTAssertEqual(ExampleCoverImage.search("").count,
+    ///             400)`; `XCTAssertEqual(ExampleCoverImage.search(" ", in: .nature).count, 50)`
     ///
     /// @return     (Void) no return value
     ///
@@ -619,13 +642,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testStarterAndExampleWeekPictureRowsUseExplicitBundledCoversAndRetainActivities
-    /// @brief      Verify that starter And Example Week Picture Rows Use Explicit Bundled Covers And Retain
-    ///             Activities
-    /// @details    Exercises `lists.flatMap(\.cards).filter`, `lists.flatMap`, `pictures.map`. Checks
-    ///             `XCTAssertEqual(pictures.map(\.word), ["Capture a new idea", "Take a walk", "Capture notes and
-    ///             ideas"])`; `XCTAssertEqual(pictures.map(\.listTitle), ["Tuesday", "Wednesday", "Sunday"])`
+    /// @brief      Verify starter and example week picture rows use explicit bundled covers and
+    ///             retain activities
+    /// @details    Exercises `lists.flatMap(\.cards).filter`, `lists.flatMap`, `pictures.map`.
+    ///             Checks `XCTAssertEqual(pictures.map(\.word), ["Capture a new idea", "Take a
+    ///             walk", "Capture notes and ideas"])`; `XCTAssertEqual(pictures.map(\.listTitle),
+    ///             ["Tuesday", "Wednesday", "Sunday"])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testStarterAndExampleWeekPictureRowsUseExplicitBundledCoversAndRetainActivities() throws
@@ -670,12 +695,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testExampleWeekGalleriesUseBundledPhotosAndPreserveCoverAndContent
-    /// @brief      Verify that example Week Galleries Use Bundled Photos And Preserve Cover And Content
+    /// @brief      Verify example week galleries use bundled photos and preserve cover and content
     /// @details    Exercises `lists.flatMap`, `cards.filter`, `galleryCards.map`. Checks
-    ///             `XCTAssertEqual(galleryCards.map(\.word), [ "Review the week ahead", "Plan the weekend", "Spend
-    ///             time outdoors" ])`; `XCTAssertEqual(galleryCards.map { $0.galleryPhotos.count }, [3, 3, 3])`
+    ///             `XCTAssertEqual(galleryCards.map(\.word), [ "Review the week ahead", "Plan the
+    ///             weekend", "Spend time outdoors" ])`; `XCTAssertEqual(galleryCards.map {
+    ///             $0.galleryPhotos.count }, [3, 3, 3])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testExampleWeekGalleriesUseBundledPhotosAndPreserveCoverAndContent() throws
@@ -746,12 +773,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPhotoCaptionsDecodeLegacyAttachmentsAndPreserveMetadata
-    /// @brief      Verify that photo Captions Decode Legacy Attachments And Preserve Metadata
+    /// @brief      Verify photo captions decode legacy attachments and preserve metadata
     /// @details    Exercises `JSONSerialization.jsonObject`, `card.setPhotoCaption`. Checks
-    ///             `XCTAssertNil(json["caption"])`; `XCTAssertEqual(try JSONDecoder().decode(KanbanAttachment.self,
-    ///             from: legacyData), photo)`
+    ///             `XCTAssertNil(json["caption"])`; `XCTAssertEqual(try
+    ///             JSONDecoder().decode(KanbanAttachment.self, from: legacyData), photo)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPhotoCaptionsDecodeLegacyAttachmentsAndPreserveMetadata() throws
@@ -798,12 +826,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPhotoGalleryReorderKeepsCoverAndNonphotoSlotsAndRejectsInvalidOrders
-    /// @brief      Verify that photo Gallery Reorder Keeps Cover And Nonphoto Slots And Rejects Invalid Orders
-    /// @details    Exercises `card.reorderGalleryPhotos`, `card.setCover`, `card.removeAttachment`. Checks
-    ///             `XCTAssertEqual(card.galleryPhotos, [first, second, third])`; `XCTAssertEqual(card.attachments,
-    ///             [third, video, cover, first, link, second])`
+    /// @brief      Verify photo gallery reorder keeps cover and nonphoto slots and rejects invalid
+    ///             orders
+    /// @details    Exercises `card.reorderGalleryPhotos`, `card.setCover`, `card.removeAttachment`.
+    ///             Checks `XCTAssertEqual(card.galleryPhotos, [first, second, third])`;
+    ///             `XCTAssertEqual(card.attachments, [third, video, cover, first, link, second])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPhotoGalleryReorderKeepsCoverAndNonphotoSlotsAndRejectsInvalidOrders() throws
@@ -851,12 +881,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPhotoGalleryEditsPersistInBothStoresAndRetainArchivedCopies
-    /// @brief      Verify that photo Gallery Edits Persist In Both Stores And Retain Archived Copies
+    /// @brief      Verify photo gallery edits persist in both stores and retain archived copies
     /// @details    Exercises `original.setPhotoCaption`, `original.reorderGalleryPhotos`,
-    ///             `KanbanBoardPersistence.saveListsChecked`. Checks `XCTAssertEqual(restoredWeek, lists)`;
-    ///             `XCTAssertEqual(PersonalCollectionStore.load(from: defaults), [personal])`
+    ///             `KanbanBoardPersistence.saveListsChecked`. Checks `XCTAssertEqual(restoredWeek,
+    ///             lists)`; `XCTAssertEqual(PersonalCollectionStore.load(from: defaults),
+    ///             [personal])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPhotoGalleryEditsPersistInBothStoresAndRetainArchivedCopies() async throws
@@ -913,12 +945,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testHostedPhotoGalleryScrollsHorizontallyWithoutEditingRecords
-    /// @brief      Verify that hosted Photo Gallery Scrolls Horizontally Without Editing Records
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKey`. Checks `XCTAssertTrue(scrollViews(in: controller.view).contains {
-    ///             $0.contentSize.width > $0.bounds.width })`
+    /// @brief      Verify hosted photo gallery scrolls horizontally without editing records
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKey`. Checks
+    ///             `XCTAssertTrue(scrollViews(in: controller.view).contains { $0.contentSize.width
+    ///             > $0.bounds.width })`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -950,10 +984,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testHostedPhotoGalleryScrollsHorizontallyWithoutEditingRecords.scrollViews
+        /// @fcn        PlenactBoardDocumentTests.testHostedPhotoGalleryScrollsHorizontallyWithoutEditingRecords.scrollViews(in:)
         /// @brief      Find scroll views in the hosted view hierarchy
-        /// @details    Recursively inspects native subviews for UIScrollView. Returns all collected matches in
-        ///             hierarchy order
+        /// @details    Recursively inspects native subviews for UIScrollView. Returns all collected
+        ///             matches in hierarchy order
         ///
         /// @param[in]  view  Native view inspected or synchronized by the operation
         ///
@@ -1038,12 +1072,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testVoiceAudioCommitRoundTripsPlaybackFileAndCleansRejectedSave
-    /// @brief      Verify that voice Audio Commit Round Trips Playback File And Cleans Rejected Save
-    /// @details    Exercises `data[0].initialize`, `file.write`, `CardAttachmentStore.removeDeletedFiles`. Checks
-    ///             `XCTAssertTrue(try QuickCaptureMediaCommit.save([], audio: audio) { attachments in retained =
+    /// @brief      Verify voice audio commit round trips playback file and cleans rejected save
+    /// @details    Exercises `data[0].initialize`, `file.write`,
+    ///             `CardAttachmentStore.removeDeletedFiles`. Checks `XCTAssertTrue(try
+    ///             QuickCaptureMediaCommit.save([], audio: audio) { attachments in retained =
     ///             attachments; return true })`; `XCTAssertEqual(attachment.kind, .audio)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1147,13 +1183,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testQuickCapturePhotoCommitRetainsSuccessfulFilesAndCleansRejectedOrPartialImports
-    /// @brief      Verify that quick Capture Photo Commit Retains Successful Files And Cleans Rejected Or Partial
-    ///             Imports
+    /// @brief      Verify quick capture photo commit retains successful files and cleans rejected
+    ///             or partial imports
     /// @details    Exercises `UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image`,
-    ///             `UIColor.systemBlue.setFill`, `context.fill`. Checks `XCTAssertEqual(attachments.count, 1)`;
-    ///             `XCTAssertEqual(try Data(contentsOf: url), photo.data)`
+    ///             `UIColor.systemBlue.setFill`, `context.fill`. Checks
+    ///             `XCTAssertEqual(attachments.count, 1)`; `XCTAssertEqual(try Data(contentsOf:
+    ///             url), photo.data)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1236,12 +1274,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDrawingCapturePersistsEditableStrokesAndRetainsBothFiles
-    /// @brief      Verify that drawing Capture Persists Editable Strokes And Retains Both Files
+    /// @brief      Verify drawing capture persists editable strokes and retains both files
     /// @details    Exercises `CardAttachmentStore.removeDeletedFiles`, `saved.flatMap`,
-    ///             `QuickCaptureMediaCommit.save`. Checks `XCTAssertTrue(try QuickCaptureMediaCommit.save([],
-    ///             drawings: [draft]) { saved = $0; return true })`; `XCTAssertEqual(attachment.kind, .photo)`
+    ///             `QuickCaptureMediaCommit.save`. Checks `XCTAssertTrue(try
+    ///             QuickCaptureMediaCommit.save([], drawings: [draft]) { saved = $0; return true
+    ///             })`; `XCTAssertEqual(attachment.kind, .photo)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1313,14 +1353,17 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDrawingRejectedAndPartialSavesCleanBothFiles
-    /// @brief      Verify that drawing Rejected And Partial Saves Clean Both Files
-    /// @details    Exercises `QuickCaptureMediaCommit.save`, `XCTUnwrap(CardAttachmentStore.fileURL(for:
-    ///             attachment)).deletingLastPathComponent`, `CardAttachmentStore.fileURL`. Checks `XCTAssertFalse(try
-    ///             QuickCaptureMediaCommit.save([], drawings: [draft]) { rejected = $0; return false })`;
+    /// @brief      Verify drawing rejected and partial saves clean both files
+    /// @details    Exercises `QuickCaptureMediaCommit.save`,
+    ///             `XCTUnwrap(CardAttachmentStore.fileURL(for:
+    ///             attachment)).deletingLastPathComponent`, `CardAttachmentStore.fileURL`. Checks
+    ///             `XCTAssertFalse(try QuickCaptureMediaCommit.save([], drawings: [draft]) {
+    ///             rejected = $0; return false })`;
     ///             `XCTAssertFalse(FileManager.default.fileExists(atPath:
     ///             directory.appendingPathComponent(name).path))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1363,12 +1406,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDrawingExportsPNGTransparencyAndJPEGWithoutChangingStrokes
-    /// @brief      Verify that drawing Exports PNG Transparency And JPEG Without Changing Strokes
-    /// @details    Exercises `drawing.dataRepresentation`, `DrawingImageExport.data`, `transparent.prefix`. Checks
-    ///             `XCTAssertEqual(Array(transparent.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])`;
-    ///             `XCTAssertEqual(Array(jpeg.prefix(2)), [255, 216])`
+    /// @brief      Verify drawing exports PNG transparency and JPEG without changing strokes
+    /// @details    Exercises `drawing.dataRepresentation`, `DrawingImageExport.data`,
+    ///             `transparent.prefix`. Checks `XCTAssertEqual(Array(transparent.prefix(8)), [137,
+    ///             80, 78, 71, 13, 10, 26, 10])`; `XCTAssertEqual(Array(jpeg.prefix(2)), [255,
+    ///             216])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1395,15 +1440,17 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testDrawingExportsPNGTransparencyAndJPEGWithoutChangingStrokes.cornerAlpha
+        /// @fcn        PlenactBoardDocumentTests.testDrawingExportsPNGTransparencyAndJPEGWithoutChangingStrokes.cornerAlpha(_:)
         /// @brief      Read the exported image corner alpha for transparency assertions
-        /// @details    Decodes the image, draws its corner into a one-pixel bitmap, and returns the alpha byte;
-        ///             failed image or context creation throws through XCTUnwrap
+        /// @details    Decodes the image, draws its corner into a one-pixel bitmap, and returns the
+        ///             alpha byte; failed image or context creation throws through XCTUnwrap
         ///
         /// @param[in]  data  Encoded input or media bytes
         ///
         /// @return     (UInt8) result described by this operation's contract
-        /// @throws     Errors from throwing dependencies propagate unless handled within this operation
+        ///
+        /// @throws     Errors from throwing dependencies propagate unless handled within this
+        ///             operation
         ///
         func cornerAlpha(_ data: Data) throws -> UInt8
         {
@@ -1432,12 +1479,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDrawingEditorRendersOnPhoneAndTabletWithoutSaving
-    /// @brief      Verify that drawing Editor Renders On Phone And Tablet Without Saving
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertEqual(canvas.drawing.strokes.count, 1)`;
+    /// @brief      Verify drawing editor renders on phone and tablet without saving
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertEqual(canvas.drawing.strokes.count, 1)`;
     ///             `XCTAssertTrue(canvas.isFirstResponder)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1482,10 +1531,10 @@ extension PlenactBoardDocumentTests
 
 
             ///
-            /// @fcn        PlenactBoardDocumentTests.testDrawingEditorRendersOnPhoneAndTabletWithoutSaving.canvases
+            /// @fcn        PlenactBoardDocumentTests.testDrawingEditorRendersOnPhoneAndTabletWithoutSaving.canvases(_:)
             /// @brief      Find canvases in the hosted view hierarchy
-            /// @details    Recursively inspects native subviews for PKCanvasView. Returns all collected matches in
-            ///             hierarchy order
+            /// @details    Recursively inspects native subviews for PKCanvasView. Returns all
+            ///             collected matches in hierarchy order
             ///
             /// @param[in]  view  Native view inspected or synchronized by the operation
             ///
@@ -1525,7 +1574,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testAttachmentThumbnailsFitTheirSquareGridProposal()
+    /// @fcn        PlenactBoardDocumentTests.testAttachmentThumbnailsFitTheirSquareGridProposal
     /// @brief      Verify attachment thumbnails honor the proposed square grid size
     /// @details    Hosts photo, web-link, video, and missing-file examples at several widths and
     ///             checks that each thumbnail returns a square layout
@@ -1563,7 +1612,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testHostedCardCoverSetupLayoutPreservesCoveredAndUncoveredRecords()
+    /// @fcn        PlenactBoardDocumentTests.testHostedCardCoverSetupLayoutPreservesCoveredAndUncoveredRecords
     /// @brief      Verify cover setup presentation preserves covered and uncovered Card records
     /// @details    Hosts synthetic Cards with and without selected covers and captures each layout,
     ///             confirming presentation alone does not emit record changes
@@ -1649,7 +1698,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardAttachmentGalleryExcludesOnlyTheDisplayedCover()
+    /// @fcn        PlenactBoardDocumentTests.testCardAttachmentGalleryExcludesOnlyTheDisplayedCover
     /// @brief      Verify the attachment gallery omits only the currently displayed cover
     /// @details    Exercises cover selection, clearing, invalid cover references, mixed media, and
     ///             cover-only Cards while checking the underlying attachment records stay intact
@@ -1703,7 +1752,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testLibrarySelectionReusesAttachmentsAndPreservesPersonalContent()
+    /// @fcn        PlenactBoardDocumentTests.testLibrarySelectionReusesAttachmentsAndPreservesPersonalContent
     /// @brief      Select, replace, remove, and reselect illustrations without losing personal
     ///             media
     /// @details    Covers repeated selections, archive/restore, independent copies, and Codable
@@ -1772,7 +1821,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCoverLibraryLayoutDoesNotSelectOrWriteOnPresentation()
+    /// @fcn        PlenactBoardDocumentTests.testCoverLibraryLayoutDoesNotSelectOrWriteOnPresentation
     /// @brief      Host the actual library at narrow, landscape, and accessibility sizes
     /// @details    Layout and presentation alone must not select images or alter preference data
     ///
@@ -1815,7 +1864,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCoversAreExplicitAndBackwardCompatible()
+    /// @fcn        PlenactBoardDocumentTests.testCoversAreExplicitAndBackwardCompatible
     /// @brief      Preserve legacy cards and opt-in cover metadata through Codable
     /// @details    Attached photos never implicitly enable a cover; nil fields remain absent in
     ///             JSON
@@ -1869,7 +1918,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCoverSelectionAndAttachmentRemovalNeverChooseFallbackPhotos()
+    /// @fcn        PlenactBoardDocumentTests.testCoverSelectionAndAttachmentRemovalNeverChooseFallbackPhotos
     /// @brief      Validate photo ownership and keep cover removal separate from media deletion
     /// @details    Rejects links/videos/missing IDs; deleting an unrelated photo preserves the
     ///             cover
@@ -1923,7 +1972,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCoverArchiveRestoreAndIndependentCopyRetainAttachmentIdentity()
+    /// @fcn        PlenactBoardDocumentTests.testCoverArchiveRestoreAndIndependentCopyRetainAttachmentIdentity
     /// @brief      Keep cover selections across retained partitions and independent card copies
     /// @details    Removing a copy's cover does not change the original card or shared attachment
     ///
@@ -1963,7 +2012,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBundledExampleCoversDecodeWithoutPersonalFilesOrNetwork()
+    /// @fcn        PlenactBoardDocumentTests.testBundledExampleCoversDecodeWithoutPersonalFilesOrNetwork
     /// @brief      Verify resource target membership and bounded image decoding
     /// @details    Exactly three optional examples and three starter cards have original bundled
     ///             covers
@@ -2012,12 +2061,17 @@ extension PlenactBoardDocumentTests
 ///     Cover cover-image selection from the current converted Card snapshot
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testConvertedDividerEditorCoverUsesCurrentPictureSnapshot
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testConvertedDividerEditorCoverUsesCurrentPictureSnapshot
     /// @brief      Verify a converted divider's cover editor uses its current Picture
     ///             representation
+    /// @details    Checks that `divider.isSectionDivider` is true and `current.isSectionDivider` is
+    ///             false
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testConvertedDividerEditorCoverUsesCurrentPictureSnapshot() throws
     {
@@ -2054,8 +2108,16 @@ extension PlenactBoardDocumentTests
 ///     Verify independent header/cover placement and lossless native persistence
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testHeaderPhotoPlacementAndNativeRoundTrip
-    /// @brief Preserve independent photo roles and crop while removing placements non-destructively
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testHeaderPhotoPlacementAndNativeRoundTrip
+    /// @brief      Preserve independent photo roles and crop while removing placements
+    ///             non-destructively
+    /// @details    Checks that `card.headerAttachment` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testHeaderPhotoPlacementAndNativeRoundTrip() throws
     {
@@ -2094,8 +2156,17 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(card.appearance?.headerPhoto)
     }
 
-    /// @fcn PlenactBoardDocumentTests.testHeaderPhotoRejectsInvalidSelectionsAtomically
-    /// @brief Reject missing/nonphoto attachments, invalid crops, and dividers without mutation
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testHeaderPhotoRejectsInvalidSelectionsAtomically
+    /// @brief      Reject missing/nonphoto attachments, invalid crops, and dividers without
+    ///             mutation
+    /// @details    Checks `card.setHeaderPhoto`, `card` and `JSONDecoder` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testHeaderPhotoRejectsInvalidSelectionsAtomically() throws
     {
         let photo = KanbanAttachment(fileName: "header.jpg", mediaKind: .photo)
@@ -2125,8 +2196,15 @@ extension PlenactBoardDocumentTests
 ///     Exercise actual Card and Note headers with bundled artwork on an isolated test window
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testHostedHeaderPhotosPreserveCardAndNoteContent
-    /// @brief Render both editors with independently selected header and cover originals
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testHostedHeaderPhotosPreserveCardAndNoteContent
+    /// @brief      Render both editors with independently selected header and cover originals
+    /// @details    Checks that `emitted.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testHostedHeaderPhotosPreserveCardAndNoteContent() async throws
     {
@@ -2177,8 +2255,16 @@ extension PlenactBoardDocumentTests
 ///     Keep explicitly chosen cover photos visible in compact Week and Board rows
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testCompactRowsShowSelectedCoversAndRespectVisibility
-    /// @brief Cover placement adds a short preview even when card detail is compact
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCompactRowsShowSelectedCoversAndRespectVisibility
+    /// @brief      Cover placement adds a short preview even when card detail is compact
+    /// @details    Checks `covered`, `height` and `card.headerAttachment` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testCompactRowsShowSelectedCoversAndRespectVisibility() throws
     {
@@ -2193,6 +2279,17 @@ extension PlenactBoardDocumentTests
         var card = KanbanCard(id: 1, word: "Monday photo", listTitle: "Monday",
                               checklists: [], attachments: [photo])
         try card.setHeaderPhoto(CardHeaderPhoto(attachmentID: photo.id), useAsCover: true)
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testCompactRowsShowSelectedCoversAndRespectVisibility.height(_:visible:)
+        /// @brief      Resolve height
+        /// @details    Uses `UserDefaults.standard.set` and `controller.sizeThatFits`
+        ///
+        /// @param[in]  fixture  Fixture (KanbanCard)
+        /// @param[in]  visible  Visible (Bool)
+        ///
+        /// @return     (CGFloat) height
+        ///
         func height(_ fixture: KanbanCard, visible: Bool) -> CGFloat
         {
             UserDefaults.standard.set(visible, forKey: key)
@@ -2217,8 +2314,16 @@ extension PlenactBoardDocumentTests
 ///     Keep detail-cover visibility independent from retained photo roles and older layouts
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testCoverSectionVisibilityPreservesPhotoPlacements
-    /// @brief Persist the hidden section across reopening without losing header or cover metadata
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCoverSectionVisibilityPreservesPhotoPlacements
+    /// @brief      Persist the hidden section across reopening without losing header or cover
+    ///             metadata
+    /// @details    Checks that `oldLayout.hidesCover` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCoverSectionVisibilityPreservesPhotoPlacements() throws
     {
         let legacy = Data(#"{"order":["media"],"hidden":[]}"#.utf8)
@@ -2245,8 +2350,17 @@ extension PlenactBoardDocumentTests
 ///     Verify automatic Notes cannot lose content or delete unrelated or previously saved records
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteSessionCleansOnlyItsEmptyNewRecord
-    /// @brief Empty return deletes once, and a late callback cannot recreate the removed record
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteSessionCleansOnlyItsEmptyNewRecord
+    /// @brief      Empty return deletes once, and a late callback cannot recreate the removed
+    ///             record
+    /// @details    Checks `session.finish`, `deleted` and `session.save` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testAutomaticNoteSessionCleansOnlyItsEmptyNewRecord() throws
     {
@@ -2266,8 +2380,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(deleted.count, 1)
     }
 
-    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteRetainsContentMetadataAndFailedDrafts
-    /// @brief Writing, photos, dates and checked save failures prevent destructive empty cleanup
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteRetainsContentMetadataAndFailedDrafts
+    /// @brief      Writing, photos, dates and checked save failures prevent destructive empty
+    ///             cleanup
+    /// @details    Checks that `deleting` is false and `rejected.closed` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testAutomaticNoteRetainsContentMetadataAndFailedDrafts() throws
     {
@@ -2304,8 +2426,16 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(rejected.finish(unrelated))
     }
 
-    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteUsesRegularEditorWithoutExplicitAdd
-    /// @brief New Note creates once and renders the regular five-icon editor without submitting Add
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteUsesRegularEditorWithoutExplicitAdd
+    /// @brief      New Note creates once and renders the regular five-icon editor without
+    ///             submitting Add
+    /// @details    Checks that `PlenactKeyboard.shared.actions.exit` is present
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testAutomaticNoteUsesRegularEditorWithoutExplicitAdd() async throws
     {
@@ -2365,8 +2495,16 @@ extension PlenactBoardDocumentTests
 ///     Cover creation defaults, saved empty Notes, moved identities and final media-save retries
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteCleanupHandlesDefaultsMovesAndBookmarks
-    /// @brief Defaults do not retain blank Notes; explicit bookmarks do, and moves retain identity scope
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteCleanupHandlesDefaultsMovesAndBookmarks
+    /// @brief      Defaults do not retain blank Notes; explicit bookmarks do, and moves retain
+    ///             identity scope
+    /// @details    Checks that `removed` is true and `deleting` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testAutomaticNoteCleanupHandlesDefaultsMovesAndBookmarks() throws
     {
@@ -2398,8 +2536,15 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(moving.finish(moved, movedOwnerID: destination))
     }
 
-    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot
-    /// @brief A rejected photo save keeps the editor open until the full snapshot is accepted
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot
+    /// @brief      A rejected photo save keeps the editor open until the full snapshot is accepted
+    /// @details    Checks that `deleting` is false and `session.closed` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot() throws
     {
@@ -2426,15 +2571,25 @@ extension PlenactBoardDocumentTests
     }
 }
 
-/// @section Purpose
+///
+/// Automatic note sheet probe
+///
+/// @section    Purpose
 ///     Exercise New Note through the same sheet/environment boundary used by the lower toolbar
+///
 private struct AutomaticNoteSheetProbe: View
 {
     let access: NewNoteCreationAccess
     @State private var presented = false
 
-    /// @fcn AutomaticNoteSheetProbe.body
-    /// @brief Present the composer full screen with the creation capability outside the modal modifier
+    ///
+    /// @fcn        AutomaticNoteSheetProbe.body
+    /// @brief      Present the composer full screen with the creation capability outside the modal
+    ///             modifier
+    /// @details    Composes `QuickNoteComposer` and `KanbanList` for AutomaticNoteSheetProbe
+    ///
+    /// @return     (some View) automatic note sheet probe content
+    ///
     var body: some View
     {
         Color.clear
@@ -2453,8 +2608,16 @@ private struct AutomaticNoteSheetProbe: View
 ///     Prevent the lower-toolbar New Note sheet from silently reverting to the old Add/Cancel form
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testAutomaticNoteCreationReachesPresentedToolbarSheet
-    /// @brief An actual modal sheet receives the checked creation capability and opens one saved Note
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteCreationReachesPresentedToolbarSheet
+    /// @brief      An actual modal sheet receives the checked creation capability and opens one
+    ///             saved Note
+    /// @details    Checks `list`, `creations` and `frame.minY` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testAutomaticNoteCreationReachesPresentedToolbarSheet() async throws
     {
@@ -2507,8 +2670,17 @@ extension PlenactBoardDocumentTests
 ///     Exercise image actions inside real navigation rows without opening their containing Card
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testListCoverImageOpensFullScreenWithoutRowNavigation
-    /// @brief Activate the cover's own accessible button and inspect the actual modal presentation
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testListCoverImageOpensFullScreenWithoutRowNavigation
+    /// @brief      Activate the cover's own accessible button and inspect the actual modal
+    ///             presentation
+    /// @details    Checks `button.bounds.width`, `button.bounds.height` and `navigations` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testListCoverImageOpensFullScreenWithoutRowNavigation() async throws
     {
@@ -2556,6 +2728,16 @@ extension PlenactBoardDocumentTests
         window.makeKeyAndVisible()
         controller.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(500))
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testListCoverImageOpensFullScreenWithoutRowNavigation.buttons(_:)
+        /// @brief      Resolve buttons
+        /// @details    Uses `view.subviews.flatMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UIButton]) buttons
+        ///
         func buttons(_ view: UIView) -> [UIButton]
         {
             (view as? UIButton).map { [$0] } ?? view.subviews.flatMap(buttons)
@@ -2585,8 +2767,15 @@ extension PlenactBoardDocumentTests
 ///     Verify inline header review stays clear of system controls and preserves the editor
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testHeaderImageRaisesInlineAndCollapsesWithoutEditing
-    /// @brief Check both positions using real Card and Note header buttons
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testHeaderImageRaisesInlineAndCollapsesWithoutEditing
+    /// @brief      Check both positions using real Card and Note header buttons
+    /// @details    Checks that `controller.presentedViewController` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testHeaderImageRaisesInlineAndCollapsesWithoutEditing() async throws
     {
@@ -2617,6 +2806,16 @@ extension PlenactBoardDocumentTests
             window.makeKeyAndVisible()
             controller.view.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(300))
+
+            ///
+            /// @fcn        PlenactBoardDocumentTests.testHeaderImageRaisesInlineAndCollapsesWithoutEditing.buttons(_:)
+            /// @brief      Resolve buttons
+            /// @details    Uses `view.subviews.flatMap`
+            ///
+            /// @param[in]  view  View (UIView)
+            ///
+            /// @return     ([UIButton]) buttons
+            ///
             func buttons(_ view: UIView) -> [UIButton]
             {
                 (view as? UIButton).map { [$0] } ?? view.subviews.flatMap(buttons)
@@ -2662,7 +2861,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Browsing headers must render without importing media or changing a placement
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testHeaderBrowserRendersBundledArtworkWithoutSelecting
+    /// @brief      Browsing headers must render without importing media or changing a placement
+    /// @details    Checks `CardAttachmentStore.coverThumbnail` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testHeaderBrowserRendersBundledArtworkWithoutSelecting() async throws
     {

@@ -1,21 +1,30 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationStudioPreview.swift
 // @brief      Saved Studio surfaces, artwork and global Week appearance preparation
-// @details    Supported User Data Model versions: 1.0 base and working 1.1 appearance composition. Local Studio-preview format 2 maps
-//             global appearance/order separately without changing the released 1.0 schemas
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0 base and working 1.1 appearance composition.
+//             Local Studio-preview format 2 maps global appearance/order separately without
+//             changing the released 1.0 schemas
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Converts reusable artwork and retains account-unbound Studio/global appearance evidence
-/// @section Purpose
-///     Preserve authored surfaces and original-file references without flattening inherited defaults
+///
+/// @section    Purpose
+///     Preserve authored surfaces and original-file references without flattening inherited
+///     defaults
+///
 @MainActor
 enum MigrationStudioPreview
 {
+    ///
     /// Independent local appearance evidence and canonical saved artwork records
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Keep source-order/global-default preservation distinct from final contract integration
+    ///
     struct Result
     {
         let document:      [String: Any]                /* Source document snapshot */
@@ -29,12 +38,19 @@ enum MigrationStudioPreview
     }
 
 
-    /// @fcn MigrationStudioPreview.surface
-    /// @brief Validate and map a native surface without normalizing colors or framing
-    /// @param[in] source Actual saved surface
-    /// @param[in] context Candidate appearance/file identity mappings
-    /// @return Complete canonical-shaped surface value
-    /// @throws Invalid colors, numeric bounds, URL/file references or native metadata
+    ///
+    /// @fcn        MigrationStudioPreview.surface(_:context:)
+    /// @brief      Validate and map a native surface without normalizing colors or framing
+    /// @details    Uses `hex.range`, `MigrationContentValues.Failure.invalid` and
+    ///             `context.appearance`
+    ///
+    /// @param[in]  source   Actual saved surface
+    /// @param[in]  context  Candidate appearance/file identity mappings
+    ///
+    /// @return     (Any) Complete canonical-shaped surface value
+    ///
+    /// @throws     Invalid colors, numeric bounds, URL/file references or native metadata
+    ///
     private static func surface(_ source: StudioSurface, context: MigrationContentValues) throws -> Any
     {
         for hex in [source.color, source.secondaryColor]
@@ -48,16 +64,23 @@ enum MigrationStudioPreview
     }
 
 
-    /// @fcn MigrationStudioPreview.prepare
-    /// @brief Convert saved appearance stores independently from content and user settings
-    /// @details Never invokes defaults/loaders, randomizers, image downloads or source writes
-    /// @param[in] values Frozen source preferences
-    /// @param[in] records Existing canonical records proving retained reference targets
-    /// @param[in] mediaDigests Verified original-media hashes
-    /// @param[in] assetTargets Optional export-only verified source-path aliases
-    /// @param[in,out] journal Candidate migration identities; committed only after success
-    /// @return Artwork records plus local Studio/Week evidence and explicit review issues
-    /// @throws Unknown source fields, invalid saved shapes, duplicate identities or surface errors
+    ///
+    /// @fcn        MigrationStudioPreview.prepare(values:records:mediaDigests:journal:assetTargets:)
+    /// @brief      Convert saved appearance stores independently from content and user settings
+    /// @details    Never invokes defaults/loaders, randomizers, image downloads or source writes
+    ///
+    /// @param[in]     values        Frozen source preferences
+    /// @param[in]     records       Existing canonical records proving retained reference targets
+    /// @param[in]     mediaDigests  Verified original-media hashes
+    /// @param[in,out] journal       Candidate migration identities; committed only after success
+    /// @param[in]     assetTargets  Optional export-only verified source-path aliases
+    ///
+    /// @return     (Result) Artwork records plus local Studio/Week evidence and explicit review
+    ///             issues
+    ///
+    /// @throws     Unknown source fields, invalid saved shapes, duplicate identities or surface
+    ///             errors
+    ///
     static func prepare(
         values:       [String: Any],
         records:      [[String: Any]],

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ContentLifecycleActions.swift
 // @brief      Confirmed content archive and deletion presentation
 // @details    Delegates mutations to canonical owners and retains confirmation state separately
 //             from the source records
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -14,17 +14,19 @@ import UniformTypeIdentifiers
 /// Provides consistent archive/delete context actions for canonical projection rows
 ///
 /// @section    Purpose
-///     Keep Search, labels, Calendar, and list pickers from owning duplicate content
+///     Keep Search, labels, Calendar, and list pickers from owning duplicate content Installs the
+///     native trailing Delete action. The owner saves the deletion
 ///
-/// Installs the native trailing Delete action. The owner saves the deletion
 struct ListItemSwipeDelete: ViewModifier
 {
     let enabled: Bool
     let onRequest: () -> Void
 
+    ///
     /// @fcn        ListItemSwipeDelete.body(content:)
     /// @brief      Compose the decorated content and its interaction controls
-    /// @details    Builds the modifier surface from its current state and forwards actions to the owner
+    /// @details    Builds the modifier surface from its current state and forwards actions to the
+    ///             owner
     ///
     /// @param[in]  content  Original view receiving the modifier
     ///
@@ -141,14 +143,22 @@ struct ContentLifecycleActions: ViewModifier
 }
 
 
-/// @section Purpose
+///
+/// List swipe undo
+///
+/// @section    Purpose
 ///     Retains recent removals and protects deleted media for newest-first Undo
+///
 struct ListSwipeUndo
 {
     private(set) var deletions: [Deletion] = []
 
-    /// @section Purpose
+    ///
+    /// Deletion for ListSwipeUndo
+    ///
+    /// @section    Purpose
     ///     Retain the deleted Card, List position, adjacent identities, bookmark, and Undo token
+    ///
     struct Deletion
     {
         let token = UUID()
@@ -162,19 +172,29 @@ struct ListSwipeUndo
         let cleanMedia: ((Set<String>) -> Void)?
         var ownerID: UUID? = nil
         var archived = false
+
+        ///
+        /// @fcn        ListSwipeUndo.Deletion.actionTitle
+        /// @brief      Resolve action title for Deletion
+        /// @details    Selects Archived or Deleted according to the recorded operation
+        ///
+        /// @return     (String) action title
+        ///
         var actionTitle: String { archived ? "Archived" : "Deleted" }
         var precedingIDs: [Int] = []
         var followingIDs: [Int] = []
 
+        ///
         /// @fcn        ListSwipeUndo.Deletion.restoring(in:bookmarks:)
         /// @brief      Merge a deleted item into its original List without overwriting later edits
-        /// @details    Checks destination availability and identity uniqueness, then uses neighboring Cards to
-        ///             recover position
+        /// @details    Checks destination availability and identity uniqueness, then uses
+        ///             neighboring Cards to recover position
         ///
         /// @param[in]  lists  Current ordered Lists, including retained archive records
         /// @param[in]  saved  Current saved item identities
         ///
-        /// @return     (([KanbanList], Set<Int>)?) result produced from the current inputs and state
+        /// @return     (([KanbanList], Set<Int>)?) result produced from the current inputs and
+        ///             state
         ///
         func restoring(in lists: [KanbanList], bookmarks saved: Set<Int>) -> ([KanbanList], Set<Int>)?
         {
@@ -219,17 +239,19 @@ struct ListSwipeUndo
         }
     }
 
-    /// @fcn        ListSwipeUndo.delete(_:from:bookmarks:reduceMotion:cleanMedia:save:)
-    /// @brief      Save a swipe deletion and retain its item and media for Undo
-    /// @details    Protects media before saving and appends an Undo snapshot only after accepted deletion
     ///
-    /// @param[in]  card  Complete Card or Note record
-    /// @param[in]  list  List containing the affected item
-    /// @param[in]  bookmarks  Current saved item identities
+    /// @fcn        ListSwipeUndo.delete(_:from:bookmarks:reduceMotion:cleanMedia:ownerID:save:)
+    /// @brief      Save a swipe deletion and retain its item and media for Undo
+    /// @details    Protects media before saving and appends an Undo snapshot only after accepted
+    ///             deletion
+    ///
+    /// @param[in]  card          Complete Card or Note record
+    /// @param[in]  list          List containing the affected item
+    /// @param[in]  bookmarks     Current saved item identities
     /// @param[in]  reduceMotion  Whether animations should be reduced
-    /// @param[in]  cleanMedia  Cleanup callback for released attachment filenames
-    /// @param[in]  ownerID Owner scope when a surface deletes from multiple collections
-    /// @param[in]  save  Callback that saves deletion and reports acceptance
+    /// @param[in]  cleanMedia    Cleanup callback for released attachment filenames
+    /// @param[in]  ownerID       Owner scope when a surface deletes from multiple collections
+    /// @param[in]  save          Callback that saves deletion and reports acceptance
     ///
     /// @return     (Void) no return value
     ///
@@ -241,7 +263,22 @@ struct ListSwipeUndo
                    reduceMotion: reduceMotion, cleanMedia: cleanMedia, ownerID: ownerID, save: save)
     }
 
-    /// Record an Undo only after the owner accepts the archive or deletion.
+    ///
+    /// @fcn        ListSwipeUndo.remove(_:from:bookmarks:archiving:reduceMotion:cleanMedia:ownerID:save:)
+    /// @brief      Record an Undo only after the owner accepts the archive or deletion
+    /// @details    Uses `cards.firstIndex`, `deletions.reversed` and `pending.restoring`
+    ///
+    /// @param[in]  card          Card to process
+    /// @param[in]  list          List containing the affected items
+    /// @param[in]  bookmarks     Bookmarks (Set<Int>)
+    /// @param[in]  archiving     Archiving (Bool)
+    /// @param[in]  reduceMotion  Reduce motion (Bool)
+    /// @param[in]  cleanMedia    Callback for clean media
+    /// @param[in]  ownerID       Owner ID (UUID?)
+    /// @param[in]  save          Callback for save
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     mutating func remove(_ card: KanbanCard, from list: KanbanList, bookmarks: Set<Int>,
                          archiving: Bool, reduceMotion: Bool, cleanMedia: ((Set<String>) -> Void)?,
                          ownerID: UUID? = nil, save: (Int) -> Bool) -> Bool
@@ -291,12 +328,13 @@ struct ListSwipeUndo
         return true
     }
 
+    ///
     /// @fcn        ListSwipeUndo.undo(_:restore:)
     /// @brief      Restore the selected revision or deletion through its accepted save boundary
     /// @details    Checks the selected recovery record and retains it when restoration is rejected
     ///
     /// @param[in]  deletion  Retained item deletion to restore
-    /// @param[in]  restore  Callback that saves restoration and reports acceptance
+    /// @param[in]  restore   Callback that saves restoration and reports acceptance
     ///
     /// @return     (Void) no return value
     ///
@@ -319,9 +357,11 @@ struct ListSwipeUndo
         CardAttachmentStore.releaseUndoMedia(token: deletion.token)
     }
 
-    /// @fcn        ListSwipeUndo.expire()
+    ///
+    /// @fcn        ListSwipeUndo.expire
     /// @brief      Release expired deletion snapshots and request unused-media cleanup
-    /// @details    Clears pending snapshots, releases their media protection, and invokes each cleanup callback
+    /// @details    Clears pending snapshots, releases their media protection, and invokes each
+    ///             cleanup callback
     ///
     /// @return     (Void) no return value
     ///
@@ -343,8 +383,12 @@ struct ListSwipeUndo
 
 }
 
-/// @section Purpose
+///
+/// List swipe undo banner
+///
+/// @section    Purpose
 ///     Present shared deletion Undo feedback and restore through the owner's checked callback
+///
 struct ListSwipeUndoBanner: ViewModifier
 {
     @Binding var history: ListSwipeUndo
@@ -355,9 +399,11 @@ struct ListSwipeUndoBanner: ViewModifier
     @Environment(\.workspaceBottomBarHeight) private var toolbarHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    ///
     /// @fcn        ListSwipeUndoBanner.body(content:)
     /// @brief      Compose the decorated content and its interaction controls
-    /// @details    Builds the modifier surface from its current state and forwards actions to the owner
+    /// @details    Builds the modifier surface from its current state and forwards actions to the
+    ///             owner
     ///
     /// @param[in]  content  Original view receiving the modifier
     ///
@@ -399,10 +445,22 @@ struct ListSwipeUndoBanner: ViewModifier
             }
     }
 
-    /// @fcn ListSwipeUndoBanner.deletionHistory
-    /// @brief Restore individual recent deletions without consuming the other pending records
+    ///
+    /// @fcn        ListSwipeUndoBanner.includesArchives
+    /// @brief      Check whether the deletion history contains archived items
+    /// @details    Tests the archive flag on each recorded deletion until a match is found
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var includesArchives: Bool { history.deletions.contains { $0.archived } }
 
+    ///
+    /// @fcn        ListSwipeUndoBanner.deletionHistory
+    /// @brief      Restore individual recent deletions without consuming the other pending records
+    /// @details    Includes “Restore” and “Done” in the rendered content
+    ///
+    /// @return     (some View) deletion history view
+    ///
     private var deletionHistory: some View
     {
         NavigationStack
@@ -459,6 +517,13 @@ struct ListSwipeUndoBanner: ViewModifier
         .presentationDetents([.medium, .large])
     }
 
+    ///
+    /// @fcn        ListSwipeUndoBanner.swipeDeletionNotice
+    /// @brief      Present swipe deletion notice in ListSwipeUndoBanner
+    /// @details    Includes “Undo” in the rendered content
+    ///
+    /// @return     (some View) swipe deletion notice view
+    ///
     @ViewBuilder
     private var swipeDeletionNotice: some View
     {
@@ -500,7 +565,12 @@ struct ListSwipeUndoBanner: ViewModifier
 }
 
 
+///
 /// The presenting screen keeps the banner alive after the detail editor closes.
+///
+/// @section    Purpose
+///     Keep the affected item available to the detail undo action
+///
 struct DetailUndoContext
 {
     let history: Binding<ListSwipeUndo>
@@ -517,14 +587,28 @@ extension Notification.Name
     static let listSwipeActionsShouldReset = Notification.Name("Plenact.ListSwipeActionsShouldReset")
 }
 
+///
 /// Recreate only the native List surface, retaining its owner's data, dialogs and Undo state.
 /// SwiftUI exposes no binding for a native row's currently open swipe actions.
+///
+/// @section    Purpose
+///     Close exposed swipe actions when the surrounding view changes
+///
 struct ResetListSwipeActions: ViewModifier
 {
     @Environment(\.scenePhase) private var scenePhase
     @State private var generation = 0
     @State private var viewport = ListSwipeViewport()
 
+    ///
+    /// @fcn        ResetListSwipeActions.body(content:)
+    /// @brief      Apply the reset list swipe actions modifier
+    /// @details    Composes `ZStack` and `ListSwipeViewportProbe` for ResetListSwipeActions
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) reset list swipe actions content
+    ///
     func body(content: Content) -> some View
     {
         ZStack
@@ -543,6 +627,13 @@ struct ResetListSwipeActions: ViewModifier
             }
     }
 
+    ///
+    /// @fcn        ResetListSwipeActions.reset
+    /// @brief      Close the currently exposed list swipe actions
+    /// @details    Uses `viewport.capture`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reset()
     {
         generation &+= 1
@@ -550,7 +641,12 @@ struct ResetListSwipeActions: ViewModifier
     }
 }
 
+///
 /// Transient native viewport memory; nothing is written to user storage.
+///
+/// @section    Purpose
+///     Retain the current scroll position during list interactions
+///
 @MainActor
 private final class ListSwipeViewport
 {
@@ -558,6 +654,15 @@ private final class ListSwipeViewport
     private var pendingOffset: CGPoint?
     private(set) var generation = 0
 
+    ///
+    /// @fcn        ListSwipeViewport.capture(generation:)
+    /// @brief      Capture for ListSwipeViewport
+    /// @details    Sets `self.generation`, `pendingOffset` and `scroll` before returning
+    ///
+    /// @param[in]  generation  Generation (Int)
+    ///
+    /// @return     (Void) No return value
+    ///
     func capture(generation: Int)
     {
         self.generation = generation
@@ -565,6 +670,15 @@ private final class ListSwipeViewport
         scroll = nil
     }
 
+    ///
+    /// @fcn        ListSwipeViewport.attach(_:)
+    /// @brief      Connect viewport tracking to the scroll view
+    /// @details    Requires a value from `pendingOffset` before continuing
+    ///
+    /// @param[in]  scroll  Scroll (UIScrollView)
+    ///
+    /// @return     (Void) No return value
+    ///
     func attach(_ scroll: UIScrollView)
     {
         self.scroll = scroll
@@ -577,14 +691,34 @@ private final class ListSwipeViewport
     }
 }
 
+///
+/// List swipe viewport probe
+///
+/// @section    Purpose
+///     Bridge the native control and its updates to SwiftUI
+///
 private struct ListSwipeViewportProbe: UIViewRepresentable
 {
     let viewport: ListSwipeViewport
     let generation: Int
 
+    ///
+    /// Marker for ListSwipeViewportProbe
+    ///
+    /// @section    Purpose
+    ///     Locate the native view used to capture the viewport
+    ///
     final class Marker: UIView
     {
         var attach: ((UIView) -> Void)?
+
+        ///
+        /// @fcn        ListSwipeViewportProbe.Marker.didMoveToWindow
+        /// @brief      Handle did move to window for Marker
+        /// @details    Uses `super.didMoveToWindow`
+        ///
+        /// @return     (Void) No return value
+        ///
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
@@ -592,6 +726,16 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
         }
     }
 
+    ///
+    /// @fcn        ListSwipeViewportProbe.makeUIView(context:)
+    /// @brief      Make the native view for ListSwipeViewportProbe
+    /// @details    Sets `marker`, `marker.isUserInteractionEnabled` and `marker.attach` before
+    ///             returning
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Marker) make UI view
+    ///
     func makeUIView(context: Context) -> Marker
     {
         let marker = Marker()
@@ -600,8 +744,27 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
         return marker
     }
 
+    ///
+    /// @fcn        ListSwipeViewportProbe.updateUIView(_:context:)
+    /// @brief      Update the native view for ListSwipeViewportProbe
+    /// @details    Uses `locate(from: marker)`
+    ///
+    /// @param[in]  marker   Marker (Marker)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ marker: Marker, context: Context) { locate(from: marker) }
 
+    ///
+    /// @fcn        ListSwipeViewportProbe.locate(from:)
+    /// @brief      Handle locate for ListSwipeViewportProbe
+    /// @details    Uses `viewport.attach`
+    ///
+    /// @param[in]  marker  Marker (UIView)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func locate(from marker: UIView)
     {
         DispatchQueue.main.async { [weak marker] in
@@ -621,6 +784,15 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
         }
     }
 
+    ///
+    /// @fcn        ListSwipeViewportProbe.descendant(in:)
+    /// @brief      Resolve descendant for ListSwipeViewportProbe
+    /// @details    Uses `view.subviews`
+    ///
+    /// @param[in]  view  View (UIView)
+    ///
+    /// @return     (UIScrollView?) descendant when available
+    ///
     private func descendant(in view: UIView) -> UIScrollView?
     {
         if let scroll = view as? UIScrollView
@@ -634,25 +806,52 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
 }
 
 
+///
 /// Synchronous notification receivers flag only cleanup that needs a render interval.
+///
+/// @section    Purpose
+///     Signal a request to close open swipe actions
+///
 @MainActor
 final class SwipeResetRequest {
     var needsRender = false
 }
 
-/// One coordinator per navigation surface. Repeated taps replace only this surface's
-/// pending request. Ordinary taps yield once to coalesce without an animation delay.
+///
+/// One coordinator per navigation surface. Repeated taps replace only this surface's pending
+/// request. Ordinary taps yield once to coalesce without an animation delay.
+///
+/// @section    Purpose
+///     Coordinate navigation with the end of a swipe interaction
+///
 @MainActor
 final class ListSwipeNavigation {
     private var pending: Task<Void, Never>?
     private var deadline: ContinuousClock.Instant?
 
+    ///
+    /// @fcn        ListSwipeNavigation.cancel
+    /// @brief      Cancel the pending list navigation
+    /// @details    Uses `pending?.cancel`
+    ///
+    /// @return     (Void) No return value
+    ///
     func cancel() {
         pending?.cancel()
         pending = nil
         deadline = nil
     }
 
+    ///
+    /// @fcn        ListSwipeNavigation.perform(_:)
+    /// @brief      Perform for ListSwipeNavigation
+    /// @details    Uses `pending?.cancel`, `NotificationCenter.default.post` and
+    ///             `request.needsRender`
+    ///
+    /// @param[in]  navigate  Callback for navigate
+    ///
+    /// @return     (Void) No return value
+    ///
     func perform(_ navigate: @escaping @MainActor () -> Void) {
         pending?.cancel()
         let request = SwipeResetRequest()

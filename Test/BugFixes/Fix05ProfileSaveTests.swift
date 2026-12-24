@@ -1,11 +1,48 @@
+// -------------------------------------------------------------------------------------------------
+// @file       Fix05ProfileSaveTests.swift
+// @brief      Profile save tests
+// @details    Checks persistence of the profile photo and week start and handles rejected writes
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
+///
+/// Reject profile writes
+///
+/// @section    Purpose
+///     Simulate a failed profile write for the persistence tests
+///
 private final class RejectProfileWrites: UserDefaults {
+    ///
+    /// @fcn        RejectProfileWrites.synchronize
+    /// @brief      Check the synchronize condition for RejectProfileWrites
+    /// @details    Evaluates `false`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     override func synchronize() -> Bool { false }
 }
 
+///
+/// Fix05 profile save tests
+///
+/// @section    Purpose
+///     Exercise fix05 profile save with
+///     `testProfilePhotoAndWeekStartSurviveReloadAndAbandonedDraft` and
+///     `testUnencodableProfileDoesNotStartCalendarChange`
+///
 final class Fix05ProfileSaveTests: XCTestCase {
+    ///
+    /// @fcn        Fix05ProfileSaveTests.testProfilePhotoAndWeekStartSurviveReloadAndAbandonedDraft
+    /// @brief      Verify profile photo and week start survive reload and abandoned draft
+    /// @details    Checks that `saved` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testProfilePhotoAndWeekStartSurviveReloadAndAbandonedDraft() throws {
         let domain = UUID().uuidString
@@ -41,6 +78,16 @@ final class Fix05ProfileSaveTests: XCTestCase {
         XCTAssertEqual(document.firstWeekday, 2)
     }
 
+    ///
+    /// @fcn        Fix05ProfileSaveTests.testUnencodableProfileDoesNotStartCalendarChange
+    /// @brief      Verify unencodable profile does not start calendar change
+    /// @details    Checks `LocalProfileStore.commit` and `defaults.object` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testUnencodableProfileDoesNotStartCalendarChange() throws {
         let domain = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
@@ -55,6 +102,16 @@ final class Fix05ProfileSaveTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey))
     }
 
+    ///
+    /// @fcn        Fix05ProfileSaveTests.testRejectedWritesAndWeekChangePreservePriorProfile
+    /// @brief      Verify rejected writes and week change preserve prior profile
+    /// @details    Checks `LocalProfileStore.save`, `LocalProfileStore.commit` and
+    ///             `LocalProfileStore.load` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRejectedWritesAndWeekChangePreservePriorProfile() throws {
         let profile = LocalProfile(                                             /* Complete profile fixture */
             id: UUID(uuidString: "EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE")!,
@@ -97,6 +154,15 @@ final class Fix05ProfileSaveTests: XCTestCase {
 }
 
 extension Fix05ProfileSaveTests {
+    ///
+    /// @fcn        Fix05ProfileSaveTests.testRemovalRequiresConfirmationAndResumesAfterInterruption
+    /// @brief      Verify removal requires confirmation and resumes after interruption
+    /// @details    Checks that `store.removalPending` is false and `store.removalPending` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testRemovalRequiresConfirmationAndResumesAfterInterruption() throws {
         let fm = FileManager.default

@@ -1,14 +1,19 @@
 // -------------------------------------------------------------------------------------------------
 // @file       FirstRunSetupView.swift
 // @brief      Welcoming, skippable setup for a local profile, preferences, and optional templates
-// @details    Reuses profile editing and checked template previews. Examples stay read-only
-//             unless the user explicitly chooses and applies a template
+// @details    Reuses profile editing and checked template previews. Examples stay read-only unless
+//             the user explicitly chooses and applies a template
+//
 // -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
-/// @section Purpose
+///
+/// First run setup view
+///
+/// @section    Purpose
 ///     Help a new user personalize Plenact without requiring an online account or a demo routine
+///
 struct FirstRunSetupView: View
 {
     let progress: FirstRunSetup.Progress
@@ -23,9 +28,24 @@ struct FirstRunSetupView: View
     var presentationReady = true
     var onRoutineDraft: ((GuidedRoutineDraft?) -> Bool)? = nil
     var onRoutineSaved: ((GuidedRoutineDraft) -> Bool)? = nil
+
+    ///
+    /// Routine launch for FirstRunSetupView
+    ///
+    /// @section    Purpose
+    ///     Carry the routine selection into initial setup
+    ///
     private enum RoutineLaunch: String, Identifiable
     {
         case questions, manual
+
+        ///
+        /// @fcn        FirstRunSetupView.RoutineLaunch.id
+        /// @brief      Identify RoutineLaunch values
+        /// @details    Returns `rawValue`
+        ///
+        /// @return     (String) id
+        ///
         var id: String { rawValue }
     }
     @State private var routineLaunch: RoutineLaunch?
@@ -51,6 +71,13 @@ struct FirstRunSetupView: View
     @State private var interactedOnEntry = false
     @State private var didRevealStartingPoint = false
 
+    ///
+    /// @fcn        FirstRunSetupView.canRevealStartingPoint
+    /// @brief      Check whether FirstRunSetupView can reveal starting point
+    /// @details    Requires the starting-point step and waits for the presentation to be ready
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var canRevealStartingPoint: Bool
     {
         progress.step == .startingPoint && !startingPointIsReady && presentationReady
@@ -59,16 +86,28 @@ struct FirstRunSetupView: View
     }
 
 
-    /// @brief Distinguish the ready handoff from choosing an initial starting point
+    ///
+    /// @fcn        FirstRunSetupView.startingPointIsReady
+    /// @brief      Distinguish the ready handoff from choosing an initial starting point
+    /// @details    Checks whether setup has recorded a choice for the starting-point step
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var startingPointIsReady: Bool
     {
         progress.step == .startingPoint
             && (progress.appliedTemplateName != nil || progress.savedTemplateName != nil)
     }
 
-    /// @fcn FirstRunSetupView.advance
-    /// @brief Persist the requested setup step before changing the visible page
-    /// @param[in] step Next setup stage selected by an explicit user action
+    ///
+    /// @fcn        FirstRunSetupView.advance(_:)
+    /// @brief      Persist the requested setup step before changing the visible page
+    /// @details    Sets `next`, `next.step` and `message` before returning
+    ///
+    /// @param[in]  step  Next setup stage selected by an explicit user action
+    ///
+    /// @return     (Void) No return value
+    ///
     private func advance(_ step: FirstRunSetup.Step)
     {
         var next = progress
@@ -76,30 +115,52 @@ struct FirstRunSetupView: View
         if !onProgress(next) { message = "Setup progress could not be saved. Please try again" }
     }
 
-    /// @fcn FirstRunSetupView.finish
-    /// @brief Leave setup only after its completion marker and optional default choice save
+    ///
+    /// @fcn        FirstRunSetupView.finish
+    /// @brief      Leave setup only after its completion marker and optional default choice save
+    /// @details    Sets `message` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     private func finish()
     {
         if !onFinish()
         { message = "Setup could not finish saving. Your plans are retained. Retry" }
     }
 
-    /// @fcn FirstRunSetupView.skip
-    /// @brief Leave setup through its separate owner action without applying pending choices
+    ///
+    /// @fcn        FirstRunSetupView.skip
+    /// @brief      Leave setup through its separate owner action without applying pending choices
+    /// @details    Sets `message` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     private func skip()
     {
         if !(onSkip?() ?? false)
         { message = "Setup could not finish saving. Your plans are retained. Retry" }
     }
 
-    /// @fcn FirstRunSetupView.reloadTemplates
-    /// @brief Read the existing library without applying content or choosing a default routine
+    ///
+    /// @fcn        FirstRunSetupView.reloadTemplates
+    /// @brief      Read the existing library without applying content or choosing a default routine
+    /// @details    Uses `PlanningRoutineStore.load`
+    ///
+    /// @return     (Void) No return value
+    ///
     private func reloadTemplates()
     {
         do { templates = try PlanningRoutineStore.load(from: defaults).templates }
         catch { message = "Templates could not be read. Your saved templates are retained" }
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.body
+    /// @brief      Build the first run setup view interface
+    /// @details    Includes “Back”, “Keep setting up” and “Skip setup” in the rendered content
+    ///
+    /// @return     (some View) first run setup view content
+    ///
     var body: some View
     {
         NavigationStack
@@ -308,6 +369,13 @@ struct FirstRunSetupView: View
         }
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.welcome
+    /// @brief      Present welcome in FirstRunSetupView
+    /// @details    Includes “Make room for your life” and “Let's begin” in the rendered content
+    ///
+    /// @return     (some View) welcome view
+    ///
     private var welcome: some View
     {
         VStack(alignment: .leading, spacing: 20)
@@ -328,6 +396,14 @@ struct FirstRunSetupView: View
         }
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.profileStep
+    /// @brief      Present profile step in FirstRunSetupView
+    /// @details    Includes “Make your profile your own” and “A little more you” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) profile step view
+    ///
     private var profileStep: some View
     {
         VStack(alignment: .leading, spacing: 20)
@@ -378,6 +454,14 @@ struct FirstRunSetupView: View
         }
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.preferencesStep
+    /// @brief      Present preferences step in FirstRunSetupView
+    /// @details    Includes “Your week begins”, “Keep Day Lists in time order” and “Use current
+    ///             settings” in the rendered content
+    ///
+    /// @return     (some View) preferences step view
+    ///
     private var preferencesStep: some View
     {
         VStack(alignment: .leading, spacing: 20)
@@ -436,7 +520,16 @@ struct FirstRunSetupView: View
         }
     }
 
-    /// Selectable tiles keep the week boundary explicit without saving until Continue.
+    ///
+    /// @fcn        FirstRunSetupView.weekStartChoice(_:weekday:)
+    /// @brief      Selectable tiles keep the week boundary explicit without saving until Continue
+    /// @details    Includes “Week starts on ” in the rendered content
+    ///
+    /// @param[in]  title    Text to display as the title
+    /// @param[in]  weekday  Weekday (Int)
+    ///
+    /// @return     (some View) week start choice view
+    ///
     private func weekStartChoice(_ title: String, weekday: Int) -> some View
     {
         let selected = firstWeekday == weekday
@@ -464,6 +557,13 @@ struct FirstRunSetupView: View
         .accessibilityIdentifier("setup.weekStart." + String(weekday))
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.startingPoint
+    /// @brief      Present starting point in FirstRunSetupView
+    /// @details    Composes `VStack`, `Label` and `Toggle` for FirstRunSetupView
+    ///
+    /// @return     (some View) starting point view
+    ///
     private var startingPoint: some View
     {
         VStack(alignment: .leading, spacing: 20)
@@ -528,6 +628,20 @@ struct FirstRunSetupView: View
         }
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.templateChoices(kind:title:subtitle:symbol:expanded:anchor:)
+    /// @brief      Present template choices in FirstRunSetupView
+    /// @details    Includes “Retry loading templates” in the rendered content
+    ///
+    /// @param[in]  kind      Kind (PlanningRoutineTemplate.Kind)
+    /// @param[in]  title     Text to display as the title
+    /// @param[in]  subtitle  Subtitle (String)
+    /// @param[in]  symbol    Symbol (String)
+    /// @param[in]  expanded  Expanded (Binding<Bool>)
+    /// @param[in]  anchor    Anchor (String)
+    ///
+    /// @return     (some View) template choices view
+    ///
     private func templateChoices(kind: PlanningRoutineTemplate.Kind, title: String, subtitle: String,
                                  symbol: String, expanded: Binding<Bool>, anchor: String) -> some View
     {
@@ -573,7 +687,13 @@ struct FirstRunSetupView: View
             .id(anchor)
     }
 
-    /// @brief Keep optional routine and example choices secondary once setup is ready
+    ///
+    /// @fcn        FirstRunSetupView.startingPointOptions
+    /// @brief      Keep optional routine and example choices secondary once setup is ready
+    /// @details    Includes “Shape my routine” and “Explore examples” in the rendered content
+    ///
+    /// @return     (some View) starting point options view
+    ///
     private var startingPointOptions: some View
     {
         VStack(alignment: .leading, spacing: 14)
@@ -642,7 +762,18 @@ struct FirstRunSetupView: View
         }
     }
 
-    /// Shared visual language for the middle steps and the ready-to-begin celebration.
+    ///
+    /// @fcn        FirstRunSetupView.setupHeading(_:subtitle:symbol:detail:)
+    /// @brief      Shared visual language for the middle steps and the ready-to-begin celebration
+    /// @details    Composes `VStack`, `Image` and `Circle` for FirstRunSetupView
+    ///
+    /// @param[in]  title     Text to display as the title
+    /// @param[in]  subtitle  Subtitle (String)
+    /// @param[in]  symbol    Symbol (String)
+    /// @param[in]  detail    Detail (String)
+    ///
+    /// @return     (some View) setup heading view
+    ///
     private func setupHeading(_ title: String, subtitle: String, symbol: String, detail: String) -> some View
     {
         VStack(alignment: .leading, spacing: 14)
@@ -660,6 +791,17 @@ struct FirstRunSetupView: View
             startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 24))
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.setupChoiceLabel(_:subtitle:symbol:)
+    /// @brief      Present setup choice label in FirstRunSetupView
+    /// @details    Composes `HStack`, `Image` and `VStack` for FirstRunSetupView
+    ///
+    /// @param[in]  title     Text to display as the title
+    /// @param[in]  subtitle  Subtitle (String)
+    /// @param[in]  symbol    Symbol (String)
+    ///
+    /// @return     (some View) setup choice label view
+    ///
     private func setupChoiceLabel(_ title: String, subtitle: String, symbol: String) -> some View
     {
         HStack(alignment: .top, spacing: 14)
@@ -677,6 +819,17 @@ struct FirstRunSetupView: View
         .multilineTextAlignment(.leading)
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.setupPrimaryAction(_:symbol:action:)
+    /// @brief      Present setup primary action in FirstRunSetupView
+    /// @details    Composes `Button`, `HStack` and `Text` for FirstRunSetupView
+    ///
+    /// @param[in]  title   Text to display as the title
+    /// @param[in]  symbol  Symbol (String)
+    /// @param[in]  action  Callback for action
+    ///
+    /// @return     (some View) setup primary action view
+    ///
     private func setupPrimaryAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View
     {
         Button(action: action)
@@ -694,6 +847,16 @@ struct FirstRunSetupView: View
         }.buttonStyle(.plain)
     }
 
+    ///
+    /// @fcn        FirstRunSetupView.setupSecondaryAction(_:action:)
+    /// @brief      Present setup secondary action in FirstRunSetupView
+    /// @details    Composes `Button`, `Text` and `Rectangle` for FirstRunSetupView
+    ///
+    /// @param[in]  title   Text to display as the title
+    /// @param[in]  action  Callback for action
+    ///
+    /// @return     (some View) setup secondary action view
+    ///
     private func setupSecondaryAction(_ title: String, action: @escaping () -> Void) -> some View
     {
         Button(action: action)
@@ -704,7 +867,13 @@ struct FirstRunSetupView: View
         .buttonStyle(.plain).foregroundStyle(.secondary)
     }
 
-    /// @brief Celebrate readiness without implying a saved-only template has been applied
+    ///
+    /// @fcn        FirstRunSetupView.startingPointWelcome
+    /// @brief      Celebrate readiness without implying a saved-only template has been applied
+    /// @details    Includes “You're ready to begin” in the rendered content
+    ///
+    /// @return     (some View) starting point welcome view
+    ///
     private var startingPointWelcome: some View
     {
         VStack(alignment: .leading, spacing: 18)
@@ -740,7 +909,13 @@ struct FirstRunSetupView: View
         .accessibilityIdentifier("setup.ready")
     }
 
-    /// Keep the secondary skip action centered above the bottom safe area
+    ///
+    /// @fcn        FirstRunSetupView.skipSetupAction
+    /// @brief      Keep the secondary skip action centered above the bottom safe area
+    /// @details    Includes “Skip setup” in the rendered content
+    ///
+    /// @return     (some View) skip setup action view
+    ///
     private var skipSetupAction: some View
     {
         Button { confirmsSkipSetup = true } label:
@@ -760,7 +935,13 @@ struct FirstRunSetupView: View
         .background(Color(.systemGroupedBackground))
     }
 
-    /// Keep the explicit, checked finish action visible above the bottom safe area
+    ///
+    /// @fcn        FirstRunSetupView.beginDayAction
+    /// @brief      Keep the explicit, checked finish action visible above the bottom safe area
+    /// @details    Includes “Next: your Today view” and “Begin my day” in the rendered content
+    ///
+    /// @return     (some View) begin day action view
+    ///
     private var beginDayAction: some View
     {
         VStack(spacing: 10)
@@ -794,18 +975,28 @@ struct FirstRunSetupView: View
 }
 
 
-/// @section Purpose
+///
+/// First run welcome entrance
+///
+/// @section    Purpose
 ///     Bring every welcome entry gently upward once launch artwork has finished revealing the app
+///
 struct FirstRunWelcomeEntrance: ViewModifier
 {
     let isReady: Bool
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var revealed = false
 
-    /// @fcn FirstRunWelcomeEntrance.body
-    /// @brief Animate the setup surface once, retaining its position during subsequent setup steps
-    /// @param[in] content Setup navigation and its presented editors
-    /// @return Full-height setup surface with a reduced-motion fade alternative
+    ///
+    /// @fcn        FirstRunWelcomeEntrance.body(content:)
+    /// @brief      Animate the setup surface once, retaining its position during subsequent setup
+    ///             steps
+    /// @details    Composes `GeometryReader` and `Color` for FirstRunWelcomeEntrance
+    ///
+    /// @param[in]  content  Setup navigation and its presented editors
+    ///
+    /// @return     (some View) Full-height setup surface with a reduced-motion fade alternative
+    ///
     func body(content: Content) -> some View
     {
         GeometryReader

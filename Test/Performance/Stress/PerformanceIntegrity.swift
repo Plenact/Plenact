@@ -1,9 +1,33 @@
+// -------------------------------------------------------------------------------------------------
+// @file       PerformanceIntegrity.swift
+// @brief      Data integrity under load
+// @details    Checks mutation, persistence, backup and recovery against synthetic workspaces
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 import UIKit
 @testable import Plenact
 
+///
+/// Performance integrity tests
+///
+/// @section    Purpose
+///     Exercise performance integrity with `testMutationAndPersistence` and
+///     `testBackupAndMediaRecovery`
+///
 @MainActor
 final class PerformanceIntegrityTests: XCTestCase {
+    ///
+    /// @fcn        PerformanceIntegrityTests.testMutationAndPersistence
+    /// @brief      Verify mutation and persistence
+    /// @details    Checks `card.word`, `card.editHistory?.last?.changes.first?.field` and
+    ///             `BoardCardMovement.move` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMutationAndPersistence() throws {
         let fixture = PerformanceFixture()
         let level = PerformanceFixture.level
@@ -61,6 +85,17 @@ final class PerformanceIntegrityTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+
+    ///
+    /// @fcn        PerformanceIntegrityTests.testBackupAndMediaRecovery
+    /// @brief      Verify backup and media recovery
+    /// @details    Checks that `store.needsRecovery` is false and `store.hasNativeRestoreBackup` is
+    ///             true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Reports `CocoaError`
+    ///
     func testBackupAndMediaRecovery() throws {
         let fixture = PerformanceFixture()
         let level = PerformanceFixture.level

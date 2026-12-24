@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CardMovement.swift
 // @brief      Canonical Card movement, ordering, and deletion transforms
 // @details    Preserves complete records and related personal marks while allocating
 //             destination-safe identities and validating boundaries
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -33,9 +33,9 @@ enum BoardCardMovement
     ///
     /// @fcn        BoardCardMovement.move(_:to:before:in:)
     /// @brief      Move the complete canonical card to a validated insertion boundary
-    /// @details    Requires unambiguous active source and destination records and rejects
-    ///             stale boundaries. Validates a copied list array before committing; a nil
-    ///             boundary appends and only the card list title and position change
+    /// @details    Requires unambiguous active source and destination records and rejects stale
+    ///             boundaries. Validates a copied list array before committing; a nil boundary
+    ///             appends and only the card list title and position change
     ///
     /// @param[in]     cardID        Board-local identity of the card being dragged or moved
     /// @param[in]     listID        Board-local identity of the destination list
@@ -232,8 +232,8 @@ enum BoardCardReordering
     ///
     /// @fcn        BoardCardReordering.move(_:to:in:)
     /// @brief      Move a card to a valid position without changing its content
-    /// @details    Clamps the destination to the existing card range and moves the complete
-    ///             record, allowing section dividers to participate like other rows
+    /// @details    Clamps the destination to the existing card range and moves the complete record,
+    ///             allowing section dividers to participate like other rows
     ///
     /// @param[in]     cardID            Stable identity of the card being moved
     /// @param[in]     destinationIndex  Requested insertion position before movement
@@ -309,9 +309,9 @@ enum BoardListReordering
     ///
     /// @fcn        BoardListReordering.boundary(forHorizontalSwipe:minimumDistance:)
     /// @brief      Resolve a deliberate horizontal title-area swipe to a Board edge
-    /// @details    Rejects nonfinite, short, or predominantly vertical gestures. A leftward
-    ///             swipe selects the last list; a rightward swipe selects the first,
-    ///             matching the content movement of ordinary horizontal scrolling
+    /// @details    Rejects nonfinite, short, or predominantly vertical gestures. A leftward swipe
+    ///             selects the last list; a rightward swipe selects the first, matching the content
+    ///             movement of ordinary horizontal scrolling
     ///
     /// @param[in]  translation      Completed drag translation in points
     /// @param[in]  minimumDistance  Minimum horizontal travel required to trigger a jump
@@ -439,11 +439,14 @@ enum PersonalCollectionNoteMovement
     /// @brief      Move one active Note to an active personal List
     /// @details    Preserves all Note fields and bookmarks. Card IDs are collection-local; an ID
     ///             collision in the destination receives a fresh destination-local ID
+    ///
     /// @param[in]     noteID         Active source Note ID
     /// @param[in]     sourceID       Owning collection identity
     /// @param[in]     destinationID  Target active personal List identity
     /// @param[in,out] collections    Complete local collection snapshot
+    ///
     /// @return     (KanbanCard) moved Note with its destination-local identity and title
+    ///
     /// @throws     CocoaError when the source, Note, or destination is invalid or ambiguous
     ///
     static func move(
@@ -625,6 +628,13 @@ struct CardMoveDestination: Identifiable, Hashable
     let group:        String            /* Related operation entries   */
     var columnTitle:  String? = nil     /* Column title                */
 
+    ///
+    /// @fcn        CardMoveDestination.id
+    /// @brief      Identify CardMoveDestination values
+    /// @details    Combines the list identifier with its collection UUID or the Week marker
+    ///
+    /// @return     (String) id
+    ///
     var id:           String    /* Record or view identity */
     {
             "\(collectionID?.uuidString ?? "week"):\(listID)"
@@ -642,22 +652,26 @@ struct CardMoveDestination: Identifiable, Hashable
 enum CrossBoardCardMovement
 {
     ///
-    /// @fcn        CrossBoardCardMovement.move
+    /// @fcn        CrossBoardCardMovement.move(_:from:to:week:collections:saved:)
     /// @brief      Move a card between current-week and personal-owner lists
-    /// @details    Validates unique source and active destination, allocates a collision-free destination card ID
-    ///             when crossing owners, and transfers the moved card's bookmark with its content
+    /// @details    Validates unique source and active destination, allocates a collision-free
+    ///             destination card ID when crossing owners, and transfers the moved card's
+    ///             bookmark with its content
     ///
-    /// @param[in]      card         Card or note being inspected or changed
-    /// @param[in]      sourceID     Identity of the source owner
-    /// @param[in]      destination  Chosen calendar or personal-list destination
-    /// @param[in,out]  week         Current planning-week lists, updated in place after a valid movement
-    /// @param[in,out]  collections  Personal collection values available to the operation
-    /// @param[in,out]  saved        Owner-local saved-card identities, updated when bookmarked content moves
+    /// @param[in]     card         Card or note being inspected or changed
+    /// @param[in]     sourceID     Identity of the source owner
+    /// @param[in]     destination  Chosen calendar or personal-list destination
+    /// @param[in,out] week         Current planning-week lists, updated in place after a valid
+    ///                             movement
+    /// @param[in,out] collections  Personal collection values available to the operation
+    /// @param[in,out] saved        Owner-local saved-card identities, updated when bookmarked
+    ///                             content moves
     ///
     /// @return     (KanbanCard) record with its saved destination-local identity
+    ///
     /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`,
-    ///             `CocoaError(.validationNumberTooLarge)`. Errors from throwing dependencies propagate unless
-    ///             handled within this operation
+    ///             `CocoaError(.validationNumberTooLarge)`. Errors from throwing dependencies
+    ///             propagate unless handled within this operation
     ///
     @discardableResult
     static func move(
@@ -820,15 +834,25 @@ enum CrossBoardCardMovement
 }
 
 
-/// @section Purpose
+///
+/// Board content archiving
+///
+/// @section    Purpose
 ///     Prepare retained archive snapshots without publishing changes before the owner saves them
+///
 enum BoardContentArchiving
 {
-    /// @fcn BoardContentArchiving.card
-    /// @brief Resolve exactly one active, non-divider Card and retain its complete record
-    /// @param[in] id Owner-local Card identity
-    /// @param[in] lists Complete owner snapshot, including archived Lists
-    /// @return Candidate snapshot, or nil for missing, ambiguous, or ineligible content
+    ///
+    /// @fcn        BoardContentArchiving.card(_:in:)
+    /// @brief      Resolve exactly one active, non-divider Card and retain its complete record
+    /// @details    Uses `lists.indices.filter`
+    ///
+    /// @param[in]  id     Owner-local Card identity
+    /// @param[in]  lists  Complete owner snapshot, including archived Lists
+    ///
+    /// @return     ([KanbanList]?) Candidate snapshot, or nil for missing, ambiguous, or ineligible
+    ///             content
+    ///
     static func card(_ id: Int, in lists: [KanbanList]) -> [KanbanList]?
     {
         let owners = lists.indices.filter { index in
@@ -845,11 +869,18 @@ enum BoardContentArchiving
         return candidate
     }
 
-    /// @fcn BoardContentArchiving.list
-    /// @brief Mark one active List archived while preserving its contents and owner-local identity
-    /// @param[in] id Owner-local List identity
-    /// @param[in] lists Complete owner snapshot
-    /// @return Candidate snapshot, or nil when the target is missing, archived, or ambiguous
+    ///
+    /// @fcn        BoardContentArchiving.list(_:in:)
+    /// @brief      Mark one active List archived while preserving its contents and owner-local
+    ///             identity
+    /// @details    Uses `lists.indices.filter`
+    ///
+    /// @param[in]  id     Owner-local List identity
+    /// @param[in]  lists  Complete owner snapshot
+    ///
+    /// @return     ([KanbanList]?) Candidate snapshot, or nil when the target is missing, archived,
+    ///             or ambiguous
+    ///
     static func list(_ id: Int, in lists: [KanbanList]) -> [KanbanList]?
     {
         let matches = lists.indices.filter { lists[$0].id == id }
@@ -864,13 +895,43 @@ enum BoardContentArchiving
 }
 
 
-/// A destination may have allocated a different local ID. Redirect only references
-/// to the exact source item as part of the same checked workspace save.
+///
+/// A destination may have allocated a different local ID. Redirect only references to the exact
+/// source item as part of the same checked workspace save.
+///
+/// @section    Purpose
+///     Maintain linked-step references when their target changes location
+///
 enum StepRelocation
 {
+    ///
+    /// @fcn        StepRelocation.redirect(in:owner:source:oldID:destination:newID:overrides:)
+    /// @brief      Handle redirect for StepRelocation
+    /// @details    Uses `groups.indices`, `link.stepOwner` and `link.content`
+    ///
+    /// @param[in,out] lists        Lists (inout [KanbanList])
+    /// @param[in]     owner        Owner (UUID)
+    /// @param[in]     source       Source (UUID)
+    /// @param[in]     oldID        Old ID (Int)
+    /// @param[in]     destination  Destination (UUID)
+    /// @param[in]     newID        New ID (Int)
+    /// @param[in,out] overrides    Overrides (inout [UUID: UUID])
+    ///
+    /// @return     (Void) No return value
+    ///
     static func redirect(in lists: inout [KanbanList], owner: UUID, source: UUID, oldID: Int,
                          destination: UUID, newID: Int, overrides: inout [UUID: UUID])
     {
+        ///
+        /// @fcn        StepRelocation.redirect.redirectGroups(_:originalOwner:)
+        /// @brief      Handle redirect groups for redirect
+        /// @details    Uses `groups.indices`, `link.stepOwner` and `link.content`
+        ///
+        /// @param[in,out] groups         Groups (inout [KanbanChecklist])
+        /// @param[in]     originalOwner  Original owner (UUID)
+        ///
+        /// @return     (Void) No return value
+        ///
         func redirectGroups(_ groups: inout [KanbanChecklist], originalOwner: UUID) {
             for group in groups.indices {
                 for position in groups[group].items.indices {
@@ -896,6 +957,17 @@ enum StepRelocation
                 }
             }
         }
+
+        ///
+        /// @fcn        StepRelocation.redirect.redirected(_:active:)
+        /// @brief      Resolve redirected for redirect
+        /// @details    Uses `cards.map`
+        ///
+        /// @param[in]  cards   Cards ([KanbanCard])
+        /// @param[in]  active  Active (Bool)
+        ///
+        /// @return     ([KanbanCard]) redirected
+        ///
         func redirected(_ cards: [KanbanCard], active: Bool) -> [KanbanCard] {
             cards.map { original in
                 var card = original
@@ -915,16 +987,37 @@ enum StepRelocation
 }
 
 
+///
+/// List move confirmation
+///
+/// @section    Purpose
+///     Confirm the source and destination of a list transfer
+///
 enum ListMoveConfirmation
 {
     static let key = "Plenact.ConfirmMovesBetweenLists"
+
+    ///
+    /// @fcn        ListMoveConfirmation.isEnabled(in:)
+    /// @brief      Check whether ListMoveConfirmation is enabled
+    /// @details    Evaluates `defaults.object(forKey: key) as? Bool ?? true`
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func isEnabled(in defaults: UserDefaults = .standard) -> Bool
     {
         defaults.object(forKey: key) as? Bool ?? true
     }
 }
 
+///
 /// A drop is only a proposal. Re-resolve its owner, item and insertion boundary on approval.
+///
+/// @section    Purpose
+///     Transfer a list between board locations
+///
 struct BoardListMove: Identifiable
 {
     let id = UUID()
@@ -938,6 +1031,20 @@ struct BoardListMove: Identifiable
     let day: Date?
     let calendar: Calendar
 
+    ///
+    /// @fcn        BoardListMove.init(cardID:target:lists:owner:day:calendar:)
+    /// @brief      Initialize BoardListMove
+    /// @details    Sets `owner`, `original`, `target` and `day` during construction
+    ///
+    /// @param[in]  cardID    Card ID (Int)
+    /// @param[in]  target    Target (BoardCardDropTarget)
+    /// @param[in]  lists     Lists ([KanbanList])
+    /// @param[in]  owner     Owner (UUID?)
+    /// @param[in]  day       Planning day to use
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (BoardListMove?) Initialized instance or nil if initialization fails
+    ///
     init?(cardID: Int, target: BoardCardDropTarget, lists: [KanbanList],
           owner: UUID?, day: Date?, calendar: Calendar)
     {
@@ -956,18 +1063,41 @@ struct BoardListMove: Identifiable
         self.calendar = calendar
     }
 
+    ///
+    /// @fcn        BoardListMove.untimed
+    /// @brief      Resolve untimed for BoardListMove
+    /// @details    Uses `conflict.updatedCard`
+    ///
+    /// @return     (KanbanCard?) untimed when available
+    ///
     var untimed: KanbanCard? {
         guard var conflict else { return nil }
         conflict.removingTimes = true
         return conflict.updatedCard(start: nil, finish: nil, base: shifted ?? original)
     }
 
+    ///
+    /// @fcn        BoardListMove.offersSchedule
+    /// @brief      Check the offers schedule condition for BoardListMove
+    /// @details    Evaluates `!original.isEditingLocked && (original.startDate != nil ||
+    ///             original.dueDate != nil)`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var offersSchedule: Bool {
         !original.isEditingLocked && (original.startDate != nil || original.dueDate != nil)
     }
 
-    /// Shift explicit dates together in local calendar days, including overnight ranges.
-    /// Time-only values already follow the owning Day and retain their precision.
+    ///
+    /// @fcn        BoardListMove.shifted
+    /// @brief      Shift explicit dates together in local calendar days, including overnight
+    ///             ranges. Time-only values already follow the owning Day and retain their
+    ///             precision
+    /// @details    Uses `calendar.dateComponents`, `calendar.startOfDay` and
+    ///             `card.startDateKind.includesDate`
+    ///
+    /// @return     (KanbanCard?) shifted when available
+    ///
     var shifted: KanbanCard?
     {
         guard offersSchedule, let day,
@@ -988,6 +1118,18 @@ struct BoardListMove: Identifiable
         return CardScheduleRules.isValid(card, calendar: calendar) ? card : nil
     }
 
+    ///
+    /// @fcn        BoardListMove.applying(to:owner:schedule:chronological:)
+    /// @brief      Resolve applying for BoardListMove
+    /// @details    Uses `lists.contains`, `lists.firstIndex` and `BoardCardMovement.move`
+    ///
+    /// @param[in]  lists          Lists ([KanbanList])
+    /// @param[in]  owner          Owner (UUID?)
+    /// @param[in]  schedule       Schedule (KanbanCard?)
+    /// @param[in]  chronological  Chronological (Bool)
+    ///
+    /// @return     ([KanbanList]?) applying when available
+    ///
     func applying(to lists: [KanbanList], owner: UUID?, schedule: KanbanCard?,
                   chronological: Bool) -> [KanbanList]?
     {

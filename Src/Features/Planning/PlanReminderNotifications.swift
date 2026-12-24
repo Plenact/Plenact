@@ -1,7 +1,9 @@
-// --------------------------------------------------------------------------------------------------
-// @file PlanReminderNotifications.swift
-// @brief Reconcile local Plan alerts and handle owner-qualified notification actions
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PlanReminderNotifications.swift
+// @brief      Reconcile local Plan alerts and handle owner-qualified notification actions
+// @details    Coordinates local notification requests and handles responses to delivered reminders
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftUI
 import UserNotifications
@@ -11,6 +13,12 @@ extension Notification.Name
     static let planReminderContentChanged = Notification.Name("Plenact.PlanReminderContentChanged")
 }
 
+///
+/// Plan reminder response
+///
+/// @section    Purpose
+///     Represent the user's action on a delivered reminder
+///
 struct PlanReminderResponse: Equatable
 {
     let id = UUID()
@@ -18,6 +26,12 @@ struct PlanReminderResponse: Equatable
     let completes: Bool
 }
 
+///
+/// Plan reminder notifications
+///
+/// @section    Purpose
+///     Coordinate local notification requests and responses
+///
 @MainActor
 final class PlanReminderNotifications: ObservableObject
 {
@@ -36,6 +50,13 @@ final class PlanReminderNotifications: ObservableObject
     private var running = false
     private var dirty = false
 
+    ///
+    /// @fcn        PlanReminderNotifications.install
+    /// @brief      Handle install for PlanReminderNotifications
+    /// @details    Requires `observer == nil` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     func install()
     {
         guard observer == nil else { return }
@@ -55,6 +76,15 @@ final class PlanReminderNotifications: ObservableObject
         }
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.prepareForRemoval
+    /// @brief      Prepare for removal
+    /// @details    Uses `queued?.cancel`, `Task.sleep` and `PlanAlarmService.synchronize`
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in prepareForRemoval
+    ///
     func prepareForRemoval() async throws {
         queued?.cancel()
         while running { try await Task.sleep(for: .milliseconds(20)) }
@@ -63,6 +93,13 @@ final class PlanReminderNotifications: ObservableObject
         try await PlanAlarmService.synchronize(events: [])
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.requestRefresh
+    /// @brief      Handle request refresh for PlanReminderNotifications
+    /// @details    Uses `queued?.cancel` and `Task.sleep`
+    ///
+    /// @return     (Void) No return value
+    ///
     func requestRefresh()
     {
         if running { dirty = true; return }
@@ -75,6 +112,18 @@ final class PlanReminderNotifications: ObservableObject
         }
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.loadItems(defaults:)
+    /// @brief      Load items for PlanReminderNotifications
+    /// @details    Uses `PlanningCalendarStore.load`, `PersonalCollectionStore.loadChecked` and
+    ///             `PlanReminderPlanner.items`
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     ((PlanningCalendarDocument?, [PlanReminderItem])) load items
+    ///
+    /// @throws     Propagates errors from the throwing calls in loadItems
+    ///
     static func loadItems(defaults: UserDefaults = .standard) throws -> (PlanningCalendarDocument?, [PlanReminderItem])
     {
         let document = try PlanningCalendarStore.load(from: defaults)
@@ -82,6 +131,18 @@ final class PlanReminderNotifications: ObservableObject
         return (document, PlanReminderPlanner.items(document: document, library: library))
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.authorize(alarms:)
+    /// @brief      Handle authorize for PlanReminderNotifications
+    /// @details    Uses `UNUserNotificationCenter.current`, `center.notificationSettings` and
+    ///             `center.requestAuthorization`
+    ///
+    /// @param[in]  alarms  Alarms (Bool)
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in authorize
+    ///
     func authorize(alarms: Bool) async throws
     {
         let center = UNUserNotificationCenter.current()
@@ -93,7 +154,14 @@ final class PlanReminderNotifications: ObservableObject
         await refresh()
     }
 
-    /// Re-read persisted owners after every await-driven pass; never schedule unsaved editor drafts
+    ///
+    /// @fcn        PlanReminderNotifications.refresh
+    /// @brief      Re-read persisted owners after every await-driven pass; never schedule unsaved
+    ///             editor drafts
+    /// @details    Sets `dirty`, `running` and `status` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func refresh() async
     {
         if running { dirty = true; return }
@@ -108,7 +176,17 @@ final class PlanReminderNotifications: ObservableObject
         while dirty
     }
 
-    /// Compute the pending changes separately from notification center I/O.
+    ///
+    /// @fcn        PlanReminderNotifications.pendingChanges(events:identifiers:authorized:)
+    /// @brief      Compute the pending changes separately from notification center I/O
+    /// @details    Uses `identifiers.filter`, `events.prefix` and `selected.map`
+    ///
+    /// @param[in]  events       Events ([PlanReminderEvent])
+    /// @param[in]  identifiers  Identifiers ([String])
+    /// @param[in]  authorized   Authorized (Bool)
+    ///
+    /// @return     ((selected: [PlanReminderEvent], stale: [String])) pending changes
+    ///
     static func pendingChanges(events: [PlanReminderEvent], identifiers: [String], authorized: Bool)
         -> (selected: [PlanReminderEvent], stale: [String])
     {
@@ -120,6 +198,16 @@ final class PlanReminderNotifications: ObservableObject
         return (selected, identifiers.filter { $0.hasPrefix("plan.item.") && !desired.contains($0) })
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.reconcile
+    /// @brief      Handle reconcile for PlanReminderNotifications
+    /// @details    Requires a value from `Self.event(from: notification.request.content.userInfo)`
+    ///             before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in reconcile
+    ///
     private func reconcile() async throws
     {
         let center = UNUserNotificationCenter.current()
@@ -217,6 +305,17 @@ final class PlanReminderNotifications: ObservableObject
         }
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.request(for:)
+    /// @brief      Resolve request for PlanReminderNotifications
+    /// @details    Uses `calendar.dateComponents`
+    ///
+    /// @param[in]  event  Event (PlanReminderEvent)
+    ///
+    /// @return     (UNNotificationRequest) request
+    ///
+    /// @throws     Propagates errors from the throwing calls in request
+    ///
     static func request(for event: PlanReminderEvent) throws -> UNNotificationRequest
     {
         let content = UNMutableNotificationContent()
@@ -235,12 +334,31 @@ final class PlanReminderNotifications: ObservableObject
             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.event(from:)
+    /// @brief      Resolve event for PlanReminderNotifications
+    /// @details    Requires a value from `info[payloadKey] as? Data` before continuing
+    ///
+    /// @param[in]  info  Info ([AnyHashable: Any])
+    ///
+    /// @return     (PlanReminderEvent?) event when available
+    ///
     nonisolated static func event(from info: [AnyHashable: Any]) -> PlanReminderEvent?
     {
         guard let data = info[payloadKey] as? Data else { return nil }
         return try? JSONDecoder().decode(PlanReminderEvent.self, from: data)
     }
 
+    ///
+    /// @fcn        PlanReminderNotifications.handle(info:action:)
+    /// @brief      Process a response to a plan reminder
+    /// @details    Requires a value from `Self.event(from: info)` before continuing
+    ///
+    /// @param[in]  info    Info ([AnyHashable: Any])
+    /// @param[in]  action  Action (String)
+    ///
+    /// @return     (Void) No return value
+    ///
     func handle(info: [AnyHashable: Any], action: String) async
     {
         guard let event = Self.event(from: info) else { return }

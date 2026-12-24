@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       NewItemComposer.swift
 // @brief      Card capture drafts and automatic Note editing
 // @details    Retains Card capture drafts and opens new workspace Notes in the regular editor.
 //             Creation, editing and empty-note cleanup use checked owner callbacks
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -15,8 +15,8 @@ import SwiftUI
 /// Edits a full Card or Note creation draft
 ///
 /// @section    Purpose
-///     Combines writing, templates, scheduling and media with checked owner callbacks.
-///     Workspace New Notes open immediately; other capture drafts retain explicit submission
+///     Combines writing, templates, scheduling and media with checked owner callbacks. Workspace
+///     New Notes open immediately; other capture drafts retain explicit submission
 ///
 struct QuickNoteComposer: View
 {
@@ -28,12 +28,26 @@ struct QuickNoteComposer: View
     @State private var selectedPersonalID: UUID?
     var includesSchedulingLists = true
 
+    ///
+    /// @fcn        QuickNoteComposer.personalDestinations
+    /// @brief      Resolve personal destinations for QuickNoteComposer
+    /// @details    Uses `SchedulingCaptureDestination.choices`
+    ///
+    /// @return     ([PersonalCollection]) personal destinations
+    ///
     private var personalDestinations: [PersonalCollection]
     {
         includesSchedulingLists
             ? SchedulingCaptureDestination.choices(in: planningAccess?.library ?? []) : []
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.destinationIsAvailable
+    /// @brief      Check whether the destination is available
+    /// @details    Uses `personalDestinations.contains` and `lists.contains`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var destinationIsAvailable: Bool
     {
         if chosenStartDestination != nil { return true }
@@ -44,6 +58,13 @@ struct QuickNoteComposer: View
         return lists.contains { $0.id == selectedListID && !$0.isArchived }
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.destinationSelection
+    /// @brief      Resolve destination selection for QuickNoteComposer
+    /// @details    Uses `selectedPersonalID.map` and `selectedListID.map`
+    ///
+    /// @return     (Binding<SchedulingCaptureDestination.Selection?>) destination selection
+    ///
     private var destinationSelection: Binding<SchedulingCaptureDestination.Selection?>
     {
         Binding(get: {
@@ -61,13 +82,17 @@ struct QuickNoteComposer: View
         })
     }
 
-    /// @fcn        QuickNoteComposer.saveCapture
+    ///
+    /// @fcn        QuickNoteComposer.saveCapture(_:destinationDay:)
     /// @brief      Route creation to the selected personal owner or the existing checked List
     ///             callback
+    /// @details    Requires a value from `planningAccess` before continuing
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission
+    /// @param[in]  capture         Complete unsaved Card or Note submission
+    /// @param[in]  destinationDay  Destination day (Date?)
     ///
     /// @return     (Bool) True only when the selected destination accepts the full submission
+    ///
     private func saveCapture(_ capture: QuickCaptureSubmission, destinationDay: Date?) -> Bool
     {
         if let day = destinationDay
@@ -154,6 +179,13 @@ struct QuickNoteComposer: View
     @State private var includesDateTime                        = false          /* Includes date time                  */
     @Environment(\.scenePhase) private var scenePhase                           /* Scene phase                         */
 
+    ///
+    /// @fcn        QuickNoteComposer.schedule
+    /// @brief      Resolve the schedule for the draft
+    /// @details    Uses `QuickCaptureSchedule`
+    ///
+    /// @return     (QuickCaptureSchedule) schedule
+    ///
     private var schedule: QuickCaptureSchedule          /* Item date and time settings */
     {
         QuickCaptureSchedule(
@@ -163,6 +195,13 @@ struct QuickNoteComposer: View
             startIntent: hasStartDate ? startIntent : .init(), stopIntent: hasStopDate ? stopIntent : .init())
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.voiceReady
+    /// @brief      Check the voice ready condition for QuickNoteComposer
+    /// @details    Requires `captureAction == .voice` before continuing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var voiceReady: Bool        /* Voice ready */
     {
         guard captureAction == .voice else
@@ -198,22 +237,35 @@ struct QuickNoteComposer: View
 
 
     ///
-    /// @fcn        QuickNoteComposer.init(lists:initialListID:initialTitle:template:onSave:)
+    /// @fcn        QuickNoteComposer.init(lists:initialListID:automaticNoteOwnerID:automaticNotePersonalOwners:includesSchedulingLists:sharedCapture:initialTitle:draftKey:template:captureAction:initialPresentation:initialScheduleDate:creationCalendar:scheduleDayForList:onSaveDayCapture:onCreated:onSaveCapture:onSave:)
     /// @brief      Configure the card composer with destinations and a submission callback
-    /// @details    Seeds the optional destination without mutating lists; the form validates
-    ///             that the selected identity still exists before permitting Add
+    /// @details    Seeds the optional destination without mutating lists; the form validates that
+    ///             the selected identity still exists before permitting Add
     ///
-    /// @param[in]  lists                Binding to available destination lists
-    /// @param[in]  initialListID        Optional initially selected destination identity
-    /// @param[in]  initialTitle         Existing inline title transferred into the composer
-    /// @param[in]  template             Optional local starting point with explicit Card/Note presentation
-    /// @param[in]  onSave               Callback receiving destination, text, and optional template presentation/actions
-    /// @param[in]  draftKey             Optional preference key for retaining unsaved composer writing
-    /// @param[in]  captureAction        Optional capture mode used to configure initial creation controls
-    /// @param[in]  initialPresentation  Optional explicit Card or Note presentation before applying
-    ///             destination defaults
-    /// @param[in]  onSaveCapture        Optional checked full-submission callback; rejected saves keep
-    ///             the draft available
+    /// @param[in]  lists                        Binding to available destination lists
+    /// @param[in]  initialListID                Optional initially selected destination identity
+    /// @param[in]  automaticNoteOwnerID         Automatic note owner ID (UUID?)
+    /// @param[in]  automaticNotePersonalOwners  Automatic note personal owners ([Int: UUID])
+    /// @param[in]  includesSchedulingLists      Includes scheduling lists (Bool)
+    /// @param[in]  sharedCapture                Shared capture (SharedCapture?)
+    /// @param[in]  initialTitle                 Existing inline title transferred into the composer
+    /// @param[in]  draftKey                     Optional preference key for retaining unsaved
+    ///                                          composer writing
+    /// @param[in]  template                     Optional local starting point with explicit
+    ///                                          Card/Note presentation
+    /// @param[in]  captureAction                Optional capture mode used to configure initial
+    ///                                          creation controls
+    /// @param[in]  initialPresentation          Optional explicit Card or Note presentation before
+    ///                                          applying destination defaults
+    /// @param[in]  initialScheduleDate          Initial schedule date (Date?)
+    /// @param[in]  creationCalendar             Creation calendar (Calendar)
+    /// @param[in]  scheduleDayForList           Callback for schedule day for list
+    /// @param[in]  onSaveDayCapture             Callback for on save day capture
+    /// @param[in]  onCreated                    Callback for on created
+    /// @param[in]  onSaveCapture                Optional checked full-submission callback; rejected
+    ///                                          saves keep the draft available
+    /// @param[in]  onSave                       Callback receiving destination, text, and optional
+    ///                                          template presentation/actions
     ///
     /// @return     (QuickNoteComposer) initialized unsaved composer
     ///
@@ -296,6 +348,7 @@ struct QuickNoteComposer: View
     /// @details    Removes leading and trailing whitespace/newlines without altering internal text
     ///
     /// @return     (String) normalized title
+    ///
     /// @post       The editable title draft remains unchanged
     ///
     private var trimmedTitle: String                            /* Trimmed title                             */
@@ -304,22 +357,40 @@ struct QuickNoteComposer: View
     }
 
 
+    ///
     /// @fcn        QuickNoteComposer.requestCreation
     /// @brief      Ask about a different scheduled day before committing a Week-context draft
+    /// @details    Uses `offerStartPlacement` and `commitCreation`
     ///
     /// @return     (Void) No return value
+    ///
     private func requestCreation()
     {
         if offerStartPlacement(completesCreation: true) { return }
         commitCreation(destinationDay: chosenStartDestination)
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.startDay
+    /// @brief      Start day for QuickNoteComposer
+    /// @details    Requires `hasStartDate` before continuing
+    ///
+    /// @return     (Date?) start day when available
+    ///
     private var startDay: Date?
     {
         guard hasStartDate else { return nil }
         return WeekToolbarDateContext.proposedDay(schedule: schedule, sourceDay: nil, calendar: creationCalendar)
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.alternateDay
+    /// @brief      Resolve alternate day for QuickNoteComposer
+    /// @details    Requires `hasStartDate, planningAccess != nil, onSaveCapture != nil ||
+    ///             selectedPersonalID != nil` before continuing
+    ///
+    /// @return     (Date?) alternate day when available
+    ///
     private var alternateDay: Date?
     {
         guard hasStartDate, planningAccess != nil, onSaveCapture != nil || selectedPersonalID != nil
@@ -337,11 +408,27 @@ struct QuickNoteComposer: View
         return WeekToolbarDateContext.proposedDay(schedule: schedule, sourceDay: source, calendar: creationCalendar)
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.chosenStartDestination
+    /// @brief      Resolve chosen start destination for QuickNoteComposer
+    /// @details    Returns `destinationMode == .followStart ? alternateDay : nil`
+    ///
+    /// @return     (Date?) chosen start destination when available
+    ///
     private var chosenStartDestination: Date?
     {
         destinationMode == .followStart ? alternateDay : nil
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.offerStartPlacement(completesCreation:)
+    /// @brief      Offer start placement
+    /// @details    Uses `schedule.isValid` and `destinationMode.needsConfirmation`
+    ///
+    /// @param[in]  completesCreation  Completes creation (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     @discardableResult
     private func offerStartPlacement(completesCreation: Bool = false) -> Bool
     {
@@ -357,11 +444,16 @@ struct QuickNoteComposer: View
     }
 
 
-    /// @fcn        QuickNoteComposer.commitCreation
+    ///
+    /// @fcn        QuickNoteComposer.commitCreation(destinationDay:)
     /// @brief      Commit draft content and media together, leaving the editor open when
     ///             persistence is rejected
+    /// @details    Requires `destinationIsAvailable` before continuing
+    ///
+    /// @param[in]  destinationDay  Destination day (Date?)
     ///
     /// @return     (Void) No return value
+    ///
     private func commitCreation(destinationDay: Date?)
     {
         #if DEBUG
@@ -479,14 +571,12 @@ struct QuickNoteComposer: View
 
 
     ///
-    /// @fcn        QuickNoteComposer.body
-    /// @brief      Present card text entry and destination selection
-    /// @details    Accepts an explicit title or a numbered list and requires a valid List;
-    ///             Add trims the title/Card description but preserves Note body whitespace
-    ///             before submitting to the callback and dismissing the composer
+    /// @fcn        QuickNoteComposer.destinationShortcuts
+    /// @brief      Present quick destinations for the new item
+    /// @details    Combines personal destinations with the available lists and accounts for
+    ///             automatic Note placement
     ///
-    /// @return     (some View) large-sheet navigation form with Cancel and Add actions
-    /// @post       Cancel discards the draft; creating/persisting a submitted card belongs to onSave
+    /// @return     (some View) destination shortcuts view
     ///
     @ViewBuilder
     private var destinationShortcuts: some View
@@ -505,6 +595,13 @@ struct QuickNoteComposer: View
         brewReminderHint
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.brewReminderHint
+    /// @brief      Present brew reminder hint in QuickNoteComposer
+    /// @details    Composes `Label`, `Text` and `PlenactTeapot` for QuickNoteComposer
+    ///
+    /// @return     (some View) brew reminder hint view
+    ///
     @ViewBuilder
     private var brewReminderHint: some View
     {
@@ -521,6 +618,15 @@ struct QuickNoteComposer: View
         }
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.destinationTitle(_:)
+    /// @brief      Resolve destination title for QuickNoteComposer
+    /// @details    Uses `day.formatted`
+    ///
+    /// @param[in]  day  Planning day to use
+    ///
+    /// @return     (String) destination title
+    ///
     private func destinationTitle(_ day: Date) -> String
     {
         var format: Date.FormatStyle = .dateTime.weekday(.wide).month(.abbreviated).day().year()
@@ -529,6 +635,13 @@ struct QuickNoteComposer: View
         return day.formatted(format)
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.destinationPicker
+    /// @brief      Present destination picker in QuickNoteComposer
+    /// @details    Includes “List” and “Choose a list” in the rendered content
+    ///
+    /// @return     (some View) destination picker view
+    ///
     private var destinationPicker: some View
     {
         Picker("List", selection: destinationSelection)
@@ -557,6 +670,14 @@ struct QuickNoteComposer: View
     }
 
 
+    ///
+    /// @fcn        QuickNoteComposer.drawingControls
+    /// @brief      Present drawing controls in QuickNoteComposer
+    /// @details    Includes “Edit drawing”, “Remove drawing” and “Add drawing” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) drawing controls view
+    ///
     private var drawingControls: some View      /* Drawing controls */
     {
         VStack(alignment: .leading, spacing: 12)
@@ -600,6 +721,13 @@ struct QuickNoteComposer: View
         }
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.dateControls
+    /// @brief      Present date controls in QuickNoteComposer
+    /// @details    Includes “Start date”, “Stop date” and “Include times” in the rendered content
+    ///
+    /// @return     (some View) date controls view
+    ///
     private var dateControls: some View         /* Date controls */
     {
         VStack(alignment: .leading, spacing: 12)
@@ -662,6 +790,14 @@ struct QuickNoteComposer: View
         }
     }
 
+    ///
+    /// @fcn        QuickNoteComposer.voiceControls
+    /// @brief      Present voice controls in QuickNoteComposer
+    /// @details    Includes “Save as”, “Recording · up to 60 seconds” and “Stop recording” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) voice controls view
+    ///
     private var voiceControls: some View        /* Voice controls */
     {
         VStack(alignment: .leading, spacing: 12)
@@ -758,6 +894,14 @@ struct QuickNoteComposer: View
     }
 
 
+    ///
+    /// @fcn        QuickNoteComposer.photoControls
+    /// @brief      Present photo controls in QuickNoteComposer
+    /// @details    Includes “Photo to attach”, “Remove photo” and “Add photo” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) photo controls view
+    ///
     private var photoControls: some View        /* Photo controls */
     {
         VStack(alignment: .leading, spacing: 12)
@@ -808,8 +952,8 @@ struct QuickNoteComposer: View
     ///
     /// @fcn        QuickNoteComposer.openCamera
     /// @brief      Open camera capture when the device supports it
-    /// @details    Checks capture availability and authorization before presenting, retaining user-facing feedback
-    ///             when the camera cannot be used
+    /// @details    Checks capture availability and authorization before presenting, retaining
+    ///             user-facing feedback when the camera cannot be used
     ///
     /// @return     (Void) no return value
     ///
@@ -849,8 +993,8 @@ struct QuickNoteComposer: View
     ///
     /// @fcn        QuickNoteComposer.importPhotos
     /// @brief      Import selected photo data into the capture draft
-    /// @details    Loads the current selections asynchronously and updates the in-memory photo draft without creating
-    ///             owner records yet
+    /// @details    Loads the current selections asynchronously and updates the in-memory photo
+    ///             draft without creating owner records yet
     ///
     /// @return     (Void) no return value
     ///
@@ -904,8 +1048,8 @@ struct QuickNoteComposer: View
     ///
     /// @fcn        QuickNoteComposer.finishDraft
     /// @brief      Clear a finished draft and reject late editor updates
-    /// @details    Disables draft edits before clearing retained draft content so keyboard dismissal cannot recreate
-    ///             it
+    /// @details    Disables draft edits before clearing retained draft content so keyboard
+    ///             dismissal cannot recreate it
     ///
     /// @return     (Void) no return value
     ///
@@ -926,8 +1070,8 @@ struct QuickNoteComposer: View
     ///
     /// @fcn        QuickNoteComposer.registerKeyboardDraft
     /// @brief      Register creation actions for the active keyboard context
-    /// @details    Provides the current composer actions to the shared keyboard context without committing a new
-    ///             item
+    /// @details    Provides the current composer actions to the shared keyboard context without
+    ///             committing a new item
     ///
     /// @return     (Void) no return value
     ///
@@ -1013,25 +1157,38 @@ struct QuickNoteComposer: View
     }
 
 
+    ///
     /// @fcn        QuickNoteComposer.cardCanvas
     /// @brief      Give Card creation a warm surface while respecting the system dark appearance
+    /// @details    Returns `PlanningFormPalette.canvas(for: composerColorScheme)`
+    ///
     /// @return     (Color) adaptive background for the planning form
+    ///
     private var cardCanvas: Color
     {
         PlanningFormPalette.canvas(for: composerColorScheme)
     }
 
+    ///
     /// @fcn        QuickNoteComposer.cardAccent
     /// @brief      Keep optional planning controls calm and legible in either appearance
+    /// @details    Returns `PlanningFormPalette.accent(for: composerColorScheme)`
+    ///
     /// @return     (Color) adaptive teal used by the Card creation interface
+    ///
     private var cardAccent: Color
     {
         PlanningFormPalette.accent(for: composerColorScheme)
     }
 
+    ///
     /// @fcn        QuickNoteComposer.cardWelcome
     /// @brief      Introduce a small planning intention without requiring more information
+    /// @details    Includes “A little room to begin” and “One small step is a good place to start”
+    ///             in the rendered content
+    ///
     /// @return     (some View) compact, accessible introduction above the editable draft
+    ///
     private var cardWelcome: some View
     {
         HStack(alignment: .top, spacing: 14)
@@ -1064,6 +1221,7 @@ struct QuickNoteComposer: View
     /// @brief      Help the user name a next step, choose its home, and add useful context
     /// @details    Keeps the existing draft, creation checks, and optional capture tools together.
     ///             Warm surfaces and a writing-first hierarchy make a title sufficient to begin
+    ///
     /// @return     (some View) adaptive, scrollable New Card planning interface
     ///
     private var newCardContent: some View
@@ -1207,15 +1365,27 @@ struct QuickNoteComposer: View
     }
 
 
+    ///
+    /// @fcn        QuickNoteComposer.usesAutomaticNote
+    /// @brief      Check whether QuickNoteComposer uses automatic note
+    /// @details    Excludes templates, capture actions and shared input from automatic Note
+    ///             handling
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var usesAutomaticNote: Bool {
         presentation == .note && template == nil && captureAction == nil &&
             sharedCapture == nil && automaticNoteCreation.create != nil
     }
 
+    ///
     /// @fcn        QuickNoteComposer.body
     /// @brief      Present the composer as a sheet or a fullscreen editor
     /// @details    Both presentations edit the same draft state; changing size never submits it
+    ///
     /// @return     (some View) resizable capture presentation
+    ///
+    /// @post       Cancel discards the draft. The save callback handles submitted content
     ///
     var body: some View
     {
@@ -1273,6 +1443,9 @@ struct QuickNoteComposer: View
     ///
     /// @fcn        QuickNoteComposer.composerContent
     /// @brief      Build the shared card or note editor and its capture controls
+    /// @details    Includes “Start and stop dates”, “Add” and “Discard copy” in the rendered
+    ///             content
+    ///
     /// @return     (some View) navigation editor retaining the owner's draft state
     ///
     private var composerContent: some View
@@ -1635,14 +1808,17 @@ struct NewPersonalNoteComposer: View
 
 
     ///
-    /// @fcn        NewPersonalNoteComposer.init
+    /// @fcn        NewPersonalNoteComposer.init(initialCollectionID:availablePersonalLists:presentation:onSave:)
     /// @brief      Freeze available personal-list destinations for creation
-    /// @details    Retains the checked save callback and captures stable destination UUIDs so numeric selection
-    ///             values cannot drift as collections change
+    /// @details    Retains the checked save callback and captures stable destination UUIDs so
+    ///             numeric selection values cannot drift as collections change
     ///
     /// @param[in]  initialCollectionID     Initially selected personal-list owner UUID
-    /// @param[in]  availablePersonalLists  Snapshot of personal-list owners available when creation starts
-    /// @param[in]  onSave                  Owner-save callback that throws if the full capture cannot be retained
+    /// @param[in]  availablePersonalLists  Snapshot of personal-list owners available when creation
+    ///                                     starts
+    /// @param[in]  presentation            Presentation (ItemPresentation)
+    /// @param[in]  onSave                  Owner-save callback that throws if the full capture
+    ///                                     cannot be retained
     ///
     /// @return     (NewPersonalNoteComposer) initialized instance
     ///
@@ -1660,6 +1836,13 @@ struct NewPersonalNoteComposer: View
         _destinationIDs = State(initialValue: PersonalListNoteDraft.destinations(in: availablePersonalLists).map(\.id))
     }
 
+    ///
+    /// @fcn        NewPersonalNoteComposer.destinations
+    /// @brief      Resolve destinations for NewPersonalNoteComposer
+    /// @details    Uses `destinationIDs.enumerated` and `availablePersonalLists.first`
+    ///
+    /// @return     ([KanbanList]) destinations
+    ///
     private var destinations: [KanbanList]      /* Available operation destinations */
     {
         destinationIDs.enumerated().compactMap
@@ -1680,14 +1863,16 @@ struct NewPersonalNoteComposer: View
 
 
     ///
-    /// @fcn        NewPersonalNoteComposer.save
+    /// @fcn        NewPersonalNoteComposer.save(_:)
     /// @brief      Save a full capture to its selected personal-list owner
-    /// @details    Resolves the captured destination identity, calls the throwing owner-save callback, and returns
-    ///             false with feedback when creation is rejected
+    /// @details    Resolves the captured destination identity, calls the throwing owner-save
+    ///             callback, and returns false with feedback when creation is rejected
     ///
-    /// @param[in]  capture  Full capture submission including presentation, text, schedule, and attachments
+    /// @param[in]  capture  Full capture submission including presentation, text, schedule, and
+    ///                      attachments
     ///
-    /// @return     (Bool) true after the selected owner's save succeeds; false when selection or saving fails
+    /// @return     (Bool) true after the selected owner's save succeeds; false when selection or
+    ///             saving fails
     ///
     private func save(_ capture: QuickCaptureSubmission) -> Bool
     {
@@ -1719,6 +1904,14 @@ struct NewPersonalNoteComposer: View
         }
     }
 
+    ///
+    /// @fcn        NewPersonalNoteComposer.body
+    /// @brief      Build the new personal note composer interface
+    /// @details    Composes `QuickNoteComposer`, `Dictionary` and `QuickCaptureSubmission` for
+    ///             NewPersonalNoteComposer
+    ///
+    /// @return     (some View) new personal note composer content
+    ///
     var body: some View         /* New Personal Note Composer layout */
     {
         QuickNoteComposer(
@@ -1740,31 +1933,53 @@ struct NewPersonalNoteComposer: View
 }
 
 
-/// @section Purpose
+///
+/// Composer title swipe area
+///
+/// @section    Purpose
 ///     Native title-bar swipe handling that cooperates with the sheet's own pan recognizer
+///
 private struct ComposerTitleSwipeArea: UIViewRepresentable
 {
     let title: String
     let onSwipe: (Bool) -> Void
 
+    ///
     /// @fcn        ComposerTitleSwipeArea.makeUIView(context:)
     /// @brief      Create an accessible title with native swipe handling
+    /// @details    Returns `TitleView()`
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
     /// @return     (TitleView) title-bar gesture surface
+    ///
     func makeUIView(context: Context) -> TitleView
     {
         TitleView()
     }
 
+    ///
     /// @fcn        ComposerTitleSwipeArea.updateUIView(_:context:)
     /// @brief      Refresh the displayed title and expansion callback
+    /// @details    Sets `view.text` and `view.onSwipe` before returning
+    ///
+    /// @param[in]  view     View (TitleView)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ view: TitleView, context: Context)
     {
         view.text = title
         view.onSwipe = onSwipe
     }
 
-    /// @section Purpose
+    ///
+    /// Title view for ComposerTitleSwipeArea
+    ///
+    /// @section    Purpose
     ///     Recognize composer title-bar swipes while cooperating with the sheet's pan gestures
+    ///
     final class TitleView: UILabel, UIGestureRecognizerDelegate
     {
         var onSwipe: ((Bool) -> Void)?
@@ -1772,8 +1987,16 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
         private var handledSwipe = false
         private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
 
-        /// @fcn        TitleView.init(frame:)
+        ///
+        /// @fcn        ComposerTitleSwipeArea.TitleView.init(frame:)
         /// @brief      Style the composer navigation title
+        /// @details    Sets `font`, `textAlignment` and `adjustsFontForContentSizeCategory` before
+        ///             returning
+        ///
+        /// @param[in]  frame  Frame (CGRect)
+        ///
+        /// @return     (TitleView) Initialized instance
+        ///
         override init(frame: CGRect)
         {
             super.init(frame: frame)
@@ -1786,15 +2009,28 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
             pan.cancelsTouchesInView = false
         }
 
-        /// @fcn        TitleView.init(coder:)
+        ///
+        /// @fcn        ComposerTitleSwipeArea.TitleView.init(coder:)
         /// @brief      Disable storyboard construction for this programmatic title
+        /// @details    Uses `fatalError`
+        ///
+        /// @param[in]  coder  Coder (NSCoder)
+        ///
+        /// @return     (TitleView?) Initialized instance or nil if initialization fails
+        ///
         required init?(coder: NSCoder)
         {
             fatalError("Use init(frame:)")
         }
 
-        /// @fcn        TitleView.didMoveToWindow
+        ///
+        /// @fcn        ComposerTitleSwipeArea.TitleView.didMoveToWindow
         /// @brief      Observe title-bar swipes above SwiftUI and sheet gesture handling
+        /// @details    Uses `super.didMoveToWindow`, `gestureWindow?.removeGestureRecognizer` and
+        ///             `window?.addGestureRecognizer`
+        ///
+        /// @return     (Void) No return value
+        ///
         override func didMoveToWindow()
         {
             super.didMoveToWindow()
@@ -1803,9 +2039,15 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
             window?.addGestureRecognizer(pan)
         }
 
-        /// @fcn        TitleView.gestureRecognizerShouldBegin(_:)
+        ///
+        /// @fcn        ComposerTitleSwipeArea.TitleView.gestureRecognizerShouldBegin(_:)
         /// @brief      Accept vertical gestures beginning in the central title bar
+        /// @details    Uses `pan.location` and `pan.velocity`
+        ///
+        /// @param[in]  gestureRecognizer  Gesture recognizer (UIGestureRecognizer)
+        ///
         /// @return     (Bool) whether this gesture belongs to the composer title
+        ///
         override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool
         {
             guard let window, let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
@@ -1818,9 +2060,16 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
                 && abs(velocity.y) > abs(velocity.x)
         }
 
-        /// @fcn        TitleView.gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)
+        ///
+        /// @fcn        ComposerTitleSwipeArea.TitleView.gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)
         /// @brief      Allow the system sheet recognizer to track the same swipe
+        /// @details    Evaluates `true`
+        ///
+        /// @param[in]  gestureRecognizer       Gesture recognizer (UIGestureRecognizer)
+        /// @param[in]  otherGestureRecognizer  Other gesture recognizer (UIGestureRecognizer)
+        ///
         /// @return     (Bool) simultaneous recognition enabled
+        ///
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
@@ -1829,8 +2078,16 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
             true
         }
 
-        /// @fcn        TitleView.handlePan(_:)
+        ///
+        /// @fcn        ComposerTitleSwipeArea.TitleView.handlePan(_:)
         /// @brief      Expand or restore once a deliberate vertical swipe crosses the threshold
+        /// @details    Requires `!handledSwipe, recognizer.state == .changed || recognizer.state ==
+        ///             .ended` before continuing
+        ///
+        /// @param[in]  recognizer  Recognizer (UIPanGestureRecognizer)
+        ///
+        /// @return     (Void) No return value
+        ///
         @objc private func handlePan(_ recognizer: UIPanGestureRecognizer)
         {
             guard !handledSwipe, recognizer.state == .changed || recognizer.state == .ended else { return }
@@ -1842,8 +2099,12 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
     }
 }
 
-/// @section Purpose
+///
+/// Automatic new note editor
+///
+/// @section    Purpose
 ///     Open a persisted Note directly in the regular writing editor without Add or Cancel steps
+///
 private struct AutomaticNewNoteEditor: View
 {
     let create: @MainActor () -> NewNoteSession?
@@ -1853,8 +2114,13 @@ private struct AutomaticNewNoteEditor: View
     @State private var labels = LabelLibraryStore.load()
     @Environment(\.dismiss) private var dismiss
 
-    /// @fcn AutomaticNewNoteEditor.begin
-    /// @brief Create once per presentation; rejected saves leave an explicit retry path
+    ///
+    /// @fcn        AutomaticNewNoteEditor.begin
+    /// @brief      Create once per presentation; rejected saves leave an explicit retry path
+    /// @details    Requires `session == nil` before continuing
+    ///
+    /// @return     (Void) No return value
+    ///
     private func begin()
     {
         guard session == nil else { return }
@@ -1866,8 +2132,14 @@ private struct AutomaticNewNoteEditor: View
         }
     }
 
-    /// @fcn AutomaticNewNoteEditor.body
-    /// @brief Reuse the completed Note's controls, checked saves, and keyboard dismissal behavior
+    ///
+    /// @fcn        AutomaticNewNoteEditor.body
+    /// @brief      Reuse the completed Note's controls, checked saves, and keyboard dismissal
+    ///             behavior
+    /// @details    Includes “Try again” and “Back” in the rendered content
+    ///
+    /// @return     (some View) automatic new note editor content
+    ///
     var body: some View
     {
         NavigationStack
@@ -1907,7 +2179,12 @@ private struct AutomaticNewNoteEditor: View
 }
 
 
+///
 /// Schedule selection edits only the creation draft; Add remains the sole item creation action.
+///
+/// @section    Purpose
+///     Edit the draft schedule before creating an item
+///
 struct PlenactCreationScheduleField: View
 {
     let title: String
@@ -1920,6 +2197,13 @@ struct PlenactCreationScheduleField: View
     @Environment(\.calendar) private var calendar
     @State private var showsCalendar = false
 
+    ///
+    /// @fcn        PlenactCreationScheduleField.formattedSelection
+    /// @brief      Resolve formatted selection for PlenactCreationScheduleField
+    /// @details    Uses `Date.FormatStyle`, `intent?.wrappedValue.label` and `selection.formatted`
+    ///
+    /// @return     (String) formatted selection
+    ///
     private var formattedSelection: String
     {
         var style = Date.FormatStyle(date: .abbreviated, time: includesTime ? .shortened : .omitted)
@@ -1929,6 +2213,13 @@ struct PlenactCreationScheduleField: View
         return intent?.wrappedValue.label(selection.formatted(style), calendar: calendar) ?? selection.formatted(style)
     }
 
+    ///
+    /// @fcn        PlenactCreationScheduleField.body
+    /// @brief      Build the Plenact creation schedule field interface
+    /// @details    Composes `Button`, `HStack` and `Text` for PlenactCreationScheduleField
+    ///
+    /// @return     (some View) Plenact creation schedule field content
+    ///
     var body: some View
     {
         Button { didSaveDate = false; showsCalendar = true } label:
@@ -1966,7 +2257,12 @@ struct PlenactCreationScheduleField: View
     }
 }
 
+///
 /// Plain-text draft fields distinguish a keyboard Return from a multiline paste.
+///
+/// @section    Purpose
+///     Bridge the native control and its updates to SwiftUI
+///
 struct AdvancingTextField: UIViewRepresentable
 {
     @Binding var text: String
@@ -1979,16 +2275,39 @@ struct AdvancingTextField: UIViewRepresentable
     var lines: ClosedRange<Int>? = nil
     let onSubmit: () -> Void
 
+    ///
+    /// Text view for AdvancingTextField
+    ///
+    /// @section    Purpose
+    ///     Adapt native text entry for moving between fields
+    ///
     final class TextView: UITextView
     {
         let placeholderLabel = UILabel()
         // Direct text input can bypass the delegate's replacement check.
+
+        ///
+        /// @fcn        AdvancingTextField.TextView.insertText(_:)
+        /// @brief      Insert text for TextView
+        /// @details    Uses `coordinator.submitIfReturn` and `super.insertText`
+        ///
+        /// @param[in]  text  Text to process
+        ///
+        /// @return     (Void) No return value
+        ///
         override func insertText(_ text: String)
         {
             if let coordinator = delegate as? Coordinator, coordinator.submitIfReturn(text, in: self) { return }
             super.insertText(text)
         }
 
+        ///
+        /// @fcn        AdvancingTextField.TextView.layoutSubviews
+        /// @brief      Handle layout subviews for TextView
+        /// @details    Uses `super.layoutSubviews` and `placeholderLabel.sizeThatFits`
+        ///
+        /// @return     (Void) No return value
+        ///
         override func layoutSubviews()
         {
             super.layoutSubviews()
@@ -1998,7 +2317,25 @@ struct AdvancingTextField: UIViewRepresentable
         }
     }
 
+    ///
+    /// @fcn        AdvancingTextField.makeCoordinator
+    /// @brief      Create the coordinator for AdvancingTextField
+    /// @details    Returns `Coordinator(self)`
+    ///
+    /// @return     (Coordinator) make coordinator
+    ///
     func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    ///
+    /// @fcn        AdvancingTextField.makeUIView(context:)
+    /// @brief      Make the native view for AdvancingTextField
+    /// @details    Uses `UIFont.preferredFont`, `font.fontDescriptor.addingAttributes` and
+    ///             `view.addSubview`
+    ///
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (TextView) make UI view
+    ///
     func makeUIView(context: Context) -> TextView
     {
         let view = TextView()
@@ -2027,6 +2364,18 @@ struct AdvancingTextField: UIViewRepresentable
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return view
     }
+
+    ///
+    /// @fcn        AdvancingTextField.updateUIView(_:context:)
+    /// @brief      Update the native view for AdvancingTextField
+    /// @details    Uses `view.isFirstResponder`, `view.becomeFirstResponder` and
+    ///             `view.resignFirstResponder`
+    ///
+    /// @param[in]  view     View (TextView)
+    /// @param[in]  context  Context supplied by the caller
+    ///
+    /// @return     (Void) No return value
+    ///
     func updateUIView(_ view: TextView, context: Context)
     {
         context.coordinator.parent = self
@@ -2040,6 +2389,19 @@ struct AdvancingTextField: UIViewRepresentable
             else if !coordinator.parent.focused && view.isFirstResponder { view.resignFirstResponder() }
         }
     }
+
+    ///
+    /// @fcn        AdvancingTextField.sizeThatFits(_:uiView:context:)
+    /// @brief      Resolve size that fits for AdvancingTextField
+    /// @details    Uses `lines.map`, `uiView.sizeThatFits` and
+    ///             `uiView.placeholderLabel.sizeThatFits`
+    ///
+    /// @param[in]  proposal  Proposal (ProposedViewSize)
+    /// @param[in]  uiView    Ui view (TextView)
+    /// @param[in]  context   Context supplied by the caller
+    ///
+    /// @return     (CGSize?) size that fits when available
+    ///
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: TextView, context: Context) -> CGSize?
     {
         let width = proposal.width ?? 320
@@ -2053,22 +2415,92 @@ struct AdvancingTextField: UIViewRepresentable
         if uiView.isScrollEnabled != (height > maximum) { uiView.isScrollEnabled = height > maximum }
         return CGSize(width: width, height: min(max(minimum, height, hint), maximum))
     }
+
+    ///
+    /// Coordinator for AdvancingTextField
+    ///
+    /// @section    Purpose
+    ///     Relay text changes and Return events to the owning form
+    ///
     final class Coordinator: NSObject, UITextViewDelegate
     {
         var parent: AdvancingTextField
+
+        ///
+        /// @fcn        AdvancingTextField.Coordinator.init(_:)
+        /// @brief      Initialize Coordinator
+        /// @details    Sets `parent` during construction
+        ///
+        /// @param[in]  parent  Parent (AdvancingTextField)
+        ///
+        /// @return     (Coordinator) Initialized instance
+        ///
         init(_ parent: AdvancingTextField) { self.parent = parent }
+
+        ///
+        /// @fcn        AdvancingTextField.Coordinator.textViewDidChange(_:)
+        /// @brief      Handle text view did change for Coordinator
+        /// @details    Uses `view.text` and `view.invalidateIntrinsicContentSize`
+        ///
+        /// @param[in]  view  View (UITextView)
+        ///
+        /// @return     (Void) No return value
+        ///
         func textViewDidChange(_ view: UITextView)
         {
             parent.text = view.text
             (view as? TextView)?.placeholderLabel.isHidden = !view.text.isEmpty
             view.invalidateIntrinsicContentSize()
         }
+
+        ///
+        /// @fcn        AdvancingTextField.Coordinator.textViewDidBeginEditing(_:)
+        /// @brief      Handle text view did begin editing for Coordinator
+        /// @details    Sets `parent.focused` before returning
+        ///
+        /// @param[in]  view  View (UITextView)
+        ///
+        /// @return     (Void) No return value
+        ///
         func textViewDidBeginEditing(_ view: UITextView) { parent.focused = true }
+
+        ///
+        /// @fcn        AdvancingTextField.Coordinator.textViewDidEndEditing(_:)
+        /// @brief      Handle text view did end editing for Coordinator
+        /// @details    Sets `parent.focused` before returning
+        ///
+        /// @param[in]  view  View (UITextView)
+        ///
+        /// @return     (Void) No return value
+        ///
         func textViewDidEndEditing(_ view: UITextView) { parent.focused = false }
+
+        ///
+        /// @fcn        AdvancingTextField.Coordinator.textView(_:shouldChangeTextIn:replacementText:)
+        /// @brief      Check the text view condition for Coordinator
+        /// @details    Evaluates `!submitIfReturn(text, in: view)`
+        ///
+        /// @param[in]  view   View (UITextView)
+        /// @param[in]  range  Range (NSRange)
+        /// @param[in]  text   Text to process
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool
         {
             !submitIfReturn(text, in: view)
         }
+
+        ///
+        /// @fcn        AdvancingTextField.Coordinator.submitIfReturn(_:in:)
+        /// @brief      Submit if return
+        /// @details    Uses `parent.onSubmit`
+        ///
+        /// @param[in]  text  Text to process
+        /// @param[in]  view  View (UITextView)
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func submitIfReturn(_ text: String, in view: UITextView) -> Bool
         {
             guard text == "\n", view.markedTextRange == nil else { return false }

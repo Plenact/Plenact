@@ -1,9 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationContentNested.swift
 // @brief      Lossless checklist, activity, attachment, history and appearance conversion
 // @details    Supported User Data Model versions: 1.0. Partial, local-only migration preview.
-//             Original source bytes remain preserved; no cloud ownership or synchronization is implied
-// --------------------------------------------------------------------------------------------------
+//             Original source bytes remain preserved; no cloud ownership or synchronization is
+//             implied
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -12,13 +14,19 @@ import Foundation
 ///     Preserve inactive retained content, attribution and media/history evidence
 extension MigrationContentValues
 {
-    /// @fcn MigrationContentValues.nested
-    /// @brief Map an owned nested UUID into the original Card scope
-    /// @param[in] kind Nested identity kind
-    /// @param[in] value Original UUID
-    /// @param[in] scope Stable canonical Card scope
-    /// @return Stable owned nested UUID
-    /// @throws Invalid/duplicate nested identity errors
+    ///
+    /// @fcn        MigrationContentValues.nested(_:_:scope:)
+    /// @brief      Map an owned nested UUID into the original Card scope
+    /// @details    Uses `Self.lowerUUID`, `usedNested.insert` and `Failure.invalid`
+    ///
+    /// @param[in]  kind   Nested identity kind
+    /// @param[in]  value  Original UUID
+    /// @param[in]  scope  Stable canonical Card scope
+    ///
+    /// @return     (String) Stable owned nested UUID
+    ///
+    /// @throws     Invalid/duplicate nested identity errors
+    ///
     func nested(_ kind: String, _ value: Any?, scope: String) throws -> String
     {
         let source = try Self.lowerUUID(value)                  /* Source value for this operation */
@@ -32,12 +40,19 @@ extension MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.comments
-    /// @brief Preserve authored text and source attribution without inventing an authenticated author
-    /// @param[in] values Source comment objects
-    /// @param[in] scope Owning Card scope
-    /// @return Canonical comment values
-    /// @throws Invalid nested IDs or timestamps
+    ///
+    /// @fcn        MigrationContentValues.comments(_:scope:)
+    /// @brief      Preserve authored text and source attribution without inventing an authenticated
+    ///             author
+    /// @details    Uses `values.map`
+    ///
+    /// @param[in]  values  Source comment objects
+    /// @param[in]  scope   Owning Card scope
+    ///
+    /// @return     ([[String: Any]]) Canonical comment values
+    ///
+    /// @throws     Invalid nested IDs or timestamps
+    ///
     func comments(_ values: [[String: Any]], scope: String) throws -> [[String: Any]]
     {
         try values.map { value in
@@ -50,13 +65,19 @@ extension MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.detail
-    /// @brief Convert an owned Action Detail recursively
-    /// @param[in] value Source detail
-    /// @param[in] owner Original Collection identity
-    /// @param[in] scope Owning Card scope
-    /// @return Complete canonical detail
-    /// @throws Nested conversion errors
+    ///
+    /// @fcn        MigrationContentValues.detail(_:owner:scope:)
+    /// @brief      Convert an owned Action Detail recursively
+    /// @details    Uses `nested`, `checklists` and `comments`
+    ///
+    /// @param[in]  value  Source detail
+    /// @param[in]  owner  Original Collection identity
+    /// @param[in]  scope  Owning Card scope
+    ///
+    /// @return     ([String: Any]) Complete canonical detail
+    ///
+    /// @throws     Nested conversion errors
+    ///
     func detail(_ value: [String: Any], owner: String, scope: String) throws -> [String: Any]
     {
         ["id": try nested("action_detail", value["id"], scope: scope), "description": value[
@@ -66,13 +87,20 @@ extension MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.checklists
-    /// @brief Convert actions and independently retained inactive content without flattening recursion
-    /// @param[in] values Source checklist array
-    /// @param[in] owner Original Collection identity
-    /// @param[in] scope Owning Card scope
-    /// @return Complete canonical checklist array
-    /// @throws Invalid links, divergent retained mirrors or duplicate identities
+    ///
+    /// @fcn        MigrationContentValues.checklists(_:owner:scope:)
+    /// @brief      Convert actions and independently retained inactive content without flattening
+    ///             recursion
+    /// @details    Uses `values.map`, `Self.lowerUUID` and `calendarOwnerScopes.contains`
+    ///
+    /// @param[in]  values  Source checklist array
+    /// @param[in]  owner   Original Collection identity
+    /// @param[in]  scope   Owning Card scope
+    ///
+    /// @return     ([[String: Any]]) Complete canonical checklist array
+    ///
+    /// @throws     Invalid links, divergent retained mirrors or duplicate identities
+    ///
     func checklists(_ values: [[String: Any]], owner: String, scope: String) throws -> [[String: Any]]
     {
         try values.map { list in
@@ -171,11 +199,17 @@ extension MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.webURL
-    /// @brief Retain supported HTTP(S) URLs without rewriting the original token
-    /// @param[in] value Native URL string
-    /// @return Original URL text
-    /// @throws Unsupported or malformed URL values
+    ///
+    /// @fcn        MigrationContentValues.webURL(_:)
+    /// @brief      Retain supported HTTP(S) URLs without rewriting the original token
+    /// @details    Uses `url.scheme?.lowercased`, `text.rangeOfCharacter` and `Failure.invalid`
+    ///
+    /// @param[in]  value  Native URL string
+    ///
+    /// @return     (String) Original URL text
+    ///
+    /// @throws     Unsupported or malformed URL values
+    ///
     static func webURL(_ value: Any) throws -> String
     {
         guard let text = value as? String, let url = URLComponents(string: text),
@@ -188,12 +222,18 @@ extension MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.attachments
-    /// @brief Preserve media metadata and original/preview references independently
-    /// @param[in] values Optional original attachment array
-    /// @param[in] scope Owning Card scope
-    /// @return Canonical attachment array or explicit null
-    /// @throws Unsafe media/URL values
+    ///
+    /// @fcn        MigrationContentValues.attachments(_:scope:)
+    /// @brief      Preserve media metadata and original/preview references independently
+    /// @details    Uses `values.map` and `Self.lowerUUID`
+    ///
+    /// @param[in]  values  Optional original attachment array
+    /// @param[in]  scope   Owning Card scope
+    ///
+    /// @return     (Any) Canonical attachment array or explicit null
+    ///
+    /// @throws     Unsafe media/URL values
+    ///
     func attachments(_ values: [[String: Any]]?, scope: String) throws -> Any
     {
         guard let values else
@@ -221,12 +261,19 @@ extension MigrationContentValues
     }
 
 
-    /// @fcn MigrationContentValues.history
-    /// @brief Preserve opaque history value bytes rather than interpreting them as current content
-    /// @param[in] values Optional source history
-    /// @param[in] scope Owning Card scope
-    /// @return Canonical history or explicit null
-    /// @throws Invalid identities/timestamps
+    ///
+    /// @fcn        MigrationContentValues.history(_:scope:)
+    /// @brief      Preserve opaque history value bytes rather than interpreting them as current
+    ///             content
+    /// @details    Uses `values.map`
+    ///
+    /// @param[in]  values  Optional source history
+    /// @param[in]  scope   Owning Card scope
+    ///
+    /// @return     (Any) Canonical history or explicit null
+    ///
+    /// @throws     Invalid identities/timestamps
+    ///
     func history(_ values: [[String: Any]]?, scope: String) throws -> Any
     {
         guard let values else

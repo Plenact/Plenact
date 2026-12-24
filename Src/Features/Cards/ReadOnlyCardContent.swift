@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ReadOnlyCardContent.swift
 // @brief      Locked Card and Note reading surfaces
 // @details    Displays retained writing, media, and nested checklist context without installing
 //             content editing controls
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Observation
 import PhotosUI
 import SwiftUI
@@ -31,6 +31,14 @@ struct ReadOnlyCardContent: View
     var showsReadOnlyBadge = true                        /* Read-only status visibility */
     var onRequestEdit: (() -> Void)? = nil
 
+    ///
+    /// @fcn        ReadOnlyCardContent.body
+    /// @brief      Build the read only card content interface
+    /// @details    Includes “Completed”, “Edit item” and “Confirm before making changes to this
+    ///             completed item” in the rendered content
+    ///
+    /// @return     (some View) read only card content content
+    ///
     var body: some View         /* Read Only Card Content layout */
     {
         ScrollView
@@ -213,6 +221,13 @@ struct ReadOnlyChecklistContent: View
 {
     let checklists: [KanbanChecklist]           /* Owned checklist groups */
 
+    ///
+    /// @fcn        ReadOnlyChecklistContent.body
+    /// @brief      Build the read only checklist content interface
+    /// @details    Composes `ForEach`, `VStack` and `Text` for ReadOnlyChecklistContent
+    ///
+    /// @return     (some View) read only checklist content content
+    ///
     var body: some View         /* Read Only Checklist Content layout */
     {
         ForEach(checklists)
@@ -266,7 +281,12 @@ struct ReadOnlyChecklistContent: View
 }
 
 
+///
 /// Inline completion changes have no open editor session, so ask before reopening a completed item.
+///
+/// @section    Purpose
+///     Request confirmation when an edit affects a completed item
+///
 struct CompletedItemMutationButton<Label: View>: View
 {
     let card: KanbanCard
@@ -279,6 +299,16 @@ struct CompletedItemMutationButton<Label: View>: View
     @State private var reason = ""
 
     // A tap keeps the original completion path, including past-day confirmation.
+
+    ///
+    /// @fcn        CompletedItemMutationButton.request(_:)
+    /// @brief      Handle request for CompletedItemMutationButton
+    /// @details    Requires `!card.isEditingLocked` before continuing
+    ///
+    /// @param[in]  choice  Choice (CardOutcome?)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func request(_ choice: CardOutcome?)
     {
         guard !card.isEditingLocked else { return }
@@ -291,6 +321,15 @@ struct CompletedItemMutationButton<Label: View>: View
         } else { apply(choice) }
     }
 
+    ///
+    /// @fcn        CompletedItemMutationButton.apply(_:)
+    /// @brief      Apply the requested edit to a completed item
+    /// @details    Requires `!card.isEditingLocked` before continuing
+    ///
+    /// @param[in]  choice  Choice (CardOutcome?)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func apply(_ choice: CardOutcome?)
     {
         guard !card.isEditingLocked else { return }
@@ -298,6 +337,14 @@ struct CompletedItemMutationButton<Label: View>: View
         onOutcome(choice, nil)
     }
 
+    ///
+    /// @fcn        CompletedItemMutationButton.body
+    /// @brief      Build the completed item mutation button interface
+    /// @details    Includes “Continue”, “Cancel” and “What came up? (optional)” in the rendered
+    ///             content
+    ///
+    /// @return     (some View) completed item mutation button content
+    ///
     var body: some View
     {
         Group {
@@ -351,20 +398,68 @@ struct CompletedItemMutationButton<Label: View>: View
 }
 
 
+///
 /// Completion protection is temporary editing permission, never a persisted editing lock.
+///
+/// @section    Purpose
+///     Decide whether the proposed edit needs confirmation
+///
 enum CompletedItemEditingPolicy
 {
+    ///
+    /// @fcn        CompletedItemEditingPolicy.requiresConfirmation(completed:approved:locked:divider:)
+    /// @brief      Check the requires confirmation condition for CompletedItemEditingPolicy
+    /// @details    Evaluates `completed && !approved && !locked && !divider`
+    ///
+    /// @param[in]  completed  Completed (Bool)
+    /// @param[in]  approved   Approved (Bool)
+    /// @param[in]  locked     Locked (Bool)
+    /// @param[in]  divider    Divider (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func requiresConfirmation(completed: Bool, approved: Bool, locked: Bool, divider: Bool = false) -> Bool
     { completed && !approved && !locked && !divider }
 }
 
 
+///
 /// Observable visit permission allows explicit approval and reset without persisting a lock.
+///
+/// @section    Purpose
+///     Remember confirmation during the current editing session
+///
 @Observable
 final class CompletedItemEditingSession
 {
     var approved: Bool
+
+    ///
+    /// @fcn        CompletedItemEditingSession.init(approved:)
+    /// @brief      Initialize CompletedItemEditingSession
+    /// @details    Sets `approved` during construction
+    ///
+    /// @param[in]  approved  Approved (Bool)
+    ///
+    /// @return     (CompletedItemEditingSession) Initialized instance
+    ///
     init(approved: Bool = false) { self.approved = approved }
+
+    ///
+    /// @fcn        CompletedItemEditingSession.approve
+    /// @brief      Handle approve for CompletedItemEditingSession
+    /// @details    Sets `approved` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func approve() { approved = true }
+
+    ///
+    /// @fcn        CompletedItemEditingSession.reset
+    /// @brief      Clear the current editing session
+    /// @details    Sets `approved` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     func reset() { approved = false }
 }

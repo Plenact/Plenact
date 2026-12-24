@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       TodayScrolling.swift
 // @brief      Today header fading and deliberate section settling
 // @details    Observes native scrolling and applies boundary-aware targets without publishing
 //             unnecessary content mutations
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -48,8 +48,8 @@ struct TodayScrollOffsetPreferenceKey: PreferenceKey
 /// Snaps deliberate scrolling between Today content regions
 ///
 /// @section    Purpose
-///     Snaps into the lower region when its reveal boundary is crossed and returns to the top
-///     on a deliberate reverse scroll within that region; otherwise preserves normal scrolling
+///     Snaps into the lower region when its reveal boundary is crossed and returns to the top on a
+///     deliberate reverse scroll within that region; otherwise preserves normal scrolling
 ///
 struct TodaySectionSnapBehavior: ScrollTargetBehavior
 {
@@ -59,14 +59,17 @@ struct TodaySectionSnapBehavior: ScrollTargetBehavior
 
 
     ///
-    /// @fcn        TodaySectionSnapBehavior.destination
+    /// @fcn        TodaySectionSnapBehavior.destination(start:proposed:perspectiveTop:shortcutsBottom:viewport:maximum:enabled:)
     /// @brief      Choose an optional Today-section scroll destination
-    /// @details    Requires a meaningful swipe into the lower region or back toward the top from it.
-    ///             Returns nil when snapping is disabled or normal scrolling should be preserved
+    /// @details    Requires a meaningful swipe into the lower region or back toward the top from
+    ///             it. Returns nil when snapping is disabled or normal scrolling should be
+    ///             preserved
     ///
-    /// @param[in]  start            Starting horizontal position or original vertical scroll offset in points
+    /// @param[in]  start            Starting horizontal position or original vertical scroll offset
+    ///                              in points
     /// @param[in]  proposed         Proposed vertical scroll offset at the end of the gesture
-    /// @param[in]  perspectiveTop   Vertical content offset where the lower perspective section starts
+    /// @param[in]  perspectiveTop   Vertical content offset where the lower perspective section
+    ///                              starts
     /// @param[in]  shortcutsBottom  Vertical content offset below the Today shortcut subtitles
     /// @param[in]  viewport         Viewport extent in points along the relevant scroll axis
     /// @param[in]  maximum          Largest vertical content offset allowed by the scroll bounds
@@ -112,13 +115,14 @@ struct TodaySectionSnapBehavior: ScrollTargetBehavior
 
 
     ///
-    /// @fcn        TodaySectionSnapBehavior.updateTarget
+    /// @fcn        TodaySectionSnapBehavior.updateTarget(_:context:)
     /// @brief      Apply the Today-section snap to a native scroll target
-    /// @details    Uses the original and proposed offsets with content bounds, replacing only the target's vertical
-    ///             origin when a snap is warranted
+    /// @details    Uses the original and proposed offsets with content bounds, replacing only the
+    ///             target's vertical origin when a snap is warranted
     ///
-    /// @param[in,out]  target   Proposed native scroll target, updated in place when the snapping rules apply
-    /// @param[in]      context  Framework-supplied update context and coordinator access
+    /// @param[in,out] target   Proposed native scroll target, updated in place when the snapping
+    ///                         rules apply
+    /// @param[in]     context  Framework-supplied update context and coordinator access
     ///
     /// @return     (Void) no return value
     ///
@@ -195,8 +199,12 @@ struct TodayScrollFadeTracking: ViewModifier
 }
 
 
-/// @section Purpose
+///
+/// Today scroll to top request key
+///
+/// @section    Purpose
 ///     Deliver repeated Today toolbar taps without rebuilding or discarding the Today workspace
+///
 struct TodayScrollToTopRequestKey: EnvironmentKey
 {
     static let defaultValue = 0
@@ -206,6 +214,14 @@ struct TodayScrollToTopRequestKey: EnvironmentKey
 ///     Expose the repeated Today selection independently of other navigation requests
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.todayScrollToTopRequest
+    /// @brief      Resolve today scroll to top request for EnvironmentValues
+    /// @details    Uses `TodayScrollToTopRequestKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (Int) today scroll to top request
+    ///
     var todayScrollToTopRequest: Int
     {
         get { self[TodayScrollToTopRequestKey.self] }
@@ -213,18 +229,28 @@ extension EnvironmentValues
     }
 }
 
-/// @section Purpose
+///
+/// Today scroll to top
+///
+/// @section    Purpose
 ///     Return the existing Today scroll view to its beginning when its toolbar tab is tapped again
+///
 struct TodayScrollToTop: ViewModifier
 {
     static let topID = "today.scroll.beginning"
     @Environment(\.todayScrollToTopRequest) private var request
     let animation: Animation?
 
-    /// @fcn TodayScrollToTop.body
-    /// @brief Handle each repeated-tab request through the existing scroll view's native reader
-    /// @param[in] content Today scroll view containing the beginning anchor
-    /// @return Scrollable content with optional smooth return-to-top behavior
+    ///
+    /// @fcn        TodayScrollToTop.body(content:)
+    /// @brief      Handle each repeated-tab request through the existing scroll view's native
+    ///             reader
+    /// @details    Composes `ScrollViewReader` for TodayScrollToTop
+    ///
+    /// @param[in]  content  Today scroll view containing the beginning anchor
+    ///
+    /// @return     (some View) Scrollable content with optional smooth return-to-top behavior
+    ///
     func body(content: Content) -> some View
     {
         ScrollViewReader
@@ -239,13 +265,27 @@ struct TodayScrollToTop: ViewModifier
 }
 
 
-/// @section Purpose
-///     Recognize the reflective space by its actual viewport position, independently of snap offsets
+///
+/// Today perspective focus tracking
+///
+/// @section    Purpose
+///     Recognize the reflective space by its actual viewport position, independently of snap
+///     offsets
+///
 struct TodayPerspectiveFocusTracking: ViewModifier
 {
     @Binding var isInFocus: Bool
 
-    /// @brief Detect the lower heading approaching the top of the visible scroll area
+    ///
+    /// @fcn        TodayPerspectiveFocusTracking.body(content:)
+    /// @brief      Detect the lower heading approaching the top of the visible scroll area
+    /// @details    Requires a value from `proxy.bounds(of: .scrollView(axis: .vertical))` before
+    ///             continuing
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) today perspective focus tracking content
+    ///
     func body(content: Content) -> some View
     {
         content.onGeometryChange(for: Bool.self)
@@ -261,16 +301,29 @@ struct TodayPerspectiveFocusTracking: ViewModifier
 }
 
 
-/// @section Purpose
+///
+/// Today browse retreat tracking
+///
+/// @section    Purpose
 ///     Let the Week browsing action retreat only after lower-Today scrolling settles
+///
 struct TodayBrowseRetreatTracking: ViewModifier
 {
     let isLowerSection: Bool
     @Binding var isHidden: Bool
     @State private var isScrolling = false
 
-    /// @brief Wait for native settling and the measured lower section, in either callback order
-    /// @details Older systems retain the visible navigation action without native phase reporting
+    ///
+    /// @fcn        TodayBrowseRetreatTracking.body(content:)
+    /// @brief      Wait for native settling and the measured lower section, in either callback
+    ///             order
+    /// @details    Older systems retain the visible navigation action without native phase
+    ///             reporting
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) today browse retreat tracking content
+    ///
     func body(content: Content) -> some View
     {
         if #available(iOS 18.0, *)

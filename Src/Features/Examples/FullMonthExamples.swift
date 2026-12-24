@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       FullMonthExamples.swift
 // @brief      Verified workspace backup, restoration and Simulator portable import recovery
-// @details    Supported User Data Model versions: 1.0 base and working 1.1; native backup formats 1/2.
-//             Builds dated sample content and maintains verified user-data backups around explicit
-//             example loading and restoration
+// @details    Supported User Data Model versions: 1.0 base and working 1.1; native backup formats
+//             1/2. Builds dated sample content and maintains verified user-data backups around
+//             explicit example loading and restoration
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import SwiftUI
 
@@ -27,21 +27,50 @@ struct FullMonthExampleStore: Sendable
     let support:          URL           /* Supported operation capability */
     let domainName:       String        /* Domain name                    */
 
+    ///
+    /// @fcn        FullMonthExampleStore.defaults
+    /// @brief      Resolve defaults for FullMonthExampleStore
+    /// @details    Returns `domainName == Bundle.main.bundleIdentifier ? .standard :
+    ///             UserDefaults(suiteName: domainName)!`
+    ///
+    /// @return     (UserDefaults) defaults
+    ///
     private var defaults: UserDefaults          /* Preference storage domain */
     {
         domainName == Bundle.main.bundleIdentifier ? .standard : UserDefaults(suiteName: domainName)!
     }
 
+    ///
+    /// @fcn        FullMonthExampleStore.userData
+    /// @brief      Resolve user data for FullMonthExampleStore
+    /// @details    Uses `root.appendingPathComponent`
+    ///
+    /// @return     (URL) user data
+    ///
     private var userData: URL           /* User data */
     {
         root.appendingPathComponent("UserData", isDirectory: true)
     }
 
+    ///
+    /// @fcn        FullMonthExampleStore.transition
+    /// @brief      Resolve transition for FullMonthExampleStore
+    /// @details    Uses `root.appendingPathComponent`
+    ///
+    /// @return     (URL) transition
+    ///
     private var transition: URL         /* Pending view transition */
     {
         root.appendingPathComponent("Transition", isDirectory: true)
     }
 
+    ///
+    /// @fcn        FullMonthExampleStore.fm
+    /// @brief      Resolve fm for FullMonthExampleStore
+    /// @details    Returns `.default`
+    ///
+    /// @return     (FileManager) fm
+    ///
     private var fm: FileManager         /* Filesystem operations */
     {
         .default
@@ -66,10 +95,11 @@ struct FullMonthExampleStore: Sendable
     ///
     /// @fcn        FullMonthExampleStore.live
     /// @brief      Locate the application's live example backup directories
-    /// @details    Resolves the Library, Documents, and Application Support locations and uses the application's
-    ///             preferences domain for backup and restoration
+    /// @details    Resolves the Library, Documents, and Application Support locations and uses the
+    ///             application's preferences domain for backup and restoration
     ///
-    /// @return     (FullMonthExampleStore) constructed value
+    /// @return     (Self) constructed value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func live() throws -> Self
@@ -86,11 +116,26 @@ struct FullMonthExampleStore: Sendable
             domainName: Bundle.main.bundleIdentifier!)
     }
 
+    ///
+    /// @fcn        FullMonthExampleStore.needsRecovery
+    /// @brief      Check whether FullMonthExampleStore needs recovery
+    /// @details    Evaluates `fm.fileExists(atPath: transition.path) && committedOperation() ==
+    ///             nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var needsRecovery: Bool     /* Needs recovery */
     {
         fm.fileExists(atPath: transition.path) && committedOperation() == nil
     }
 
+    ///
+    /// @fcn        FullMonthExampleStore.hasUserData
+    /// @brief      Check whether FullMonthExampleStore has user data
+    /// @details    Uses `fm.fileExists`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var hasUserData: Bool       /* User Data availability */
     {
         fm.fileExists(atPath: userData.path) && committedOperation() != "restore"
@@ -100,7 +145,8 @@ struct FullMonthExampleStore: Sendable
     ///
     /// @fcn        FullMonthExampleStore.committedOperation
     /// @brief      Read the completed dataset-switch marker
-    /// @details    Returns the marker text when readable and nil when no readable commit marker exists
+    /// @details    Returns the marker text when readable and nil when no readable commit marker
+    ///             exists
     ///
     /// @return     (String?) readable committed-operation marker, or nil if unavailable
     ///
@@ -111,14 +157,15 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.digest
+    /// @fcn        FullMonthExampleStore.digest(_:)
     /// @brief      Hash a backup file without loading it entirely into memory
-    /// @details    Streams the file in one-megabyte chunks through SHA-256 and closes the handle even if reading
-    ///             fails
+    /// @details    Streams the file in one-megabyte chunks through SHA-256 and closes the handle
+    ///             even if reading fails
     ///
     /// @param[in]  url  File URL for the requested audio resource
     ///
     /// @return     (String) lowercase hexadecimal SHA-256 digest of the file's bytes
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     private func digest(_ url: URL) throws -> String
@@ -146,17 +193,18 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.hashes
+    /// @fcn        FullMonthExampleStore.hashes(in:)
     /// @brief      Build a relative-path checksum inventory of a backup
-    /// @details    Enumerates regular files, rejects symbolic links, and propagates enumeration and file-reading
-    ///             failures
+    /// @details    Enumerates regular files, rejects symbolic links, and propagates enumeration and
+    ///             file-reading failures
     ///
     /// @param[in]  directory  Backup directory to enumerate, decode, or verify
     ///
     /// @return     ([String: String]) relative file paths mapped to their SHA-256 checksums
+    ///
     /// @throws     Explicit failures include `CocoaError(.fileReadUnknown)`,
-    ///             `CocoaError(.fileReadUnsupportedScheme)`, `enumerationError`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///             `CocoaError(.fileReadUnsupportedScheme)`, `enumerationError`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     private func hashes(in directory: URL) throws -> [String: String]
     {
@@ -211,16 +259,17 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.verify
+    /// @fcn        FullMonthExampleStore.verify(_:)
     /// @brief      Validate a backup before installation or recovery
-    /// @details    Requires the supported manifest version, matching file checksums, and a readable saved preferences
-    ///             dictionary
+    /// @details    Requires the supported manifest version, matching file checksums, and a readable
+    ///             saved preferences dictionary
     ///
     /// @param[in]  directory  Backup directory to enumerate, decode, or verify
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     private func verify(_ directory: URL) throws
     {
@@ -237,16 +286,17 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.savedDomain
+    /// @fcn        FullMonthExampleStore.savedDomain(in:)
     /// @brief      Decode the backed-up application preferences domain
-    /// @details    Reads Defaults.plist and requires a string-keyed property-list dictionary; other contents are
-    ///             treated as corrupt
+    /// @details    Reads Defaults.plist and requires a string-keyed property-list dictionary; other
+    ///             contents are treated as corrupt
     ///
     /// @param[in]  directory  Backup directory to enumerate, decode, or verify
     ///
     /// @return     ([String: Any]) decoded string-keyed application preferences dictionary
-    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileReadCorruptFile)`. Errors from
+    ///             throwing dependencies propagate unless handled within this operation
     ///
     private func savedDomain(in directory: URL) throws -> [String: Any]
     {
@@ -263,16 +313,17 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.capture
+    /// @fcn        FullMonthExampleStore.capture(to:)
     /// @brief      Capture a verified snapshot of files and preferences
-    /// @details    Builds the snapshot in a temporary staging directory, synchronizes preferences, and retains
-    ///             cleanup for failures before publishing the backup
+    /// @details    Builds the snapshot in a temporary staging directory, synchronizes preferences,
+    ///             and retains cleanup for failures before publishing the backup
     ///
     /// @param[in]  destination  Backup destination directory for the verified snapshot
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     private func capture(to destination: URL) throws
     {
@@ -329,16 +380,17 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.setDomain
+    /// @fcn        FullMonthExampleStore.setDomain(_:)
     /// @brief      Replace and verify the application preferences domain
-    /// @details    Synchronizes after writing and compares the stored dictionary with the requested value; a failed
-    ///             write or mismatch throws
+    /// @details    Synchronizes after writing and compares the stored dictionary with the requested
+    ///             value; a failed write or mismatch throws
     ///
-    /// @param[in]  domain  Complete application preferences dictionary to install and verify
+    /// @param[in]  raw  Raw ([String: Any])
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileWriteUnknown)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     private func setDomain(_ raw: [String: Any]) throws
     {
@@ -354,14 +406,15 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.installFiles
+    /// @fcn        FullMonthExampleStore.installFiles(from:)
     /// @brief      Install backed-up Documents and Application Support trees
-    /// @details    Copies each immutable snapshot tree through staging before replacing its live directory, allowing
-    ///             interrupted installation to be retried from the snapshot
+    /// @details    Copies each immutable snapshot tree through staging before replacing its live
+    ///             directory, allowing interrupted installation to be retried from the snapshot
     ///
     /// @param[in]  snapshot  Snapshot values or directory used for the operation
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     private func installFiles(from snapshot: URL) throws
@@ -391,9 +444,11 @@ struct FullMonthExampleStore: Sendable
     ///
     /// @fcn        FullMonthExampleStore.finishCommitted
     /// @brief      Clean up a successfully committed dataset transition
-    /// @details    Removes the retained user backup after a completed restore and deletes the transition directory
+    /// @details    Removes the retained user backup after a completed restore and deletes the
+    ///             transition directory
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     private func finishCommitted() throws
@@ -430,13 +485,15 @@ struct FullMonthExampleStore: Sendable
     ///
     /// @fcn        FullMonthExampleStore.recoverInterruptedSwitch
     /// @brief      Recover or finish an interrupted dataset transition
-    /// @details    Finishes committed cleanup or verifies and reinstalls the transition snapshot and preferences
-    ///             before removing its journal directory
+    /// @details    Finishes committed cleanup or verifies and reinstalls the transition snapshot
+    ///             and preferences before removing its journal directory
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
-    /// @note       Run before constructing any view or loading any saved model after an interrupted switch
+    /// @note       Run before constructing any view or loading any saved model after an interrupted
+    ///             switch
     ///
     func recoverInterruptedSwitch() throws
     {
@@ -459,14 +516,16 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn        FullMonthExampleStore.loadExample
+    /// @fcn        FullMonthExampleStore.loadExample(_:)
     /// @brief      Load the full-month example while retaining user data
-    /// @details    Recovers interrupted work first, captures the original user backup only when absent, verifies it,
-    ///             and journals the preferences switch before marking it committed
+    /// @details    Recovers interrupted work first, captures the original user backup only when
+    ///             absent, verifies it, and journals the preferences switch before marking it
+    ///             committed
     ///
     /// @param[in]  example  Bundled example content or dataset to use
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func loadExample(_ example: FullMonthExample) throws
@@ -498,20 +557,31 @@ struct FullMonthExampleStore: Sendable
     }
 
 
-    /// @fcn FullMonthExampleStore.hasPortableImportBackup
-    /// @brief Identify retained recovery data from a confirmed editable portable import
-    /// @return Whether the pre-import workspace can be restored
+    ///
+    /// @fcn        FullMonthExampleStore.hasPortableImportBackup
+    /// @brief      Identify retained recovery data from a confirmed editable portable import
+    /// @details    Uses `fm.fileExists` and `root.appendingPathComponent`
+    ///
+    /// @return     (Bool) Whether the pre-import workspace can be restored
+    ///
     var hasPortableImportBackup: Bool           /* Portable Import Backup availability */
     {
         fm.fileExists(atPath: root.appendingPathComponent("BeforePortableImport").path)
     }
 
 
-    /// @fcn FullMonthExampleStore.installPortableWorkspace
-    /// @brief Preserve current data and execute a confirmed portable activation inside the recovery journal
-    /// @param[in] install Native installation and root reload checks
-    /// @return Void after commit, retaining the prior full workspace for undo
-    /// @throws Capture, install, reload or recovery failures
+    ///
+    /// @fcn        FullMonthExampleStore.installPortableWorkspace(_:)
+    /// @brief      Preserve current data and execute a confirmed portable activation inside the
+    ///             recovery journal
+    /// @details    Requires `!hasPortableImportBackup` before continuing
+    ///
+    /// @param[in]  install  Native installation and root reload checks
+    ///
+    /// @return     (Void) Void after commit, retaining the prior full workspace for undo
+    ///
+    /// @throws     Capture, install, reload or recovery failures
+    ///
     func installPortableWorkspace(_ install: () throws -> Void) throws
     {
         try recoverInterruptedSwitch()
@@ -542,10 +612,16 @@ struct FullMonthExampleStore: Sendable
     }
 
 
-    /// @fcn FullMonthExampleStore.undoPortableWorkspace
-    /// @brief Restore the full retained pre-import workspace through the existing recovery journal
-    /// @return Void after verified restore and committed cleanup
-    /// @throws Missing backup, verification, persistence or recovery errors
+    ///
+    /// @fcn        FullMonthExampleStore.undoPortableWorkspace
+    /// @brief      Restore the full retained pre-import workspace through the existing recovery
+    ///             journal
+    /// @details    Requires `fm.fileExists(atPath: previous.path)` before continuing
+    ///
+    /// @return     (Void) Void after verified restore and committed cleanup
+    ///
+    /// @throws     Missing backup, verification, persistence or recovery errors
+    ///
     func undoPortableWorkspace() throws
     {
         try recoverInterruptedSwitch()
@@ -585,20 +661,29 @@ struct FullMonthExampleStore: Sendable
 
 
     ///
-    /// @fcn FullMonthExampleStore.hasNativeRestoreBackup
-    /// @brief Identify retained pre-import recovery evidence
-    /// @return True when a prior Simulator restore has an undo snapshot
+    /// @fcn        FullMonthExampleStore.hasNativeRestoreBackup
+    /// @brief      Identify retained pre-import recovery evidence
+    /// @details    Uses `fm.fileExists` and `root.appendingPathComponent`
+    ///
+    /// @return     (Bool) True when a prior Simulator restore has an undo snapshot
+    ///
     var hasNativeRestoreBackup: Bool    /* Native Restore Backup availability */
     {
         fm.fileExists(atPath: root.appendingPathComponent("BeforeNativeRestore").path)
     }
 
 
-    /// @fcn FullMonthExampleStore.installNativeSource
-    /// @brief Retain the destination and journal a user-confirmed source recovery test
-    /// @param[in] install Reviewed source installation, executed inside the recoverable boundary
-    /// @return Void after commit; the pre-import workspace remains available for undo
-    /// @throws Capture, installation or recovery errors
+    ///
+    /// @fcn        FullMonthExampleStore.installNativeSource(_:)
+    /// @brief      Retain the destination and journal a user-confirmed source recovery test
+    /// @details    Requires `!hasNativeRestoreBackup` before continuing
+    ///
+    /// @param[in]  install  Reviewed source installation, executed inside the recoverable boundary
+    ///
+    /// @return     (Void) Void after commit; the pre-import workspace remains available for undo
+    ///
+    /// @throws     Capture, installation or recovery errors
+    ///
     func installNativeSource(_ install: () throws -> Void) throws
     {
         try recoverInterruptedSwitch()
@@ -622,10 +707,16 @@ struct FullMonthExampleStore: Sendable
     }
 
 
-    /// @fcn FullMonthExampleStore.undoNativeSource
-    /// @brief Restore the verified pre-import destination rather than guessing inverse mutations
-    /// @return Void after recovery and retained-backup cleanup
-    /// @throws Verification, persistence or rollback errors
+    ///
+    /// @fcn        FullMonthExampleStore.undoNativeSource
+    /// @brief      Restore the verified pre-import destination rather than guessing inverse
+    ///             mutations
+    /// @details    Uses `root.appendingPathComponent` and `transition.appendingPathComponent`
+    ///
+    /// @return     (Void) Void after recovery and retained-backup cleanup
+    ///
+    /// @throws     Verification, persistence or rollback errors
+    ///
     func undoNativeSource() throws
     {
         try recoverInterruptedSwitch()
@@ -655,12 +746,13 @@ struct FullMonthExampleStore: Sendable
     ///
     /// @fcn        FullMonthExampleStore.restoreUserData
     /// @brief      Restore the verified original user dataset
-    /// @details    Requires a retained backup, journals the current state, reinstalls files and preferences, and
-    ///             attempts transition recovery if installation fails
+    /// @details    Requires a retained backup, journals the current state, reinstalls files and
+    ///             preferences, and attempts transition recovery if installation fails
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileNoSuchFile)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileNoSuchFile)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     func restoreUserData() throws
     {
@@ -703,15 +795,15 @@ struct FullMonthExample: Sendable
 
 
     ///
-    /// @fcn        FullMonthExample.make
+    /// @fcn        FullMonthExample.make(now:calendar:)
     /// @brief      Create a full month of calendar-backed demonstration content
-    /// @details    Builds dated weeks and examples around the reference month using the supplied calendar, with
-    ///             deterministic relationships among their lists and cards
+    /// @details    Builds dated weeks and examples around the reference month using the supplied
+    ///             calendar, with deterministic relationships among their lists and cards
     ///
     /// @param[in]  now       Reference time used instead of an implicit clock read
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (FullMonthExample) constructed value
+    /// @return     (Self) constructed value
     ///
     static func make(now: Date = .now, calendar: Calendar = .current) -> Self
     {
@@ -808,6 +900,13 @@ struct FullMonthExample: Sendable
         return Self(document: document, collections: collections)
     }
 
+    ///
+    /// @fcn        FullMonthExample.previewLists
+    /// @brief      Resolve preview lists for FullMonthExample
+    /// @details    Requires `!list.cards.isEmpty` before continuing
+    ///
+    /// @return     ([KanbanList]) preview lists
+    ///
     var previewLists: [KanbanList]      /* Preview lists */
     {
         document.weeks.enumerated().flatMap
@@ -844,17 +943,19 @@ struct FullMonthExample: Sendable
 
 
     ///
-    /// @fcn        FullMonthExample.defaultsDomain
+    /// @fcn        FullMonthExample.defaultsDomain(preserving:)
     /// @brief      Build the example dataset's preferences dictionary
-    /// @details    Encodes the generated calendar, collections, bookmarks, and importance data while retaining
-    ///             platform preferences, Focus choices, and the user's optional lower-corner Back setting
+    /// @details    Encodes the generated calendar, collections, bookmarks, and importance data
+    ///             while retaining platform preferences, Focus choices, and the user's optional
+    ///             lower-corner Back setting
     ///
     /// @param[in]  original  Original preferences domain retained for comparison or transformation
     ///
-    /// @return     ([String: Any]) preferences domain containing the generated example and supported preserved
-    ///             choices
-    /// @throws     Explicit failures include `CocoaError(.coderInvalidValue)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    /// @return     ([String: Any]) preferences domain containing the generated example and
+    ///             supported preserved choices
+    ///
+    /// @throws     Explicit failures include `CocoaError(.coderInvalidValue)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     func defaultsDomain(preserving original: [String: Any]) throws -> [String: Any]
     {

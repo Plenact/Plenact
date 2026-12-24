@@ -1,9 +1,17 @@
-// --------------------------------------------------------------------------------------------------
-// @file PersonalReflection.swift
-// @brief Optional weekly questions and checked, device-local reflection history
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       PersonalReflection.swift
+// @brief      Optional weekly questions and checked, device-local reflection history
+// @details    Pairs questions with dated responses and controls when to invite another reflection
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
+///
+/// Personal reflection question
+///
+/// @section    Purpose
+///     Describe one prompt available for personal reflection
+///
 struct PersonalReflectionQuestion: Identifiable, Equatable
 {
     let id: String
@@ -25,11 +33,31 @@ struct PersonalReflectionQuestion: Identifiable, Equatable
     ]
 }
 
+///
+/// Personal reflection entry
+///
+/// @section    Purpose
+///     Associate a written response with its question and date
+///
 struct PersonalReflectionEntry: Codable, Equatable, Identifiable
 {
+    ///
+    /// Feedback for PersonalReflectionEntry
+    ///
+    /// @section    Purpose
+    ///     Record the response to a reflection prompt
+    ///
     enum Feedback: String, Codable, CaseIterable, Identifiable
     {
         case helpful = "Helpful", notForMe = "Not for me", anotherTime = "Another time"
+
+        ///
+        /// @fcn        PersonalReflectionEntry.Feedback.id
+        /// @brief      Identify Feedback values
+        /// @details    Returns `rawValue`
+        ///
+        /// @return     (String) id
+        ///
         var id: String { rawValue }
     }
     let id: UUID
@@ -42,6 +70,12 @@ struct PersonalReflectionEntry: Codable, Equatable, Identifiable
     var feedback: Feedback?
 }
 
+///
+/// Personal reflection document
+///
+/// @section    Purpose
+///     Keep reflection preferences and response history in one saved record
+///
 struct PersonalReflectionDocument: Codable, Equatable
 {
     var version = 1
@@ -53,12 +87,34 @@ struct PersonalReflectionDocument: Codable, Equatable
     var entries: [PersonalReflectionEntry] = []
 }
 
+///
+/// Personal reflection store
+///
+/// @section    Purpose
+///     Persist answers and decide when to offer the next prompt
+///
 enum PersonalReflectionStore
 {
     static let key = "Plenact.PersonalReflections.v1"
+
+    ///
+    /// Failure for PersonalReflectionStore
+    ///
+    /// @section    Purpose
+    ///     Explain why a reflection could not be read or saved
+    ///
     enum Failure: LocalizedError
     {
         case invalid, conflict, write
+
+        ///
+        /// @fcn        PersonalReflectionStore.Failure.errorDescription
+        /// @brief      Describe the failure to the user
+        /// @details    Maps each case to its error description, including `invalid`, `conflict` and
+        ///             `write`
+        ///
+        /// @return     (String?) error description when available
+        ///
         var errorDescription: String?
         {
             switch self
@@ -69,6 +125,18 @@ enum PersonalReflectionStore
             }
         }
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.load(from:)
+    /// @brief      Read the reflection document
+    /// @details    Requires a value from `defaults.object(forKey: key)` before continuing
+    ///
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (PersonalReflectionDocument) load
+    ///
+    /// @throws     Reports `Failure.invalid`
+    ///
     static func load(from defaults: UserDefaults = .standard) throws -> PersonalReflectionDocument
     {
         guard let value = defaults.object(forKey: key) else { return .init() }
@@ -79,6 +147,20 @@ enum PersonalReflectionStore
         else { throw Failure.invalid }
         return result
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.save(_:replacing:to:)
+    /// @brief      Store the updated reflection document
+    /// @details    Requires `try load(from: defaults) == previous` before continuing
+    ///
+    /// @param[in]  value     Input value
+    /// @param[in]  previous  Previous (PersonalReflectionDocument)
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `Failure.conflict`, `Failure.invalid` and `Failure.write`
+    ///
     static func save(_ value: PersonalReflectionDocument, replacing previous: PersonalReflectionDocument,
                      to defaults: UserDefaults = .standard) throws
     {
@@ -90,6 +172,22 @@ enum PersonalReflectionStore
         guard value != previous else { return }
         guard VerifiedPreferenceWrite.save(data, forKey: key, to: defaults) else { throw Failure.write }
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.saveEntry(_:replacing:at:to:)
+    /// @brief      Save entry for PersonalReflectionStore
+    /// @details    Uses `previous.entries.first`, `value.response.trimmingCharacters` and
+    ///             `next.entries.firstIndex`
+    ///
+    /// @param[in]  proposed  Proposed (PersonalReflectionEntry)
+    /// @param[in]  expected  Expected (PersonalReflectionEntry?)
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (PersonalReflectionEntry) save entry
+    ///
+    /// @throws     Reports `Failure.conflict`
+    ///
     static func saveEntry(_ proposed: PersonalReflectionEntry, replacing expected: PersonalReflectionEntry?,
                           at date: Date = .now, to defaults: UserDefaults = .standard) throws -> PersonalReflectionEntry
     {
@@ -104,6 +202,19 @@ enum PersonalReflectionStore
         try save(next, replacing: previous, to: defaults)
         return value
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.deleteEntry(_:from:)
+    /// @brief      Delete entry for PersonalReflectionStore
+    /// @details    Uses `previous.entries.first` and `next.entries.removeAll`
+    ///
+    /// @param[in]  entry     Entry (PersonalReflectionEntry)
+    /// @param[in]  defaults  Preference store to read or update
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Reports `Failure.conflict`
+    ///
     static func deleteEntry(_ entry: PersonalReflectionEntry, from defaults: UserDefaults = .standard) throws
     {
         let previous = try load(from: defaults)
@@ -111,15 +222,50 @@ enum PersonalReflectionStore
         var next = previous; next.entries.removeAll { $0.id == entry.id }
         try save(next, replacing: previous, to: defaults)
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.dayKey(_:calendar:)
+    /// @brief      Resolve day key for PersonalReflectionStore
+    /// @details    Uses `calendar.dateComponents`
+    ///
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (String) day key
+    ///
     static func dayKey(_ date: Date, calendar: Calendar = .current) -> String
     {
         let p = calendar.dateComponents([.era, .year, .month, .day], from: date)
         return "\(p.era ?? 0)-\(p.year ?? 0)-\(p.month ?? 0)-\(p.day ?? 0)"
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.weekKey(_:calendar:)
+    /// @brief      Resolve week key for PersonalReflectionStore
+    /// @details    Uses `calendar.dateInterval` and `calendar.startOfDay`
+    ///
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (String) week key
+    ///
     static func weekKey(_ date: Date, calendar: Calendar = .current) -> String
     {
         dayKey(calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date), calendar: calendar)
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.question(in:at:calendar:)
+    /// @brief      Resolve question for PersonalReflectionStore
+    /// @details    Uses `PersonalReflectionQuestion.all.first`, `calendar.dateInterval` and
+    ///             `calendar.date`
+    ///
+    /// @param[in]  value     Input value
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (PersonalReflectionQuestion) question
+    ///
     static func question(in value: PersonalReflectionDocument, at date: Date, calendar: Calendar = .current) -> PersonalReflectionQuestion
     {
         if value.choiceWeek == weekKey(date, calendar: calendar),
@@ -131,11 +277,35 @@ enum PersonalReflectionStore
         let count = PersonalReflectionQuestion.all.count
         return PersonalReflectionQuestion.all[((weeks % count) + count) % count]
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.shouldInvite(_:at:calendar:)
+    /// @brief      Check whether PersonalReflectionStore should invite
+    /// @details    Uses `weekKey` and `dayKey`
+    ///
+    /// @param[in]  value     Input value
+    /// @param[in]  date      Date used for the operation
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func shouldInvite(_ value: PersonalReflectionDocument, at date: Date, calendar: Calendar = .current) -> Bool
     {
         value.invitationsEnabled && value.lastAnsweredWeek != weekKey(date, calendar: calendar)
             && value.dismissedDay != dayKey(date, calendar: calendar)
     }
+
+    ///
+    /// @fcn        PersonalReflectionStore.chooseAnother(_:at:calendar:)
+    /// @brief      Choose another for PersonalReflectionStore
+    /// @details    Uses `PersonalReflectionQuestion.all.firstIndex`
+    ///
+    /// @param[in,out] value     Input value
+    /// @param[in]     date      Date used for the operation
+    /// @param[in]     calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Void) No return value
+    ///
     static func chooseAnother(_ value: inout PersonalReflectionDocument, at date: Date, calendar: Calendar = .current)
     {
         let current = question(in: value, at: date, calendar: calendar)

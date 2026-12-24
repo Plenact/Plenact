@@ -1,16 +1,20 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       LegacyStoreValidation.swift
 // @brief      Native decoder preflight for retained local workspace stores
-// @details    Supports User Data Model 1.0 migration preparation; source backup format 1.
-//             Preserves legacy storage without conversion, restoration, network access or fallback data
-// --------------------------------------------------------------------------------------------------
+// @details    Supports User Data Model 1.0 migration preparation; source backup format 1. Preserves
+//             legacy storage without conversion, restoration, network access or fallback data
+//
+// -------------------------------------------------------------------------------------------------
 import CoreFoundation
 import Foundation
 
 
+///
 /// Validates stored bytes without calling loaders that supply examples or repair data
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Establish which legacy stores can be decoded before Model 1.0 conversion
+///
 @MainActor
 enum LegacyStoreValidation
 {
@@ -42,11 +46,15 @@ enum LegacyStoreValidation
     ]                                                                                           /* Retained recovery evidence, never executed by export */
 
 
-    /// @fcn LegacyStoreValidation.includes
-    /// @brief Identify reviewed user, device and recovery values
-    /// @details Unknown Plenact keys are reported separately, never guessed safe to export
-    /// @param[in] key Original preference name
-    /// @return True for a known key or reviewed dynamic prefix
+    ///
+    /// @fcn        LegacyStoreValidation.includes(_:)
+    /// @brief      Identify reviewed user, device and recovery values
+    /// @details    Unknown Plenact keys are reported separately, never guessed safe to export
+    ///
+    /// @param[in]  key  Original preference name
+    ///
+    /// @return     (Bool) True for a known key or reviewed dynamic prefix
+    ///
     static func includes(_ key: String) -> Bool
     {
         jsonKeys.contains(key) || nativeKeys.contains(key) || recoveryKeys.contains(key)
@@ -54,26 +62,35 @@ enum LegacyStoreValidation
     }
 
 
-    /// @fcn LegacyStoreValidation.decode
-    /// @brief Exercise the actual app decoder without reconstructing or saving its output
-    /// @details The source bytes remain authoritative even if a legacy decoder normalizes values
-    /// @param[in] type Native source type
-    /// @param[in] data Original stored JSON bytes
-    /// @return Void after successful decoding
-    /// @throws Native decoding errors
+    ///
+    /// @fcn        LegacyStoreValidation.decode(_:_:)
+    /// @brief      Exercise the actual app decoder without reconstructing or saving its output
+    /// @details    The source bytes remain authoritative even if a legacy decoder normalizes values
+    ///
+    /// @param[in]  type  Native source type
+    /// @param[in]  data  Original stored JSON bytes
+    ///
+    /// @return     (Void) Void after successful decoding
+    ///
+    /// @throws     Native decoding errors
+    ///
     private static func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws
     {
         _ = try JSONDecoder().decode(type, from: data)
     }
 
 
-    /// @fcn LegacyStoreValidation.mediaIssues
-    /// @brief Locate unsafe or missing file references without altering retained JSON bytes
-    /// @details Source paths stay private; diagnostic codes identify only the affected store
-    /// @param[in] value Decoded legacy JSON subtree
-    /// @param[in] store Original source store name
-    /// @param[in] files Exact relative paths included in the backup
-    /// @return Review diagnostics for missing or unsafe referenced originals
+    ///
+    /// @fcn        LegacyStoreValidation.mediaIssues(_:store:files:)
+    /// @brief      Locate unsafe or missing file references without altering retained JSON bytes
+    /// @details    Source paths stay private; diagnostic codes identify only the affected store
+    ///
+    /// @param[in]  value  Decoded legacy JSON subtree
+    /// @param[in]  store  Original source store name
+    /// @param[in]  files  Exact relative paths included in the backup
+    ///
+    /// @return     ([String]) Review diagnostics for missing or unsafe referenced originals
+    ///
     static func mediaIssues(_ value: Any, store: String, files: Set<String>) -> [String]
     {
         var issues: [String] = []       /* Validation findings */
@@ -129,12 +146,17 @@ enum LegacyStoreValidation
     }
 
 
-    /// @fcn LegacyStoreValidation.check
-    /// @brief Preflight a present source value and return a stable review code if necessary
-    /// @details Future versions and corrupt bytes are preserved, never replaced with empty stores
-    /// @param[in] key Original preference name
-    /// @param[in] value Original property-list value
-    /// @return Optional diagnostic code; nil means the checks available here passed
+    ///
+    /// @fcn        LegacyStoreValidation.check(key:value:)
+    /// @brief      Preflight a present source value and return a stable review code if necessary
+    /// @details    Future versions and corrupt bytes are preserved, never replaced with empty
+    ///             stores
+    ///
+    /// @param[in]  key    Original preference name
+    /// @param[in]  value  Original property-list value
+    ///
+    /// @return     (String?) Optional diagnostic code; nil means the checks available here passed
+    ///
     static func check(key: String, value: Any) -> String?
     {
         if key == "Plenact.DailyReviewTransaction.v1" || key == "Plenact.ExampleCardLocations.Pending.v4"

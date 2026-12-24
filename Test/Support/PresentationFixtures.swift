@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PresentationFixtures.swift
 // @brief      Presentation Fixtures
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -40,6 +40,13 @@ struct NoteNavigationTestView: View
 {
     @ObservedObject var probe: NoteNavigationProbe      /* Probe comparison fixture */
 
+    ///
+    /// @fcn        NoteNavigationTestView.body
+    /// @brief      Build the note navigation test view interface
+    /// @details    Includes “Week” in the rendered content
+    ///
+    /// @return     (some View) note navigation test view content
+    ///
     var body:                  some View        /* Note Navigation Test layout */
     {
         NavigationStack(path: $probe.path)
@@ -95,6 +102,13 @@ struct DirectReturnTestView: View
     let week:                  DatedPlanningWeek?       /* Synthetic week fixture      */
     let listID:                Int                      /* Owner-local List identifier */
 
+    ///
+    /// @fcn        DirectReturnTestView.body
+    /// @brief      Build the direct return test view interface
+    /// @details    Includes “Origin remains here” in the rendered content
+    ///
+    /// @return     (some View) direct return test view content
+    ///
     var body:                  some View        /* Direct Return Test layout */
     {
         Text("Origin remains here")

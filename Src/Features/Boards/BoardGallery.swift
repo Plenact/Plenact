@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       BoardGallery.swift
 // @brief      Section-aware Board gallery presentation
 // @details    Groups canonical items for visual browsing and delegates opening, updates, and
 //             section movement through owner callbacks
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -24,15 +24,16 @@ struct BoardGalleryGroup: Identifiable
 
 
     ///
-    /// @fcn        BoardGalleryGroup.groups
+    /// @fcn        BoardGalleryGroup.groups(in:hidingCompleted:)
     /// @brief      Partition visible gallery cards by named section
-    /// @details    Begins with an ungrouped prefix and starts a new group for each named divider after collapse
-    ///             filtering
+    /// @details    Begins with an ungrouped prefix and starts a new group for each named divider
+    ///             after collapse filtering
     ///
-    /// @param[in]  list  List supplying the current content and metadata
+    /// @param[in]  list             List supplying the current content and metadata
+    /// @param[in]  hidingCompleted  Hiding completed (Bool)
     ///
-    /// @return     ([BoardGalleryGroup]) ordered visible card groups, beginning with the possibly empty ungrouped
-    ///             prefix
+    /// @return     ([BoardGalleryGroup]) ordered visible card groups, beginning with the possibly
+    ///             empty ungrouped prefix
     ///
     static func groups(in list: KanbanList, hidingCompleted: Bool = false) -> [BoardGalleryGroup]
     {
@@ -80,11 +81,26 @@ struct BoardGalleryView: View
     var boardAppearance   = BoardAppearance()                   /* Board appearance         */
     @Environment(\.dynamicTypeSize) private var typeSize        /* Type size                */
 
+    ///
+    /// @fcn        BoardGalleryView.columns
+    /// @brief      Resolve columns for BoardGalleryView
+    /// @details    Uses `GridItem` and `adaptive`
+    ///
+    /// @return     ([GridItem]) columns
+    ///
     private var columns: [GridItem]     /* Visible Board List columns */
     {
         [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 156), spacing: 12, alignment: .top)]
     }
 
+    ///
+    /// @fcn        BoardGalleryView.body
+    /// @brief      Build the board gallery view interface
+    /// @details    Includes “Room for your next idea” and “Add a list to start your gallery” in the
+    ///             rendered content
+    ///
+    /// @return     (some View) board gallery view content
+    ///
     var body: some View         /* Board Gallery layout */
     {
         ScrollView
@@ -187,11 +203,25 @@ struct BoardGalleryTile: View
     var appearance: ItemAppearance? = nil                       /* Resolved appearance choices */
     var boardAppearance             = BoardAppearance()         /* Board appearance            */
 
+    ///
+    /// @fcn        BoardGalleryTile.excerpt
+    /// @brief      Resolve excerpt for BoardGalleryTile
+    /// @details    Uses `PlanRichText.plain`
+    ///
+    /// @return     (String) excerpt
+    ///
     private var excerpt: String         /* Short content preview */
     {
         PlanRichText.plain(card.descriptionOverride ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    ///
+    /// @fcn        BoardGalleryTile.body
+    /// @brief      Build the board gallery tile interface
+    /// @details    Includes “Has checklist” in the rendered content
+    ///
+    /// @return     (some View) board gallery tile content
+    ///
     var body: some View         /* Board Gallery layout */
     {
         VStack(alignment: .leading, spacing: 10)

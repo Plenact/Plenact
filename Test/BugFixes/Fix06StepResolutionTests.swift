@@ -1,7 +1,31 @@
+// -------------------------------------------------------------------------------------------------
+// @file       Fix06StepResolutionTests.swift
+// @brief      Step resolution tests
+// @details    Checks links after renumbering, completion and reopening
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
+///
+/// Fix06 step resolution tests
+///
+/// @section    Purpose
+///     Exercise fix06 step resolution with
+///     `testWeekStepFollowsRenumberedChildThroughCompletionAndReopen` and
+///     `testLegacyAndOverriddenLinksAgreeAndDuplicatesStayUnavailable`
+///
 final class Fix06StepResolutionTests: XCTestCase {
+    ///
+    /// @fcn        Fix06StepResolutionTests.testWeekStepFollowsRenumberedChildThroughCompletionAndReopen
+    /// @brief      Verify week step follows renumbered child through completion and reopen
+    /// @details    Checks that `target.card.isTitleChecked` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWeekStepFollowsRenumberedChildThroughCompletionAndReopen() throws {
         let day = Date(timeIntervalSince1970: 1793016000)
@@ -44,6 +68,14 @@ final class Fix06StepResolutionTests: XCTestCase {
         XCTAssertEqual(card.stepCompletionCount(using: access, owner: owner), 0)
     }
 
+    ///
+    /// @fcn        Fix06StepResolutionTests.testLegacyAndOverriddenLinksAgreeAndDuplicatesStayUnavailable
+    /// @brief      Verify legacy and overridden links agree and duplicates stay unavailable
+    /// @details    Checks `graph.target` and `parent.stepCompletionCount` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testLegacyAndOverriddenLinksAgreeAndDuplicatesStayUnavailable() {
         var home = PersonalCollection(title: "Home", kind: .list)
@@ -59,6 +91,16 @@ final class Fix06StepResolutionTests: XCTestCase {
             currentWeekKey: "2026-12-14", firstWeekday: 2, weeks: []), library: [home, away],
             saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
             saveLibrary: { _ in false })
+
+        ///
+        /// @fcn        Fix06StepResolutionTests.testLegacyAndOverriddenLinksAgreeAndDuplicatesStayUnavailable.check(_:)
+        /// @brief      Check
+        /// @details    Uses `access.stepGraph`, `graph.target` and `parent.stepCompletionCount`
+        ///
+        /// @param[in]  expected  Expected (Bool?)
+        ///
+        /// @return     (Void) No return value
+        ///
         func check(_ expected: Bool?) {
             let graph = access.stepGraph(owner: home.id, cardID: 2)
             XCTAssertEqual(graph.target(item)?.card.isTitleChecked, expected)
@@ -72,6 +114,14 @@ final class Fix06StepResolutionTests: XCTestCase {
         check(nil)
     }
 
+    ///
+    /// @fcn        Fix06StepResolutionTests.testMovingParentKeepsNestedLegacyChildOwner
+    /// @brief      Verify moving parent keeps nested legacy child owner
+    /// @details    Checks `graph.parents.map`, `graph.excluded.contains` and `lists` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testMovingParentKeepsNestedLegacyChildOwner() {
         let from = UUID(), to = UUID()
         let child = KanbanChecklistItem(title: "Nested", content: .linkedCard(cardID: 4))

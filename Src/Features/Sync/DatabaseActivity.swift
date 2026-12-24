@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       DatabaseActivity.swift
 // @brief      Database activity presentation and content-transfer confirmations
-// @details    Publishes active database requests and dismissible errors through a shared
-//             observable state. Hosts transient move or copy notices and guarded section-move Undo
-//             using windows and overlays that limit interception to the interactive notice panel
+// @details    Publishes active database requests and dismissible errors through a shared observable
+//             state. Hosts transient move or copy notices and guarded section-move Undo using
+//             windows and overlays that limit interception to the interactive notice panel
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 
 
@@ -108,7 +108,7 @@ final class DatabaseActivity: ObservableObject
 
 
     ///
-    /// @fcn        DatabaseActivity.dismissError()
+    /// @fcn        DatabaseActivity.dismissError
     /// @brief      Clear the currently visible database error
     /// @details    Resets the published error state after user dismissal
     ///
@@ -206,7 +206,7 @@ struct DatabaseActivityOverlay: ViewModifier
 extension View
 {
     ///
-    /// @fcn        View.databaseActivityOverlay()
+    /// @fcn        View.databaseActivityOverlay
     /// @brief      Attach the shared database activity overlay
     /// @details    Applies DatabaseActivityOverlay to the receiving view
     ///

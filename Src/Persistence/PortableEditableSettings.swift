@@ -1,9 +1,12 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableEditableSettings.swift
-// @brief      Account-qualified preferences, profile, label, shortcut and importance editor projections
-// @details    Supported User Data Model versions: 1.0. Pure reconstruction only; canonical ownership
-//             and provenance remain separate from local UI identities and are never authenticated here
-// --------------------------------------------------------------------------------------------------
+// @brief      Account-qualified preferences, profile, label, shortcut and importance editor
+//             projections
+// @details    Supported User Data Model versions: 1.0. Pure reconstruction only; canonical
+//             ownership and provenance remain separate from local UI identities and are never
+//             authenticated here
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -12,12 +15,20 @@ import Foundation
 ///     Keep settings and personal selections attached to the same identities as imported content
 extension PortableEditableContent
 {
-    /// @fcn PortableEditableContent.preferences
-    /// @brief Restore effective settings using explicit field mappings and the retained List alias map
-    /// @param[in] document Canonical user-preferences record, or nil for absent preferences
-    /// @param[in] accountID Expected owning account
-    /// @return Native preferences or nil; no app defaults are manufactured
-    /// @throws Ownership, unknown field, range or unresolved List failures
+    ///
+    /// @fcn        PortableEditableContent.preferences(_:accountID:)
+    /// @brief      Restore effective settings using explicit field mappings and the retained List
+    ///             alias map
+    /// @details    Uses `MigrationSettingsPreview.fields.map` and `JSONSerialization.data`
+    ///
+    /// @param[in]  document   Canonical user-preferences record, or nil for absent preferences
+    /// @param[in]  accountID  Expected owning account
+    ///
+    /// @return     (LocalProfilePreferences?) Native preferences or nil; no app defaults are
+    ///             manufactured
+    ///
+    /// @throws     Ownership, unknown field, range or unresolved List failures
+    ///
     func preferences(_ document: [String: Any]?, accountID: String) throws -> LocalProfilePreferences?
     {
         guard let document else
@@ -55,13 +66,19 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.owned
-    /// @brief Require an account-bound record in this reconstruction workspace
-    /// @param[in] document Canonical record
-    /// @param[in] kind Expected type
-    /// @param[in] accountID Expected owning account; not proof of authentication
-    /// @return Account-qualified payload
-    /// @throws Wrong ownership, workspace or record type
+    ///
+    /// @fcn        PortableEditableContent.owned(_:kind:accountID:)
+    /// @brief      Require an account-bound record in this reconstruction workspace
+    /// @details    Sets `payload` before returning
+    ///
+    /// @param[in]  document   Canonical record
+    /// @param[in]  kind       Expected type
+    /// @param[in]  accountID  Expected owning account; not proof of authentication
+    ///
+    /// @return     ([String: Any]) Account-qualified payload
+    ///
+    /// @throws     Wrong ownership, workspace or record type
+    ///
     func owned(_ document: [String: Any], kind: String, accountID: String) throws -> [String: Any]
     {
         guard document["record_type"] as? String == kind,
@@ -74,13 +91,21 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.profile
-    /// @brief Reconstruct the local profile without using its name/email/source ID as cloud ownership
-    /// @param[in] document Canonical profile record or nil
-    /// @param[in] preferences Explicit reconstructed preferences embedded by the native model
-    /// @param[in] accountID Expected owner
-    /// @return Native profile projection or nil
-    /// @throws Missing preferences, timestamp, original avatar or unsupported fields
+    ///
+    /// @fcn        PortableEditableContent.profile(_:preferences:accountID:)
+    /// @brief      Reconstruct the local profile without using its name/email/source ID as cloud
+    ///             ownership
+    /// @details    Uses `raw.removeValue`, `JSONSerialization.jsonObject` and
+    ///             `JSONSerialization.data`
+    ///
+    /// @param[in]  document     Canonical profile record or nil
+    /// @param[in]  preferences  Explicit reconstructed preferences embedded by the native model
+    /// @param[in]  accountID    Expected owner
+    ///
+    /// @return     (LocalProfile?) Native profile projection or nil
+    ///
+    /// @throws     Missing preferences, timestamp, original avatar or unsupported fields
+    ///
     func profile(_ document: [String: Any]?, preferences: LocalProfilePreferences?, accountID: String) throws -> LocalProfile?
     {
         guard let document else
@@ -119,10 +144,16 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.labelLibrary
-    /// @brief Rebuild label definitions with canonical IDs matching reconstructed Card references
-    /// @return Native library in canonical input order
-    /// @throws Invalid category membership or unsupported fields
+    ///
+    /// @fcn        PortableEditableContent.labelLibrary
+    /// @brief      Rebuild label definitions with canonical IDs matching reconstructed Card
+    ///             references
+    /// @details    Uses `records.filter`, `categories.compactMap` and `categories.map`
+    ///
+    /// @return     (LabelLibrary) Native library in canonical input order
+    ///
+    /// @throws     Invalid category membership or unsupported fields
+    ///
     func labelLibrary() throws -> LabelLibrary
     {
         let categories       =                                                  /* Supported content categories     */
@@ -165,11 +196,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.shortcuts
-    /// @brief Resolve authored shortcut order using explicit owner/List references
-    /// @param[in] document Optional canonical shortcuts
-    /// @return Native shortcut references, or nil when the canonical record is absent
-    /// @throws Unresolved, duplicate or incorrectly owned List targets
+    ///
+    /// @fcn        PortableEditableContent.shortcuts(_:)
+    /// @brief      Resolve authored shortcut order using explicit owner/List references
+    /// @details    Uses `seen.insert`
+    ///
+    /// @param[in]  document  Optional canonical shortcuts
+    ///
+    /// @return     ([WorkspaceListReference]?) Native shortcut references, or nil when the
+    ///             canonical record is absent
+    ///
+    /// @throws     Unresolved, duplicate or incorrectly owned List targets
+    ///
     func shortcuts(_ document: [String: Any]?) throws -> [WorkspaceListReference]?
     {
         guard let document else
@@ -205,12 +243,20 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.importance
-    /// @brief Reconstruct positive importance entries while canonical selections retain explicit zero intent
-    /// @param[in] selections Canonical selections; bookmark membership is reconstructed with collections
-    /// @param[in] accountID Expected owner
-    /// @return Native importance-store entries for positive levels
-    /// @throws Unknown ownership, duplicate targets or invalid levels
+    ///
+    /// @fcn        PortableEditableContent.importance(_:accountID:)
+    /// @brief      Reconstruct positive importance entries while canonical selections retain
+    ///             explicit zero intent
+    /// @details    Uses `seen.insert` and `output.append`
+    ///
+    /// @param[in]  selections  Canonical selections; bookmark membership is reconstructed with
+    ///                         collections
+    /// @param[in]  accountID   Expected owner
+    ///
+    /// @return     ([LibraryImportanceItem]) Native importance-store entries for positive levels
+    ///
+    /// @throws     Unknown ownership, duplicate targets or invalid levels
+    ///
     func importance(_ selections: [[String: Any]], accountID: String) throws -> [LibraryImportanceItem]
     {
         var seen                            = Set<String>()     /* Identities already encountered */
@@ -262,12 +308,18 @@ extension PortableEditableContent
 ///     Preserve the additive appearance model while projecting supported values into current editor types
 extension PortableEditableContent
 {
-    /// @fcn PortableEditableContent.studioSettings
-    /// @brief Rebuild exact saved surfaces, palette order and variety flags
-    /// @param[in] document Account-qualified Studio settings or nil
-    /// @param[in] accountID Expected owning account
-    /// @return Native Studio settings, or nil
-    /// @throws Unsupported destinations, file mappings or ownership
+    ///
+    /// @fcn        PortableEditableContent.studioSettings(_:accountID:)
+    /// @brief      Rebuild exact saved surfaces, palette order and variety flags
+    /// @details    Uses `raw.removeValue` and `JSONSerialization.data`
+    ///
+    /// @param[in]  document   Account-qualified Studio settings or nil
+    /// @param[in]  accountID  Expected owning account
+    ///
+    /// @return     (StudioSettings?) Native Studio settings, or nil
+    ///
+    /// @throws     Unsupported destinations, file mappings or ownership
+    ///
     func studioSettings(_ document: [String: Any]?, accountID: String) throws -> StudioSettings?
     {
         guard let document else
@@ -313,11 +365,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.artwork
-    /// @brief Rebuild reusable looks in their explicit Model 1.1 authored order
-    /// @param[in] library Optional canonical artwork-library metadata
-    /// @return Ordered native saved looks, or nil when the source library was absent
-    /// @throws Missing library, incorrect membership or unsupported look values
+    ///
+    /// @fcn        PortableEditableContent.artwork(_:)
+    /// @brief      Rebuild reusable looks in their explicit Model 1.1 authored order
+    /// @details    Uses `records.filter`, `all.compactMap` and `ids.map`
+    ///
+    /// @param[in]  library  Optional canonical artwork-library metadata
+    ///
+    /// @return     ([StudioArtwork]?) Ordered native saved looks, or nil when the source library
+    ///             was absent
+    ///
+    /// @throws     Missing library, incorrect membership or unsupported look values
+    ///
     func artwork(_ library: [String: Any]?) throws -> [StudioArtwork]?
     {
         let all =                                                               /* Filtered all entries */
@@ -364,11 +423,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.weekAppearance
-    /// @brief Retain the global Week default independently of every Collection override
-    /// @param[in] document Optional Model 1.1 workspace appearance
-    /// @return Native global defaults, or nil when not saved
-    /// @throws Version, workspace, payload or appearance failures
+    ///
+    /// @fcn        PortableEditableContent.weekAppearance(_:)
+    /// @brief      Retain the global Week default independently of every Collection override
+    /// @details    Uses `JSONSerialization.data`
+    ///
+    /// @param[in]  document  Optional Model 1.1 workspace appearance
+    ///
+    /// @return     (BoardAppearance?) Native global defaults, or nil when not saved
+    ///
+    /// @throws     Version, workspace, payload or appearance failures
+    ///
     func weekAppearance(_ document: [String: Any]?) throws -> BoardAppearance?
     {
         guard let document else

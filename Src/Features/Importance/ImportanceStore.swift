@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ImportanceStore.swift
 // @brief      Personal owner-qualified importance persistence
 // @details    Resolves legacy marks, retains bounded levels, and supplies incremental owner
 //             adapters without changing canonical Card content
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import PhotosUI
 import Speech
@@ -24,6 +24,13 @@ struct LibraryImportanceItem: Codable
     let cardID:        Int              /* Owner-local Card identifier */
     var level:         Int? = nil       /* Saved importance level      */
 
+    ///
+    /// @fcn        LibraryImportanceItem.resolvedLevel
+    /// @brief      Resolve resolved level for LibraryImportanceItem
+    /// @details    Returns `min(5, max(0, level ?? 1))`
+    ///
+    /// @return     (Int) resolved level
+    ///
     var resolvedLevel: Int      /* Resolved level */
     {
         min(5, max(0, level ?? 1))
@@ -44,9 +51,10 @@ enum LibraryImportanceSelection
 
 
     ///
-    /// @fcn        LibraryImportanceSelection.cardIDs
+    /// @fcn        LibraryImportanceSelection.cardIDs(collectionID:data:)
     /// @brief      Read important-card IDs for one collection owner
-    /// @details    Decodes owner-qualified selections and returns an empty set for absent or malformed data
+    /// @details    Decodes owner-qualified selections and returns an empty set for absent or
+    ///             malformed data
     ///
     /// @param[in]  collectionID  UUID of the collection owning the referenced content
     /// @param[in]  data          Encoded input or media bytes
@@ -66,7 +74,7 @@ enum LibraryImportanceSelection
 
 
     ///
-    /// @fcn        LibraryImportanceSelection.setting
+    /// @fcn        LibraryImportanceSelection.setting(cardID:collectionID:marked:data:)
     /// @brief      Encode a card's requested importance state
     /// @details    Marking retains an existing higher level or begins at one; unmarking removes the
     ///             selection. Returns the original bytes if encoding fails
@@ -90,10 +98,10 @@ enum LibraryImportanceSelection
 
 
     ///
-    /// @fcn        LibraryImportanceSelection.demoData
+    /// @fcn        LibraryImportanceSelection.demoData(in:preserving:includesAllExamples:)
     /// @brief      Mark recognized demonstration cards as important
-    /// @details    Matches the explicit demonstration-title set across supplied owners and preserves unrelated
-    ///             existing selections
+    /// @details    Matches the explicit demonstration-title set across supplied owners and
+    ///             preserves unrelated existing selections
     ///
     /// @param[in]  owners               Canonical collection owners participating in the operation
     /// @param[in]  data                 Encoded input or media bytes
@@ -101,7 +109,8 @@ enum LibraryImportanceSelection
     ///
     /// @return     (Data) encoded selections including the recognized supplied demonstration cards
     ///
-    /// @note       Only call for freshly created demonstration owners, never on a user's existing weeks
+    /// @note       Only call for freshly created demonstration owners, never on a user's existing
+    ///             weeks
     ///
     static func demoData(
         in owners:           [PersonalCollection],
@@ -174,9 +183,10 @@ enum LibraryImportanceSelection
 
 
     ///
-    /// @fcn        LibraryImportanceSelection.contains
+    /// @fcn        LibraryImportanceSelection.contains(cardID:collectionID:data:)
     /// @brief      Check an owner-qualified card's importance flag
-    /// @details    Matches both collection UUID and card ID, treating malformed selection data as empty
+    /// @details    Matches both collection UUID and card ID, treating malformed selection data as
+    ///             empty
     ///
     /// @param[in]  cardID        Numeric card identity within its owner
     /// @param[in]  collectionID  UUID of the collection owning the referenced content
@@ -250,8 +260,8 @@ enum LibraryImportanceSelection
     ///
     /// @fcn        LibraryImportanceSelection.adjusting(cardID:collectionID:direction:data:)
     /// @brief      Give or remove exactly one gesture of attention
-    /// @details    Only the direction matters; large input values cannot jump multiple levels.
-    ///             Five is a ceiling and never wraps to zero
+    /// @details    Only the direction matters; large input values cannot jump multiple levels. Five
+    ///             is a ceiling and never wraps to zero
     ///
     /// @param[in]  cardID        Owner-local Card identity
     /// @param[in]  collectionID  Owning collection identity
@@ -313,10 +323,10 @@ struct OwnerImportanceControls: ViewModifier
 
 
     ///
-    /// @fcn        OwnerImportanceControls.body
+    /// @fcn        OwnerImportanceControls.body(content:)
     /// @brief      Provide owner-qualified importance actions to descendant views
-    /// @details    Installs contains and set closures for the available owner and writes selections through the
-    ///             shared encoding helper
+    /// @details    Installs contains and set closures for the available owner and writes selections
+    ///             through the shared encoding helper
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///
@@ -379,6 +389,14 @@ struct LibraryImportanceKey: EnvironmentKey
 ///
 extension EnvironmentValues
 {
+    ///
+    /// @fcn        EnvironmentValues.libraryImportance
+    /// @brief      Resolve library importance for EnvironmentValues
+    /// @details    Uses `LibraryImportanceKey` as the environment key for reading and writing this
+    ///             value
+    ///
+    /// @return     (LibraryImportanceAccess?) library importance when available
+    ///
     var libraryImportance: LibraryImportanceAccess?     /* Library importance */
     {
         get

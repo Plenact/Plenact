@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       SectionTests.swift
 // @brief      Section regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,22 +24,24 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testSectionTransferKeepsWholeBlockLinksBookmarksAndUndo
-    /// @brief      Verify that section Transfer Keeps Whole Block Links Bookmarks And Undo
+    /// @brief      Verify section transfer keeps whole block links bookmarks and undo
     /// @details    Exercises `.linkedCard`, `.actionDetail`, `watcher.checklists.append`. Checks
     ///             `XCTAssertEqual(owners[0].lists[0].cards.map(\.id), [0, 5, 6])`;
-    ///             `XCTAssertEqual(owners[1].lists[0].cards.map(\.word), ["Existing", "--- Morning", "Breakfast",
-    ///             "---", "Walk"])`
+    ///             `XCTAssertEqual(owners[1].lists[0].cards.map(\.word), ["Existing", "---
+    ///             Morning", "Breakfast", "---", "Walk"])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
     func testSectionTransferKeepsWholeBlockLinksBookmarksAndUndo() throws
     {
         ///
-        /// @fcn        PlenactBoardDocumentTests.testSectionTransferKeepsWholeBlockLinksBookmarksAndUndo.card
+        /// @fcn        PlenactBoardDocumentTests.testSectionTransferKeepsWholeBlockLinksBookmarksAndUndo.card(_:_:)
         /// @brief      Prepare card for the enclosing regression test
-        /// @details    Supplies the local fixture for section Transfer Keeps Whole Block Links Bookmarks And Undo
+        /// @details    Supplies the local fixture for section Transfer Keeps Whole Block Links
+        ///             Bookmarks And Undo
         ///
         /// @param[in]  id     Starting numeric card ID or owner-local content identity
         /// @param[in]  title  Display title or proposed title text
@@ -198,11 +200,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSectionTransferShiftsDatesAcrossDSTAndRejectsInvalidMovesAtomically
-    /// @brief      Verify that section Transfer Shifts Dates Across DST And Rejects Invalid Moves Atomically
-    /// @details    Exercises `PlanningDate.date`, `dated.replacingLocation`, `SectionTransfer.move`. Checks
-    ///             `XCTAssertTrue(owners[0].lists[0].cards.isEmpty)`; `XCTAssertEqual(result.map(\.id), [1, 2, 3])`
+    /// @brief      Verify section transfer shifts dates across DST and rejects invalid moves
+    ///             atomically
+    /// @details    Exercises `PlanningDate.date`, `dated.replacingLocation`,
+    ///             `SectionTransfer.move`. Checks
+    ///             `XCTAssertTrue(owners[0].lists[0].cards.isEmpty)`;
+    ///             `XCTAssertEqual(result.map(\.id), [1, 2, 3])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testSectionTransferShiftsDatesAcrossDSTAndRejectsInvalidMovesAtomically() throws
@@ -286,14 +292,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSectionMoveChooserAndUndoNoticeRenderWithoutMovingAndOnlyNoticeReceivesTouches
-    /// @brief      Verify that section Move Chooser And Undo Notice Render Without Moving And Only Notice Receives
-    ///             Touches
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `TransferConfirmationPresenter.shared.dismiss`. Checks `XCTAssertEqual(moves, 0)`;
-    ///             `XCTAssertFalse(scene.windows.contains { !$0.isHidden && $0.windowLevel > .alert }, "Persistent
-    ///             Undo must not create another window")`
+    /// @brief      Verify section move chooser and undo notice render without moving and only
+    ///             notice receives touches
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `TransferConfirmationPresenter.shared.dismiss`. Checks
+    ///             `XCTAssertEqual(moves, 0)`; `XCTAssertFalse(scene.windows.contains {
+    ///             !$0.isHidden && $0.windowLevel > .alert }, "Persistent Undo must not create
+    ///             another window")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -409,20 +417,23 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDaySectionsKeepPlainDividersInsideTheirNamedSection
-    /// @brief      Verify that day Sections Keep Plain Dividers Inside Their Named Section
-    /// @details    Exercises `DaySections.visible(cards).map`, `DaySections.visible`, `DaySections.owner`. Checks
+    /// @brief      Verify day sections keep plain dividers inside their named section
+    /// @details    Exercises `DaySections.visible(cards).map`, `DaySections.visible`,
+    ///             `DaySections.owner`. Checks
     ///             `XCTAssertEqual(DaySections.visible(cards).map(\.id), [0, 1, 5, 6])`;
     ///             `XCTAssertEqual(DaySections.owner(of: 4, in: cards)?.id, 1)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDaySectionsKeepPlainDividersInsideTheirNamedSection() throws
     {
         ///
-        /// @fcn        PlenactBoardDocumentTests.testDaySectionsKeepPlainDividersInsideTheirNamedSection.card
+        /// @fcn        PlenactBoardDocumentTests.testDaySectionsKeepPlainDividersInsideTheirNamedSection.card(_:_:)
         /// @brief      Prepare card for the enclosing regression test
-        /// @details    Supplies the local fixture for day Sections Keep Plain Dividers Inside Their Named Section
+        /// @details    Supplies the local fixture for day Sections Keep Plain Dividers Inside Their
+        ///             Named Section
         ///
         /// @param[in]  id     Starting numeric card ID or owner-local content identity
         /// @param[in]  title  Display title or proposed title text
@@ -487,20 +498,23 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDaySectionMovementRetainsTheWholeBlockAndItsMetadata
-    /// @brief      Verify that day Section Movement Retains The Whole Block And Its Metadata
-    /// @details    Exercises `DaySections.moved`, `moved.map`, `DaySections.moved(cards, sectionID: 7, offset:
-    ///             -1).map`. Checks `XCTAssertEqual(moved.map(\.id), [0, 5, 6, 1, 2, 3, 4, 7, 8])`;
-    ///             `XCTAssertEqual(DaySections.moved(moved, sectionID: 1, offset: -1), cards)`
+    /// @brief      Verify day section movement retains the whole block and its metadata
+    /// @details    Exercises `DaySections.moved`, `moved.map`, `DaySections.moved(cards, sectionID:
+    ///             7, offset: -1).map`. Checks `XCTAssertEqual(moved.map(\.id), [0, 5, 6, 1, 2, 3,
+    ///             4, 7, 8])`; `XCTAssertEqual(DaySections.moved(moved, sectionID: 1, offset: -1),
+    ///             cards)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDaySectionMovementRetainsTheWholeBlockAndItsMetadata() throws
     {
         ///
-        /// @fcn        PlenactBoardDocumentTests.testDaySectionMovementRetainsTheWholeBlockAndItsMetadata.card
+        /// @fcn        PlenactBoardDocumentTests.testDaySectionMovementRetainsTheWholeBlockAndItsMetadata.card(_:_:)
         /// @brief      Prepare card for the enclosing regression test
-        /// @details    Supplies the local fixture for day Section Movement Retains The Whole Block And Its Metadata
+        /// @details    Supplies the local fixture for day Section Movement Retains The Whole Block
+        ///             And Its Metadata
         ///
         /// @param[in]  id     Starting numeric card ID or owner-local content identity
         /// @param[in]  title  Display title or proposed title text
@@ -546,13 +560,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSectionExampleUpgradePreservesExistingRoutinesAndStoredBytes
-    /// @brief      Verify that section Example Upgrade Preserves Existing Routines And Stored Bytes
-    /// @details    Exercises `library.templates.removeAll`, `PlanningRoutineLibrary.sectionExamples.contains`,
-    ///             `PlanningRoutineStore.load`. Checks
-    ///             `XCTAssertEqual(Array(upgraded.templates.prefix(original.count)), original)`;
-    ///             `XCTAssertEqual(upgraded.defaultWeekID, library.defaultWeekID)`
+    /// @brief      Verify section example upgrade preserves existing routines and stored bytes
+    /// @details    Exercises `library.templates.removeAll`,
+    ///             `PlanningRoutineLibrary.sectionExamples.contains`, `PlanningRoutineStore.load`.
+    ///             Checks `XCTAssertEqual(Array(upgraded.templates.prefix(original.count)),
+    ///             original)`; `XCTAssertEqual(upgraded.defaultWeekID, library.defaultWeekID)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testSectionExampleUpgradePreservesExistingRoutinesAndStoredBytes() throws
@@ -641,11 +656,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDaySectionRowsRenderWithLargeTextAndWithoutEditingOnAppearance
-    /// @brief      Verify that day Section Rows Render With Large Text And Without Editing On Appearance
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertEqual(writes, 0)`
+    /// @brief      Verify day section rows render with large text and without editing on appearance
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertEqual(writes, 0)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -726,13 +743,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testRandomCardCreationColorsAreIndependentAndExcludeNotesAndDividers
-    /// @brief      Verify that random Card Creation Colors Are Independent And Exclude Notes And Dividers
+    /// @brief      Verify random card creation colors are independent and exclude notes and
+    ///             dividers
     /// @details    Exercises `list.makeItem`, `NewCardAppearanceDefaults.headerPalette.contains`,
     ///             `NewCardAppearanceDefaults.backgroundPalette.contains`. Checks
     ///             `XCTAssertEqual(card.appearance?.background != nil, headers)`;
     ///             `XCTAssertEqual(card.appearance?.cardBackground != nil, backgrounds)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testRandomCardCreationColorsAreIndependentAndExcludeNotesAndDividers() throws
@@ -810,21 +829,23 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusShapePreservesSectionsStableTiesAndAllMatchesAfterSorting
-    /// @brief      Verify that focus Shape Preserves Sections Stable Ties And All Matches After Sorting
-    /// @details    Exercises `preferences.todayFocusEntries`, `entries.map`, `preferences.todayFocusItems(in:
-    ///             cards).map`. Checks `XCTAssertEqual(entries.map(\.id), [1, 3, 4, 2, 7, 6, 8])`;
+    /// @brief      Verify focus shape preserves sections stable ties and all matches after sorting
+    /// @details    Exercises `preferences.todayFocusEntries`, `entries.map`,
+    ///             `preferences.todayFocusItems(in: cards).map`. Checks
+    ///             `XCTAssertEqual(entries.map(\.id), [1, 3, 4, 2, 7, 6, 8])`;
     ///             `XCTAssertEqual(entries[1].heading, "Looking forward to")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusShapePreservesSectionsStableTiesAndAllMatchesAfterSorting() throws
     {
         ///
-        /// @fcn        PlenactBoardDocumentTests.testFocusShapePreservesSectionsStableTiesAndAllMatchesAfterSorting.item
+        /// @fcn        PlenactBoardDocumentTests.testFocusShapePreservesSectionsStableTiesAndAllMatchesAfterSorting.item(_:_:_:done:)
         /// @brief      Prepare item for the enclosing regression test
-        /// @details    Supplies the local fixture for focus Shape Preserves Sections Stable Ties And All Matches
-        ///             After Sorting. Uses `time.map`
+        /// @details    Supplies the local fixture for focus Shape Preserves Sections Stable Ties
+        ///             And All Matches After Sorting. Uses `time.map`
         ///
         /// @param[in]  id     Starting numeric card ID or owner-local content identity
         /// @param[in]  title  Display title or proposed title text
@@ -895,21 +916,22 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodaySectionSnapOnlyCrossesBoundariesAndRespectsReducedMotion
-    /// @brief      Verify that today Section Snap Only Crosses Boundaries And Respects Reduced Motion
-    /// @details    Exercises `TodaySectionSnapBehavior.destination`. Checks `XCTAssertEqual(snap(0, 450), 800)`;
-    ///             `XCTAssertEqual(snap(800, 650), 0)`
+    /// @brief      Verify today section snap only crosses boundaries and respects reduced motion
+    /// @details    Exercises `TodaySectionSnapBehavior.destination`. Checks `XCTAssertEqual(snap(0,
+    ///             450), 800)`; `XCTAssertEqual(snap(800, 650), 0)`
     ///
     /// @return     (Void) no return value
     ///
     func testTodaySectionSnapOnlyCrossesBoundariesAndRespectsReducedMotion()
     {
         ///
-        /// @fcn        PlenactBoardDocumentTests.testTodaySectionSnapOnlyCrossesBoundariesAndRespectsReducedMotion.snap
+        /// @fcn        PlenactBoardDocumentTests.testTodaySectionSnapOnlyCrossesBoundariesAndRespectsReducedMotion.snap(_:_:enabled:maximum:)
         /// @brief      Prepare snap for the enclosing regression test
-        /// @details    Supplies the local fixture for today Section Snap Only Crosses Boundaries And Respects Reduced
-        ///             Motion. Uses `TodaySectionSnapBehavior.destination`
+        /// @details    Supplies the local fixture for today Section Snap Only Crosses Boundaries
+        ///             And Respects Reduced Motion. Uses `TodaySectionSnapBehavior.destination`
         ///
-        /// @param[in]  start     Starting horizontal position or original vertical scroll offset in points
+        /// @param[in]  start     Starting horizontal position or original vertical scroll offset in
+        ///                       points
         /// @param[in]  proposed  Proposed vertical scroll offset at the end of the gesture
         /// @param[in]  enabled   Whether this optional behavior is enabled
         /// @param[in]  maximum   Largest vertical content offset allowed by the scroll bounds
@@ -950,12 +972,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLibraryDaySectionExamplesSearchIncludesHeadingsAndMemberItems
-    /// @brief      Verify that library Day Section Examples Search Includes Headings And Member Items
-    /// @details    Exercises `LibraryDaySectionExamples.matches`, `LibraryDaySectionExamples.matches(query:
-    ///             "morning").map`, `LibraryDaySectionExamples.matches(query: "tools teardown").map`. Checks
-    ///             `XCTAssertEqual(LibraryDaySectionExamples.matches(query: "day sections").count, 3)`;
-    ///             `XCTAssertEqual(LibraryDaySectionExamples.matches(query: "morning").map(\.name), ["A day in
-    ///             chapters"])`
+    /// @brief      Verify library day section examples search includes headings and member items
+    /// @details    Exercises `LibraryDaySectionExamples.matches`,
+    ///             `LibraryDaySectionExamples.matches(query: "morning").map`,
+    ///             `LibraryDaySectionExamples.matches(query: "tools teardown").map`. Checks
+    ///             `XCTAssertEqual(LibraryDaySectionExamples.matches(query: "day sections").count,
+    ///             3)`; `XCTAssertEqual(LibraryDaySectionExamples.matches(query:
+    ///             "morning").map(\.name), ["A day in chapters"])`
     ///
     /// @return     (Void) no return value
     ///
@@ -975,8 +998,9 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testGalleryGroupsPreserveItemOrderAndDividerIdentity
-    /// @brief      Verify that gallery Groups Preserve Item Order And Divider Identity
-    /// @details    Exercises `list.makeItem`, `BoardGalleryGroup.groups`, `groups.flatMap(\.cards).map`. Checks
+    /// @brief      Verify gallery groups preserve item order and divider identity
+    /// @details    Exercises `list.makeItem`, `BoardGalleryGroup.groups`,
+    ///             `groups.flatMap(\.cards).map`. Checks
     ///             `XCTAssertEqual(groups.flatMap(\.cards).map(\.id), [1, 3, 4, 6])`;
     ///             `XCTAssertEqual(groups.compactMap(\.divider).map(\.id), [2, 5])`
     ///
@@ -1017,11 +1041,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNamedDividersPreserveIdentityAndLegacySeparators
-    /// @brief      Verify that named Dividers Preserve Identity And Legacy Separators
+    /// @brief      Verify named dividers preserve identity and legacy separators
     /// @details    Exercises `list.makeItem`. Checks `XCTAssertTrue(named.isSectionDivider)`;
     ///             `XCTAssertEqual(named.word, "Ideas")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testNamedDividersPreserveIdentityAndLegacySeparators() throws
@@ -1068,11 +1093,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDisplayFormatsOverrideLegacyDividersWithoutChangingRetainedContent
-    /// @brief      Verify that display Formats Override Legacy Dividers Without Changing Retained Content
-    /// @details    Exercises `JSONSerialization.jsonObject`, `.manual`, `decoded.replacingLocation`. Checks
-    ///             `XCTAssertEqual(legacy.displayFormat, .divider)`; `XCTAssertNil(legacyJSON["listDisplayFormat"])`
+    /// @brief      Verify display formats override legacy dividers without changing retained
+    ///             content
+    /// @details    Exercises `JSONSerialization.jsonObject`, `.manual`,
+    ///             `decoded.replacingLocation`. Checks `XCTAssertEqual(legacy.displayFormat,
+    ///             .divider)`; `XCTAssertNil(legacyJSON["listDisplayFormat"])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDisplayFormatsOverrideLegacyDividersWithoutChangingRetainedContent() throws
@@ -1154,9 +1182,10 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testKeyboardNeighborsStayWithinActiveListAndSkipDividers
-    /// @brief      Verify that keyboard Neighbors Stay Within Active List And Skip Dividers
-    /// @details    Exercises `CardKeyboardNeighbors.resolve`. Checks `XCTAssertNil(CardKeyboardNeighbors.resolve(a,
-    ///             in: lists).previous)`; `XCTAssertEqual(CardKeyboardNeighbors.resolve(a, in: lists).next, b)`
+    /// @brief      Verify keyboard neighbors stay within active list and skip dividers
+    /// @details    Exercises `CardKeyboardNeighbors.resolve`. Checks
+    ///             `XCTAssertNil(CardKeyboardNeighbors.resolve(a, in: lists).previous)`;
+    ///             `XCTAssertEqual(CardKeyboardNeighbors.resolve(a, in: lists).next, b)`
     ///
     /// @return     (Void) no return value
     ///
@@ -1188,12 +1217,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardSectionLayoutPersistsWithoutRemovingHiddenContent
-    /// @brief      Verify that card Section Layout Persists Without Removing Hidden Content
-    /// @details    Exercises `JSONSerialization.jsonObject`, `legacy.removeValue`, `JSONSerialization.data`. Checks
-    ///             `XCTAssertEqual(decoded.sectionLayout, layout)`; `XCTAssertEqual(decoded.sectionLayout?.sections,
-    ///             [.activity, .quickActions, .media, .details])`
+    /// @brief      Verify card section layout persists without removing hidden content
+    /// @details    Exercises `JSONSerialization.jsonObject`, `legacy.removeValue`,
+    ///             `JSONSerialization.data`. Checks `XCTAssertEqual(decoded.sectionLayout,
+    ///             layout)`; `XCTAssertEqual(decoded.sectionLayout?.sections, [.activity,
+    ///             .quickActions, .media, .details])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCardSectionLayoutPersistsWithoutRemovingHiddenContent() throws
@@ -1241,9 +1272,10 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListNoteDefaultAppliesOnlyToNewNondividerItems
-    /// @brief      Verify that list Note Default Applies Only To New Nondivider Items
-    /// @details    Exercises `list.makeItem`, `card.checklists.map`, `legacyCard.checklists.map`. Checks
-    ///             `XCTAssertEqual(card.presentation, .card)`; `XCTAssertEqual(card.word, legacyCard.word)`
+    /// @brief      Verify list note default applies only to new nondivider items
+    /// @details    Exercises `list.makeItem`, `card.checklists.map`, `legacyCard.checklists.map`.
+    ///             Checks `XCTAssertEqual(card.presentation, .card)`; `XCTAssertEqual(card.word,
+    ///             legacyCard.word)`
     ///
     /// @return     (Void) no return value
     ///
@@ -1292,10 +1324,10 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testCardReorderingMovesDividersAndPreservesCompleteRecords()
+    /// @fcn        PlenactBoardDocumentTests.testCardReorderingMovesDividersAndPreservesCompleteRecords
     /// @brief      Reorder Today and Board rows without altering their retained card content
-    /// @details    Moves a section divider between cards and verifies complete records retain
-    ///             their stable identities and values
+    /// @details    Moves a section divider between cards and verifies complete records retain their
+    ///             stable identities and values
     ///
     /// @return     (Void) records assertion failures for order or content changes
     ///
@@ -1317,11 +1349,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDividerMovementPreservesRecordsWithinAndBetweenLists
-    /// @brief      Verify that divider Movement Preserves Records Within And Between Lists
-    /// @details    Exercises `BoardCardMovement.move`. Checks `XCTAssertTrue(try BoardCardMovement.move(divider.id,
-    ///             to: 10, in: &lists))`; `XCTAssertEqual(lists[0].cards, [card, divider])`
+    /// @brief      Verify divider movement preserves records within and between lists
+    /// @details    Exercises `BoardCardMovement.move`. Checks `XCTAssertTrue(try
+    ///             BoardCardMovement.move(divider.id, to: 10, in: &lists))`;
+    ///             `XCTAssertEqual(lists[0].cards, [card, divider])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDividerMovementPreservesRecordsWithinAndBetweenLists() throws
@@ -1355,7 +1389,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testArchivingAndRestoringPreservesFullCardAndDivider()
+    /// @fcn        PlenactBoardDocumentTests.testArchivingAndRestoringPreservesFullCardAndDivider
     /// @brief      Retain completed-card content and attachment references through archive/restore
     /// @details    Checks idempotence, divider exclusion, Codable round trip, and restoration at
     ///             the end
@@ -1406,7 +1440,7 @@ extension PlenactBoardDocumentTests
 
 
     ///
-    /// @fcn        PlenactBoardDocumentTests.testBoardSearchIncludesEmptyListsAndCardSearchExcludesDividers()
+    /// @fcn        PlenactBoardDocumentTests.testBoardSearchIncludesEmptyListsAndCardSearchExcludesDividers
     /// @brief      Keep empty lists discoverable without treating dividers as activities
     /// @details    Checks a list-only result has no card ID and divider text produces no
     ///             all-content match
@@ -1435,9 +1469,16 @@ extension PlenactBoardDocumentTests
 ///     Verify repeated Today-tab requests move an existing native scroll view back to its beginning
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testTodayTabRequestScrollsExistingContentToTop
-    /// @brief Exercise actual scroll movement for repeated requests with and without reduced motion
-    /// @throws Synthetic hosting or scroll-view discovery fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodayTabRequestScrollsExistingContentToTop
+    /// @brief      Exercise actual scroll movement for repeated requests with and without reduced
+    ///             motion
+    /// @details    Checks `scroll.contentOffset.y` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic hosting or scroll-view discovery fails
+    ///
     @MainActor
     func testTodayTabRequestScrollsExistingContentToTop() async throws
     {
@@ -1452,8 +1493,16 @@ extension PlenactBoardDocumentTests
             previous?.makeKeyAndVisible()
         }
 
-        /// @fcn testTodayTabRequestScrollsExistingContentToTop.content
-        /// @brief Build stable scroll content while changing only its toolbar request value
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTodayTabRequestScrollsExistingContentToTop.content(_:reduced:)
+        /// @brief      Build stable scroll content while changing only its toolbar request value
+        /// @details    Uses `Color.clear.frame`
+        ///
+        /// @param[in]  request  Request (Int)
+        /// @param[in]  reduced  Reduced (Bool)
+        ///
+        /// @return     (AnyView) content
+        ///
         func content(_ request: Int, reduced: Bool) -> AnyView
         {
             AnyView(ScrollView {
@@ -1466,8 +1515,15 @@ extension PlenactBoardDocumentTests
             .environment(\.todayScrollToTopRequest, request))
         }
 
-        /// @fcn testTodayTabRequestScrollsExistingContentToTop.scrollView
-        /// @brief Find the native scrolling surface rendered by the synthetic Today content
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTodayTabRequestScrollsExistingContentToTop.scrollView(_:)
+        /// @brief      Find the native scrolling surface rendered by the synthetic Today content
+        /// @details    Uses `view.subviews.lazy.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UIScrollView?) scroll view when available
+        ///
         func scrollView(_ view: UIView) -> UIScrollView?
         {
             if let scroll = view as? UIScrollView { return scroll }
@@ -1500,9 +1556,16 @@ extension PlenactBoardDocumentTests
 ///     Restrict Focus celebrations to actual final check-offs, once per local day
 extension PlenactBoardDocumentTests
 {
-    /// @fcn PlenactBoardDocumentTests.testFocusCelebrationRequiresFinalAcceptedCompletion
-    /// @brief Ignore partial, failed, empty, historical, and repeated completion attempts
-    /// @throws Isolated preference suite or local-day fixture creation fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testFocusCelebrationRequiresFinalAcceptedCompletion
+    /// @brief      Ignore partial, failed, empty, historical, and repeated completion attempts
+    /// @details    Checks `TodayFocusCelebration.claim` and `defaults.string` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Isolated preference suite or local-day fixture creation fails
+    ///
     func testFocusCelebrationRequiresFinalAcceptedCompletion() throws
     {
         let suite = "Plenact.Focus.Celebration." + UUID().uuidString
@@ -1543,9 +1606,15 @@ extension PlenactBoardDocumentTests
             date: tomorrow, now: tomorrow, calendar: calendar, defaults: defaults))
     }
 
-    /// @fcn PlenactBoardDocumentTests.testFocusCelebrationPresentationRenders
-    /// @brief Capture the encouragement card without creating or completing any user content
-    /// @throws Synthetic hosting scene setup fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testFocusCelebrationPresentationRenders
+    /// @brief      Capture the encouragement card without creating or completing any user content
+    /// @details    Exercises `UIWindow`, `CGRect` and `UIHostingController` in the test fixture
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic hosting scene setup fails
+    ///
     @MainActor
     func testFocusCelebrationPresentationRenders() async throws
     {
@@ -1580,6 +1649,16 @@ extension PlenactBoardDocumentTests
 ///     Keep emoji icons compatible with existing saved appearance and image rendering
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testMyIconsRetainsExistingImportsAndExcludesBundledIcons
+    /// @brief      Verify my icons retains existing imports and excludes bundled icons
+    /// @details    Checks `CustomItemIconLibrary.imported`, `existing.id` and
+    ///             `CustomItemIconLibrary.importImage` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testMyIconsRetainsExistingImportsAndExcludesBundledIcons() throws
     {
@@ -1600,9 +1679,17 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(defaults.data(forKey: CustomItemIconLibrary.key), damaged)
     }
 
-    /// @fcn PlenactBoardDocumentTests.testEmojiIconsRenderAndRoundTripAppearance
-    /// @brief Preserve single and joined emoji in bounded transparent PNG icons without new schemas
-    /// @throws Emoji rendering or appearance encoding fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testEmojiIconsRenderAndRoundTripAppearance
+    /// @brief      Preserve single and joined emoji in bounded transparent PNG icons without new
+    ///             schemas
+    /// @details    Checks `image.size`, `data.count` and `cg.alphaInfo` against the expected
+    ///             outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Emoji rendering or appearance encoding fails
+    ///
     @MainActor
     func testEmojiIconsRenderAndRoundTripAppearance() throws
     {
@@ -1626,9 +1713,15 @@ extension PlenactBoardDocumentTests
         }
     }
 
-    /// @fcn PlenactBoardDocumentTests.testEmojiIconSelectorRendersWithoutSelecting
-    /// @brief Capture the emoji chooser while ensuring viewing it does not commit an icon
-    /// @throws Synthetic hosting scene setup fails
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testEmojiIconSelectorRendersWithoutSelecting
+    /// @brief      Capture the emoji chooser while ensuring viewing it does not commit an icon
+    /// @details    Exercises `UIWindow`, `CGRect` and `UIHostingController` in the test fixture
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Synthetic hosting scene setup fails
+    ///
     @MainActor
     func testEmojiIconSelectorRendersWithoutSelecting() async throws
     {
@@ -1662,7 +1755,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// Praise waits for the notice and editor without consuming the daily claim prematurely
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDeferredFocusCelebrationWaitsForFeedbackDismissal
+    /// @brief      Praise waits for the notice and editor without consuming the daily claim
+    ///             prematurely
+    /// @details    Checks `pending.claim` and `defaults.string` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDeferredFocusCelebrationWaitsForFeedbackDismissal() throws
     {
         let domain = "Plenact.DeferredCelebration." + UUID().uuidString
@@ -1685,7 +1787,16 @@ extension PlenactBoardDocumentTests
                                      editorIsPresented: false, now: date, defaults: defaults))
     }
 
-    /// Undo, changing Lists, added unfinished work, and day rollover prevent stale praise
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDeferredFocusCelebrationRevalidatesLiveCompletion
+    /// @brief      Undo, changing Lists, added unfinished work, and day rollover prevent stale
+    ///             praise
+    /// @details    Checks `pending.claim` and `defaults.string` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDeferredFocusCelebrationRevalidatesLiveCompletion() throws
     {
         let domain = "Plenact.DeferredCelebration." + UUID().uuidString
@@ -1716,7 +1827,13 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
-    /// @brief Verify first entry, the five-minute boundary, repeat visits, and Reduce Motion
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPerspectiveEntranceRespectsVisitCooldownAndReduceMotion
+    /// @brief      Verify first entry, the five-minute boundary, repeat visits, and Reduce Motion
+    /// @details    Checks `TodayPerspectiveEntrance.shouldAnimate` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testPerspectiveEntranceRespectsVisitCooldownAndReduceMotion()
     {
         XCTAssertTrue(TodayPerspectiveEntrance.shouldAnimate(
@@ -1738,20 +1855,35 @@ extension PlenactBoardDocumentTests
 }
 
 
-/// @section Purpose
+///
+/// Perspective retreat probe model
+///
+/// @section    Purpose
 ///     Observe real viewport geometry and retreat state with a short, inset lower section
+///
 private final class PerspectiveRetreatProbeModel: ObservableObject
 {
     @Published var isLower = false
     @Published var isHidden = false
 }
 
-/// @section Purpose
+///
+/// Perspective retreat probe
+///
+/// @section    Purpose
 ///     Reproduce a lower section whose scroll destination is clamped before its heading reaches top
+///
 private struct PerspectiveRetreatProbe: View
 {
     @ObservedObject var model: PerspectiveRetreatProbeModel
 
+    ///
+    /// @fcn        PerspectiveRetreatProbe.body
+    /// @brief      Build the perspective retreat probe interface
+    /// @details    Includes “A little perspective” in the rendered content
+    ///
+    /// @return     (some View) perspective retreat probe content
+    ///
     var body: some View
     {
         ScrollView
@@ -1773,7 +1905,16 @@ private struct PerspectiveRetreatProbe: View
 
 extension PlenactBoardDocumentTests
 {
-    /// @brief Verify a clamped lower destination hides browsing and returning to top restores it
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testBrowseRetreatUsesVisibleSectionWithScrollInsets
+    /// @brief      Verify a clamped lower destination hides browsing and returning to top restores
+    ///             it
+    /// @details    Checks that `model.isHidden` is false and `model.isLower` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testBrowseRetreatUsesVisibleSectionWithScrollInsets() async throws
     {
@@ -1794,7 +1935,16 @@ extension PlenactBoardDocumentTests
             previous?.makeKeyAndVisible()
         }
         try await Task.sleep(for: .milliseconds(300))
-        /// @brief Find the hosted native scroll view for exercising real content geometry
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testBrowseRetreatUsesVisibleSectionWithScrollInsets.scrollView(in:)
+        /// @brief      Find the hosted native scroll view for exercising real content geometry
+        /// @details    Uses `view.subviews.compactMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UIScrollView?) scroll view when available
+        ///
         func scrollView(in view: UIView) -> UIScrollView?
         {
             (view as? UIScrollView) ?? view.subviews.compactMap { scrollView(in: $0) }.first
@@ -1815,20 +1965,35 @@ extension PlenactBoardDocumentTests
 }
 
 
-/// @section Purpose
+///
+/// Today spaces probe model
+///
+/// @section    Purpose
 ///     Drive a hosted three-space session without remounting the shared planning editor
+///
 private final class TodaySpacesProbeModel: ObservableObject
 {
     @Published var selection: TodaySpace = .today
 }
 
-/// @section Purpose
+///
+/// Today spaces probe
+///
+/// @section    Purpose
 ///     Render the production workspace using isolated planning storage
+///
 private struct TodaySpacesProbe: View
 {
     @ObservedObject var model: TodaySpacesProbeModel
     let defaults: UserDefaults
 
+    ///
+    /// @fcn        TodaySpacesProbe.body
+    /// @brief      Build the today spaces probe interface
+    /// @details    Includes “Existing Today content” in the rendered content
+    ///
+    /// @return     (some View) today spaces probe content
+    ///
     var body: some View
     {
         TodayPlanView(
@@ -1839,6 +2004,13 @@ private struct TodaySpacesProbe: View
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodayIdleReturnOnlyForUntouchedVisits
+    /// @brief      Verify today idle return only for untouched visits
+    /// @details    Checks that `idle.visit` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testTodayIdleReturnOnlyForUntouchedVisits()
     {
         XCTAssertEqual(TodayReturnDelay.initial.rawValue, 6)
@@ -1874,6 +2046,15 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodayIdleReturnSlidesHomeAndRespectsReopening
+    /// @brief      Verify today idle return slides home and respects reopening
+    /// @details    Checks `model.selection` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testTodayIdleReturnSlidesHomeAndRespectsReopening() async throws
     {
@@ -1903,9 +2084,29 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(model.selection, .post)
     }
 
-    /// @brief Route by starting side for both inward and outward swipes, preserving other gestures
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodaySpacesRestrictHorizontalNavigationToDeliberateEdgeSwipes
+    /// @brief      Route by starting side for both inward and outward swipes, preserving other
+    ///             gestures
+    /// @details    Checks `target` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testTodaySpacesRestrictHorizontalNavigationToDeliberateEdgeSwipes()
     {
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTodaySpacesRestrictHorizontalNavigationToDeliberateEdgeSwipes.target(_:_:_:_:keyboard:)
+        /// @brief      Resolve target
+        /// @details    Uses `TodaySpace.destination`
+        ///
+        /// @param[in]  page      Page (TodaySpace)
+        /// @param[in]  start     Start (CGFloat)
+        /// @param[in]  dx        Dx (CGFloat)
+        /// @param[in]  dy        Dy (CGFloat)
+        /// @param[in]  keyboard  Keyboard (Bool)
+        ///
+        /// @return     (TodaySpace?) target when available
+        ///
         func target(_ page: TodaySpace, _ start: CGFloat, _ dx: CGFloat,
                     _ dy: CGFloat = 0, keyboard: Bool = false) -> TodaySpace?
         {
@@ -1932,7 +2133,16 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(target(.today, 100, -100, keyboard: true))
     }
 
-    /// Both sides of Today must scroll the final status row above the overlaid workspace toolbar.
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodaySpacesScrollLastRowAboveToolbar
+    /// @brief      Both sides of Today must scroll the final status row above the overlaid
+    ///             workspace toolbar
+    /// @details    Checks `bottom` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testTodaySpacesScrollLastRowAboveToolbar() async throws
     {
@@ -1954,6 +2164,15 @@ extension PlenactBoardDocumentTests
         window.makeKeyAndVisible()
         defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
 
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTodaySpacesScrollLastRowAboveToolbar.visibleForm(_:)
+        /// @brief      Resolve visible form
+        /// @details    Uses `form.convert` and `view.subviews`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     (UICollectionView?) visible form when available
+        ///
         func visibleForm(_ view: UIView) -> UICollectionView? {
             if let form = view as? UICollectionView, form.numberOfSections > 1,
                form.convert(form.bounds, to: window).contains(CGPoint(x: window.bounds.midX, y: window.bounds.midY)) { return form }
@@ -1986,7 +2205,16 @@ extension PlenactBoardDocumentTests
         }
     }
 
-    /// @brief Page browsing retains the saved plan without automatically writing or duplicating it
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodaySpacesRenderWithoutChangingSavedPlan
+    /// @brief      Page browsing retains the saved plan without automatically writing or
+    ///             duplicating it
+    /// @details    Checks `defaults.data` and `DailyPlanStore.load` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testTodaySpacesRenderWithoutChangingSavedPlan() async throws
     {
@@ -2041,6 +2269,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodaySunOwnsDragStartsWithoutBlockingNearbySwipes
+    /// @brief      Verify today sun owns drag starts without blocking nearby swipes
+    /// @details    Checks `coordinator.acceptsStart` and `selection` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testTodaySunOwnsDragStartsWithoutBlockingNearbySwipes() async throws
     {
@@ -2051,6 +2288,16 @@ extension PlenactBoardDocumentTests
         var selection: TodaySpace = .today
         let binding = Binding(get: { selection }, set: { selection = $0 })
         let sky = PerspectiveSky(size: CGSize(width: 320, height: 120))
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTodaySunOwnsDragStartsWithoutBlockingNearbySwipes.probe(_:)
+        /// @brief      Resolve probe
+        /// @details    Sets `artwork` before returning
+        ///
+        /// @param[in]  x  X (CGFloat)
+        ///
+        /// @return     (AnyView) probe
+        ///
         func probe(_ x: CGFloat) -> AnyView
         {
             let artwork = PerspectiveSunArtwork(sky: sky, center: CGPoint(x: x, y: 32),
@@ -2079,7 +2326,16 @@ extension PlenactBoardDocumentTests
         }
     }
 
-    /// @brief Verify actual native registration, state refresh, and cleanup in a hosted window
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace
+    /// @brief      Verify actual native registration, state refresh, and cleanup in a hosted window
+    /// @details    Checks `observers`, `marker.bounds.width` and
+    ///             `coordinator.gestureRecognizerShouldBegin` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace() async throws
     {
@@ -2089,7 +2345,18 @@ extension PlenactBoardDocumentTests
         let window = UIWindow(windowScene: scene)
         var selection: TodaySpace = .today
         let binding = Binding(get: { selection }, set: { selection = $0 })
-        /// @brief Exercise production mounting with live activity and keyboard inputs
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace.probe(active:keyboard:)
+        /// @brief      Exercise production mounting with live activity and keyboard inputs
+        /// @details    Returns `AnyView(TodaySpaceSwipeBridge( selection: binding, isActive:
+        ///             active, keyboardVisible: keyboard))`
+        ///
+        /// @param[in]  active    Active (Bool)
+        /// @param[in]  keyboard  Keyboard (Bool)
+        ///
+        /// @return     (AnyView) probe
+        ///
         func probe(active: Bool, keyboard: Bool) -> AnyView
         {
             AnyView(TodaySpaceSwipeBridge(
@@ -2106,7 +2373,15 @@ extension PlenactBoardDocumentTests
             previous?.makeKeyAndVisible()
         }
         try await Task.sleep(for: .milliseconds(200))
-        /// @brief Find only this feature's native observers, leaving system recognizers alone
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace.observers
+        /// @brief      Find only this feature's native observers, leaving system recognizers alone
+        /// @details    Requires `$0.delegate is TodaySpaceSwipeBridge.Coordinator` before
+        ///             continuing
+        ///
+        /// @return     ([UIPanGestureRecognizer]) observers
+        ///
         func observers() -> [UIPanGestureRecognizer]
         {
             (window.gestureRecognizers ?? []).compactMap
@@ -2147,22 +2422,51 @@ extension PlenactBoardDocumentTests
 }
 
 
-/// @section Purpose
+///
+/// Today native swipe test pan
+///
+/// @section    Purpose
 ///     Supply measured pan deltas to the native delegate without inventing UIKit touch events
+///
 private final class TodayNativeSwipeTestPan: UIPanGestureRecognizer
 {
     var point: CGPoint = .zero
 
-    /// @brief Reproduce a recognizer whose translation has reset despite a valid touch location
+    ///
+    /// @fcn        TodayNativeSwipeTestPan.translation(in:)
+    /// @brief      Reproduce a recognizer whose translation has reset despite a valid touch
+    ///             location
+    /// @details    Returns `.zero`
+    ///
+    /// @param[in]  view  View (UIView?)
+    ///
+    /// @return     (CGPoint) translation
+    ///
     override func translation(in view: UIView?) -> CGPoint { .zero }
 
-    /// @brief Retain the touch location independently of the reset translation
+    ///
+    /// @fcn        TodayNativeSwipeTestPan.location(in:)
+    /// @brief      Retain the touch location independently of the reset translation
+    /// @details    Returns `point`
+    ///
+    /// @param[in]  view  View (UIView?)
+    ///
+    /// @return     (CGPoint) location
+    ///
     override func location(in view: UIView?) -> CGPoint { point }
 }
 
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testAddedCardContentRequestsOnlyRelevantSections
+    /// @brief      Verify added card content requests only relevant sections
+    /// @details    Checks `CardContentExpansionPolicy.sections` and `after.sectionLayout` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testAddedCardContentRequestsOnlyRelevantSections()
     {
@@ -2196,6 +2500,14 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true).isEmpty)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSectionExpansionPreferenceDefaultsOnAndValidatesBackupType
+    /// @brief      Verify section expansion preference defaults on and validates backup type
+    /// @details    Checks `CardContentExpansionPolicy.isEnabled`, `LegacyStoreValidation.includes`
+    ///             and `LegacyStoreValidation.check` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testSectionExpansionPreferenceDefaultsOnAndValidatesBackupType()
     {
@@ -2214,6 +2526,14 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSectionExpansionRecognizesNoteMediaAndDescriptionWithoutOpeningForLogs
+    /// @brief      Verify section expansion recognizes note media and description without opening
+    ///             for logs
+    /// @details    Checks `CardContentExpansionPolicy.sections` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     @MainActor
     func testSectionExpansionRecognizesNoteMediaAndDescriptionWithoutOpeningForLogs()
     {
@@ -2244,6 +2564,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPerspectiveArtworkRemainsVisibleWithoutScrollViewportGeometry
+    /// @brief      Verify perspective artwork remains visible without scroll viewport geometry
+    /// @details    Checks `colored` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testPerspectiveArtworkRemainsVisibleWithoutScrollViewportGeometry() async throws
     {
@@ -2299,8 +2628,28 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testUntitledSectionBoundariesProgressMovementAndReveal
+    /// @brief      Verify untitled section boundaries progress movement and reveal
+    /// @details    Checks that `header.isSectionHeader` is false and `header.visibleSectionHeading`
+    ///             is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testUntitledSectionBoundariesProgressMovementAndReveal() throws
     {
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testUntitledSectionBoundariesProgressMovementAndReveal.item(_:_:)
+        /// @brief      Resolve item
+        /// @details    Uses `KanbanCard`
+        ///
+        /// @param[in]  id    Identifier of the target
+        /// @param[in]  word  Word (String)
+        ///
+        /// @return     (KanbanCard) item
+        ///
         func item(_ id: Int, _ word: String) -> KanbanCard {
             KanbanCard(id: id, word: word, listTitle: "Monday", checklists: [])
         }
@@ -2331,6 +2680,15 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(DaySections.visible(decoded).map(\.id), cards.map(\.id))
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testSectionCanBecomePlainWithoutLosingItsTitle
+    /// @brief      Verify section can become plain without losing its title
+    /// @details    Checks that `card.isSectionHeader` is true and `card.isSectionHeader` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testSectionCanBecomePlainWithoutLosingItsTitle() throws
     {
         var card = KanbanCard(id: 1, word: "--- Morning", listTitle: "Day")
@@ -2350,6 +2708,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDividerEditorEnablesUntitledSectionAndRevertsToLine
+    /// @brief      Verify divider editor enables untitled section and reverts to line
+    /// @details    Checks that `saves.isEmpty` is true and `toggle.isOn` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testDividerEditorEnablesUntitledSectionAndRevertsToLine() async throws
     {
@@ -2368,6 +2735,16 @@ extension PlenactBoardDocumentTests
         })
         window.rootViewController = host
         window.makeKeyAndVisible()
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testDividerEditorEnablesUntitledSectionAndRevertsToLine.switches(_:)
+        /// @brief      Resolve switches
+        /// @details    Uses `view.subviews.flatMap`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UISwitch]) switches
+        ///
         func switches(_ view: UIView) -> [UISwitch] {
             if let control = view as? UISwitch { return [control] }
             return view.subviews.flatMap { switches($0) }
@@ -2395,6 +2772,13 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDividerMenuUsesLiveSectionNeighborsAndIgnoresPlainLines
+    /// @brief      Verify divider menu uses live section neighbors and ignores plain lines
+    /// @details    Checks `DaySections.position` and `list.cards.map` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testDividerMenuUsesLiveSectionNeighborsAndIgnoresPlainLines()
     {
         var list = KanbanList(id: 2, title: "Day", cards: [])
@@ -2418,6 +2802,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testCustomSectionColorRoundTripAndReset
+    /// @brief      Verify custom section color round trip and reset
+    /// @details    Checks that `style.accent` is nil and `restored.sectionColor` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCustomSectionColorRoundTripAndReset() throws
     {
         var style = ItemAppearance(accent: .rose, sectionHeader: true, sectionCollapsed: true)

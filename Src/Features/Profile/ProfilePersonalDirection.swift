@@ -1,17 +1,44 @@
-// --------------------------------------------------------------------------------------------------
-// @file ProfilePersonalDirection.swift
-// @brief Optional user-authored values and direction, retained as part of the local profile
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
+// @file       ProfilePersonalDirection.swift
+// @brief      Optional user-authored values and direction, retained as part of the local profile
+// @details    Pairs personal direction values with the fields used to edit them in Account
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 import SwiftUI
 
+///
+/// Profile personal direction
+///
+/// @section    Purpose
+///     Store personal values and aspirations with the profile
+///
 struct ProfilePersonalDirection: Codable, Hashable
 {
     var values: [String] = []
     var becoming = ""
     var reminder = ""
     static let suggestions = ["Connection", "Creativity", "Health", "Learning", "Family", "Faith", "Kindness", "Community", "Freedom", "Rest"]
+
+    ///
+    /// @fcn        ProfilePersonalDirection.isEmpty
+    /// @brief      Check whether ProfilePersonalDirection is empty
+    /// @details    Evaluates `values.isEmpty && becoming.isEmpty && reminder.isEmpty`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var isEmpty: Bool { values.isEmpty && becoming.isEmpty && reminder.isEmpty }
+
+    ///
+    /// @fcn        ProfilePersonalDirection.normalized(adding:)
+    /// @brief      Resolve normalized for ProfilePersonalDirection
+    /// @details    Requires `!value.isEmpty, seen.insert(value.lowercased()).inserted` before
+    ///             continuing
+    ///
+    /// @param[in]  customValues  Custom values (String)
+    ///
+    /// @return     (Self) normalized
+    ///
     func normalized(adding customValues: String = "") -> Self
     {
         var result = self; var seen = Set<String>()
@@ -25,9 +52,41 @@ struct ProfilePersonalDirection: Codable, Hashable
         result.reminder = reminder.trimmingCharacters(in: .whitespacesAndNewlines)
         return result
     }
+
+    ///
+    /// @fcn        ProfilePersonalDirection.init(values:becoming:reminder:)
+    /// @brief      Initialize ProfilePersonalDirection
+    /// @details    Sets `values`, `becoming` and `reminder` during construction
+    ///
+    /// @param[in]  values    Values ([String])
+    /// @param[in]  becoming  Becoming (String)
+    /// @param[in]  reminder  Reminder (String)
+    ///
+    /// @return     (ProfilePersonalDirection) Initialized instance
+    ///
     init(values: [String] = [], becoming: String = "", reminder: String = "")
     { self.values = values; self.becoming = becoming; self.reminder = reminder }
+
+    ///
+    /// Coding keys for ProfilePersonalDirection
+    ///
+    /// @section    Purpose
+    ///     Map ProfilePersonalDirection properties to their persisted field names
+    ///
     private enum CodingKeys: String, CodingKey { case values, becoming, reminder }
+
+    ///
+    /// @fcn        ProfilePersonalDirection.init(from:)
+    /// @brief      Initialize ProfilePersonalDirection from the decoder
+    /// @details    Reads the encoded representation and reconstructs ProfilePersonalDirection from
+    ///             its stored values
+    ///
+    /// @param[in]  decoder  Decoder positioned at the stored value
+    ///
+    /// @return     (ProfilePersonalDirection) Initialized instance
+    ///
+    /// @throws     Propagates errors from the throwing calls in init
+    ///
     init(from decoder: Decoder) throws
     {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -37,6 +96,12 @@ struct ProfilePersonalDirection: Codable, Hashable
     }
 }
 
+///
+/// Profile personal direction fields
+///
+/// @section    Purpose
+///     Edit the user's values and direction in Account
+///
 struct ProfilePersonalDirectionFields: View
 {
     @Binding var direction: ProfilePersonalDirection
@@ -45,6 +110,18 @@ struct ProfilePersonalDirectionFields: View
     @State private var showsValues: Bool
     @State private var showsBecoming: Bool
     @State private var showsReminder: Bool
+
+    ///
+    /// @fcn        ProfilePersonalDirectionFields.init(direction:customValues:initiallyExpanded:)
+    /// @brief      Initialize ProfilePersonalDirectionFields
+    /// @details    Uses `State`
+    ///
+    /// @param[in]  direction          Direction (Binding<ProfilePersonalDirection>)
+    /// @param[in]  customValues       Custom values (Binding<String>)
+    /// @param[in]  initiallyExpanded  Initially expanded (Bool)
+    ///
+    /// @return     (ProfilePersonalDirectionFields) Initialized instance
+    ///
     init(direction: Binding<ProfilePersonalDirection>, customValues: Binding<String>, initiallyExpanded: Bool = false)
     {
         _direction = direction; _customValues = customValues
@@ -53,6 +130,15 @@ struct ProfilePersonalDirectionFields: View
         _showsBecoming = State(initialValue: initiallyExpanded)
         _showsReminder = State(initialValue: initiallyExpanded)
     }
+
+    ///
+    /// @fcn        ProfilePersonalDirectionFields.body
+    /// @brief      Build the profile personal direction fields interface
+    /// @details    Includes “Choose what feels meaningful, or use your own words”, “Remove value: ”
+    ///             and “Other values, separated by commas” in the rendered content
+    ///
+    /// @return     (some View) profile personal direction fields content
+    ///
     var body: some View
     {
         DisclosureGroup(isExpanded: $showsDirection)
@@ -142,6 +228,13 @@ struct ProfilePersonalDirectionFields: View
         .accessibilityIdentifier("profile.direction.section")
     }
 
+    ///
+    /// @fcn        ProfilePersonalDirectionFields.directionSummary
+    /// @brief      Resolve direction summary for ProfilePersonalDirectionFields
+    /// @details    Uses `direction.normalized`, `words.values.joined` and `parts.joined`
+    ///
+    /// @return     (String) direction summary
+    ///
     private var directionSummary: String
     {
         let words = direction.normalized(adding: customValues)
@@ -149,6 +242,17 @@ struct ProfilePersonalDirectionFields: View
         return parts.isEmpty ? "What matters and who you are becoming" : parts.joined(separator: " · ")
     }
 
+    ///
+    /// @fcn        ProfilePersonalDirectionFields.fieldTitle(_:summary:symbol:)
+    /// @brief      Present field title in ProfilePersonalDirectionFields
+    /// @details    Composes `HStack`, `Image` and `VStack` for ProfilePersonalDirectionFields
+    ///
+    /// @param[in]  title    Text to display as the title
+    /// @param[in]  summary  Summary (String)
+    /// @param[in]  symbol   Symbol (String)
+    ///
+    /// @return     (some View) field title view
+    ///
     private func fieldTitle(_ title: String, summary: String, symbol: String) -> some View
     {
         HStack(alignment: .top, spacing: 10)

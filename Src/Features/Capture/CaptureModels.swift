@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       CaptureModels.swift
 // @brief      Full capture submissions and creation policy values
-// @details    Keeps destination, writing, presentation, scheduling, template choices, and
-//             multiline parsing together before explicit item creation
+// @details    Keeps destination, writing, presentation, scheduling, template choices, and multiline
+//             parsing together before explicit item creation
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import AVFoundation
 import Foundation
 import PhotosUI
@@ -16,8 +16,7 @@ import SwiftUI
 /// Presents local quick-capture starting points
 ///
 /// @section    Purpose
-///     Returns a selected template to the capture flow without creating or replacing stored
-///     content
+///     Returns a selected template to the capture flow without creating or replacing stored content
 ///
 struct QuickCaptureTemplatesView: View
 {
@@ -25,6 +24,14 @@ struct QuickCaptureTemplatesView: View
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
     @State private var filter: ItemPresentation?        /* Active inclusion filter        */
 
+    ///
+    /// @fcn        QuickCaptureTemplatesView.body
+    /// @brief      Build the quick capture templates view interface
+    /// @details    Includes “Choose a starting point. Make it your own”, “Template type” and “All”
+    ///             in the rendered content
+    ///
+    /// @return     (some View) quick capture templates view content
+    ///
     var body: some View         /* Quick Capture Templates layout */
     {
         NavigationStack
@@ -103,9 +110,10 @@ struct QuickCaptureTemplatesView: View
 
 
     ///
-    /// @fcn        QuickCaptureTemplatesView.templateButton
+    /// @fcn        QuickCaptureTemplatesView.templateButton(_:)
     /// @brief      Build a quick-capture template selection button
-    /// @details    Uses the template's presentation and invokes the selection action for that particular template
+    /// @details    Uses the template's presentation and invokes the selection action for that
+    ///             particular template
     ///
     /// @param[in]  template  Authored routine or capture template to preview, apply, or edit
     ///
@@ -160,6 +168,13 @@ struct ContentCreationKindPicker: View
 {
     @Binding var presentation: ItemPresentation         /* Current presentation style */
 
+    ///
+    /// @fcn        ContentCreationKindPicker.body
+    /// @brief      Build the content creation kind picker interface
+    /// @details    Includes “Create as”, “Card” and “Note” in the rendered content
+    ///
+    /// @return     (some View) content creation kind picker content
+    ///
     var body:                  some View        /* Content Creation Kind Picker layout */
     {
         Picker("Create as", selection: $presentation)
@@ -181,11 +196,26 @@ struct ContentCreationKindPicker: View
 enum TodayCaptureAction: String, CaseIterable, Identifiable
 {
     case note, checklist, photo, voice, drawing
+
+    ///
+    /// @fcn        TodayCaptureAction.id
+    /// @brief      Identify TodayCaptureAction values
+    /// @details    Returns `self`
+    ///
+    /// @return     (Self) id
+    ///
     var id: Self                                /* Record or view identity */
     {
         self
     }
 
+    ///
+    /// @fcn        TodayCaptureAction.title
+    /// @brief      Resolve title for TodayCaptureAction
+    /// @details    Maps each case to its title, including `note`, `checklist` and `photo`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -207,6 +237,13 @@ enum TodayCaptureAction: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        TodayCaptureAction.symbol
+    /// @brief      Resolve symbol for TodayCaptureAction
+    /// @details    Maps each case to its symbol, including `note`, `checklist` and `photo`
+    ///
+    /// @return     (String) symbol
+    ///
     var symbol: String          /* Selected symbol name */
     {
         switch self
@@ -228,6 +265,13 @@ enum TodayCaptureAction: String, CaseIterable, Identifiable
         }
     }
 
+    ///
+    /// @fcn        TodayCaptureAction.presentation
+    /// @brief      Resolve presentation for TodayCaptureAction
+    /// @details    Returns `self == .note ? .note : .card`
+    ///
+    /// @return     (ItemPresentation) presentation
+    ///
     var presentation: ItemPresentation          /* Current presentation style */
     {
         self == .note ? .note : .card
@@ -246,6 +290,13 @@ struct TodayCaptureActions: View
 {
     let onSelect: (TodayCaptureAction) -> Void          /* Handle the selected value */
 
+    ///
+    /// @fcn        TodayCaptureActions.body
+    /// @brief      Build the today capture actions interface
+    /// @details    Includes “Capture ” in the rendered content
+    ///
+    /// @return     (some View) today capture actions content
+    ///
     var body:     some View     /* Today Capture Actions layout */
     {
         HStack(spacing: 8)
@@ -289,14 +340,15 @@ struct QuickCaptureSchedule: Equatable
 
 
     ///
-    /// @fcn        QuickCaptureSchedule.isValid
+    /// @fcn        QuickCaptureSchedule.isValid(calendar:)
     /// @brief      Validate the optional capture schedule
-    /// @details    Checks the schedule endpoints using their date kinds and the supplied calendar before new items
-    ///             are created
+    /// @details    Checks the schedule endpoints using their date kinds and the supplied calendar
+    ///             before new items are created
     ///
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (Bool) true when the schedule satisfies its endpoint and calendar rules; false otherwise
+    /// @return     (Bool) true when the schedule satisfies its endpoint and calendar rules; false
+    ///             otherwise
     ///
     func isValid(calendar: Calendar = .current) -> Bool
     {
@@ -315,12 +367,13 @@ struct QuickCaptureSchedule: Equatable
 
 
     ///
-    /// @fcn        QuickCaptureSchedule.apply
+    /// @fcn        QuickCaptureSchedule.apply(to:calendar:)
     /// @brief      Copy the capture schedule onto a newly created card
-    /// @details    Normalizes the start and due values according to their date kinds and supplied calendar
+    /// @details    Normalizes the start and due values according to their date kinds and supplied
+    ///             calendar
     ///
-    /// @param[in,out]  card      Card or note being inspected or changed
-    /// @param[in]      calendar  Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in,out] card      Card or note being inspected or changed
+    /// @param[in]     calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
     /// @return     (Void) no return value
     ///
@@ -384,16 +437,38 @@ struct QuickCaptureSubmission
 enum VoiceCaptureSaveOption: String, CaseIterable, Identifiable
 {
     case audio = "Audio", text = "Text", both = "Both"
+
+    ///
+    /// @fcn        VoiceCaptureSaveOption.id
+    /// @brief      Identify VoiceCaptureSaveOption values
+    /// @details    Returns `self`
+    ///
+    /// @return     (Self) id
+    ///
     var id: Self                                        /* Record or view identity */
     {
         self
     }
 
+    ///
+    /// @fcn        VoiceCaptureSaveOption.savesAudio
+    /// @brief      Check whether VoiceCaptureSaveOption saves audio
+    /// @details    Evaluates `self != .text`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var savesAudio: Bool        /* Saves audio */
     {
         self != .text
     }
 
+    ///
+    /// @fcn        VoiceCaptureSaveOption.savesText
+    /// @brief      Check whether VoiceCaptureSaveOption saves text
+    /// @details    Evaluates `self != .audio`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     var savesText: Bool         /* Saves text */
     {
         self != .audio
@@ -401,10 +476,10 @@ enum VoiceCaptureSaveOption: String, CaseIterable, Identifiable
 
 
     ///
-    /// @fcn        VoiceCaptureSaveOption.body
+    /// @fcn        VoiceCaptureSaveOption.body(existing:transcript:)
     /// @brief      Combine existing writing with a voice transcript
-    /// @details    Uses the selected save option to keep, replace, or combine content without changing the underlying
-    ///             recording
+    /// @details    Uses the selected save option to keep, replace, or combine content without
+    ///             changing the underlying recording
     ///
     /// @param[in]  existing    Existing body text that may be retained or combined
     /// @param[in]  transcript  Recognized voice transcript proposed for the capture body
@@ -442,12 +517,26 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
     case usefulStep, smallPlan, errands, idea, reference, reflection
     case blankCard, blankNote
 
+    ///
+    /// @fcn        QuickCaptureTemplate.id
+    /// @brief      Identify QuickCaptureTemplate values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         rawValue
     }
 
 
+    ///
+    /// @fcn        QuickCaptureTemplate.presentation
+    /// @brief      Resolve presentation for QuickCaptureTemplate
+    /// @details    Maps each case to its presentation, including `idea`
+    ///
+    /// @return     (ItemPresentation) presentation
+    ///
     var presentation: ItemPresentation          /* Current presentation style */
     {
         switch self
@@ -460,6 +549,13 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
     }
 
 
+    ///
+    /// @fcn        QuickCaptureTemplate.title
+    /// @brief      Resolve title for QuickCaptureTemplate
+    /// @details    Maps each case to its title, including `usefulStep`, `smallPlan` and `errands`
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         switch self
@@ -484,6 +580,13 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
     }
 
 
+    ///
+    /// @fcn        QuickCaptureTemplate.summary
+    /// @brief      Resolve summary for QuickCaptureTemplate
+    /// @details    Maps each case to its summary, including `usefulStep`, `smallPlan` and `errands`
+    ///
+    /// @return     (String) summary
+    ///
     var summary: String         /* Aggregate operation results */
     {
         switch self
@@ -506,6 +609,13 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
     }
 
 
+    ///
+    /// @fcn        QuickCaptureTemplate.body
+    /// @brief      Build the quick capture template interface
+    /// @details    Maps each case to its body, including `usefulStep`, `smallPlan` and `errands`
+    ///
+    /// @return     (String) body
+    ///
     var body: String    /* Note or description text */
     {
         switch self
@@ -528,6 +638,13 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
     }
 
 
+    ///
+    /// @fcn        QuickCaptureTemplate.actions
+    /// @brief      Resolve actions for QuickCaptureTemplate
+    /// @details    Maps each case to its actions, including `usefulStep`, `smallPlan` and `errands`
+    ///
+    /// @return     ([String]) actions
+    ///
     var actions: [String]       /* Available item operations */
     {
         switch self
@@ -545,15 +662,15 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
 
 
     ///
-    /// @fcn        QuickCaptureTemplate.draftTitle
+    /// @fcn        QuickCaptureTemplate.draftTitle(capturedTitle:)
     /// @brief      Choose a captured title or the template default
-    /// @details    Preserves a nonblank captured title exactly; blank Card and Note templates remain untitled while
-    ///             other templates use their authored title
+    /// @details    Preserves a nonblank captured title exactly; blank Card and Note templates
+    ///             remain untitled while other templates use their authored title
     ///
     /// @param[in]  capturedTitle  Existing title text to preserve when it is not blank
     ///
-    /// @return     (String) unchanged nonblank captured title, authored template title, or blank for empty generic
-    ///             templates
+    /// @return     (String) unchanged nonblank captured title, authored template title, or blank
+    ///             for empty generic templates
     ///
     func draftTitle(capturedTitle: String) -> String
     {
@@ -568,13 +685,28 @@ enum QuickCaptureTemplate: String, CaseIterable, Identifiable
 
 
 ///
-/// Split new Note writing into a first-line title and the remaining body
-/// Existing rich body text and blank paragraph spacing are retained
+/// Split new Note writing into a first-line title and the remaining body Existing rich body text
+/// and blank paragraph spacing are retained
+///
+/// @section    Purpose
+///     Split multiline input into a Note title and body
+///
 struct NoteCreationText
 {
     let title: String
     let body: String
 
+    ///
+    /// @fcn        NoteCreationText.split(_:existingBody:)
+    /// @brief      Separate the Note title from its body
+    /// @details    Requires `source.rangeOfCharacter(from: .newlines).location != NSNotFound`
+    ///             before continuing
+    ///
+    /// @param[in]  text          Text to process
+    /// @param[in]  existingBody  Existing body (String)
+    ///
+    /// @return     (NoteCreationText?) split when available
+    ///
     static func split(_ text: String, existingBody: String = "") -> NoteCreationText?
     {
         let attributed = PlanRichText.attributed(text)
@@ -602,9 +734,23 @@ struct NoteCreationText
 }
 
 
+///
 /// Recognize runs of consecutive numbered actions, preserving standalone numbers and prose.
+///
+/// @section    Purpose
+///     Recognize numbered actions and separate them from surrounding prose
+///
 enum OrderedActionText
 {
+    ///
+    /// @fcn        OrderedActionText.numbered(_:)
+    /// @brief      Resolve numbered for OrderedActionText
+    /// @details    Uses `lines.enumerated`, `line.isEmpty` and `line.prefix`
+    ///
+    /// @param[in]  lines  Lines ([String])
+    ///
+    /// @return     ([Int: String]) numbered
+    ///
     static func numbered(_ lines: [String]) -> [Int: String]
     {
         var previous: (index: Int, number: Int, title: String)?
@@ -630,8 +776,13 @@ enum OrderedActionText
     }
 }
 
-/// One structured Card from first-line title, prose, and checklist items
-/// Plain multiline batches remain distinguishable because this requires at least one list line
+///
+/// One structured Card from first-line title, prose, and checklist items Plain multiline batches
+/// remain distinguishable because this requires at least one list line
+///
+/// @section    Purpose
+///     Preserve descriptive text while extracting numbered checklist items
+///
 struct CardCreationText
 {
     let title: String
@@ -641,7 +792,17 @@ struct CardCreationText
     let checklistTitle: String?
     static let defaultTitle = "Checklist"
 
-    /// A heading belongs to the first numbered run only. Never consume another action as a heading.
+    ///
+    /// @fcn        CardCreationText.heading(in:numbered:)
+    /// @brief      A heading belongs to the first numbered run only. Never consume another action
+    ///             as a heading
+    /// @details    Uses `numbered.keys.min`, `line.hasSuffix` and `line.dropLast`
+    ///
+    /// @param[in]  lines     Lines ([String])
+    /// @param[in]  numbered  Numbered ([Int: String])
+    ///
+    /// @return     ((index: Int, name: String)?) heading when available
+    ///
     private static func heading(in lines: [String], numbered: [Int: String]) -> (index: Int, name: String)?
     {
         guard let first = numbered.keys.min(), first > 0 else { return nil }
@@ -652,7 +813,19 @@ struct CardCreationText
         return (first - 1, name)
     }
 
-    /// Resolve the Add button and submitted title identically without modifying the draft.
+    ///
+    /// @fcn        CardCreationText.submissionTitle(_:description:presentation:)
+    /// @brief      Resolve the Add button and submitted title identically without modifying the
+    ///             draft
+    /// @details    Requires `trimmed.isEmpty, presentation == .card, !description.isEmpty` before
+    ///             continuing
+    ///
+    /// @param[in]  title         Text to display as the title
+    /// @param[in]  description   Description (String)
+    /// @param[in]  presentation  Presentation (ItemPresentation)
+    ///
+    /// @return     (String) submission title
+    ///
     static func submissionTitle(_ title: String, description: String, presentation: ItemPresentation) -> String
     {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -663,7 +836,16 @@ struct CardCreationText
         return heading(in: lines, numbered: numbered)?.name ?? defaultTitle
     }
 
-    /// Extract body checklist lines without treating the first body line as a Card title
+    ///
+    /// @fcn        CardCreationText.fromDescription(_:)
+    /// @brief      Extract body checklist lines without treating the first body line as a Card
+    ///             title
+    /// @details    Uses `source.append`, `PlanRichText.attributed` and `PlanRichText.encode`
+    ///
+    /// @param[in]  text  Text to process
+    ///
+    /// @return     (Self?) from description when available
+    ///
     static func fromDescription(_ text: String) -> Self?
     {
         let source = NSMutableAttributedString(string: "Description\n")
@@ -671,6 +853,15 @@ struct CardCreationText
         return split(PlanRichText.encode(source))
     }
 
+    ///
+    /// @fcn        CardCreationText.actionTitle(_:)
+    /// @brief      Resolve action title for CardCreationText
+    /// @details    Uses `line.hasPrefix` and `line.dropFirst`
+    ///
+    /// @param[in]  line  Line (String)
+    ///
+    /// @return     (String?) action title when available
+    ///
     private static func actionTitle(_ line: String) -> String?
     {
         guard line.hasPrefix("-"), !line.hasPrefix("--") else { return nil }
@@ -678,6 +869,16 @@ struct CardCreationText
         return value.isEmpty ? nil : value
     }
 
+    ///
+    /// @fcn        CardCreationText.split(_:existingBody:)
+    /// @brief      Separate Card text into a title, description and checklist content
+    /// @details    Requires a value from `NoteCreationText.split(text)` before continuing
+    ///
+    /// @param[in]  text          Text to process
+    /// @param[in]  existingBody  Existing body (String)
+    ///
+    /// @return     (Self?) split when available
+    ///
     static func split(_ text: String, existingBody: String = "") -> Self?
     {
         let lines = MultilineEntry.titles(PlanRichText.plain(text))
@@ -737,6 +938,7 @@ struct CardCreationText
 }
 
 
+///
 /// Normalizes multiline item-title submissions
 ///
 /// @section    Purpose
@@ -745,9 +947,10 @@ struct CardCreationText
 enum MultilineEntry
 {
     ///
-    /// @fcn        MultilineEntry.titles
+    /// @fcn        MultilineEntry.titles(_:)
     /// @brief      Split a multiline entry into usable item titles
-    /// @details    Trims each line and discards empty lines while preserving the order of the remaining entries
+    /// @details    Trims each line and discards empty lines while preserving the order of the
+    ///             remaining entries
     ///
     /// @param[in]  text  Attributed or plain text to restore or display
     ///
@@ -768,13 +971,20 @@ enum MultilineEntry
 }
 
 
-/// @section Purpose
-///     Prepares creation without publishing a new Week or changing the source before checked
-///     saving
+///
+/// Week toolbar capture creation
+///
+/// @section    Purpose
+///     Prepares creation without publishing a new Week or changing the source before checked saving
+///
 enum WeekToolbarCaptureCreation
 {
-    /// @section Purpose
+    ///
+    /// Result for WeekToolbarCaptureCreation
+    ///
+    /// @section    Purpose
     ///     Return the modified Week and the List that received the toolbar capture
+    ///
     struct Result
     {
         let week: DatedPlanningWeek
@@ -782,17 +992,22 @@ enum WeekToolbarCaptureCreation
         let createdCards: [KanbanCard]
     }
 
-    /// @fcn        WeekToolbarCaptureCreation.make
+    ///
+    /// @fcn        WeekToolbarCaptureCreation.make(_:source:selectedDay:document:)
     /// @brief      Build the selected Week's creation snapshot while preserving the entered
     ///             schedule and attachments
+    /// @details    Uses `capture.schedule?.isValid`, `document.week` and
+    ///             `PlanningRoutineStore.newWeek`
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission
-    /// @param[in] source Week supplying the initial owner-local List context
-    /// @param[in] selectedDay Explicit destination day chosen by the user, if any
-    /// @param[in] document Planning calendar containing the saved Weeks
+    /// @param[in]  capture      Complete unsaved Card or Note submission
+    /// @param[in]  source       Week supplying the initial owner-local List context
+    /// @param[in]  selectedDay  Explicit destination day chosen by the user, if any
+    /// @param[in]  document     Planning calendar containing the saved Weeks
     ///
     /// @return     (Result) Modified Week and the List that received the new items
+    ///
     /// @throws     Destination, title, identity allocation, or schedule validation fails
+    ///
     static func make(_ capture: QuickCaptureSubmission, source: DatedPlanningWeek,
                      selectedDay: Date?, document: PlanningCalendarDocument) throws -> Result
     {
@@ -836,19 +1051,26 @@ enum WeekToolbarCaptureCreation
 }
 
 
-/// @section Purpose
+///
+/// Week toolbar date context
+///
+/// @section    Purpose
 ///     Day context for Week-toolbar drafts; never changes the entered schedule to match a List
+///
 enum WeekToolbarDateContext
 {
-    /// @fcn        WeekToolbarDateContext.seed
+    ///
+    /// @fcn        WeekToolbarDateContext.seed(on:now:calendar:)
     /// @brief      Seed the focused day with the current clock rounded down to a five-minute
     ///             boundary
+    /// @details    Uses `calendar.dateComponents` and `calendar.date`
     ///
-    /// @param[in] day Represented local day
-    /// @param[in] now Clock used for retention or local-day calculations
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @param[in]  day       Represented local day
+    /// @param[in]  now       Clock used for retention or local-day calculations
+    /// @param[in]  calendar  Calendar and timezone used for date interpretation
     ///
     /// @return     (Date) Focused-day date with a five-minute clock seed
+    ///
     static func seed(on day: Date, now: Date = .now, calendar: Calendar = .current) -> Date
     {
         let clock = calendar.dateComponents([.hour, .minute], from: now)
@@ -856,15 +1078,18 @@ enum WeekToolbarDateContext
                              second: 0, of: day) ?? day
     }
 
-    /// @fcn        WeekToolbarDateContext.proposedDay
-    /// @brief      Offer only the Start day when it differs from the source
-    ///             day
     ///
-    /// @param[in] schedule Entered optional Start and Finish values
-    /// @param[in] sourceDay Day represented by the initially selected List
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @fcn        WeekToolbarDateContext.proposedDay(schedule:sourceDay:calendar:)
+    /// @brief      Offer only the Start day when it differs from the source day
+    /// @details    Uses `schedule.startIntent.when?.placementDay`, `StartDatePlacement.proposed`
+    ///             and `PlanningDate.date`
+    ///
+    /// @param[in]  schedule   Entered optional Start and Finish values
+    /// @param[in]  sourceDay  Day represented by the initially selected List
+    /// @param[in]  calendar   Calendar and timezone used for date interpretation
     ///
     /// @return     (Date?) Different scheduled day, or nil when no destination choice is needed
+    ///
     static func proposedDay(schedule: QuickCaptureSchedule, sourceDay: Date?,
                             calendar: Calendar = .current) -> Date?
     {
@@ -878,12 +1103,20 @@ enum WeekToolbarDateContext
 }
 
 
-/// @section Purpose
+///
+/// Scheduling capture destination
+///
+/// @section    Purpose
 ///     Keeps personal collection identities separate from owner-local day List IDs
+///
 enum SchedulingCaptureDestination
 {
-    /// @section Purpose
+    ///
+    /// Selection for SchedulingCaptureDestination
+    ///
+    /// @section    Purpose
     ///     Keep owner-local List IDs distinct from stable personal-collection destination UUIDs
+    ///
     enum Selection: Hashable
     {
         case list(Int)
@@ -893,15 +1126,39 @@ enum SchedulingCaptureDestination
 
     static let titles = ["On the Table", "In the Queue", BrewSpace.title, "Scheduled"]
 
+    ///
+    /// Shortcut for SchedulingCaptureDestination
+    ///
+    /// @section    Purpose
+    ///     Associate a creation shortcut with its list destination
+    ///
     struct Shortcut: Identifiable
     {
         let title: String
         let selection: Selection
+
+        ///
+        /// @fcn        SchedulingCaptureDestination.Shortcut.id
+        /// @brief      Identify Shortcut values
+        /// @details    Returns `selection`
+        ///
+        /// @return     (Selection) id
+        ///
         var id: Selection { selection }
     }
 
-    /// Library drafts use frozen numeric picker indices. Week drafts use personal owner UUIDs.
-    /// A repeated name needs the full picker rather than an ambiguous shortcut.
+    ///
+    /// @fcn        SchedulingCaptureDestination.shortcuts(personal:lists:personalOwners:)
+    /// @brief      Library drafts use frozen numeric picker indices. Week drafts use personal owner
+    ///             UUIDs. A repeated name needs the full picker rather than an ambiguous shortcut
+    /// @details    Requires `owners.count + local.count == 1` before continuing
+    ///
+    /// @param[in]  personal        Personal ([PersonalCollection])
+    /// @param[in]  lists           Lists ([KanbanList])
+    /// @param[in]  personalOwners  Personal owners ([Int: UUID])
+    ///
+    /// @return     ([Shortcut]) shortcuts
+    ///
     static func shortcuts(personal: [PersonalCollection], lists: [KanbanList],
                           personalOwners: [Int: UUID]) -> [Shortcut]
     {
@@ -914,31 +1171,38 @@ enum SchedulingCaptureDestination
         }
     }
 
-    /// @fcn        SchedulingCaptureDestination.choices
+    ///
+    /// @fcn        SchedulingCaptureDestination.choices(in:)
     /// @brief      Return eligible personal Lists in the same order as the shortcut row.
+    /// @details    Uses `PersonalListNoteDraft.destinations`, `titles.flatMap` and
+    ///             `available.filter`
     ///
-    /// @param[in] library Current personal collections
+    /// @param[in]  library  Current personal collections
     ///
-    /// @return     ([PersonalCollection]) Active scheduling-List owners in the requested menu
-    ///             order
+    /// @return     ([PersonalCollection]) Active scheduling-List owners in the requested menu order
+    ///
     static func choices(in library: [PersonalCollection]) -> [PersonalCollection]
     {
         let available = PersonalListNoteDraft.destinations(in: library)
         return titles.flatMap { title in available.filter { $0.title == title } }
     }
 
-    /// @fcn        SchedulingCaptureDestination.add
+    ///
+    /// @fcn        SchedulingCaptureDestination.add(_:to:library:calendar:)
     /// @brief      Build a creation snapshot for the selected personal collection using its stable
     ///             owner identity
+    /// @details    Uses `owner.addNote`
     ///
-    /// @param[in] capture Complete unsaved Card or Note submission
-    /// @param[in] ownerID Stable collection or Week owner identifier
-    /// @param[in] library Current personal collections
-    /// @param[in] calendar Calendar and timezone used for date interpretation
+    /// @param[in]  capture   Complete unsaved Card or Note submission
+    /// @param[in]  ownerID   Stable collection or Week owner identifier
+    /// @param[in]  library   Current personal collections
+    /// @param[in]  calendar  Calendar and timezone used for date interpretation
     ///
     /// @return     (PersonalCollection) Updated personal collection; the caller remains responsible
     ///             for saving it
+    ///
     /// @throws     Destination, title, identity allocation, or schedule validation fails
+    ///
     static func add(_ capture: QuickCaptureSubmission, to ownerID: UUID,
         library: [PersonalCollection], calendar: Calendar) throws -> PersonalCollection
     {
@@ -955,8 +1219,12 @@ enum SchedulingCaptureDestination
 }
 
 
-/// @section Purpose
+///
+/// Toolbar composer request
+///
+/// @section    Purpose
 ///     Present toolbar creation with one immutable snapshot instead of separate sheet-state values
+///
 struct ToolbarComposerRequest: Identifiable
 {
     var sharedCapture: SharedCapture? = nil
@@ -967,14 +1235,22 @@ struct ToolbarComposerRequest: Identifiable
     let scheduleDate: Date?
     let calendar: Calendar
 
-    /// @fcn ToolbarComposerRequest.init
-    /// @brief Freeze the destination choices and validate the selected identity against those choices
-    /// @param[in] lists Lists actually shown by the composer
-    /// @param[in] selectedListID Resolved owner-local destination, if available
-    /// @param[in] presentation Requested Card or Note format
-    /// @param[in] scheduleDate Selected weekday's optional scheduling anchor
-    /// @param[in] calendar Planning calendar used for today's fallback
-    /// @param[in] now Current instant; injectable for weekday regression checks
+    ///
+    /// @fcn        ToolbarComposerRequest.init(lists:selectedListID:presentation:scheduleDate:calendar:now:)
+    /// @brief      Freeze the destination choices and validate the selected identity against those
+    ///             choices
+    /// @details    Sets `lists`, `initialListID`, `presentation` and `scheduleDate` during
+    ///             construction
+    ///
+    /// @param[in]  lists           Lists actually shown by the composer
+    /// @param[in]  selectedListID  Resolved owner-local destination, if available
+    /// @param[in]  presentation    Requested Card or Note format
+    /// @param[in]  scheduleDate    Selected weekday's optional scheduling anchor
+    /// @param[in]  calendar        Planning calendar used for today's fallback
+    /// @param[in]  now             Current instant; injectable for weekday regression checks
+    ///
+    /// @return     (ToolbarComposerRequest) Initialized instance
+    ///
     init(lists: [KanbanList], selectedListID: Int?, presentation: ItemPresentation,
          scheduleDate: Date?, calendar: Calendar, now: Date = .now)
     {
@@ -987,8 +1263,12 @@ struct ToolbarComposerRequest: Identifiable
     }
 }
 
-/// @section Purpose
+///
+/// New note session
+///
+/// @section    Purpose
 ///     Scope automatic cleanup to the single Note created by this editing session
+///
 @MainActor
 final class NewNoteSession: ObservableObject
 {
@@ -1000,8 +1280,19 @@ final class NewNoteSession: ObservableObject
     private(set) var latest: KanbanCard
     private(set) var closed = false
 
-    /// @fcn NewNoteSession.init
-    /// @brief Retain the confirmed new identity and checked owner operations
+    ///
+    /// @fcn        NewNoteSession.init(ownerID:card:savedIDs:initialDay:persist:)
+    /// @brief      Retain the confirmed new identity and checked owner operations
+    /// @details    Sets `ownerID`, `initialDay`, `savedIDs` and `persist` during construction
+    ///
+    /// @param[in]  ownerID     Owner ID (UUID)
+    /// @param[in]  card        Card to process
+    /// @param[in]  savedIDs    Saved I ds (Binding<Set<Int>>)
+    /// @param[in]  initialDay  Initial day (Date?)
+    /// @param[in]  persist     Callback for persist
+    ///
+    /// @return     (NewNoteSession) Initialized instance
+    ///
     init(ownerID: UUID, card: KanbanCard, savedIDs: Binding<Set<Int>>, initialDay: Date? = nil,
          persist: @escaping (KanbanCard, UUID, Bool) -> Bool)
     {
@@ -1013,8 +1304,16 @@ final class NewNoteSession: ObservableObject
         self.persist = persist
     }
 
-    /// @fcn NewNoteSession.hasContent
-    /// @brief Treat metadata and media as intentional content, including photo-only Notes
+    ///
+    /// @fcn        NewNoteSession.hasContent(_:baselineAppearance:)
+    /// @brief      Treat metadata and media as intentional content, including photo-only Notes
+    /// @details    Uses `text.contains` and `PlanRichText.plain`
+    ///
+    /// @param[in]  card                Card to process
+    /// @param[in]  baselineAppearance  Baseline appearance (ItemAppearance?)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     static func hasContent(_ card: KanbanCard,
                            baselineAppearance: ItemAppearance? = nil) -> Bool
     {
@@ -1031,8 +1330,16 @@ final class NewNoteSession: ObservableObject
             || !(card.todayFocusTitle ?? "").isEmpty
     }
 
-    /// @fcn NewNoteSession.save
-    /// @brief Accept only this session's identity and publish only a successful save
+    ///
+    /// @fcn        NewNoteSession.save(_:)
+    /// @brief      Accept only this session's identity and publish only a successful save
+    /// @details    Requires `!closed, card.id == initialCard.id, persist(card, ownerID, false)`
+    ///             before continuing
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func save(_ card: KanbanCard) -> Bool
     {
         guard !closed, card.id == initialCard.id, persist(card, ownerID, false) else { return false }
@@ -1040,8 +1347,17 @@ final class NewNoteSession: ObservableObject
         return true
     }
 
-    /// @fcn NewNoteSession.finish
-    /// @brief Delete only a still-empty new Note; failure keeps the session and editor open
+    ///
+    /// @fcn        NewNoteSession.finish(_:movedOwnerID:isSaved:)
+    /// @brief      Delete only a still-empty new Note; failure keeps the session and editor open
+    /// @details    Requires `persist(card, movedOwnerID ?? ownerID, removing)` before continuing
+    ///
+    /// @param[in]  card          Card to process
+    /// @param[in]  movedOwnerID  Moved owner ID (UUID?)
+    /// @param[in]  isSaved       Is saved (Bool)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func finish(_ card: KanbanCard, movedOwnerID: UUID? = nil, isSaved: Bool = false) -> Bool
     {
         guard !closed, card.createdAt == initialCard.createdAt,
@@ -1055,8 +1371,13 @@ final class NewNoteSession: ObservableObject
         return true
     }
 
-    /// @fcn NewNoteSession.delete
-    /// @brief Remove this new Note only after its owner confirms the save
+    ///
+    /// @fcn        NewNoteSession.delete
+    /// @brief      Remove this new Note only after its owner confirms the save
+    /// @details    Requires `!closed, persist(latest, ownerID, true)` before continuing
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     func delete() -> Bool
     {
         guard !closed, persist(latest, ownerID, true) else { return false }
@@ -1065,15 +1386,23 @@ final class NewNoteSession: ObservableObject
     }
 }
 
-/// @section Purpose
+///
+/// New note creation access
+///
+/// @section    Purpose
 ///     Let creation surfaces request a persisted Note without guessing owner-local identities
+///
 struct NewNoteCreationAccess
 {
     var create: (@MainActor (UUID?, Int?, String, String, String) -> NewNoteSession?)? = nil
 }
 
-/// @section Purpose
+///
+/// New note creation access key
+///
+/// @section    Purpose
 ///     Leave previews and non-workspace drafts on their existing explicit creation path
+///
 private struct NewNoteCreationAccessKey: EnvironmentKey
 {
     static let defaultValue = NewNoteCreationAccess()
@@ -1081,8 +1410,14 @@ private struct NewNoteCreationAccessKey: EnvironmentKey
 
 extension EnvironmentValues
 {
-    /// @fcn EnvironmentValues.newNoteCreation
-    /// @brief Supply the workspace's checked automatic-Note creation boundary
+    ///
+    /// @fcn        EnvironmentValues.newNoteCreation
+    /// @brief      Supply the workspace's checked automatic-Note creation boundary
+    /// @details    Uses `NewNoteCreationAccessKey` as the environment key for reading and writing
+    ///             this value
+    ///
+    /// @return     (NewNoteCreationAccess) new note creation
+    ///
     var newNoteCreation: NewNoteCreationAccess
     {
         get { self[NewNoteCreationAccessKey.self] }
@@ -1090,15 +1425,37 @@ extension EnvironmentValues
     }
 }
 
-/// Suggest placement only for a changed date-bearing Start value, never a due date or time-only edit.
+///
+/// Suggest placement only for a changed date-bearing Start value, never a due date or time-only
+/// edit.
+///
+/// @section    Purpose
+///     Decide when a new item's start day can supply its destination
+///
 enum StartDatePlacement
 {
+    ///
     /// A picker choice overrides the current date. A later, different day needs consent.
+    ///
+    /// @section    Purpose
+    ///     Identify the list proposed for the selected start day
+    ///
     enum Destination: Equatable
     {
         case followStart
         case manual(keeping: Date?)
 
+        ///
+        /// @fcn        StartDatePlacement.Destination.needsConfirmation(for:calendar:)
+        /// @brief      Check whether Destination needs confirmation
+        /// @details    Maps each case to its needs confirmation, including `followStart` and
+        ///             `manual`
+        ///
+        /// @param[in]  day       Planning day to use
+        /// @param[in]  calendar  Calendar used for local date calculations
+        ///
+        /// @return     (Bool) Whether the condition holds
+        ///
         func needsConfirmation(for day: Date, calendar: Calendar) -> Bool
         {
             switch self
@@ -1109,6 +1466,20 @@ enum StartDatePlacement
         }
     }
 
+    ///
+    /// @fcn        StartDatePlacement.proposed(value:kind:previous:previousKind:sourceDay:calendar:)
+    /// @brief      Resolve proposed for StartDatePlacement
+    /// @details    Uses `calendar.isDate`
+    ///
+    /// @param[in]  value         Input value
+    /// @param[in]  kind          Kind (CardDateKind)
+    /// @param[in]  previous      Previous (Date?)
+    /// @param[in]  previousKind  Previous kind (CardDateKind)
+    /// @param[in]  sourceDay     Source day (Date?)
+    /// @param[in]  calendar      Calendar used for local date calculations
+    ///
+    /// @return     (Date?) proposed when available
+    ///
     static func proposed(value: Date?, kind: CardDateKind, previous: Date?, previousKind: CardDateKind,
                          sourceDay: Date?, calendar: Calendar) -> Date?
     {

@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       SectionViews.swift
 // @brief      Divider headings and section presentation
 // @details    Renders collapse controls and colored membership rails without changing canonical
 //             List order
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -12,8 +12,25 @@ import UniformTypeIdentifiers
 
 extension ItemAppearance
 {
+    ///
+    /// @fcn        ItemAppearance.resolvedSectionColor
+    /// @brief      Resolve resolved section color for ItemAppearance
+    /// @details    Returns `sectionColor?.color ?? accent?.color`
+    ///
+    /// @return     (Color?) resolved section color when available
+    ///
     var resolvedSectionColor: Color? { sectionColor?.color ?? accent?.color }
 
+    ///
+    /// @fcn        ItemAppearance.setSectionColor(_:preset:)
+    /// @brief      Set section color
+    /// @details    Sets `sectionColor` and `accent` before returning
+    ///
+    /// @param[in]  custom  Custom (ProfileColor?)
+    /// @param[in]  preset  Preset (ItemAccent?)
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func setSectionColor(_ custom: ProfileColor?, preset: ItemAccent? = nil)
     {
         sectionColor = custom
@@ -33,6 +50,13 @@ struct NamedSectionDivider: View
 {
     let card: KanbanCard        /* Card under consideration */
 
+    ///
+    /// @fcn        NamedSectionDivider.body
+    /// @brief      Build the named section divider interface
+    /// @details    Composes `HStack`, `Text` and `Rectangle` for NamedSectionDivider
+    ///
+    /// @return     (some View) named section divider content
+    ///
     var body: some View         /* Named Section Divider layout */
     {
         HStack(spacing: 10)
@@ -69,6 +93,13 @@ struct DaySectionRow: View
 
     var minimumHeadingHeight: CGFloat = 36
 
+    ///
+    /// @fcn        DaySectionRow.heading
+    /// @brief      Present heading in DaySectionRow
+    /// @details    Composes `HStack`, `NamedSectionDivider` and `Text` for DaySectionRow
+    ///
+    /// @return     (some View) heading view
+    ///
     private var heading: some View
     {
         HStack(spacing: 0)
@@ -91,6 +122,13 @@ struct DaySectionRow: View
         .contentShape(Rectangle())
     }
 
+    ///
+    /// @fcn        DaySectionRow.body
+    /// @brief      Build the day section row interface
+    /// @details    Composes `Group`, `Button` and `NavigationLink` for DaySectionRow
+    ///
+    /// @return     (some View) day section row content
+    ///
     var body: some View
     {
         // Give the native List one full-row destination. Keep the collapse button
@@ -154,10 +192,10 @@ struct DaySectionRail: ViewModifier
 
 
     ///
-    /// @fcn        DaySectionRail.body
+    /// @fcn        DaySectionRail.body(content:)
     /// @brief      Show a section-colored rail beside a member card
-    /// @details    Uses the owning heading's accent and keeps the decorative overlay outside hit testing and
-    ///             accessibility
+    /// @details    Uses the owning heading's accent and keeps the decorative overlay outside hit
+    ///             testing and accessibility
     ///
     /// @param[in]  content  View content to decorate with this modifier
     ///

@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ProfileModels.swift
 // @brief      Local identity, compatible preferences, and Today Focus projections
 // @details    Defines Codable profile colors, avatar choices, identity, and planning or
@@ -6,7 +6,7 @@
 //             derives filtered Focus entries without copying canonical Day content; identity
 //             remains separate from online authentication
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -162,10 +162,11 @@ struct ProfileColor: Hashable, Codable
     ///
     /// @fcn        ProfileColor.hueSaturationBrightness
     /// @brief      Convert the stored RGB components to HSB values
-    /// @details    Derives hue, saturation, and brightness from the maximum and minimum
-    ///             component values
+    /// @details    Derives hue, saturation, and brightness from the maximum and minimum component
+    ///             values
     ///
-    /// @return     (tuple) hue, saturation, and brightness components
+    /// @return     ((hue: Double, saturation: Double, brightness: Double)) hue, saturation, and
+    ///             brightness components
     ///
     /// @pre        RGB components contain the color to convert
     /// @post       The stored RGB components remain unchanged
@@ -208,7 +209,8 @@ struct ProfileColor: Hashable, Codable
     ///
     /// @return     (ProfileColor) decoded color
     ///
-    /// @throws     DecodingError for an unknown legacy token; keyed-value decoder failures propagate
+    /// @throws     DecodingError for an unknown legacy token; keyed-value decoder failures
+    ///             propagate
     ///
     init(from decoder: Decoder) throws
     {
@@ -279,7 +281,7 @@ struct ProfileColor: Hashable, Codable
     ///
     /// @param[in]  token  Previously encoded palette name
     ///
-    /// @return     (ProfileColor?) matching color, or nil for an unsupported token
+    /// @return     (Self?) matching color, or nil for an unsupported token
     ///
     private static func legacyColor(_ token: String) -> Self?
     {
@@ -380,6 +382,14 @@ enum ProfileAvatarIcon: String, CaseIterable, Codable, Identifiable
 enum TodayFocusOrder: String, Codable, CaseIterable
 {
     case dayList, chronological
+
+    ///
+    /// @fcn        TodayFocusOrder.title
+    /// @brief      Resolve title for TodayFocusOrder
+    /// @details    Distinguishes Day list order from chronological order
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         self == .dayList ? "Day list order" : "Chronological"
@@ -400,17 +410,40 @@ struct TodayFocusEntry: Identifiable
     let sectionID: Int?                 /* Section ID               */
     let heading:   String?              /* Section heading text     */
 
+    ///
+    /// @fcn        TodayFocusEntry.id
+    /// @brief      Identify TodayFocusEntry values
+    /// @details    Returns `card.id`
+    ///
+    /// @return     (Int) id
+    ///
     var id:        Int          /* Owner-local numeric ID */
     {
         card.id
     }
 
-    /// Date-only values do not claim a time; a timed start takes precedence over a timed due date
+    ///
+    /// @fcn        TodayFocusEntry.previewTime
+    /// @brief      Date-only values do not claim a time; a timed start takes precedence over a
+    ///             timed due date
+    /// @details    Returns `Self.previewTime(for: card)`
+    ///
+    /// @return     ((date: Date, isStart: Bool)?) preview time when available
+    ///
     var previewTime: (date: Date, isStart: Bool)?       /* Preview time */
     {
         Self.previewTime(for: card)
     }
 
+    ///
+    /// @fcn        TodayFocusEntry.previewTime(for:)
+    /// @brief      Resolve preview time for TodayFocusEntry
+    /// @details    Sets `start` and `due` before returning
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     ((date: Date, isStart: Bool)?) preview time when available
+    ///
     static func previewTime(for card: KanbanCard) -> (date: Date, isStart: Bool)?
     {
         if let start = card.startDate, card.startDateKind != .date
@@ -426,6 +459,13 @@ struct TodayFocusEntry: Identifiable
         return nil
     }
 
+    ///
+    /// @fcn        TodayFocusEntry.previewTimeLabel
+    /// @brief      Resolve preview time label for TodayFocusEntry
+    /// @details    Uses `previewTime.map`
+    ///
+    /// @return     (String?) preview time label when available
+    ///
     var previewTimeLabel: String?       /* Preview time label */
     {
         previewTime.map
@@ -437,6 +477,13 @@ struct TodayFocusEntry: Identifiable
     }
 
 
+    ///
+    /// @fcn        TodayFocusEntry.scheduleLabel
+    /// @brief      Schedule label for TodayFocusEntry
+    /// @details    Uses `card.expectedWindow`, `window.label` and `card.startSchedule.isSet`
+    ///
+    /// @return     (String?) schedule label when available
+    ///
     var scheduleLabel: String?          /* Schedule label */
     {
         if let window = card.expectedWindow { return "Expected · " + window.label(on: nil) }
@@ -455,17 +502,19 @@ struct TodayFocusEntry: Identifiable
 
 
     ///
-    /// @fcn        TodayFocusEntry.isUpNext
+    /// @fcn        TodayFocusEntry.isUpNext(at:calendar:)
     /// @brief      Check whether an entry has an applicable upcoming schedule
-    /// @details    Treats time-only endpoints as the reference day's wall-clock times, date-only ends as the full
-    ///             calendar day, and applies the current-time eligibility rules without mutating the card
+    /// @details    Treats time-only endpoints as the reference day's wall-clock times, date-only
+    ///             ends as the full calendar day, and applies the current-time eligibility rules
+    ///             without mutating the card
     ///
     /// @param[in]  now       Reference time used instead of an implicit clock read
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
     /// @return     (Bool) true when the entry has an applicable nonelapsed date or time schedule
     ///
-    /// @note       Treat time-only schedules as today's wall clock and date-only ends as the full day
+    /// @note       Treat time-only schedules as today's wall clock and date-only ends as the full
+    ///             day
     ///
     func isUpNext(at now: Date, calendar: Calendar) -> Bool
     {
@@ -475,17 +524,20 @@ struct TodayFocusEntry: Identifiable
                 && (now < window.finish || calendar.isDate(now, inSameDayAs: window.finish))
         }
         if card.hasWindow(on: now, calendar: calendar) { return true }
+
         ///
-        /// @fcn        TodayFocusEntry.isUpNext.resolved
+        /// @fcn        TodayFocusEntry.isUpNext.resolved(_:kind:end:)
         /// @brief      Resolve a schedule endpoint for Up Next matching
-        /// @details    Anchors time-only values to the reference day and treats a date-only end as the following
-        ///             calendar-day boundary; nil endpoints remain nil
+        /// @details    Anchors time-only values to the reference day and treats a date-only end as
+        ///             the following calendar-day boundary; nil endpoints remain nil
         ///
         /// @param[in]  value  Optional schedule value; nil explicitly clears the endpoint
         /// @param[in]  kind   Date, review, or collection kind selecting this operation's behavior
-        /// @param[in]  end    Whether this schedule endpoint is the inclusive date-only end of the day
+        /// @param[in]  end    Whether this schedule endpoint is the inclusive date-only end of the
+        ///                    day
         ///
-        /// @return     (Date?) resolved endpoint or next-day date-only end boundary, or nil for an absent endpoint
+        /// @return     (Date?) resolved endpoint or next-day date-only end boundary, or nil for an
+        ///             absent endpoint
         ///
         func resolved(_ value: Date?, kind: CardDateKind, end: Bool) -> Date?
         {
@@ -555,15 +607,16 @@ struct TodayFocusEntry: Identifiable
 
 
     ///
-    /// @fcn        TodayFocusEntry.scheduleDate
+    /// @fcn        TodayFocusEntry.scheduleDate(on:calendar:)
     /// @brief      Resolve the preferred schedule date used for Focus ordering
-    /// @details    Prefers startDate to dueDate, anchors time-only values to the represented day, and normalizes
-    ///             date-only precision through the supplied calendar
+    /// @details    Prefers startDate to dueDate, anchors time-only values to the represented day,
+    ///             and normalizes date-only precision through the supplied calendar
     ///
     /// @param[in]  day       Calendar day represented by the result
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (Date?) anchored schedule date used for ordering, or nil when no applicable schedule exists
+    /// @return     (Date?) anchored schedule date used for ordering, or nil when no applicable
+    ///             schedule exists
     ///
     func scheduleDate(on day: Date, calendar: Calendar) -> Date?
     {
@@ -600,11 +653,26 @@ struct TodayFocusEntry: Identifiable
 enum ImportanceStarStyle: String, CaseIterable, Codable, Identifiable
 {
     case tucked, fanned
+
+    ///
+    /// @fcn        ImportanceStarStyle.id
+    /// @brief      Identify ImportanceStarStyle values
+    /// @details    Returns `rawValue`
+    ///
+    /// @return     (String) id
+    ///
     var id: String      /* Record or view identity */
     {
         rawValue
     }
 
+    ///
+    /// @fcn        ImportanceStarStyle.title
+    /// @brief      Resolve title for ImportanceStarStyle
+    /// @details    Names the tucked and fanned star arrangements
+    ///
+    /// @return     (String) title
+    ///
     var title: String           /* User-facing title */
     {
         self == .tucked ? "Tucked" : "Fanned"
@@ -624,9 +692,12 @@ enum DayListTimeOrder
     ///
     /// @fcn        DayListTimeOrder.displacesTimedDrop(_:ordered:movedCardID:)
     /// @brief      Identify a timed card whose requested slot is rejected by chronological ordering
+    /// @details    Uses `proposed.firstIndex` and `ordered.firstIndex`
+    ///
     /// @param[in]  proposed     Requested arrangement after a drop
     /// @param[in]  ordered      Arrangement after the Day time-order policy
     /// @param[in]  movedCardID  Released card identity
+    ///
     /// @return     (Bool) true only when a timed card cannot retain its requested position
     ///
     static func displacesTimedDrop(_ proposed: [KanbanCard], ordered: [KanbanCard], movedCardID: Int) -> Bool
@@ -640,13 +711,15 @@ enum DayListTimeOrder
 
 
     ///
-    /// @fcn        DayListTimeOrder.time
+    /// @fcn        DayListTimeOrder.time(for:on:calendar:)
     /// @brief      Resolve a Card's timed start, or timed due value when no timed start exists
-    /// @details    Date-only values are untimed. Anchoring clock components to one represented
-    ///             day makes time-only and full date/time values comparable within a Day List
-    /// @param[in]  card     Card whose explicit schedule precision determines eligibility
-    /// @param[in]  day      Common day used to compare clock times
-    /// @param[in]  calendar Calendar supplying time-zone and daylight-saving rules
+    /// @details    Date-only values are untimed. Anchoring clock components to one represented day
+    ///             makes time-only and full date/time values comparable within a Day List
+    ///
+    /// @param[in]  card      Card whose explicit schedule precision determines eligibility
+    /// @param[in]  day       Common day used to compare clock times
+    /// @param[in]  calendar  Calendar supplying time-zone and daylight-saving rules
+    ///
     /// @return     (Date?) anchored time, or nil for an untimed Card
     ///
     static func time(for card: KanbanCard, on day: Date, calendar: Calendar) -> Date?
@@ -666,12 +739,14 @@ enum DayListTimeOrder
 
 
     ///
-    /// @fcn        DayListTimeOrder.cards
+    /// @fcn        DayListTimeOrder.cards(_:calendar:)
     /// @brief      Sort each existing section by time while keeping its divider in place
-    /// @details    Stable timed ties preserve manual order. Untimed and date-only Cards retain their
-    ///             manually chosen slots; no Card is removed or moved into another section
-    /// @param[in]  cards    Complete canonical List contents, including section dividers
-    /// @param[in]  calendar Calendar used to interpret schedule clock components
+    /// @details    Stable timed ties preserve manual order. Untimed and date-only Cards retain
+    ///             their manually chosen slots; no Card is removed or moved into another section
+    ///
+    /// @param[in]  cards     Complete canonical List contents, including section dividers
+    /// @param[in]  calendar  Calendar used to interpret schedule clock components
+    ///
     /// @return     ([KanbanCard]) stably ordered contents retaining all original Card values
     ///
     static func cards(_ cards: [KanbanCard], calendar: Calendar = .current) -> [KanbanCard]
@@ -714,12 +789,14 @@ enum DayListTimeOrder
 
 
     ///
-    /// @fcn        DayListTimeOrder.lists
+    /// @fcn        DayListTimeOrder.lists(_:dayListIDs:calendar:)
     /// @brief      Apply time ordering exclusively to active date-associated Day Lists
     /// @details    Other Lists and archived contents retain their exact order and content
-    /// @param[in]  lists      Complete workspace List snapshot
-    /// @param[in]  dayListIDs Identities mapped to real dates by the planning calendar
-    /// @param[in]  calendar   Calendar used to interpret schedule clock components
+    ///
+    /// @param[in]  lists       Complete workspace List snapshot
+    /// @param[in]  dayListIDs  Identities mapped to real dates by the planning calendar
+    /// @param[in]  calendar    Calendar used to interpret schedule clock components
+    ///
     /// @return     ([KanbanList]) snapshot with eligible Day Lists normalized
     ///
     static func lists(_ lists: [KanbanList], dayListIDs: Set<Int>, calendar: Calendar) -> [KanbanList]
@@ -807,39 +884,45 @@ struct LocalProfilePreferences: Hashable, Codable
 
 
     ///
-    /// @fcn        LocalProfilePreferences.init(defaultListID:usesReducedContent:usesLargeControls:showsNavigationLabels:)
+    /// @fcn        LocalProfilePreferences.init(defaultListID:usesReducedContent:usesLargeControls:showsNavigationLabels:showsDueDatesOnNewCards:todayFocusItemCount:randomizesNewCardHeaders:randomizesNewCardBackgrounds:todayFocusOrder:todayFocusGroupsBySection:todayFocusHidesCompleted:todayFocusIncludesImportant:todayFocusIncludesBookmarked:todayFocusIncludesUpNext:scrollsOverflowingTitles:enablesLowerCornerBack:importanceStarStyle:keepsDayListsInTimeOrder:preferredMapsApp:showsChecklistCompletedCount:)
     /// @brief      Initialize local planning and presentation preferences
     /// @details    Defaults preserve the current Today experience until the user chooses otherwise
     ///
     /// @param[in]  defaultListID                 Optional preferred Board list for Today
     /// @param[in]  usesReducedContent            Whether supporting Today copy is hidden
-    /// @param[in]  usesLargeControls             Whether primary Today controls use additional height
-    /// @param[in]  importanceStarStyle           Personal Tucked or Fanned importance presentation
-    /// @param[in]  showsNavigationLabels         Whether primary navigation icons include text labels
-    ///
-    /// @param[in]  showsDueDatesOnNewCards       Whether newly created Cards initially show due-date
-    ///             badges
-    /// @param[in]  todayFocusItemCount           Requested maximum number of entries in Today's Focus
-    ///             preview
-    /// @param[in]  randomizesNewCardHeaders      Whether new Cards receive a saved random header color
+    /// @param[in]  usesLargeControls             Whether primary Today controls use additional
+    ///                                           height
+    /// @param[in]  showsNavigationLabels         Whether primary navigation icons include text
+    ///                                           labels
+    /// @param[in]  showsDueDatesOnNewCards       Whether newly created Cards initially show
+    ///                                           due-date badges
+    /// @param[in]  todayFocusItemCount           Requested maximum number of entries in Today's
+    ///                                           Focus preview
+    /// @param[in]  randomizesNewCardHeaders      Whether new Cards receive a saved random header
+    ///                                           color
     /// @param[in]  randomizesNewCardBackgrounds  Whether new Cards receive a saved random
-    ///             background color
-    /// @param[in]  preferredMapsApp              Provider used when opening Card locations
-    /// @param[in]  keepsDayListsInTimeOrder      Keep Day Lists and Focus timed-first; enabled by default
-    /// @param[in]  todayFocusOrder               Selected ordering policy when automatic Day ordering is disabled
+    ///                                           background color
+    /// @param[in]  todayFocusOrder               Selected ordering policy when automatic Day
+    ///                                           ordering is disabled
     /// @param[in]  todayFocusGroupsBySection     Whether Focus entries retain their Day section
-    ///             headings
-    /// @param[in]  todayFocusHidesCompleted      Whether completed Cards are omitted from Today Focus
+    ///                                           headings
+    /// @param[in]  todayFocusHidesCompleted      Whether completed Cards are omitted from Today
+    ///                                           Focus
     /// @param[in]  todayFocusIncludesImportant   Whether important Cards participate in the Focus
-    ///             selection
+    ///                                           selection
     /// @param[in]  todayFocusIncludesBookmarked  Whether bookmarked Cards participate in the Focus
-    ///             selection
+    ///                                           selection
     /// @param[in]  todayFocusIncludesUpNext      Whether upcoming Cards participate in the Focus
-    ///             selection
-    /// @param[in]  scrollsOverflowingTitles      Whether overflowing title and preview reading behavior
-    ///             is enabled
+    ///                                           selection
+    /// @param[in]  scrollsOverflowingTitles      Whether overflowing title and preview reading
+    ///                                           behavior is enabled
     /// @param[in]  enablesLowerCornerBack        Whether the invisible lower-left Back shortcut is
-    ///             enabled
+    ///                                           enabled
+    /// @param[in]  importanceStarStyle           Personal Tucked or Fanned importance presentation
+    /// @param[in]  keepsDayListsInTimeOrder      Keep Day Lists and Focus timed-first; enabled by
+    ///                                           default
+    /// @param[in]  preferredMapsApp              Provider used when opening Card locations
+    /// @param[in]  showsChecklistCompletedCount  Shows checklist completed count (Bool?)
     ///
     /// @return     (LocalProfilePreferences) configured personalization values
     ///
@@ -892,21 +975,24 @@ struct LocalProfilePreferences: Hashable, Codable
 
 
     ///
-    /// @fcn        LocalProfilePreferences.todayFocusEntries
+    /// @fcn        LocalProfilePreferences.todayFocusEntries(in:on:calendar:importantCardIDs:bookmarkedCardIDs:)
     /// @brief      Select and order the complete set of matching Focus entries
-    /// @details    Applies completion visibility and OR-combined filters while preserving section context; the
-    ///             display row limit does not truncate this result set
+    /// @details    Applies completion visibility and OR-combined filters while preserving section
+    ///             context; the display row limit does not truncate this result set
     ///
     /// @param[in]  cards              Canonical card values in their current order
     /// @param[in]  day                Calendar day represented by the result
-    /// @param[in]  calendar           Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in]  calendar           Calendar supplying local-day, time-zone, and week-boundary
+    ///                                rules
     /// @param[in]  importantCardIDs   Important-card identities within the represented owner
     /// @param[in]  bookmarkedCardIDs  Bookmarked-card identities within the represented owner
     ///
-    /// @return     ([TodayFocusEntry]) all matching Focus entries with section context and the configured ordering
+    /// @return     ([TodayFocusEntry]) all matching Focus entries with section context and the
+    ///             configured ordering
     ///
-    /// @note       Derive Focus without mutating Day order or interpreting the meaning of headings. Section
-    ///             boundaries are captured before filtering; viewport capacity never removes matches
+    /// @note       Derive Focus without mutating Day order or interpreting the meaning of headings.
+    ///             Section boundaries are captured before filtering; viewport capacity never
+    ///             removes matches
     ///
     func todayFocusEntries(
         in cards:          [KanbanCard],
@@ -1010,9 +1096,10 @@ struct LocalProfilePreferences: Hashable, Codable
 
 
     ///
-    /// @fcn        LocalProfilePreferences.todayFocusItems
+    /// @fcn        LocalProfilePreferences.todayFocusItems(in:)
     /// @brief      Project Focus entries into their card values
-    /// @details    Uses the shared Focus selection path for callers that do not need section metadata
+    /// @details    Uses the shared Focus selection path for callers that do not need section
+    ///             metadata
     ///
     /// @param[in]  cards  Canonical card values in their current order
     ///
@@ -1184,7 +1271,7 @@ struct LocalProfile: Identifiable, Hashable, Codable
 
 
     ///
-    /// @fcn        LocalProfile.init(id:createdAt:displayName:email:context:avatarColor:avatarIcon:avatarForegroundColor:avatarPhotoFileName:preferences:)
+    /// @fcn        LocalProfile.init(id:createdAt:displayName:email:context:avatarColor:avatarIcon:avatarForegroundColor:avatarPhotoFileName:preferences:personalDirection:savedPlaces:)
     /// @brief      Initialize a local Plenact profile
     /// @details    Stores user-entered identity and settings without authentication secrets
     ///
@@ -1198,6 +1285,8 @@ struct LocalProfile: Identifiable, Hashable, Codable
     /// @param[in]  avatarForegroundColor  Selected initials and icon foreground token
     /// @param[in]  avatarPhotoFileName    Filename of the separately stored avatar photo
     /// @param[in]  preferences            Local planning and presentation settings
+    /// @param[in]  personalDirection      Personal direction (ProfilePersonalDirection?)
+    /// @param[in]  savedPlaces            Saved places ([SavedPlace]?)
     ///
     /// @return     (LocalProfile) configured local identity
     ///
@@ -1235,8 +1324,12 @@ struct LocalProfile: Identifiable, Hashable, Codable
 }
 
 
-/// @section Purpose
+///
+/// Day drop reschedule
+///
+/// @section    Purpose
 ///     Retain an uncommitted timed drop and build a conflict-checked rescheduling snapshot
+///
 struct DayDropReschedule: Identifiable
 {
     let id = UUID()
@@ -1253,6 +1346,16 @@ struct DayDropReschedule: Identifiable
     var originListID: Int?
 
     // Stage a cross-list drop against a copy, never moving the live item before approval.
+
+    ///
+    /// @fcn        DayDropReschedule.stagingMove(in:)
+    /// @brief      Resolve staging move for DayDropReschedule
+    /// @details    Uses `week.collection.lists.contains` and `BoardCardMovement.move`
+    ///
+    /// @param[in]  week  Week (DatedPlanningWeek)
+    ///
+    /// @return     (DatedPlanningWeek?) staging move when available
+    ///
     func stagingMove(in week: DatedPlanningWeek) -> DatedPlanningWeek?
     {
         guard let originListID else { return week }
@@ -1267,9 +1370,23 @@ struct DayDropReschedule: Identifiable
     let initialStart: Date
     let initialFinish: Date
 
-    /// @fcn DayDropReschedule.init
-    /// @brief Capture only an unlocked timed drop displaced by the enabled chronological policy
-    /// @return A pending draft, or nil for an ordinary, locked, untimed, or invalid drop
+    ///
+    /// @fcn        DayDropReschedule.init(source:proposed:movedCardID:ownerID:listID:day:calendar:)
+    /// @brief      Capture only an unlocked timed drop displaced by the enabled chronological
+    ///             policy
+    /// @details    Sets `ownerID`, `listID`, `day` and `original` during construction
+    ///
+    /// @param[in]  source       Source ([KanbanCard])
+    /// @param[in]  proposed     Proposed ([KanbanCard])
+    /// @param[in]  movedCardID  Moved card ID (Int)
+    /// @param[in]  ownerID      Owner ID (UUID)
+    /// @param[in]  listID       List ID (Int)
+    /// @param[in]  day          Planning day to use
+    /// @param[in]  calendar     Calendar used for local date calculations
+    ///
+    /// @return     (DayDropReschedule?) A pending draft, or nil for an ordinary, locked, untimed,
+    ///             or invalid drop
+    ///
     init?(source: [KanbanCard], proposed: [KanbanCard], movedCardID: Int,
           ownerID: UUID, listID: Int, day: Date, calendar: Calendar)
     {
@@ -1310,20 +1427,37 @@ struct DayDropReschedule: Identifiable
         }
     }
 
-    /// @fcn DayDropReschedule.matches
-    /// @brief Compare Day identity using the planning calendar, not redraw-dependent timestamps
-    /// @param[in] representedDay Date supplied by the current Day presentation
-    /// @param[in] listID Owner-local List identity currently displayed
-    /// @return True for the same local day and List, even when their clock components differ
+    ///
+    /// @fcn        DayDropReschedule.matches(representedDay:listID:)
+    /// @brief      Compare Day identity using the planning calendar, not redraw-dependent
+    ///             timestamps
+    /// @details    Uses `calendar.isDate`
+    ///
+    /// @param[in]  representedDay  Date supplied by the current Day presentation
+    /// @param[in]  listID          Owner-local List identity currently displayed
+    ///
+    /// @return     (Bool) True for the same local day and List, even when their clock components
+    ///             differ
+    ///
     func matches(representedDay: Date?, listID: Int) -> Bool
     {
         guard let representedDay, listID == self.listID else { return false }
         return calendar.isDate(representedDay, inSameDayAs: day)
     }
 
-    /// @fcn DayDropReschedule.duration
-    /// @brief Compare mixed time-only endpoints on a shared day before preserving elapsed duration
-    /// @return Positive timed duration, or nil when a full valid timed pair is unavailable
+    ///
+    /// @fcn        DayDropReschedule.duration(of:day:calendar:)
+    /// @brief      Compare mixed time-only endpoints on a shared day before preserving elapsed
+    ///             duration
+    /// @details    Uses `to.timeIntervalSince`
+    ///
+    /// @param[in]  card      Card to process
+    /// @param[in]  day       Planning day to use
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (TimeInterval?) Positive timed duration, or nil when a full valid timed pair is
+    ///             unavailable
+    ///
     private static func duration(
         of card: KanbanCard, day: Date, calendar: Calendar
     ) -> TimeInterval?
@@ -1340,9 +1474,18 @@ struct DayDropReschedule: Identifiable
         return to.timeIntervalSince(from)
     }
 
-    /// @fcn DayDropReschedule.anchor
-    /// @brief Put a time-only endpoint on the shared civil day without retaining its storage date
-    /// @return Anchored clock value, or nil if the calendar cannot construct it
+    ///
+    /// @fcn        DayDropReschedule.anchor(_:on:calendar:)
+    /// @brief      Put a time-only endpoint on the shared civil day without retaining its storage
+    ///             date
+    /// @details    Uses `calendar.dateComponents` and `calendar.date`
+    ///
+    /// @param[in]  value     Input value
+    /// @param[in]  day       Planning day to use
+    /// @param[in]  calendar  Calendar used for local date calculations
+    ///
+    /// @return     (Date?) Anchored clock value, or nil if the calendar cannot construct it
+    ///
     private static func anchor(_ value: Date, on day: Date, calendar: Calendar) -> Date?
     {
         let parts = calendar.dateComponents([.hour, .minute, .second], from: value)
@@ -1350,9 +1493,20 @@ struct DayDropReschedule: Identifiable
                              second: parts.second ?? 0, of: day)
     }
 
-    /// @fcn DayDropReschedule.suggestion
-    /// @brief Suggest a five-minute time between neighboring timed items within the target section
-    /// @return A same-day suggestion, or nil when the neighboring clocks do not permit one
+    ///
+    /// @fcn        DayDropReschedule.suggestion(in:movedCardID:day:calendar:)
+    /// @brief      Suggest a five-minute time between neighboring timed items within the target
+    ///             section
+    /// @details    Uses `proposed.firstIndex`, `proposed.dropFirst` and `calendar.startOfDay`
+    ///
+    /// @param[in]  proposed     Proposed ([KanbanCard])
+    /// @param[in]  movedCardID  Moved card ID (Int)
+    /// @param[in]  day          Planning day to use
+    /// @param[in]  calendar     Calendar used for local date calculations
+    ///
+    /// @return     (Date?) A same-day suggestion, or nil when the neighboring clocks do not permit
+    ///             one
+    ///
     private static func suggestion(in proposed: [KanbanCard], movedCardID: Int,
                                    day: Date, calendar: Calendar) -> Date?
     {
@@ -1397,9 +1551,18 @@ struct DayDropReschedule: Identifiable
         return nil
     }
 
-    /// @fcn DayDropReschedule.updatedCard
-    /// @brief Apply selected timed endpoints while retaining untouched date-only metadata
-    /// @return Updated Card, or nil when both times are removed or endpoint ordering is invalid
+    ///
+    /// @fcn        DayDropReschedule.updatedCard(start:finish:base:)
+    /// @brief      Apply selected timed endpoints while retaining untouched date-only metadata
+    /// @details    Requires `start == nil, finish == nil` before continuing
+    ///
+    /// @param[in]  start   Start (Date?)
+    /// @param[in]  finish  Finish (Date?)
+    /// @param[in]  base    Base (KanbanCard?)
+    ///
+    /// @return     (KanbanCard?) Updated Card, or nil when both times are removed or endpoint
+    ///             ordering is invalid
+    ///
     func updatedCard(
         start: Date?, finish: Date?, base: KanbanCard? = nil
     ) -> KanbanCard?
@@ -1435,12 +1598,24 @@ struct DayDropReschedule: Identifiable
         return card
     }
 
-    /// @section Purpose
+    ///
+    /// Failure for DayDropReschedule
+    ///
+    /// @section    Purpose
     ///     Explain rejected rescheduling without exposing private Card content or storage paths
+    ///
     enum Failure: LocalizedError, Equatable
     {
         case owner, destination, order, schedule, invalidTimes, rejectedSave
 
+        ///
+        /// @fcn        DayDropReschedule.Failure.errorDescription
+        /// @brief      Describe the failure to the user
+        /// @details    Maps each case to its error description, including `owner`, `destination`
+        ///             and `order`
+        ///
+        /// @return     (String?) error description when available
+        ///
         var errorDescription: String?
         {
             switch self
@@ -1461,9 +1636,18 @@ struct DayDropReschedule: Identifiable
         }
     }
 
-    /// @fcn DayDropReschedule.validationFailure
-    /// @brief Validate the live owner, List, and schedule while retaining unrelated metadata
-    /// @return Specific rejection reason, or nil when the reschedule can be submitted
+    ///
+    /// @fcn        DayDropReschedule.validationFailure(in:start:finish:)
+    /// @brief      Validate the live owner, List, and schedule while retaining unrelated metadata
+    /// @details    Requires `current.id == ownerID` before continuing
+    ///
+    /// @param[in]  current  Current (DatedPlanningWeek)
+    /// @param[in]  start    Start (Date?)
+    /// @param[in]  finish   Finish (Date?)
+    ///
+    /// @return     (Failure?) Specific rejection reason, or nil when the reschedule can be
+    ///             submitted
+    ///
     func validationFailure(in current: DatedPlanningWeek, start: Date?, finish: Date?) -> Failure?
     {
         guard current.id == ownerID else { return .owner }
@@ -1473,9 +1657,19 @@ struct DayDropReschedule: Identifiable
         return contentFailure(in: list.cards, start: start, finish: finish)
     }
 
-    /// @fcn DayDropReschedule.contentFailure
-    /// @brief Check ordering and endpoints while allowing unrelated history and appearance edits
-    /// @return Conflict reason, or nil when the live Card can receive the new times safely
+    ///
+    /// @fcn        DayDropReschedule.contentFailure(in:start:finish:)
+    /// @brief      Check ordering and endpoints while allowing unrelated history and appearance
+    ///             edits
+    /// @details    Requires `ids == sourceIDs || ids == canonicalSourceIDs` before continuing
+    ///
+    /// @param[in]  current  Current ([KanbanCard])
+    /// @param[in]  start    Start (Date?)
+    /// @param[in]  finish   Finish (Date?)
+    ///
+    /// @return     (Failure?) Conflict reason, or nil when the live Card can receive the new times
+    ///             safely
+    ///
     private func contentFailure(in current: [KanbanCard], start: Date?, finish: Date?) -> Failure?
     {
         let ids = current.map(\.id)
@@ -1497,9 +1691,20 @@ struct DayDropReschedule: Identifiable
         return nil
     }
 
-    /// @fcn DayDropReschedule.saving
-    /// @brief Validate the live Week owner and publish a candidate only after its save is accepted
-    /// @return Saved Week snapshot, or nil on stale identity, invalid endpoints, or rejected save
+    ///
+    /// @fcn        DayDropReschedule.saving(in:start:finish:save:)
+    /// @brief      Validate the live Week owner and publish a candidate only after its save is
+    ///             accepted
+    /// @details    Uses `current.collection.lists.firstIndex`
+    ///
+    /// @param[in]  current  Current (DatedPlanningWeek)
+    /// @param[in]  start    Start (Date?)
+    /// @param[in]  finish   Finish (Date?)
+    /// @param[in]  save     Callback for save
+    ///
+    /// @return     (DatedPlanningWeek?) Saved Week snapshot, or nil on stale identity, invalid
+    ///             endpoints, or rejected save
+    ///
     func saving(in current: DatedPlanningWeek, start: Date?, finish: Date?,
                 save: (DatedPlanningWeek) -> Bool) -> DatedPlanningWeek?
     {
@@ -1512,9 +1717,19 @@ struct DayDropReschedule: Identifiable
         return save(candidate) ? candidate : nil
     }
 
-    /// @fcn DayDropReschedule.applying
-    /// @brief Merge the proposed placement with live content, then sort only within each section
-    /// @return Updated List contents, or nil if identity, schedule, or List order conflicts
+    ///
+    /// @fcn        DayDropReschedule.applying(to:start:finish:)
+    /// @brief      Merge the proposed placement with live content, then sort only within each
+    ///             section
+    /// @details    Uses `current.first`, `current.map` and `proposedIDs.compactMap`
+    ///
+    /// @param[in]  current  Current ([KanbanCard])
+    /// @param[in]  start    Start (Date?)
+    /// @param[in]  finish   Finish (Date?)
+    ///
+    /// @return     ([KanbanCard]?) Updated List contents, or nil if identity, schedule, or List
+    ///             order conflicts
+    ///
     func applying(to current: [KanbanCard], start: Date?, finish: Date?) -> [KanbanCard]?
     {
         guard contentFailure(in: current, start: start, finish: finish) == nil,

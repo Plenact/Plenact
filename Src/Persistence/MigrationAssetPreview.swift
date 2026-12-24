@@ -1,21 +1,29 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationAssetPreview.swift
 // @brief      Verified original-file links and account-unbound Asset preparation
 // @details    Supported User Data Model versions: 1.0. Local preview format 1 only. Original bytes
-//             stay in the backup; no account, upload endpoint or authenticated ownership is invented
-// --------------------------------------------------------------------------------------------------
+//             stay in the backup; no account, upload endpoint or authenticated ownership is
+//             invented
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Prepares file identities, exact integrity evidence and source-derived drawing relationships
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Make attachment recovery reviewable before account-bound canonical Asset publication exists
+///
 @MainActor
 enum MigrationAssetPreview
 {
+    ///
     /// Local file evidence with separate verified, unavailable and review counts
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Keep file preservation distinct from complete portable conversion or upload success
+    ///
     struct Result
     {
         let document:     [String: Any]         /* Source document snapshot */
@@ -25,10 +33,17 @@ enum MigrationAssetPreview
     }
 
 
-    /// @fcn MigrationAssetPreview.signature
-    /// @brief Describe recognized file signatures conservatively without decoding or rewriting bytes
-    /// @param[in] bytes Exact preserved file data
-    /// @return Kind and MIME where a supported signature is recognized; binary otherwise
+    ///
+    /// @fcn        MigrationAssetPreview.signature(_:)
+    /// @brief      Describe recognized file signatures conservatively without decoding or rewriting
+    ///             bytes
+    /// @details    Uses `bytes.prefix`, `prefix.starts` and `bytes.starts`
+    ///
+    /// @param[in]  bytes  Exact preserved file data
+    ///
+    /// @return     ((String, String)) Kind and MIME where a supported signature is recognized;
+    ///             binary otherwise
+    ///
     static func signature(_ bytes: Data) -> (String, String)
     {
         let prefix = Array(bytes.prefix(16))    /* Leading lookup or display text */
@@ -75,16 +90,24 @@ enum MigrationAssetPreview
     }
 
 
-    /// @fcn MigrationAssetPreview.prepare
-    /// @brief Recheck frozen media and link every converted Asset target or preserved original file
-    /// @details Missing references retain unavailable evidence; malformed integrity evidence fails closed.
-    ///          Local source paths never enter canonical Asset records. Type detection is a signature
-    ///          hint, not decoder/playback verification; drawing roles come from native source metadata
-    /// @param[in] backup Verified frozen source backup
-    /// @param[in] records Actual converted content and metadata records
-    /// @param[in,out] journal Durable original-media identity mappings
-    /// @return Local AssetPreview document and UI counts
-    /// @throws Invalid evidence, unsafe paths, integrity mismatches or missing identity provenance
+    ///
+    /// @fcn        MigrationAssetPreview.prepare(backup:records:journal:)
+    /// @brief      Recheck frozen media and link every converted Asset target or preserved original
+    ///             file
+    /// @details    Missing references retain unavailable evidence; malformed integrity evidence
+    ///             fails closed. Local source paths never enter canonical Asset records. Type
+    ///             detection is a signature hint, not decoder/playback verification; drawing roles
+    ///             come from native source metadata
+    ///
+    /// @param[in]     backup   Verified frozen source backup
+    /// @param[in]     records  Actual converted content and metadata records
+    /// @param[in,out] journal  Durable original-media identity mappings
+    ///
+    /// @return     (Result) Local AssetPreview document and UI counts
+    ///
+    /// @throws     Invalid evidence, unsafe paths, integrity mismatches or missing identity
+    ///             provenance
+    ///
     static func prepare(
         backup:  LegacyWorkspaceBackup,
         records: [[String: Any]],
@@ -141,12 +164,18 @@ enum MigrationAssetPreview
             paths[target] = source.legacyID
         }
 
-        /// @fcn MigrationAssetPreview.walk
-        /// @brief Record exact content field paths and roles without interpreting arbitrary writing
-        /// @param[in] value Converted structured value
-        /// @param[in] record Owning canonical record identity
-        /// @param[in] path JSON field path within that record
-        /// @return Void; accumulates local source linkage evidence only
+        ///
+        /// @fcn        MigrationAssetPreview.prepare.walk(_:record:path:)
+        /// @brief      Record exact content field paths and roles without interpreting arbitrary
+        ///             writing
+        /// @details    Uses `object.keys.sorted` and `array.enumerated`
+        ///
+        /// @param[in]  value   Converted structured value
+        /// @param[in]  record  Owning canonical record identity
+        /// @param[in]  path    JSON field path within that record
+        ///
+        /// @return     (Void) Void; accumulates local source linkage evidence only
+        ///
         func walk(_ value: Any, record: String, path: String)
         {
             if let object = value as? [String: Any]

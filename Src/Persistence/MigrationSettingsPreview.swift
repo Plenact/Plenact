@@ -1,16 +1,22 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationSettingsPreview.swift
-// @brief      Explicit profile/preferences preparation and owner-qualified Today shortcut conversion
-// @details    Supported User Data Model versions: 1.0. Local settings-preview format 1. Profile
-//             and preferences remain account-unbound; no authentication identity is manufactured
-// --------------------------------------------------------------------------------------------------
+// @brief      Explicit profile/preferences preparation and owner-qualified Today shortcut
+//             conversion
+// @details    Supported User Data Model versions: 1.0. Local settings-preview format 1. Profile and
+//             preferences remain account-unbound; no authentication identity is manufactured
+//
+// -------------------------------------------------------------------------------------------------
 import CoreFoundation
 import Foundation
 
 
-/// Prepares saved settings while keeping local profile identity separate from authenticated ownership
-/// @section Purpose
+///
+/// Prepares saved settings while keeping local profile identity separate from authenticated
+/// ownership
+///
+/// @section    Purpose
 ///     Preserve effective preference precedence and exact source provenance without hiding defaults
+///
 @MainActor
 enum MigrationSettingsPreview
 {
@@ -37,9 +43,13 @@ enum MigrationSettingsPreview
     ]
 
 
+    ///
     /// Canonical shortcuts and local account-unbound settings evidence remain separately counted
-    /// @section Purpose
-    ///     Link profile avatar originals without disguising a local draft as a canonical user record
+    ///
+    /// @section    Purpose
+    ///     Link profile avatar originals without disguising a local draft as a canonical user
+    ///     record
+    ///
     struct Result
     {
         let document:       [String: Any]       /* Source document snapshot */
@@ -51,12 +61,18 @@ enum MigrationSettingsPreview
     }
 
 
-    /// @fcn MigrationSettingsPreview.object
-    /// @brief Read an actual saved object and reject keys unsupported by the reviewed adapter
-    /// @param[in] value Frozen JSON Data property-list value
-    /// @param[in] allowed Reviewed source field names
-    /// @return Parsed exact source object
-    /// @throws Wrong storage types, malformed JSON or unknown field errors
+    ///
+    /// @fcn        MigrationSettingsPreview.object(_:allowed:)
+    /// @brief      Read an actual saved object and reject keys unsupported by the reviewed adapter
+    /// @details    Uses `JSONSerialization.jsonObject` and `MigrationContentValues.Failure.invalid`
+    ///
+    /// @param[in]  value    Frozen JSON Data property-list value
+    /// @param[in]  allowed  Reviewed source field names
+    ///
+    /// @return     ([String: Any]) Parsed exact source object
+    ///
+    /// @throws     Wrong storage types, malformed JSON or unknown field errors
+    ///
     private static func object(_ value: Any, allowed: Set<String>) throws -> [String: Any]
     {
         guard let data = value as? Data,
@@ -69,11 +85,20 @@ enum MigrationSettingsPreview
     }
 
 
-    /// @fcn MigrationSettingsPreview.preferences
-    /// @brief Decode compatible native preferences without accepting constructor range normalization
-    /// @param[in] raw Original preferences and explicitly absent/null fields
-    /// @return Native effective preferences after documented compatibility defaults
-    /// @throws Invalid field types, source keys, enum tokens or out-of-range row counts
+    ///
+    /// @fcn        MigrationSettingsPreview.preferences(_:)
+    /// @brief      Decode compatible native preferences without accepting constructor range
+    ///             normalization
+    /// @details    Uses `MigrationContentValues.Failure.invalid`, `number.doubleValue.rounded` and
+    ///             `JSONSerialization.data`
+    ///
+    /// @param[in]  raw  Original preferences and explicitly absent/null fields
+    ///
+    /// @return     (LocalProfilePreferences) Native effective preferences after documented
+    ///             compatibility defaults
+    ///
+    /// @throws     Invalid field types, source keys, enum tokens or out-of-range row counts
+    ///
     private static func preferences(_ raw: [String: Any]) throws -> LocalProfilePreferences
     {
         guard Set(raw.keys).isSubset(of: Set(fields.keys)) else
@@ -93,13 +118,19 @@ enum MigrationSettingsPreview
     }
 
 
-    /// @fcn MigrationSettingsPreview.list
-    /// @brief Resolve an original numeric List only under the explicit live source owner
-    /// @param[in] owner Original Collection UUID string
-    /// @param[in] id Original List integer
-    /// @param[in] journal Existing identity mappings
-    /// @param[in] records Actual converted records proving parent/child membership
-    /// @return Existing canonical Collection/List pair, or nil for unresolved evidence
+    ///
+    /// @fcn        MigrationSettingsPreview.list(owner:id:journal:records:)
+    /// @brief      Resolve an original numeric List only under the explicit live source owner
+    /// @details    Uses `journal.entries.first` and `records.contains`
+    ///
+    /// @param[in]  owner    Original Collection UUID string
+    /// @param[in]  id       Original List integer
+    /// @param[in]  journal  Existing identity mappings
+    /// @param[in]  records  Actual converted records proving parent/child membership
+    ///
+    /// @return     ((String, String)?) Existing canonical Collection/List pair, or nil for
+    ///             unresolved evidence
+    ///
     private static func list(
         owner:   String,
         id:      Int,
@@ -129,15 +160,22 @@ enum MigrationSettingsPreview
     }
 
 
-    /// @fcn MigrationSettingsPreview.prepare
-    /// @brief Convert saved shortcuts and prepare effective preferences/profile with explicit provenance
-    /// @details Caller publishes this settings slice and journal atomically, or reports its blocker
-    /// @param[in] values Frozen preference values
-    /// @param[in] records Existing canonical content records
-    /// @param[in] mediaDigests Verified original-file digest mapping
-    /// @param[in,out] journal Candidate migration identity mappings
-    /// @return Local settings evidence, canonical shortcuts and avatar-file references
-    /// @throws Invalid source, unsafe avatar paths or broken shortcut membership
+    ///
+    /// @fcn        MigrationSettingsPreview.prepare(values:records:mediaDigests:journal:)
+    /// @brief      Convert saved shortcuts and prepare effective preferences/profile with explicit
+    ///             provenance
+    /// @details    Caller publishes this settings slice and journal atomically, or reports its
+    ///             blocker
+    ///
+    /// @param[in]     values        Frozen preference values
+    /// @param[in]     records       Existing canonical content records
+    /// @param[in]     mediaDigests  Verified original-file digest mapping
+    /// @param[in,out] journal       Candidate migration identity mappings
+    ///
+    /// @return     (Result) Local settings evidence, canonical shortcuts and avatar-file references
+    ///
+    /// @throws     Invalid source, unsafe avatar paths or broken shortcut membership
+    ///
     static func prepare(
         values:       [String: Any],
         records:      [[String: Any]],

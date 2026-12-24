@@ -1,9 +1,35 @@
+// -------------------------------------------------------------------------------------------------
+// @file       PlanningTemplateHistoryTests.swift
+// @brief      Planning template history tests
+// @details    Verifies revision baselines, reversible restoration and workspace payloads
+//
+// -------------------------------------------------------------------------------------------------
+
 import SwiftUI
 import XCTest
 @testable import Plenact
 
+///
+/// Planning template history tests
+///
+/// @section    Purpose
+///     Exercise planning template history with
+///     `testFirstEditPreservesLegacyBaselineAndNoOpDoesNotCreateHistory` and
+///     `testRestoreIsReversibleAndOnlyChangesSelectedTemplate`
+///
 final class PlanningTemplateHistoryTests: XCTestCase
 {
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.isolated(_:)
+    /// @brief      Handle isolated for PlanningTemplateHistoryTests
+    /// @details    Uses `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  body  Callback for body
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in isolated
+    ///
     func isolated(_ body: (UserDefaults) throws -> Void) throws
     {
         let name = "Plenact.TemplateHistory.Tests." + UUID().uuidString
@@ -12,6 +38,15 @@ final class PlanningTemplateHistoryTests: XCTestCase
         try body(defaults)
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testFirstEditPreservesLegacyBaselineAndNoOpDoesNotCreateHistory
+    /// @brief      Verify first edit preserves legacy baseline and no op does not create history
+    /// @details    Checks that `old.revisions` is nil and `unchanged.revisions` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testFirstEditPreservesLegacyBaselineAndNoOpDoesNotCreateHistory() throws
     {
         try isolated { defaults in
@@ -34,6 +69,16 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testRestoreIsReversibleAndOnlyChangesSelectedTemplate
+    /// @brief      Verify restore is reversible and only changes selected template
+    /// @details    Checks `restored.templates`, `restored.defaultWeekID` and `restored.history`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testRestoreIsReversibleAndOnlyChangesSelectedTemplate() throws
     {
         try isolated { defaults in
@@ -60,6 +105,16 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testConflictingRestoreAndInvalidSaveLeaveBytesUntouched
+    /// @brief      Verify conflicting restore and invalid save leave bytes untouched
+    /// @details    Checks `PlanningRoutineStore.restore`, `PlanningRoutineStore.save` and
+    ///             `defaults.data` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testConflictingRestoreAndInvalidSaveLeaveBytesUntouched() throws
     {
         try isolated { defaults in
@@ -81,6 +136,15 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testCreationDuplicationAndDeletionHaveIndependentHistory
+    /// @brief      Verify creation duplication and deletion have independent history
+    /// @details    Checks `saved.history` and `result.history` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testCreationDuplicationAndDeletionHaveIndependentHistory() throws
     {
         try isolated { defaults in
@@ -100,6 +164,15 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testHistoryRetainsMediaRemovedFromCurrentTemplate
+    /// @brief      Verify history retains media removed from current template
+    /// @details    Checks `PlanningRoutineStore.retainedFiles` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testHistoryRetainsMediaRemovedFromCurrentTemplate() throws
     {
         try isolated { defaults in
@@ -116,6 +189,16 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testHistoryRoundTripsInsideNativeLibraryAndRejectsCorruptSnapshots
+    /// @brief      Verify history round trips inside native library and rejects corrupt snapshots
+    /// @details    Checks `JSONDecoder`, `PlanningRoutineStore.load` and `defaults.data` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testHistoryRoundTripsInsideNativeLibraryAndRejectsCorruptSnapshots() throws
     {
         try isolated { defaults in
@@ -134,6 +217,15 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testDefaultSelectionDoesNotCreateTemplateRevision
+    /// @brief      Verify default selection does not create template revision
+    /// @details    Checks that `saved.revisions` is nil
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testDefaultSelectionDoesNotCreateTemplateRevision() throws
     {
         try isolated { defaults in
@@ -144,6 +236,17 @@ final class PlanningTemplateHistoryTests: XCTestCase
             XCTAssertNil(saved.revisions)
         }
     }
+
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testNativeBackupPreservesHistoryBytes
+    /// @brief      Verify native backup preserves history bytes
+    /// @details    Checks `retained`, `JSONDecoder` and `MigrationContentGuard.check` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testNativeBackupPreservesHistoryBytes() throws
     {
@@ -172,6 +275,15 @@ final class PlanningTemplateHistoryTests: XCTestCase
         XCTAssertThrowsError(try MigrationContentGuard.check(raw, type: "PlanningRoutineLibrary"))
     }
 
+    ///
+    /// @fcn        PlanningTemplateHistoryTests.testHistoryAndSnapshotPreviewRenderWithoutSaving
+    /// @brief      Verify history and snapshot preview render without saving
+    /// @details    Checks `defaults.data` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testHistoryAndSnapshotPreviewRenderWithoutSaving() async throws
     {
@@ -219,8 +331,26 @@ final class PlanningTemplateHistoryTests: XCTestCase
 
 }
 
+///
+/// Workspace payload tests
+///
+/// @section    Purpose
+///     Exercise workspace payload with `testLargeBackupLeavesExistingCalendarAndTemplatesReadable`
+///     and `testUnreadableOrMisplacedReferenceFailsClosed`
+///
 @MainActor
 final class WorkspacePayloadTests: XCTestCase {
+    ///
+    /// @fcn        WorkspacePayloadTests.suite(_:)
+    /// @brief      Handle suite for WorkspacePayloadTests
+    /// @details    Uses `defaults.removePersistentDomain`
+    ///
+    /// @param[in]  test  Callback for test
+    ///
+    /// @return     (Void) No return value
+    ///
+    /// @throws     Propagates errors from the throwing calls in suite
+    ///
     private func suite(_ test: (UserDefaults, String) throws -> Void) throws {
         let name = "Plenact.PayloadTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
@@ -228,6 +358,16 @@ final class WorkspacePayloadTests: XCTestCase {
         try test(defaults, name)
     }
 
+    ///
+    /// @fcn        WorkspacePayloadTests.testLargeBackupLeavesExistingCalendarAndTemplatesReadable
+    /// @brief      Verify large backup leaves existing calendar and templates readable
+    /// @details    Checks `XCTUnwrap`, `WorkspacePayload.read` and `reader.data` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLargeBackupLeavesExistingCalendarAndTemplatesReadable() throws {
         try suite { defaults, name in
             let calendar = Data(repeating: 7, count: 2732)
@@ -247,6 +387,16 @@ final class WorkspacePayloadTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        WorkspacePayloadTests.testUnreadableOrMisplacedReferenceFailsClosed
+    /// @brief      Verify unreadable or misplaced reference fails closed
+    /// @details    Checks `ref.count`, `WorkspacePayload.resolve` and
+    ///             `WorkspacePayload.encodeDomain` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testUnreadableOrMisplacedReferenceFailsClosed() throws {
         try suite { defaults, _ in
             let key = PlanningRoutineStore.key
@@ -264,6 +414,16 @@ final class WorkspacePayloadTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        WorkspacePayloadTests.testLargeJournalRecoversOriginalBytesWithFreshReader
+    /// @brief      Verify large journal recovers original bytes with fresh reader
+    /// @details    Checks `XCTUnwrap`, `WorkspacePayload.read` and `reader.object` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLargeJournalRecoversOriginalBytesWithFreshReader() throws {
         try suite { defaults, name in
             let key = PlanningRoutineStore.key
@@ -279,6 +439,15 @@ final class WorkspacePayloadTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        WorkspacePayloadTests.testInterruptedLocationMigrationRecoversAndRetainsEvidence
+    /// @brief      Verify interrupted location migration recovers and retains evidence
+    /// @details    Checks `WorkspacePayload.read` and `reader.object` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testInterruptedLocationMigrationRecoversAndRetainsEvidence() throws {
         try suite { defaults, name in
             let key = PlanningCalendarStore.key
@@ -298,6 +467,16 @@ final class WorkspacePayloadTests: XCTestCase {
         }
     }
 
+    ///
+    /// @fcn        WorkspacePayloadTests.testLargeCalendarBoardAndLibraryRoundTrip
+    /// @brief      Verify large calendar board and library round trip
+    /// @details    Checks `XCTUnwrap`, `PlanningCalendarStore.load` and
+    ///             `PersonalCollectionStore.loadChecked` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testLargeCalendarBoardAndLibraryRoundTrip() async throws {
         let name = "Plenact.LargeWorkspace." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

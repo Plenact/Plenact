@@ -1,9 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableEditableNested.swift
 // @brief      Editable checklist, activity, attachment and opaque-history reconstruction
-// @details    Supported User Data Model versions: 1.0 nested content. Rejects identity semantics the
-//             current editor cannot represent, rather than stripping provenance or inventing originals
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0 nested content. Rejects identity semantics
+//             the current editor cannot represent, rather than stripping provenance or inventing
+//             originals
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -12,11 +14,17 @@ import Foundation
 ///     Keep authored content and inactive retained values when bridging the portable contract
 extension PortableEditableContent
 {
-    /// @fcn PortableEditableContent.array
-    /// @brief Require a JSON object array without coercing malformed values to empty
-    /// @param[in] value Required canonical array
-    /// @return Exact dictionaries
-    /// @throws Invalid shape
+    ///
+    /// @fcn        PortableEditableContent.array(_:)
+    /// @brief      Require a JSON object array without coercing malformed values to empty
+    /// @details    Requires a value from `value as? [[String: Any]]` before continuing
+    ///
+    /// @param[in]  value  Required canonical array
+    ///
+    /// @return     ([[String: Any]]) Exact dictionaries
+    ///
+    /// @throws     Invalid shape
+    ///
     func array(_ value: Any?) throws -> [[String: Any]]
     {
         guard let values = value as? [[String: Any]] else
@@ -27,11 +35,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.comments
-    /// @brief Retain text, IDs and timestamps without dropping authenticated author attribution
-    /// @param[in] values Canonical comments
-    /// @return Native comment shapes
-    /// @throws Unrepresentable author identity or malformed values
+    ///
+    /// @fcn        PortableEditableContent.comments(_:)
+    /// @brief      Retain text, IDs and timestamps without dropping authenticated author
+    ///             attribution
+    /// @details    Uses `values.map` and `raw.removeValue`
+    ///
+    /// @param[in]  values  Canonical comments
+    ///
+    /// @return     ([[String: Any]]) Native comment shapes
+    ///
+    /// @throws     Unrepresentable author identity or malformed values
+    ///
     func comments(_ values: [[String: Any]]) throws -> [[String: Any]]
     {
         try values.map { value in
@@ -53,11 +68,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.detail
-    /// @brief Recursively reconstruct a retained Action Detail without executing it
-    /// @param[in] value Canonical detail
-    /// @return Native detail dictionary
-    /// @throws Unsupported or malformed content
+    ///
+    /// @fcn        PortableEditableContent.detail(_:)
+    /// @brief      Recursively reconstruct a retained Action Detail without executing it
+    /// @details    Sets `raw` before returning
+    ///
+    /// @param[in]  value  Canonical detail
+    ///
+    /// @return     ([String: Any]) Native detail dictionary
+    ///
+    /// @throws     Unsupported or malformed content
+    ///
     func detail(_ value: [String: Any]) throws -> [String: Any]
     {
         var raw =       /* Unprocessed source value */
@@ -73,11 +94,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.checklists
-    /// @brief Reconstruct active and inactive checklist content with owner-qualified linked identities
-    /// @param[in] values Canonical checklist array
-    /// @return Native checklist Codable shapes
-    /// @throws Missing references, malformed content or unsupported actions
+    ///
+    /// @fcn        PortableEditableContent.checklists(_:)
+    /// @brief      Reconstruct active and inactive checklist content with owner-qualified linked
+    ///             identities
+    /// @details    Uses `values.map`
+    ///
+    /// @param[in]  values  Canonical checklist array
+    ///
+    /// @return     ([[String: Any]]) Native checklist Codable shapes
+    ///
+    /// @throws     Missing references, malformed content or unsupported actions
+    ///
     func checklists(_ values: [[String: Any]]) throws -> [[String: Any]]
     {
         try values.map { list in
@@ -156,11 +184,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.attachments
-    /// @brief Keep attachment identity and nullable metadata while resolving exact verified file aliases
-    /// @param[in] value Nullable attachment array
-    /// @return Native attachments or explicit null
-    /// @throws Missing originals or malformed metadata
+    ///
+    /// @fcn        PortableEditableContent.attachments(_:)
+    /// @brief      Keep attachment identity and nullable metadata while resolving exact verified
+    ///             file aliases
+    /// @details    Sets `raw` before returning
+    ///
+    /// @param[in]  value  Nullable attachment array
+    ///
+    /// @return     (Any) Native attachments or explicit null
+    ///
+    /// @throws     Missing originals or malformed metadata
+    ///
     func attachments(_ value: Any?) throws -> Any
     {
         if value is NSNull
@@ -184,11 +219,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.history
-    /// @brief Restore opaque value bytes including absent-versus-empty data without interpreting or applying edits
-    /// @param[in] value Nullable canonical history
-    /// @return Native edit-history JSON shape or null
-    /// @throws Unsupported opaque encoding or malformed source values
+    ///
+    /// @fcn        PortableEditableContent.history(_:)
+    /// @brief      Restore opaque value bytes including absent-versus-empty data without
+    ///             interpreting or applying edits
+    /// @details    Sets `raw`, `mappedChange` and `opaque` before returning
+    ///
+    /// @param[in]  value  Nullable canonical history
+    ///
+    /// @return     (Any) Native edit-history JSON shape or null
+    ///
+    /// @throws     Unsupported opaque encoding or malformed source values
+    ///
     func history(_ value: Any?) throws -> Any
     {
         if value is NSNull
@@ -238,11 +280,17 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.members
-    /// @brief Reconstruct only assignee identity scopes supported by the existing editor
-    /// @param[in] values Canonical assignees
-    /// @return Native typed assignments
-    /// @throws New or authenticated identity semantics that require a separate account adapter
+    ///
+    /// @fcn        PortableEditableContent.members(_:)
+    /// @brief      Reconstruct only assignee identity scopes supported by the existing editor
+    /// @details    Uses `values.map` and `raw.removeValue`
+    ///
+    /// @param[in]  values  Canonical assignees
+    ///
+    /// @return     ([[String: Any]]) Native typed assignments
+    ///
+    /// @throws     New or authenticated identity semantics that require a separate account adapter
+    ///
     func members(_ values: [[String: Any]]) throws -> [[String: Any]]
     {
         try values.map { value in
@@ -268,11 +316,18 @@ extension PortableEditableContent
     }
 
 
-    /// @fcn PortableEditableContent.reactions
-    /// @brief Preserve source reaction authors and timestamps without inventing authenticated identity
-    /// @param[in] value Nullable reaction array
-    /// @return Native reactions or null
-    /// @throws Authenticated attribution or malformed data unsupported by the native model
+    ///
+    /// @fcn        PortableEditableContent.reactions(_:)
+    /// @brief      Preserve source reaction authors and timestamps without inventing authenticated
+    ///             identity
+    /// @details    Uses `raw.removeValue`
+    ///
+    /// @param[in]  value  Nullable reaction array
+    ///
+    /// @return     (Any) Native reactions or null
+    ///
+    /// @throws     Authenticated attribution or malformed data unsupported by the native model
+    ///
     func reactions(_ value: Any?) throws -> Any
     {
         if value is NSNull

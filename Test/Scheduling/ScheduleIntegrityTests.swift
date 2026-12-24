@@ -1,7 +1,24 @@
+// -------------------------------------------------------------------------------------------------
+// @file       ScheduleIntegrityTests.swift
+// @brief      Schedule integrity tests
+// @details    Checks undo, conflicting edits and reminder ownership after identifier collisions
+//
+// -------------------------------------------------------------------------------------------------
+
 import XCTest
 @testable import Plenact
 
 extension ScheduleRelocationTests {
+    ///
+    /// @fcn        ScheduleRelocationTests.testUndoRestoresOriginalScheduleAndRejectsConflictingEdits
+    /// @brief      Verify undo restores original schedule and rejects conflicting edits
+    /// @details    Checks `persisted`, `before.restore` and `PlanningCalendarStore.load` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testUndoRestoresOriginalScheduleAndRejectsConflictingEdits() throws {
         let suite = "RelocationUndo." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -15,6 +32,16 @@ extension ScheduleRelocationTests {
                 let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == start })
                 week.collection.lists[index].cards = [card]
                 week.collection.savedCardIDs = [card.id]
+
+                ///
+                /// @fcn        ScheduleRelocationTests.testUndoRestoresOriginalScheduleAndRejectsConflictingEdits.state(_:)
+                /// @brief      Resolve state
+                /// @details    Uses `MoveWorkspaceState` and `PlanningCalendarDocument`
+                ///
+                /// @param[in]  value  Input value
+                ///
+                /// @return     (MoveWorkspaceState) state
+                ///
                 func state(_ value: DatedPlanningWeek) -> MoveWorkspaceState {
                     MoveWorkspaceState(generation: owner, document: PlanningCalendarDocument(
                         currentWeekKey: value.startKey, firstWeekday: 2, weeks: [value]),
@@ -46,6 +73,15 @@ extension ScheduleRelocationTests {
         }
     }
 
+    ///
+    /// @fcn        ScheduleRelocationTests.testIDCollisionMovesReminderToNewOwnerAndLeavesExistingCardAlone
+    /// @brief      Verify ID collision moves reminder to new owner and leaves existing card alone
+    /// @details    Checks that `saved.isEmpty` is true
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testIDCollisionMovesReminderToNewOwnerAndLeavesExistingCardAlone() throws {
         let card = try timed(.note, expected: true)
         var lists = [KanbanList(id: 10, title: "Tuesday", cards: [card])]
@@ -72,6 +108,17 @@ extension ScheduleRelocationTests {
     }
 
     #if targetEnvironment(simulator)
+
+    ///
+    /// @fcn        ScheduleRelocationTests.testMovedSchedulesSurviveNativeBackupAndRestore
+    /// @brief      Verify moved schedules survive native backup and restore
+    /// @details    Checks `week.collection.lists`, `PlanningCalendarStore.load` and
+    ///             `WorkspacePayload.read` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testMovedSchedulesSurviveNativeBackupAndRestore() throws {
         let domain = "ScheduleBackup." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))

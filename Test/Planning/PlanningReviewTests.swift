@@ -1,11 +1,11 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlanningReviewTests.swift
 // @brief      Planning Review regression tests
 // @details    Verifies related workspace behavior with synthetic fixtures and the shared
 //             PlenactBoardDocumentTests helpers. Retains original test identities and checked
 //             assertions while separating this coverage from unrelated feature tests
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 @testable import Plenact
 import AVFoundation
 import PencilKit
@@ -24,7 +24,7 @@ extension PlenactBoardDocumentTests
 {
     ///
     /// @fcn        PlenactBoardDocumentTests.testMainLibraryListsUseTheSameFocusedDestinationAsToday
-    /// @brief      Verify that main Library Lists Use The Same Focused Destination As Today
+    /// @brief      Verify main library lists use the same focused destination as today
     /// @details    Exercises `DefaultListTutorial.makeStarter`. Checks
     ///             `XCTAssertEqual(collection.preferredFocusedListID, collection.lists[0].id)`;
     ///             `XCTAssertEqual(WorkspaceListReference(ownerID: collection.id, listID:
@@ -59,11 +59,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayFocusPreferenceDefaultsAndPersistsWithoutChangingOlderSettings
-    /// @brief      Verify that today Focus Preference Defaults And Persists Without Changing Older Settings
-    /// @details    Checks `XCTAssertEqual(restored.todayFocusItemCount, 4)`; `XCTAssertEqual(restored.defaultListID,
-    ///             3)`.
+    /// @brief      Verify today focus preference defaults and persists without changing older
+    ///             settings
+    /// @details    Checks `XCTAssertEqual(restored.todayFocusItemCount, 4)`;
+    ///             `XCTAssertEqual(restored.defaultListID, 3)`.
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testTodayFocusPreferenceDefaultsAndPersistsWithoutChangingOlderSettings() throws
@@ -96,12 +98,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusFiltersCombineAsUnionAndKeepAllMatchesInCanonicalOrder
-    /// @brief      Verify that focus Filters Combine As Union And Keep All Matches In Canonical Order
+    /// @brief      Verify focus filters combine as union and keep all matches in canonical order
     /// @details    Exercises `(0..<7).map`, `cards.insert`, `entries().map`. Checks
-    ///             `XCTAssertEqual(entries().map(\.id), [1, 4])`; `XCTAssertEqual(entries().first?.heading,
-    ///             "Important to me")`
+    ///             `XCTAssertEqual(entries().map(\.id), [1, 4])`;
+    ///             `XCTAssertEqual(entries().first?.heading, "Important to me")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusFiltersCombineAsUnionAndKeepAllMatchesInCanonicalOrder() throws
@@ -127,8 +130,8 @@ extension PlenactBoardDocumentTests
         ///
         /// @fcn        PlenactBoardDocumentTests.testFocusFiltersCombineAsUnionAndKeepAllMatchesInCanonicalOrder.entries
         /// @brief      Prepare entries for the enclosing regression test
-        /// @details    Supplies the local fixture for focus Filters Combine As Union And Keep All Matches In
-        ///             Canonical Order. Uses `preferences.todayFocusEntries`
+        /// @details    Supplies the local fixture for focus Filters Combine As Union And Keep All
+        ///             Matches In Canonical Order. Uses `preferences.todayFocusEntries`
         ///
         /// @return     ([TodayFocusEntry]) resulting values in the ordering described above
         ///
@@ -170,14 +173,17 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusUpNextSkipsEndedSlotsAndKeepsCurrentUpcomingAndExplicitChoices
-    /// @brief      Verify that focus Up Next Skips Ended Slots And Keeps Current Upcoming And Explicit Choices
-    /// @details    Exercises `(0..<8).map`, `preferences.todayFocusEntries(in: cards, on: now, calendar:
-    ///             calendar).map`, `preferences.todayFocusEntries`. Checks
-    ///             `XCTAssertEqual(preferences.todayFocusEntries(in: cards, on: now, calendar: calendar).map(\.id),
-    ///             [1, 2, 4, 5])`; `XCTAssertEqual(preferences.todayFocusEntries(in: cards, on: time(20), calendar:
+    /// @brief      Verify focus up next skips ended slots and keeps current upcoming and explicit
+    ///             choices
+    /// @details    Exercises `(0..<8).map`, `preferences.todayFocusEntries(in: cards, on: now,
+    ///             calendar: calendar).map`, `preferences.todayFocusEntries`. Checks
+    ///             `XCTAssertEqual(preferences.todayFocusEntries(in: cards, on: now, calendar:
+    ///             calendar).map(\.id), [1, 2, 4, 5])`;
+    ///             `XCTAssertEqual(preferences.todayFocusEntries(in: cards, on: time(20), calendar:
     ///             calendar).map(\.id), [5])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusUpNextSkipsEndedSlotsAndKeepsCurrentUpcomingAndExplicitChoices() throws
@@ -188,10 +194,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testFocusUpNextSkipsEndedSlotsAndKeepsCurrentUpcomingAndExplicitChoices.time
+        /// @fcn        PlenactBoardDocumentTests.testFocusUpNextSkipsEndedSlotsAndKeepsCurrentUpcomingAndExplicitChoices.time(_:day:)
         /// @brief      Prepare time for the enclosing regression test
-        /// @details    Supplies the local fixture for focus Up Next Skips Ended Slots And Keeps Current Upcoming And
-        ///             Explicit Choices. Uses `calendar.date`
+        /// @details    Supplies the local fixture for focus Up Next Skips Ended Slots And Keeps
+        ///             Current Upcoming And Explicit Choices. Uses `calendar.date`
         ///
         /// @param[in]  hour  Hour-of-day component used by the fixture
         /// @param[in]  day   Calendar day represented by the result
@@ -252,12 +258,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusShapePreferencesKeepLegacyDefaultsAndPersistWithoutProfile
-    /// @brief      Verify that focus Shape Preferences Keep Legacy Defaults And Persist Without Profile
-    /// @details    Exercises `PlanPreferencesStore.save`, `PlanPreferencesStore.load`, `LocalProfileStore.load`.
-    ///             Checks `XCTAssertEqual(legacy.todayFocusOrder, .dayList)`;
-    ///             `XCTAssertFalse(legacy.todayFocusGroupsBySection)`
+    /// @brief      Verify focus shape preferences keep legacy defaults and persist without profile
+    /// @details    Exercises `PlanPreferencesStore.save`, `PlanPreferencesStore.load`,
+    ///             `LocalProfileStore.load`. Checks `XCTAssertEqual(legacy.todayFocusOrder,
+    ///             .dayList)`; `XCTAssertFalse(legacy.todayFocusGroupsBySection)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusShapePreferencesKeepLegacyDefaultsAndPersistWithoutProfile() throws
@@ -290,11 +297,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayFocusRowCapacityNeverTruncatesOrderedUnfinishedMatches
-    /// @brief      Verify that today Focus Row Capacity Never Truncates Ordered Unfinished Matches
-    /// @details    Exercises `(0..<16).map`, `cards.insert`, `cards.filter`. Checks `XCTAssertEqual(open.count, 14)`;
-    ///             `XCTAssertEqual(LocalProfilePreferences().todayFocusItems(in: cards).map(\.id), open.map(\.id))`
+    /// @brief      Verify today focus row capacity never truncates ordered unfinished matches
+    /// @details    Exercises `(0..<16).map`, `cards.insert`, `cards.filter`. Checks
+    ///             `XCTAssertEqual(open.count, 14)`;
+    ///             `XCTAssertEqual(LocalProfilePreferences().todayFocusItems(in: cards).map(\.id),
+    ///             open.map(\.id))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testTodayFocusRowCapacityNeverTruncatesOrderedUnfinishedMatches() throws
@@ -330,13 +340,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningDefaultWeekAppliesOnceAndCanBeDisabled
-    /// @brief      Verify that planning Default Week Applies Once And Can Be Disabled
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `PlanningRoutineStore.newWeek`. Checks
-    ///             `XCTAssertTrue(prepared.hasContent)`;
-    ///             `XCTAssertTrue(prepared.collection.lists.flatMap(\.cards).allSatisfy { !$0.isTitleChecked &&
-    ///             $0.comments.isEmpty })`
+    /// @brief      Verify planning default week applies once and can be disabled
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `PlanningRoutineStore.newWeek`. Checks `XCTAssertTrue(prepared.hasContent)`;
+    ///             `XCTAssertTrue(prepared.collection.lists.flatMap(\.cards).allSatisfy {
+    ///             !$0.isTitleChecked && $0.comments.isEmpty })`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningDefaultWeekAppliesOnceAndCanBeDisabled() throws
@@ -402,12 +413,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPeriodicReviewCarriesObjectivesWithoutRewritingPriorCheckpoints
-    /// @brief      Verify that periodic Review Carries Objectives Without Rewriting Prior Checkpoints
-    /// @details    Exercises `PeriodicReviewStore.save`, `PeriodicReviewStore.load`, `PeriodicReviewStore.previous`.
-    ///             Checks `XCTAssertEqual(next.startingObjectives, saved.objectives)`;
-    ///             `XCTAssertEqual(next.objectives[0].id, saved.objectives[0].id)`
+    /// @brief      Verify periodic review carries objectives without rewriting prior checkpoints
+    /// @details    Exercises `PeriodicReviewStore.save`, `PeriodicReviewStore.load`,
+    ///             `PeriodicReviewStore.previous`. Checks `XCTAssertEqual(next.startingObjectives,
+    ///             saved.objectives)`; `XCTAssertEqual(next.objectives[0].id,
+    ///             saved.objectives[0].id)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -427,10 +440,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testPeriodicReviewCarriesObjectivesWithoutRewritingPriorCheckpoints.date
+        /// @fcn        PlenactBoardDocumentTests.testPeriodicReviewCarriesObjectivesWithoutRewritingPriorCheckpoints.date(_:)
         /// @brief      Prepare date for the enclosing regression test
-        /// @details    Supplies the local fixture for periodic Review Carries Objectives Without Rewriting Prior
-        ///             Checkpoints. Uses `PlanningDate.date`
+        /// @details    Supplies the local fixture for periodic Review Carries Objectives Without
+        ///             Rewriting Prior Checkpoints. Uses `PlanningDate.date`
         ///
         /// @param[in]  key  Storage key or stable lookup key used by this operation
         ///
@@ -502,12 +515,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testReviewRhythmDefaultsTimingAndIndependentNotifications
-    /// @brief      Verify that review Rhythm Defaults Timing And Independent Notifications
-    /// @details    Exercises `ReviewRhythmStore.notificationRequests`, `ReviewRhythmStore.periodID`,
-    ///             `preferences.normalized`. Checks `XCTAssertTrue(preferences.dailyInvitations)`;
+    /// @brief      Verify review rhythm defaults timing and independent notifications
+    /// @details    Exercises `ReviewRhythmStore.notificationRequests`,
+    ///             `ReviewRhythmStore.periodID`, `preferences.normalized`. Checks
+    ///             `XCTAssertTrue(preferences.dailyInvitations)`;
     ///             `XCTAssertTrue(preferences.weeklyInvitations)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -520,10 +535,10 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testReviewRhythmDefaultsTimingAndIndependentNotifications.date
+        /// @fcn        PlenactBoardDocumentTests.testReviewRhythmDefaultsTimingAndIndependentNotifications.date(_:_:_:)
         /// @brief      Prepare date for the enclosing regression test
-        /// @details    Supplies the local fixture for review Rhythm Defaults Timing And Independent Notifications.
-        ///             Uses `calendar.date`
+        /// @details    Supplies the local fixture for review Rhythm Defaults Timing And Independent
+        ///             Notifications. Uses `calendar.date`
         ///
         /// @param[in]  day     Calendar day represented by the result
         /// @param[in]  hour    Hour-of-day component used by the fixture
@@ -546,17 +561,19 @@ extension PlenactBoardDocumentTests
 
 
         ///
-        /// @fcn        PlenactBoardDocumentTests.testReviewRhythmDefaultsTimingAndIndependentNotifications.due
+        /// @fcn        PlenactBoardDocumentTests.testReviewRhythmDefaultsTimingAndIndependentNotifications.due(_:_:completed:deferred:)
         /// @brief      Prepare due for the enclosing regression test
-        /// @details    Supplies the local fixture for review Rhythm Defaults Timing And Independent Notifications.
-        ///             Uses `ReviewRhythmStore.isDue`
+        /// @details    Supplies the local fixture for review Rhythm Defaults Timing And Independent
+        ///             Notifications. Uses `ReviewRhythmStore.isDue`
         ///
-        /// @param[in]  kind       Date, review, or collection kind selecting this operation's behavior
+        /// @param[in]  kind       Date, review, or collection kind selecting this operation's
+        ///                        behavior
         /// @param[in]  now        Reference time used instead of an implicit clock read
         /// @param[in]  completed  Whether the represented review period is already complete
         /// @param[in]  deferred   Optional deferral deadline used by the review timing fixture
         ///
-        /// @return     (Bool) result of the validation, lookup, or checked operation described above
+        /// @return     (Bool) result of the validation, lookup, or checked operation described
+        ///             above
         ///
         func due(_ kind: ReviewRhythmKind, _ now: Date, completed: Bool = false, deferred: Date? = nil) -> Bool
         {
@@ -595,12 +612,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testReviewRhythmNotificationRequestsAreStableLocalAndContainOnlyReviewRoutes
-    /// @brief      Verify that review Rhythm Notification Requests Are Stable Local And Contain Only Review Routes
+    /// @brief      Verify review rhythm notification requests are stable local and contain only
+    ///             review routes
     /// @details    Exercises `ReviewRhythmStore.notificationRequests`, `requests.map`,
-    ///             `ReviewRhythmKind.allCases.map`. Checks `XCTAssertEqual(Set(requests.map(\.identifier)),
-    ///             Set(ReviewRhythmKind.allCases.map(\.notificationID)))`; `XCTAssertTrue(dailyTrigger.repeats)`
+    ///             `ReviewRhythmKind.allCases.map`. Checks
+    ///             `XCTAssertEqual(Set(requests.map(\.identifier)),
+    ///             Set(ReviewRhythmKind.allCases.map(\.notificationID)))`;
+    ///             `XCTAssertTrue(dailyTrigger.repeats)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testReviewRhythmNotificationRequestsAreStableLocalAndContainOnlyReviewRoutes() throws
@@ -649,12 +670,16 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testReviewRhythmSaveSkipAndSnoozeAreLocalAndPreserveCorruptSettings
-    /// @brief      Verify that review Rhythm Save Skip And Snooze Are Local And Preserve Corrupt Settings
-    /// @details    Exercises `ReviewRhythmStore.load`, `ReviewRhythmStore.save`, `ReviewRhythmStore.deferInvitation`.
-    ///             Checks `XCTAssertEqual(ReviewRhythmStore.load(from: defaults), ReviewRhythmPreferences())`;
-    ///             `XCTAssertNil(defaults.object(forKey: ReviewRhythmStore.key))`
+    /// @brief      Verify review rhythm save skip and snooze are local and preserve corrupt
+    ///             settings
+    /// @details    Exercises `ReviewRhythmStore.load`, `ReviewRhythmStore.save`,
+    ///             `ReviewRhythmStore.deferInvitation`. Checks
+    ///             `XCTAssertEqual(ReviewRhythmStore.load(from: defaults),
+    ///             ReviewRhythmPreferences())`; `XCTAssertNil(defaults.object(forKey:
+    ///             ReviewRhythmStore.key))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testReviewRhythmSaveSkipAndSnoozeAreLocalAndPreserveCorruptSettings() throws
@@ -703,13 +728,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCheckInMoodsRoundTripWithoutCarryingForwardOrChangingOlderEntries
-    /// @brief      Verify that check In Moods Round Trip Without Carrying Forward Or Changing Older Entries
-    /// @details    Exercises `plan.recordCheckIn`, `DailyPlanStore.save`, `String(decoding: bytes, as:
-    ///             UTF8.self).contains`. Checks `XCTAssertFalse(String(decoding: bytes, as:
+    /// @brief      Verify check in moods round trip without carrying forward or changing older
+    ///             entries
+    /// @details    Exercises `plan.recordCheckIn`, `DailyPlanStore.save`, `String(decoding: bytes,
+    ///             as: UTF8.self).contains`. Checks `XCTAssertFalse(String(decoding: bytes, as:
     ///             UTF8.self).contains("\"mood\""))`; `XCTAssertNil(try DailyPlanStore.load(from:
     ///             defaults).plans[plan.id]?.checkInHistory.first?.mood)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -766,12 +793,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCheckInHistoryRetainsLegacySnapshotsAndOtherDays
-    /// @brief      Verify that check In History Retains Legacy Snapshots And Other Days
-    /// @details    Exercises `Calendar.current.date`, `DailyPlanStore.save`, `String(decoding: bytes, as:
-    ///             UTF8.self).contains`. Checks `XCTAssertFalse(String(decoding: bytes, as:
-    ///             UTF8.self).contains("checkIns"))`; `XCTAssertEqual(restored.checkInHistory.count, 1)`
+    /// @brief      Verify check in history retains legacy snapshots and other days
+    /// @details    Exercises `Calendar.current.date`, `DailyPlanStore.save`, `String(decoding:
+    ///             bytes, as: UTF8.self).contains`. Checks `XCTAssertFalse(String(decoding: bytes,
+    ///             as: UTF8.self).contains("checkIns"))`;
+    ///             `XCTAssertEqual(restored.checkInHistory.count, 1)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -857,11 +886,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCheckInSnapshotsDoNotFollowLaterCompletionOrPlanEdits
-    /// @brief      Verify that check In Snapshots Do Not Follow Later Completion Or Plan Edits
+    /// @brief      Verify check in snapshots do not follow later completion or plan edits
     /// @details    Exercises `DatedPlanningWeek.make`, `sources.map`, `plan.recordCheckIn`. Checks
     ///             `XCTAssertEqual(first.completedTasks, 0)`; `XCTAssertEqual(first.totalTasks, 1)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -927,12 +957,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testEveningReviewPersistsReflectionAndSkipsDecidedAndReferenceItems
-    /// @brief      Verify that evening Review Persists Reflection And Skips Decided And Reference Items
-    /// @details    Exercises `DatedPlanningWeek.make`, `DailyPlanStore.save`, `DailyPlanStore.load`. Checks
-    ///             `XCTAssertNil(try DailyPlanStore.load(from: defaults).plans[plan.id]?.eveningReview)`;
-    ///             `XCTAssertEqual(Set(items.map { $0.card.word }), ["Keep", "Finished"])`
+    /// @brief      Verify evening review persists reflection and skips decided and reference items
+    /// @details    Exercises `DatedPlanningWeek.make`, `DailyPlanStore.save`,
+    ///             `DailyPlanStore.load`. Checks `XCTAssertNil(try DailyPlanStore.load(from:
+    ///             defaults).plans[plan.id]?.eveningReview)`; `XCTAssertEqual(Set(items.map {
+    ///             $0.card.word }), ["Keep", "Finished"])`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1022,12 +1054,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayVisionCandidatesUseRealDatesAndExcludeReferenceAndCompletedItems
-    /// @brief      Verify that today Vision Candidates Use Real Dates And Exclude Reference And Completed Items
-    /// @details    Exercises `DatedPlanningWeek.make`, `PlanningDate.key`, `week.collection.lists.firstIndex`. Checks
-    ///             `XCTAssertEqual(Set(found.map { $0.card.word }), ["Day priority", "Due today", "Spans today"])`;
+    /// @brief      Verify today vision candidates use real dates and exclude reference and
+    ///             completed items
+    /// @details    Exercises `DatedPlanningWeek.make`, `PlanningDate.key`,
+    ///             `week.collection.lists.firstIndex`. Checks `XCTAssertEqual(Set(found.map {
+    ///             $0.card.word }), ["Day priority", "Due today", "Spans today"])`;
     ///             `XCTAssertEqual(Set(found.map(\.id)).count, 3)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testTodayVisionCandidatesUseRealDatesAndExcludeReferenceAndCompletedItems() throws
@@ -1103,11 +1138,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayVisionProgressResumesAndLegacyDailyPlansStayCompatible
-    /// @brief      Verify that today Vision Progress Resumes And Legacy Daily Plans Stay Compatible
-    /// @details    Exercises `DailyPlanStore.save`, `JSONSerialization.jsonObject`, `plans[plan.id]?.removeValue`.
-    ///             Checks `XCTAssertNil(legacy.visionStep)`; `XCTAssertNil(legacy.visionCompletedAt)`
+    /// @brief      Verify today vision progress resumes and legacy daily plans stay compatible
+    /// @details    Exercises `DailyPlanStore.save`, `JSONSerialization.jsonObject`,
+    ///             `plans[plan.id]?.removeValue`. Checks `XCTAssertNil(legacy.visionStep)`;
+    ///             `XCTAssertNil(legacy.visionCompletedAt)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1166,11 +1203,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDailyPlanRoundTripsAndPreservesOtherDaysAndConflictingEdits
-    /// @brief      Verify that daily Plan Round Trips And Preserves Other Days And Conflicting Edits
-    /// @details    Exercises `DailyPlanStore.load`, `DailyPlanStore.save`, `PlanningDate.key`. Checks
-    ///             `XCTAssertEqual(first.id, "2026-10-16")`; `XCTAssertEqual(first.timeZoneID, "America/Chicago")`
+    /// @brief      Verify daily plan round trips and preserves other days and conflicting edits
+    /// @details    Exercises `DailyPlanStore.load`, `DailyPlanStore.save`, `PlanningDate.key`.
+    ///             Checks `XCTAssertEqual(first.id, "2026-10-16")`;
+    ///             `XCTAssertEqual(first.timeZoneID, "America/Chicago")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1232,11 +1271,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDailyPlanPrioritiesResolveLiveOwnerAndWithinBoardMovesWithoutCopyingCards
-    /// @brief      Verify that daily Plan Priorities Resolve Live Owner And Within Board Moves Without Copying Cards
-    /// @details    Exercises `reference.resolve`. Checks `XCTAssertEqual(reference.title, card.word)`;
-    ///             `XCTAssertNil(reference.resolve(in: []))`
+    /// @brief      Verify daily plan priorities resolve live owner and within board moves without
+    ///             copying cards
+    /// @details    Exercises `reference.resolve`. Checks `XCTAssertEqual(reference.title,
+    ///             card.word)`; `XCTAssertNil(reference.resolve(in: []))`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testDailyPlanPrioritiesResolveLiveOwnerAndWithinBoardMovesWithoutCopyingCards() throws
@@ -1289,11 +1330,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPreviewTextColorsInheritIndependentlyFromBoardListAndItem
-    /// @brief      Verify that preview Text Colors Inherit Independently From Board List And Item
+    /// @brief      Verify preview text colors inherit independently from board list and item
     /// @details    Exercises `board.resolvedTitleColor`, `board.resolvedTextColor`. Checks
     ///             `XCTAssertNil(board.cardTitleColor)`; `XCTAssertNil(board.cardTextColor)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPreviewTextColorsInheritIndependentlyFromBoardListAndItem() throws
@@ -1346,11 +1388,12 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListPreviewTextColorsPersistIndependentlyAndDecodeLegacyDefaults
-    /// @brief      Verify that list Preview Text Colors Persist Independently And Decode Legacy Defaults
-    /// @details    Exercises `BoardAppearance.inheritingLists`. Checks `XCTAssertNil(legacy.cardTitleColor)`;
-    ///             `XCTAssertNil(legacy.cardTextColor)`
+    /// @brief      Verify list preview text colors persist independently and decode legacy defaults
+    /// @details    Exercises `BoardAppearance.inheritingLists`. Checks
+    ///             `XCTAssertNil(legacy.cardTitleColor)`; `XCTAssertNil(legacy.cardTextColor)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testListPreviewTextColorsPersistIndependentlyAndDecodeLegacyDefaults() throws
@@ -1402,12 +1445,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTransferToastIsVisibleWithoutTakingFocusOrInterceptingTouches
-    /// @brief      Verify that transfer Toast Is Visible Without Taking Focus Or Intercepting Touches
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `presenter.show`. Checks `XCTAssertFalse(window.isKeyWindow)`;
-    ///             `XCTAssertTrue(scene.windows.first(where: \.isKeyWindow) === keyWindow)`
+    /// @brief      Verify transfer toast is visible without taking focus or intercepting touches
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `presenter.show`. Checks
+    ///             `XCTAssertFalse(window.isKeyWindow)`; `XCTAssertTrue(scene.windows.first(where:
+    ///             \.isKeyWindow) === keyWindow)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1463,13 +1508,15 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testRichEditorDefersFocusAndIgnoresStaleRequests
-    /// @brief      Verify that rich Editor Defers Focus And Ignores Stale Requests
-    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`,
-    ///             `previous?.makeKeyAndVisible`. Checks `XCTAssertFalse(textView.isFirstResponder, "Focus must not
-    ///             change inside the SwiftUI update")`; `XCTAssertFalse(textView.isFirstResponder, "An obsolete
+    /// @brief      Verify rich editor defers focus and ignores stale requests
+    /// @details    Exercises `UIApplication.shared.connectedScenes.compactMap`,
+    ///             `scene.windows.first`, `previous?.makeKeyAndVisible`. Checks
+    ///             `XCTAssertFalse(textView.isFirstResponder, "Focus must not change inside the
+    ///             SwiftUI update")`; `XCTAssertFalse(textView.isFirstResponder, "An obsolete
     ///             description-focus request must not steal title focus")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1557,11 +1604,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningMigrationPreservesExistingContentAndAssociatesSevenDates
-    /// @brief      Verify that planning Migration Preserves Existing Content And Associates Seven Dates
+    /// @brief      Verify planning migration preserves existing content and associates seven dates
     /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `week.list`. Checks
-    ///             `XCTAssertEqual(week.startKey, "2026-10-04")`; `XCTAssertEqual(week.collection.lists, original)`
+    ///             `XCTAssertEqual(week.startKey, "2026-10-04")`;
+    ///             `XCTAssertEqual(week.collection.lists, original)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningMigrationPreservesExistingContentAndAssociatesSevenDates() throws
@@ -1585,12 +1634,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningDateAssociationSurvivesRenamingAndDoesNotOverwriteArchivedDay
-    /// @brief      Verify that planning Date Association Survives Renaming And Does Not Overwrite Archived Day
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `week.collection.lists.firstIndex`.
-    ///             Checks `XCTAssertEqual(week.list(on: date)?.title, "Family plans")`;
-    ///             `XCTAssertNotEqual(replacement, id)`
+    /// @brief      Verify planning date association survives renaming and does not overwrite
+    ///             archived day
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `week.collection.lists.firstIndex`. Checks `XCTAssertEqual(week.list(on:
+    ///             date)?.title, "Family plans")`; `XCTAssertNotEqual(replacement, id)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningDateAssociationSurvivesRenamingAndDoesNotOverwriteArchivedDay() throws
@@ -1622,11 +1673,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningRolloverPreservesPreviousWeekAndReusesFuturePlans
-    /// @brief      Verify that planning Rollover Preserves Previous Week And Reuses Future Plans
+    /// @brief      Verify planning rollover preserves previous week and reuses future plans
     /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `future.list`. Checks
-    ///             `XCTAssertEqual(next.id, future.id)`; `XCTAssertEqual(next.collection, future.collection)`
+    ///             `XCTAssertEqual(next.id, future.id)`; `XCTAssertEqual(next.collection,
+    ///             future.collection)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningRolloverPreservesPreviousWeekAndReusesFuturePlans() throws
@@ -1676,12 +1729,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningEmptyBrowsingDoesNotPersistAndExplicitSaveRoundTrips
-    /// @brief      Verify that planning Empty Browsing Does Not Persist And Explicit Save Round Trips
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `PlanningCalendarStore.save`. Checks
-    ///             `XCTAssertNil(document.week(for: futureDate, calendar: calendar))`;
-    ///             `XCTAssertFalse(preview.hasContent)`
+    /// @brief      Verify planning empty browsing does not persist and explicit save round trips
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `PlanningCalendarStore.save`. Checks `XCTAssertNil(document.week(for:
+    ///             futureDate, calendar: calendar))`; `XCTAssertFalse(preview.hasContent)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningEmptyBrowsingDoesNotPersistAndExplicitSaveRoundTrips() throws
@@ -1727,12 +1781,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningPersistenceRetainsCorruptDocumentWithoutOverwrite
-    /// @brief      Verify that planning Persistence Retains Corrupt Document Without Overwrite
-    /// @details    Exercises `DatedPlanningWeek.make`, `PlanningCalendarStore.save`. Checks `XCTAssertThrowsError(try
-    ///             PlanningCalendarStore.save(document, to: defaults))`; `XCTAssertEqual(defaults.data(forKey:
-    ///             PlanningCalendarStore.key), bytes)`
+    /// @brief      Verify planning persistence retains corrupt document without overwrite
+    /// @details    Exercises `DatedPlanningWeek.make`, `PlanningCalendarStore.save`. Checks
+    ///             `XCTAssertThrowsError(try PlanningCalendarStore.save(document, to: defaults))`;
+    ///             `XCTAssertEqual(defaults.data(forKey: PlanningCalendarStore.key), bytes)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningPersistenceRetainsCorruptDocumentWithoutOverwrite() throws
@@ -1761,12 +1816,14 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCollectionPreviewsPreferDescriptionsAndReadOlderCollections
-    /// @brief      Verify that collection Previews Prefer Descriptions And Read Older Collections
-    /// @details    Exercises `JSONSerialization.jsonObject`, `legacy.removeValue`, `JSONSerialization.data`. Checks
-    ///             `XCTAssertEqual(collection.contentPreview, "Garden plans · Desk project · Weekend ideas")`;
+    /// @brief      Verify collection previews prefer descriptions and read older collections
+    /// @details    Exercises `JSONSerialization.jsonObject`, `legacy.removeValue`,
+    ///             `JSONSerialization.data`. Checks `XCTAssertEqual(collection.contentPreview,
+    ///             "Garden plans · Desk project · Weekend ideas")`;
     ///             `XCTAssertEqual(collection.contentPreview, "Personal projects and plans")`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testCollectionPreviewsPreferDescriptionsAndReadOlderCollections() throws
@@ -1823,11 +1880,13 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningSharedSearchRetainsScopesAndOwnerQualifiedIdentities
-    /// @brief      Verify that planning Shared Search Retains Scopes And Owner Qualified Identities
-    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`, `PlanningSharedSearchIndex.results`.
-    ///             Checks `XCTAssertEqual(results.count, 2)`; `XCTAssertNotEqual(results[0].id, results[1].id)`
+    /// @brief      Verify planning shared search retains scopes and owner qualified identities
+    /// @details    Exercises `PlanningDate.date`, `DatedPlanningWeek.make`,
+    ///             `PlanningSharedSearchIndex.results`. Checks `XCTAssertEqual(results.count, 2)`;
+    ///             `XCTAssertNotEqual(results[0].id, results[1].id)`
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testPlanningSharedSearchRetainsScopesAndOwnerQualifiedIdentities() throws
@@ -1891,6 +1950,7 @@ extension PlenactBoardDocumentTests
     ///             subtitle space is reclaimed while mutation callbacks remain uninvoked
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     @MainActor
@@ -1977,22 +2037,23 @@ extension PlenactBoardDocumentTests
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusFilterPaletteUsesDistinctReadableCombinationColors
-    /// @brief      Verify that focus Filter Palette Uses Distinct Readable Combination Colors
+    /// @brief      Verify focus filter palette uses distinct readable combination colors
     /// @details    Exercises `TodayFocusFilterColor.rgb`, `colors.insert`. Checks
-    ///             `XCTAssertNil(TodayFocusFilterColor.rgb(upNext: false, important: false, bookmarked: false, dark:
-    ///             dark))`; `XCTAssertGreaterThanOrEqual((max(ink, background) + 0.05) / (min(ink, background) +
-    ///             0.05), 4.5)`.
+    ///             `XCTAssertNil(TodayFocusFilterColor.rgb(upNext: false, important: false,
+    ///             bookmarked: false, dark: dark))`; `XCTAssertGreaterThanOrEqual((max(ink,
+    ///             background) + 0.05) / (min(ink, background) + 0.05), 4.5)`.
     ///
     /// @return     (Void) no return value
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     func testFocusFilterPaletteUsesDistinctReadableCombinationColors() throws
     {
         ///
-        /// @fcn        PlenactBoardDocumentTests.testFocusFilterPaletteUsesDistinctReadableCombinationColors.luminance
+        /// @fcn        PlenactBoardDocumentTests.testFocusFilterPaletteUsesDistinctReadableCombinationColors.luminance(_:)
         /// @brief      Calculate relative luminance for the filter-palette test
-        /// @details    Linearizes the supplied sRGB components and combines them using the red, green, and blue
-        ///             luminance weights
+        /// @details    Linearizes the supplied sRGB components and combines them using the red,
+        ///             green, and blue luminance weights
         ///
         /// @param[in]  values  Values to summarize in their supplied order
         ///
@@ -2051,12 +2112,17 @@ extension PlenactBoardDocumentTests
 ///     Cover Day History rollback and recovery-journal compatibility using isolated preferences
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testDayHistoryPersistsDeletionAndRestoresContentPositionAndBookmark
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDayHistoryPersistsDeletionAndRestoresContentPositionAndBookmark
     /// @brief      Verify persisted Day deletion history restores the Card, neighboring position,
     ///             and bookmark
+    /// @details    Checks `DayListHistoryStore.load`, `deletion.ownerID` and `deletion.dayKey`
+    ///             against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testDayHistoryPersistsDeletionAndRestoresContentPositionAndBookmark() throws
     {
         let suite = "Plenact.DayHistoryTests." + UUID().uuidString
@@ -2104,12 +2170,16 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(try DayListHistoryStore.load(from: reopened, now: .now.addingTimeInterval(31 * 86400)).isEmpty)
     }
 
-    /// @fcn        testDayHistoryTracksEditsAndMovesWithoutTreatingMovesAsDeletions
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDayHistoryTracksEditsAndMovesWithoutTreatingMovesAsDeletions
     /// @brief      Verify Day history records edits and moves without misclassifying moved items as
     ///             deleted
+    /// @details    Checks `history.contains` and `history.allSatisfy` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     func testDayHistoryTracksEditsAndMovesWithoutTreatingMovesAsDeletions() throws
     {
         let suite = "Plenact.DayHistoryTests." + UUID().uuidString
@@ -2136,12 +2206,17 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(history.allSatisfy { $0.ownerID == week.id })
     }
 
+    ///
     /// @fcn        PlenactBoardDocumentTests.testDayHistoryRollsBackWithFailedCalendarTransaction
     /// @brief      Verify a failed calendar transaction rolls history back together with its source
     ///             content
+    /// @details    Checks `DailyReviewTransaction.perform`, `PlanningCalendarStore.load` and
+    ///             `DayListHistoryStore.load` against the expected outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testDayHistoryRollsBackWithFailedCalendarTransaction() throws
     {
@@ -2176,12 +2251,17 @@ extension PlenactBoardDocumentTests
 ///     Cover Day History rollback and recovery-journal compatibility using isolated preferences
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testDayHistoryDoesNotBreakRecoveryOfOlderTransactionJournals
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testDayHistoryDoesNotBreakRecoveryOfOlderTransactionJournals
     /// @brief      Verify recovery remains compatible with journals written before Day History was
     ///             tracked
+    /// @details    Checks `DailyReviewTransaction.recover` and `defaults.data` against the expected
+    ///             outcome
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testDayHistoryDoesNotBreakRecoveryOfOlderTransactionJournals() throws
     {
@@ -2202,17 +2282,25 @@ extension PlenactBoardDocumentTests
 }
 
 
-/// @section Purpose
+///
+/// Journal preparation test defaults
+///
+/// @section    Purpose
 ///     Inject a failed preference synchronization while preparing a recovery journal
+///
 @MainActor
 private final class JournalPreparationTestDefaults: UserDefaults
 {
     var acceptsSynchronization = true
+
+    ///
     /// @fcn        JournalPreparationTestDefaults.synchronize
     /// @brief      Inject synchronization rejection while retaining normal UserDefaults behavior
     ///             when enabled
+    /// @details    Evaluates `acceptsSynchronization && super.synchronize()`
     ///
     /// @return     (Bool) True only when synchronization is enabled and the superclass accepts it
+    ///
     override func synchronize() -> Bool
     {
         acceptsSynchronization && super.synchronize()
@@ -2223,12 +2311,16 @@ private final class JournalPreparationTestDefaults: UserDefaults
 ///     Cover Day History rollback and recovery-journal compatibility using isolated preferences
 extension PlenactBoardDocumentTests
 {
-    /// @fcn        testFailedJournalPreparationRetainsContentAndIdentifiesRecoveryBeforeRetry
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testFailedJournalPreparationRetainsContentAndIdentifiesRecoveryBeforeRetry
     /// @brief      Verify journal-preparation failure preserves content and blocks retry until
     ///             pending recovery is handled
+    /// @details    Checks that `attemptedDeletion` is false
     ///
     /// @return     (Void) No return value
+    ///
     /// @throws     Fixture setup, decoding, or checked operations fail
+    ///
     @MainActor
     func testFailedJournalPreparationRetainsContentAndIdentifiesRecoveryBeforeRetry() throws
     {
@@ -2267,6 +2359,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testWhatBelongsNextIncludesDatedNotesAndOptionalQueueWithoutInactiveOrReferenceItems
+    /// @brief      Verify what belongs next includes dated notes and optional queue without
+    ///             inactive or reference items
+    /// @details    Checks `library.lists` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testWhatBelongsNextIncludesDatedNotesAndOptionalQueueWithoutInactiveOrReferenceItems() throws
     {
@@ -2308,6 +2410,16 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(library.lists[0].cards.count, 3, "Candidate selection does not mutate the workspace")
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testBrewQuietDestinationAndCapture
+    /// @brief      Verify brew quiet destination and capture
+    /// @details    Checks that `owner.isPrimaryList` is true and `updated.appearsInLibrary` is
+    ///             false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testBrewQuietDestinationAndCapture() throws
     {
@@ -2341,6 +2453,15 @@ extension PlenactBoardDocumentTests
         }
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testBrewMovePreservesScheduleAndRediscoveryIsOptional
+    /// @brief      Verify brew move preserves schedule and rediscovery is optional
+    /// @details    Checks `lists`, `library` and `moved.planReminder` against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testBrewMovePreservesScheduleAndRediscoveryIsOptional() throws
     {
@@ -2382,6 +2503,14 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(library[0].appearsInLibrary)
     }
 
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testNextRecommendationsUseDatesAndOwnerQualifiedMoveHistory
+    /// @brief      Verify next recommendations use dates and owner qualified move history
+    /// @details    Checks `NextStepRecommendation.message` and `NextStepRecommendation.carryCount`
+    ///             against the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
     func testNextRecommendationsUseDatesAndOwnerQualifiedMoveHistory()
     {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
@@ -2406,6 +2535,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testLargeNextReviewCoversAllEightyItemsAndExportsIsolatedScenario
+    /// @brief      Verify large next review covers all eighty items and exports isolated scenario
+    /// @details    Checks `candidates.count`, `candidates.filter` and `batch.count` against the
+    ///             expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testLargeNextReviewCoversAllEightyItemsAndExportsIsolatedScenario() throws
     {
@@ -2476,6 +2615,15 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testVisionReturnAdvancesThenDismissesWithoutSaving
+    /// @brief      Verify vision return advances then dismisses without saving
+    /// @details    Checks that `view.isFirstResponder` is true and `view.isFirstResponder` is false
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     @MainActor
     func testVisionReturnAdvancesThenDismissesWithoutSaving() async throws
     {
@@ -2493,7 +2641,28 @@ extension PlenactBoardDocumentTests
         window.makeKeyAndVisible()
         try await Task.sleep(for: .milliseconds(500))
 
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testVisionReturnAdvancesThenDismissesWithoutSaving.descendants(_:)
+        /// @brief      Resolve descendants
+        /// @details    Returns `[view] + view.subviews.flatMap(descendants)`
+        ///
+        /// @param[in]  view  View (UIView)
+        ///
+        /// @return     ([UIView]) descendants
+        ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testVisionReturnAdvancesThenDismissesWithoutSaving.field(_:)
+        /// @brief      Resolve field
+        /// @details    Uses `descendants`
+        ///
+        /// @param[in]  name  Name to use
+        ///
+        /// @return     (UITextView) field
+        ///
+        /// @throws     Propagates errors from the throwing calls in field
+        ///
         func field(_ name: String) throws -> UITextView
         {
             try XCTUnwrap(descendants(host.view).compactMap { $0 as? UITextView }
@@ -2521,6 +2690,16 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests
 {
+    ///
+    /// @fcn        PlenactBoardDocumentTests.testPriorityPickerGroupsRoutineByLiveDayAndPreservesSelections
+    /// @brief      Verify priority picker groups routine by live day and preserves selections
+    /// @details    Checks `result.routines.count`, `result.other` and `wake.primary.source` against
+    ///             the expected outcome
+    ///
+    /// @return     (Void) Assertion results are reported to XCTest
+    ///
+    /// @throws     Propagates errors from fixture setup or the operation under test
+    ///
     func testPriorityPickerGroupsRoutineByLiveDayAndPreservesSelections() throws
     {
         var calendar = Calendar(identifier: .gregorian)
@@ -2528,6 +2707,23 @@ extension PlenactBoardDocumentTests
         let date = try XCTUnwrap(PlanningDate.date("2026-12-14", calendar: calendar))
         let week = DatedPlanningWeek.make(for: date, calendar: calendar)
         let template = UUID()
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testPriorityPickerGroupsRoutineByLiveDayAndPreservesSelections.item(_:_:routine:title:completed:inactive:)
+        /// @brief      Resolve item
+        /// @details    Sets `card` and `card.routineOrigin` before returning
+        ///
+        /// @param[in]  id         Identifier of the target
+        /// @param[in]  day        Planning day to use
+        /// @param[in]  routine    Routine (UUID?)
+        /// @param[in]  title      Text to display as the title
+        /// @param[in]  completed  Completed (Bool)
+        /// @param[in]  inactive   Inactive (Bool)
+        ///
+        /// @return     (PlanningSearchResult) item
+        ///
+        /// @throws     Propagates errors from the throwing calls in item
+        ///
         func item(_ id: Int, _ day: String, routine: UUID?, title: String = "Wake",
                   completed: Bool = false, inactive: Bool = false) throws -> PlanningSearchResult
         {
@@ -2551,6 +2747,18 @@ extension PlenactBoardDocumentTests
         let inactive = try item(8, "2026-12-17", routine: template, inactive: true)
         let sources = [monday, friday, independent, second, renamed, done, inactive, tuesday]
         let day = PriorityChoices.Target.day("2026-12-15")
+
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testPriorityPickerGroupsRoutineByLiveDayAndPreservesSelections.choices(_:selected:query:)
+        /// @brief      Resolve choices
+        /// @details    Uses `PriorityChoices`
+        ///
+        /// @param[in]  target    Target (PriorityChoices.Target)
+        /// @param[in]  selected  Selected ([DailyPlanPriority])
+        /// @param[in]  query     Search text to match
+        ///
+        /// @return     (PriorityChoices) choices
+        ///
         func choices(_ target: PriorityChoices.Target, selected: [DailyPlanPriority] = [], query: String = "") -> PriorityChoices
         {
             PriorityChoices(sources: sources, weeks: [week], target: target, priorities: selected, query: query)

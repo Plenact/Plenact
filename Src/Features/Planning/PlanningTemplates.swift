@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PlanningTemplates.swift
 // @brief      Reusable routine snapshots, bundled starters, and application policy
 // @details    Defines Day and Week templates with source calendar conventions, versioned routine
@@ -6,7 +6,7 @@
 //             identities and links, shifting relative dates, and preserving example focus markers
 //             before checked publication
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
@@ -57,6 +57,13 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
     var weekdays:     [Int: Int]                        /* Ordered weekday values */
     var exampleFocus: PlanningExampleFocus? = nil       /* Example focus          */
 
+    ///
+    /// @fcn        PlanningRoutineTemplate.calendar
+    /// @brief      Resolve calendar for PlanningRoutineTemplate
+    /// @details    Sets `value`, `value.timeZone` and `value.firstWeekday` before returning
+    ///
+    /// @return     (Calendar) calendar
+    ///
     var calendar:     Calendar          /* Date calculation calendar */
     {
         var value = Calendar(identifier: .gregorian)    /* Calendar for date calculations */
@@ -67,6 +74,13 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
         return value
     }
 
+    ///
+    /// @fcn        PlanningRoutineTemplate.itemCount
+    /// @brief      Resolve item count for PlanningRoutineTemplate
+    /// @details    Uses `collection.lists.flatMap`
+    ///
+    /// @return     (Int) item count
+    ///
     var itemCount: Int          /* Item count */
     {
         collection.lists.flatMap(\.cards).filter
@@ -79,12 +93,13 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
     ///
     /// @fcn        PlanningRoutineTemplate.demonstratingFocus
     /// @brief      Add explicit Focus metadata to a bundled example
-    /// @details    Returns a copy with demonstration importance, bookmarks, and date-only Up Next markers while
-    ///             preserving the intended timed schedules
+    /// @details    Returns a copy with demonstration importance, bookmarks, and date-only Up Next
+    ///             markers while preserving the intended timed schedules
     ///
-    /// @return     (PlanningRoutineTemplate) constructed value
+    /// @return     (Self) constructed value
     ///
-    /// @note       Explicit bundled demonstrations only; ordinary captured templates have no demo markers
+    /// @note       Explicit bundled demonstrations only; ordinary captured templates have no demo
+    ///             markers
     ///
     func demonstratingFocus() -> Self
     {
@@ -138,19 +153,22 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
 
 
     ///
-    /// @fcn        PlanningRoutineTemplate.capture
+    /// @fcn        PlanningRoutineTemplate.capture(name:week:day:calendar:)
     /// @brief      Capture a reusable day or week routine
-    /// @details    Copies the chosen planning content while removing per-instance completion, reaction, and other
-    ///             transient state that should not carry into a fresh application
+    /// @details    Copies the chosen planning content while removing per-instance completion,
+    ///             reaction, and other transient state that should not carry into a fresh
+    ///             application
     ///
-    /// @param[in]  name      Storage file name, symbol name, or accessible control name selected for this operation
+    /// @param[in]  name      Storage file name, symbol name, or accessible control name selected
+    ///                       for this operation
     /// @param[in]  week      Dated planning week being inspected or saved
     /// @param[in]  day       Calendar day represented by the result
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     ///
-    /// @return     (PlanningRoutineTemplate) constructed value
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    /// @return     (Self) constructed value
+    ///
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func capture(name: String, week: DatedPlanningWeek, day: Date? = nil, calendar: Calendar) throws -> Self
     {
@@ -198,14 +216,15 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
 
 
         ///
-        /// @fcn        PlanningRoutineTemplate.capture.reusableChecklist
+        /// @fcn        PlanningRoutineTemplate.capture.reusableChecklist(_:)
         /// @brief      Strip instance-specific state from a captured checklist
-        /// @details    Recursively builds checklist content suitable for a reusable routine rather than retaining
-        ///             live linked-card ownership
+        /// @details    Recursively builds checklist content suitable for a reusable routine rather
+        ///             than retaining live linked-card ownership
         ///
         /// @param[in]  source  Original content or location supplying the operation
         ///
-        /// @return     (KanbanChecklist) checklist content stripped of instance-specific state for reuse
+        /// @return     (KanbanChecklist) checklist content stripped of instance-specific state for
+        ///             reuse
         ///
         func reusableChecklist(_ source: KanbanChecklist) -> KanbanChecklist
         {
@@ -392,10 +411,13 @@ struct PlanningRoutineLibrary: Codable, Equatable
         template.collection = BuiltInCardLabels.collection(BuiltInCardSubtitles.collection(template.collection))
         return Self.withJmrInactiveStyle(BuiltInTemplateHeaders.applying(to: template)).demonstratingFocus()
     }()
-    /// Insert an unnamed divider after the morning planning Card in each bundled routine day
+
+    ///
     /// @fcn        PlanningRoutineLibrary.addingMorningDividers(to:)
     /// @brief      Insert an unnamed divider after the morning planning Card
-    /// @details    Uses fresh Card identities and skips days already containing a divider at that position
+    /// @details    Insert an unnamed divider after the morning planning Card in each bundled
+    ///             routine day Uses fresh Card identities and skips days already containing a
+    ///             divider at that position
     ///
     /// @param[in]  lists  Current ordered Lists, including retained archive records
     ///
@@ -421,10 +443,15 @@ struct PlanningRoutineLibrary: Codable, Equatable
         return lists
     }
 
-    /// @fcn PlanningRoutineLibrary.routineAppearance
-    /// @brief Select the reusable image icon for a bundled activity
-    /// @param[in] title Routine Card title
-    /// @return (ItemAppearance?) appearance containing the matching image icon
+    ///
+    /// @fcn        PlanningRoutineLibrary.routineAppearance(for:)
+    /// @brief      Select the reusable image icon for a bundled activity
+    /// @details    Uses `CustomItemIconLibrary.bundled.first`
+    ///
+    /// @param[in]  title  Routine Card title
+    ///
+    /// @return     (ItemAppearance?) appearance containing the matching image icon
+    ///
     static func routineAppearance(for title: String) -> ItemAppearance?
     {
         let name = title == "Morning Starbucks Pow-wow" ? "Pow-wow" : title
@@ -434,10 +461,16 @@ struct PlanningRoutineLibrary: Codable, Equatable
         return appearance
     }
 
-    /// @fcn PlanningRoutineLibrary.updateRoutineIconsAndSleep
-    /// @brief Add routine icons and a timed Sleep Card to retained Jmr days
-    /// @param[in] template Saved Jmr template to update
-    /// @return (PlanningRoutineTemplate) template with the routine additions
+    ///
+    /// @fcn        PlanningRoutineLibrary.updateRoutineIconsAndSleep(_:)
+    /// @brief      Add routine icons and a timed Sleep Card to retained Jmr days
+    /// @details    Uses `KanbanList.reservedCardMaximum`, `template.collection.lists.indices` and
+    ///             `calendar.date`
+    ///
+    /// @param[in]  template  Saved Jmr template to update
+    ///
+    /// @return     (PlanningRoutineTemplate) template with the routine additions
+    ///
     static func updateRoutineIconsAndSleep(_ template: PlanningRoutineTemplate) -> PlanningRoutineTemplate
     {
         var template = template
@@ -473,7 +506,15 @@ struct PlanningRoutineLibrary: Codable, Equatable
         return template
     }
 
-    /// Optional examples are added to the library without replacing an existing routine
+    ///
+    /// @fcn        PlanningRoutineLibrary.withJmrInactiveStyle(_:)
+    /// @brief      Optional examples are added to the library without replacing an existing routine
+    /// @details    Uses `result.collection.lists.indices`
+    ///
+    /// @param[in]  template  Template (PlanningRoutineTemplate)
+    ///
+    /// @return     (PlanningRoutineTemplate) with jmr inactive style
+    ///
     static func withJmrInactiveStyle(_ template: PlanningRoutineTemplate) -> PlanningRoutineTemplate
     {
         var result = template
@@ -754,16 +795,17 @@ enum PlanningRoutineStore
 
 
     ///
-    /// @fcn        PlanningRoutineStore.validate
+    /// @fcn        PlanningRoutineStore.validate(_:)
     /// @brief      Validate the routine library before use or saving
-    /// @details    Checks supported structure and template identities so malformed or inconsistent routines are not
-    ///             silently accepted
+    /// @details    Checks supported structure and template identities so malformed or inconsistent
+    ///             routines are not silently accepted
     ///
     /// @param[in]  value  Value to normalize, encode, or save as described above
     ///
     /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.coderReadCorrupt)`. Errors from throwing dependencies
-    ///             propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.coderReadCorrupt)`. Errors from throwing
+    ///             dependencies propagate unless handled within this operation
     ///
     static func validate(_ value: PlanningRoutineLibrary) throws
     {
@@ -835,15 +877,16 @@ enum PlanningRoutineStore
 
 
     ///
-    /// @fcn        PlanningRoutineStore.load
+    /// @fcn        PlanningRoutineStore.load(from:)
     /// @brief      Load routines and migrate recognized bundled examples
-    /// @details    Validates stored data and updates known unmodified bundled layouts in memory while preserving
-    ///             user-customized names and content
+    /// @details    Validates stored data and updates known unmodified bundled layouts in memory
+    ///             while preserving user-customized names and content
     ///
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (PlanningRoutineLibrary) validated routine library with supported bundled-example migrations
-    ///             applied in memory
+    /// @return     (PlanningRoutineLibrary) validated routine library with supported
+    ///             bundled-example migrations applied in memory
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func load(from defaults: UserDefaults = .standard) throws -> PlanningRoutineLibrary
@@ -1100,17 +1143,21 @@ enum PlanningRoutineStore
 
 
     ///
-    /// @fcn        PlanningRoutineStore.save
+    /// @fcn        PlanningRoutineStore.save(_:baseline:to:restoring:)
     /// @brief      Save the routine library using an expected baseline
-    /// @details    Rejects conflicting retained changes or invalid content before encoding the replacement library
+    /// @details    Rejects conflicting retained changes or invalid content before encoding the
+    ///             replacement library
     ///
     /// @param[in]  value     Value to normalize, encode, or save as described above
     /// @param[in]  baseline  Expected retained value used to detect a conflicting edit
     /// @param[in]  defaults  Preferences store used for this operation
+    /// @param[in]  revision  Revision (PlanningTemplateRevision?)
     ///
-    /// @return     (Void) no return value
-    /// @throws     Explicit failures include `CocoaError(.fileWriteFileExists)`, `CocoaError(.fileWriteUnknown)`.
-    ///             Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     (PlanningRoutineLibrary) save
+    ///
+    /// @throws     Explicit failures include `CocoaError(.fileWriteFileExists)`,
+    ///             `CocoaError(.fileWriteUnknown)`. Errors from throwing dependencies propagate
+    ///             unless handled within this operation
     ///
     @discardableResult
     static func save(
@@ -1141,15 +1188,15 @@ enum PlanningRoutineStore
 
 
     ///
-    /// @fcn        PlanningRoutineStore.retainedFiles
-    /// @brief      Collect files referenced by retained routine templates
-    /// @details    Loads the library through its checked path and returns its attachment file references for
-    ///             retention decisions
+    /// @fcn        PlanningRoutineStore.retainedTemplates(from:)
+    /// @brief      Collect the stored routine templates and their revisions
+    /// @details    Loads the library and appends the template snapshots from its revision history
     ///
-    /// @param[in]  defaults  Preferences store used for this operation
+    /// @param[in]  defaults  Preference store to read or update
     ///
-    /// @return     (Set<String>) file names referenced by stored reusable templates
-    /// @throws     Errors from throwing dependencies propagate unless handled within this operation
+    /// @return     ([PlanningRoutineTemplate]) retained templates
+    ///
+    /// @throws     Propagates errors from the throwing calls in retainedTemplates
     ///
     private static func retainedTemplates(from defaults: UserDefaults) throws -> [PlanningRoutineTemplate]
     {
@@ -1157,6 +1204,18 @@ enum PlanningRoutineStore
         return library.templates + (library.revisions ?? []).map(\.template)
     }
 
+    ///
+    /// @fcn        PlanningRoutineStore.retainedFiles(from:)
+    /// @brief      Collect files referenced by retained routine templates
+    /// @details    Loads the library through its checked path and returns its attachment file
+    ///             references for retention decisions
+    ///
+    /// @param[in]  defaults  Preferences store used for this operation
+    ///
+    /// @return     (Set<String>) file names referenced by stored reusable templates
+    ///
+    /// @throws     Errors from throwing dependencies propagate unless handled within this operation
+    ///
     static func retainedFiles(from defaults: UserDefaults = .standard) throws -> Set<String>
     {
         Set(
@@ -1172,16 +1231,18 @@ enum PlanningRoutineStore
 
 
     ///
-    /// @fcn        PlanningRoutineStore.newWeekImportantIDs
+    /// @fcn        PlanningRoutineStore.newWeekImportantIDs(for:calendar:defaults:)
     /// @brief      Compute default-template importance for a fresh week
-    /// @details    Uses the same template application identity allocation as newWeek so returned IDs refer to the
-    ///             generated week's cards
+    /// @details    Uses the same template application identity allocation as newWeek so returned
+    ///             IDs refer to the generated week's cards
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (Set<Int>) important-card IDs corresponding to the configured newly generated week
+    /// @return     (Set<Int>) important-card IDs corresponding to the configured newly generated
+    ///             week
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func newWeekImportantIDs(for date: Date, calendar: Calendar, defaults: UserDefaults = .standard) throws
@@ -1203,17 +1264,18 @@ enum PlanningRoutineStore
 
 
     ///
-    /// @fcn        PlanningRoutineStore.newWeek
+    /// @fcn        PlanningRoutineStore.newWeek(for:calendar:defaults:)
     /// @brief      Construct a new week using the configured default routine
-    /// @details    Applies the selected default template when available and otherwise builds the normal empty dated
-    ///             week
+    /// @details    Applies the selected default template when available and otherwise builds the
+    ///             normal empty dated week
     ///
     /// @param[in]  date      Represented date for the operation
     /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
     /// @param[in]  defaults  Preferences store used for this operation
     ///
-    /// @return     (DatedPlanningWeek) new dated week produced by the default routine or the standard empty-week
-    ///             fallback
+    /// @return     (DatedPlanningWeek) new dated week produced by the default routine or the
+    ///             standard empty-week fallback
+    ///
     /// @throws     Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func newWeek(for date: Date, calendar: Calendar, defaults: UserDefaults = .standard) throws
@@ -1262,10 +1324,10 @@ enum PlanningTemplateApplication
 
 
     ///
-    /// @fcn        PlanningTemplateApplication.exampleImportantIDs
+    /// @fcn        PlanningTemplateApplication.exampleImportantIDs(_:in:)
     /// @brief      Map example importance markers into destination-safe card IDs
-    /// @details    Predicts the same allocation used by apply, considering active and archived destination cards so
-    ///             marker identity stays consistent
+    /// @details    Predicts the same allocation used by apply, considering active and archived
+    ///             destination cards so marker identity stays consistent
     ///
     /// @param[in]  template  Authored routine or capture template to preview, apply, or edit
     /// @param[in]  original  Original dated planning week retained for comparison or transformation
@@ -1287,21 +1349,25 @@ enum PlanningTemplateApplication
 
 
     ///
-    /// @fcn        PlanningTemplateApplication.apply
+    /// @fcn        PlanningTemplateApplication.apply(_:to:date:calendar:mode:revisionID:now:)
     /// @brief      Apply a day or week template to a dated planning week
-    /// @details    Validates the routine, allocates fresh identities, shifts applicable dates, resets instance state,
-    ///             and maps bookmarks and explicit example Focus metadata into the result
+    /// @details    Validates the routine, allocates fresh identities, shifts applicable dates,
+    ///             resets instance state, and maps bookmarks and explicit example Focus metadata
+    ///             into the result
     ///
-    /// @param[in]  template  Authored routine or capture template to preview, apply, or edit
-    /// @param[in]  original  Original dated planning week retained for comparison or transformation
-    /// @param[in]  date      Represented date for the operation
-    /// @param[in]  calendar  Calendar supplying local-day, time-zone, and week-boundary rules
-    /// @param[in]  mode      Mode supplied to this operation
-    /// @param[in]  now       Reference time used instead of an implicit clock read
+    /// @param[in]  template    Authored routine or capture template to preview, apply, or edit
+    /// @param[in]  original    Original dated planning week retained for comparison or
+    ///                         transformation
+    /// @param[in]  date        Represented date for the operation
+    /// @param[in]  calendar    Calendar supplying local-day, time-zone, and week-boundary rules
+    /// @param[in]  mode        Mode supplied to this operation
+    /// @param[in]  revisionID  Revision ID (UUID?)
+    /// @param[in]  now         Reference time used instead of an implicit clock read
     ///
     /// @return     (DatedPlanningWeek) dated week containing the applied fresh routine instances
-    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`. Errors from throwing
-    ///             dependencies propagate unless handled within this operation
+    ///
+    /// @throws     Explicit failures include `CocoaError(.validationMissingMandatoryProperty)`.
+    ///             Errors from throwing dependencies propagate unless handled within this operation
     ///
     static func apply(
         _ template:  PlanningRoutineTemplate,
@@ -1342,15 +1408,16 @@ enum PlanningTemplateApplication
 
 
         ///
-        /// @fcn        PlanningTemplateApplication.apply.shifted
+        /// @fcn        PlanningTemplateApplication.apply.shifted(_:kind:)
         /// @brief      Shift a template schedule endpoint into its destination
-        /// @details    Uses the enclosing application day offset and preserves the precision rules for time-only and
-        ///             date-bearing values
+        /// @details    Uses the enclosing application day offset and preserves the precision rules
+        ///             for time-only and date-bearing values
         ///
         /// @param[in]  value  Optional schedule value; nil explicitly clears the endpoint
         /// @param[in]  kind   Date, review, or collection kind selecting this operation's behavior
         ///
-        /// @return     (Date?) shifted date-bearing endpoint or unchanged time-only value, preserving nil
+        /// @return     (Date?) shifted date-bearing endpoint or unchanged time-only value,
+        ///             preserving nil
         ///
         func shifted(_ value: Date?, kind: CardDateKind) -> Date?
         {
@@ -1401,14 +1468,15 @@ enum PlanningTemplateApplication
 
 
         ///
-        /// @fcn        PlanningTemplateApplication.apply.freshChecklist
+        /// @fcn        PlanningTemplateApplication.apply.freshChecklist(_:)
         /// @brief      Create a fresh checklist instance for template application
-        /// @details    Rebuilds nested checklist content with the enclosing identity mapping and resets per-instance
-        ///             completion state
+        /// @details    Rebuilds nested checklist content with the enclosing identity mapping and
+        ///             resets per-instance completion state
         ///
         /// @param[in]  source  Original content or location supplying the operation
         ///
-        /// @return     (KanbanChecklist) fresh checklist instance with reset completion and remapped content
+        /// @return     (KanbanChecklist) fresh checklist instance with reset completion and
+        ///             remapped content
         ///
         func freshChecklist(_ source: KanbanChecklist) -> KanbanChecklist
         {
@@ -1449,15 +1517,16 @@ enum PlanningTemplateApplication
 
 
         ///
-        /// @fcn        PlanningTemplateApplication.apply.fresh
+        /// @fcn        PlanningTemplateApplication.apply.fresh(_:title:)
         /// @brief      Create one fresh card or note from a template entry
-        /// @details    Uses a new card identity and destination list title, resets instance state, and applies
-        ///             remapped schedule and content metadata
+        /// @details    Uses a new card identity and destination list title, resets instance state,
+        ///             and applies remapped schedule and content metadata
         ///
         /// @param[in]  card   Card or note being inspected or changed
         /// @param[in]  title  Display title or proposed title text
         ///
-        /// @return     (KanbanCard) new card instance with destination identity, list title, and template content
+        /// @return     (KanbanCard) new card instance with destination identity, list title, and
+        ///             template content
         ///
         func fresh(_ card: KanbanCard, title: String) -> KanbanCard
         {
@@ -1503,6 +1572,16 @@ enum PlanningTemplateApplication
                 locationOptions: card.locationOptions)
 
             created.metadata = card.metadata?.copied
+
+            ///
+            /// @fcn        PlanningTemplateApplication.apply.fresh.instantiated(_:)
+            /// @brief      Resolve instantiated for fresh
+            /// @details    Uses `PlanningDate.date`
+            ///
+            /// @param[in]  original  Original (PlenactSchedule.Intent)
+            ///
+            /// @return     (PlenactSchedule.Intent) instantiated
+            ///
             func instantiated(_ original: PlenactSchedule.Intent) -> PlenactSchedule.Intent {
                 var result = original.templateCopy
                 if let timing = original.when, let key = timing.anchor,
@@ -1632,9 +1711,23 @@ enum PlanningTemplateApplication
 }
 
 
+///
 /// Offline header artwork for bundled routines; never applied to user-created templates by title
+///
+/// @section    Purpose
+///     Select the built-in header artwork associated with a template
+///
 enum BuiltInTemplateHeaders
 {
+    ///
+    /// @fcn        BuiltInTemplateHeaders.image(for:)
+    /// @brief      Resolve image for BuiltInTemplateHeaders
+    /// @details    Uses `title.lowercased` and `title.contains`
+    ///
+    /// @param[in]  title  Text to display as the title
+    ///
+    /// @return     (ExampleCoverImage) image
+    ///
     static func image(for title: String) -> ExampleCoverImage
     {
         let title = title.lowercased()
@@ -1661,6 +1754,16 @@ enum BuiltInTemplateHeaders
         return .calendarPlan
     }
 
+    ///
+    /// @fcn        BuiltInTemplateHeaders.applying(to:)
+    /// @brief      Resolve applying for BuiltInTemplateHeaders
+    /// @details    Uses `result.collection.lists.indices`, `card.attachments?.first` and
+    ///             `card.setHeaderPhoto`
+    ///
+    /// @param[in]  template  Template (PlanningRoutineTemplate)
+    ///
+    /// @return     (PlanningRoutineTemplate) applying
+    ///
     static func applying(to template: PlanningRoutineTemplate) -> PlanningRoutineTemplate
     {
         var result = template
@@ -1687,6 +1790,13 @@ enum BuiltInTemplateHeaders
 }
 
 extension PlanningRoutineTemplate {
+    ///
+    /// @fcn        PlanningRoutineTemplate.exampleSubtitle
+    /// @brief      Resolve example subtitle for PlanningRoutineTemplate
+    /// @details    Selects the explanatory copy by the template's stable identifier
+    ///
+    /// @return     (String?) example subtitle when available
+    ///
     var exampleSubtitle: String? {
         switch id {
         case PlanningRoutineLibrary.jmrID: "Justin's optional example routine"

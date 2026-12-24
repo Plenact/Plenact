@@ -1,10 +1,10 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       ListDetailView.swift
 // @brief      Focused Day and personal List presentation
 // @details    Renders one canonical List, resolves its dated or personal owner, and saves accepted
 //             content through injected workspace access
 //
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
@@ -30,6 +30,14 @@ struct TodayListDetailView: View
     @State private var canDismissPartiallyVisibleSummary = false
     @State private var daySummaryHeight: CGFloat = 0
     @State private var isDaySummaryDismissalPending: Bool?
+
+    ///
+    /// @fcn        TodayListDetailView.shouldDismissDaySummary
+    /// @brief      Check whether TodayListDetailView should dismiss day summary
+    /// @details    Evaluates `isDaySummaryDismissalPending ?? autoDismissesDaySummary`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var shouldDismissDaySummary: Bool
     {
         isDaySummaryDismissalPending ?? autoDismissesDaySummary
@@ -42,7 +50,15 @@ struct TodayListDetailView: View
     @State private var keyboardDetailPath: [KanbanCard] = []            /* Keyboard detail path     */
 
     #if DEBUG
-    /// Seed the real List destination before hosting, without synthesizing a touch.
+    ///
+    /// @fcn        TodayListDetailView.seedDetailForTesting(_:)
+    /// @brief      Seed the real List destination before hosting, without synthesizing a touch
+    /// @details    Uses `State`
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (Void) No return value
+    ///
     mutating func seedDetailForTesting(_ card: KanbanCard)
     {
         _keyboardDetailPath = State(initialValue: [card])
@@ -61,18 +77,39 @@ struct TodayListDetailView: View
     @StateObject private var brewFilters = LibrarySavedFilterState()
     @State private var brewCategoryID: String?
 
+    ///
+    /// @fcn        TodayListDetailView.isBrewList
+    /// @brief      Check whether TodayListDetailView is brew list
+    /// @details    Uses `planningCalendarAccess?.library.contains`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isBrewList: Bool
     {
         representedDate == nil && focusedList?.title == BrewSpace.title
             && planningCalendarAccess?.library.contains { $0.id == dayMovementSource && $0.isBrew } == true
     }
 
+    ///
+    /// @fcn        TodayListDetailView.brewFilterName
+    /// @brief      Resolve brew filter name for TodayListDetailView
+    /// @details    Requires `isBrewList` before continuing
+    ///
+    /// @return     (String?) brew filter name when available
+    ///
     private var brewFilterName: String?
     {
         guard isBrewList else { return nil }
         return brewFilters.selected?.name ?? labelLibrary.brewCategories.first { $0.id == brewCategoryID }?.name
     }
 
+    ///
+    /// @fcn        TodayListDetailView.clearBrewFilter
+    /// @brief      Clear brew filter
+    /// @details    Sets `brewFilters.selectedID` and `brewCategoryID` before returning
+    ///
+    /// @return     (Void) No return value
+    ///
     private func clearBrewFilter()
     {
         brewFilters.selectedID = nil
@@ -80,14 +117,29 @@ struct TodayListDetailView: View
     }
 
 
-    /// @brief Avoid navigating away from an inline draft, detail editor, or active reorder gesture
+    ///
+    /// @fcn        TodayListDetailView.canQuickNavigate
+    /// @brief      Avoid navigating away from an inline draft, detail editor, or active reorder
+    ///             gesture
+    /// @details    Uses `inlineCaptureDraft.title.trimmingCharacters`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var canQuickNavigate: Bool
     {
         editMode != .active && keyboardDetailPath.isEmpty
             && inlineCaptureDraft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// @brief Resolve quick navigation against the current canonical owner snapshot
+    ///
+    /// @fcn        TodayListDetailView.quickDestination(forward:)
+    /// @brief      Resolve quick navigation against the current canonical owner snapshot
+    /// @details    Uses `dayMovementSource.map` and `QuickListNavigation.neighbor`
+    ///
+    /// @param[in]  forward  Forward (Bool)
+    ///
+    /// @return     (WorkspaceListReference?) quick destination when available
+    ///
     private func quickDestination(forward: Bool) -> WorkspaceListReference?
     {
         guard canQuickNavigate, let access = planningCalendarAccess else { return nil }
@@ -98,19 +150,43 @@ struct TodayListDetailView: View
             forward: forward, access: access)
     }
 
-    /// @brief Navigate within a shared session, or begin one from a standalone Day/List
+    ///
+    /// @fcn        TodayListDetailView.openQuickDestination(_:)
+    /// @brief      Navigate within a shared session, or begin one from a standalone Day/List
+    /// @details    Uses `swipeNavigation.perform`
+    ///
+    /// @param[in]  reference  Reference (WorkspaceListReference)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func openQuickDestination(_ reference: WorkspaceListReference)
     {
         swipeNavigation.perform { presentQuickDestination(reference) }
     }
 
+    ///
+    /// @fcn        TodayListDetailView.presentQuickDestination(_:)
+    /// @brief      Present quick destination
+    /// @details    Sets `openedCornerList` before returning
+    ///
+    /// @param[in]  reference  Reference (WorkspaceListReference)
+    ///
+    /// @return     (Void) No return value
+    ///
     private func presentQuickDestination(_ reference: WorkspaceListReference)
     {
         if let onQuickNavigate { onQuickNavigate(reference) }
         else { openedCornerList = reference }
     }
 
-    /// @brief Keep Back on Days and ordinary Lists; the three linked Lists use their previous stop
+    ///
+    /// @fcn        TodayListDetailView.quickLeadingAction
+    /// @brief      Keep Back on Days and ordinary Lists; the three linked Lists use their previous
+    ///             stop
+    /// @details    Requires a value from `quickDestination(forward: false)` before continuing
+    ///
+    /// @return     ((() -> Void)?) quick leading action when available
+    ///
     private var quickLeadingAction: (() -> Void)?
     {
         let reference = dayMovementSource.map {
@@ -124,7 +200,15 @@ struct TodayListDetailView: View
         return { openQuickDestination(destination) }
     }
 
-    /// @brief Describe the actual destination for VoiceOver
+    ///
+    /// @fcn        TodayListDetailView.quickLabel(forward:)
+    /// @brief      Describe the actual destination for VoiceOver
+    /// @details    Uses `planningCalendarAccess?.library.first`
+    ///
+    /// @param[in]  forward  Forward (Bool)
+    ///
+    /// @return     (String) quick label
+    ///
     private func quickLabel(forward: Bool) -> String
     {
         guard let destination = quickDestination(forward: forward) else { return "Back" }
@@ -182,6 +266,14 @@ struct TodayListDetailView: View
         false
 
 
+    ///
+    /// @fcn        TodayListDetailView.effectiveBoardAppearance
+    /// @brief      Resolve effective board appearance for TodayListDetailView
+    /// @details    Uses `planningCalendarAccess?.document.weeks.first`,
+    ///             `planningCalendarAccess?.library.first` and `BoardAppearance.decodeWeek`
+    ///
+    /// @return     (BoardAppearance) effective board appearance
+    ///
     private var effectiveBoardAppearance: BoardAppearance       /* Resolved Board appearance */
     {
         if let boardAppearance
@@ -229,6 +321,13 @@ struct TodayListDetailView: View
     @State private var cardDragLocation: CGPoint?               /* Card drag location */
     @Environment(\.scenePhase) private var scenePhase           /* Scene phase        */
 
+    ///
+    /// @fcn        TodayListDetailView.cardDropTarget
+    /// @brief      Resolve card drop target for TodayListDetailView
+    /// @details    Uses `BoardCardMovement.target`
+    ///
+    /// @return     (BoardCardDropTarget?) card drop target when available
+    ///
     private var cardDropTarget: BoardCardDropTarget?    /* Card drop target */
     {
         guard let cardID = draggedCardID, let point = cardDragLocation, let focusedList else
@@ -243,6 +342,13 @@ struct TodayListDetailView: View
     }
 
 
+    ///
+    /// @fcn        TodayListDetailView.cardDropSurface
+    /// @brief      Present card drop surface in TodayListDetailView
+    /// @details    Composes `BoardCardDropSurface` for TodayListDetailView
+    ///
+    /// @return     (some View) card drop surface view
+    ///
     private var cardDropSurface: some View      /* Card drop surface */
     {
         BoardCardDropSurface(
@@ -261,10 +367,10 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.insertionMarker
+    /// @fcn        TodayListDetailView.insertionMarker(before:)
     /// @brief      Render the current drag insertion position
-    /// @details    Shows a decorative accent line only for the matching before-card target and excludes it from
-    ///             interaction and accessibility
+    /// @details    Shows a decorative accent line only for the matching before-card target and
+    ///             excludes it from interaction and accessibility
     ///
     /// @param[in]  cardID  Numeric card identity within its owner
     ///
@@ -290,7 +396,8 @@ struct TodayListDetailView: View
     ///
     /// @fcn        TodayListDetailView.clearCardDrag
     /// @brief      Clear the active card drag identity and location
-    /// @details    Resets both drag fields so subsequent gestures begin without a stale source or pointer position
+    /// @details    Resets both drag fields so subsequent gestures begin without a stale source or
+    ///             pointer position
     ///
     /// @return     (Void) no return value
     ///
@@ -302,10 +409,10 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.cardDragSource
+    /// @fcn        TodayListDetailView.cardDragSource(for:)
     /// @brief      Attach normal press-and-hold dragging to a card
-    /// @details    Installs the drag source outside Edit mode and scopes begin, move, and end callbacks to the active
-    ///             card identity
+    /// @details    Installs the drag source outside Edit mode and scopes begin, move, and end
+    ///             callbacks to the active card identity
     ///
     /// @param[in]  cardID  Numeric card identity within its owner
     ///
@@ -354,14 +461,15 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.finishCardDrag
+    /// @fcn        TodayListDetailView.finishCardDrag(at:)
     /// @brief      Resolve and apply the final card-drop location
-    /// @details    Always clears drag state, rejects missing sources or targets, and reports movement errors instead
-    ///             of claiming success
+    /// @details    Always clears drag state, rejects missing sources or targets, and reports
+    ///             movement errors instead of claiming success
     ///
     /// @param[in]  point  Touch or drop location in the operation's coordinate space
     ///
-    /// @return     (Bool) true when the resolved card drop changes the canonical list order; false otherwise
+    /// @return     (Bool) true when the resolved card drop changes the canonical list order; false
+    ///             otherwise
     ///
     private func finishCardDrag(at point: CGPoint) -> Bool
     {
@@ -412,6 +520,15 @@ struct TodayListDetailView: View
     @Environment(\.movedItemReveal) private var movedItem
     @State private var highlightedMove: Int?
 
+    ///
+    /// @fcn        TodayListDetailView.movedRow(in:)
+    /// @brief      Resolve moved row for TodayListDetailView
+    /// @details    Uses `list.cards.contains`
+    ///
+    /// @param[in]  list  List containing the affected items
+    ///
+    /// @return     (Int?) moved row when available
+    ///
     private func movedRow(in list: KanbanList) -> Int?
     {
         guard let movedItem, movedItem.ownerID == dayMovementSource,
@@ -420,6 +537,17 @@ struct TodayListDetailView: View
         return movedItem.cardID
     }
 
+    ///
+    /// @fcn        TodayListDetailView.displayRows(_:hidingCompleted:reveal:)
+    /// @brief      Resolve display rows for TodayListDetailView
+    /// @details    Uses `DaySections.reveal`, `retained.insert` and `DaySections.visible`
+    ///
+    /// @param[in]  cards            Cards ([KanbanCard])
+    /// @param[in]  hidingCompleted  Hiding completed (Bool)
+    /// @param[in]  reveal           Reveal (Int?)
+    ///
+    /// @return     ([KanbanCard]) display rows
+    ///
     private func displayRows(_ cards: [KanbanCard], hidingCompleted: Bool, reveal: Int?) -> [KanbanCard]
     {
         var visible = cards
@@ -439,6 +567,7 @@ struct TodayListDetailView: View
     /// @details    Finds the first list matching listID without selecting a fallback
     ///
     /// @return     (KanbanList?) current list value, or nil after removal/archive
+    ///
     /// @post       Selection and shared Board data remain unchanged
     ///
     private var focusedList: KanbanList?        /* Focused list                                        */
@@ -449,6 +578,16 @@ struct TodayListDetailView: View
         }
     }
 
+    ///
+    /// @fcn        TodayListDetailView.openDetail(_:)
+    /// @brief      Open detail for TodayListDetailView
+    /// @details    Requires `rowSwipeTapGuard.allowsTap(), draggedCardID == nil, slidingOutCardID
+    ///             == nil` before continuing
+    ///
+    /// @param[in]  card  Card to process
+    ///
+    /// @return     (Void) No return value
+    ///
     private func openDetail(_ card: KanbanCard)
     {
         guard rowSwipeTapGuard.allowsTap(), draggedCardID == nil, slidingOutCardID == nil else { return }
@@ -457,13 +596,15 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.usesCompactCards
+    /// @fcn        TodayListDetailView.usesCompactCards(_:)
     /// @brief      Resolve whether a card uses a compact preview
-    /// @details    Combines board, list, and card appearance through the shared detail-resolution rules
+    /// @details    Combines board, list, and card appearance through the shared detail-resolution
+    ///             rules
     ///
     /// @param[in]  card  Card or note being inspected or changed
     ///
-    /// @return     (Bool) true when effective card, list, and board appearance resolves to compact detail
+    /// @return     (Bool) true when effective card, list, and board appearance resolves to compact
+    ///             detail
     ///
     private func usesCompactCards(_ card: KanbanCard) -> Bool
     {
@@ -472,14 +613,15 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.cardPreviewHeight
+    /// @fcn        TodayListDetailView.cardPreviewHeight(_:)
     /// @brief      Choose the compact or standard preview height
-    /// @details    Returns the compact row height when inherited appearance selects compact detail; otherwise uses
-    ///             the standard minimum
+    /// @details    Returns the compact row height when inherited appearance selects compact detail;
+    ///             otherwise uses the standard minimum
     ///
     /// @param[in]  card  Card or note being inspected or changed
     ///
-    /// @return     (CGFloat) sixty-four points for a compact card or the standard minimum height otherwise
+    /// @return     (CGFloat) sixty-four points for a compact card or the standard minimum height
+    ///             otherwise
     ///
     private func cardPreviewHeight(_ card: KanbanCard) -> CGFloat
     {
@@ -488,12 +630,13 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.cardPreview
+    /// @fcn        TodayListDetailView.cardPreview(_:hidingCompleted:)
     /// @brief      Build a preview appropriate to the list's display mode
-    /// @details    Uses a note row for note-list mode or a styled card preview with the existing edit, completion,
-    ///             archive, and delete callbacks
+    /// @details    Uses a note row for note-list mode or a styled card preview with the existing
+    ///             edit, completion, archive, and delete callbacks
     ///
-    /// @param[in]  card  Card or note being inspected or changed
+    /// @param[in]  card             Card or note being inspected or changed
+    /// @param[in]  hidingCompleted  Hiding completed (Bool)
     ///
     /// @return     (some View) a preview appropriate to the list's display mode
     ///
@@ -553,6 +696,15 @@ struct TodayListDetailView: View
     }
 
 
+    ///
+    /// @fcn        TodayListDetailView.personalListBackground
+    /// @brief      Resolve personal list background for TodayListDetailView
+    /// @details    Uses `CollectionBackground.isAllowed`,
+    ///             `planningCalendarAccess?.document.weeks.map` and
+    ///             `CollectionBackground.defaultListBackground`
+    ///
+    /// @return     (CollectionBackground?) personal list background when available
+    ///
     private var personalListBackground: CollectionBackground?           /* Personal list background */
     {
         guard representedDate == nil,
@@ -569,6 +721,13 @@ struct TodayListDetailView: View
     }
 
 
+    ///
+    /// @fcn        TodayListDetailView.headerColor
+    /// @brief      Resolve header color for TodayListDetailView
+    /// @details    Uses `effectiveBoardAppearance.resolved` and `DefaultListTutorial.defaultBanner`
+    ///
+    /// @return     (Color) header color
+    ///
     private var headerColor: Color      /* Header color */
     {
         let chosen   =                                                                  /* Explicit user selection            */
@@ -589,6 +748,7 @@ struct TodayListDetailView: View
     /// @details    Shares guidance state and header toggles across empty and populated list layouts
     ///
     /// @param[in]  focusedList  Current list supplying content and appearance
+    ///
     /// @return     (some View) session-scoped list content
     ///
     private func sessionGuidance(for focusedList: KanbanList) -> some View
@@ -610,9 +770,11 @@ struct TodayListDetailView: View
     ///
     /// @fcn        TodayListDetailView.inlineCapture(for:)
     /// @brief      Build the list capture controls
-    /// @details    Reveals capture with the guide on an empty List and keeps it available on retraction
+    /// @details    Reveals capture with the guide on an empty List and keeps it available on
+    ///             retraction
     ///
     /// @param[in]  focusedList  Current list supplying content and appearance
+    ///
     /// @return     (some View) session-scoped list content
     ///
     private func inlineCapture(for focusedList: KanbanList) -> some View
@@ -655,11 +817,13 @@ struct TodayListDetailView: View
     ///
     /// @fcn        TodayListDetailView.body
     /// @brief      Present today's selected list vertically with shared Week card actions
-    /// @details    Reuses compact card rows and detail navigation, displays dividers without
-    ///             detail links, and offers inline card capture. Missing lists show an unavailable state
+    /// @details    Reuses compact card rows and detail navigation, displays dividers without detail
+    ///             links, and offers inline card capture. Missing lists show an unavailable state
     ///
     /// @return     (some View) focused-list navigation stack with activity feedback
-    /// @pre        lists is the writable active Week partition; reservedLists retains archived ID reservations
+    ///
+    /// @pre        lists is the writable active Week partition; reservedLists retains archived ID
+    ///             reservations
     /// @post       Card edits mutate the shared binding for caller-owned persistence; label changes
     ///             save locally. Toolbar actions delegate Today/Week routing to supplied callbacks
     ///
@@ -747,10 +911,10 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.selectDay
+    /// @fcn        TodayListDetailView.selectDay(_:)
     /// @brief      Open the requested day through the available navigation path
-    /// @details    Prefers the injected day-selection callback; otherwise resolves a calendar-backed selection and
-    ///             leaves state unchanged if unavailable
+    /// @details    Prefers the injected day-selection callback; otherwise resolves a
+    ///             calendar-backed selection and leaves state unchanged if unavailable
     ///
     /// @param[in]  date  Represented date for the operation
     ///
@@ -776,15 +940,15 @@ struct TodayListDetailView: View
 
 
     ///
-    /// @fcn        TodayListDetailView.keyboardNavigation
+    /// @fcn        TodayListDetailView.keyboardNavigation(for:)
     /// @brief      Build previous and next card navigation actions
-    /// @details    Enables actions only for existing neighbors and resolves each neighbor again when invoked to avoid
-    ///             using a stale ordering
+    /// @details    Enables actions only for existing neighbors and resolves each neighbor again
+    ///             when invoked to avoid using a stale ordering
     ///
     /// @param[in]  card  Card or note being inspected or changed
     ///
-    /// @return     (CardKeyboardNavigation) previous and next actions that resolve current neighboring cards when
-    ///             invoked
+    /// @return     (CardKeyboardNavigation) previous and next actions that resolve current
+    ///             neighboring cards when invoked
     ///
     private func keyboardNavigation(for card: KanbanCard) -> CardKeyboardNavigation
     {
@@ -819,11 +983,14 @@ struct TodayListDetailView: View
     }
 
 
+    ///
     /// @fcn        TodayListDetailView.dismissDaySummary(allowingPartialVisibility:)
     /// @brief      Request the shared slide-out animation for the Day summary
-    /// @details    Cancels idle dismissal and advances the scroll request with the requested visibility policy
+    /// @details    Cancels idle dismissal and advances the scroll request with the requested
+    ///             visibility policy
     ///
-    /// @param[in]  allowingPartialVisibility  Allowing partial visibility supplied to this operation
+    /// @param[in]  allowingPartialVisibility  Allowing partial visibility supplied to this
+    ///                                        operation
     ///
     /// @return     (Void) no return value
     ///
@@ -835,18 +1002,30 @@ struct TodayListDetailView: View
     }
 
 
-    /// @section Purpose
+    ///
+    /// Day footer bounds for TodayListDetailView
+    ///
+    /// @section    Purpose
     ///     Propagate the Day footer anchor for positioning the floating creation control
+    ///
     private struct DayFooterBounds: PreferenceKey
     {
+        ///
+        /// @fcn        TodayListDetailView.DayFooterBounds.defaultValue
+        /// @brief      Resolve default value for DayFooterBounds
+        /// @details    Returns `nil`
+        ///
+        /// @return     (Anchor<CGRect>?) default value when available
+        ///
         static var defaultValue: Anchor<CGRect>? { nil }
 
+        ///
         /// @fcn        TodayListDetailView.DayFooterBounds.reduce(value:nextValue:)
         /// @brief      Keep the latest available Day footer anchor
         /// @details    Retains the next non-nil anchor or preserves the current preference value
         ///
-        /// @param[in,out]  value  Value inspected, merged, or formatted
-        /// @param[in]  nextValue  Next value supplied to this operation
+        /// @param[in,out] value      Value inspected, merged, or formatted
+        /// @param[in]     nextValue  Next value supplied to this operation
         ///
         /// @return     (Void) no return value
         ///
@@ -856,9 +1035,24 @@ struct TodayListDetailView: View
         }
     }
 
+    ///
+    /// @fcn        TodayListDetailView.dayFooterHeight
+    /// @brief      Resolve day footer height for TodayListDetailView
+    /// @details    Returns `4 + dayBottomSafeInset`
+    ///
+    /// @return     (CGFloat) day footer height
+    ///
     private var dayFooterHeight: CGFloat { 4 + dayBottomSafeInset }
 
 
+    ///
+    /// @fcn        TodayListDetailView.dayBackdrop
+    /// @brief      Present day backdrop in TodayListDetailView
+    /// @details    Composes `ZStack`, `CollectionBackgroundSurface` and `Color` for
+    ///             TodayListDetailView
+    ///
+    /// @return     (some View) day backdrop view
+    ///
     private var dayBackdrop: some View
     {
     // Keep decorative scheduling-list chrome at the screen bottom while the
@@ -902,14 +1096,17 @@ struct TodayListDetailView: View
     }
 
 
-    /// @fcn        TodayListDetailView.dayAddButtonOverlay
+    ///
+    /// @fcn        TodayListDetailView.dayAddButtonOverlay(anchor:focusedList:)
     /// @brief      Keep Day creation within reach while respecting the footer, keyboard, and edit
     ///             mode
+    /// @details    Includes “New Card” and “New Note” in the rendered content
     ///
-    /// @param[in] anchor Optional inline Add-button anchor
-    /// @param[in] focusedList List receiving the new Day item
+    /// @param[in]  anchor       Optional inline Add-button anchor
+    /// @param[in]  focusedList  List receiving the new Day item
     ///
     /// @return     (some View) View containing the requested workspace controls
+    ///
     private func dayAddButtonOverlay(anchor: Anchor<CGRect>?, focusedList: KanbanList) -> some View
     {
         GeometryReader
@@ -967,6 +1164,16 @@ struct TodayListDetailView: View
     }
 
 
+    ///
+    /// @fcn        TodayListDetailView.dayContent(hidesCompletedCards:)
+    /// @brief      Present day content in TodayListDetailView
+    /// @details    Includes “Show all in Up for Brew”, “Scheduled cards stay in time order” and
+    ///             “Past day” in the rendered content
+    ///
+    /// @param[in]  hidesCompletedCards  Hides completed cards (Bool)
+    ///
+    /// @return     (some View) day content view
+    ///
     private func dayContent(hidesCompletedCards: Bool) -> some View                   /* Day content                                           */
     {                                                   /* Focused-list Board surface and card-detail navigation */
         // Native navigation must see its path update synchronously. Row actions finish
@@ -2031,13 +2238,16 @@ struct TodayListDetailView: View
             before: before, after: lists[listIndex].cards[cardIndex], listID: listID)
     }
 
-    /// @fcn        TodayListDetailView.confirmPastDayCompletion
+    ///
+    /// @fcn        TodayListDetailView.confirmPastDayCompletion(_:)
     /// @brief      Confirm the original Day and item identity before marking an unfinished Card
     ///             complete
+    /// @details    Uses `lists.firstIndex`
     ///
-    /// @param[in] request Previously captured completion request
+    /// @param[in]  request  Previously captured completion request
     ///
     /// @return     (Void) No return value
+    ///
     private func confirmPastDayCompletion(_ request: PastDayCompletionRequest)
     {
         pastDayCompletion = nil
@@ -2059,8 +2269,9 @@ struct TodayListDetailView: View
     ///
     /// @fcn        TodayListDetailView.moveCard(_:toIndex:)
     /// @brief      Reorder one focused-list record without changing its content
-    /// @details    Moves individual Day rows, including named dividers, while retaining whole-section
-    ///             movement for other focused lists. Time ordering preserves untimed and divider slots
+    /// @details    Moves individual Day rows, including named dividers, while retaining
+    ///             whole-section movement for other focused lists. Time ordering preserves untimed
+    ///             and divider slots
     ///
     /// @param[in]  cardID            Stable identity of the record being moved
     /// @param[in]  destinationIndex  Requested zero-based destination position
@@ -2114,9 +2325,12 @@ struct TodayListDetailView: View
     ///
     /// @fcn        TodayListDetailView.resolveDayDrop(_:movedCardID:)
     /// @brief      Apply Day time ordering or offer rescheduling for a conflicting timed drop
-    /// @details    Untimed items, manual ordering, and drops retaining their requested slot stay quiet
+    /// @details    Untimed items, manual ordering, and drops retaining their requested slot stay
+    ///             quiet
+    ///
     /// @param[in]  proposed     Requested card arrangement
     /// @param[in]  movedCardID  Identity of the card released by the user
+    ///
     /// @return     ([KanbanCard]?) resolved arrangement, or nil while rescheduling awaits
     ///             confirmation
     ///
@@ -2211,6 +2425,7 @@ struct TodayListDetailView: View
     }
 
 
+    ///
     /// @fcn        TodayListDetailView.canSwipeDelete(_:)
     /// @brief      Accept a deliberate left swipe outside active reorder and edit sessions
     /// @details    Requires leftward intent stronger than vertical movement and no active Card drag
@@ -2225,6 +2440,7 @@ struct TodayListDetailView: View
             && -drag.translation.width > abs(drag.translation.height) * 2
     }
 
+    ///
     /// @fcn        TodayListDetailView.slideOutCard(_:)
     /// @brief      Animate the row offscreen before committing its swipe deletion
     /// @details    Honors Reduce Motion and commits deletion after the row’s slide completes
@@ -2256,10 +2472,11 @@ struct TodayListDetailView: View
         }
     }
 
+    ///
     /// @fcn        TodayListDetailView.swipeDelete(_:)
     /// @brief      Delete the selected Card through the shared Undo history
-    /// @details    Resolves the current source List and delegates checked deletion to the shared recovery
-    ///             history
+    /// @details    Resolves the current source List and delegates checked deletion to the shared
+    ///             recovery history
     ///
     /// @param[in]  card  Complete Card or Note record
     ///
@@ -2272,12 +2489,16 @@ struct TodayListDetailView: View
                          cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: deleteCard)
     }
 
-    /// @fcn        TodayListDetailView.restoreDayHistory
-    /// @brief      Validate owner, day, List, retention, and media before requesting recovery
     ///
-    /// @param[in] entry History or recovery entry being processed
+    /// @fcn        TodayListDetailView.restoreDayHistory(_:)
+    /// @brief      Validate owner, day, List, retention, and media before requesting recovery
+    /// @details    Requires a value from `CardAttachmentStore.fileURL(for:
+    ///             KanbanAttachment(fileName: name))` before continuing
+    ///
+    /// @param[in]  entry  History or recovery entry being processed
     ///
     /// @return     (Bool) True only when the recovery callback accepts the restored content
+    ///
     private func restoreDayHistory(_ entry: DayListHistoryStore.Entry) -> Bool
     {
         guard let day = representedDate,
@@ -2295,10 +2516,11 @@ struct TodayListDetailView: View
         return restore(snapshot, bookmarks)
     }
 
+    ///
     /// @fcn        TodayListDetailView.restoreSwipeDeletion(_:)
     /// @brief      Restore the deleted Card and bookmark through its owning save callback
-    /// @details    Merges the retained record into current Lists and submits the restored bookmarks to the
-    ///             owner
+    /// @details    Merges the retained record into current Lists and submits the restored bookmarks
+    ///             to the owner
     ///
     /// @param[in]  deletion  Retained item deletion to restore
     ///
@@ -2393,10 +2615,9 @@ struct TodayListDetailView: View
     ///             reveal; rejected saves leave the draft available
     ///
     /// @param[in]  capture  Complete destination-scoped creation submission with writing, media,
-    ///             and scheduling
+    ///                      and scheduling
     ///
     /// @return     (Bool) true when the owning workspace accepted and saved the new content
-    ///
     ///
     private func addCard(_ capture: QuickCaptureSubmission) -> Bool
     {
@@ -2488,6 +2709,12 @@ struct TodayListDetailView: View
 }
 
 
+///
+/// Day drop presentation
+///
+/// @section    Purpose
+///     Present scheduling choices when an item is dropped onto another day
+///
 struct DayDropPresentation: ViewModifier
 {
     @Binding var pending: DayDropReschedule?
@@ -2497,6 +2724,15 @@ struct DayDropPresentation: ViewModifier
     @Environment(\.planningCalendarAccess) private var planningCalendarAccess
     @State private var dayRescheduleFailure: String?
 
+    ///
+    /// @fcn        DayDropPresentation.body(content:)
+    /// @brief      Apply the day drop presentation modifier
+    /// @details    Composes `DayDropRescheduleSheet` for DayDropPresentation
+    ///
+    /// @param[in]  content  Content supplied by the enclosing view
+    ///
+    /// @return     (some View) day drop presentation content
+    ///
     func body(content: Content) -> some View
     {
         content.sheet(item: $pending, onDismiss: { dayRescheduleFailure = nil }) { request in
@@ -2508,6 +2744,17 @@ struct DayDropPresentation: ViewModifier
         }
     }
 
+    ///
+    /// @fcn        DayDropPresentation.saveDayReschedule(_:start:finish:)
+    /// @brief      Save day reschedule
+    /// @details    Requires `lists == expected, receipt.perform()` before continuing
+    ///
+    /// @param[in]  request  Request (DayDropReschedule)
+    /// @param[in]  start    Start (Date?)
+    /// @param[in]  finish   Finish (Date?)
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private func saveDayReschedule(
         _ request: DayDropReschedule, start: Date?, finish: Date?
     ) -> Bool
@@ -2574,8 +2821,12 @@ struct DayDropPresentation: ViewModifier
     }
 }
 
-/// @section Purpose
+///
+/// Day drop reschedule sheet
+///
+/// @section    Purpose
 ///     Edit a conflicting timed drop locally and commit only after explicit Reschedule
+///
 struct DayDropRescheduleSheet: View
 {
     let request: DayDropReschedule
@@ -2589,9 +2840,18 @@ struct DayDropRescheduleSheet: View
     @State private var usesFinish: Bool
     @Binding var failureMessage: String?
 
-    /// @fcn DayDropRescheduleSheet.init
-    /// @brief Seed local endpoint controls without changing the underlying Card or List
-    /// @return Isolated rescheduling editor retaining its checked-save callback
+    ///
+    /// @fcn        DayDropRescheduleSheet.init(request:failureMessage:onSave:)
+    /// @brief      Seed local endpoint controls without changing the underlying Card or List
+    /// @details    Sets `request` and `onSave` during construction
+    ///
+    /// @param[in]  request         Request (DayDropReschedule)
+    /// @param[in]  failureMessage  Failure message (Binding<String?>)
+    /// @param[in]  onSave          Callback for on save
+    ///
+    /// @return     (DayDropRescheduleSheet) Isolated rescheduling editor retaining its checked-save
+    ///             callback
+    ///
     init(request: DayDropReschedule, failureMessage: Binding<String?>,
          onSave: @escaping (Date?, Date?) -> Bool)
     {
@@ -2606,6 +2866,16 @@ struct DayDropRescheduleSheet: View
             && request.original.dueDateKind.includesTime)
     }
 
+    ///
+    /// @fcn        DayDropRescheduleSheet.summaryLabel(for:kind:)
+    /// @brief      Resolve summary label for DayDropRescheduleSheet
+    /// @details    Uses `Date.FormatStyle` and `date.formatted`
+    ///
+    /// @param[in]  date  Date used for the operation
+    /// @param[in]  kind  Kind (CardDateKind?)
+    ///
+    /// @return     (String) summary label
+    ///
     func summaryLabel(for date: Date, kind: CardDateKind? = nil) -> String
     {
         var style = Date.FormatStyle(
@@ -2617,12 +2887,28 @@ struct DayDropRescheduleSheet: View
         return date.formatted(style)
     }
 
+    ///
+    /// @fcn        DayDropRescheduleSheet.isValid
+    /// @brief      Check whether DayDropRescheduleSheet is valid
+    /// @details    Evaluates `request.updatedCard( start: usesStart ? start : nil, finish:
+    ///             usesFinish ? finish : nil) != nil`
+    ///
+    /// @return     (Bool) Whether the condition holds
+    ///
     private var isValid: Bool
     {
         request.updatedCard(
             start: usesStart ? start : nil, finish: usesFinish ? finish : nil) != nil
     }
 
+    ///
+    /// @fcn        DayDropRescheduleSheet.body
+    /// @brief      Build the day drop reschedule sheet interface
+    /// @details    Includes “There isn’t enough room here for a suggested time”, “Choose another
+    ///             time” and “Remove scheduled time” in the rendered content
+    ///
+    /// @return     (some View) day drop reschedule sheet content
+    ///
     var body: some View
     {
         NavigationStack
@@ -2765,7 +3051,16 @@ struct DayDropRescheduleSheet: View
 
 extension TodayListDetailView
 {
-    /// @brief Let a hosting navigation session replace destinations without nested modal covers
+    ///
+    /// @fcn        TodayListDetailView.quickNavigation(_:)
+    /// @brief      Let a hosting navigation session replace destinations without nested modal
+    ///             covers
+    /// @details    Sets `copy` and `copy.onQuickNavigate` before returning
+    ///
+    /// @param[in]  action  Callback for action
+    ///
+    /// @return     (Self) quick navigation
+    ///
     func quickNavigation(_ action: ((WorkspaceListReference) -> Void)?) -> Self
     {
         var copy = self

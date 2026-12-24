@@ -1,27 +1,42 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       PortableTemplateApplication.swift
 // @brief      Reserve durable identities when a template preview is committed to an imported Week
-// @details    Supported User Data Model versions: 1.0 base and working 1.1.
-//             Preview generation remains read-only. Existing Cards/Lists and authored nested identities
-//             remain unchanged; only newly copied native aliases and their explicit references move
-// --------------------------------------------------------------------------------------------------
+// @details    Supported User Data Model versions: 1.0 base and working 1.1. Preview generation
+//             remains read-only. Existing Cards/Lists and authored nested identities remain
+//             unchanged; only newly copied native aliases and their explicit references move
+//
+// -------------------------------------------------------------------------------------------------
 import Foundation
 
 
+///
 /// Translates a prepared template application at the checked save boundary
-/// @section Purpose
-///     Avoid collisions with other imported owners without reserving identities for cancelled previews
+///
+/// @section    Purpose
+///     Avoid collisions with other imported owners without reserving identities for cancelled
+///     previews
+///
 @MainActor
 enum PortableTemplateApplication
 {
-    /// @fcn PortableTemplateApplication.reserve
-    /// @brief Reserve new List/Card aliases while preserving the exact prepared preview content
-    /// @param[in] preview Prepared additive or replacement Week
-    /// @param[in] original Retained target Week, or nil for the existing new-Week creation path
-    /// @param[in] importantIDs Prepared example importance markers
-    /// @param[in] root App container or isolated synthetic container
-    /// @return Identity-safe Week and translated importance markers
-    /// @throws Invalid preview identities, partial runtime evidence or reservation failure
+    ///
+    /// @fcn        PortableTemplateApplication.reserve(_:original:importantIDs:root:)
+    /// @brief      Reserve new List/Card aliases while preserving the exact prepared preview
+    ///             content
+    /// @details    Uses `PortableRuntimeEvidence.capture`, `original.collection.lists.map` and
+    ///             `original.collection.lists.flatMap`
+    ///
+    /// @param[in]  preview       Prepared additive or replacement Week
+    /// @param[in]  original      Retained target Week, or nil for the existing new-Week creation
+    ///                           path
+    /// @param[in]  importantIDs  Prepared example importance markers
+    /// @param[in]  root          App container or isolated synthetic container
+    ///
+    /// @return     ((week: DatedPlanningWeek, importantIDs: Set<Int>)) Identity-safe Week and
+    ///             translated importance markers
+    ///
+    /// @throws     Invalid preview identities, partial runtime evidence or reservation failure
+    ///
     static func reserve(
         _ preview:    DatedPlanningWeek,
         original:     DatedPlanningWeek?,
@@ -75,10 +90,16 @@ enum PortableTemplateApplication
         let cardMap =                                                                                   /* Card map    */
             Dictionary(uniqueKeysWithValues: newCards.enumerated().map { ($0.element, start + newLists.count + $0.offset) })
 
-        /// @fcn PortableTemplateApplication.reserve.references
-        /// @brief Translate explicit copied Card links without interpreting opaque edit-history bytes
-        /// @param[in] value Newly copied Card subtree
-        /// @return Translated subtree with preserved authored values
+        ///
+        /// @fcn        PortableTemplateApplication.reserve.references(_:)
+        /// @brief      Translate explicit copied Card links without interpreting opaque
+        ///             edit-history bytes
+        /// @details    Uses `array.map`
+        ///
+        /// @param[in]  value  Newly copied Card subtree
+        ///
+        /// @return     (Any) Translated subtree with preserved authored values
+        ///
         func references(_ value: Any) -> Any
         {
             if var object = value as? [String: Any]
@@ -159,15 +180,22 @@ enum PortableTemplateApplication
         return (week, Set(importantIDs.map { cardMap[$0] ?? $0 }))
     }
 
-    /// @fcn PortableTemplateApplication.importanceForSavedWeek
-    /// @brief Remove stale unexported importance markers only for the Week being saved
-    /// @details Retains active/archive targets and previously exported selection evidence, including
-    ///          locally deleted canonical Cards. Other owners and the retained runtime are untouched
-    /// @param[in] week New checked Week snapshot
-    /// @param[in] data Current native importance bytes
-    /// @param[in] root App container or isolated synthetic container
-    /// @return Original bytes when unchanged, otherwise the filtered original entry objects
-    /// @throws Malformed/duplicate/unknown source entries or invalid runtime evidence
+    ///
+    /// @fcn        PortableTemplateApplication.importanceForSavedWeek(_:data:root:)
+    /// @brief      Remove stale unexported importance markers only for the Week being saved
+    /// @details    Retains active/archive targets and previously exported selection evidence,
+    ///             including locally deleted canonical Cards. Other owners and the retained runtime
+    ///             are untouched
+    ///
+    /// @param[in]  week  New checked Week snapshot
+    /// @param[in]  data  Current native importance bytes
+    /// @param[in]  root  App container or isolated synthetic container
+    ///
+    /// @return     (Data) Original bytes when unchanged, otherwise the filtered original entry
+    ///             objects
+    ///
+    /// @throws     Malformed/duplicate/unknown source entries or invalid runtime evidence
+    ///
     static func importanceForSavedWeek(
         _ week: DatedPlanningWeek,
         data:   Data,

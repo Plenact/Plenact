@@ -1,36 +1,51 @@
-// --------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------
 // @file       MigrationTestPackage.swift
-// @brief      Simulator-only portable assembly with preserved originals and explicit synthetic ownership
-// @details    Supported User Data Model versions: 1.0 base and working 1.1 composition. Package format 1.
-//             Produces an inspectable folder; independent contract validation and portable recovery remain required
-// --------------------------------------------------------------------------------------------------
+// @brief      Simulator-only portable assembly with preserved originals and explicit synthetic
+//             ownership
+// @details    Supported User Data Model versions: 1.0 base and working 1.1 composition. Package
+//             format 1. Produces an inspectable folder; independent contract validation and
+//             portable recovery remain required
+//
+// -------------------------------------------------------------------------------------------------
 import CryptoKit
 import Foundation
 
 
+///
 /// Prepares an offline test package without authenticating an owner or installing converted data
-/// @section Purpose
+///
+/// @section    Purpose
 ///     Expose native assembly for manual inspection while retaining the complete original backup
+///
 @MainActor
 enum MigrationTestPackage
 {
     static let accountID = "f0000000-0000-4000-8000-000000000001"       /* Package account identifier */
 
+    ///
     /// Reject incomplete source coverage, ambiguous values or inconsistent original files
-    /// @section Purpose
+    ///
+    /// @section    Purpose
     ///     Leave the existing backup export available when portable preparation cannot finish
+    ///
     enum Failure: Error
     {
         case reviewRequired, invalidEvidence, unsupportedStore
     }
 
 
-    /// @fcn MigrationTestPackage.json
-    /// @brief Decode one required artifact from the frozen preview
-    /// @param[in] name Preview artifact filename
-    /// @param[in] files Preserved backup and conversion output
-    /// @return Exact JSON dictionary
-    /// @throws Invalid or absent evidence errors
+    ///
+    /// @fcn        MigrationTestPackage.json(_:files:)
+    /// @brief      Decode one required artifact from the frozen preview
+    /// @details    Uses `JSONSerialization.jsonObject` and `MigrationBackupReader.file`
+    ///
+    /// @param[in]  name   Preview artifact filename
+    /// @param[in]  files  Preserved backup and conversion output
+    ///
+    /// @return     ([String: Any]) Exact JSON dictionary
+    ///
+    /// @throws     Invalid or absent evidence errors
+    ///
     private static func json(_ name: String, files: FileWrapper) throws -> [String: Any]
     {
         guard let value = try JSONSerialization.jsonObject(with:
@@ -42,22 +57,36 @@ enum MigrationTestPackage
     }
 
 
-    /// @fcn MigrationTestPackage.data
-    /// @brief Encode portable JSON with deterministic key order
-    /// @param[in] value Complete JSON value
-    /// @return Serialized finite JSON bytes
-    /// @throws JSON serialization errors
+    ///
+    /// @fcn        MigrationTestPackage.data(_:)
+    /// @brief      Encode portable JSON with deterministic key order
+    /// @details    Returns `try JSONSerialization.data(withJSONObject: value, options:
+    ///             [.sortedKeys, .withoutEscapingSlashes])`
+    ///
+    /// @param[in]  value  Complete JSON value
+    ///
+    /// @return     (Data) Serialized finite JSON bytes
+    ///
+    /// @throws     JSON serialization errors
+    ///
     private static func data(_ value: Any) throws -> Data
     {
         try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .withoutEscapingSlashes])
     }
 
 
-    /// @fcn MigrationTestPackage.prepare
-    /// @brief Assemble a guarded native test package beside its original source backup
-    /// @param[in] preview Frozen converted source with explicit original timezone
-    /// @return Backup folder containing PortableTestPackage and unchanged original source files
-    /// @throws Review, coverage, identity, inventory or serialization failures
+    ///
+    /// @fcn        MigrationTestPackage.prepare(_:)
+    /// @brief      Assemble a guarded native test package beside its original source backup
+    /// @details    Requires `Set(remaining).isSubset(of: draftStores)` before continuing
+    ///
+    /// @param[in]  preview  Frozen converted source with explicit original timezone
+    ///
+    /// @return     (FileWrapper) Backup folder containing PortableTestPackage and unchanged
+    ///             original source files
+    ///
+    /// @throws     Review, coverage, identity, inventory or serialization failures
+    ///
     static func prepare(_ preview: MigrationPreview) throws -> FileWrapper
     {
         let files  = preview.files                                                              /* Files used by this operation    */
@@ -317,13 +346,18 @@ enum MigrationTestPackage
     }
 
 
-    /// @fcn MigrationTestPackage.document
-    /// @brief Wrap an exact payload in a canonical Model 1.0 envelope
-    /// @param[in] kind Record kind
-    /// @param[in] id Stable test identity
-    /// @param[in] workspace Preview workspace identity
-    /// @param[in] payload Mapped source fields
-    /// @return Canonical record dictionary
+    ///
+    /// @fcn        MigrationTestPackage.document(_:id:workspace:payload:)
+    /// @brief      Wrap an exact payload in a canonical Model 1.0 envelope
+    /// @details    Wraps the test payload with its record kind and schema versions
+    ///
+    /// @param[in]  kind       Record kind
+    /// @param[in]  id         Stable test identity
+    /// @param[in]  workspace  Preview workspace identity
+    /// @param[in]  payload    Mapped source fields
+    ///
+    /// @return     ([String: Any]) Canonical record dictionary
+    ///
     private static func document(_ kind: String, id: String, workspace: String, payload: [String: Any]) -> [String: Any]
     {
         ["user_data_model_version": "1.0", "payload_schema_version": 1, "record_type": kind,
@@ -331,13 +365,20 @@ enum MigrationTestPackage
     }
 
 
-    /// @fcn MigrationTestPackage.assemble
-    /// @brief Route all supported records exactly once into the versioned composite export
-    /// @param[in] records Canonical test records
-    /// @param[in] workspace Preview workspace identity
-    /// @param[in] appearance Explicit Model 1.1 metadata
-    /// @return Complete-shaped export awaiting independent schema and reference validation
-    /// @throws Unknown kinds, duplicate singleton or missing ownership errors
+    ///
+    /// @fcn        MigrationTestPackage.assemble(_:workspace:appearance:)
+    /// @brief      Route all supported records exactly once into the versioned composite export
+    /// @details    Uses `contentKinds.values`, `planningKinds.values` and `many.values`
+    ///
+    /// @param[in]  records     Canonical test records
+    /// @param[in]  workspace   Preview workspace identity
+    /// @param[in]  appearance  Explicit Model 1.1 metadata
+    ///
+    /// @return     ([String: Any]) Complete-shaped export awaiting independent schema and reference
+    ///             validation
+    ///
+    /// @throws     Unknown kinds, duplicate singleton or missing ownership errors
+    ///
     private static func assemble(_ records: [[String: Any]], workspace: String, appearance: [String: Any]) throws -> [String: Any]
     {
         let contentKinds  =                                                                             /* Content kinds             */

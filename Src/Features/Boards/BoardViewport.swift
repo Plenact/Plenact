@@ -1108,3 +1108,80 @@ enum ListBottomBoundaryGeometry
         return (maximum + viewportHeight, overflows ? min(1, max(0, (pull - 12) / 28)) : 0)
     }
 }
+
+/// Dated lists count calendar days. Extra lists count visible columns to Today.
+struct WeekReturnTarget: Equatable {
+    private let distance: Int
+    var forward: Bool { distance > 0 }
+    var count: Int { min(3, abs(distance)) }
+
+    /// Adjacent chevrons crossfade over a 1.5-second pass, then rest for 2.5 seconds.
+    func opacity(at index: Int, elapsed: TimeInterval, reduceMotion: Bool) -> Double {
+        if reduceMotion { return 0.8 }
+        let phase = max(0, elapsed).truncatingRemainder(dividingBy: 4.0)
+        let rank = forward ? index : count - 1 - index
+        let position = phase / 1.5 * Double(count + 1)
+        let offset = min(1, abs(position - Double(rank + 1)))
+        return 0.45 + 0.55 * (1 + cos(.pi * offset)) / 2
+    }
+
+    init?(day: Date?, today: Date, calendar: Calendar) {
+        guard let day, let distance = calendar.dateComponents([.day],
+            from: calendar.startOfDay(for: day), to: calendar.startOfDay(for: today)).day,
+            distance != 0 else { return nil }
+        self.distance = distance
+    }
+
+    init?(extraListID: Int, visibleIDs: [Int], todayID: Int?, weekStart: Date?, today: Date, calendar: Calendar) {
+        guard let index = visibleIDs.firstIndex(of: extraListID) else { return nil }
+        if let todayID, let home = visibleIDs.firstIndex(of: todayID) {
+            guard home != index else { return nil }
+            distance = home - index
+        } else {
+            // A different Week has no local Today column. Use its direction and maximum cue.
+            guard let weekStart, let current = calendar.dateInterval(of: .weekOfYear, for: today)?.start,
+                  !calendar.isDate(weekStart, inSameDayAs: current) else { return nil }
+            distance = weekStart < current ? 3 : -3
+        }
+    }
+}
+
+enum WeekReturnLayout {
+    // The viewport may already end above the toolbar in a sheet or with a keyboard.
+    static func bottomPadding(viewportBottom: CGFloat, toolbarTop: CGFloat?) -> CGFloat {
+        guard let toolbarTop else { return 0 }
+        return max(0, viewportBottom - toolbarTop + 12)
+    }
+}
+
+struct WeekReturnButton: View {
+    let target: WeekReturnTarget
+    let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var start = Date.now
+
+    var body: some View {
+        Button(action: action) {
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active)) { time in
+                HStack(spacing: -1) {
+                    ForEach(0..<target.count, id: \.self) { index in
+                        Image(systemName: target.forward ? "chevron.forward" : "chevron.backward")
+                            .opacity(target.opacity(at: index, elapsed: time.date.timeIntervalSince(start),
+                                                    reduceMotion: reduceMotion))
+                    }
+                }
+            }
+            .font(.system(size: 19, weight: .semibold))
+            .foregroundStyle(Color(red: 1, green: 0.83, blue: 0.55))
+            .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+            .frame(minWidth: 52, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Return to today")
+        .accessibilityHint("Centers today’s list in Week")
+        .accessibilityIdentifier("week.returnToToday")
+        .onChange(of: target) { _, _ in start = .now }
+    }
+}

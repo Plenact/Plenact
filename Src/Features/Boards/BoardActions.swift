@@ -453,21 +453,13 @@ extension ContentView
     ///
     func dayDate(for listID: Int) -> Date?
     {
-        guard let document = planningCalendarAccess?.document,
-        let week = document.weeks.first(where:
-            {
-                personalCollectionID == nil
+        guard let document = planningCalendarAccess?.document else { return nil }
+        // The displayed Week may be a preview that has never been saved.
+        let days = displayedDayListIDs ?? document.weeks.first {
+            personalCollectionID == nil
                 ? $0.startKey == document.currentWeekKey : $0.id == personalCollectionID
-            }),
-        let key = week.dayListIDs.first(where:
-            {
-                $0.value == listID
-            })?.key
-        else
-        {
-            return nil
-        }
-
+        }?.dayListIDs
+        guard let key = days?.first(where: { $0.value == listID })?.key else { return nil }
         return PlanningDate.date(key, calendar: document.calendar)
     }
 

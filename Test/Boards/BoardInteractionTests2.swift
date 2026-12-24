@@ -1902,7 +1902,7 @@ extension PlenactBoardDocumentTests
         let suite = "WeekCapture." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        for (offset, navigated) in [(-1, false), (0, false), (1, false), (-1, true)] {
+        for (offset, navigated) in [(-1, false), (0, false), (1, false), (-1, true), (-8, true)] {
             let date = try XCTUnwrap(calendar.date(byAdding: .day, value: offset, to: now))
             var week = DatedPlanningWeek.make(for: date, calendar: calendar)
             let id = week.prepareDay(date)
@@ -1910,7 +1910,7 @@ extension PlenactBoardDocumentTests
             list.cards = [KanbanCard(id: 1, word: "Walk", listTitle: list.title, checklists: [])]
             week.collection.lists = [list]
             let access = PlanningCalendarAccess(
-                document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+                document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: offset == -8 ? [] : [week]),
                 library: [], saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {},
                 openLibraryCard: { _ in }, saveLibrary: { _ in false })
             let key = BoardViewportMemory.prefix + week.id.uuidString
@@ -1918,6 +1918,7 @@ extension PlenactBoardDocumentTests
             // Match the root Week tab. Only calendar navigation supplies planningDisplayedWeekKey.
             let host = UIHostingController(rootView: ContentView(lists: .constant([list]),
                 onListsChanged: { _ in }, personalCollectionID: navigated ? week.id : nil,
+                displayedDayListIDs: offset == -8 ? week.dayListIDs : nil,
                 viewportOwnerID: week.id)
                 .environment(\.planningCalendarAccess, access)
                 .environment(\.planningDisplayedWeekKey, navigated ? week.startKey : nil)

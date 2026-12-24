@@ -2296,3 +2296,91 @@ extension PlenactBoardDocumentTests
         }
     }
 }
+
+extension PlenactBoardDocumentTests {
+    func testWeekReturnClearsToolbarWithoutDoubleCountingInsets() {
+        XCTAssertEqual(WeekReturnLayout.bottomPadding(viewportBottom: 820, toolbarTop: 800), 32)
+        XCTAssertEqual(WeekReturnLayout.bottomPadding(viewportBottom: 800, toolbarTop: 800), 12)
+        XCTAssertEqual(WeekReturnLayout.bottomPadding(viewportBottom: 740, toolbarTop: 800), 0)
+        XCTAssertEqual(WeekReturnLayout.bottomPadding(viewportBottom: 820, toolbarTop: nil), 0)
+    }
+
+    func testWeekReturnChevronsFollowLocalDaysAcrossWeeksAndClockChanges() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
+        let today = try XCTUnwrap(PlanningDate.date("2026-03-09", calendar: calendar))
+        XCTAssertNil(WeekReturnTarget(day: nil, today: today, calendar: calendar))
+        for offset in [-30, -7, -3, -2, -1, 0, 1, 2, 3, 7, 30] {
+            let day = try XCTUnwrap(calendar.date(byAdding: .day, value: offset, to: today))
+            let evening = try XCTUnwrap(calendar.date(bySettingHour: 22, minute: 30, second: 0, of: day))
+            let target = WeekReturnTarget(day: evening, today: today, calendar: calendar)
+            if offset == 0 {
+                XCTAssertNil(target)
+            } else {
+                let result = try XCTUnwrap(target)
+                XCTAssertEqual(result.forward, offset < 0)
+                XCTAssertEqual(result.count, min(3, abs(offset)))
+            }
+        }
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    func testWeekReturnFromExtraListsUsesVisibleOrderAndOwningWeek() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        let today = try XCTUnwrap(PlanningDate.date("2026-12-23", calendar: calendar))
+        func cue(_ id: Int, home: Int? = 8, week: String = "2026-12-21",
+                 order: [Int] = [23, 8, 4, 2, 1]) -> WeekReturnTarget? {
+            WeekReturnTarget(extraListID: id, visibleIDs: order, todayID: home,
+                weekStart: PlanningDate.date(week, calendar: calendar), today: today, calendar: calendar)
+        }
+        // Drag the same undated list across Wednesday, keeping it between dated columns.
+        let tuesday = 23, wednesday = 8, thursday = 4, friday = 2, extra = 1
+        let before = try XCTUnwrap(cue(extra, order: [tuesday, extra, wednesday, thursday, friday]))
+        XCTAssertTrue(before.forward)
+        XCTAssertEqual(before.count, 1)
+        let after = try XCTUnwrap(cue(extra, order: [tuesday, wednesday, extra, thursday, friday]))
+        XCTAssertFalse(after.forward)
+        XCTAssertEqual(after.count, 1)
+        let farther = try XCTUnwrap(cue(extra, order: [tuesday, wednesday, thursday, extra, friday]))
+        XCTAssertFalse(farther.forward)
+        XCTAssertEqual(farther.count, 2)
+        XCTAssertEqual(cue(1)?.count, 3)
+        XCTAssertEqual(cue(1)?.forward, false)
+        XCTAssertEqual(cue(2)?.count, 2)
+        XCTAssertEqual(cue(23)?.count, 1)
+        XCTAssertEqual(cue(23)?.forward, true)
+        XCTAssertNil(cue(8))
+        XCTAssertNil(cue(99))
+        XCTAssertNil(cue(1, home: nil))
+        XCTAssertEqual(cue(1, home: nil, week: "2026-12-14")?.forward, true)
+        XCTAssertEqual(cue(1, home: nil, week: "2026-12-28")?.forward, false)
+    }
+}
+
+extension PlenactBoardDocumentTests {
+    func testWeekReturnPulseTravelsTowardTodayAndRests() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let today = Date.now
+        for offset in [-3, -2, -1, 1, 2, 3] {
+            let day = calendar.date(byAdding: .day, value: offset, to: today)
+            let target = try XCTUnwrap(WeekReturnTarget(day: day, today: today, calendar: calendar))
+            let step = 1.5 / Double(target.count + 1)
+            for index in 0..<target.count {
+                let peak = step * Double(offset < 0 ? index + 1 : target.count - index)
+                func opacity(_ time: Double) -> Double {
+                    target.opacity(at: index, elapsed: time, reduceMotion: false)
+                }
+                XCTAssertEqual(opacity(peak), 1, accuracy: 0.001)
+                XCTAssertEqual(opacity(peak + 4.0), 1, accuracy: 0.001)
+                XCTAssertEqual(opacity(peak + step / 2), 0.725, accuracy: 0.001)
+                for time in [0.0, 1.5, 2.5, 3.99] {
+                    XCTAssertEqual(opacity(time), 0.45, accuracy: 0.001)
+                }
+                XCTAssertEqual(target.opacity(at: index, elapsed: peak, reduceMotion: true),
+                               target.opacity(at: index, elapsed: 1.5, reduceMotion: true))
+            }
+        }
+    }
+}

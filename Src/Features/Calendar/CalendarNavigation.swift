@@ -310,6 +310,7 @@ struct PlanningCalendarWeekView: View
                 access?.allRetainedLists ?? []
             },
             personalCollectionID: week.id,
+            displayedDayListIDs: week.dayListIDs,
             boardAppearance: $week.collection.boardAppearance
         )
         .id(week.id)

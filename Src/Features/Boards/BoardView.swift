@@ -55,10 +55,63 @@ struct ContentView: View
     // The root Week tab has no displayedWeekKey. Resolve its dates through the same
     // calendar mapping as the Today highlight and the Week opened from Calendar.
     private func isPastWeekDay(_ listID: Int) -> Bool {
-        guard !isStandaloneListView, Self.isWeekBoard(collectionID: personalCollectionID,
-                                                      displayedWeekKey: displayedWeekKey) else { return false }
+        guard showsWeekNavigation else { return false }
         return CompletedCardDisplay.isPastDay(dayDate(for: listID), now: todayHighlightDate,
                                                calendar: planningCalendarAccess?.document.calendar ?? .current)
+    }
+
+    @Environment(\.workspaceNoticeDock) private var weekToolbarDock
+    @Environment(\.workspaceBottomBarHeight) private var weekToolbarHeight
+
+    private var showsWeekNavigation: Bool {
+        !isStandaloneListView && Self.isWeekBoard(collectionID: personalCollectionID,
+                                                  displayedWeekKey: displayedWeekKey)
+    }
+
+    private var todayColumnID: Int? {
+        let calendar = planningCalendarAccess?.document.calendar ?? .current
+        return lists.first {
+            WeekDayHighlight.isToday(dayDate(for: $0.id), now: todayHighlightDate, calendar: calendar)
+        }?.id
+    }
+
+    private func todayShortcut(using proxy: ScrollViewProxy) -> some View {
+        let access = planningCalendarAccess
+        let calendar = access?.document.calendar ?? .current
+        let target: WeekReturnTarget? = {
+            if let id = visibleListID, dayDate(for: id) == nil {
+                let weekKey = displayedWeekKey ?? access?.document.currentWeekKey
+                return WeekReturnTarget(extraListID: id, visibleIDs: presentedLists.map(\.id),
+                    todayID: todayColumnID, weekStart: weekKey.flatMap { PlanningDate.date($0, calendar: calendar) },
+                    today: todayHighlightDate, calendar: calendar)
+            }
+            let day = visibleListID.flatMap { dayDate(for: $0) }
+                ?? (presentedLists.isEmpty ? lists.first.flatMap { dayDate(for: $0.id) } : nil)
+            return WeekReturnTarget(day: day, today: todayHighlightDate, calendar: calendar)
+        }()
+        return ZStack {
+            if let target, draggedListID == nil, draggedCardID == nil, !boardPinch.active {
+                WeekReturnButton(target: target) {
+                    if let id = todayColumnID {
+                        viewportMemory.horizontalRestoreAllowed = false
+                        withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.32)) {
+                            visibleListID = id
+                            proxy.scrollTo(id, anchor: .center)
+                        }
+                    } else {
+                        withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.32)) {
+                            if access?.navigateToWeek(on: todayHighlightDate) == true, onClose != nil {
+                                planningHomeExit?()
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: target.forward ? .trailing : .leading)
+                .padding(.horizontal, 16)
+                .transition(.opacity)
+            }
+        }
+        .animation(reducesMotion ? nil : .easeOut(duration: 0.16), value: target)
     }
 
     private var presentedLists: [KanbanList] {
@@ -148,6 +201,7 @@ struct ContentView: View
     @MainActor ([KanbanList]) -> Void           /* Publishes active-list snapshots for caller-owned persistence */
     /// Supplies other retained snapshots whose attachment files must not be pruned
     let retainedAttachmentLists: () -> [KanbanList]                             /* Supplies external snapshots protecting referenced media */
+    let displayedDayListIDs: [String: Int]?
     let personalCollectionID:    UUID?                                          /* Owning personal collection; nil for the Week workspace  */
     let appearanceBinding:       Binding<BoardAppearance?>?                     /* Appearance binding                                      */
     @AppStorage(BoardAppearance.weekStorageKey) var weekAppearanceData =        /* Week appearance data                                    */
@@ -502,6 +556,7 @@ struct ContentView: View
             PersonalCollectionStore.load().flatMap(\.lists) + (ExampleLoadUndoStore.load()?.lists ?? [])
         },
         personalCollectionID:      UUID?                = nil,
+        displayedDayListIDs:       [String: Int]?       = nil,
         availablePersonalLists:    [PersonalCollection] = [],
         onMoveNoteToPersonalList:  ((KanbanCard, UUID, UUID) -> KanbanCard?)? = nil,
         onUpdateMovedNote:         ((UUID, KanbanCard)       -> Bool)?        = nil,
@@ -559,6 +614,7 @@ struct ContentView: View
         self.retainedAttachmentLists = retainedAttachmentLists
         self.appearanceBinding = boardAppearance
         self.personalCollectionID = personalCollectionID
+        self.displayedDayListIDs = displayedDayListIDs
         self.availablePersonalLists = availablePersonalLists
         self.onMoveNoteToPersonalList = onMoveNoteToPersonalList
         self.onUpdateMovedNote = onUpdateMovedNote
@@ -792,6 +848,10 @@ struct ContentView: View
                             {
                                 listArea in
 
+                                let returnPadding = showsWeekNavigation && weekToolbarHeight > 0
+                                    ? WeekReturnLayout.bottomPadding(viewportBottom: listArea.frame(in: .global).maxY,
+                                                                     toolbarTop: weekToolbarDock?.edge?.top)
+                                    : 0
                                 let columnWidth = presentation.columnWidth(     /* Column width */
                                     viewportWidth: listArea.size.width,
                                     accessibilitySize: dynamicTypeSize.isAccessibilitySize,
@@ -834,7 +894,8 @@ struct ContentView: View
                                                 {
                                                     KanbanListView(
                                                         list: list,
-                                                        availableListHeight: listArea.size.height / layoutZoomScale,
+                                                        availableListHeight: max(1, listArea.size.height
+                                                            - (showsWeekNavigation && !isToday ? 48 + returnPadding : 0)) / layoutZoomScale,
                                                         displaySettings: displaySettings,
                                                         presentation: presentation,
                                                         labelLibrary: labelLibrary,
@@ -1016,8 +1077,7 @@ struct ContentView: View
                                                         isPastDay: isPastWeekDay(list.id),
                                                         isCurrentDay: isToday,
                                                         weekShortcuts: QuickListNavigation.weekShortcuts(
-                                                            isWeek: !isStandaloneListView && Self.isWeekBoard(
-                                                                collectionID: personalCollectionID, displayedWeekKey: displayedWeekKey),
+                                                            isWeek: showsWeekNavigation,
                                                             isToday: isToday, in: planningCalendarAccess?.library ?? []),
                                                         isCenteredColumn: visibleListID == list.id,
                                                         assignedDate: dayDate(for: list.id),
@@ -1499,15 +1559,19 @@ struct ContentView: View
                                             endCardDrag(cardID, commit: false)
                                         }
                                     }
+                                    .overlay(alignment: .bottom) {
+                                        if showsWeekNavigation {
+                                            todayShortcut(using: listProxy)
+                                                .padding(.bottom, returnPadding)
+                                        }
+                                    }
                                 }
-                            }
-
-                            .overlay(alignment: .bottomTrailing)
-                            {
-                                if usesFreeBoardScrolling
-                                {
-                                    BoardZoomHint(percentage: Int((boardZoomScale * 100).rounded()))
-                                    .padding(.trailing, 16)
+                                .overlay(alignment: .bottomTrailing) {
+                                    if usesFreeBoardScrolling {
+                                        BoardZoomHint(percentage: Int((boardZoomScale * 100).rounded()))
+                                            .padding(.trailing, 16)
+                                            .padding(.bottom, showsWeekNavigation ? 48 + returnPadding : 0)
+                                    }
                                 }
                             }
                             .padding(.bottom, 32)
